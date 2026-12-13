@@ -6801,6 +6801,12 @@ class Translations$settings$peers$en {
 	/// en: '${device} left'
 	String statusLeft({required Object device}) => '${device} left';
 
+	/// en: '(one) {1 contact from ${device} could not be saved here. It was skipped so the rest of the log could sync.} (other) {${formatted} contacts from ${device} could not be saved here. They were skipped so the rest of the log could sync.}'
+	String contactsSkipped({required num count, required Object device, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '1 contact from ${device} could not be saved here. It was skipped so the rest of the log could sync.',
+		other: '${formatted} contacts from ${device} could not be saved here. They were skipped so the rest of the log could sync.',
+	);
+
 	/// en: 'Peer Devices: ${connected} of ${linked} connected'
 	String statusPerma({required Object connected, required Object linked}) => 'Peer Devices: ${connected} of ${linked} connected';
 
@@ -16098,6 +16104,7 @@ extension on Translations {
 			'settings.peers.statusConnected' => ({required Object device}) => 'Connected to ${device}',
 			'settings.peers.statusLost' => ({required Object device}) => 'Lost connection to ${device}',
 			'settings.peers.statusLeft' => ({required Object device}) => '${device} left',
+			'settings.peers.contactsSkipped' => ({required num count, required Object device, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '1 contact from ${device} could not be saved here. It was skipped so the rest of the log could sync.', other: '${formatted} contacts from ${device} could not be saved here. They were skipped so the rest of the log could sync.', ), 
 			'settings.peers.statusPerma' => ({required Object connected, required Object linked}) => 'Peer Devices: ${connected} of ${linked} connected',
 			'settings.peers.screenEnable' => 'Share screens and windows',
 			'settings.peers.screenDescription' => 'Allow other devices to show screens or windows from this computer',
@@ -16221,9 +16228,9 @@ extension on Translations {
 			'settings.accounts.noKeyringInline' => 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'Logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'Station Configuration & CAT Control',
-			'settings.station.none' => 'No equipment configured',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.none' => 'No equipment configured',
 			'settings.station.add' => 'Add',
 			'settings.station.addTitle' => 'Add equipment',
 			'settings.station.searchHint' => 'Search equipment',
@@ -16735,9 +16742,9 @@ extension on Translations {
 			'settings.station.statusDisconnecting' => 'Disconnecting…',
 			'settings.station.statusError' => 'Connection failed',
 			'settings.station.currentRadioSettings' => 'Current radio settings',
-			'settings.station.antennaBands' => 'Bands',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaBands' => 'Bands',
 			'settings.station.antennaType' => 'Antenna type',
 			'settings.station.antennaTypeRequired' => 'Choose an antenna type',
 			'settings.station.antennaTypes.dipole' => 'Dipole',
@@ -17249,9 +17256,9 @@ extension on Translations {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
-			'commands.settingExpectsNumber' => 'a number',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingExpectsNumber' => 'a number',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
 			'commands.noCwKeyer' => 'No connected radio can key CW',
 			'commands.noKeyer' => 'No connected radio can key CW or play voice memories',
@@ -17763,9 +17770,9 @@ extension on Translations {
 			'exportSettings.compactFileNamesDescriptionOn' => 'Compact filenames, such as N0CALL@US-1234-20260715.adi.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'Descriptive filenames, such as 2026-07-15 N0CALL at US-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'Including names, addresses, emails, notes and precise locations in ADIF files.',
-			'exportSettings.includePrivateDataDescriptionOff' => 'Omitting names, addresses, emails and notes; limiting locations to six-character grids.',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includePrivateDataDescriptionOff' => 'Omitting names, addresses, emails and notes; limiting locations to six-character grids.',
 			'exportSettings.includeLookupDataDescriptionOn' => 'Including information from callsign lookup services.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'Omitting information from callsign lookup services; keeping manually entered values.',
 			'exportSettings.customTemplatesDescriptionOn' => 'Your custom templates are active and can be edited below.',

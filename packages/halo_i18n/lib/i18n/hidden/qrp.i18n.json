@@ -2374,6 +2374,10 @@
       "statusConnected": "connected to ${device}",
       "statusLost": "lost connection to ${device}",
       "statusLeft": "${device} left",
+      "contactsSkipped": {
+        "one": "1 contact from ${device} could not be saved here. it was skipped so the rest of the log could sync.",
+        "other": "${formatted} contacts from ${device} could not be saved here. they were skipped so the rest of the log could sync."
+      },
       "statusPerma": "peer devices: ${connected} of ${linked} connected",
       "screenEnable": "share screens and windows",
       "screenDescription": "allow other devices to show screens or windows from this computer",

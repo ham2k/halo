@@ -63,6 +63,7 @@ import '../config/navigation.dart';
 import 'app_exit.dart';
 import 'halo_services.dart';
 import 'join_decision_notices.dart';
+import 'peer/peer_skipped_notice.dart';
 import 'recovery_notices.dart';
 import 'shared_operation_ending_notices.dart';
 import 'join_request_notices.dart';
@@ -297,6 +298,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   listenForJoinRequests(services);
   listenForJoinDecisions(services);
   listenForRecoveryOffers(services);
+  listenForSkippedPeerContacts(services);
   listenForProposedOperations(services);
   listenForSharedOperationEndings(services);
   startAgentLinkWhenWanted(services);

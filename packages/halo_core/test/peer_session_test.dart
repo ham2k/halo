@@ -831,6 +831,87 @@ void main() {
       expect(await deviceB.qsos.watchForOperation(op.uuid).first, hasLength(1));
       expect(await deviceB.cursors.lastAppliedSeq('device-a', op.uuid), greaterThan(0));
     });
+
+    // A record that can never apply fails its batch on every reconnect: with
+    // no count of the attempts, the pair loops connect, fail, reconnect and
+    // the rest of the operation never arrives.
+    Future<(String, List<List<PeerSkippedRecord>>, _PoisonedQsosRepository)> stuckBatch({
+      required bool failAll,
+      int reconnects = 3,
+      bool keepLogging = false,
+    }) async {
+      final op = await deviceA.operations.create(stationCall: 'KI2D');
+      await deviceB.operations.mergeFromPeer([
+        {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
+      ]);
+      deviceA.outbox.activeOperationUuid = op.uuid;
+      await deviceA.trust.trust('device-b', name: 'Phone');
+      await deviceB.trust.trust('device-a', name: 'Laptop');
+      for (final call in ['W1AW', 'BAD', 'K2ABC']) {
+        await deviceA.qsos.add(op.uuid, {
+          'their': {'call': call},
+        });
+      }
+      await deviceA.outbox.scanNow();
+
+      final poisoned = _PoisonedQsosRepository(deviceB.db, failAll: failAll);
+      final failures = PeerApplyFailures();
+      final skipped = <List<PeerSkippedRecord>>[];
+      for (var i = 0; i < reconnects; i++) {
+        if (keepLogging) {
+          await deviceA.qsos.add(op.uuid, {
+            'their': {'call': 'N${i}XX'},
+          });
+          await deviceA.outbox.scanNow();
+        }
+        final links = _LinkPair();
+        final sessionA = deviceA.session(links.a, op.uuid);
+        final sessionB = PeerSession(
+          link: links.b,
+          localDeviceId: 'device-b',
+          localDeviceName: 'Phone',
+          sharedOperationUuid: op.uuid,
+          localAccountTag: deviceB.accountTag,
+          outbox: deviceB.outbox,
+          cursors: failAll ? _LockedCursorStore(deviceB.db) : deviceB.cursors,
+          trust: deviceB.trust,
+          operations: deviceB.operations,
+          qsos: poisoned,
+          applyFailures: failures,
+          onRecordsSkipped: (_, records) => skipped.add(records),
+        );
+        await sessionA.start();
+        await sessionB.start();
+        await settle();
+      }
+      return (op.uuid, skipped, poisoned);
+    }
+
+    test('a batch that keeps failing skips only the record that fails, and the rest arrives', () async {
+      final (op, skipped, _) = await stuckBatch(failAll: false, reconnects: 2);
+      expect(skipped, isEmpty, reason: 'a failure that clears on retry, as a lock does, must cost nothing');
+      expect(await deviceB.cursors.lastAppliedSeq('device-a', op), 0);
+
+      final (op3, skipped3, _) = await stuckBatch(failAll: false);
+      expect([for (final qso in await deviceB.qsos.watchForOperation(op3).first) qso.theirCall]..sort(), ['K2ABC', 'W1AW']);
+      expect(skipped3.single.single.isQso, isTrue);
+      final bad = (await deviceA.qsos.watchForOperation(op3).first).singleWhere((qso) => qso.theirCall == 'BAD');
+      expect(skipped3.single.single.uuid, bad.uuid, reason: 'the operator and the report hear of the one record lost');
+      expect(await deviceB.cursors.lastAppliedSeq('device-a', op3), greaterThan(0), reason: 'past the bad record, or it wedges the pair again');
+    });
+
+    test('a sender still logging between reconnects does not restart the count', () async {
+      final (op, skipped, _) = await stuckBatch(failAll: false, keepLogging: true);
+      expect(skipped.single.single.isQso, isTrue, reason: 'each reconnect serves a longer batch from the same cursor, and it is still the same stuck batch');
+      expect(await deviceB.cursors.lastAppliedSeq('device-a', op), greaterThan(0));
+    });
+
+    test('a database refusing writes skips nothing', () async {
+      final (op, skipped, poisoned) = await stuckBatch(failAll: true, reconnects: 4);
+      expect(poisoned.attempts, greaterThan(4), reason: 'it was tried record by record');
+      expect(skipped, isEmpty, reason: 'its records fail one by one too, and skipping them would lose the batch to a lock');
+      expect(await deviceB.cursors.lastAppliedSeq('device-a', op), 0);
+    });
   });
 
   group('the trust gate holds under a hostile peer', () {
@@ -1192,6 +1273,31 @@ class _FailingQsosRepository extends QsosRepository {
     if (attempts == 1) throw StateError('apply failed');
     return super.mergeFromPeer(qsos, intake: intake);
   }
+}
+
+/// Fails any apply holding the record logged with `BAD`, the way a record
+/// this build can never store fails its whole batch; or, with [failAll],
+/// every apply, the way a locked database does.
+class _PoisonedQsosRepository extends QsosRepository {
+  _PoisonedQsosRepository(super.db, {required this.failAll});
+
+  final bool failAll;
+  int attempts = 0;
+
+  @override
+  Future<void> mergeFromPeer(List<Map<String, dynamic>> qsos, {PeerIntake intake = PeerIntake.unshared}) async {
+    attempts++;
+    if (failAll || qsos.any((qso) => (qso['their'] as Map?)?['call'] == 'BAD')) throw StateError('cannot apply');
+    return super.mergeFromPeer(qsos, intake: intake);
+  }
+}
+
+/// A database taking no writes, as one locked by another process is.
+class _LockedCursorStore extends PeerCursorStore {
+  _LockedCursorStore(super.db);
+
+  @override
+  Future<bool> writable(String peerDeviceId, String operationUuid) async => false;
 }
 
 /// Pushes bytes that are not a valid envelope into [session]'s own link.

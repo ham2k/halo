@@ -361,6 +361,22 @@ class PeerCursorStore {
     return row?.lastAppliedSeq ?? 0;
   }
 
+  /// Whether the database takes a write now: a cursor rewritten as it
+  /// stands. What tells a batch whose records fail from a database that is
+  /// failing them all — locked, or full.
+  Future<bool> writable(String peerDeviceId, String operationUuid) async {
+    try {
+      await db.customUpdate(
+        'UPDATE peer_cursors SET last_applied_seq = last_applied_seq WHERE peer_device_id = ? AND operation_uuid = ?',
+        variables: [Variable.withString(peerDeviceId), Variable.withString(operationUuid)],
+        updates: {db.peerCursors},
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Advances the cursor to [seq] — never backwards, so an out-of-order
   /// delivery (a retransmit racing a newer live push) can't rewind a peer
   /// that's already caught up past it. Read-then-write, but inside one

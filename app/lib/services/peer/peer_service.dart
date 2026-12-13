@@ -279,6 +279,27 @@ class PeerService extends ChangeNotifier {
   /// silent: the operator just did that, and being told so is noise.
   void Function(String deviceId, String deviceName, {required bool connected, bool left})? onPeerConnectionChanged;
 
+  /// Contacts from a paired device that kept failing to apply and were
+  /// skipped so the rest of its log could arrive: how many in all from that
+  /// device since the app started. Each also goes to crash reporting.
+  Stream<PeerContactsSkipped> get contactsSkipped => _contactsSkippedEvents.stream;
+  final _contactsSkippedEvents = StreamController<PeerContactsSkipped>.broadcast();
+
+  final PeerApplyFailures _applyFailures = PeerApplyFailures();
+  final Map<String, int> _contactsSkipped = {};
+
+  void _onRecordsSkipped(PeerSession session, List<PeerSkippedRecord> skipped) {
+    final peer = session.peer;
+    final contacts = skipped.where((record) => record.isQso).length;
+    final told = peer != null && _contactsSkippedEvents.hasListener && contacts > 0;
+    for (final record in skipped) {
+      ErrorReportingService.report(record.error, record.stackTrace, context: 'PeerService:recordSkipped', told: told && record.isQso);
+    }
+    if (!told) return;
+    final total = _contactsSkipped[peer.deviceId] = (_contactsSkipped[peer.deviceId] ?? 0) + contacts;
+    _contactsSkippedEvents.add((deviceId: peer.deviceId, deviceName: peer.deviceName, contacts: total));
+  }
+
   /// Peers reported connected and not yet reported lost. Doubles as the
   /// suppression: an operator-caused disconnection takes the peer OUT of
   /// here before closing its session, so the close finds nothing to report.
@@ -1188,6 +1209,8 @@ class PeerService extends ChangeNotifier {
       qsos: qsos,
       batchLimit: batchLimit,
       joinLimit: _joinLimit,
+      applyFailures: _applyFailures,
+      onRecordsSkipped: _onRecordsSkipped,
       onChanged: _onSessionChanged,
       onEphemeral: (session, message) {
         final deviceId = session.peer?.deviceId;
@@ -1353,10 +1376,13 @@ class PeerService extends ChangeNotifier {
     if (transport != null) unawaited(transport.stop());
     unawaited(_mediaConnections.close());
     unawaited(_recoveryOffers.close());
+    unawaited(_contactsSkippedEvents.close());
     super.dispose();
   }
 }
 
 /// One of account [accountTag]'s shared operations, held by device
 /// [deviceName] nearby, with the [title] it goes by.
+typedef PeerContactsSkipped = ({String deviceId, String deviceName, int contacts});
+
 typedef PeerRecoveryOffer = ({String operation, String? title, String deviceName, String? accountTag});

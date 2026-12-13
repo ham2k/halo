@@ -53,6 +53,7 @@ export 'src/n1mm/n1mm_contact_out.dart';
 export 'src/n1mm/n1mm_messages.dart';
 export 'src/net/ham2k_sso_proxy.dart';
 export 'src/peer/peer_admission.dart';
+export 'src/peer/peer_apply_failures.dart';
 export 'src/peer/peer_join.dart';
 export 'src/peer/peer_link.dart';
 export 'src/peer/peer_outbox.dart';

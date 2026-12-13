@@ -3159,6 +3159,10 @@ class _Translations$settings$peers$cw extends Translations$settings$peers$en {
 	@override String statusConnected({required Object device}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${device}';
 	@override String statusLost({required Object device}) => '·—·· ——— ··· — / —·—· ——— —· —· · —·—· — ·· ——— —· / — ——— / ${device}';
 	@override String statusLeft({required Object device}) => '${device} / ·—·· · ··—· —';
+	@override String contactsSkipped({required num count, required Object device, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·———— / —·—· ——— —· — ·— —·—· — / ··—· ·—· ——— —— / ${device} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· / ···· · ·—· · ·—·—·— / ·· — / ·—— ·— ··· / ··· —·— ·· ·——· ·——· · —·· / ··· ——— / — ···· · / ·—· · ··· — / ——— ··—· / — ···· · / ·—·· ——— ——· / —·—· ——— ··— ·—·· —·· / ··· —·—— —· —·—· ·—·—·—',
+		other: '${formatted} / —·—· ——— —· — ·— —·—· — ··· / ··—· ·—· ——— —— / ${device} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· / ···· · ·—· · ·—·—·— / — ···· · —·—— / ·—— · ·—· · / ··· —·— ·· ·——· ·——· · —·· / ··· ——— / — ···· · / ·—· · ··· — / ——— ··—· / — ···· · / ·—·· ——— ——· / —·—· ——— ··— ·—·· —·· / ··· —·—— —· —·—· ·—·—·—',
+	);
 	@override String statusPerma({required Object connected, required Object linked}) => '·——· · · ·—· / —·· · ···— ·· —·—· · ··· ———··· / ${connected} / ——— ··—· / ${linked} / —·—· ——— —· —· · —·—· — · —··';
 	@override String get screenEnable => '··· ···· ·— ·—· · / ··· —·—· ·—· · · —· ··· / ·— —· —·· / ·—— ·· —· —·· ——— ·—— ···';
 	@override String get screenDescription => '·— ·—·· ·—·· ——— ·—— / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ··· / — ——— / ··· ···· ——— ·—— / ··· —·—· ·—· · · —· ··· / ——— ·—· / ·—— ·· —· —·· ——— ·—— ··· / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
@@ -8422,6 +8426,7 @@ extension on TranslationsCw {
 			'settings.peers.statusConnected' => ({required Object device}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${device}',
 			'settings.peers.statusLost' => ({required Object device}) => '·—·· ——— ··· — / —·—· ——— —· —· · —·—· — ·· ——— —· / — ——— / ${device}',
 			'settings.peers.statusLeft' => ({required Object device}) => '${device} / ·—·· · ··—· —',
+			'settings.peers.contactsSkipped' => ({required num count, required Object device, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·———— / —·—· ——— —· — ·— —·—· — / ··—· ·—· ——— —— / ${device} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· / ···· · ·—· · ·—·—·— / ·· — / ·—— ·— ··· / ··· —·— ·· ·——· ·——· · —·· / ··· ——— / — ···· · / ·—· · ··· — / ——— ··—· / — ···· · / ·—·· ——— ——· / —·—· ——— ··— ·—·· —·· / ··· —·—— —· —·—· ·—·—·—', other: '${formatted} / —·—· ——— —· — ·— —·—· — ··· / ··—· ·—· ——— —— / ${device} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· / ···· · ·—· · ·—·—·— / — ···· · —·—— / ·—— · ·—· · / ··· —·— ·· ·——· ·——· · —·· / ··· ——— / — ···· · / ·—· · ··· — / ——— ··—· / — ···· · / ·—·· ——— ——· / —·—· ——— ··— ·—·· —·· / ··· —·—— —· —·—· ·—·—·—', ), 
 			'settings.peers.statusPerma' => ({required Object connected, required Object linked}) => '·——· · · ·—· / —·· · ···— ·· —·—· · ··· ———··· / ${connected} / ——— ··—· / ${linked} / —·—· ——— —· —· · —·—· — · —··',
 			'settings.peers.screenEnable' => '··· ···· ·— ·—· · / ··· —·—· ·—· · · —· ··· / ·— —· —·· / ·—— ·· —· —·· ——— ·—— ···',
 			'settings.peers.screenDescription' => '·— ·—·· ·—·· ——— ·—— / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ··· / — ——— / ··· ···· ——— ·—— / ··· —·—· ·—· · · —· ··· / ——— ·—· / ·—— ·· —· —·· ——— ·—— ··· / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
@@ -8545,9 +8550,9 @@ extension on TranslationsCw {
 			'settings.accounts.noKeyringInline' => '·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —·· ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ’ ··· / —·— · —·—— ·—· ·· —· ——· / —·—· ·— —· ’ — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·— / ·· —· ··· — ·— ·—·· ·—·· / ·— —· —·· / ··· — ·— ·—· — / ——· —· ——— —— · —····— —·— · —·—— ·—· ·· —· ——· ——··—— / —·— ·—— ·— ·—·· ·—·· · — / ——— ·—· / —·— · · ·——· ·— ··· ··· —··— —·—· ——··—— / ——— ·—· / ··— —· ·—·· ——— —·—· —·— / — ···· · / ——— —· · / —·—— ——— ··— / ···· ·— ···— · ·—·—·—',
 			'settings.accounts.noSecureStorageInline' => '·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —·· ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ’ ··· / ··· · —·—· ··— ·—· · / ··· — ——— ·—· ·— ——· · / —·—· ·— —· ’ — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·—',
 			'settings.station.title' => '··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· / ·—··· / —·—· ·— — / —·—· ——— —· — ·—· ——— ·—··',
-			'settings.station.none' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— —· ··—· ·· ——· ··— ·—· · —··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.none' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— —· ··—· ·· ——· ··— ·—· · —··',
 			'settings.station.add' => '·— —·· —··',
 			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.searchHint' => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —',
@@ -9059,9 +9064,9 @@ extension on TranslationsCw {
 			'settings.station.statusDisconnecting' => '—·· ·· ··· —·—· ——— —· —· · —·—· — ·· —· ——· …',
 			'settings.station.statusError' => '—·—· ——— —· —· · —·—· — ·· ——— —· / ··—· ·— ·· ·—·· · —··',
 			'settings.station.currentRadioSettings' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ——— / ··· · — — ·· —· ——· ···',
-			'settings.station.antennaBands' => '—··· ·— —· —·· ···',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaBands' => '—··· ·— —· —·· ···',
 			'settings.station.antennaType' => '·— —· — · —· —· ·— / — —·—— ·——· ·',
 			'settings.station.antennaTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— —· / ·— —· — · —· —· ·— / — —·—— ·——· ·',
 			'settings.station.antennaTypes.dipole' => '—·· ·· ·——· ——— ·—·· ·',
@@ -9573,9 +9578,9 @@ extension on TranslationsCw {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} / ··· · ·—·· · —·—· — · —··',
 			'commands.settingExpectsOnOff' => '——— —· / ——— ·—· / ——— ··—· ··—·',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '——— —· · / ——— ··—· ———··· / ${choices}',
-			'commands.settingExpectsNumber' => '·— / —· ··— —— —··· · ·—·',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingExpectsNumber' => '·— / —· ··— —— —··· · ·—·',
 			'commands.settingVanished' => ({required Object label}) => '“ ${label} ” / ·· ··· / —· ——— / ·—·· ——— —· ——· · ·—· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'commands.noCwKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·——',
 			'commands.noKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·—— / ——— ·—· / ·——· ·—·· ·— —·—— / ···— ——— ·· —·—· · / —— · —— ——— ·—· ·· · ···',
@@ -10087,9 +10092,9 @@ extension on TranslationsCw {
 			'exportSettings.compactFileNamesDescriptionOn' => '—·—· ——— —— ·——· ·— —·—· — / ··—· ·· ·—·· · —· ·— —— · ··· ——··—— / ··· ··— —·—· ···· / ·— ··· / —· ————— —·—· ·— ·—·· ·—·· ·——·—· ··— ··· —····— ·———— ··——— ···—— ····— —····— ··——— ————— ··——— —···· ————— ——··· ·———— ····· ·—·—·— ·— —·· ·· ·—·—·—',
 			'exportSettings.compactFileNamesDescriptionOff' => '—·· · ··· —·—· ·—· ·· ·——· — ·· ···— · / ··—· ·· ·—·· · —· ·— —— · ··· ——··—— / ··· ··— —·—· ···· / ·— ··· / ··——— ————— ··——— —···· —····— ————— ——··· —····— ·———— ····· / —· ————— —·—· ·— ·—·· ·—·· / ·— — / ··— ··· —····— ·———— ··——— ···—— ····— ·—·—·— ·— —·· ·· ·—·—·—',
 			'exportSettings.includePrivateDataDescriptionOn' => '·· —· —·—· ·—·· ··— —·· ·· —· ——· / —· ·— —— · ··· ——··—— / ·— —·· —·· ·—· · ··· ··· · ··· ——··—— / · —— ·— ·· ·—·· ··· ——··—— / —· ——— — · ··· / ·— —· —·· / ·——· ·—· · —·—· ·· ··· · / ·—·· ——— —·—· ·— — ·· ——— —· ··· / ·· —· / ·— —·· ·· ··—· / ··—· ·· ·—·· · ··· ·—·—·—',
-			'exportSettings.includePrivateDataDescriptionOff' => '——— —— ·· — — ·· —· ——· / —· ·— —— · ··· ——··—— / ·— —·· —·· ·—· · ··· ··· · ··· ——··—— / · —— ·— ·· ·—·· ··· / ·— —· —·· / —· ——— — · ··· —·—·—· / ·—·· ·· —— ·· — ·· —· ——· / ·—·· ——— —·—· ·— — ·· ——— —· ··· / — ——— / ··· ·· —··— —····— —·—· ···· ·— ·—· ·— —·—· — · ·—· / ——· ·—· ·· —·· ··· ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includePrivateDataDescriptionOff' => '——— —— ·· — — ·· —· ——· / —· ·— —— · ··· ——··—— / ·— —·· —·· ·—· · ··· ··· · ··· ——··—— / · —— ·— ·· ·—·· ··· / ·— —· —·· / —· ——— — · ··· —·—·—· / ·—·· ·· —— ·· — ·· —· ——· / ·—·· ——— —·—· ·— — ·· ——— —· ··· / — ——— / ··· ·· —··— —····— —·—· ···· ·— ·—· ·— —·—· — · ·—· / ——· ·—· ·· —·· ··· ·—·—·—',
 			'exportSettings.includeLookupDataDescriptionOn' => '·· —· —·—· ·—·· ··— —·· ·· —· ——· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· / ··—· ·—· ——— —— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·—·· ——— ——— —·— ··— ·——· / ··· · ·—· ···— ·· —·—· · ··· ·—·—·—',
 			'exportSettings.includeLookupDataDescriptionOff' => '——— —— ·· — — ·· —· ——· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· / ··—· ·—· ——— —— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·—·· ——— ——— —·— ··— ·——· / ··· · ·—· ···— ·· —·—· · ··· —·—·—· / —·— · · ·——· ·· —· ——· / —— ·— —· ··— ·— ·—·· ·—·· —·—— / · —· — · ·—· · —·· / ···— ·— ·—·· ··— · ··· ·—·—·—',
 			'exportSettings.customTemplatesDescriptionOn' => '—·—— ——— ··— ·—· / —·—· ··— ··· — ——— —— / — · —— ·——· ·—·· ·— — · ··· / ·— ·—· · / ·— —·—· — ·· ···— · / ·— —· —·· / —·—· ·— —· / —··· · / · —·· ·· — · —·· / —··· · ·—·· ——— ·—— ·—·—·—',

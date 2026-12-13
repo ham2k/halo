@@ -2374,6 +2374,10 @@
       "statusConnected": "CONNECTED TO ${device}",
       "statusLost": "LOST CONNECTION TO ${device}",
       "statusLeft": "${device} LEFT",
+      "contactsSkipped": {
+        "one": "1 CONTACT FROM ${device} COULD NOT BE SAVED HERE. IT WAS SKIPPED SO THE REST OF THE LOG COULD SYNC.",
+        "other": "${formatted} CONTACTS FROM ${device} COULD NOT BE SAVED HERE. THEY WERE SKIPPED SO THE REST OF THE LOG COULD SYNC."
+      },
       "statusPerma": "PEER DEVICES: ${connected} OF ${linked} CONNECTED",
       "screenEnable": "SHARE SCREENS AND WINDOWS",
       "screenDescription": "ALLOW OTHER DEVICES TO SHOW SCREENS OR WINDOWS FROM THIS COMPUTER",

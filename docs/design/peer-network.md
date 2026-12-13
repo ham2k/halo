@@ -31,6 +31,15 @@ app.
   close, and the lower id's retry comes first.
 - **The log travels** from each device's outbox (`PeerOutbox`), pulled by
   each peer from its own cursor.
+- **A batch that will not apply** drops the session, and the reconnect
+  retries it from the same cursor, which gets a locked database past it.
+  After three failed attempts the batch goes in a record at a time: a
+  record that still fails is skipped, reported, and told of on the
+  receiving device, so the rest of the log arrives; it comes again if the
+  sender changes it. The attempts count from where the batch starts, so a
+  sender still logging does not restart them; and when the database itself
+  refuses a write, the fault is not the records, and nothing is skipped
+  (`PeerApplyFailures`, `PeerCursorStore.writable`).
 
 What that costs:
 

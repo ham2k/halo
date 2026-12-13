@@ -3159,6 +3159,10 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String statusConnected({required Object device}) => 'CONNECTED TO ${device}';
 	@override String statusLost({required Object device}) => 'LOST CONNECTION TO ${device}';
 	@override String statusLeft({required Object device}) => '${device} LEFT';
+	@override String contactsSkipped({required num count, required Object device, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '1 CONTACT FROM ${device} COULD NOT BE SAVED HERE. IT WAS SKIPPED SO THE REST OF THE LOG COULD SYNC.',
+		other: '${formatted} CONTACTS FROM ${device} COULD NOT BE SAVED HERE. THEY WERE SKIPPED SO THE REST OF THE LOG COULD SYNC.',
+	);
 	@override String statusPerma({required Object connected, required Object linked}) => 'PEER DEVICES: ${connected} OF ${linked} CONNECTED';
 	@override String get screenEnable => 'SHARE SCREENS AND WINDOWS';
 	@override String get screenDescription => 'ALLOW OTHER DEVICES TO SHOW SCREENS OR WINDOWS FROM THIS COMPUTER';
@@ -8422,6 +8426,7 @@ extension on TranslationsQro {
 			'settings.peers.statusConnected' => ({required Object device}) => 'CONNECTED TO ${device}',
 			'settings.peers.statusLost' => ({required Object device}) => 'LOST CONNECTION TO ${device}',
 			'settings.peers.statusLeft' => ({required Object device}) => '${device} LEFT',
+			'settings.peers.contactsSkipped' => ({required num count, required Object device, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '1 CONTACT FROM ${device} COULD NOT BE SAVED HERE. IT WAS SKIPPED SO THE REST OF THE LOG COULD SYNC.', other: '${formatted} CONTACTS FROM ${device} COULD NOT BE SAVED HERE. THEY WERE SKIPPED SO THE REST OF THE LOG COULD SYNC.', ), 
 			'settings.peers.statusPerma' => ({required Object connected, required Object linked}) => 'PEER DEVICES: ${connected} OF ${linked} CONNECTED',
 			'settings.peers.screenEnable' => 'SHARE SCREENS AND WINDOWS',
 			'settings.peers.screenDescription' => 'ALLOW OTHER DEVICES TO SHOW SCREENS OR WINDOWS FROM THIS COMPUTER',
@@ -8545,9 +8550,9 @@ extension on TranslationsQro {
 			'settings.accounts.noKeyringInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S KEYRING CAN’T BE REACHED. INSTALL AND START GNOME-KEYRING, KWALLET OR KEEPASSXC, OR UNLOCK THE ONE YOU HAVE.',
 			'settings.accounts.noSecureStorageInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S SECURE STORAGE CAN’T BE REACHED.',
 			'settings.station.title' => 'STATION CONFIGURATION & CAT CONTROL',
-			'settings.station.none' => 'NO EQUIPMENT CONFIGURED',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.none' => 'NO EQUIPMENT CONFIGURED',
 			'settings.station.add' => 'ADD',
 			'settings.station.addTitle' => 'ADD EQUIPMENT',
 			'settings.station.searchHint' => 'SEARCH EQUIPMENT',
@@ -9059,9 +9064,9 @@ extension on TranslationsQro {
 			'settings.station.statusDisconnecting' => 'DISCONNECTING…',
 			'settings.station.statusError' => 'CONNECTION FAILED',
 			'settings.station.currentRadioSettings' => 'CURRENT RADIO SETTINGS',
-			'settings.station.antennaBands' => 'BANDS',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.antennaBands' => 'BANDS',
 			'settings.station.antennaType' => 'ANTENNA TYPE',
 			'settings.station.antennaTypeRequired' => 'CHOOSE AN ANTENNA TYPE',
 			'settings.station.antennaTypes.dipole' => 'DIPOLE',
@@ -9573,9 +9578,9 @@ extension on TranslationsQro {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} SELECTED',
 			'commands.settingExpectsOnOff' => 'ON OR OFF',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'ONE OF: ${choices}',
-			'commands.settingExpectsNumber' => 'A NUMBER',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingExpectsNumber' => 'A NUMBER',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” IS NO LONGER AVAILABLE',
 			'commands.noCwKeyer' => 'NO CONNECTED RADIO CAN KEY CW',
 			'commands.noKeyer' => 'NO CONNECTED RADIO CAN KEY CW OR PLAY VOICE MEMORIES',
@@ -10087,9 +10092,9 @@ extension on TranslationsQro {
 			'exportSettings.compactFileNamesDescriptionOn' => 'COMPACT FILENAMES, SUCH AS N0CALL@US-1234-20260715.ADI.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'DESCRIPTIVE FILENAMES, SUCH AS 2026-07-15 N0CALL AT US-1234.ADI.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'INCLUDING NAMES, ADDRESSES, EMAILS, NOTES AND PRECISE LOCATIONS IN ADIF FILES.',
-			'exportSettings.includePrivateDataDescriptionOff' => 'OMITTING NAMES, ADDRESSES, EMAILS AND NOTES; LIMITING LOCATIONS TO SIX-CHARACTER GRIDS.',
 			_ => null,
 		} ?? switch (path) {
+			'exportSettings.includePrivateDataDescriptionOff' => 'OMITTING NAMES, ADDRESSES, EMAILS AND NOTES; LIMITING LOCATIONS TO SIX-CHARACTER GRIDS.',
 			'exportSettings.includeLookupDataDescriptionOn' => 'INCLUDING INFORMATION FROM CALLSIGN LOOKUP SERVICES.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'OMITTING INFORMATION FROM CALLSIGN LOOKUP SERVICES; KEEPING MANUALLY ENTERED VALUES.',
 			'exportSettings.customTemplatesDescriptionOn' => 'YOUR CUSTOM TEMPLATES ARE ACTIVE AND CAN BE EDITED BELOW.',

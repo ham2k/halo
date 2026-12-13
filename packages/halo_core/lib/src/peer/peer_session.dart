@@ -80,6 +80,7 @@ import '../repo/peer_intake.dart';
 import '../repo/qsos_repository.dart';
 import '../repo/shared_operations_repository.dart';
 import 'peer_admission.dart';
+import 'peer_apply_failures.dart';
 import 'peer_join.dart';
 import 'peer_link.dart';
 import 'peer_protocol.dart';
@@ -183,6 +184,15 @@ class PeerSession {
   /// offered, and the peer is asked to pair as any other.
   final void Function(PeerSession session, String operationUuid, String? title)? onRecoveryOffered;
 
+  /// Records of a batch that kept failing, skipped so the rest of the
+  /// operation could arrive (see [applyFailures]). Each is the operator's
+  /// to hear of and the backend's to report.
+  final void Function(PeerSession session, List<PeerSkippedRecord> skipped)? onRecordsSkipped;
+
+  /// Failed attempts at each batch, shared with the sessions a reconnect
+  /// makes; one of its own counts none past this session, and never skips.
+  final PeerApplyFailures applyFailures;
+
   final void Function(String message)? log;
 
   PeerSession({
@@ -207,8 +217,11 @@ class PeerSession {
     this.onEphemeral,
     this.onEstablished,
     this.onRecoveryOffered,
+    this.onRecordsSkipped,
+    PeerApplyFailures? applyFailures,
     this.log,
-  }) : _localSharing = sharedOperationUuid,
+  }) : applyFailures = applyFailures ?? PeerApplyFailures(),
+       _localSharing = sharedOperationUuid,
        _localShare = share,
        admission = admission ?? PeerAdmission(operations.db),
        joinLimit = joinLimit ?? PeerJoinLimit();
@@ -977,17 +990,11 @@ class PeerSession {
       }
     }
 
+    final batchIntake = PeerIntake(changes: intake.changes, shared: intake.shared, ownerTag: intake.ownerTag, cleanWhenHeld: intake.cleanWhenHeld, held: held);
     try {
       // Operations first: a QSO can reference an operation this device has
       // never seen, and applying the parent first means the counters its
       // insert refreshes land on a row that exists.
-      final batchIntake = PeerIntake(
-        changes: intake.changes,
-        shared: intake.shared,
-        ownerTag: intake.ownerTag,
-        cleanWhenHeld: intake.cleanWhenHeld,
-        held: held,
-      );
       if (operationRecords.isNotEmpty) await operations.mergeFromPeer(operationRecords, intake: batchIntake);
       if (qsoRecords.isNotEmpty) await qsos.mergeFromPeer(qsoRecords, intake: batchIntake);
     } catch (e) {
@@ -997,16 +1004,63 @@ class PeerSession {
       // no timeout behind it, so both sides would sit in `syncing` forever
       // on one bad record or a transient lock. Ending the session lets the
       // service's normal reconnect retry the same batch from the same
-      // cursor, which is the only recovery that can actually make progress.
-      log?.call('apply failed, dropping the session so catch-up can retry: $e');
-      await _finish(PeerSessionState.closed);
+      // cursor, which is what gets a transient failure past it. One that
+      // keeps failing is applied a record at a time, below.
+      final deviceId = _peer!.deviceId;
+      final skipped = applyFailures.failed(deviceId, operationUuid, await cursors.lastAppliedSeq(deviceId, operationUuid))
+          ? await _applyEachSkippingFailures(operationRecords, qsoRecords, batchIntake: batchIntake)
+          : null;
+      if (_closed) return;
+      // A database refusing writes fails every record on its own too, and
+      // skipping them would lose the batch to a lock.
+      if (skipped == null || (skipped.isNotEmpty && !await cursors.writable(deviceId, operationUuid))) {
+        log?.call('apply failed, dropping the session so catch-up can retry: $e');
+        await _finish(PeerSessionState.closed);
+        return;
+      }
+      try {
+        await cursors.advanceTo(deviceId, operationUuid, highestSeq);
+      } catch (e) {
+        log?.call('apply failed, dropping the session so catch-up can retry: $e');
+        await _finish(PeerSessionState.closed);
+        return;
+      }
+      applyFailures.cleared(deviceId, operationUuid);
+      if (skipped.isNotEmpty) {
+        log?.call('apply kept failing; skipped ${skipped.length} record(s) so the rest can arrive');
+        onRecordsSkipped?.call(this, skipped);
+      }
+      _send(PeerMessage.ack(operationUuid, highestSeq));
+      _receiveBusy = message.hasMore;
+      _refreshSyncState();
       return;
     }
+    applyFailures.cleared(_peer!.deviceId, operationUuid);
 
     await cursors.advanceTo(_peer!.deviceId, operationUuid, highestSeq);
     _send(PeerMessage.ack(operationUuid, highestSeq));
     _receiveBusy = message.hasMore;
     _refreshSyncState();
+  }
+
+  /// A batch that kept failing, one record at a time and in the batch's
+  /// order, so only the records that fail on their own are lost to it.
+  Future<List<PeerSkippedRecord>> _applyEachSkippingFailures(
+    List<Map<String, dynamic>> operationRecords,
+    List<Map<String, dynamic>> qsoRecords, {
+    required PeerIntake batchIntake,
+  }) async {
+    final skipped = <PeerSkippedRecord>[];
+    for (final (isQso, records) in [(false, operationRecords), (true, qsoRecords)]) {
+      for (final record in records) {
+        try {
+          await (isQso ? qsos.mergeFromPeer([record], intake: batchIntake) : operations.mergeFromPeer([record], intake: batchIntake));
+        } catch (e, st) {
+          skipped.add(PeerSkippedRecord(isQso: isQso, uuid: record['uuid'] as String?, error: e, stackTrace: st));
+        }
+      }
+    }
+    return skipped;
   }
 
   Future<void> _onAck(PeerMessage message) async {
