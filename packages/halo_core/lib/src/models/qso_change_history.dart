@@ -271,6 +271,40 @@ Map<String, dynamic>? qsoChangePrevious(Map<String, dynamic> before, Map<String,
   return previous.isEmpty ? null : previous;
 }
 
+/// What writing [after] over [before] would do to the contact, as an
+/// import's summary shows a merge: each field that held a value and would
+/// hold another, by its path (`notes`, `their.name`), and how many fields
+/// with no value it would fill. A fill loses nothing; a replacement is what
+/// the operator may want to keep, and can only by not importing.
+({List<({String field, Object? was, Object? now})> replaced, int filled}) qsoMergeChanges(Map<String, dynamic> before, Map<String, dynamic> after) {
+  final replaced = <({String field, Object? was, Object? now})>[];
+  var filled = 0;
+  void walk(Map<String, dynamic> previous, Map<String, dynamic> now, String prefix, _Level level) {
+    for (final MapEntry(:key, :value) in previous.entries) {
+      final inner = _innerLevel(level, key);
+      if (inner != null && value is Map) {
+        walk(value.cast<String, dynamic>(), _mapOf(now[key]), '$prefix$key.', inner);
+      } else if (value == null || _keeps(value, now[key])) {
+        filled++;
+      } else {
+        replaced.add((field: '$prefix$key', was: value, now: now[key]));
+      }
+    }
+  }
+
+  walk(qsoChangePrevious(before, after) ?? const {}, after, '', _Level.top);
+  return (replaced: replaced, filled: filled);
+}
+
+/// Whether [now] still holds all of [was]: a map with each of its keys kept,
+/// a list with each of its elements kept. `mergeQsos` merges maps key by key
+/// and adds to a list such as `refs`, so an addition there replaces nothing.
+bool _keeps(Object? was, Object? now) => switch ((was, now)) {
+  (Map<dynamic, dynamic> was, Map<dynamic, dynamic> now) => was.entries.every((entry) => _isBlank(entry.value) || _keeps(entry.value, now[entry.key])),
+  (List<dynamic> was, List<dynamic> now) => was.every((element) => now.any((other) => _keeps(element, other))),
+  _ => _deepEquals(was, now),
+};
+
 /// Where in the contact a level of `previous` sits — which keys split into
 /// fields there, and which are left out.
 enum _Level { top, party, their, guess }

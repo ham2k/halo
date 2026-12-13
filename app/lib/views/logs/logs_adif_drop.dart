@@ -403,6 +403,10 @@ mixin _LogsAdifDrop on State<LogsView> {
           ...adifTriageLines(dialogContext, triage, plan, deletedByService: match.gone).map(Text.new),
           if (plan.alreadyLoggedCount > 0) Text(t.alreadyLogged(count: plan.alreadyLoggedCount, formatted: formatNumber(plan.alreadyLoggedCount))),
           Text(t.willImport(count: plan.importCount, formatted: formatNumber(plan.importCount))),
+          if (plan.merges.isNotEmpty) ...[
+            Text(t.merging(count: plan.merges.length, formatted: formatNumber(plan.merges.length))),
+            AdifMergeChanges(plan: plan),
+          ],
           if (plan.mayDropReferences) Text(t.stackingTypesUnknown),
           if (plan.refusedCount > 0) ...[
             const SizedBox(height: Space.sm),

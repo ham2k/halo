@@ -770,4 +770,61 @@ void main() {
       }
     });
   });
+
+  group('what a merge would change', () {
+    // An import's summary lists what it overwrites, because replacing a
+    // value is the only part of a merge the operator can lose anything to.
+    // Counting a fill as a replacement buries the real ones; missing a nested
+    // field hides the commonest overwrite, a name or a park.
+    test('a value replaced is listed by its path with both values, and a field filled is only counted', () {
+      final changes = qsoMergeChanges(
+        _contact(their: {'name': 'Hiram'}, extra: {'notes': 'rig A'}),
+        _contact(their: {'name': 'Hyrum', 'state': 'CT'}, extra: {'notes': 'rig B', 'power': '5'}),
+      );
+      expect(changes.replaced, unorderedEquals([(field: 'their.name', was: 'Hiram', now: 'Hyrum'), (field: 'notes', was: 'rig A', now: 'rig B')]));
+      expect(changes.filled, 2);
+    });
+
+    test('a park or a key added beside the ones logged is a fill, but one dropped or changed is a replacement', () {
+      const park = {'type': 'pota', 'ref': 'US-1234'};
+      const other = {'type': 'pota', 'ref': 'US-5678'};
+      final added = qsoMergeChanges(
+        _contact(
+          extra: {
+            'refs': [park],
+            'qsl': {'sent': 'Y'},
+          },
+        ),
+        _contact(
+          extra: {
+            'refs': [park, other],
+            'qsl': {'sent': 'Y', 'rcvd': 'Y'},
+          },
+        ),
+      );
+      expect(added.replaced, isEmpty);
+      expect(added.filled, 2);
+      final swapped = qsoMergeChanges(
+        _contact(
+          extra: {
+            'refs': [park],
+          },
+        ),
+        _contact(
+          extra: {
+            'refs': [other],
+          },
+        ),
+      );
+      expect(swapped.replaced.map((change) => change.field), ['refs']);
+    });
+
+    test('a value the merge clears is a replacement, and a merge that changes nothing reports nothing', () {
+      final cleared = qsoMergeChanges(_contact(extra: {'notes': 'rig A'}), _contact());
+      expect(cleared.replaced, [(field: 'notes', was: 'rig A', now: null)]);
+      final same = qsoMergeChanges(_contact(their: {'name': 'Hiram'}), _contact(their: {'name': 'Hiram'}));
+      expect(same.replaced, isEmpty);
+      expect(same.filled, 0);
+    });
+  });
 }

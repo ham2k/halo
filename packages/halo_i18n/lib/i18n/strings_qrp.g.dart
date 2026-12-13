@@ -1607,6 +1607,19 @@ class _Translations$adifImport$qrp extends Translations$adifImport$en {
 		one: '${count} will merge with an existing contact',
 		other: '${formatted} will merge with existing contacts',
 	);
+	@override String get showChanges => 'show changes';
+	@override String get hideChanges => 'hide changes';
+	@override String replacedValue({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}';
+	@override String get emptyValue => '(empty)';
+	@override String filledFields({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${count} empty field filled in',
+		other: '${formatted} empty fields filled in',
+	);
+	@override String moreContacts({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: 'and ${count} more contact',
+		other: 'and ${formatted} more contacts',
+	);
+	@override String get noReplacements => 'nothing in your log is replaced';
 	@override String unusable({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: '${count} cannot be imported (no callsign)',
 		other: '${formatted} cannot be imported (no callsign)',
@@ -10047,6 +10060,13 @@ extension on TranslationsQrp {
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} will be imported', other: '${formatted} will be imported', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} new contact', other: '${formatted} new contacts', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} will merge with an existing contact', other: '${formatted} will merge with existing contacts', ), 
+			'adifImport.showChanges' => 'show changes',
+			'adifImport.hideChanges' => 'hide changes',
+			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
+			'adifImport.emptyValue' => '(empty)',
+			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} empty field filled in', other: '${formatted} empty fields filled in', ), 
+			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'and ${count} more contact', other: 'and ${formatted} more contacts', ), 
+			'adifImport.noReplacements' => 'nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references and confirmations could not be read for ${count} contact', other: 'references and confirmations could not be read for ${formatted} contacts', ), 
@@ -10091,6 +10111,8 @@ extension on TranslationsQrp {
 			'offline.retryThrottled' => 'just tried — give it a moment.',
 			'offline.retryDisabled' => 'sync is switched off, so there is nothing to probe with.',
 			'offline.syncService' => 'ham2k lofi sync',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryInFlight' => 'already trying — hang on.',
 			'exportSettings.defaultsDescription' => 'base settings for all exports, with separate filename and title templates for reference activities and other activities. each export type can provide its own defaults or custom settings.',
 			'exportSettings.referenceActivities' => 'reference activities',
@@ -10098,8 +10120,6 @@ extension on TranslationsQrp {
 			'exportSettings.adifFields' => 'adif fields',
 			'exportSettings.loadFailed' => 'export settings could not be loaded.',
 			'exportSettings.retry' => 'retry',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => 'compact filenames, such as n0call@us-1234-20260715.adi.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'descriptive filenames, such as 2026-07-15 n0call at us-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'including names, addresses, emails, notes and precise locations in adif files.',

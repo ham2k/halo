@@ -1607,6 +1607,19 @@ class _Translations$adifImport$qro extends Translations$adifImport$en {
 		one: '${count} WILL MERGE WITH AN EXISTING CONTACT',
 		other: '${formatted} WILL MERGE WITH EXISTING CONTACTS',
 	);
+	@override String get showChanges => 'SHOW CHANGES';
+	@override String get hideChanges => 'HIDE CHANGES';
+	@override String replacedValue({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}';
+	@override String get emptyValue => '(EMPTY)';
+	@override String filledFields({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} EMPTY FIELD FILLED IN',
+		other: '${formatted} EMPTY FIELDS FILLED IN',
+	);
+	@override String moreContacts({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: 'AND ${count} MORE CONTACT',
+		other: 'AND ${formatted} MORE CONTACTS',
+	);
+	@override String get noReplacements => 'NOTHING IN YOUR LOG IS REPLACED';
 	@override String unusable({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
 		one: '${count} CANNOT BE IMPORTED (NO CALLSIGN)',
 		other: '${formatted} CANNOT BE IMPORTED (NO CALLSIGN)',
@@ -10047,6 +10060,13 @@ extension on TranslationsQro {
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} WILL BE IMPORTED', other: '${formatted} WILL BE IMPORTED', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} NEW CONTACT', other: '${formatted} NEW CONTACTS', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} WILL MERGE WITH AN EXISTING CONTACT', other: '${formatted} WILL MERGE WITH EXISTING CONTACTS', ), 
+			'adifImport.showChanges' => 'SHOW CHANGES',
+			'adifImport.hideChanges' => 'HIDE CHANGES',
+			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
+			'adifImport.emptyValue' => '(EMPTY)',
+			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} EMPTY FIELD FILLED IN', other: '${formatted} EMPTY FIELDS FILLED IN', ), 
+			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'AND ${count} MORE CONTACT', other: 'AND ${formatted} MORE CONTACTS', ), 
+			'adifImport.noReplacements' => 'NOTHING IN YOUR LOG IS REPLACED',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} CANNOT BE IMPORTED (NO CALLSIGN)', other: '${formatted} CANNOT BE IMPORTED (NO CALLSIGN)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} NEEDS A CLOSER LOOK', other: '${formatted} NEED A CLOSER LOOK', ), 
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'REFERENCES AND CONFIRMATIONS COULD NOT BE READ FOR ${count} CONTACT', other: 'REFERENCES AND CONFIRMATIONS COULD NOT BE READ FOR ${formatted} CONTACTS', ), 
@@ -10091,6 +10111,8 @@ extension on TranslationsQro {
 			'offline.retryThrottled' => 'JUST TRIED — GIVE IT A MOMENT.',
 			'offline.retryDisabled' => 'SYNC IS SWITCHED OFF, SO THERE IS NOTHING TO PROBE WITH.',
 			'offline.syncService' => 'HAM2K LOFI SYNC',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryInFlight' => 'ALREADY TRYING — HANG ON.',
 			'exportSettings.defaultsDescription' => 'BASE SETTINGS FOR ALL EXPORTS, WITH SEPARATE FILENAME AND TITLE TEMPLATES FOR REFERENCE ACTIVITIES AND OTHER ACTIVITIES. EACH EXPORT TYPE CAN PROVIDE ITS OWN DEFAULTS OR CUSTOM SETTINGS.',
 			'exportSettings.referenceActivities' => 'REFERENCE ACTIVITIES',
@@ -10098,8 +10120,6 @@ extension on TranslationsQro {
 			'exportSettings.adifFields' => 'ADIF FIELDS',
 			'exportSettings.loadFailed' => 'EXPORT SETTINGS COULD NOT BE LOADED.',
 			'exportSettings.retry' => 'RETRY',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => 'COMPACT FILENAMES, SUCH AS N0CALL@US-1234-20260715.ADI.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'DESCRIPTIVE FILENAMES, SUCH AS 2026-07-15 N0CALL AT US-1234.ADI.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'INCLUDING NAMES, ADDRESSES, EMAILS, NOTES AND PRECISE LOCATIONS IN ADIF FILES.',

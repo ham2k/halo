@@ -4197,6 +4197,19 @@
       "one": "${count} WILL MERGE WITH AN EXISTING CONTACT",
       "other": "${formatted} WILL MERGE WITH EXISTING CONTACTS"
     },
+    "showChanges": "SHOW CHANGES",
+    "hideChanges": "HIDE CHANGES",
+    "replacedValue": "${field}: ${was} → ${now}",
+    "emptyValue": "(EMPTY)",
+    "filledFields": {
+      "one": "${count} EMPTY FIELD FILLED IN",
+      "other": "${formatted} EMPTY FIELDS FILLED IN"
+    },
+    "moreContacts": {
+      "one": "AND ${count} MORE CONTACT",
+      "other": "AND ${formatted} MORE CONTACTS"
+    },
+    "noReplacements": "NOTHING IN YOUR LOG IS REPLACED",
     "unusable": {
       "one": "${count} CANNOT BE IMPORTED (NO CALLSIGN)",
       "other": "${formatted} CANNOT BE IMPORTED (NO CALLSIGN)"

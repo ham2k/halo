@@ -1280,6 +1280,32 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('a file that merges into logged contacts says so, and shows on request what it replaces', (tester) async {
+      // A merge here overwrites the log's values with the file's: without the
+      // count and the list, the summary reads "1 will be imported" over a
+      // write that replaces a contact the operator already has.
+      adifImportInFlight = false;
+      final h = await _harness();
+      await h.settings.setExperimentEnabled(kImportVaultExperiment, true);
+      final (operation, _) = await _seed(h.services);
+      await _log(h.services, operation, 'W9ZZ', DateTime.utc(2026, 9, 1, 12).millisecondsSinceEpoch, theirExtra: {'name': 'Hiram'});
+      await _pumpLogs(tester, h);
+      final file = '<eoh>\n<CALL:4>W9ZZ<STATION_CALLSIGN:5>K1ABC<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<NAME:5>Hyrum<EOR>\n';
+      unawaited(_logsDrop(tester)(XFile.fromData(Uint8List.fromList(utf8.encode(file)), name: 'log.adi', path: 'log.adi')));
+      for (var i = 0; i < 40 && find.text(t.adifImport.confirm).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text(t.adifImport.merging(count: 1, formatted: '1')), findsOneWidget);
+      await tester.tap(find.text(t.adifImport.showChanges));
+      await tester.pump();
+      expect(find.text(t.adifImport.replacedValue(field: 'their.name', was: 'Hiram', now: 'Hyrum')), findsOneWidget);
+      await tester.tap(find.text(t.common.cancel));
+      await settleFrames(tester, frames: 6);
+      await _unmount(tester);
+    });
+
     testWidgets('rows of one contact the operator deleted count as one, though none is imported', (tester) async {
       // Skipped rows name no contact the import makes: counted only over
       // those it makes, each would read as a contact of its own.

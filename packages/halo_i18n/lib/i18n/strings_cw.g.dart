@@ -1607,6 +1607,19 @@ class _Translations$adifImport$cw extends Translations$adifImport$en {
 		one: '${count} / ·—— ·· ·—·· ·—·· / —— · ·—· ——· · / ·—— ·· — ···· / ·— —· / · —··— ·· ··· — ·· —· ——· / —·—· ——— —· — ·— —·—· —',
 		other: '${formatted} / ·—— ·· ·—·· ·—·· / —— · ·—· ——· · / ·—— ·· — ···· / · —··— ·· ··· — ·· —· ——· / —·—· ——— —· — ·— —·—· — ···',
 	);
+	@override String get showChanges => '··· ···· ——— ·—— / —·—· ···· ·— —· ——· · ···';
+	@override String get hideChanges => '···· ·· —·· · / —·—· ···· ·— —· ——· · ···';
+	@override String replacedValue({required Object field, required Object was, required Object now}) => '${field} ———··· / ${was} / → / ${now}';
+	@override String get emptyValue => '—·——· · —— ·——· — —·—— —·——·—';
+	@override String filledFields({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / · —— ·——· — —·—— / ··—· ·· · ·—·· —·· / ··—· ·· ·—·· ·—·· · —·· / ·· —·',
+		other: '${formatted} / · —— ·——· — —·—— / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—·· ·—·· · —·· / ·· —·',
+	);
+	@override String moreContacts({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·— —· —·· / ${count} / —— ——— ·—· · / —·—· ——— —· — ·— —·—· —',
+		other: '·— —· —·· / ${formatted} / —— ——— ·—· · / —·—· ——— —· — ·— —·—· — ···',
+	);
+	@override String get noReplacements => '—· ——— — ···· ·· —· ——· / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ·—· · ·——· ·—·· ·— —·—· · —··';
 	@override String unusable({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—',
 		other: '${formatted} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—',
@@ -10047,6 +10060,13 @@ extension on TranslationsCw {
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —··', other: '${formatted} / ·—— ·· ·—·· ·—·· / —··· · / ·· —— ·——· ——— ·—· — · —··', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —· · ·—— / —·—· ——— —· — ·— —·—· —', other: '${formatted} / —· · ·—— / —·—· ——— —· — ·— —·—· — ···', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·—— ·· ·—·· ·—·· / —— · ·—· ——· · / ·—— ·· — ···· / ·— —· / · —··— ·· ··· — ·· —· ——· / —·—· ——— —· — ·— —·—· —', other: '${formatted} / ·—— ·· ·—·· ·—·· / —— · ·—· ——· · / ·—— ·· — ···· / · —··— ·· ··· — ·· —· ——· / —·—· ——— —· — ·— —·—· — ···', ), 
+			'adifImport.showChanges' => '··· ···· ——— ·—— / —·—· ···· ·— —· ——· · ···',
+			'adifImport.hideChanges' => '···· ·· —·· · / —·—· ···· ·— —· ——· · ···',
+			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field} ———··· / ${was} / → / ${now}',
+			'adifImport.emptyValue' => '—·——· · —— ·——· — —·—— —·——·—',
+			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / · —— ·——· — —·—— / ··—· ·· · ·—·· —·· / ··—· ·· ·—·· ·—·· · —·· / ·· —·', other: '${formatted} / · —— ·——· — —·—— / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—·· ·—·· · —·· / ·· —·', ), 
+			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·— —· —·· / ${count} / —— ——— ·—· · / —·—· ——— —· — ·— —·—· —', other: '·— —· —·· / ${formatted} / —— ——— ·—· · / —·—· ——— —· — ·— —·—· — ···', ), 
+			'adifImport.noReplacements' => '—· ——— — ···· ·· —· ——· / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ·—· · ·——· ·—·· ·— —·—· · —··',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—', other: '${formatted} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —· · · —·· ··· / ·— / —·—· ·—·· ——— ··· · ·—· / ·—·· ——— ——— —·—', other: '${formatted} / —· · · —·· / ·— / —·—· ·—·· ——— ··· · ·—· / ·—·· ——— ——— —·—', ), 
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · ··—· · ·—· · —· —·—· · ··· / ·— —· —·· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· / ··—· ——— ·—· / ${count} / —·—· ——— —· — ·— —·—· —', other: '·—· · ··—· · ·—· · —· —·—· · ··· / ·— —· —·· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· / ··—· ——— ·—· / ${formatted} / —·—· ——— —· — ·— —·—· — ···', ), 
@@ -10091,6 +10111,8 @@ extension on TranslationsCw {
 			'offline.retryThrottled' => '·——— ··— ··· — / — ·—· ·· · —·· / — / ——· ·· ···— · / ·· — / ·— / —— ——— —— · —· — ·—·—·—',
 			'offline.retryDisabled' => '··· —·—— —· —·—· / ·· ··· / ··· ·—— ·· — —·—· ···· · —·· / ——— ··—· ··—· ——··—— / ··· ——— / — ···· · ·—· · / ·· ··· / —· ——— — ···· ·· —· ——· / — ——— / ·——· ·—· ——— —··· · / ·—— ·· — ···· ·—·—·—',
 			'offline.syncService' => '···· ·— —— ··——— —·— / ·—·· ——— ··—· ·· / ··· —·—— —· —·—·',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryInFlight' => '·— ·—·· ·—· · ·— —·· —·—— / — ·—· —·—— ·· —· ——· / — / ···· ·— —· ——· / ——— —· ·—·—·—',
 			'exportSettings.defaultsDescription' => '—··· ·— ··· · / ··· · — — ·· —· ——· ··· / ··—· ——— ·—· / ·— ·—·· ·—·· / · —··— ·——· ——— ·—· — ··· ——··—— / ·—— ·· — ···· / ··· · ·——· ·— ·—· ·— — · / ··—· ·· ·—·· · —· ·— —— · / ·— —· —·· / — ·· — ·—·· · / — · —— ·——· ·—·· ·— — · ··· / ··—· ——— ·—· / ·—· · ··—· · ·—· · —· —·—· · / ·— —·—· — ·· ···— ·· — ·· · ··· / ·— —· —·· / ——— — ···· · ·—· / ·— —·—· — ·· ···— ·· — ·· · ··· ·—·—·— / · ·— —·—· ···· / · —··— ·——· ——— ·—· — / — —·—— ·——· · / —·—· ·— —· / ·——· ·—· ——— ···— ·· —·· · / ·· — ··· / ——— ·—— —· / —·· · ··—· ·— ··— ·—·· — ··· / ——— ·—· / —·—· ··— ··· — ——— —— / ··· · — — ·· —· ——· ··· ·—·—·—',
 			'exportSettings.referenceActivities' => '·—· · ··—· · ·—· · —· —·—· · / ·— —·—· — ·· ···— ·· — ·· · ···',
@@ -10098,8 +10120,6 @@ extension on TranslationsCw {
 			'exportSettings.adifFields' => '·— —·· ·· ··—· / ··—· ·· · ·—·· —·· ···',
 			'exportSettings.loadFailed' => '· —··— ·——· ——— ·—· — / ··· · — — ·· —· ——· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—·· ——— ·— —·· · —·· ·—·—·—',
 			'exportSettings.retry' => '·—· · — ·—· —·——',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => '—·—· ——— —— ·——· ·— —·—· — / ··—· ·· ·—·· · —· ·— —— · ··· ——··—— / ··· ··— —·—· ···· / ·— ··· / —· ————— —·—· ·— ·—·· ·—·· ·——·—· ··— ··· —····— ·———— ··——— ···—— ····— —····— ··——— ————— ··——— —···· ————— ——··· ·———— ····· ·—·—·— ·— —·· ·· ·—·—·—',
 			'exportSettings.compactFileNamesDescriptionOff' => '—·· · ··· —·—· ·—· ·· ·——· — ·· ···— · / ··—· ·· ·—·· · —· ·— —— · ··· ——··—— / ··· ··— —·—· ···· / ·— ··· / ··——— ————— ··——— —···· —····— ————— ——··· —····— ·———— ····· / —· ————— —·—· ·— ·—·· ·—·· / ·— — / ··— ··· —····— ·———— ··——— ···—— ····— ·—·—·— ·— —·· ·· ·—·—·—',
 			'exportSettings.includePrivateDataDescriptionOn' => '·· —· —·—· ·—·· ··— —·· ·· —· ——· / —· ·— —— · ··· ——··—— / ·— —·· —·· ·—· · ··· ··· · ··· ——··—— / · —— ·— ·· ·—·· ··· ——··—— / —· ——— — · ··· / ·— —· —·· / ·——· ·—· · —·—· ·· ··· · / ·—·· ——— —·—· ·— — ·· ——— —· ··· / ·· —· / ·— —·· ·· ··—· / ··—· ·· ·—·· · ··· ·—·—·—',

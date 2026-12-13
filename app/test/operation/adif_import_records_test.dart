@@ -204,6 +204,43 @@ void main() {
     });
   });
 
+  testWidgets('the summary shows, on request, each value in the log a merge replaces, and the file still wins', (tester) async {
+    // The operator's one chance to keep a value the file overwrites is to
+    // cancel here, so a replacement has to be visible before the import —
+    // and told apart from a fill, which loses nothing.
+    final harness = await makeHaLoServices();
+    await harness.settings.setExperimentEnabled(kImportVaultExperiment, true);
+    late Operation operation;
+    late Qso logged;
+    await tester.runAsync(() async {
+      operation = await harness.services.operations.create(stationCall: 'N0DEV');
+      logged = await harness.services.qsos.add(operation.uuid, {
+        'our': {'call': 'N0DEV'},
+        'their': {'call': 'W1AW', 'name': 'Hiram'},
+        'band': '20m',
+        'mode': 'CW',
+        'startAtMillis': DateTime.utc(2026, 9, 1, 12).millisecondsSinceEpoch,
+      });
+    });
+    await _mount(tester, harness, () => operation, () => _file(_row('W1AW', extra: '<NAME:5>Hyrum<STATE:2>CT')));
+
+    await tester.tap(find.text('import'));
+    await _until(tester, find.text(t.adifImport.confirm));
+    final replaced = find.text(t.adifImport.replacedValue(field: 'their.name', was: 'Hiram', now: 'Hyrum'));
+    expect(replaced, findsNothing);
+    await tester.tap(find.text(t.adifImport.showChanges));
+    await tester.pump();
+    expect(replaced, findsOneWidget);
+    // The state, and the end time the import gives a contact that had none.
+    expect(find.text(t.adifImport.filledFields(count: 2, formatted: '2')), findsOneWidget);
+    expect(find.text(t.adifImport.replacedValue(field: 'their.state', was: t.adifImport.emptyValue, now: 'CT')), findsNothing);
+    await _confirm(tester);
+
+    await tester.runAsync(() async {
+      expect((await harness.services.qsos.get(logged.uuid))!.data['their']['name'], 'Hyrum');
+    });
+  });
+
   testWidgets("a QRZ row imported into an operation is sent there as of the operation's content", (tester) async {
     // Without the operation's content in its record, the push reads the
     // contact as written from other content and offers it to QRZ again,

@@ -780,7 +780,10 @@ class _SummaryContentState extends State<_SummaryContent> {
           Text(plan.filename, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: Space.sm),
           if (plan.additions.isNotEmpty) stat(t.newContacts(count: plan.additions.length, formatted: formatNumber(plan.additions.length))),
-          if (plan.merges.isNotEmpty) stat(t.merging(count: plan.merges.length, formatted: formatNumber(plan.merges.length))),
+          if (plan.merges.isNotEmpty) ...[
+            stat(t.merging(count: plan.merges.length, formatted: formatNumber(plan.merges.length))),
+            AdifMergeChanges(plan: plan),
+          ],
           // Counts every match, including ones `merges` leaves out because
           // folding the file's data in changed nothing — a file whose contacts
           // are already logged otherwise shows neither line above and reads as
@@ -892,5 +895,114 @@ class _StationWarning extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// What the import's merges would replace, behind a toggle under the
+/// summary's merge count: per contact, each field whose value in the log the
+/// file overwrites, then how many empty fields it fills. View only — the
+/// file still wins, and keeping the log's values means not importing.
+class AdifMergeChanges extends StatefulWidget {
+  final AdifImportPlan plan;
+
+  const AdifMergeChanges({super.key, required this.plan});
+
+  @override
+  State<AdifMergeChanges> createState() => _AdifMergeChangesState();
+}
+
+class _AdifMergeChangesState extends State<AdifMergeChanges> {
+  /// Contacts listed before the rest collapse into one "and N more" line, so
+  /// a file that rewrites a whole log does not build thousands of rows.
+  static const _listed = 50;
+
+  bool _open = false;
+
+  late final _changes = [
+    for (final qso in widget.plan.merges)
+      if (widget.plan.mergeBases[qso.uuid] case final base?) (base: base.data, changes: qsoMergeChanges(base.data, qso.data)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t.adifImport;
+    final theme = Theme.of(context);
+    final toggle = Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+        onPressed: () => setState(() => _open = !_open),
+        child: Text(_open ? t.hideChanges : t.showChanges),
+      ),
+    );
+    if (!_open) return toggle;
+
+    final replacing = [
+      for (final entry in _changes)
+        if (entry.changes.replaced.isNotEmpty) entry,
+    ];
+    final filled = _changes.fold(0, (sum, entry) => sum + entry.changes.filled);
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.disabledColor);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        toggle,
+        if (replacing.isEmpty) Text(t.noReplacements, style: muted),
+        for (final entry in replacing.take(_listed)) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(_contactLabel(entry.base), style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          for (final change in entry.changes.replaced)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: Space.md),
+              child: Text(
+                t.replacedValue(
+                  field: change.field,
+                  was: _valueLabel(change.field, change.was, t.emptyValue),
+                  now: _valueLabel(change.field, change.now, t.emptyValue),
+                ),
+              ),
+            ),
+        ],
+        if (replacing.length > _listed)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(
+              t.moreContacts(count: replacing.length - _listed, formatted: formatNumber(replacing.length - _listed)),
+              style: muted,
+            ),
+          ),
+        if (filled > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(
+              t.filledFields(count: filled, formatted: formatNumber(filled)),
+              style: muted,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The contact as the log has it: their call and when, in UTC.
+  static String _contactLabel(Map<String, dynamic> data) {
+    final call = (data['their'] as Map?)?['call']?.toString() ?? '';
+    final start = qsoStartMillis(data);
+    return start == null ? call : '$call  ${_utcLabel(start)}';
+  }
+
+  static String _utcLabel(num millis) => '${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.fromMillisecondsSinceEpoch(millis.toInt(), isUtc: true))}z';
+
+  static String _valueLabel(String field, Object? value, String empty) {
+    final text = switch (value) {
+      null => '',
+      num() when field.endsWith('AtMillis') => _utcLabel(value),
+      Map() || List() => jsonEncode(value),
+      _ => value.toString(),
+    };
+    if (text.isEmpty) return empty;
+    return text.length > 60 ? '${text.substring(0, 59)}…' : text;
   }
 }

@@ -4197,6 +4197,19 @@
       "one": "${count} will merge with an existing contact",
       "other": "${formatted} will merge with existing contacts"
     },
+    "showChanges": "show changes",
+    "hideChanges": "hide changes",
+    "replacedValue": "${field}: ${was} → ${now}",
+    "emptyValue": "(empty)",
+    "filledFields": {
+      "one": "${count} empty field filled in",
+      "other": "${formatted} empty fields filled in"
+    },
+    "moreContacts": {
+      "one": "and ${count} more contact",
+      "other": "and ${formatted} more contacts"
+    },
+    "noReplacements": "nothing in your log is replaced",
     "unusable": {
       "one": "${count} cannot be imported (no callsign)",
       "other": "${formatted} cannot be imported (no callsign)"

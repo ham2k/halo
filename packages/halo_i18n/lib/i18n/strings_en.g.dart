@@ -3628,6 +3628,33 @@ class Translations$adifImport$en {
 		other: '${formatted} will merge with existing contacts',
 	);
 
+	/// en: 'Show changes'
+	String get showChanges => 'Show changes';
+
+	/// en: 'Hide changes'
+	String get hideChanges => 'Hide changes';
+
+	/// en: '${field}: ${was} → ${now}'
+	String replacedValue({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}';
+
+	/// en: '(empty)'
+	String get emptyValue => '(empty)';
+
+	/// en: '(one) {${count} empty field filled in} (other) {${formatted} empty fields filled in}'
+	String filledFields({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${count} empty field filled in',
+		other: '${formatted} empty fields filled in',
+	);
+
+	/// en: '(one) {and ${count} more contact} (other) {and ${formatted} more contacts}'
+	String moreContacts({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'and ${count} more contact',
+		other: 'and ${formatted} more contacts',
+	);
+
+	/// en: 'Nothing in your log is replaced'
+	String get noReplacements => 'Nothing in your log is replaced';
+
 	/// en: '(one) {${count} cannot be imported (no callsign)} (other) {${formatted} cannot be imported (no callsign)}'
 	String unusable({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: '${count} cannot be imported (no callsign)',
@@ -17731,6 +17758,13 @@ extension on Translations {
 			'adifImport.willImport' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will be imported', other: '${formatted} will be imported', ), 
 			'adifImport.newContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} new contact', other: '${formatted} new contacts', ), 
 			'adifImport.merging' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} will merge with an existing contact', other: '${formatted} will merge with existing contacts', ), 
+			'adifImport.showChanges' => 'Show changes',
+			'adifImport.hideChanges' => 'Hide changes',
+			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
+			'adifImport.emptyValue' => '(empty)',
+			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} empty field filled in', other: '${formatted} empty fields filled in', ), 
+			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'and ${count} more contact', other: 'and ${formatted} more contacts', ), 
+			'adifImport.noReplacements' => 'Nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'References and confirmations could not be read for ${count} contact', other: 'References and confirmations could not be read for ${formatted} contacts', ), 
@@ -17775,6 +17809,8 @@ extension on Translations {
 			'offline.retryThrottled' => 'Just tried — give it a moment.',
 			'offline.retryDisabled' => 'Sync is switched off, so there is nothing to probe with.',
 			'offline.syncService' => 'Ham2K LoFi sync',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryInFlight' => 'Already trying — hang on.',
 			'exportSettings.defaultsDescription' => 'Base settings for all exports, with separate filename and title templates for reference activities and other activities. Each export type can provide its own defaults or custom settings.',
 			'exportSettings.referenceActivities' => 'Reference Activities',
@@ -17782,8 +17818,6 @@ extension on Translations {
 			'exportSettings.adifFields' => 'ADIF Fields',
 			'exportSettings.loadFailed' => 'Export settings could not be loaded.',
 			'exportSettings.retry' => 'Retry',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => 'Compact filenames, such as N0CALL@US-1234-20260715.adi.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'Descriptive filenames, such as 2026-07-15 N0CALL at US-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'Including names, addresses, emails, notes and precise locations in ADIF files.',
