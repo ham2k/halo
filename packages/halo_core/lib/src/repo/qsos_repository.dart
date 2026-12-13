@@ -590,14 +590,21 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             );
             final rows =
                 await (db.selectOnly(db.qsos)
-                      ..addColumns([db.qsos.uuid, db.qsos.operation, createdBy])
+                      ..addColumns([db.qsos.uuid, db.qsos.operation, db.qsos.updatedAtMillis, createdBy])
                       ..where(db.qsos.uuid.isIn(chunk)))
-                    .map((row) => (uuid: row.read(db.qsos.uuid)!, operation: row.read(db.qsos.operation)!, createdBy: row.read(createdBy)))
+                    .map(
+                      (row) => (
+                        uuid: row.read(db.qsos.uuid)!,
+                        operation: row.read(db.qsos.operation)!,
+                        stamp: row.read(db.qsos.updatedAtMillis),
+                        createdBy: row.read(createdBy),
+                      ),
+                    )
                     .get();
             for (final row in rows) {
               existingUuids.add(row.uuid);
               leaving.add(row.operation);
-              stampedByUuid[row.uuid] = _restamped(stampedByUuid[row.uuid]!, by, createdBy: row.createdBy);
+              stampedByUuid[row.uuid] = _restamped(stampedByUuid[row.uuid]!, by, createdBy: row.createdBy, after: row.stamp);
             }
             continue;
           }
@@ -613,7 +620,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             if (current == null) {
               // The stored creator cannot be read, so the caller's does not
               // stand in for it: the contact is the owner's.
-              stampedByUuid[row.uuid] = _restamped(planned, by, createdBy: null);
+              stampedByUuid[row.uuid] = _restamped(planned, by, createdBy: null, after: row.updatedAtMillis);
               continue;
             }
             final base = updateBases[row.uuid];
@@ -625,6 +632,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
                 Qso(uuid: row.uuid, operationUuid: planned.operationUuid, data: merged),
                 by,
                 createdBy: createdByOf(current.data),
+                after: row.updatedAtMillis,
               ),
               source,
             );
@@ -701,7 +709,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       // The stored creator, whatever the edit carries: a creator never
       // changes (shared-operations.md §2). One the stored row no longer
       // reads out is none, the owner's, rather than the caller's.
-      if (row != null) stamped = _restamped(stamped, by, createdBy: createdByOf(current?.data));
+      if (row != null) stamped = _restamped(stamped, by, createdBy: createdByOf(current?.data), after: row.updatedAtMillis);
       if (current != null) stamped = qsoWithChange(current, stamped, changeSource);
       final rows = await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(_companionFor(stamped, 'qsos:update'));
       await refreshOperationCounters(stamped.operationUuid);
@@ -786,7 +794,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
       final row = await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingleOrNull();
       if (row == null) return; // hard-deleted since selection — nothing to flip
       final stored = qsoFromRow(row);
-      final stamped = _restamped(stored, await makerStampFor(db, row.operation), createdBy: createdByOf(stored.data));
+      final stamped = _restamped(stored, await makerStampFor(db, row.operation), createdBy: createdByOf(stored.data), after: row.updatedAtMillis);
       await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(
         QsosCompanion(
           deleted: Value(deleted),
@@ -810,7 +818,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   /// with the operation — under one new stamp, dirty again for the push.
   Future<void> undeleteStamped(String operationUuid, int stamp) => db.transaction(() async {
     final rows = await (db.select(db.qsos)..where((q) => q.operation.equals(operationUuid) & q.deleted.equals(true) & q.updatedAtMillis.equals(stamp))).get();
-    final now = realNowMillis();
+    final now = stampPast(stamp);
     final by = await makerStampFor(db, operationUuid);
     for (final row in rows) {
       await (db.update(db.qsos)..where((q) => q.uuid.equals(row.uuid))).write(
@@ -834,10 +842,10 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   ///
   /// [by] and [createdBy] as [stampedBy] takes them: the version names this
   /// device as its maker, and the contact its creator.
-  Qso _restamped(Qso qso, MakerStamp? by, {required String? createdBy}) => Qso(
+  Qso _restamped(Qso qso, MakerStamp? by, {required String? createdBy, int? after}) => Qso(
     uuid: qso.uuid,
     operationUuid: qso.operationUuid,
-    data: stampedBy(qso.data, realNowMillis(), by, createdBy: createdBy),
+    data: stampedBy(qso.data, stampPast(after), by, createdBy: createdBy),
     deleted: qso.deleted,
     purged: qso.purged,
     scoreCache: qso.scoreCache,
@@ -1096,7 +1104,6 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
   Future<int> writeTransfers(String key, Map<String, Map<String, dynamic>?> records, {Map<String, int?> sentFrom = const {}}) async {
     if (records.isEmpty) return 0;
     if (await _storedRowsGated()) await Future.forEach(records.keys, _refuseStoredQso);
-    final revision = realNowMillis();
     final footprint = <String, Set<String>>{};
     await db.transaction(() async {
       final stored = await getMany(records.keys.toList());
@@ -1104,7 +1111,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         for (final operationUuid in {for (final qso in stored) qso.operationUuid}) operationUuid: await makerStampFor(db, operationUuid),
       };
       final written = [
-        for (final qso in stored)
+        for (final (qso, revision) in [for (final qso in stored) (qso, stampPast(qso.updatedAtMillis))])
           Qso(
             uuid: qso.uuid,
             operationUuid: qso.operationUuid,

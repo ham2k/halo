@@ -1021,6 +1021,12 @@
       "resultTitle": "EXPORT COMPLETE",
       "resultFailedTitle": "EXPORT FAILED",
       "resultPartialTitle": "EXPORT INCOMPLETE",
+      "replaceTitle": "REPLACE EXISTING FILES?",
+      "replace": {
+        "one": "${names} IS ALREADY IN THIS FOLDER. REPLACE IT?",
+        "other": "${count} OF THESE FILES ARE ALREADY IN THIS FOLDER: ${names}. REPLACE THEM?"
+      },
+      "replaceConfirm": "REPLACE",
       "notGenerated": {
         "one": "THIS FILE COULD NOT BE CREATED:",
         "other": "THESE FILES COULD NOT BE CREATED:"

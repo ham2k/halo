@@ -5219,6 +5219,18 @@ class Translations$operation$export$en {
 	/// en: 'Export incomplete'
 	String get resultPartialTitle => 'Export incomplete';
 
+	/// en: 'Replace existing files?'
+	String get replaceTitle => 'Replace existing files?';
+
+	/// en: '(one) {${names} is already in this folder. Replace it?} (other) {${count} of these files are already in this folder: ${names}. Replace them?}'
+	String replace({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: '${names} is already in this folder. Replace it?',
+		other: '${count} of these files are already in this folder: ${names}. Replace them?',
+	);
+
+	/// en: 'Replace'
+	String get replaceConfirm => 'Replace';
+
 	/// en: '(one) {This file could not be created:} (other) {These files could not be created:}'
 	String notGenerated({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: 'This file could not be created:',
@@ -15013,6 +15025,9 @@ extension on Translations {
 			'operation.export.resultTitle' => 'Export complete',
 			'operation.export.resultFailedTitle' => 'Export failed',
 			'operation.export.resultPartialTitle' => 'Export incomplete',
+			'operation.export.replaceTitle' => 'Replace existing files?',
+			'operation.export.replace' => ({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${names} is already in this folder. Replace it?', other: '${count} of these files are already in this folder: ${names}. Replace them?', ), 
+			'operation.export.replaceConfirm' => 'Replace',
 			'operation.export.notGenerated' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'This file could not be created:', other: 'These files could not be created:', ), 
 			'operation.export.saveSuccess' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Exported ${n} file to ${path}', other: 'Exported ${n} files to ${path}', ), 
 			'operation.export.saveSuccessNamed' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Exported ${n} file: ${path}', other: 'Exported ${n} files: ${path}', ), 
@@ -15197,11 +15212,11 @@ extension on Translations {
 			'map.postcard.savedFiles' => ({required Object names}) => 'Saved ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saveToPhotos' => 'Save to Photos',
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => 'Saved to Photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'Saved ${count} images to Photos',
 			'map.postcard.savedToGallery' => 'Saved to the gallery',
@@ -15711,11 +15726,11 @@ extension on Translations {
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'No host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'Server',
 			'settings.cluster.customPort' => 'Port',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.password' => 'Password',
 			'settings.cluster.passwordDescription' => 'Only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Password on file for ${node}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.scrollback' => 'Lines kept',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} lines',
 			'settings.cluster.connection' => 'Connection',
@@ -16225,11 +16240,11 @@ extension on Translations {
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.noKeyringInline' => 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'Logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'Station Configuration & CAT Control',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'No equipment configured',
 			'settings.station.add' => 'Add',
 			'settings.station.addTitle' => 'Add equipment',
@@ -16739,11 +16754,11 @@ extension on Translations {
 			'settings.station.statusStale' => 'Not responding',
 			'settings.station.statusDisconnected' => 'Not connected',
 			'settings.station.statusConnecting' => 'Connecting…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.statusDisconnecting' => 'Disconnecting…',
 			'settings.station.statusError' => 'Connection failed',
 			'settings.station.currentRadioSettings' => 'Current radio settings',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaBands' => 'Bands',
 			'settings.station.antennaType' => 'Antenna type',
 			'settings.station.antennaTypeRequired' => 'Choose an antenna type',
@@ -17253,11 +17268,11 @@ extension on Translations {
 			'commands.settingEmpty' => '(empty)',
 			'commands.settingSecretSet' => '(set)',
 			'commands.settingSecretUnset' => '(not set)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsNumber' => 'a number',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
 			'commands.noCwKeyer' => 'No connected radio can key CW',
@@ -17767,11 +17782,11 @@ extension on Translations {
 			'exportSettings.adifFields' => 'ADIF Fields',
 			'exportSettings.loadFailed' => 'Export settings could not be loaded.',
 			'exportSettings.retry' => 'Retry',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => 'Compact filenames, such as N0CALL@US-1234-20260715.adi.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'Descriptive filenames, such as 2026-07-15 N0CALL at US-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'Including names, addresses, emails, notes and precise locations in ADIF files.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includePrivateDataDescriptionOff' => 'Omitting names, addresses, emails and notes; limiting locations to six-character grids.',
 			'exportSettings.includeLookupDataDescriptionOn' => 'Including information from callsign lookup services.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'Omitting information from callsign lookup services; keeping manually entered values.',

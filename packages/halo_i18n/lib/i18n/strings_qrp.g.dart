@@ -2395,6 +2395,12 @@ class _Translations$operation$export$qrp extends Translations$operation$export$e
 	@override String get resultTitle => 'export complete';
 	@override String get resultFailedTitle => 'export failed';
 	@override String get resultPartialTitle => 'export incomplete';
+	@override String get replaceTitle => 'replace existing files?';
+	@override String replace({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${names} is already in this folder. replace it?',
+		other: '${count} of these files are already in this folder: ${names}. replace them?',
+	);
+	@override String get replaceConfirm => 'replace';
 	@override String notGenerated({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: 'this file could not be created:',
 		other: 'these files could not be created:',
@@ -7335,6 +7341,9 @@ extension on TranslationsQrp {
 			'operation.export.resultTitle' => 'export complete',
 			'operation.export.resultFailedTitle' => 'export failed',
 			'operation.export.resultPartialTitle' => 'export incomplete',
+			'operation.export.replaceTitle' => 'replace existing files?',
+			'operation.export.replace' => ({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${names} is already in this folder. replace it?', other: '${count} of these files are already in this folder: ${names}. replace them?', ), 
+			'operation.export.replaceConfirm' => 'replace',
 			'operation.export.notGenerated' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'this file could not be created:', other: 'these files could not be created:', ), 
 			'operation.export.saveSuccess' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'exported ${n} file to ${path}', other: 'exported ${n} files to ${path}', ), 
 			'operation.export.saveSuccessNamed' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'exported ${n} file: ${path}', other: 'exported ${n} files: ${path}', ), 
@@ -7519,11 +7528,11 @@ extension on TranslationsQrp {
 			'map.postcard.savedFiles' => ({required Object names}) => 'saved ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => 'saved to photos',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'saved ${count} images to photos',
 			'map.postcard.savedToGallery' => 'saved to the gallery',
@@ -8033,11 +8042,11 @@ extension on TranslationsQrp {
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'no host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'server',
 			'settings.cluster.customPort' => 'port',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.password' => 'password',
 			'settings.cluster.passwordDescription' => 'only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'password on file for ${node}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.scrollback' => 'lines kept',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} lines',
 			'settings.cluster.connection' => 'connection',
@@ -8547,11 +8556,11 @@ extension on TranslationsQrp {
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.noKeyringInline' => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'station configuration & cat control',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'no equipment configured',
 			'settings.station.add' => 'add',
 			'settings.station.addTitle' => 'add equipment',
@@ -9061,11 +9070,11 @@ extension on TranslationsQrp {
 			'settings.station.statusStale' => 'not responding',
 			'settings.station.statusDisconnected' => 'not connected',
 			'settings.station.statusConnecting' => 'connecting…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.statusDisconnecting' => 'disconnecting…',
 			'settings.station.statusError' => 'connection failed',
 			'settings.station.currentRadioSettings' => 'current radio settings',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaBands' => 'bands',
 			'settings.station.antennaType' => 'antenna type',
 			'settings.station.antennaTypeRequired' => 'choose an antenna type',
@@ -9575,11 +9584,11 @@ extension on TranslationsQrp {
 			'commands.settingEmpty' => '(empty)',
 			'commands.settingSecretSet' => '(set)',
 			'commands.settingSecretUnset' => '(not set)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsNumber' => 'a number',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is no longer available',
 			'commands.noCwKeyer' => 'no connected radio can key cw',
@@ -10089,11 +10098,11 @@ extension on TranslationsQrp {
 			'exportSettings.adifFields' => 'adif fields',
 			'exportSettings.loadFailed' => 'export settings could not be loaded.',
 			'exportSettings.retry' => 'retry',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => 'compact filenames, such as n0call@us-1234-20260715.adi.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'descriptive filenames, such as 2026-07-15 n0call at us-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'including names, addresses, emails, notes and precise locations in adif files.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includePrivateDataDescriptionOff' => 'omitting names, addresses, emails and notes; limiting locations to six-character grids.',
 			'exportSettings.includeLookupDataDescriptionOn' => 'including information from callsign lookup services.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'omitting information from callsign lookup services; keeping manually entered values.',

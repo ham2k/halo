@@ -21,6 +21,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHost, HookCalls;
+import 'package:halo_widgets/halo_widgets.dart' show HaloDialog, showHaloDialog;
+import 'package:material_ui/material_ui.dart' show FilledButton, Navigator, Text, TextButton;
+
+import '../config/navigation.dart' show navigatorKey;
 
 import 'android_file_save.dart';
 import 'error_reporting_service.dart';
@@ -1018,6 +1022,14 @@ class ExportService {
     final directory = await getDirectoryPath(confirmButtonText: t.common.save, canCreateDirectories: true);
     if (directory == null) return null;
     final filenames = uniqueExportFilenames(files);
+    // The folder panel, unlike the single file's save panel, says nothing of
+    // what is already in the folder: an earlier export's files of the same
+    // names would be replaced unasked.
+    final existing = [
+      for (final name in filenames)
+        if (await FileSystemEntity.type(p.join(directory, name)) != FileSystemEntityType.notFound) name,
+    ];
+    if (existing.isNotEmpty && !await _confirmReplace(existing)) return null;
     final written = <String>[];
     for (var i = 0; i < files.length; i++) {
       try {
@@ -1193,4 +1205,24 @@ List<String> uniqueExportFilenames(List<Map<String, dynamic>> files) {
         return name;
       }(),
   ];
+}
+
+/// Whether to replace [names], already in the folder an export is saved to.
+/// With no navigator to ask through, they are replaced.
+Future<bool> _confirmReplace(List<String> names) async {
+  final context = navigatorKey.currentContext;
+  if (context == null || !context.mounted) return true;
+  final strings = t.operation.export;
+  final replace = await showHaloDialog<bool>(
+    context: context,
+    builder: (dialogContext) => HaloDialog(
+      title: Text(strings.replaceTitle),
+      // A few names, not a wall of them: an export of many files into the
+      // folder of the last one clashes on every name.
+      content: Text(strings.replace(count: names.length, names: names.length > 3 ? '${names.take(3).join(', ')}, …' : names.join(', '))),
+      actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(strings.replaceConfirm))],
+      cancel: TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.common.cancel)),
+    ),
+  );
+  return replace ?? false;
 }

@@ -3,10 +3,14 @@
 
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
+
+import 'support/fake_clock.dart';
 
 void main() {
   late HaLoDatabase db;
@@ -733,6 +737,49 @@ void main() {
       final current = (await operations.byUuids([op.uuid])).single;
       await operations.markSynced([current]);
       expect(await operations.hasUnsynced(), isFalse);
+    });
+
+    // The clock frozen, as two writes in one millisecond see it: an edit
+    // sharing the pushed copy's stamp is marked synced with it, and never sent.
+    group('within one millisecond', () {
+      setUp(followFakeClock);
+      Future<void> frozen(Future<void> Function() body) => withClock(Clock.fixed(DateTime.utc(2026, 12, 13, 14)), body);
+
+      test(
+        'a contact edited right after it was pushed stays dirty',
+        () => frozen(() async {
+          final op = await operations.create(stationCall: 'KI2D');
+          final sent = await qsos.add(op.uuid, {
+            'their': {'call': 'W1AW'},
+          });
+          await qsos.update(Qso(uuid: sent.uuid, operationUuid: sent.operationUuid, data: {...sent.data, 'notes': 'edited'}));
+
+          await qsos.markSynced([sent]);
+          expect(await qsos.hasUnsynced(), isTrue);
+        }),
+      );
+
+      test(
+        'an operation saved right after it was pushed stays dirty',
+        () => frozen(() async {
+          final op = await operations.create(stationCall: 'KI2D');
+          await operations.saveData(Operation(uuid: op.uuid, data: {...op.data, 'title': 'Renamed'}));
+
+          await operations.markSynced([op]);
+          expect(await operations.hasUnsynced(), isTrue);
+        }),
+      );
+
+      test(
+        'an operation deleted right after it was pushed stays dirty',
+        () => frozen(() async {
+          final op = await operations.create(stationCall: 'KI2D');
+          await operations.softDelete(op.uuid);
+
+          await operations.markSynced([op]);
+          expect(await operations.hasUnsynced(), isTrue, reason: 'a tombstone marked synced unsent leaves the operation alive everywhere else');
+        }),
+      );
     });
 
     test('mergeFromSync never overwrites a newer local revision', () async {

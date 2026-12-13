@@ -2395,6 +2395,12 @@ class _Translations$operation$export$qro extends Translations$operation$export$e
 	@override String get resultTitle => 'EXPORT COMPLETE';
 	@override String get resultFailedTitle => 'EXPORT FAILED';
 	@override String get resultPartialTitle => 'EXPORT INCOMPLETE';
+	@override String get replaceTitle => 'REPLACE EXISTING FILES?';
+	@override String replace({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${names} IS ALREADY IN THIS FOLDER. REPLACE IT?',
+		other: '${count} OF THESE FILES ARE ALREADY IN THIS FOLDER: ${names}. REPLACE THEM?',
+	);
+	@override String get replaceConfirm => 'REPLACE';
 	@override String notGenerated({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
 		one: 'THIS FILE COULD NOT BE CREATED:',
 		other: 'THESE FILES COULD NOT BE CREATED:',
@@ -7335,6 +7341,9 @@ extension on TranslationsQro {
 			'operation.export.resultTitle' => 'EXPORT COMPLETE',
 			'operation.export.resultFailedTitle' => 'EXPORT FAILED',
 			'operation.export.resultPartialTitle' => 'EXPORT INCOMPLETE',
+			'operation.export.replaceTitle' => 'REPLACE EXISTING FILES?',
+			'operation.export.replace' => ({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${names} IS ALREADY IN THIS FOLDER. REPLACE IT?', other: '${count} OF THESE FILES ARE ALREADY IN THIS FOLDER: ${names}. REPLACE THEM?', ), 
+			'operation.export.replaceConfirm' => 'REPLACE',
 			'operation.export.notGenerated' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'THIS FILE COULD NOT BE CREATED:', other: 'THESE FILES COULD NOT BE CREATED:', ), 
 			'operation.export.saveSuccess' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'EXPORTED ${n} FILE TO ${path}', other: 'EXPORTED ${n} FILES TO ${path}', ), 
 			'operation.export.saveSuccessNamed' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'EXPORTED ${n} FILE: ${path}', other: 'EXPORTED ${n} FILES: ${path}', ), 
@@ -7519,11 +7528,11 @@ extension on TranslationsQro {
 			'map.postcard.savedFiles' => ({required Object names}) => 'SAVED ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} HAD ALREADY BEEN SAVED',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${error} — THE FIRST PAGE HAD ALREADY BEEN SAVED', other: '${error} — THE FIRST ${count} PAGES HAD ALREADY BEEN SAVED', ), 
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saveToPhotos' => 'SAVE TO PHOTOS',
 			'map.postcard.saveToGallery' => 'SAVE TO GALLERY',
 			'map.postcard.saveToFiles' => 'SAVE TO FILES…',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => 'SAVED TO PHOTOS',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => 'SAVED ${count} IMAGES TO PHOTOS',
 			'map.postcard.savedToGallery' => 'SAVED TO THE GALLERY',
@@ -8033,11 +8042,11 @@ extension on TranslationsQro {
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'NO HOST ENTERED YET, SO SPOTS GO TO ${node}',
 			'settings.cluster.customHost' => 'SERVER',
 			'settings.cluster.customPort' => 'PORT',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.password' => 'PASSWORD',
 			'settings.cluster.passwordDescription' => 'ONLY IF NEEDED',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'PASSWORD ON FILE FOR ${node}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.scrollback' => 'LINES KEPT',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} LINES',
 			'settings.cluster.connection' => 'CONNECTION',
@@ -8547,11 +8556,11 @@ extension on TranslationsQro {
 			'settings.accounts.tokenReplyUnreadable' => 'THE SIGN-IN SERVICE ANSWERED WITHOUT THE TOKENS',
 			'settings.accounts.noKeyringTitle' => 'ACCOUNT LOGINS CAN’T BE SAVED',
 			'settings.accounts.noKeyringText' => 'HAM2K POWER LOGGER CAN’T REACH A KEYRING SERVICE ON THIS COMPUTER, SO ACCOUNT LOGINS CAN’T BE STORED OR READ — CONNECTING AN ACCOUNT WILL FAIL UNTIL THIS IS SORTED. INSTALL AND START **GNOME-KEYRING**, **KWALLET** OR **KEEPASSXC**, OR UNLOCK THE KEYRING YOU ALREADY HAVE, THEN RESTART. LOGGING, EXPORTS AND DATA FILES ARE UNAFFECTED; LOG SYNC STAYS OFF WHILE THIS LASTS.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.noKeyringInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S KEYRING CAN’T BE REACHED. INSTALL AND START GNOME-KEYRING, KWALLET OR KEEPASSXC, OR UNLOCK THE ONE YOU HAVE.',
 			'settings.accounts.noSecureStorageInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S SECURE STORAGE CAN’T BE REACHED.',
 			'settings.station.title' => 'STATION CONFIGURATION & CAT CONTROL',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'NO EQUIPMENT CONFIGURED',
 			'settings.station.add' => 'ADD',
 			'settings.station.addTitle' => 'ADD EQUIPMENT',
@@ -9061,11 +9070,11 @@ extension on TranslationsQro {
 			'settings.station.statusStale' => 'NOT RESPONDING',
 			'settings.station.statusDisconnected' => 'NOT CONNECTED',
 			'settings.station.statusConnecting' => 'CONNECTING…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.statusDisconnecting' => 'DISCONNECTING…',
 			'settings.station.statusError' => 'CONNECTION FAILED',
 			'settings.station.currentRadioSettings' => 'CURRENT RADIO SETTINGS',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaBands' => 'BANDS',
 			'settings.station.antennaType' => 'ANTENNA TYPE',
 			'settings.station.antennaTypeRequired' => 'CHOOSE AN ANTENNA TYPE',
@@ -9575,11 +9584,11 @@ extension on TranslationsQro {
 			'commands.settingEmpty' => '(EMPTY)',
 			'commands.settingSecretSet' => '(SET)',
 			'commands.settingSecretUnset' => '(NOT SET)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} SELECTED',
 			'commands.settingExpectsOnOff' => 'ON OR OFF',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'ONE OF: ${choices}',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsNumber' => 'A NUMBER',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” IS NO LONGER AVAILABLE',
 			'commands.noCwKeyer' => 'NO CONNECTED RADIO CAN KEY CW',
@@ -10089,11 +10098,11 @@ extension on TranslationsQro {
 			'exportSettings.adifFields' => 'ADIF FIELDS',
 			'exportSettings.loadFailed' => 'EXPORT SETTINGS COULD NOT BE LOADED.',
 			'exportSettings.retry' => 'RETRY',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => 'COMPACT FILENAMES, SUCH AS N0CALL@US-1234-20260715.ADI.',
 			'exportSettings.compactFileNamesDescriptionOff' => 'DESCRIPTIVE FILENAMES, SUCH AS 2026-07-15 N0CALL AT US-1234.ADI.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'INCLUDING NAMES, ADDRESSES, EMAILS, NOTES AND PRECISE LOCATIONS IN ADIF FILES.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includePrivateDataDescriptionOff' => 'OMITTING NAMES, ADDRESSES, EMAILS AND NOTES; LIMITING LOCATIONS TO SIX-CHARACTER GRIDS.',
 			'exportSettings.includeLookupDataDescriptionOn' => 'INCLUDING INFORMATION FROM CALLSIGN LOOKUP SERVICES.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'OMITTING INFORMATION FROM CALLSIGN LOOKUP SERVICES; KEEPING MANUALLY ENTERED VALUES.',

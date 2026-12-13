@@ -12,9 +12,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_i18n/halo_i18n.dart';
+import 'package:material_ui/material_ui.dart' show MaterialApp, Scaffold;
 import 'package:halo_core/halo_core.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ham2k_logger/config/navigation.dart';
 import 'package:ham2k_logger/services/export_service.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -222,6 +225,38 @@ void main() {
       final ask = asked.singleWhere((call) => call.method == 'getDirectoryPath');
       expect((ask.arguments as Map)['confirmButtonText'], 'Save');
     });
+
+    // The folder panel says nothing of what is already in the folder, so an
+    // earlier export's files of the same names would be replaced unasked.
+    for (final replace in [false, true]) {
+      testWidgets('several files ask once before replacing any already there: ${replace ? 'Replace' : 'Cancel'}', (tester) async {
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(navigatorKey: navigatorKey, home: const Scaffold()),
+          ),
+        );
+        final earlier = File(p.join(chosen.path, 'a.adi'))..writeAsStringSync('earlier');
+        late Future<({String location, int count, bool namesFiles})?> saving;
+        await tester.runAsync(() async {
+          saving = exports.saveToDisk([
+            {'filename': 'a.adi', 'content': 'one'},
+            {'filename': 'b.adi', 'content': 'two'},
+          ]);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
+        expect(find.text(t.operation.export.replace(count: 1, names: 'a.adi')), findsOneWidget);
+        await tester.tap(find.text(replace ? t.operation.export.replaceConfirm : t.common.cancel));
+        await tester.pumpAndSettle();
+
+        final saved = await tester.runAsync(() => saving);
+        expect(saved?.count, replace ? 2 : null);
+        expect(earlier.readAsStringSync(), replace ? 'one' : 'earlier');
+        expect(File(p.join(chosen.path, 'b.adi')).existsSync(), replace, reason: 'Cancel writes none of them, not just the clashing one');
+        // A widget test checks the override is gone before the group's tearDown runs.
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
 
     test('a single file is offered to the save dialog under its bare name', () async {
       final saved = await exports.saveToDisk([

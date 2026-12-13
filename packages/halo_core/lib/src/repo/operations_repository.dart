@@ -324,16 +324,20 @@ class OperationsRepository {
   /// operator fills in, and a Finish synced in from another device meanwhile
   /// would otherwise be written back over with the state the copy was read in.
   Future<void> saveData(Operation operation, {bool followRefs = true, bool lifecycleOnly = false}) async {
-    final now = realNowMillis();
+    var now = realNowMillis();
+    final by = await makerStampFor(db, operation.uuid);
     // Unmarked before anything reads it, not only where the row is encoded:
     // the segments restamped from it after the write would store the mark.
-    final data = stampedBy(withoutContestMarks(operation.data), now, await makerStampFor(db, operation.uuid), keepCreatedBy: true);
+    var data = stampedBy(withoutContestMarks(operation.data), now, by, keepCreatedBy: true);
     // Read before anything is written, and judged on the STORED row: an edit
     // that adds /TEST to a real operation must not be the thing that lets
     // itself through. One transaction with the write: a status set between
     // the two would be written back over with the one read here.
     final existing = await db.transaction(() async {
       final existing = await get(operation.uuid);
+      // Past the row this transaction writes over, which only it can read.
+      final past = stampPast(existing?.updatedAtMillis);
+      if (past != now) data = stampedBy(data, now = past, by, keepCreatedBy: true);
       if (existing != null && !lifecycleOnly) {
         // `sharing` with them: only the owner's sharing actions write it
         // (`OwnerSharing`, shared-operations.md §4.2), and they save as
@@ -692,19 +696,25 @@ class OperationsRepository {
   /// never is: its QSOs are purged too, and other devices may already have
   /// hard-deleted it.
   Future<bool> undelete(String uuid) async {
-    final now = realNowMillis();
-    final operation = await get(uuid);
-    if (operation == null || !operation.deleted || operation.purged) return false;
-    final refusal = WritePolicy.forOperation(operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(db, uuid), owner: true);
-    if (refusal != null) throw refusal;
-    await (db.update(db.operations)..where((op) => op.uuid.equals(uuid))).write(
-      OperationsCompanion(
-        deleted: const Value(false),
-        synced: const Value(false),
-        updatedAtMillis: Value(now),
-        data: Value(encodeOperationData(stampedBy(operation.data, now, await makerStampFor(db, uuid), keepCreatedBy: true), 'operations:undelete')),
-      ),
-    );
+    // One transaction from the read to the write: the stamp is past the row
+    // read, and a write between the two could take that stamp first.
+    final restored = await db.transaction(() async {
+      final operation = await get(uuid);
+      if (operation == null || !operation.deleted || operation.purged) return false;
+      final refusal = WritePolicy.forOperation(operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(db, uuid), owner: true);
+      if (refusal != null) throw refusal;
+      final now = stampPast(operation.updatedAtMillis);
+      await (db.update(db.operations)..where((op) => op.uuid.equals(uuid))).write(
+        OperationsCompanion(
+          deleted: const Value(false),
+          synced: const Value(false),
+          updatedAtMillis: Value(now),
+          data: Value(encodeOperationData(stampedBy(operation.data, now, await makerStampFor(db, uuid), keepCreatedBy: true), 'operations:undelete')),
+        ),
+      );
+      return true;
+    });
+    if (!restored) return false;
     onChange?.call();
     _deletions.add(uuid);
     return true;
@@ -731,26 +741,30 @@ class OperationsRepository {
   /// the record it tombstones, or other devices' merge comparison would
   /// discard it as stale.
   Future<void> _writeDeleted(String uuid, {required bool purged}) async {
-    final now = realNowMillis();
-    final operation = await get(uuid);
-    // Deleting a real operation is a write to real data like any other, so it
-    // is refused while travelling. The Test Operation purge flow is unaffected
-    // — everything it touches is test data by definition. Deleting a shared
-    // operation is its owner's alone (shared-operations.md §2).
-    final refusal = WritePolicy.forOperation(operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(db, uuid), owner: true);
-    if (refusal != null) throw refusal;
-    var companion = OperationsCompanion(
-      deleted: const Value(true),
-      purged: Value(purged),
-      purgedLocally: Value(purged),
-      synced: const Value(false),
-      updatedAtMillis: Value(now),
-    );
-    if (operation != null) {
-      final data = stampedBy(operation.data, now, await makerStampFor(db, uuid), keepCreatedBy: true);
-      companion = companion.copyWith(data: Value(encodeOperationData(data, 'operations:delete')));
-    }
-    await (db.update(db.operations)..where((op) => op.uuid.equals(uuid))).write(companion);
+    // One transaction from the read to the write, as in [undelete].
+    final operation = await db.transaction(() async {
+      final operation = await get(uuid);
+      // Deleting a real operation is a write to real data like any other, so it
+      // is refused while travelling. The Test Operation purge flow is unaffected
+      // — everything it touches is test data by definition. Deleting a shared
+      // operation is its owner's alone (shared-operations.md §2).
+      final refusal = WritePolicy.forOperation(operation) ?? WritePolicy.forMemberOperation(await memberAccessFor(db, uuid), owner: true);
+      if (refusal != null) throw refusal;
+      final now = stampPast(operation?.updatedAtMillis);
+      var companion = OperationsCompanion(
+        deleted: const Value(true),
+        purged: Value(purged),
+        purgedLocally: Value(purged),
+        synced: const Value(false),
+        updatedAtMillis: Value(now),
+      );
+      if (operation != null) {
+        final data = stampedBy(operation.data, now, await makerStampFor(db, uuid), keepCreatedBy: true);
+        companion = companion.copyWith(data: Value(encodeOperationData(data, 'operations:delete')));
+      }
+      await (db.update(db.operations)..where((op) => op.uuid.equals(uuid))).write(companion);
+      return operation;
+    });
     onChange?.call();
     if (operation != null && !operation.deleted) _deletions.add(uuid);
   }

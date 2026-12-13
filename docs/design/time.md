@@ -50,7 +50,7 @@ keep these tables complete, because they are what an audit greps against:
 
 | Site | Why |
 |---|---|
-| `operations_repository.dart`, `qsos_repository.dart` — `updatedAtMillis` | The sync revision stamp |
+| `operations_repository.dart`, `qsos_repository.dart`, `record_makers.dart` (`stampPast`) — `updatedAtMillis` | The sync revision stamp, always past the stored row's |
 | `sequences.dart` — `updatedAtMillis` | Same |
 | `sync_wire.dart` — `backfillFrom` | Leaves as `syncedUntilMillis`; the server pages backwards from it |
 | `data_file_manager.dart` — `data_file_updated_*` | Persists, and outlives the travel that wrote it |

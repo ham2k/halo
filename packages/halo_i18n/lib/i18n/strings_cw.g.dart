@@ -2395,6 +2395,12 @@ class _Translations$operation$export$cw extends Translations$operation$export$en
 	@override String get resultTitle => '· —··— ·——· ——— ·—· — / —·—· ——— —— ·——· ·—·· · — ·';
 	@override String get resultFailedTitle => '· —··— ·——· ——— ·—· — / ··—· ·— ·· ·—·· · —··';
 	@override String get resultPartialTitle => '· —··— ·——· ——— ·—· — / ·· —· —·—· ——— —— ·——· ·—·· · — ·';
+	@override String get replaceTitle => '·—· · ·——· ·—·· ·— —·—· · / · —··— ·· ··· — ·· —· ——· / ··—· ·· ·—·· · ··· ··——··';
+	@override String replace({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${names} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / — ···· ·· ··· / ··—· ——— ·—·· —·· · ·—· ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / ·· — ··——··',
+		other: '${count} / ——— ··—· / — ···· · ··· · / ··—· ·· ·—·· · ··· / ·— ·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / — ···· ·· ··· / ··—· ——— ·—·· —·· · ·—· ———··· / ${names} ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / — ···· · —— ··——··',
+	);
+	@override String get replaceConfirm => '·—· · ·——· ·—·· ·— —·—· ·';
 	@override String notGenerated({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '— ···· ·· ··· / ··—· ·· ·—·· · / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·—· ·—· · ·— — · —·· ———···',
 		other: '— ···· · ··· · / ··—· ·· ·—·· · ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·—· ·—· · ·— — · —·· ———···',
@@ -7335,6 +7341,9 @@ extension on TranslationsCw {
 			'operation.export.resultTitle' => '· —··— ·——· ——— ·—· — / —·—· ——— —— ·——· ·—·· · — ·',
 			'operation.export.resultFailedTitle' => '· —··— ·——· ——— ·—· — / ··—· ·— ·· ·—·· · —··',
 			'operation.export.resultPartialTitle' => '· —··— ·——· ——— ·—· — / ·· —· —·—· ——— —— ·——· ·—·· · — ·',
+			'operation.export.replaceTitle' => '·—· · ·——· ·—·· ·— —·—· · / · —··— ·· ··· — ·· —· ——· / ··—· ·· ·—·· · ··· ··——··',
+			'operation.export.replace' => ({required num count, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${names} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / — ···· ·· ··· / ··—· ——— ·—·· —·· · ·—· ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / ·· — ··——··', other: '${count} / ——— ··—· / — ···· · ··· · / ··—· ·· ·—·· · ··· / ·— ·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / — ···· ·· ··· / ··—· ——— ·—·· —·· · ·—· ———··· / ${names} ·—·—·— / ·—· · ·——· ·—·· ·— —·—· · / — ···· · —— ··——··', ), 
+			'operation.export.replaceConfirm' => '·—· · ·——· ·—·· ·— —·—· ·',
 			'operation.export.notGenerated' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '— ···· ·· ··· / ··—· ·· ·—·· · / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·—· ·—· · ·— — · —·· ———···', other: '— ···· · ··· · / ··—· ·· ·—·· · ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / —·—· ·—· · ·— — · —·· ———···', ), 
 			'operation.export.saveSuccess' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '· —··— ·——· ——— ·—· — · —·· / ${n} / ··—· ·· ·—·· · / — ——— / ${path}', other: '· —··— ·——· ——— ·—· — · —·· / ${n} / ··—· ·· ·—·· · ··· / — ——— / ${path}', ), 
 			'operation.export.saveSuccessNamed' => ({required num count, required Object n, required Object path}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '· —··— ·——· ——— ·—· — · —·· / ${n} / ··—· ·· ·—·· · ———··· / ${path}', other: '· —··— ·——· ——— ·—· — · —·· / ${n} / ··—· ·· ·—·· · ··· ———··· / ${path}', ), 
@@ -7519,11 +7528,11 @@ extension on TranslationsCw {
 			'map.postcard.savedFiles' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} / — / ${names} / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ·——· ·— ——· · / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', other: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ${count} / ·——· ·— ——· · ··· / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', ), 
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.saveToPhotos' => '··· ·— ···— · / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.saveToGallery' => '··· ·— ···— · / — ——— / ——· ·— ·—·· ·—·· · ·—· —·——',
 			'map.postcard.saveToFiles' => '··· ·— ···— · / — ——— / ··—· ·· ·—·· · ··· …',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savedToPhotos' => '··· ·— ···— · —·· / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.savedManyToPhotos' => ({required Object count}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ·——· ···· ——— — ——— ···',
 			'map.postcard.savedToGallery' => '··· ·— ···— · —·· / — ——— / — ···· · / ——· ·— ·—·· ·—·· · ·—· —·——',
@@ -8033,11 +8042,11 @@ extension on TranslationsCw {
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => '—· ——— / ···· ——— ··· — / · —· — · ·—· · —·· / —·—— · — ——··—— / ··· ——— / ··· ·——· ——— — ··· / ——· ——— / — ——— / ${node}',
 			'settings.cluster.customHost' => '··· · ·—· ···— · ·—·',
 			'settings.cluster.customPort' => '·——· ——— ·—· —',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.password' => '·——· ·— ··· ··· ·—— ——— ·—· —··',
 			'settings.cluster.passwordDescription' => '——— —· ·—·· —·—— / ·· ··—· / —· · · —·· · —··',
 			'settings.cluster.passwordStored' => ({required Object node}) => '·——· ·— ··· ··· ·—— ——— ·—· —·· / ——— —· / ··—· ·· ·—·· · / ··—· ——— ·—· / ${node}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.scrollback' => '·—·· ·· —· · ··· / —·— · ·——· —',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} / ·—·· ·· —· · ···',
 			'settings.cluster.connection' => '—·—· ——— —· —· · —·—· — ·· ——— —·',
@@ -8547,11 +8556,11 @@ extension on TranslationsCw {
 			'settings.accounts.tokenReplyUnreadable' => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·— —· ··· ·—— · ·—· · —·· / ·—— ·· — ···· ——— ··— — / — ···· · / — ——— —·— · —· ···',
 			'settings.accounts.noKeyringTitle' => '·— —·—· —·—· ——— ··— —· — / ·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —··',
 			'settings.accounts.noKeyringText' => '···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· / —·—· ·— —· ’ — / ·—· · ·— —·—· ···· / ·— / —·— · —·—— ·—· ·· —· ——· / ··· · ·—· ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ··· ——— / ·— —·—· —·—· ——— ··— —· — / ·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· — ——— ·—· · —·· / ——— ·—· / ·—· · ·— —·· / — / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— —· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· ·—·· ·—·· / ··—· ·— ·· ·—·· / ··— —· — ·· ·—·· / — ···· ·· ··· / ·· ··· / ··· ——— ·—· — · —·· ·—·—·— / ·· —· ··· — ·— ·—·· ·—·· / ·— —· —·· / ··· — ·— ·—· — / ** ——· —· ——— —— · —····— —·— · —·—— ·—· ·· —· ——· ** ——··—— / ** —·— ·—— ·— ·—·· ·—·· · — ** / ——— ·—· / ** —·— · · ·——· ·— ··· ··· —··— —·—· ** ——··—— / ——— ·—· / ··— —· ·—·· ——— —·—· —·— / — ···· · / —·— · —·—— ·—· ·· —· ——· / —·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · ——··—— / — ···· · —· / ·—· · ··· — ·— ·—· — ·—·—·— / ·—·· ——— ——· ——· ·· —· ——· ——··—— / · —··— ·——· ——— ·—· — ··· / ·— —· —·· / —·· ·— — ·— / ··—· ·· ·—·· · ··· / ·— ·—· · / ··— —· ·— ··—· ··—· · —·—· — · —·· —·—·—· / ·—·· ——— ——· / ··· —·—— —· —·—· / ··· — ·— —·—— ··· / ——— ··—· ··—· / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·—·· ·— ··· — ··· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.noKeyringInline' => '·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —·· ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ’ ··· / —·— · —·—— ·—· ·· —· ——· / —·—· ·— —· ’ — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·— / ·· —· ··· — ·— ·—·· ·—·· / ·— —· —·· / ··· — ·— ·—· — / ——· —· ——— —— · —····— —·— · —·—— ·—· ·· —· ——· ——··—— / —·— ·—— ·— ·—·· ·—·· · — / ——— ·—· / —·— · · ·——· ·— ··· ··· —··— —·—· ——··—— / ——— ·—· / ··— —· ·—·· ——— —·—· —·— / — ···· · / ——— —· · / —·—— ——— ··— / ···· ·— ···— · ·—·—·—',
 			'settings.accounts.noSecureStorageInline' => '·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —·· ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ’ ··· / ··· · —·—· ··— ·—· · / ··· — ——— ·—· ·— ——· · / —·—· ·— —· ’ — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·—',
 			'settings.station.title' => '··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· / ·—··· / —·—· ·— — / —·—· ——— —· — ·—· ——— ·—··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— —· ··—· ·· ——· ··— ·—· · —··',
 			'settings.station.add' => '·— —·· —··',
 			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
@@ -9061,11 +9070,11 @@ extension on TranslationsCw {
 			'settings.station.statusStale' => '—· ——— — / ·—· · ··· ·——· ——— —· —·· ·· —· ——·',
 			'settings.station.statusDisconnected' => '—· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.statusConnecting' => '—·—· ——— —· —· · —·—· — ·· —· ——· …',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.statusDisconnecting' => '—·· ·· ··· —·—· ——— —· —· · —·—· — ·· —· ——· …',
 			'settings.station.statusError' => '—·—· ——— —· —· · —·—· — ·· ——— —· / ··—· ·— ·· ·—·· · —··',
 			'settings.station.currentRadioSettings' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ——— / ··· · — — ·· —· ——· ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaBands' => '—··· ·— —· —·· ···',
 			'settings.station.antennaType' => '·— —· — · —· —· ·— / — —·—— ·——· ·',
 			'settings.station.antennaTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— —· / ·— —· — · —· —· ·— / — —·—— ·——· ·',
@@ -9575,11 +9584,11 @@ extension on TranslationsCw {
 			'commands.settingEmpty' => '—·——· · —— ·——· — —·—— —·——·—',
 			'commands.settingSecretSet' => '—·——· ··· · — —·——·—',
 			'commands.settingSecretUnset' => '—·——· —· ——— — / ··· · — —·——·—',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} / ··· · ·—·· · —·—· — · —··',
 			'commands.settingExpectsOnOff' => '——— —· / ——— ·—· / ——— ··—· ··—·',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '——— —· · / ——— ··—· ———··· / ${choices}',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsNumber' => '·— / —· ··— —— —··· · ·—·',
 			'commands.settingVanished' => ({required Object label}) => '“ ${label} ” / ·· ··· / —· ——— / ·—·· ——— —· ——· · ·—· / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'commands.noCwKeyer' => '—· ——— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / —·—· ·— —· / —·— · —·—— / —·—· ·——',
@@ -10089,11 +10098,11 @@ extension on TranslationsCw {
 			'exportSettings.adifFields' => '·— —·· ·· ··—· / ··—· ·· · ·—·· —·· ···',
 			'exportSettings.loadFailed' => '· —··— ·——· ——— ·—· — / ··· · — — ·· —· ——· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—·· ——— ·— —·· · —·· ·—·—·—',
 			'exportSettings.retry' => '·—· · — ·—· —·——',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.compactFileNamesDescriptionOn' => '—·—· ——— —— ·——· ·— —·—· — / ··—· ·· ·—·· · —· ·— —— · ··· ——··—— / ··· ··— —·—· ···· / ·— ··· / —· ————— —·—· ·— ·—·· ·—·· ·——·—· ··— ··· —····— ·———— ··——— ···—— ····— —····— ··——— ————— ··——— —···· ————— ——··· ·———— ····· ·—·—·— ·— —·· ·· ·—·—·—',
 			'exportSettings.compactFileNamesDescriptionOff' => '—·· · ··· —·—· ·—· ·· ·——· — ·· ···— · / ··—· ·· ·—·· · —· ·— —— · ··· ——··—— / ··· ··— —·—· ···· / ·— ··· / ··——— ————— ··——— —···· —····— ————— ——··· —····— ·———— ····· / —· ————— —·—· ·— ·—·· ·—·· / ·— — / ··— ··· —····— ·———— ··——— ···—— ····— ·—·—·— ·— —·· ·· ·—·—·—',
 			'exportSettings.includePrivateDataDescriptionOn' => '·· —· —·—· ·—·· ··— —·· ·· —· ——· / —· ·— —— · ··· ——··—— / ·— —·· —·· ·—· · ··· ··· · ··· ——··—— / · —— ·— ·· ·—·· ··· ——··—— / —· ——— — · ··· / ·— —· —·· / ·——· ·—· · —·—· ·· ··· · / ·—·· ——— —·—· ·— — ·· ——— —· ··· / ·· —· / ·— —·· ·· ··—· / ··—· ·· ·—·· · ··· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includePrivateDataDescriptionOff' => '——— —— ·· — — ·· —· ——· / —· ·— —— · ··· ——··—— / ·— —·· —·· ·—· · ··· ··· · ··· ——··—— / · —— ·— ·· ·—·· ··· / ·— —· —·· / —· ——— — · ··· —·—·—· / ·—·· ·· —— ·· — ·· —· ——· / ·—·· ——— —·—· ·— — ·· ——— —· ··· / — ——— / ··· ·· —··— —····— —·—· ···· ·— ·—· ·— —·—· — · ·—· / ——· ·—· ·· —·· ··· ·—·—·—',
 			'exportSettings.includeLookupDataDescriptionOn' => '·· —· —·—· ·—·· ··— —·· ·· —· ——· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· / ··—· ·—· ——— —— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·—·· ——— ——— —·— ··— ·——· / ··· · ·—· ···— ·· —·—· · ··· ·—·—·—',
 			'exportSettings.includeLookupDataDescriptionOff' => '——— —— ·· — — ·· —· ——· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —· / ··—· ·—· ——— —— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·—·· ——— ——— —·— ··— ·——· / ··· · ·—· ···— ·· —·—· · ··· —·—·—· / —·— · · ·——· ·· —· ——· / —— ·— —· ··— ·— ·—·· ·—·· —·—— / · —· — · ·—· · —·· / ···— ·— ·—·· ··— · ··· ·—·—·—',

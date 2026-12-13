@@ -56,7 +56,7 @@ extension QsosPurges on QsosRepository {
         // in between. A purge is unrecoverable and invisible once done.
         final stored = qsoFromRow(row);
         if (stored.operationUuid.isNotEmpty || !isTestCall(stored.ourCall)) continue;
-        final stamped = _restamped(stored, await makerStampFor(db, ''), createdBy: createdByOf(stored.data));
+        final stamped = _restamped(stored, await makerStampFor(db, ''), createdBy: createdByOf(stored.data), after: row.updatedAtMillis);
         await (db.update(db.qsos)..where((q) => q.uuid.equals(uuid))).write(
           QsosCompanion(
             deleted: const Value(true),
@@ -92,7 +92,7 @@ extension QsosPurges on QsosRepository {
         // divergence here is exactly what makes `markSynced`'s stamp
         // comparison fail forever and the row re-push in a loop.
         final stored = qsoFromRow(row);
-        final stamped = _restamped(stored, by, createdBy: createdByOf(stored.data));
+        final stamped = _restamped(stored, by, createdBy: createdByOf(stored.data), after: row.updatedAtMillis);
         await (db.update(db.qsos)..where((q) => q.uuid.equals(stamped.uuid))).write(
           QsosCompanion(
             deleted: const Value(true),

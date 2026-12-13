@@ -9,9 +9,11 @@
 // still carries who logged what.
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 
+import '../app_clock.dart' show realNowMillis;
 import '../dev_log.dart';
 import '../db/database.dart';
 import '../models/qson_values.dart';
@@ -91,6 +93,12 @@ MakerStamp? lowerStamp(MakerStamp? a, MakerStamp? b) {
   if (a == null || b == null) return a ?? b;
   return accessLevels.indexOf(a.level) <= accessLevels.indexOf(b.level) ? a : b;
 }
+
+/// A local write's revision stamp: now, on the real clock, and always past
+/// the [stored] row's. Two writes to one record in a millisecond would
+/// otherwise share a stamp, and `markSynced`, which matches the stamp it
+/// pushed, would mark the second as synced without it ever being sent.
+int stampPast(int? stored) => math.max(realNowMillis(), (stored ?? -1) + 1);
 
 /// [data] as this device's version of the record, stamped [at]:
 /// `updatedAtMillis`, and `changedBy` naming [by] at that same stamp. With no

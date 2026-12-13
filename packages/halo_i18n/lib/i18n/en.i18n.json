@@ -1021,6 +1021,12 @@
       "resultTitle": "Export complete",
       "resultFailedTitle": "Export failed",
       "resultPartialTitle": "Export incomplete",
+      "replaceTitle": "Replace existing files?",
+      "replace": {
+        "one": "${names} is already in this folder. Replace it?",
+        "other": "${count} of these files are already in this folder: ${names}. Replace them?"
+      },
+      "replaceConfirm": "Replace",
       "notGenerated": {
         "one": "This file could not be created:",
         "other": "These files could not be created:"
