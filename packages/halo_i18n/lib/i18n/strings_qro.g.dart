@@ -1406,6 +1406,12 @@ class _Translations$notices$qro extends Translations$notices$en {
 	@override String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. INSTALL THE NEWER VERSION AGAIN — OR, IF YOU MEANT TO RUN THIS BUILD, POINT IT AT A DIFFERENT DATA FOLDER. THE LOG IS IN ${location}';
 	@override String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. OPEN THIS LOG WITH THAT NEWER VERSION INSTEAD.';
 	@override String get uncleanQuit => 'THIS APP CLOSED BEFORE IT FINISHED SAVING LAST TIME, SO YOUR MOST RECENT CHANGES MAY BE MISSING.';
+	@override String get unfinishedImportTitle => 'AN IMPORT DID NOT FINISH';
+	@override String unfinishedImport({required Object filename, required Object total}) => 'THIS APP CLOSED BEFORE IT FINISHED IMPORTING ${filename}, SO SOME OF ITS ${total} CONTACTS MAY BE MISSING. IMPORT THE FILE AGAIN TO ADD THE REST: THE CONTACTS ALREADY IN THE LOG ARE MATCHED, NOT ADDED TWICE.';
+	@override String get quitDuringImportTitle => 'AN IMPORT IS STILL RUNNING';
+	@override String quitDuringImport({required Object filename, required Object written, required Object total}) => '${filename} IS STILL BEING IMPORTED (${written} OF ${total} CONTACTS). QUITTING NOW STOPS THE IMPORT THERE.';
+	@override String get quitDuringImportKeep => 'KEEP IMPORTING';
+	@override String get quitDuringImportQuit => 'QUIT ANYWAY';
 	@override String get preferencesRestoredTitle => 'SETTINGS RESTORED FROM A BACKUP';
 	@override String get preferencesRestored => 'THE SETTINGS FILE COULD NOT BE READ, SO THE APP RESTORED THE LAST GOOD COPY OF IT. ANYTHING YOU CHANGED IN YOUR PREVIOUS SESSION MAY NEED SETTING AGAIN. THE UNREADABLE FILE IS KEPT ALONGSIDE IT, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.';
 	@override String get preferencesResetTitle => 'SETTINGS RESET';
@@ -9910,6 +9916,12 @@ extension on TranslationsQro {
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. INSTALL THE NEWER VERSION AGAIN — OR, IF YOU MEANT TO RUN THIS BUILD, POINT IT AT A DIFFERENT DATA FOLDER. THE LOG IS IN ${location}',
 			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. OPEN THIS LOG WITH THAT NEWER VERSION INSTEAD.',
 			'notices.uncleanQuit' => 'THIS APP CLOSED BEFORE IT FINISHED SAVING LAST TIME, SO YOUR MOST RECENT CHANGES MAY BE MISSING.',
+			'notices.unfinishedImportTitle' => 'AN IMPORT DID NOT FINISH',
+			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'THIS APP CLOSED BEFORE IT FINISHED IMPORTING ${filename}, SO SOME OF ITS ${total} CONTACTS MAY BE MISSING. IMPORT THE FILE AGAIN TO ADD THE REST: THE CONTACTS ALREADY IN THE LOG ARE MATCHED, NOT ADDED TWICE.',
+			'notices.quitDuringImportTitle' => 'AN IMPORT IS STILL RUNNING',
+			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} IS STILL BEING IMPORTED (${written} OF ${total} CONTACTS). QUITTING NOW STOPS THE IMPORT THERE.',
+			'notices.quitDuringImportKeep' => 'KEEP IMPORTING',
+			'notices.quitDuringImportQuit' => 'QUIT ANYWAY',
 			'notices.preferencesRestoredTitle' => 'SETTINGS RESTORED FROM A BACKUP',
 			'notices.preferencesRestored' => 'THE SETTINGS FILE COULD NOT BE READ, SO THE APP RESTORED THE LAST GOOD COPY OF IT. ANYTHING YOU CHANGED IN YOUR PREVIOUS SESSION MAY NEED SETTING AGAIN. THE UNREADABLE FILE IS KEPT ALONGSIDE IT, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
 			'notices.preferencesResetTitle' => 'SETTINGS RESET',
@@ -10076,14 +10088,14 @@ extension on TranslationsQro {
 			'exportSettings.compactFileNamesDescriptionOff' => 'DESCRIPTIVE FILENAMES, SUCH AS 2026-07-15 N0CALL AT US-1234.ADI.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'INCLUDING NAMES, ADDRESSES, EMAILS, NOTES AND PRECISE LOCATIONS IN ADIF FILES.',
 			'exportSettings.includePrivateDataDescriptionOff' => 'OMITTING NAMES, ADDRESSES, EMAILS AND NOTES; LIMITING LOCATIONS TO SIX-CHARACTER GRIDS.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.includeLookupDataDescriptionOn' => 'INCLUDING INFORMATION FROM CALLSIGN LOOKUP SERVICES.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'OMITTING INFORMATION FROM CALLSIGN LOOKUP SERVICES; KEEPING MANUALLY ENTERED VALUES.',
 			'exportSettings.customTemplatesDescriptionOn' => 'YOUR CUSTOM TEMPLATES ARE ACTIVE AND CAN BE EDITED BELOW.',
 			'exportSettings.customTemplatesDescriptionOff' => 'DEFAULT TEMPLATES ARE ACTIVE. YOUR CUSTOM TEMPLATES ARE KEPT FOR LATER.',
 			'exportSettings.type' => 'EXPORT TYPE',
 			'exportSettings.defaults' => 'DEFAULTS',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includeLookupData' => 'INCLUDE LOOKUP DATA',
 			'exportSettings.customTemplates' => 'CUSTOM TEMPLATES',
 			'exportSettings.filenameTemplate' => 'FILE NAME TEMPLATE',

@@ -3193,6 +3193,24 @@ class Translations$notices$en {
 	/// en: 'This app closed before it finished saving last time, so your most recent changes may be missing.'
 	String get uncleanQuit => 'This app closed before it finished saving last time, so your most recent changes may be missing.';
 
+	/// en: 'An import did not finish'
+	String get unfinishedImportTitle => 'An import did not finish';
+
+	/// en: 'This app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. Import the file again to add the rest: the contacts already in the log are matched, not added twice.'
+	String unfinishedImport({required Object filename, required Object total}) => 'This app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. Import the file again to add the rest: the contacts already in the log are matched, not added twice.';
+
+	/// en: 'An import is still running'
+	String get quitDuringImportTitle => 'An import is still running';
+
+	/// en: '${filename} is still being imported (${written} of ${total} contacts). Quitting now stops the import there.'
+	String quitDuringImport({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). Quitting now stops the import there.';
+
+	/// en: 'Keep importing'
+	String get quitDuringImportKeep => 'Keep importing';
+
+	/// en: 'Quit anyway'
+	String get quitDuringImportQuit => 'Quit anyway';
+
 	/// en: 'Settings restored from a backup'
 	String get preferencesRestoredTitle => 'Settings restored from a backup';
 
@@ -17574,6 +17592,12 @@ extension on Translations {
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}',
 			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Open this log with that newer version instead.',
 			'notices.uncleanQuit' => 'This app closed before it finished saving last time, so your most recent changes may be missing.',
+			'notices.unfinishedImportTitle' => 'An import did not finish',
+			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'This app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. Import the file again to add the rest: the contacts already in the log are matched, not added twice.',
+			'notices.quitDuringImportTitle' => 'An import is still running',
+			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). Quitting now stops the import there.',
+			'notices.quitDuringImportKeep' => 'Keep importing',
+			'notices.quitDuringImportQuit' => 'Quit anyway',
 			'notices.preferencesRestoredTitle' => 'Settings restored from a backup',
 			'notices.preferencesRestored' => 'The settings file could not be read, so the app restored the last good copy of it. Anything you changed in your previous session may need setting again. The unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'Settings reset',
@@ -17740,14 +17764,14 @@ extension on Translations {
 			'exportSettings.compactFileNamesDescriptionOff' => 'Descriptive filenames, such as 2026-07-15 N0CALL at US-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'Including names, addresses, emails, notes and precise locations in ADIF files.',
 			'exportSettings.includePrivateDataDescriptionOff' => 'Omitting names, addresses, emails and notes; limiting locations to six-character grids.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.includeLookupDataDescriptionOn' => 'Including information from callsign lookup services.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'Omitting information from callsign lookup services; keeping manually entered values.',
 			'exportSettings.customTemplatesDescriptionOn' => 'Your custom templates are active and can be edited below.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Default templates are active. Your custom templates are kept for later.',
 			'exportSettings.type' => 'Export type',
 			'exportSettings.defaults' => 'Defaults',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includeLookupData' => 'Include lookup data',
 			'exportSettings.customTemplates' => 'Custom templates',
 			'exportSettings.filenameTemplate' => 'File name template',

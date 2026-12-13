@@ -20,6 +20,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/main.dart';
+import 'package:ham2k_logger/services/import_in_flight.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/home_navigation_rail.dart';
 import 'package:ham2k_logger/views/home_view.dart';
@@ -1248,6 +1249,7 @@ void main() {
 
       final stored = await tester.runAsync(() => h.services.qsos.historyForCall('W9ZZ'));
       expect([for (final qso in stored!) qso.ourCall], ['KI2D']);
+      expect(h.settings.prefs.getString(unfinishedImportKey), isNull, reason: 'a mark left behind tells the next start the import was cut short');
       // Past the status bar's "imported" message, which dismisses on a timer.
       await tester.pump(const Duration(seconds: 6));
       await _unmount(tester);

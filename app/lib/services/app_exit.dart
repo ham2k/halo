@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_storage.dart' show logBusyTimeout;
 import 'error_policy.dart';
 import 'hang_watchdog.dart';
+import 'import_in_flight.dart';
 import 'restart_service.dart' show quitTeardown;
 
 import 'error_reporting_service.dart';
@@ -82,7 +83,13 @@ void shutdownOnExit(HaLoServices services) {
   // rather than trusting the framework to: see quitThroughFramework.
   quitTeardown = tearDownOnce;
   _shutdownLifecycle ??= AppLifecycleListener(
-    onExitRequested: tearDownOnce,
+    // The one quit that can still say no, so the one that asks about an
+    // import in flight. The others — a Windows window close, an update's
+    // relaunch, Android — cut it short unasked, and the next start says so.
+    onExitRequested: () async {
+      if (_exitTeardown == null && !await confirmQuitDuringImport()) return AppExitResponse.cancel;
+      return tearDownOnce();
+    },
     onStateChange: (state) {
       // The quit already said every goodbye; a desktop window reports
       // detached as it goes, and saying them again would write through a
@@ -218,7 +225,7 @@ const _extensionsBudget = Duration(seconds: 2);
 /// 2. **Drain.** drift's close is NOT a barrier: the background isolate acts
 ///    on the terminate request whenever it arrives and closes the connection
 ///    under whatever is still running, so a multi-statement transaction in
-///    flight (an ADIF import, a sync round) is rolled back rather than
+///    flight (an ADIF import's chunk, a sync round) is rolled back rather than
 ///    finished. An empty transaction queues behind any real one — drift
 ///    serializes them on a single lock — so awaiting it means the connection
 ///    is idle before the close begins.

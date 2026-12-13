@@ -40,6 +40,7 @@ import 'extensions/extension_force_disable.dart' show forceDisabledBeforeStart, 
 import 'extensions/extension_gone_since.dart' show updateExtensionGoneSince;
 import 'extensions/extension_service.dart';
 import 'flags_service.dart' show fetchFlagsDefaultsBeforeStart;
+import 'import_in_flight.dart';
 import 'unclean_quit.dart';
 import 'metrics_service.dart';
 import 'peer/peer_account_tag.dart' show followRecordMaker;
@@ -308,6 +309,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   // Told only now, once there is a status bar to say it on; read and uploaded
   // at the top of the boot.
   unawaited(uncleanQuit.then((mayHaveLostWrites) => mayHaveLostWrites ? showUncleanQuitNotice(services.statusBar) : null));
+  showUnfinishedImportNotice(settings.prefs, services.statusBar);
   maybeShowKeychainMoveNotice(services);
   await showLogFromNewerBuildNotice(services, await logRefusal);
 

@@ -1406,6 +1406,12 @@ class _Translations$notices$qrp extends Translations$notices$en {
 	@override String logFromNewerBuild({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}';
 	@override String logFromNewerBuildNoLocation({required Object storage, required Object understood}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.';
 	@override String get uncleanQuit => 'this app closed before it finished saving last time, so your most recent changes may be missing.';
+	@override String get unfinishedImportTitle => 'an import did not finish';
+	@override String unfinishedImport({required Object filename, required Object total}) => 'this app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. import the file again to add the rest: the contacts already in the log are matched, not added twice.';
+	@override String get quitDuringImportTitle => 'an import is still running';
+	@override String quitDuringImport({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). quitting now stops the import there.';
+	@override String get quitDuringImportKeep => 'keep importing';
+	@override String get quitDuringImportQuit => 'quit anyway';
 	@override String get preferencesRestoredTitle => 'settings restored from a backup';
 	@override String get preferencesRestored => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.';
 	@override String get preferencesResetTitle => 'settings reset';
@@ -9910,6 +9916,12 @@ extension on TranslationsQrp {
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. install the newer version again — or, if you meant to run this build, point it at a different data folder. the log is in ${location}',
 			'notices.logFromNewerBuildNoLocation' => ({required Object storage, required Object understood}) => 'your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. open this log with that newer version instead.',
 			'notices.uncleanQuit' => 'this app closed before it finished saving last time, so your most recent changes may be missing.',
+			'notices.unfinishedImportTitle' => 'an import did not finish',
+			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'this app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. import the file again to add the rest: the contacts already in the log are matched, not added twice.',
+			'notices.quitDuringImportTitle' => 'an import is still running',
+			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). quitting now stops the import there.',
+			'notices.quitDuringImportKeep' => 'keep importing',
+			'notices.quitDuringImportQuit' => 'quit anyway',
 			'notices.preferencesRestoredTitle' => 'settings restored from a backup',
 			'notices.preferencesRestored' => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'settings reset',
@@ -10076,14 +10088,14 @@ extension on TranslationsQrp {
 			'exportSettings.compactFileNamesDescriptionOff' => 'descriptive filenames, such as 2026-07-15 n0call at us-1234.adi.',
 			'exportSettings.includePrivateDataDescriptionOn' => 'including names, addresses, emails, notes and precise locations in adif files.',
 			'exportSettings.includePrivateDataDescriptionOff' => 'omitting names, addresses, emails and notes; limiting locations to six-character grids.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.includeLookupDataDescriptionOn' => 'including information from callsign lookup services.',
 			'exportSettings.includeLookupDataDescriptionOff' => 'omitting information from callsign lookup services; keeping manually entered values.',
 			'exportSettings.customTemplatesDescriptionOn' => 'your custom templates are active and can be edited below.',
 			'exportSettings.customTemplatesDescriptionOff' => 'default templates are active. your custom templates are kept for later.',
 			'exportSettings.type' => 'export type',
 			'exportSettings.defaults' => 'defaults',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.includeLookupData' => 'include lookup data',
 			'exportSettings.customTemplates' => 'custom templates',
 			'exportSettings.filenameTemplate' => 'file name template',

@@ -520,6 +520,7 @@ mixin _LogsAdifDrop on State<LogsView> {
     // below catches up whichever operations were actually written to, once,
     // regardless of whether the import completes or throws partway through.
     final touchedOperations = <String>{};
+    ImportInFlight? mark;
     final importFile = triage.draft?.uuid;
     final linkedSource = pulled == null
         ? QsoChangeSource.import('adif', file: file.name, importFile: importFile)
@@ -535,6 +536,7 @@ mixin _LogsAdifDrop on State<LogsView> {
         final chunk = inserts.sublist(i, math.min(i + chunkSize, inserts.length));
         written += await widget.services.qsos.writeBatch(operationUuid: operationUuid, inserts: chunk, refreshCounters: false, source: source);
         reportWritten();
+        mark?.progress(written);
       }
       for (var i = 0; i < updates.length; i += chunkSize) {
         final chunk = updates.sublist(i, math.min(i + chunkSize, updates.length));
@@ -550,6 +552,7 @@ mixin _LogsAdifDrop on State<LogsView> {
           source: source,
         );
         reportWritten();
+        mark?.progress(written);
       }
     }
 
@@ -571,6 +574,8 @@ mixin _LogsAdifDrop on State<LogsView> {
     for (final qso in plan.merges) {
       mergesByOperation.putIfAbsent(qso.operationUuid, () => []).add(qso);
     }
+    // A file only: a pull cut short is fetched again by the next one.
+    mark = pulled == null ? await ImportInFlight.begin(widget.services.settings.prefs, filename: file.name, total: totalPlanned) : null;
     try {
       unlinked = await widget.services.operations.outsideAccountSync(mergesByOperation.keys);
       for (final entry in mergesByOperation.entries) {
@@ -580,6 +585,7 @@ mixin _LogsAdifDrop on State<LogsView> {
         await writeChunked('', inserts: plan.additions);
       }
     } catch (e, stack) {
+      await mark?.end(failed: true);
       await refreshTouchedCounters();
       // A write that landed nothing is no import of the file.
       if (written > 0) await recordFile(imported: written);
@@ -597,6 +603,7 @@ mixin _LogsAdifDrop on State<LogsView> {
       );
       return;
     }
+    await mark?.end();
     await refreshTouchedCounters();
     await recordFile(imported: written);
     resubscribe();

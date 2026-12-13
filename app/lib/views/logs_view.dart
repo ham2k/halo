@@ -22,6 +22,7 @@ import 'app_shell/home_rail_state.dart';
 import '../services/adif_import_plan.dart';
 import '../services/adif_import_service.dart';
 import '../services/error_reporting_service.dart';
+import '../services/import_in_flight.dart';
 import '../services/panel_service.dart';
 import '../services/settings_service.dart';
 import '../services/status_bar_service.dart';
