@@ -401,6 +401,16 @@ class ErrorPolicy {
       matches: _isConnectivityBackendUnavailable,
     ),
     ErrorRule(
+      id: 'linux-keyring-locked',
+      reason:
+          'the Linux secret service is locked (a GNOME keyring not unlocked at login), so every '
+          'read of a stored credential fails until it is unlocked. The app '
+          'runs without sync and without signed-in accounts meanwhile, and reads again later; each '
+          'read failing in the same way would be the generic notice over and over for one fact',
+      disposition: ErrorDisposition.report,
+      matches: (error, details) => error is PlatformException && error.code == 'KeyringLocked',
+    ),
+    ErrorRule(
       id: 'windows-webview-unavailable',
       reason:
           "Windows refused this app a webview (WebView2 missing, or its user data folder "
@@ -648,9 +658,11 @@ class ErrorPolicy {
     ErrorRule(
       id: 'map-offline',
       reason:
-          'a map error raised while the device was offline; a field operation without '
+          'a map fetch failed while the device was offline; a field operation without '
           'coverage fails every tile and style fetch, and that is the normal state of an '
-          'off-grid activation, not a defect',
+          'off-grid activation, not a defect. Only the kinds a missing network can cause: a '
+          'marker image that will not decode or markers drifting from their records fail the '
+          'same way with or without coverage, and stay as loud off-grid as anywhere',
       disposition: ErrorDisposition.logOnly,
       matches: _isMapErrorWhileOffline,
     ),
@@ -1269,9 +1281,9 @@ class ErrorPolicy {
       error is UpdateServerUnreachable &&
       (error.status != null || error.cause is ClientException || error.cause is TimeoutException || error.cause is IOException);
 
-  /// A [MapError] stamped offline at arrival. The stamp is the whole match:
-  /// with no network there is nothing a map backend can fetch, so every
-  /// style, tile and token check fails as a matter of course — on a summit
+  /// A [MapError] stamped offline at arrival, of a kind that fetches
+  /// something: with no network there is nothing a map backend can fetch, so
+  /// every style, tile and token check fails as a matter of course — on a summit
   /// or in a park that is the session's normal state, and uploading it
   /// would bury the online failures this type exists to surface. The same
   /// error raised ONLINE (a bad token, a style that won't parse, a layer
@@ -1301,7 +1313,27 @@ class ErrorPolicy {
         (cause is ExtensionHostException && (cause.message.startsWith('ClientException:') || cause.message.startsWith('ClientException with ')));
   }
 
-  static bool _isMapErrorWhileOffline(Object error, FlutterErrorDetails? details) => error is MapError && error.offline;
+  static bool _isMapErrorWhileOffline(Object error, FlutterErrorDetails? details) => error is MapError && error.offline && _mapFetchKinds.contains(error.kind);
+
+  /// The [MapError] kinds that load something over the network: the GL
+  /// backends' error event, script load, style watchdogs and tiles, the
+  /// OSM imagery, an overlay's file, the map page reporting ready, and the
+  /// native engine's `MapErrorKind` fetches (style, source, glyphs, sprite).
+  static const _mapFetchKinds = {
+    'gl-error',
+    'gl-load',
+    'style-timeout',
+    'style-swap-timeout',
+    'tile-load',
+    'imagery-load',
+    'overlay-failed',
+    'never-ready',
+    'ready-late',
+    'style',
+    'source',
+    'glyphs',
+    'sprite',
+  };
 
   static bool _isWebsitePanelErrorWhileOffline(Object error, FlutterErrorDetails? details) => error is WebsitePanelError && error.offline;
 

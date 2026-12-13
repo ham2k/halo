@@ -9,8 +9,8 @@
 // overlay is the operator-facing surface.
 //
 // [MapError] is stamped with the device's connectivity at arrival —
-// ErrorPolicy's `map-offline` rule quietens errors from an offline device
-// (a field operation without coverage fails every tile and style fetch,
+// ErrorPolicy's `map-offline` rule quietens an offline device's failed
+// fetches (a field operation without coverage fails every tile and style fetch,
 // and that is the normal state of a POTA activation, not a defect).
 
 import 'package:flutter/foundation.dart';

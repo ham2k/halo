@@ -1010,8 +1010,17 @@ void main() {
     });
   });
 
+  test("a locked Linux keyring uploads without a notice, and another platform error stays loud", () {
+    // Every credential read throws it until the keyring is unlocked, so a
+    // notice would repeat on every read; but only that code is the keyring's.
+    final locked = PlatformException(code: 'KeyringLocked', message: 'KeyringLocked');
+    expect(ErrorPolicy.decide(locked).rule?.id, 'linux-keyring-locked');
+    expect(dispositionFor(locked), ErrorDisposition.report);
+    expect(ErrorPolicy.decide(PlatformException(code: 'channel-error')).rule?.id, isNot('linux-keyring-locked'));
+  });
+
   group('map errors while offline', () {
-    // The offline stamp is the whole discriminator: a device without
+    // The offline stamp, on a kind that fetches: a device without
     // coverage fails every style and tile fetch as a matter of course (the
     // normal state of an off-grid activation), while the same error online
     // is the evidence HALO-214 exists to collect.
@@ -1029,6 +1038,17 @@ void main() {
       const error = MapError.raw(backend: 'web', kind: 'gl-error', message: 'Failed to fetch', offline: false);
       expect(ErrorPolicy.decide(error).rule, isNull);
       expect(dispositionFor(error), ErrorDisposition.notify);
+    });
+
+    test('a local map failure offline stays loud, since no coverage could have caused it', () {
+      // An off-grid activation is exactly where the map is used, so a marker
+      // image that will not decode, quietened there, is never seen at all.
+      for (final kind in ['image-failed', 'marker-drift', 'deferred-update', 'overlay-data']) {
+        final error = MapError.raw(backend: 'web', kind: kind, message: 'bad', offline: true);
+        expect(ErrorPolicy.decide(error).rule, isNull, reason: kind);
+      }
+      const nativeStyle = MapError.raw(backend: 'native', kind: 'style', message: 'style failed to load', offline: true);
+      expect(ErrorPolicy.decide(nativeStyle).rule?.id, 'map-offline');
     });
   });
 
