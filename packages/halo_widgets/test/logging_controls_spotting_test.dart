@@ -474,7 +474,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    // Focus left in the comment, which the spot just emptied, has the next
+    // Focus left in the comment, which the spot is done with, has the next
     // callsign typed into it. On a phone a touch outside the comment does
     // not blur it, so nothing but the panel moves focus off it. (On desktop
     // the click's blur lets the backstop reclaim the callsign field anyway,
@@ -532,6 +532,75 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+  });
+
+  // The model's own tests hold the rules; this holds the panel to them: the
+  // comment it shows comes from the stored operation, a send writes it back,
+  // and an open contact never shows it.
+  testWidgets("the spot comment is the operation's, kept on this device across a send and an open contact", (tester) async {
+    await tester.runAsync(() => operations.updateLocalData(operation.uuid, {SpottingControlModel.savedCommentKey: 'POTA K-1234'}));
+    operation = (await tester.runAsync<Operation?>(() => operations.get(operation.uuid)))!;
+    Future<List<Map<String, dynamic>>> oneSource({required Map<String, dynamic> operation, Map<String, dynamic>? qso}) async => [
+      {'hookKey': 'pota'},
+    ];
+    Future<Map<String, Map<String, dynamic>>> send({
+      required List<Map<String, dynamic>> sources,
+      required Map<String, dynamic> operation,
+      Map<String, dynamic>? qso,
+      double? freq,
+      String? mode,
+      String? comment,
+      String? spotterCall,
+    }) async => {
+      'pota': {'ok': true},
+    };
+    final spotting = SpottingHooks(suggestSpotSources: oneSource, sendSpot: send);
+    final log = LogHooks(operation: operation, qsosRepository: qsos, operationsRepository: operations);
+    String fieldText() => tester.widget<TextField>(find.widgetWithText(TextField, 'Comment')).controller!.text;
+
+    await tester.pumpWidget(host(log: log, spotting: spotting));
+    await tester.pump();
+    await tester.tap(find.text('Self-spotting'));
+    await tester.pumpAndSettle();
+    expect(fieldText(), 'POTA K-1234');
+
+    await tester.enterText(find.widgetWithText(TextField, 'Comment'), 'CQ CW now');
+    await tester.tap(find.textContaining('Self-spot at'));
+    await tester.pump(const Duration(milliseconds: 200));
+    final stored = (await tester.runAsync<Operation?>(() => operations.get(operation.uuid)))!;
+    expect(stored.localData[SpottingControlModel.savedCommentKey], 'CQ CW now');
+    expect(stored.data.containsKey(SpottingControlModel.savedCommentKey), isFalse, reason: 'device-local: it never syncs');
+
+    final recentQso = Qso(
+      uuid: 'recent',
+      operationUuid: operation.uuid,
+      data: {
+        'their': {'call': 'KN2X'},
+        'freq': 14285,
+        'startAtMillis': nowMillis(),
+      },
+    );
+    await tester.pumpWidget(
+      host(
+        log: log,
+        session: LoggingSession(editingQso: recentQso),
+        spotting: spotting,
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (find.widgetWithText(TextField, 'Comment').evaluate().isEmpty) {
+      await tester.tap(find.text('Spotting'));
+      await tester.pumpAndSettle();
+    }
+    expect(fieldText(), isEmpty, reason: "the operator's own message would go out on KN2X's spot");
+
+    await tester.pumpWidget(host(log: log, spotting: spotting));
+    await tester.pumpAndSettle();
+    if (find.widgetWithText(TextField, 'Comment').evaluate().isEmpty) {
+      await tester.tap(find.text('Self-spotting'));
+      await tester.pumpAndSettle();
+    }
+    expect(fieldText(), 'CQ CW now');
   });
 
   group('Spotting control pill label', () {

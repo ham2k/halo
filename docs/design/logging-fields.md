@@ -631,8 +631,8 @@ the suggestion fills the fields without popping a keyboard over the call
 info the tap just surfaced.
 
 **Pressing the Spotting control's button focuses the callsign field.** The
-spot takes the comment with it, and the next thing to type is a callsign —
-focus left in the emptied comment would have it typed there. The control
+next thing to type is a callsign, and the comment keeps its text for the
+next spot — focus left in the comment would have the call typed onto it. The control
 stays open, its source icons showing how the spot went. On mobile without a
 physical keyboard it does so only if the comment had the keyboard up: a
 press with nothing focused leaves it that way. Enter in the comment is the

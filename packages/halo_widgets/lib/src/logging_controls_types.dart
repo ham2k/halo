@@ -237,7 +237,8 @@ class LogHooks {
   final WriteErrorHandler? onWriteError;
 
   /// Where the Operator control writes the operation's operator and station
-  /// calls. Null leaves the control showing them without changing them.
+  /// calls, and the Spotting control its saved comment. Null leaves the
+  /// controls showing them without storing them.
   final OperationsRepository? operationsRepository;
 
   /// What this device may write in [operation] as a member of it

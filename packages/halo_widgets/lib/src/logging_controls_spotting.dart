@@ -39,8 +39,9 @@ import 'wall_clock.dart' show OncePerSecond;
 ///
 /// `notice` tells the operator why a spot or auto-respotting did not go ahead
 /// when nothing on screen would: a typed command's, or auto-respotting
-/// stopping on its own. The rest are the operator's Spotting settings
-/// ([SpottingHooks]).
+/// stopping on its own. `saveComment` stores the operation's saved comment
+/// ([SpottingControlModel.savedComment]) on this device, null clearing it.
+/// The rest are the operator's Spotting settings ([SpottingHooks]).
 typedef SpottingConfig = ({
   SendSpot? sendSpot,
   SuggestSpotSources? suggestSpotSources,
@@ -48,6 +49,7 @@ typedef SpottingConfig = ({
   Qso? editingQso,
   Operation operation,
   ValueChanged<String>? notice,
+  ValueChanged<String?>? saveComment,
   Duration respotInterval,
   bool autoRespotByDefault,
   bool pulseBeforeRespot,
@@ -162,12 +164,68 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// Comments that announce arriving on a frequency (`QRV 20m`, `QSY/40m`):
   /// the station is on the air there, so the spot counts as a plain SPOT
   /// would — offered for, starting, or re-timing auto-respotting — but the
-  /// repeats carry no comment, since "QSY" said again every few minutes is
-  /// false.
+  /// repeats carry the saved comment ([savedComment]) in place of it, since
+  /// "QSY" said again every few minutes is false: what the field shows is
+  /// what they say.
   static final RegExp arrivalQCode = RegExp(r'^(QRV|QSY)\b', caseSensitive: false);
+
+  /// QRV and the message after it (`QRV park hunters first`, `QRV/20m`).
+  static final RegExp _qrvMessage = RegExp(r'^QRV\b[\s/]*(.*)$', caseSensitive: false, dotAll: true);
+
+  /// Where the operation keeps [savedComment]: device-local, never synced, so
+  /// each operator of a shared operation keeps their own.
+  static const savedCommentKey = 'spotComment';
 
   final commentController = TextEditingController();
   final commentFocus = FocusNode();
+
+  /// The comment this model last saved, and for which operation: the
+  /// operation's `localData` lags a write until it re-emits, and a send
+  /// right after one must see it.
+  ({String uuid, String comment})? _saved;
+
+  /// The operation's saved spot comment, '' for none: the last one sent from
+  /// the comment field — QRT and the other Q-codes aside, and only the
+  /// message of a QRV — or the message of a QRV command. Self-spotting, the
+  /// field shows it, and a send leaves it there for the next spot.
+  String get savedComment {
+    final operation = config().operation;
+    if (_saved case (:final uuid, :final comment) when uuid == operation.uuid) return comment;
+    return asQsonString(operation.localData[savedCommentKey])?.trim() ?? '';
+  }
+
+  /// Whether the comment field holds something other than [savedComment] —
+  /// a new spot's comment, not a yes to repeating the last one.
+  bool get _commentEdited => commentController.text.trim() != savedComment;
+
+  /// Puts [savedComment] in the comment field, or empties it while a logged
+  /// contact is open: spotting another station starts from nothing, and the
+  /// saved comment comes back with self-spotting.
+  void restoreComment() => commentController.text = config().editingQso == null ? savedComment : '';
+
+  /// Saves [comment] as the operation's ('' clearing it); null keeps what is
+  /// saved. Written even when it matches [savedComment]: a write that failed
+  /// leaves that saying otherwise, and the store skips one that changes
+  /// nothing.
+  void _saveComment(String? comment) {
+    if (comment == null) return;
+    final cfg = config();
+    _saved = (uuid: cfg.operation.uuid, comment: comment);
+    cfg.saveComment?.call(comment.isEmpty ? null : comment);
+  }
+
+  /// What a self-spot sent from the comment field with [comment] leaves
+  /// saved, or null to keep what is: an empty field clears it, a QRV saves
+  /// its message, and any other Q-code is a one-off — kept in the field, a
+  /// QRT would go out again with the next spot.
+  static String? _savedAfterField(String comment) {
+    if (_qrvMessage.firstMatch(comment) case final match?) {
+      final message = match.group(1)!.trim();
+      return message.isEmpty ? null : message;
+    }
+    if (_isOneOff(comment) || _isArrival(comment)) return null;
+    return comment;
+  }
 
   /// Which `spots` hooks currently offer self- or other-spotting, for the
   /// control's icon row — shown before sending, not just after.
@@ -179,15 +237,16 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// self-spot with the comment as typed — so the row follows the comment.
   ///
   /// A source whose last answer is still showing ([statusOf]) stays,
-  /// whatever the next spot would reach: the comment clears as the answers
-  /// land, and a QRV-only destination dropping out with it would take its
-  /// green or red along — the only place a button spot's failure shows.
+  /// whatever the next spot would reach: the comment goes back to the saved
+  /// one as the answers land, and a QRV-only destination dropping out with
+  /// it would take its green or red along — the only place a button spot's
+  /// failure shows.
   List<Map<String, dynamic>> get sources {
     final typed = commentController.text.trim();
-    final comment = typed.isEmpty ? null : typed;
+    final repeating = _autoRespotting || (_offeringRespot && !_commentEdited);
     final reached = config().editingQso != null
         ? _otherSpotTargets(_sources)
-        : _selfSpotTargets(_sources, comment, auto: _autoRespotting || (_offeringRespot && comment == null));
+        : _selfSpotTargets(_sources, repeating || typed.isEmpty ? null : typed, auto: repeating);
     return [
       for (final source in _sources)
         if (reached.contains(source) || _status.containsKey(_hookKey(source))) source,
@@ -526,6 +585,12 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
       return _reportRan('sendSpots', {'target': 'call', 'failure': ?failure}, forward);
     }
     if (params['target'] != 'last') {
+      // A QRV's message is the one the operator is on the air with; the
+      // other commands leave the saved comment alone.
+      if (_qrvMessage.firstMatch(comment?.trim() ?? '') case final match? when match.group(1)!.trim().isNotEmpty) {
+        _saveComment(match.group(1)!.trim());
+        if (config().editingQso == null) restoreComment();
+      }
       final freq = config().radioService?.vfoA.freq;
       // A run going already is re-timed by the spot, or stopped by it with
       // its own notice: nothing is promised to start.
@@ -606,11 +671,11 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
       if (_autoRespotting) return stopAutoRespotting();
       // A comment typed while it is on offer is a new spot, not a yes to
       // repeating the last one.
-      if (_offeringRespot && commentController.text.trim().isEmpty) {
+      if (_offeringRespot && !_commentEdited) {
         final takesAuto = await _anyTakesAuto();
         // Asked again: while the extensions answered, the offer can run out,
         // a comment be typed, or a second press take it.
-        if (isDisposed || !_offeringRespot || commentController.text.trim().isNotEmpty) return;
+        if (isDisposed || !_offeringRespot || _commentEdited) return;
         if (!takesAuto) {
           _withdrawOffer();
           notify();
@@ -625,7 +690,9 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// Posts the spot. A self-spot every source its repeats go to took is
   /// offered for auto-respotting for [respotOfferWindow] — or, with the
   /// operator's auto-respot-by-default setting, starts it — unless it
-  /// announces a one-off change ([oneOffQCode]).
+  /// announces a one-off change ([oneOffQCode]). A self-spot's comment is
+  /// saved ([_savedAfterField]), and the field shows the saved one once the
+  /// answers land; a spot of another station's comment is never saved.
   Future<void> send() async {
     final cfg = config();
     if (cfg.sendSpot == null || _sending) return;
@@ -633,7 +700,8 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
     final editingQso = cfg.editingQso;
     if (editingQso == null) {
       final freq = cfg.radioService?.vfoA.freq;
-      final spotted = await _spotSelf(comment.isEmpty ? null : comment, onAnswered: commentController.clear);
+      _saveComment(_savedAfterField(comment));
+      final spotted = await _spotSelf(comment.isEmpty ? null : comment, onAnswered: restoreComment);
       if (isDisposed) return;
       // Its source icons stay neutral: nothing else says the spot went
       // nowhere.
@@ -657,7 +725,9 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
     // and the status icons must key off what was actually sent.
     final sources = _otherSpotTargets(_sources);
     if (sources.isEmpty && _sources.isNotEmpty) return _notice(t.spotting.noDestination);
-    await _post(sources: sources, qso: editingQso.data, comment: comment.isEmpty ? null : comment, onAnswered: commentController.clear);
+    // Not a clear: the edit can close before the answers land, and the
+    // field is then the saved comment's again.
+    await _post(sources: sources, qso: editingQso.data, comment: comment.isEmpty ? null : comment, onAnswered: restoreComment);
   }
 
   /// Sends a self-spot at the VFO — the button's, a typed one's, RESPOT's —
@@ -667,8 +737,8 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
   /// not it goes through: the operator is leaving or pausing either way. Any
   /// other that every destination taking auto re-spots took, with the VFO
   /// still on its frequency, becomes what auto-respotting repeats — an
-  /// arrival ([arrivalQCode]) without its comment — a running one re-timed
-  /// from it. One sent to the
+  /// arrival ([arrivalQCode]) with the saved comment in place of its own — a
+  /// running one re-timed from it. One sent to the
   /// sources [source] names is neither: repeated, it would tell the rest
   /// something said to a few. Nor is one when no destination takes auto
   /// re-spots: there is nothing to repeat it to.
@@ -734,7 +804,13 @@ class SpottingControlModel extends ChangeNotifier with PanelModel {
       return notSpotted(null, autoless: true);
     }
     if (repeatedTo.isEmpty || _refusedBy(repeatedTo, results).isNotEmpty) return notSpotted(failure);
-    final spot = (freq: freq, comment: _isArrival(comment) ? null : comment, operationUuid: cfg.operation.uuid, atRealMillis: realNowMillis());
+    final repeated = _isArrival(comment) ? savedComment : comment;
+    final spot = (
+      freq: freq,
+      comment: repeated == null || repeated.isEmpty ? null : repeated,
+      operationUuid: cfg.operation.uuid,
+      atRealMillis: realNowMillis(),
+    );
     _selfSpot = spot;
     if (_autoRespotting) {
       _roundAtRealMillis = spot.atRealMillis;

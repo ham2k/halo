@@ -10,6 +10,31 @@
 part of 'logging_controls.dart';
 
 extension _WidgetUpdates on _LoggingControlsState {
+  /// The Spotting control follows the operator's settings, and its comment
+  /// is the operation's, never an edited contact's
+  /// ([SpottingControlModel.restoreComment]).
+  void _syncSpotting(LoggingControls oldWidget) {
+    if (widget.spotting.respotInterval != oldWidget.spotting.respotInterval) _spotting.followIntervalSetting();
+    if (!const MapEquality<String, SpotDestinationPolicy>().equals(widget.spotting.destinations, oldWidget.spotting.destinations)) {
+      _spotting.followDestinations();
+    }
+    if (widget.log.operation.uuid != oldWidget.log.operation.uuid || (widget.session.editingQso == null) != (oldWidget.session.editingQso == null)) {
+      _spotting.restoreComment();
+    }
+  }
+
+  /// Stores the operation's spot comment on this device, compared inside the
+  /// write: every write re-emits the operation. A failure is told like any
+  /// other write here: the field goes on showing a comment that was not kept.
+  void _saveSpotComment(String? comment) => unawaited(
+    widget.log.operationsRepository
+        ?.updateLocalDataWith(
+          widget.log.operation.uuid,
+          (local) => local[SpottingControlModel.savedCommentKey] == comment ? null : {SpottingControlModel.savedCommentKey: comment},
+        )
+        .catchError((Object e, StackTrace stack) => _reportWriteFailure(e, stack, context: 'loggingControls:spotComment')),
+  );
+
   /// Sets a primary field as if typed — the controller listeners fire, so the
   /// debounced lookup/scoring run just like user input. `call` only for now.
   void _devSetField(String field, String value) {

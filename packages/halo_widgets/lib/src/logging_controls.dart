@@ -321,6 +321,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
       editingQso: widget.session.editingQso,
       operation: widget.log.operation,
       notice: _command.showError,
+      saveComment: _saveSpotComment,
       respotInterval: widget.spotting.respotInterval,
       autoRespotByDefault: widget.spotting.autoRespotByDefault,
       pulseBeforeRespot: widget.spotting.pulseBeforeRespot,
@@ -647,6 +648,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     }
     _eventTextFocus.onKeyEvent = _ladder.onEventTextKeyEvent;
     _attachSo2r(widget.so2r);
+    _spotting.restoreComment();
     _spotting.refreshSources();
     // Constructed already editing a QSO (rather than transitioning into it via
     // didUpdateWidget): score it so its pills show, and enqueue it for a
@@ -718,10 +720,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     _syncRadioUpdates(oldWidget);
     _syncHostOpenRequests(oldWidget.strip.hostControls);
     _closeDisabledControl();
-    if (widget.spotting.respotInterval != oldWidget.spotting.respotInterval) _spotting.followIntervalSetting();
-    if (!const MapEquality<String, SpotDestinationPolicy>().equals(widget.spotting.destinations, oldWidget.spotting.destinations)) {
-      _spotting.followDestinations();
-    }
+    _syncSpotting(oldWidget);
     // An edit opening or closing, or a contest's exchange fields arriving —
     // none of them touches a field this hears otherwise.
     _publishEsmFacts();

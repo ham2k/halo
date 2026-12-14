@@ -69,6 +69,12 @@ class _Harness {
 
   String operationUuid = 'op';
 
+  /// The operation's device-local data as stored when the panel was built.
+  Map<String, dynamic> localData = const {'multiIdentifier': 'OP1'};
+
+  /// Every comment the model saved for the operation, null a clear.
+  final saved = <String?>[];
+
   /// The operation's shared data — where its own switches and its refs say
   /// whether it may self-spot (`Operation.selfSpotting`).
   Map<String, dynamic> operationData = const {'refs': []};
@@ -106,8 +112,9 @@ class _Harness {
       },
       radioService: _FakeVfoStore(vfo),
       editingQso: editingQso,
-      operation: Operation(uuid: operationUuid, data: operationData, localData: const {'multiIdentifier': 'OP1'}),
+      operation: Operation(uuid: operationUuid, data: operationData, localData: localData),
       notice: notices.add,
+      saveComment: (comment) => saved.add(comment),
       respotInterval: respotInterval,
       autoRespotByDefault: autoRespotByDefault,
       pulseBeforeRespot: pulseBeforeRespot,
@@ -157,7 +164,7 @@ void main() {
     h.model.dispose();
   });
 
-  testWidgets('a send colours each source by its answer, clears the comment, and forgets the colours later', (tester) async {
+  testWidgets('a send colours each source by its answer, keeps its comment, and forgets the colours later', (tester) async {
     final h = _Harness();
     h.vfo = const Vfo(freq: 14285, mode: 'SSB');
     await h.model.refreshSources();
@@ -174,11 +181,170 @@ void main() {
     expect(h.sent.single['qso'], isNull, reason: 'a self-spot carries the VFO, not a QSO');
     expect(h.model.statusOf('pota'), isTrue);
     expect(h.model.statusOf('sota'), isFalse);
-    expect(h.model.commentController.text, isEmpty);
+    expect(h.model.commentController.text, 'CQ POTA');
+    expect(h.saved, ['CQ POTA']);
     expect(h.model.sending, isFalse);
     await tester.pump(const Duration(minutes: 3));
     expect(h.model.statusOf('pota'), isNull, reason: 'a three-minute-old answer says nothing about now');
     h.model.dispose();
+  });
+
+  // The comment is what the operator is on the air with, kept with the
+  // operation so the next spot — after a restart too — need not retype it.
+  group('saved comment', () {
+    /// A harness on 14.285 whose sources take every spot.
+    Future<_Harness> onAir({Map<String, dynamic>? localData}) async {
+      final h = _Harness()
+        ..vfo = const Vfo(freq: 14285, mode: 'SSB')
+        ..answer = {
+          'pota': {'ok': true},
+          'sota': {'ok': true},
+        };
+      if (localData != null) h.localData = localData;
+      await h.model.refreshSources();
+      return h;
+    }
+
+    Future<void> sendTyped(_Harness h, String comment) async {
+      h.model.commentController.text = comment;
+      await h.model.send();
+    }
+
+    Future<void> command(_Harness h, String comment, {String target = 'self'}) => h.model.runCommandAction(
+      {
+        'sendSpots': {'comment': comment, 'target': target},
+      },
+      qsos: const [],
+      forward: null,
+    );
+
+    test('the field starts with the operation\'s saved comment, and an edited contact starts it empty', () async {
+      final h = await onAir(localData: {SpottingControlModel.savedCommentKey: 'POTA K-1234'});
+      h.model.restoreComment();
+      expect(h.model.commentController.text, 'POTA K-1234');
+      h.editingQso = Qso(
+        uuid: 'q1',
+        operationUuid: 'op',
+        data: {
+          'their': {'call': 'W1AW'},
+          'startAtMillis': nowMillis(),
+          'freq': 14250,
+        },
+      );
+      h.model.restoreComment();
+      expect(h.model.commentController.text, isEmpty, reason: "the operator's own message would go out on another station's spot");
+      await sendTyped(h, 'nice signal');
+      expect(h.saved, isEmpty, reason: 'a spot of somebody else is not what this operator is on the air with');
+      h.editingQso = null;
+      h.model.restoreComment();
+      expect(h.model.commentController.text, 'POTA K-1234');
+      h.model.dispose();
+    });
+
+    // Kept in the field, a QRT would go out again with the next press, and
+    // end an activation the operator meant to go on with.
+    test('a field QRT, QRX or QSY is sent and leaves the saved comment in the field', () async {
+      final h = await onAir();
+      await sendTyped(h, 'CQ POTA');
+      for (final comment in ['QRT', 'QRT thanks all', 'QRX 5', 'QSY 40m']) {
+        await sendTyped(h, comment);
+        expect(h.sent.last['comment'], comment);
+        expect(h.model.commentController.text, 'CQ POTA', reason: comment);
+      }
+      expect(h.saved, ['CQ POTA']);
+      h.model.dispose();
+    });
+
+    test("a field QRV saves its message, and a bare one keeps what's saved", () async {
+      final h = await onAir();
+      await sendTyped(h, 'CQ POTA');
+      await sendTyped(h, 'QRV');
+      expect(h.sent.last['comment'], 'QRV');
+      expect(h.model.commentController.text, 'CQ POTA');
+      await sendTyped(h, 'qrv/park hunters first');
+      expect(h.sent.last['comment'], 'qrv/park hunters first', reason: 'the spot itself still announces the arrival');
+      expect(h.model.commentController.text, 'park hunters first');
+      expect(h.saved, ['CQ POTA', 'park hunters first']);
+      h.model.dispose();
+    });
+
+    // Emptying a pre-filled field and sending is the only way to drop it.
+    test('a send from an emptied field clears the saved comment', () async {
+      final h = await onAir(localData: {SpottingControlModel.savedCommentKey: 'CQ POTA'});
+      await sendTyped(h, '');
+      expect(h.sent.last['comment'], isNull);
+      expect(h.saved, [null]);
+      expect(h.model.savedComment, isEmpty);
+      h.model.dispose();
+    });
+
+    test('a QRV command saves its message; a bare QRV, QRT, SPOT or a spot of someone else keep it', () async {
+      final h = await onAir();
+      await command(h, 'QRV park hunters first');
+      expect(h.saved, ['park hunters first']);
+      expect(h.model.commentController.text, 'park hunters first');
+      for (final comment in ['QRV', 'QRT', 'QRX 5', 'QSY 40m', 'CQ CW now']) {
+        await command(h, comment);
+        expect(h.sent.last['comment'], comment);
+      }
+      await command(h, 'QRV nice signal', target: 'last');
+      expect(h.saved, ['park hunters first']);
+      expect(h.model.commentController.text, 'park hunters first');
+      h.model.dispose();
+    });
+
+    // A write that failed leaves the model's copy saying the comment is
+    // kept; skipped as unchanged, the next send would never try again.
+    test('the same comment sent again is written again', () async {
+      final h = await onAir();
+      await sendTyped(h, 'CQ POTA');
+      await sendTyped(h, 'CQ POTA');
+      expect(h.saved, ['CQ POTA', 'CQ POTA']);
+      h.model.dispose();
+    });
+
+    // Cleared as the answers land, the field would be empty under
+    // self-spotting, and the next press would erase the saved comment.
+    test('an edit closing while its spot is in flight leaves the saved comment in the field', () async {
+      final h = await onAir(localData: {SpottingControlModel.savedCommentKey: 'CQ POTA'});
+      h.editingQso = Qso(
+        uuid: 'q1',
+        operationUuid: 'op',
+        data: {
+          'their': {'call': 'W1AW'},
+          'startAtMillis': nowMillis(),
+          'freq': 14250,
+        },
+      );
+      h.model.restoreComment();
+      await h.model.refreshSources();
+      h.hold = Completer();
+      h.model.commentController.text = 'nice signal';
+      final pending = h.model.send();
+      await Future<void>.delayed(Duration.zero);
+      h.editingQso = null;
+      h.model.restoreComment();
+      h.hold!.complete();
+      await pending;
+      expect(h.sent.single['comment'], 'nice signal');
+      expect(h.model.commentController.text, 'CQ POTA');
+      expect(h.saved, isEmpty);
+      h.model.dispose();
+    });
+
+    // The field shows the saved comment again after a spot; read as a new
+    // comment, the press that should start auto-respotting would send
+    // another spot instead.
+    testWidgets('the saved comment back in the field leaves the auto-respot offer a press away', (tester) async {
+      final h = await onAir();
+      await sendTyped(h, 'CQ POTA');
+      expect(h.model.state.buttonLabel, 'Re-spot every 10 min');
+      await h.model.press();
+      expect(h.model.autoRespotting, isTrue);
+      expect(h.sent, hasLength(1));
+      h.model.stopAutoRespotting();
+      h.model.dispose();
+    });
   });
 
   // A source whose own rules declined the spot (a Discord channel whose
@@ -306,19 +472,33 @@ void main() {
 
     // QRV and QSY say the station is on the air at this frequency, which is
     // what a respot keeps saying; the code itself, repeated, would announce
-    // an arrival every ten minutes.
-    testWidgets('an arrival is offered like any spot, and repeats without its comment', (tester) async {
-      for (final comment in ['QRV 20m', 'QSY', 'qsy/40m']) {
+    // an arrival every ten minutes. The repeats say what the field shows
+    // after it — the saved comment — or the operator accepts an offer whose
+    // spots say something else.
+    testWidgets('an arrival is offered like any spot, and repeats the saved comment in place of its own', (tester) async {
+      for (final (comment, repeated) in [('QRV 20m', '20m'), ('QSY', null), ('qsy/40m', null)]) {
         final h = await spotted(tester, comment: comment);
         expect(h.model.state.buttonLabel, 'Re-spot every 10 min', reason: comment);
+        expect(h.model.commentController.text, repeated ?? '', reason: comment);
         await h.model.press();
         await tester.pump(_every + const Duration(seconds: 1));
         expect(h.sent, hasLength(2), reason: comment);
         expect(h.sent.first['comment'], comment, reason: 'the announcement itself goes out as typed');
-        expect(h.sent.last['comment'], isNull, reason: comment);
-        expect(h.model.respotComment, isNull, reason: comment);
+        expect(h.sent.last['comment'], repeated, reason: comment);
+        expect(h.model.respotComment, repeated, reason: comment);
         h.model.dispose();
       }
+    });
+
+    testWidgets('a QSY repeats the comment saved before it', (tester) async {
+      final h = await spotted(tester);
+      h.model.commentController.text = 'QSY 40m';
+      await h.model.press();
+      expect(h.model.commentController.text, 'CQ POTA');
+      await h.model.press();
+      await tester.pump(_every + const Duration(seconds: 1));
+      expect(h.sent.last['comment'], 'CQ POTA');
+      h.model.dispose();
     });
 
     testWidgets('repeats the same spot every ten minutes until stopped', (tester) async {
@@ -336,7 +516,7 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       expect(h.sent, hasLength(2));
       expect(h.sent.last['freq'], 14285);
-      expect(h.sent.last['comment'], 'CQ POTA', reason: 'the comment cleared from the field after the first send is still the one repeated');
+      expect(h.sent.last['comment'], 'CQ POTA', reason: 'the spot that went out is the one repeated');
       expect((h.sent.last['sources'] as List).length, 2);
 
       await tester.pump(_every);
@@ -766,7 +946,7 @@ void main() {
         h.model.dispose();
       });
 
-      testWidgets('a typed QSY while it runs keeps it running, timed from then, with no comment', (tester) async {
+      testWidgets('a typed QSY while it runs keeps it running, timed from then, with the saved comment', (tester) async {
         final h = await spotted(tester);
         await h.model.press();
         await tester.pump(const Duration(minutes: 8));
@@ -775,7 +955,7 @@ void main() {
         await tester.pump(const Duration(minutes: 5));
         expect(h.sent, hasLength(2), reason: 'not two minutes after the typed spot');
         await tester.pump(const Duration(minutes: 5, seconds: 1));
-        expect(h.sent.map((s) => s['comment']), ['CQ POTA', 'QSY up 5', null]);
+        expect(h.sent.map((s) => s['comment']), ['CQ POTA', 'QSY up 5', 'CQ POTA']);
         h.model.dispose();
       });
 
@@ -1699,8 +1879,8 @@ void main() {
     // The operator typed QSY having just moved — which ended the respots at
     // the old frequency — and is calling CQ at the new one: without this
     // they would type SPOT straight after it to get them back.
-    testWidgets('auto-respot by default starts on a QRV or QSY command, repeating no comment', (tester) async {
-      for (final comment in ['QRV 20m SSB', 'QSY from 40m']) {
+    testWidgets('auto-respot by default starts on a QRV or QSY command, repeating the saved comment', (tester) async {
+      for (final (comment, repeated) in [('QRV 20m SSB', '20m SSB'), ('QSY from 40m', null)]) {
         final h = await ready();
         h.autoRespotByDefault = true;
         expect(await typed(h, comment), [
@@ -1708,7 +1888,7 @@ void main() {
         ]);
         expect(h.model.autoRespotting, isTrue, reason: comment);
         await tester.pump(_every + const Duration(seconds: 1));
-        expect(h.sent.map((s) => s['comment']), [comment, null]);
+        expect(h.sent.map((s) => s['comment']), [comment, repeated]);
         h.model.dispose();
       }
     });
@@ -2055,10 +2235,10 @@ void main() {
       h.model.dispose();
     });
 
-    // The comment clears as the answers land; a QRV-only destination leaving
-    // the row with it would take along the red that is the only sign a
-    // button spot failed there.
-    test("a destination's answer stays in the row after the comment that reached it clears", () async {
+    // The QRV goes back to its saved message as the answers land; a
+    // QRV-only destination leaving the row with it would take along the red
+    // that is the only sign a button spot failed there.
+    test("a destination's answer stays in the row after the comment that reached it is gone", () async {
       final h = onAir({'sota': SpotDestinationPolicy.qrvQrt})
         ..answer = {
           'pota': {'ok': true},
@@ -2066,7 +2246,7 @@ void main() {
         };
       await h.model.refreshSources();
       await spot(h, 'QRV 20m');
-      expect(h.model.commentController.text, isEmpty);
+      expect(h.model.commentController.text, '20m');
       expect(shown(h), ['pota', 'sota']);
       expect(h.model.statusOf('sota'), isFalse);
       h.model.dispose();
