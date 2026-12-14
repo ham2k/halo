@@ -951,10 +951,18 @@ class OperationsRepository {
   /// sync round's network call was in flight has a newer stamp (and
   /// `synced = false` again); marking it unconditionally would silently
   /// swallow that edit forever.
-  Future<void> markSynced(Iterable<Operation> sent) async {
+  ///
+  /// [stillCurrent], asked inside the write's own transaction, refuses the
+  /// whole write once it answers false: a sync round overtaken by an account
+  /// change must not mark synced what that change has just marked to send
+  /// again. Asked there and not before, because a reset waits on this
+  /// transaction — either it has bumped the round's generation already and
+  /// the check refuses, or it runs after and re-dirties these rows.
+  Future<void> markSynced(Iterable<Operation> sent, {bool Function()? stillCurrent}) async {
     final list = sent.toList();
     if (list.isEmpty) return;
     await db.transaction(() async {
+      if (stillCurrent?.call() == false) return;
       for (final o in list) {
         final stamp = o.updatedAtMillis;
         await (db.update(db.operations)

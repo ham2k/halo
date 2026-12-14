@@ -85,6 +85,21 @@ class _FakeTransport {
   }
 }
 
+/// Operations whose markSynced first waits on [onMark]: a reconciliation
+/// that runs to completion in the middle of a round's settling, before the
+/// round marks its sides.
+class _MidSettleOperations extends OperationsRepository {
+  final Future<void> Function() onMark;
+
+  _MidSettleOperations(super.db, this.onMark);
+
+  @override
+  Future<void> markSynced(Iterable<Operation> sent, {bool Function()? stillCurrent}) async {
+    await onMark();
+    return super.markSynced(sent, stillCurrent: stillCurrent);
+  }
+}
+
 void main() {
   group('connectivity probe', _reachabilityTests);
   group('a sync that keeps failing', _stuckTests);
@@ -2611,6 +2626,132 @@ void main() {
         expect(await qsos.forOperation(op.uuid), isEmpty);
       }),
     );
+
+    test('a reconciliation landing while a round settles keeps that round\'s batch to send again', () async {
+      // The round's own generation check runs once, as the reply arrives; the
+      // sides are then marked one await at a time. A combine landing among
+      // those awaits resets every row to send again, and a markSynced not
+      // asking the generation in its own write marks the batch synced over
+      // that reset: the contact never reaches the combined account.
+      settings.state = {'lastSyncAccountUUID': 'acct-1', 'completedFullSync': true};
+      final op = await operations.create(stationCall: 'KI2D');
+      await qsos.add(op.uuid, {
+        'their': {'call': 'W1AW'},
+      });
+      Future<bool>? combine;
+      engine.dispose();
+      engine = SyncEngine(
+        operations: _MidSettleOperations(db, () async {
+          settings.state = {...settings.state, 'pendingAccountUUID': 'acct-2'};
+          await (combine ??= engine.resolveAccountChange(SyncAccountChoice.combine));
+        }),
+        qsos: qsos,
+        settings: settings,
+        transport: (method, args) async => {
+          'account': {'uuid': 'acct-1'},
+        },
+      );
+
+      await engine.runOneRound();
+      engine.dispose();
+      expect(combine, isNotNull, reason: 'sanity: the combine landed while the round settled');
+      expect(await combine, isTrue);
+
+      expect(await qsos.hasUnsynced(), isTrue);
+      expect(await operations.hasUnsynced(), isTrue);
+    });
+
+    group('a stalled loop', () {
+      // Traps: a watchdog that reports but never restarts leaves contacts
+      // unsent until the app restarts; one that ignores what is waiting
+      // reports every idle device; one that starts a round beside a running
+      // one races it; one blind to a pending account change reports the
+      // operator's own unanswered question.
+      final stalls = <Map<String, Object?>>[];
+      setUp(() {
+        stalls.clear();
+        settings.state = {'lastSyncAccountUUID': 'acct-1', 'completedFullSync': true};
+      });
+
+      SyncEngine watched(Future<Map<String, dynamic>> Function(HookRef method, Map<String, dynamic> args) transport) => SyncEngine(
+        operations: operations,
+        qsos: qsos,
+        settings: settings,
+        transport: transport,
+        onStalled: stalls.add,
+        stallCheckEvery: const Duration(milliseconds: 10),
+        stallAfter: const Duration(milliseconds: 40),
+      );
+
+      test('a loop lost while rows wait is reported once and restarted', () async {
+        // Sync switched off while a round is on the network, and back on
+        // without a start(): the round's end finds sync off and schedules
+        // nothing, and nothing schedules it again.
+        var calls = 0;
+        engine.dispose();
+        engine = watched((method, args) async {
+          if (++calls == 1) settings.enabled = false;
+          return {
+            'account': {'uuid': 'acct-1'},
+          };
+        });
+        engine.start();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        settings.enabled = true;
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(stalls, isEmpty, reason: 'nothing waiting to go up is not a stall');
+
+        final op = await operations.create(stationCall: 'KI2D');
+        await qsos.add(op.uuid, {
+          'their': {'call': 'W1AW'},
+        });
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        expect(stalls, hasLength(1));
+        expect(stalls.single['roundRunning'], isFalse);
+        expect(calls, greaterThan(1), reason: 'the loop must be running again');
+        expect(await qsos.hasUnsynced(), isFalse);
+      });
+
+      test('a round that never returns is reported, and not run beside', () async {
+        final op = await operations.create(stationCall: 'KI2D');
+        await qsos.add(op.uuid, {
+          'their': {'call': 'W1AW'},
+        });
+        var calls = 0;
+        engine.dispose();
+        engine = watched((method, args) {
+          calls++;
+          return Completer<Map<String, dynamic>>().future;
+        });
+        engine.start();
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        expect(stalls, hasLength(1));
+        expect(stalls.single['roundRunning'], isTrue);
+        expect(calls, 1, reason: 'a second round beside a running one races it');
+      });
+
+      test('an account change awaiting the operator is not a stall', () async {
+        // The round that finds the account changed on a device holding
+        // contacts asks the operator and schedules nothing: Settings is
+        // where the loop starts again, once they answer.
+        final op = await operations.create(stationCall: 'KI2D');
+        await qsos.add(op.uuid, {
+          'their': {'call': 'W1AW'},
+        });
+        engine.dispose();
+        engine = watched(
+          (method, args) async => {
+            'account': {'uuid': 'acct-2'},
+          },
+        );
+        engine.start();
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        expect(settings.state['pendingAccountUUID'], 'acct-2', reason: 'sanity: the operator is being asked');
+        expect(stalls, isEmpty);
+      });
+    });
 
     test('transport failures are logged, never silent', () async {
       settings.state = {'lastSyncAccountUUID': 'acct-1', 'completedFullSync': true};

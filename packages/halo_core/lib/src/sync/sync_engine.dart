@@ -38,6 +38,7 @@ part 'claims_sync.dart';
 part 'imports_sync.dart';
 part 'sync_engine_progress.dart';
 part 'opt_in_kinds.dart';
+part 'stall_watchdog.dart';
 part 'sync_wire.dart';
 
 class SyncEngine {
@@ -152,6 +153,11 @@ class SyncEngine {
   /// Null leaves the engine unable to tell the two apart, which costs the
   /// service-reachability signal and the tighter probe ceiling; nothing else.
   final bool Function(Object error)? isTransportFailure;
+
+  /// The stall watchdog's report, check interval and threshold (stall_watchdog.dart).
+  final void Function(Map<String, Object?> engineState)? onStalled;
+  final Duration stallCheckEvery;
+  final Duration stallAfter;
 
   static const smallBatchSize = 10;
   static const defaultLargeBatchSize = 100; // matches sync.js
@@ -398,6 +404,7 @@ class SyncEngine {
   Timer? _debounceTimer;
   DateTime? _debounceStartedAt;
   Timer? _loopTimer;
+  late final _stallWatchdog = _StallWatchdog(this);
 
   SyncEngine({
     required this.operations,
@@ -419,6 +426,9 @@ class SyncEngine {
     this.onReachability,
     this.onProbeStopped,
     this.isTransportFailure,
+    this.onStalled,
+    this.stallCheckEvery = const Duration(minutes: 2),
+    this.stallAfter = const Duration(minutes: 10),
   });
 
   /// Whether sync may run at all right now.
@@ -441,6 +451,7 @@ class SyncEngine {
   bool get travelRefusesSync => AppClock.instance.isTravelling;
 
   void start() {
+    _stallWatchdog.start();
     if (!_mayRun) {
       onProbeStopped?.call();
       return;
@@ -456,6 +467,7 @@ class SyncEngine {
     _endStuckStretch();
     _debounceTimer?.cancel();
     _loopTimer?.cancel();
+    _stallWatchdog.dispose();
     _nextAttemptAt = null;
     onProbeStopped?.call();
   }
@@ -702,32 +714,6 @@ class SyncEngine {
     );
   }
 
-  /// The uuids still inside their quarantine window, dropping the ones whose
-  /// window has passed so they are offered again.
-  Set<String> _activeQuarantine(Map<String, int> quarantine) {
-    if (quarantine.isEmpty) return const {};
-    final now = realNowMillis();
-    quarantine.removeWhere((_, until) => until <= now);
-    return quarantine.keys.toSet();
-  }
-
-  /// Holds refused uuids out of the next batches — see [refusalQuarantine].
-  /// Re-refusing an already-quarantined record restarts its window, which is
-  /// what keeps a permanently refused one out of the way while a transient one
-  /// comes back on its own.
-  void _quarantine(Iterable<String> uuids, Map<String, int> quarantine) {
-    if (uuids.isEmpty) return;
-    final until = realNowMillis() + refusalQuarantine.inMilliseconds;
-    for (final uuid in uuids) {
-      quarantine[uuid] = until;
-    }
-    if (quarantine.length <= _maxQuarantined) return;
-    final byExpiry = quarantine.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
-    for (final entry in byExpiry.take(quarantine.length - _maxQuarantined)) {
-      quarantine.remove(entry.key);
-    }
-  }
-
   /// Runs one round of syncing.
   ///
   /// Before ever touching real data, this gates on account identity:
@@ -768,6 +754,7 @@ class SyncEngine {
     }
     _running = true;
     _runningSmallBatch = smallBatch;
+    _stallWatchdog.roundStarted = realNowUtc();
     // Cleared per round, not per call: [retryNow] reads it afterwards to tell
     // "we asked and got nothing" from "we never asked" (an account change
     // waiting on the operator, an empty small batch), which are different
@@ -941,10 +928,12 @@ class SyncEngine {
         for (final q in batch.qsos)
           if (!rejectedQsos.containsKey(q.uuid)) q,
       ];
-      final (accepted: acceptedClaims, inbound: inboundClaims) = await _receiveClaims(response, batch, requested: claimsRequested);
-      final acceptedFiles = await _settleImportFiles(response, batch);
-      await operations.markSynced(acceptedOperations);
-      await qsos.markSynced(acceptedQsos);
+      // Asked inside each side's own write: a reconciliation can land among these awaits.
+      bool current() => generation == _generation;
+      final (accepted: acceptedClaims, inbound: inboundClaims) = await _receiveClaims(response, batch, requested: claimsRequested, stillCurrent: current);
+      final acceptedFiles = await _settleImportFiles(response, batch, stillCurrent: current);
+      await operations.markSynced(acceptedOperations, stillCurrent: current);
+      await qsos.markSynced(acceptedQsos, stillCurrent: current);
 
       // Whether this round moved the push forward at all. Two ways it did not,
       // and they need the same answer: nothing was sent (everything still

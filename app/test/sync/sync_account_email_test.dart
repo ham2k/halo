@@ -7,6 +7,8 @@
 // exactly while one is genuinely outstanding, and must surface the server's
 // refusal (a taken address) instead of letting it look like success.
 
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -57,12 +59,19 @@ class _Extensions extends ExtensionServiceWithFakeHost {
   int? pendingChallenges;
   bool unreachable = false;
 
+  /// A host still booting: [start] waits on it, and until it completes
+  /// [syncAccountData] answers null, as the real service does with no host.
+  Completer<void>? booting;
+
   _Extensions(this.account, {this.pendingChallenges}) : super(FakeExtensionHost({}));
+
+  @override
+  Future<void> start() => booting?.future ?? Future.value();
 
   @override
   Future<Map<String, dynamic>?> syncAccountData({Duration timeout = const Duration(seconds: 10)}) async {
     accountFetches++;
-    if (unreachable || account == null) return null;
+    if (unreachable || account == null || (booting?.isCompleted == false)) return null;
     return {'current_account': account, if (pendingChallenges != null) 'pending_challenges': pendingChallenges};
   }
 
@@ -115,6 +124,33 @@ void main() {
 
     expect(find.text(t.settings.syncPanel.resendConfirmation), findsOneWidget);
     expect(find.text(t.settings.syncPanel.resendConfirmationDescription(email: 'new@example.com')), findsOneWidget);
+  });
+
+  testWidgets('a panel opened while the extension host boots waits for it, rather than calling the server unreachable', (tester) async {
+    // The host starts unawaited at launch, so a Sync panel opened in the
+    // first seconds asks before there is anything to ask.
+    final (services, extensions) = await makeServices({'uuid': 'acct-1', 'email': 'me@example.com'});
+    extensions.booting = Completer<void>();
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(home: SettingsView(services: services)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Cloud Sync').first);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text(t.switchAccounts.serverUnreachable), findsNothing);
+
+    extensions.booting!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(t.switchAccounts.serverUnreachable), findsNothing);
+    expect(find.textContaining('me@example.com'), findsWidgets);
   });
 
   testWidgets('a pending_email equal to the confirmed one is not a change in flight', (tester) async {

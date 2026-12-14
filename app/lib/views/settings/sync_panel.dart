@@ -232,6 +232,10 @@ class _SyncPanelState extends State<SyncPanel> {
     await _refreshLocalCounts();
     if (!mounted) return;
     try {
+      // The extension host boots unawaited at launch, and until it is up
+      // `syncAccountData` answers null — which reads below as a server that
+      // could not be reached, on a panel opened in the first seconds.
+      await widget.services.extensions.start();
       final account = await widget.services.extensions.syncAccountData();
       if (!mounted) return;
       // A fetch that couldn't reach the server leaves the panel saying what

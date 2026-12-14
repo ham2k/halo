@@ -173,18 +173,23 @@ class ImportsRepository {
 
   /// Marks [sent] synced, each only if it is still the revision that went
   /// out: one rewritten while the push was on the network stays dirty.
-  Future<void> markSynced(Iterable<ImportFileRow> sent) async {
+  /// [stillCurrent] as in `QsosRepository.markSynced`, which is why the batch
+  /// runs inside a transaction: the check has to hold the write lock.
+  Future<void> markSynced(Iterable<ImportFileRow> sent, {bool Function()? stillCurrent}) async {
     final list = sent.toList();
     if (list.isEmpty) return;
-    await db.batch((batch) {
-      for (final row in list) {
-        final stamp = row.updatedAtMillis;
-        batch.update(
-          db.importFiles,
-          const ImportFilesCompanion(synced: Value(true)),
-          where: (f) => f.uuid.equals(row.uuid) & (stamp == null ? f.updatedAtMillis.isNull() : f.updatedAtMillis.equals(stamp)),
-        );
-      }
+    await db.transaction(() async {
+      if (stillCurrent?.call() == false) return;
+      await db.batch((batch) {
+        for (final row in list) {
+          final stamp = row.updatedAtMillis;
+          batch.update(
+            db.importFiles,
+            const ImportFilesCompanion(synced: Value(true)),
+            where: (f) => f.uuid.equals(row.uuid) & (stamp == null ? f.updatedAtMillis.isNull() : f.updatedAtMillis.equals(stamp)),
+          );
+        }
+      });
     });
   }
 

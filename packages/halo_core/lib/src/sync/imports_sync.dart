@@ -38,7 +38,7 @@ extension _ImportsSide on SyncEngine {
   /// Settles what the server took of [batch]'s files and returns them.
   /// Whether it takes them at all is read from this reply, as claims' is
   /// (`_receiveClaims`): one that stopped answers 200 and drops them.
-  Future<List<ImportFileRow>> _settleImportFiles(Map<String, dynamic> response, SyncBatch batch) async {
+  Future<List<ImportFileRow>> _settleImportFiles(Map<String, dynamic> response, SyncBatch batch, {required bool Function() stillCurrent}) async {
     final refused = _rejectedUuids(response, _importFilesSide);
     _reportRejections(refused, _importFilesSide);
     _reportUnreadable(response, _importFilesSide);
@@ -54,7 +54,7 @@ extension _ImportsSide on SyncEngine {
       for (final row in batch.importFiles)
         if (!refused.containsKey(row.uuid)) row,
     ];
-    await imports!.markSynced(taken);
+    await imports!.markSynced(taken, stillCurrent: stillCurrent);
     return taken;
   }
 

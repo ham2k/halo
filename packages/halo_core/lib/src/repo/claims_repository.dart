@@ -259,10 +259,12 @@ class ClaimsRepository {
 
   /// Marks [sent] synced, each only if it is still the revision that went
   /// out: one rewritten while the push was on the network stays dirty.
-  Future<void> markSynced(Iterable<StoredClaim> sent) async {
+  /// [stillCurrent] as in `QsosRepository.markSynced`.
+  Future<void> markSynced(Iterable<StoredClaim> sent, {bool Function()? stillCurrent}) async {
     final list = sent.toList();
     if (list.isEmpty) return;
     await db.transaction(() async {
+      if (stillCurrent?.call() == false) return;
       for (final claim in list) {
         final stamp = claim.updatedAtMillis;
         await (db.update(db.claims)..where((c) => c.uuid.equals(claim.uuid) & (stamp == null ? c.updatedAtMillis.isNull() : c.updatedAtMillis.equals(stamp))))

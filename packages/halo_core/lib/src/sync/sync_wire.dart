@@ -3,12 +3,38 @@
 //
 // What a sync round puts on the wire, and how it reads what comes back: the
 // request payload, and the server's cursors, refusals and unreadable-entry
-// counts. The round itself — what to send, and what the reply moves — is
+// counts — and the quarantine a refusal puts a record in. The round itself — what to send, and what the reply moves — is
 // `SyncEngine.runOneRound` and `_processResponseMeta`.
 
 part of 'sync_engine.dart';
 
 extension _Wire on SyncEngine {
+  /// The uuids still inside their quarantine window, dropping the ones whose
+  /// window has passed so they are offered again.
+  Set<String> _activeQuarantine(Map<String, int> quarantine) {
+    if (quarantine.isEmpty) return const {};
+    final now = realNowMillis();
+    quarantine.removeWhere((_, until) => until <= now);
+    return quarantine.keys.toSet();
+  }
+
+  /// Holds refused uuids out of the next batches — see [refusalQuarantine].
+  /// Re-refusing an already-quarantined record restarts its window, which is
+  /// what keeps a permanently refused one out of the way while a transient one
+  /// comes back on its own.
+  void _quarantine(Iterable<String> uuids, Map<String, int> quarantine) {
+    if (uuids.isEmpty) return;
+    final until = realNowMillis() + refusalQuarantine.inMilliseconds;
+    for (final uuid in uuids) {
+      quarantine[uuid] = until;
+    }
+    if (quarantine.length <= SyncEngine._maxQuarantined) return;
+    final byExpiry = quarantine.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    for (final entry in byExpiry.take(quarantine.length - SyncEngine._maxQuarantined)) {
+      quarantine.remove(entry.key);
+    }
+  }
+
   /// The server's count of entries it could not read in what this device
   /// sent. Reported once per session per side and count: the records behind it
   /// are marked sent like any other, because nothing here says which they

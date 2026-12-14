@@ -34,6 +34,7 @@ extension _ClaimsSide on SyncEngine {
     Map<String, dynamic> response,
     SyncBatch batch, {
     required bool requested,
+    required bool Function() stillCurrent,
   }) async {
     final rejected = _rejectedUuids(response, 'claims');
     _reportRejections(rejected, 'claims');
@@ -51,7 +52,7 @@ extension _ClaimsSide on SyncEngine {
       for (final claim in batch.claims)
         if (!rejected.containsKey(claim.uuid)) claim,
     ];
-    if (accepted.isNotEmpty) await claims!.markSynced(accepted);
+    if (accepted.isNotEmpty) await claims!.markSynced(accepted, stillCurrent: stillCurrent);
     final inbound = requested ? _inboundRows(response, 'claims') : const <Map<String, dynamic>>[];
     return (accepted: accepted, inbound: inbound);
   }
