@@ -1209,6 +1209,10 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
     await db.transaction(() async {
       final existingRows = incomingUuids.isEmpty ? const <QsoRow>[] : await (db.select(db.qsos)..where((q) => q.uuid.isIn(incomingUuids))).get();
       final existingByUuid = {for (final r in existingRows) r.uuid: r};
+      // One batch after the loop, not an awaited write (a trip to the database
+      // isolate) per row of a page of thousands. Each decision reads only the
+      // rows pre-read above, never an earlier write, so deferring them is safe.
+      final writes = <void Function(Batch batch)>[];
 
       for (final incoming in qsos) {
         final uuid = asQsonString(incoming['uuid']);
@@ -1265,7 +1269,7 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
             incomingDeleted: deleted,
             incomingUpdatedAtMillis: incomingUpdatedAtMillis,
           )) {
-            await (db.update(db.qsos)..where((q) => q.uuid.equals(uuid))).write(const QsosCompanion(deleted: Value(true)));
+            writes.add((batch) => batch.update(db.qsos, const QsosCompanion(deleted: Value(true)), where: (q) => q.uuid.equals(uuid)));
             (touched[existing.operation] ??= {}).add(uuid);
             // The contact leaves the operation's cached count, which is a
             // column no query recomputes on its own.
@@ -1277,11 +1281,8 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         noteStaleChangedBy(data, record: 'qso', uuid: uuid, from: 'sync');
         final qso = Qso(uuid: uuid, operationUuid: operationUuid, data: data);
 
-        await db
-            .into(db.qsos)
-            .insertOnConflictUpdate(
-              _companionFor(qso, 'qsos:mergeFromSync').copyWith(synced: const Value(true), deleted: Value(deleted), purged: Value(purged)),
-            );
+        final row = _companionFor(qso, 'qsos:mergeFromSync').copyWith(synced: const Value(true), deleted: Value(deleted), purged: Value(purged));
+        writes.add((batch) => batch.insert(db.qsos, row, onConflict: DoUpdate((_) => row)));
         (touched[operationUuid] ??= {}).add(uuid);
         if (existing != null) (touched[existing.operation] ??= {}).add(uuid);
         // `''` names no operation, so there are no counters to refresh.
@@ -1294,6 +1295,13 @@ class QsosRepository with QsoHistoryQueries, ClaimRecordQueries, LiveLogQueries,
         if (existing != null && existing.operation != operationUuid && existing.operation.isNotEmpty) {
           affectedOperations.add(existing.operation);
         }
+      }
+      if (writes.isNotEmpty) {
+        await db.batch((batch) {
+          for (final write in writes) {
+            write(batch);
+          }
+        });
       }
       for (final operationUuid in affectedOperations) {
         await refreshOperationCounters(operationUuid);
