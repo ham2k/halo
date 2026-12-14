@@ -86,6 +86,12 @@ enum ErrorDisposition {
   /// that can't reach — or can't matter in — the release build users run.
   logOnly,
 
+  /// Console, and an upload of the FIRST error the rule matches each
+  /// session ([ErrorPolicy.admitsUpload]); later ones are console-only. For
+  /// one fact re-raised on every call: uploading each would bury real
+  /// crashes, uploading none would hide how often the fact happens at all.
+  reportOnce,
+
   /// Console + upload to the crash backend. Worth knowing about in
   /// aggregate; not worth interrupting the operator over.
   report,
@@ -94,7 +100,9 @@ enum ErrorDisposition {
   /// notice. The default for anything unclassified.
   notify;
 
-  bool get uploads => index >= ErrorDisposition.report.index;
+  /// Whether this tier uploads at all; [ErrorPolicy.admitsUpload] decides
+  /// whether one particular error does.
+  bool get uploads => index >= ErrorDisposition.reportOnce.index;
   bool get notifies => this == ErrorDisposition.notify;
 }
 
@@ -386,9 +394,10 @@ class ErrorPolicy {
           'again, a fan-out keeps the hooks that did answer — so there is nothing here for the '
           'operator to act on, and the "Something went wrong" notice fires once per SESSION: '
           'spending it on a slow callsign lookup means the next error that does matter arrives '
-          'silently. Uploaded rather than dropped: the rate is what says whether a timeout is '
-          'too tight or a hook is genuinely hung',
-      disposition: ErrorDisposition.report,
+          'silently. Uploaded once a session rather than dropped: how many sessions hit one '
+          'says whether a timeout is too tight or a hook is genuinely hung, and a hung hook '
+          'times out on every call after the first',
+      disposition: ErrorDisposition.reportOnce,
       matches: (error, details) => error is HookTimeoutException,
     ),
     ErrorRule(
@@ -406,8 +415,9 @@ class ErrorPolicy {
           'the Linux secret service is locked (a GNOME keyring not unlocked at login), so every '
           'read of a stored credential fails until it is unlocked. The app '
           'runs without sync and without signed-in accounts meanwhile, and reads again later; each '
-          'read failing in the same way would be the generic notice over and over for one fact',
-      disposition: ErrorDisposition.report,
+          'read failing in the same way would be the generic notice over and over for one fact, '
+          'so the first is uploaded and the rest are console lines',
+      disposition: ErrorDisposition.reportOnce,
       matches: (error, details) => error is PlatformException && error.code == 'KeyringLocked',
     ),
     ErrorRule(
@@ -806,15 +816,13 @@ class ErrorPolicy {
           'the log on disk was written by a newer build and this one refuses to migrate it '
           'back down (halo_core\'s LogFromNewerBuild). The operator has ALREADY been told, at '
           'boot, in a notice naming both storage versions and the folder the log is in, so the '
-          'generic notice on top of that would say strictly less. Console-only rather than '
-          'uploaded because EVERY query throws this for as long as the app runs — a refused '
-          'database refuses each stream rebuild, sync round and list read — and report() has no '
-          'dedup, so uploading would send one session\'s worth of the same fact. The cost is '
-          'that a downgrade in the field is now invisible to the backend; recovering that needs '
-          'a once-per-session upload path, not a louder tier here. Matched through `within`, '
+          'generic notice on top of that would say strictly less. Uploaded once a session, '
+          'because EVERY query throws this for as long as the app runs — a refused database '
+          'refuses each stream rebuild, sync round and list read — and one upload is what says '
+          'how often a downgrade happens in the field. Matched through `within`, '
           'because a background-isolate open delivers this wrapped in a DriftRemoteException '
           'and a bare type test would quietly never fire',
-      disposition: ErrorDisposition.logOnly,
+      disposition: ErrorDisposition.reportOnce,
       matches: (error, details) => LogFromNewerBuild.within(error) != null,
     ),
     ErrorRule(
@@ -1341,6 +1349,28 @@ class ErrorPolicy {
 
   static final _oncePerSessionLogged = <String>{};
 
+  /// The error each [ErrorDisposition.reportOnce] rule uploaded this
+  /// session, and how many checks have admitted it.
+  static final _reportedOnce = <String, ({Object error, int admitted})>{};
+
+  /// Whether [error], classified as [decision], goes to the crash backend.
+  /// Every upload path asks here rather than reading `uploads`, so a
+  /// [ErrorDisposition.reportOnce] rule uploads only the first error it
+  /// matches each session. That same error object is admitted once more:
+  /// an explicit report or a framework error passes this check and then the
+  /// backend's own, and a first upload refused at the second would never
+  /// reach the backend. So an error cached and rethrown, which is one object
+  /// however often it is raised, uploads at most twice.
+  static bool admitsUpload(ErrorDecision decision, Object error) {
+    if (!decision.disposition.uploads) return false;
+    final rule = decision.rule;
+    if (decision.disposition != ErrorDisposition.reportOnce || rule == null) return true;
+    final first = _reportedOnce[rule.id];
+    if (first != null && (!identical(first.error, error) || first.admitted >= 2)) return false;
+    _reportedOnce[rule.id] = (error: error, admitted: (first?.admitted ?? 0) + 1);
+    return true;
+  }
+
   /// Print the console line [decision] calls for, if any. Returns whether
   /// anything was printed, so callers that also dump the error themselves
   /// (report()'s own line) don't double up.
@@ -1394,12 +1424,24 @@ class ErrorPolicy {
         message.contains('has already been closed');
   }
 
+  /// What [admitsUpload] would answer, without counting as one of its
+  /// checks: for a caller deciding whether an error is worth tracking at
+  /// all, ahead of the report that asks for real.
+  static bool wouldAdmitUpload(ErrorDecision decision, Object error) {
+    if (!decision.disposition.uploads) return false;
+    final rule = decision.rule;
+    if (decision.disposition != ErrorDisposition.reportOnce || rule == null) return true;
+    final first = _reportedOnce[rule.id];
+    return first == null || (identical(first.error, error) && first.admitted < 2);
+  }
+
   /// Test seam: forget the once-per-session log state, the web override and
   /// the exiting flag. Not marked `@visibleForTesting` because
   /// ErrorReportingService's own reset calls it — that state belongs to a
   /// session, and tests reset a session through one door.
   static void resetForTesting() {
     _oncePerSessionLogged.clear();
+    _reportedOnce.clear();
     debugTreatAsWeb = null;
     appIsExiting = false;
   }

@@ -440,10 +440,11 @@ void main() {
     // keystroke, so one slow upstream turns every few characters typed
     // into a "Something went wrong". Nothing is lost that the operator
     // could act on — the lookup returns nothing and the next keystroke
-    // asks again — but the rate is worth having, hence report not logOnly.
+    // asks again — but how many sessions hit one is worth having, hence an
+    // upload; a hung hook times out on every call, hence only the first.
     test('reported, not noticed', () {
       final decision = ErrorPolicy.decide(HookTimeoutException('hook lookupService.lookupCallInfo timed out after 8000ms'));
-      expect(decision.disposition, ErrorDisposition.report);
+      expect(decision.disposition, ErrorDisposition.reportOnce);
       expect(decision.rule?.id, 'hook-timed-out');
     });
 
@@ -1010,12 +1011,48 @@ void main() {
     });
   });
 
+  group('the report-once tier', () {
+    // One fact re-raised on every call: every upload buries real crashes,
+    // none hides how often it happens. Only the first goes up each session.
+    ErrorDecision timeout(HookTimeoutException error) => ErrorPolicy.decide(error);
+
+    test('uploads the first error a rule matches each session, and none after it', () {
+      final first = HookTimeoutException('hook lookupService.lookupCallInfo timed out after 8000ms');
+      final second = HookTimeoutException('hook panel.render timed out after 5000ms');
+      expect(ErrorPolicy.admitsUpload(timeout(first), first), isTrue);
+      expect(ErrorPolicy.admitsUpload(timeout(second), second), isFalse);
+    });
+
+    test('lets the first error through the backend check that follows the first, and no further', () {
+      // An explicit report asks here, then the backend's own beforeSend asks
+      // again about the same object: refused there, the first never uploads.
+      final first = HookTimeoutException('hook lookupService.lookupCallInfo timed out after 8000ms');
+      expect(ErrorPolicy.admitsUpload(timeout(first), first), isTrue);
+      expect(ErrorPolicy.admitsUpload(timeout(first), first), isTrue);
+      expect(ErrorPolicy.admitsUpload(timeout(first), first), isFalse, reason: 'one object rethrown is still one fact');
+    });
+
+    test("one rule's first upload does not use up another's", () {
+      final hook = HookTimeoutException('hook lookupService.lookupCallInfo timed out after 8000ms');
+      final keyring = PlatformException(code: 'KeyringLocked');
+      expect(ErrorPolicy.admitsUpload(timeout(hook), hook), isTrue);
+      expect(ErrorPolicy.admitsUpload(ErrorPolicy.decide(keyring), keyring), isTrue);
+    });
+
+    test('leaves every other tier as it was', () {
+      final error = StateError('unclassified');
+      final decision = ErrorPolicy.decide(error);
+      expect(decision.disposition, ErrorDisposition.notify);
+      expect([for (var i = 0; i < 3; i++) ErrorPolicy.admitsUpload(decision, error)], [true, true, true]);
+    });
+  });
+
   test("a locked Linux keyring uploads without a notice, and another platform error stays loud", () {
     // Every credential read throws it until the keyring is unlocked, so a
     // notice would repeat on every read; but only that code is the keyring's.
     final locked = PlatformException(code: 'KeyringLocked', message: 'KeyringLocked');
     expect(ErrorPolicy.decide(locked).rule?.id, 'linux-keyring-locked');
-    expect(dispositionFor(locked), ErrorDisposition.report);
+    expect(dispositionFor(locked), ErrorDisposition.reportOnce);
     expect(ErrorPolicy.decide(PlatformException(code: 'channel-error')).rule?.id, isNot('linux-keyring-locked'));
   });
 
@@ -1204,13 +1241,14 @@ void main() {
   });
 
   group('a log written by a newer build', () {
-    test('is console-only, because boot has already said more', () {
+    test('is uploaded once with no notice, because boot has already said more', () {
       // The generic "Something went wrong" would REPLACE a notice that names
-      // both storage versions and the folder the log is in — so quietening
-      // this one is what keeps the specific message the only thing shown.
-      // And a refused database refuses EVERY query, so a tier that uploads
-      // would send one session's worth of the same fact.
-      expect(dispositionFor(const LogFromNewerBuild(storage: 14, understood: 13)), ErrorDisposition.logOnly);
+      // both storage versions and the folder the log is in — so no notice is
+      // what keeps the specific message the only thing shown. And a refused
+      // database refuses EVERY query, so any tier uploading each would send
+      // one session's worth of the same fact; one upload says how often a
+      // downgrade happens in the field.
+      expect(dispositionFor(const LogFromNewerBuild(storage: 14, understood: 13)), ErrorDisposition.reportOnce);
     });
 
     test('a StateError merely quoting the same words is still loud', () {

@@ -11,6 +11,7 @@
 import 'dart:io' show SocketException;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_extension_host/halo_extension_host.dart' show HookTimeoutException;
 import 'package:ham2k_logger/services/error_reporting_service.dart';
 import 'package:ham2k_logger/services/peer/peer_link_types.dart' show PeerMediaDialFailure;
 
@@ -23,6 +24,7 @@ void main() {
 
   setUp(() {
     backend = FakeErrorReportingBackend();
+    ErrorReportingService.resetForTesting();
     ErrorReportingService.resetFailureStreaks();
   });
 
@@ -46,6 +48,22 @@ void main() {
       failOnce('a');
       expect(backend.exceptions, hasLength(1));
       expect(backend.exceptions.single.context, contains('failed 3 times in a row'));
+    }, backend: backend);
+  });
+
+  test("a report-once error after the session's first does not count, so the defect behind it still reports", () async {
+    // A hook timeout elsewhere already used the rule's one upload. Counted,
+    // a timeout on this key would spend its threshold report on an upload
+    // the policy refuses, and every real failure after it would be silent.
+    await withErrorHooks(() async {
+      ErrorReportingService.report(HookTimeoutException('hook spots.fetchSpots timed out after 5000ms'), StackTrace.current);
+      expect(backend.exceptions, hasLength(1));
+      failOnce('a');
+      failOnce('a');
+      ErrorReportingService.reportIfRepeated('a', HookTimeoutException('hook lookupService.lookupCallInfo timed out after 8000ms'), StackTrace.empty);
+      failOnce('a');
+      expect(backend.exceptions, hasLength(2));
+      expect(backend.exceptions.last.context, contains('failed 3 times in a row'));
     }, backend: backend);
   });
 

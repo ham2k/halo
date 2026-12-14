@@ -284,7 +284,7 @@ idle share in the status bar; tapped, it opens to the 1-, 10- and 60-second
 shares. Each share is yellow at 70% or below and red at 50% or below.
 The readout is a developer-mode setting: leaving developer mode hides it with
 its switch. Below 30% it sends an "Extension engine busy" diagnostic
-([error-reporting.md](error-reporting.md)) at most every five minutes, and only
+([error-reporting.md](error-reporting.md)) once a session, and only
 while "Share app usage data" is on, since the app volunteers it. In the first
 runtime's first minute it reports only when that launch drew a 10% sample,
 rolled once, so a busy launch does not report itself; a replacement runtime
@@ -304,9 +304,11 @@ otherwise the same report. It watches only hooks whose work is local by
 design — the spot board's offline lookup batches and the activity search —
 since an online lookup waiting on QRZ or HamDB would report a slow network as
 a stalled app. The floor is what makes p95 mean "slow as a rule":
-under 20 calls a nearest-rank p95 is the slowest call alone. Both triggers
-share the five-minute cooldown, the startup sample and the consent check, so
-an engine busy enough to slow its hooks reports once, not twice.
+under 20 calls a nearest-rank p95 is the slowest call alone. Each report goes
+once a session: the count worth having is how many sessions hit it, not how
+long each one lasted. Both triggers share a five-minute cooldown, the startup
+sample and the consent check, so an engine busy enough to slow its hooks
+reports once, not twice.
 
 ---
 

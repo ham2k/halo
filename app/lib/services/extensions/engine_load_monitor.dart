@@ -88,6 +88,8 @@ class EngineLoadMonitor {
   int _boots = 0;
   bool _firstBootSampled = false;
   int? _lastReportMicros;
+  final _reportedTitles = <String>{};
+  static const _slowTitle = 'Extension hooks slow';
 
   /// Starts following [host], which has just booted.
   void attach(ExtensionHost host) {
@@ -136,14 +138,15 @@ class EngineLoadMonitor {
       ..add((now, sample))
       ..removeWhere((entry) => entry.$1 < since);
     // Before the summary, which sorts on every hook result: in a cooldown,
-    // or with sharing off, nothing it finds could be reported.
-    if (!_reportable(now)) return;
+    // with sharing off, or once this session's report has gone, nothing it
+    // finds could be reported.
+    if (_reportedTitles.contains(_slowTitle) || !_reportable(now)) return;
     final stat = summarizeLatencies([
       for (final (_, recent) in _recentSamples)
         if (recent.label == sample.label) recent,
     ]).single;
     if (stat.calls < latencyMinCalls || stat.p95Millis < reportAboveP95.inMilliseconds) return;
-    _reportIfDue('Extension hooks slow', now, lead: 'slow over ${latencyWindow.inSeconds}s: $stat');
+    _reportIfDue(_slowTitle, now, lead: 'slow over ${latencyWindow.inSeconds}s: $stat');
   }
 
   /// The share of [span] the engine spent idle, from 0 to 1.
@@ -162,10 +165,13 @@ class EngineLoadMonitor {
 
   /// One report at most every [reportEvery] whichever trigger sent it — a
   /// busy engine slows its hooks too, and both triggers' reports carry the
-  /// same picture of the engine.
+  /// same picture of the engine — and each title once a session: an engine
+  /// busy for one stretch is busy for the next, and the count that matters
+  /// is how many sessions hit it, not how long each one lasted.
   void _reportIfDue(String title, int now, {String? lead}) {
-    if (!_reportable(now)) return;
+    if (_reportedTitles.contains(title) || !_reportable(now)) return;
     _lastReportMicros = now;
+    _reportedTitles.add(title);
     _report(title, [?lead, _describe(now, inStartup: _inStartup(now))].join('\n'));
   }
 

@@ -68,16 +68,13 @@ void main() {
     expect(reports.single, contains('scoring.scoreQsos'));
   });
 
-  test('reports at most once every five minutes', () {
-    // A saturated engine breaches on every slice; without the cooldown one
-    // busy session would upload ten reports a second.
+  test('reports a busy engine once a session, however long it stays busy', () {
+    // A saturated engine breaches on every slice, and a session busy for an
+    // hour would otherwise upload a report every cooldown; how many sessions
+    // hit it is the count that matters.
     final m = monitor();
-    feed(m, seconds: 4 * 60, busyPercent: 90);
+    feed(m, seconds: 20 * 60, busyPercent: 90);
     expect(reports, hasLength(1));
-
-    // The first report went out once the 10s window had filled (~8s in).
-    feed(m, seconds: 70, busyPercent: 90);
-    expect(reports, hasLength(2));
   });
 
   test('a boot that did not draw the sample stays quiet through its first minute', () {
@@ -179,6 +176,16 @@ void main() {
       calls(m, count: EngineLoadMonitor.latencyMinCalls, millis: 1500, every: const Duration(milliseconds: 100));
 
       expect(titles, ['Extension engine busy']);
+    });
+
+    test('is still reported after a busy engine, once the cooldown has passed', () {
+      // Once a session is per title: the busy report must not use up the
+      // slow-hook one, which names a different cause.
+      final m = monitor();
+      feed(m, seconds: 10, busyPercent: 90);
+      feed(m, seconds: 6 * 60, busyPercent: 0);
+      calls(m, count: EngineLoadMonitor.latencyMinCalls, millis: 1500, every: const Duration(milliseconds: 100));
+      expect(titles, ['Extension engine busy', 'Extension hooks slow']);
     });
   });
 }

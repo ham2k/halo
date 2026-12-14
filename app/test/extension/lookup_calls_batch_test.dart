@@ -19,7 +19,12 @@ import '../support/fake_extension_host.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(ErrorReportingService.resetFailureStreaks);
+  // The full reset, not only the streaks: a timeout reported by one test
+  // would otherwise use up the session's one upload for the next.
+  setUp(() {
+    ErrorReportingService.resetForTesting();
+    ErrorReportingService.resetFailureStreaks();
+  });
   tearDown(ErrorReportingService.resetFailureStreaks);
 
   test('answers each call in order, in one crossing, and a failed call answers null alone', () async {

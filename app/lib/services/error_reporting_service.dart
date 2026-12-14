@@ -94,7 +94,7 @@ class ErrorReportingService {
         // stray async error can't take down a logging session mid-contact.
         if (error is WriteRefused) noticeWriteRefused(error);
         final decision = ErrorPolicy.decide(error);
-        if (!decision.disposition.uploads) {
+        if (!ErrorPolicy.admitsUpload(decision, error)) {
           ErrorPolicy.logDecision(decision, error, stackTrace: stackTrace);
           return;
         }
@@ -141,7 +141,7 @@ class ErrorReportingService {
     debugPrint('[error-reporting] ${context ?? 'caught'}: $error\n${stackTrace ?? ''}');
     if (error is WriteRefused) noticeWriteRefused(error);
     final decision = ErrorPolicy.decide(error);
-    if (!decision.disposition.uploads) {
+    if (!ErrorPolicy.admitsUpload(decision, error)) {
       ErrorPolicy.logDecision(decision, error);
       return;
     }
@@ -234,8 +234,8 @@ class ErrorReportingService {
   /// over a long session" — pair the two on every call site, or the streak
   /// only ever grows.
   ///
-  /// A failure [ErrorPolicy] keeps quiet neither advances the streak nor
-  /// resets it: known noise is not evidence of being stuck, and it is not a
+  /// A failure [ErrorPolicy] keeps quiet — including a report-once rule's
+  /// after the session's first — neither advances the streak nor resets it: known noise is not evidence of being stuck, and it is not a
   /// success either. Counted, it would spend the one report at the threshold
   /// on an error nobody uploads and leave every later defect on the key
   /// silent until a success — which a call that fails quietly by nature
@@ -246,7 +246,7 @@ class ErrorReportingService {
   /// means loud failures since the last success: a rule that depends on
   /// state (offline, then not) can put a quiet stretch between them.
   static void reportIfRepeated(String key, Object error, StackTrace? stackTrace, {String? context, int threshold = repeatedFailureThreshold}) {
-    if (!ErrorPolicy.decide(error).disposition.uploads) return;
+    if (!ErrorPolicy.wouldAdmitUpload(ErrorPolicy.decide(error), error)) return;
     final streak = (_failureStreaks[key] ?? 0) + 1;
     _failureStreaks[key] = streak;
     if (streak != threshold) return;
@@ -306,7 +306,7 @@ class ErrorReportingService {
       // Below the upload tier the chain stops here: no framework dump, no
       // backend capture (previousOnError is where a real backend's hook
       // lives), no notice — only whatever line the policy asks for.
-      if (!decision.disposition.uploads) {
+      if (!ErrorPolicy.admitsUpload(decision, details.exception)) {
         ErrorPolicy.logDecision(decision, details.exception, stackTrace: details.stack);
         return;
       }
