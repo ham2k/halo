@@ -3,11 +3,13 @@
 //
 // The answer to a process that stops existing without stopping.
 //
-// Two calls in this app reach hardware on the isolate that also pumps the UI,
-// and neither is bounded by anything: the serial open at launch and the serial
-// close at quit are synchronous FFI, and on Windows both block indefinitely
-// against a driver that has wedged. A `timeout()` cannot help — it bounds an
-// *await*, and there is no await to bound; the isolate is simply gone. What
+// The connect at launch and the teardown at quit both reach hardware and
+// native code, and a call there that blocks the isolate which also pumps the
+// UI — synchronous FFI, a plugin waiting on the platform thread — is bounded
+// by nothing. A `timeout()` cannot help — it bounds an *await*, and there is
+// no await to bound; the isolate is simply gone. Desktop serial ports keep
+// their blocking calls on their own isolates (cat/transports/
+// serial_port_worker_io.dart); this is for whatever else blocks. What
 // follows is worse than a crash. At quit the process never dies. At launch it
 // never draws, and Flutter's Windows runner creates its window before the
 // first frame, so the corpse owns a findable window that the single-instance

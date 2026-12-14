@@ -5,9 +5,10 @@
 // rule the NEXT launch applies when it finds one still there.
 //
 // A connect the app starts on its own is the only part of boot that reaches
-// hardware, and the reach is not bounded: the serial open is synchronous FFI
-// on the isolate that also pumps the UI, and on Windows `CreateFile` against a
-// wedged COM port blocks with no timeout at all (HALO-456). A launch that dies
+// hardware, and a driver or plugin that blocks the isolate which also pumps
+// the UI cannot be bounded from it. A desktop serial port's open runs on its
+// own isolate (cat/transports/serial_port_worker_io.dart), so it is not that
+// one; the mark is for every connect that is not. A launch that dies
 // there never produces a frame — and on Windows never shows its window, which
 // leaves the single-instance guard handing every later launch to a corpse. The
 // launch after it then makes the same call for the same reason, which is how

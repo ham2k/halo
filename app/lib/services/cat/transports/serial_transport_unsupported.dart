@@ -18,6 +18,10 @@ class SerialTransport extends EquipmentTransport with SerialTransportConfig {
 
   static const transportKey = 'serial';
 
+  /// Nothing to do here: only a desktop serial port can be stuck in its
+  /// driver (serial_transport_io.dart).
+  static void endProcessIfPortHeld() {}
+
   @override
   String get key => transportKey;
 

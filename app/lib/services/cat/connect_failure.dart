@@ -61,6 +61,8 @@ String friendlyConnectError(String reason, Object error) {
       return t.settings.station.connectFailedLines;
     case 'serial:unsupported':
       return t.settings.station.connectFailedUnsupported;
+    case 'serial:stuck':
+      return t.settings.station.connectFailedStuck;
     case 'bridge_closed' when error is SerialTcpBridgeClosed:
       final said = error.said;
       return said == null ? t.settings.station.connectFailedBridgeClosed : t.settings.station.connectFailedBridgeSaid(said: said);

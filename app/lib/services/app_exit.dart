@@ -12,6 +12,7 @@ import 'dart:ui' show AppExitResponse;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_storage.dart' show logBusyTimeout;
+import 'cat/transports/serial_transport.dart' show SerialTransport;
 import 'error_policy.dart';
 import 'hang_watchdog.dart';
 import 'import_in_flight.dart';
@@ -70,11 +71,10 @@ void shutdownOnExit(HaLoServices services) {
     // two apart.
     ErrorPolicy.appIsExiting = true;
     // Under the watchdog for the whole of it. Every step of the teardown is
-    // bounded, but only against an await — and the serial close inside
-    // `shutdown()` is synchronous FFI, which a `timeout` cannot reach. A
-    // quit that wedges there leaves a process that never dies and, on
-    // Windows, a window that makes every later launch a silent no-op
-    // (services/hang_watchdog.dart).
+    // bounded, but only against an await — and a native call that blocks
+    // this isolate is out of a `timeout`'s reach. A quit that wedges there
+    // leaves a process that never dies and, on Windows, a window that makes
+    // every later launch a silent no-op (services/hang_watchdog.dart).
     return HangWatchdog.guard(() => tearDownForExit(services));
   }();
 
@@ -97,8 +97,8 @@ void shutdownOnExit(HaLoServices services) {
       if (_exitTeardown != null) return;
       final peers = services.peerServiceIfBuilt;
       if (state == AppLifecycleState.detached) {
-        // Guarded like the exit hook: this reaches the same synchronous serial
-        // close, and a wedge here leaves the same process that will not die.
+        // Guarded like the exit hook: this reaches the same disconnects, and a
+        // wedge here leaves the same process that will not die.
         unawaited(HangWatchdog.guard(() => Future.wait([services.cat.shutdown(), ?peers?.pause()])));
       } else if (state == AppLifecycleState.resumed) {
         unawaited(peers?.resume());
@@ -137,16 +137,17 @@ Future<AppExitResponse> tearDownForExit(HaLoServices services) async {
   // After CAT, which writes through the same database on its way out.
   await closeDatabaseOnExit(services);
   _reportARefusedExit();
+  SerialTransport.endProcessIfPortHeld();
   return AppExitResponse.exit;
 }
 
 Future<void> _shutDownRadios(HaLoServices services) async {
   try {
-    // Bounded. shutdown() awaits each node in turn, and while the Icom
-    // path is bounded (600ms ack + 20ms), a serial port wedged mid-write
-    // has no such guarantee. Without a ceiling one stuck radio hangs
-    // Cmd-Q with no window and no feedback, and the force-quit that
-    // follows skips the very disconnect this exists to send.
+    // Bounded. shutdown() awaits each node in turn, and each node's own
+    // bounds add up. Without a ceiling one slow radio hangs Cmd-Q with no
+    // window and no feedback, and the force-quit that follows skips the
+    // very disconnect this exists to send. A serial close this cuts short
+    // keeps its worker running; tearDownForExit ends the process for that.
     await services.cat.shutdown().timeout(const Duration(seconds: 5));
   } catch (e, st) {
     // Never block the user's quit on a radio that will not let go.

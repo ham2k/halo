@@ -21,16 +21,16 @@
 
 import 'dart:async';
 import 'dart:ffi' as ffi;
-import 'dart:io' show OSError, Platform;
+import 'dart:io' show OSError, Platform, exit;
 
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
 import 'package:flutter_libserialport/flutter_libserialport.dart';
 
-import '../os_error_detail_io.dart';
 import '../transport.dart';
 import 'android_usb_serial.dart';
+import 'serial_port_worker_io.dart';
 import 'serial_transport_config.dart';
 
 /// `UsbConstants.USB_CLASS_CDC_DATA`: the interface class of each serial
@@ -219,6 +219,20 @@ class SerialTransport extends EquipmentTransport with SerialTransportConfig {
   static List<SerialPortOption> _cachedAndroidPortOptions = const [];
   static Map<String, AndroidUsbDevice> _androidDevicesByName = const {};
 
+  /// Ends the process when a serial port's worker is still running, for the
+  /// end of a quit that has already closed everything else. The VM waits for
+  /// every isolate to finish before the process can, and one blocked in a
+  /// driver never does: without this the quit leaves a process that never
+  /// dies, and on Windows a window every later launch is handed to. Any
+  /// worker still running counts, not only one already marked stuck: CAT's
+  /// disconnects run one after another inside its quit budget, so a port's
+  /// close may not have started its own timeout when that budget ends.
+  static void endProcessIfPortHeld() {
+    if (!SerialPortWorker.anyRunning) return;
+    debugPrint('[cat] a serial port worker is still running; ending the process');
+    exit(0);
+  }
+
   @override
   String get key => transportKey;
 
@@ -282,96 +296,22 @@ class SerialTransport extends EquipmentTransport with SerialTransportConfig {
 
     _quietLibserialport();
 
-    final name = target['port'] as String? ?? '';
-    final baudRate = (target['baudRate'] as num?)?.toInt() ?? 4800;
-    final stopBits = (target['stopBits'] as num?)?.toInt() ?? 1;
-    final rtsHigh = target[serialRtsHighConfigKey] == true;
-    final dtrHigh = target[serialDtrHighConfigKey] == true;
-    final manageLines = target[serialNoControlLinesKey] != true;
-
-    final port = SerialPort(name);
-    // `openReadWrite` returns false rather than throwing — the usual causes
-    // are the port being gone since it was picked, another app (WSJT-X,
-    // fldigi, rigctld) already holding it, or the macOS sandbox refusing it
-    // for want of the device.serial entitlement. All three want saying out
-    // loud rather than a bare false.
-    if (!port.openReadWrite()) {
-      final error = SerialPort.lastError;
-      port.dispose();
-      throw SerialPortUnavailable.fromSystem(name, error?.message, osError: error);
-    }
-
-    try {
-      final config = SerialPortConfig()
-        ..baudRate = baudRate
-        // 8-N-1, which is what Yaesu CAT uses and what every rig's CAT menu
-        // means by its baud setting.
-        ..bits = 8
-        ..parity = SerialPortParity.none
-        ..stopBits = stopBits
-        ..setFlowControl(SerialPortFlowControl.none);
-      // Both lines are driven to what the node says, explicitly.
-      // setFlowControl(none) does not set them: libserialport leaves a line
-      // it was not told about as the OS left it, and opening a port on macOS,
-      // Linux and (for most drivers) Windows raises both — on a Digirig, a
-      // SignaLink or most home-made cables that keys the transmitter, because
-      // RTS *is* the PTT line there. Why each defaults off is at
-      // serialRtsHighConfigKey and serialDtrHighConfigKey.
-      if (manageLines) {
-        config
-          ..rts = rtsHigh ? SerialPortRts.on : SerialPortRts.off
-          ..dtr = dtrHigh ? SerialPortDtr.on : SerialPortDtr.off;
-      }
-      port.config = config;
-    } catch (e) {
-      port.close();
-      port.dispose();
-      throw SerialPortUnavailable(name, '$e', osError: e is OSError ? e : null);
-    }
-
-    // Read the lines back rather than trusting the write. libserialport can
-    // report success without having set them: it never clears hardware flow
-    // control another program left on the port (it looks for CRTSCTS in the
-    // wrong termios field), and with that on the driver raises RTS by itself;
-    // and a setup error that sets no errno is not thrown at all. Either way a
-    // Digirig's PTT would be held down with nothing said. A fresh wrapper
-    // around the same open port, because `port.config` answers from what was
-    // just written. Only its config is disposed — disposing the wrapper would
-    // free the port under the connection.
-    String? mismatch;
-    if (manageLines) {
-      final alias = SerialPort.fromAddress(port.address);
-      try {
-        mismatch = serialLinesMismatch(rts: alias.config.rts, dtr: alias.config.dtr, rtsHigh: rtsHigh, dtrHigh: dtrHigh);
-      } catch (e) {
-        port.close();
-        port.dispose();
-        throw SerialPortUnavailable(name, 'could not read back RTS/DTR: $e', failure: SerialFailure.lines);
-      } finally {
-        // The getter keeps the config it allocated even when reading into it
-        // threw, and asking again answers from that cache without a second
-        // read — so this frees it on both paths.
-        try {
-          alias.config.dispose();
-        } catch (_) {}
-      }
-    }
-    if (mismatch != null) {
-      port.close();
-      port.dispose();
-      throw SerialPortUnavailable(name, mismatch, failure: SerialFailure.lines);
-    }
-
-    // Opening is synchronous, so there is no window to be cancelled in —
-    // but a cancel that landed while we were configuring still means nobody
-    // wants this port.
-    if (cancel.isCancelled) {
-      port.close();
-      port.dispose();
-      throw const CatCancelledException();
-    }
-
-    return _SerialConnection(port);
+    final request = (
+      name: target['port'] as String? ?? '',
+      baudRate: (target['baudRate'] as num?)?.toInt() ?? 4800,
+      stopBits: (target['stopBits'] as num?)?.toInt() ?? 1,
+      rtsHigh: target[serialRtsHighConfigKey] == true,
+      dtrHigh: target[serialDtrHighConfigKey] == true,
+      manageLines: target[serialNoControlLinesKey] != true,
+    );
+    _SerialConnection? connection;
+    final worker = await SerialPortWorker.open(
+      request,
+      opener: _openLibserialport,
+      cancel: cancel,
+      onFailure: (reason) => unawaited(connection?._markClosed(reason)),
+    );
+    return connection = _SerialConnection(worker);
   }
 
   Future<EquipmentConnection> _connectAndroid(Map<String, dynamic> target, {required CatCancelToken cancel}) async {
@@ -462,6 +402,122 @@ class SerialTransport extends EquipmentTransport with SerialTransportConfig {
   }
 }
 
+/// Opens and configures [request]'s port through libserialport, on the port's
+/// worker isolate (serial_port_worker_io.dart), and reads its control lines
+/// back.
+SerialPortDevice _openLibserialport(SerialOpenRequest request) {
+  final (:name, :baudRate, :stopBits, :rtsHigh, :dtrHigh, :manageLines) = request;
+  final SerialPort port;
+  try {
+    port = SerialPort(name);
+  } on SerialPortError catch (e) {
+    throw SerialPortUnavailable.fromSystem(name, e.message, osError: e);
+  }
+  // `openReadWrite` returns false rather than throwing — the usual causes
+  // are the port being gone since it was picked, another app (WSJT-X,
+  // fldigi, rigctld) already holding it, or the macOS sandbox refusing it
+  // for want of the device.serial entitlement. All three want saying out
+  // loud rather than a bare false.
+  if (!port.openReadWrite()) {
+    final error = SerialPort.lastError;
+    port.dispose();
+    throw SerialPortUnavailable.fromSystem(name, error?.message, osError: error);
+  }
+
+  try {
+    final config = SerialPortConfig()
+      ..baudRate = baudRate
+      // 8-N-1, which is what Yaesu CAT uses and what every rig's CAT menu
+      // means by its baud setting.
+      ..bits = 8
+      ..parity = SerialPortParity.none
+      ..stopBits = stopBits
+      ..setFlowControl(SerialPortFlowControl.none);
+    // Both lines are driven to what the node says, explicitly.
+    // setFlowControl(none) does not set them: libserialport leaves a line
+    // it was not told about as the OS left it, and opening a port on macOS,
+    // Linux and (for most drivers) Windows raises both — on a Digirig, a
+    // SignaLink or most home-made cables that keys the transmitter, because
+    // RTS *is* the PTT line there. Why each defaults off is at
+    // serialRtsHighConfigKey and serialDtrHighConfigKey.
+    if (manageLines) {
+      config
+        ..rts = rtsHigh ? SerialPortRts.on : SerialPortRts.off
+        ..dtr = dtrHigh ? SerialPortDtr.on : SerialPortDtr.off;
+    }
+    port.config = config;
+  } catch (e) {
+    port.close();
+    port.dispose();
+    throw SerialPortUnavailable(name, '$e', osError: e is OSError ? e : null);
+  }
+
+  // Read the lines back rather than trusting the write. libserialport can
+  // report success without having set them: it never clears hardware flow
+  // control another program left on the port (it looks for CRTSCTS in the
+  // wrong termios field), and with that on the driver raises RTS by itself;
+  // and a setup error that sets no errno is not thrown at all. Either way a
+  // Digirig's PTT would be held down with nothing said. A fresh wrapper
+  // around the same open port, because `port.config` answers from what was
+  // just written. Only its config is disposed — disposing the wrapper would
+  // free the port under the connection.
+  String? mismatch;
+  if (manageLines) {
+    final alias = SerialPort.fromAddress(port.address);
+    try {
+      mismatch = serialLinesMismatch(rts: alias.config.rts, dtr: alias.config.dtr, rtsHigh: rtsHigh, dtrHigh: dtrHigh);
+    } catch (e) {
+      port.close();
+      port.dispose();
+      throw SerialPortUnavailable(name, 'could not read back RTS/DTR: $e', failure: SerialFailure.lines);
+    } finally {
+      // The getter keeps the config it allocated even when reading into it
+      // threw, and asking again answers from that cache without a second
+      // read — so this frees it on both paths.
+      try {
+        alias.config.dispose();
+      } catch (_) {}
+    }
+  }
+  if (mismatch != null) {
+    port.close();
+    port.dispose();
+    throw SerialPortUnavailable(name, mismatch, failure: SerialFailure.lines);
+  }
+
+  return _LibserialportDevice(port);
+}
+
+class _LibserialportDevice implements SerialPortDevice {
+  final SerialPort _port;
+
+  _LibserialportDevice(this._port);
+
+  @override
+  Uint8List read() {
+    // Negative is libserialport's error code; the error itself is lastError.
+    final waiting = _port.bytesAvailable;
+    if (waiting < 0) throw SerialPort.lastError ?? SerialPortError('could not read the port', waiting);
+    return waiting == 0 ? Uint8List(0) : _port.read(waiting);
+  }
+
+  /// Never a timeout of zero: libserialport reads 0 as "wait indefinitely".
+  @override
+  int write(Uint8List bytes, Duration timeout) => _port.write(bytes, timeout: timeout.inMilliseconds < 1 ? 1 : timeout.inMilliseconds);
+
+  /// A config of its own with DTR alone set: libserialport leaves every
+  /// field a fresh config does not set where it is. The port keeps the
+  /// config it is given and frees it with itself.
+  @override
+  void setDtr(bool high) => _port.config = SerialPortConfig()..dtr = high ? SerialPortDtr.on : SerialPortDtr.off;
+
+  @override
+  void close() {
+    _port.close();
+    _port.dispose();
+  }
+}
+
 /// The port could not be opened, with the reason libserialport gave and, as
 /// far as the throw site could tell, which KIND of failure it was.
 ///
@@ -507,44 +563,30 @@ class SerialPortUnavailable implements SerialPortProblem, CarriesOsError {
 }
 
 class _SerialConnection implements EquipmentConnection, ExplainsClose, ControlLinesConnection {
-  final SerialPort _port;
-  late final SerialPortReader _reader;
-  final _dataController = StreamController<Uint8List>();
+  final SerialPortWorker _worker;
   final _closedCompleter = Completer<void>();
   bool _open = true;
 
   @override
   String? closeReason;
 
-  _SerialConnection(this._port) {
-    _reader = SerialPortReader(_port);
-    _reader.stream.listen(
-      _dataController.add,
-      // A USB-serial adapter unplugged mid-session surfaces here.
-      onError: (Object e) => _markClosed('read error: ${osErrorDetail(e) ?? e.runtimeType}'),
-      onDone: () => _markClosed('the port stopped reading'),
-      cancelOnError: true,
-    );
-  }
+  _SerialConnection(this._worker);
 
-  void _markClosed([String? reason]) {
-    if (!_open) return;
+  /// A port that failed ([reason] set) reports [closed] at once, so the row
+  /// and the driver stop treating it as live; the next open of the port waits
+  /// for the worker to end. An explicit close waits for the worker first, so
+  /// a disconnect or a quit leaves the port released.
+  Future<void> _markClosed([String? reason]) async {
+    if (!_open) return _closedCompleter.future;
     _open = false;
     closeReason = reason;
+    final released = _worker.close();
+    if (reason == null) await released;
     if (!_closedCompleter.isCompleted) _closedCompleter.complete();
-    unawaited(_dataController.close());
-    try {
-      _reader.close();
-      _port.close();
-      _port.dispose();
-    } catch (e) {
-      // Already gone — an unplugged adapter takes the handle with it.
-      debugPrint('[cat] serial port teardown: $e');
-    }
   }
 
   @override
-  Stream<Uint8List> get data => _dataController.stream;
+  Stream<Uint8List> get data => _worker.data;
 
   @override
   Future<void> get closed => _closedCompleter.future;
@@ -552,26 +594,17 @@ class _SerialConnection implements EquipmentConnection, ExplainsClose, ControlLi
   @override
   void send(List<int> bytes) {
     if (!_open) return;
-    // Drivers write from unguarded poll timers, so a write to a port that
-    // has gone away must not throw into a timer callback.
-    try {
-      _port.write(Uint8List.fromList(bytes), timeout: 0);
-    } catch (e) {
-      debugPrint('[cat] serial write failed: $e');
-    }
+    // Sending copies it to the worker; no need to copy it here as well.
+    _worker.write(bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
   }
 
   @override
-  Future<void> close() async => _markClosed();
+  Future<void> close() => _markClosed();
 
-  /// A config of its own with DTR alone set: libserialport leaves every
-  /// field a fresh config does not set where it is. The port keeps the
-  /// config it is given and frees it with itself.
   @override
   Future<bool> setDtr(bool high) async {
     if (!_open) return false;
-    _port.config = SerialPortConfig()..dtr = high ? SerialPortDtr.on : SerialPortDtr.off;
-    return true;
+    return _worker.setDtr(high);
   }
 }
 

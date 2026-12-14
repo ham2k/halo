@@ -81,6 +81,11 @@ enum SerialFailure {
   /// a USB chip driver, not by checking the cable.
   unsupported,
 
+  /// The port's worker is stuck in its driver from an earlier attempt, and
+  /// another open would only block another thread there. Fixed by unplugging
+  /// and replugging the cable, or restarting the app.
+  stuck,
+
   /// Anything the transport could not place. Keeps its own words rather than
   /// being translated into a guess.
   other,

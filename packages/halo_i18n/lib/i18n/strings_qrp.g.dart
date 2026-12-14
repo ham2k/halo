@@ -3710,6 +3710,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get connectFailedDevice => 'device not found';
 	@override String get connectFailedUnsupported => 'no driver recognizes this usb adapter\'s chip. if you know which chip it is, choose it under usb chip driver in advanced settings.';
 	@override String get connectFailedLines => 'rts/dtr could not be held as set, so the port was closed. another program may have left hardware handshaking on — unplug and replug the cable.';
+	@override String get connectFailedStuck => 'the port stopped responding and its driver has not let go of it. unplug and replug the cable, or restart the app.';
 	@override String get connectFailedNetwork => 'cannot find the radio over the network. check its address and that it\'s powered on and reachable.';
 	@override String connectFailedListenPort({required Object port}) => 'port ${port} on this device is already in use. close whatever else listens on it, or change the port.';
 	@override String connectFailedListen({required Object port}) => 'could not listen on port ${port}. pick a port from 1024 to 65535.';
@@ -9034,6 +9035,7 @@ extension on TranslationsQrp {
 			'settings.station.connectFailedDevice' => 'device not found',
 			'settings.station.connectFailedUnsupported' => 'no driver recognizes this usb adapter\'s chip. if you know which chip it is, choose it under usb chip driver in advanced settings.',
 			'settings.station.connectFailedLines' => 'rts/dtr could not be held as set, so the port was closed. another program may have left hardware handshaking on — unplug and replug the cable.',
+			'settings.station.connectFailedStuck' => 'the port stopped responding and its driver has not let go of it. unplug and replug the cable, or restart the app.',
 			'settings.station.connectFailedNetwork' => 'cannot find the radio over the network. check its address and that it\'s powered on and reachable.',
 			'settings.station.connectFailedListenPort' => ({required Object port}) => 'port ${port} on this device is already in use. close whatever else listens on it, or change the port.',
 			'settings.station.connectFailedListen' => ({required Object port}) => 'could not listen on port ${port}. pick a port from 1024 to 65535.',
@@ -9215,9 +9217,9 @@ extension on TranslationsQrp {
 			'settings.station.radioMode' => 'radio mode',
 			'settings.station.keyerNotSupported' => 'not supported by current radio',
 			'settings.station.catControlPreferences' => 'cat control preferences',
-			'settings.station.chooseTransceiver' => 'choose transceiver',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.chooseTransceiver' => 'choose transceiver',
 			'settings.station.configurationSection' => 'more details',
 			'settings.station.noTransceiverSelected' => 'no transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'use ${name} for the main vfo',
@@ -9729,9 +9731,9 @@ extension on TranslationsQrp {
 			'settings.developer.catalogSearchUnstable' => 'unstable or better',
 			'settings.developer.catalogSearchBleeding' => 'bleeding or better',
 			'settings.about.notices' => 'notices & messages',
-			'settings.about.noticesDescription' => 'announcements and status messages',
 			_ => null,
 		} ?? switch (path) {
+			'settings.about.noticesDescription' => 'announcements and status messages',
 			'settings.about.releaseNotes' => 'release notes',
 			'settings.about.copiedVersion' => 'copied version details to clipboard',
 			'settings.about.credits' => 'credits',
@@ -10243,9 +10245,9 @@ extension on TranslationsQrp {
 			'confirmDevice.malformedRequest' => 'the sync server sent a request this app could not read. ask the other device to try again.',
 			'confirmDevice.linkIt' => 'link device',
 			'switchAccounts.noAccountDetails' => 'no account details yet',
-			'switchAccounts.currentAccount' => 'current account',
 			_ => null,
 		} ?? switch (path) {
+			'switchAccounts.currentAccount' => 'current account',
 			'switchAccounts.otherAccounts' => 'other accounts',
 			'switchAccounts.linkToAnother' => 'link to another account',
 			'switchAccounts.linkWithSibling' => 'link with other ham2k app',

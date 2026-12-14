@@ -582,6 +582,46 @@ troubleshooting notes. A switch's or a rotator's live state and wiring bring ban
 and stand between the two. Either band goes when the chosen pairing leaves nothing under it
 (FormRenderer's `hideWhenEmpty`).
 
+### A port that stops answering
+
+libserialport is synchronous FFI, and on Windows an open, a write, a line change or a close can
+block for good against a driver that has wedged: a USB bridge that stops taking data (RF into the
+USB, power saving, a glitching cable), or an adapter that vanished with its handle open. A driver's
+poll timer writes several times a second, so on the isolate that pumps the UI that would be a
+frozen app, with no drawing, no input and no CAT server, and nothing left running to notice.
+
+So on desktop each serial connection's port lives on its own isolate (`serial_port_worker_io.dart`)
+from open to close, reads included, and the UI isolate only ever waits on a message, with a limit
+on every wait:
+
+- **Open** gets 15 s, enough for a paired radio's Bluetooth serial port, which connects to the radio
+  as it opens. The configuration and the RTS/DTR readback above run there too.
+- **Each write** carries a 2 s timeout in the worker and is acknowledged. A short write or a write
+  error ends the connection with its reason, and `CatService` reconnects as it does for any dropped
+  link; the writes already queued behind it are dropped rather than each waiting out its 2 s, so
+  the close behind them is not held up. A worker that answers nothing for 5 s while commands are
+  waiting is stuck, not slow, and ends it the same way. A command that held the worker for 4 s or
+  more counts as that stall even when it finishes: the connection is already declared dead, so the
+  commands queued behind it are answered as not done and never reach the port — carried out late,
+  they would be half a sequence, a PTT key whose release was dropped.
+- **A DTR change** on an open port (§ SPE Expert's Power On) is a command in the same queue,
+  answered in turn with the writes around it. A refused change throws the system's words to the
+  caller and leaves the connection up; one the driver never finishes is a stall like a write's.
+- **Close** waits up to 3 s for the worker to end when the operator disconnects or the app quits.
+  A port that failed reports `closed` at once, so the row and the driver stop treating it as live.
+
+An open waits for any earlier worker on the same port whose owner has let go of it — a cancelled
+open, a close still running, a slow Bluetooth link coming down — for as long as an open may take,
+instead of failing as busy beside it. (`/dev/tty.X` and `/dev/cu.X` are the same port on macOS.)
+
+A worker that stopped answering is **stuck**: one silent for 5 s with commands waiting, one whose
+open outlasted its 15 s (a cancelled open is held to the same deadline, since the thread it holds is
+the same), or one an open waited for in vain. The next connect to its port is refused at once
+(`SerialFailure.stuck`, which tells the operator to unplug and replug the cable) instead of blocking
+another thread on the same driver. The mark belongs to the worker and clears when that worker ends.
+A quit that finishes with any worker still running ends the process itself, after the database is
+closed: the VM waits for every isolate to finish, and one blocked in a driver never does.
+
 ### A protocol with no framing at all
 
 Every other protocol here delimits its messages — `;` for Yaesu ASCII and Kenwood, `FE FE … FD` for

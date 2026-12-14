@@ -8294,6 +8294,9 @@ class Translations$settings$station$en {
 	/// en: 'RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.'
 	String get connectFailedLines => 'RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.';
 
+	/// en: 'The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.'
+	String get connectFailedStuck => 'The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.';
+
 	/// en: 'Cannot find the radio over the network. Check its address and that it's powered on and reachable.'
 	String get connectFailedNetwork => 'Cannot find the radio over the network. Check its address and that it\'s powered on and reachable.';
 
@@ -16961,6 +16964,7 @@ extension on Translations {
 			'settings.station.connectFailedDevice' => 'Device not found',
 			'settings.station.connectFailedUnsupported' => 'No driver recognizes this USB adapter\'s chip. If you know which chip it is, choose it under USB chip driver in Advanced Settings.',
 			'settings.station.connectFailedLines' => 'RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.',
+			'settings.station.connectFailedStuck' => 'The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.',
 			'settings.station.connectFailedNetwork' => 'Cannot find the radio over the network. Check its address and that it\'s powered on and reachable.',
 			'settings.station.connectFailedListenPort' => ({required Object port}) => 'Port ${port} on this device is already in use. Close whatever else listens on it, or change the port.',
 			'settings.station.connectFailedListen' => ({required Object port}) => 'Could not listen on port ${port}. Pick a port from 1024 to 65535.',
@@ -17142,9 +17146,9 @@ extension on Translations {
 			'settings.station.radioMode' => 'Radio Mode',
 			'settings.station.keyerNotSupported' => 'Not supported by current radio',
 			'settings.station.catControlPreferences' => 'CAT Control Preferences',
-			'settings.station.chooseTransceiver' => 'Choose transceiver',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.chooseTransceiver' => 'Choose transceiver',
 			'settings.station.configurationSection' => 'More details',
 			'settings.station.noTransceiverSelected' => 'No transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'Use ${name} for the Main VFO',
@@ -17656,9 +17660,9 @@ extension on Translations {
 			'settings.developer.catalogSearchUnstable' => 'Unstable or better',
 			'settings.developer.catalogSearchBleeding' => 'Bleeding or better',
 			'settings.about.notices' => 'Notices & Messages',
-			'settings.about.noticesDescription' => 'Announcements and status messages',
 			_ => null,
 		} ?? switch (path) {
+			'settings.about.noticesDescription' => 'Announcements and status messages',
 			'settings.about.releaseNotes' => 'Release Notes',
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
 			'settings.about.credits' => 'Credits',
@@ -18170,9 +18174,9 @@ extension on Translations {
 			'confirmDevice.malformedRequest' => 'The sync server sent a request this app could not read. Ask the other device to try again.',
 			'confirmDevice.linkIt' => 'Link Device',
 			'switchAccounts.noAccountDetails' => 'No account details yet',
-			'switchAccounts.currentAccount' => 'Current account',
 			_ => null,
 		} ?? switch (path) {
+			'switchAccounts.currentAccount' => 'Current account',
 			'switchAccounts.otherAccounts' => 'Other accounts',
 			'switchAccounts.linkToAnother' => 'Link to another account',
 			'switchAccounts.linkWithSibling' => 'Link with other Ham2K App',
