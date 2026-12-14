@@ -16,7 +16,7 @@
     "expand": "EXPAND",
     "collapse": "COLLAPSE",
     "list": {
-      "two": "${first} & ${second}",
+      "pair": "${first} & ${second}",
       "more": "${first}, ${rest}"
     }
   },
@@ -3066,7 +3066,7 @@
         "yagiBeam": "YAGI / BEAM",
         "loop": "LOOP",
         "longWire": "LONG WIRE / EFHW",
-        "other": "OTHER"
+        "otherType": "OTHER"
       },
       "keyType": "KEY TYPE",
       "keyTypeRequired": "CHOOSE A KEY TYPE",
@@ -3078,7 +3078,7 @@
         "singlePaddle": "SINGLE PADDLE",
         "dualPaddle": "DUAL PADDLE",
         "computerDriven": "COMPUTER DRIVEN",
-        "other": "OTHER"
+        "otherType": "OTHER"
       },
       "softwareIntermediaries": "SOFTWARE INTERMEDIARIES",
       "otherBrands": "OTHER BRANDS",
@@ -3391,7 +3391,7 @@
         "heldByRemote": "HELD ON REMOTELY",
         "combinerOverheating": "COMBINER OVERHEATING",
         "combinerFault": "COMBINER FAULT",
-        "other": "WARNING"
+        "generic": "WARNING"
       },
       "amplifierAlarms": {
         "swr": "SWR OVER THE LIMIT",
@@ -3399,7 +3399,7 @@
         "overdrive": "INPUT OVERDRIVEN",
         "overheating": "OVERHEATING",
         "combinerFault": "COMBINER FAULT",
-        "other": "TRIPPED"
+        "generic": "TRIPPED"
       },
       "configUnreadable": "THIS RADIO'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.",
       "serialUnavailableHere": "SERIAL PORTS AREN'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.",
@@ -4583,7 +4583,7 @@
         "one": "GMINA",
         "other": "GMINAS"
       },
-      "other": {
+      "generic": {
         "one": "REFERENCE",
         "other": "REFERENCES"
       }

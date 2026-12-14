@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$nl extends Translations$settin
 	@override String get yagiBeam => 'Yagi / Beam';
 	@override String get loop => 'Loop';
 	@override String get longWire => 'Langdraad / EFHW';
-	@override String get other => 'Andere';
+	@override String get otherType => 'Andere';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$nl extends Translations$settings$s
 	@override String get singlePaddle => 'Enkele paddle';
 	@override String get dualPaddle => 'Dubbele paddle';
 	@override String get computerDriven => 'Computergestuurd';
-	@override String get other => 'Andere';
+	@override String get otherType => 'Andere';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsNl {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Langdraad / EFHW',
-			'settings.station.antennaTypes.other' => 'Andere',
+			'settings.station.antennaTypes.otherType' => 'Andere',
 			'settings.station.keyType' => 'Type seinsleutel',
 			'settings.station.keyTypeRequired' => 'Kies een type seinsleutel',
 			'settings.station.keyTypes.straight' => 'Rechte seinsleutel',
@@ -6319,7 +6319,7 @@ extension on TranslationsNl {
 			'settings.station.keyTypes.singlePaddle' => 'Enkele paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dubbele paddle',
 			'settings.station.keyTypes.computerDriven' => 'Computergestuurd',
-			'settings.station.keyTypes.other' => 'Andere',
+			'settings.station.keyTypes.otherType' => 'Andere',
 			'settings.station.softwareIntermediaries' => 'Tussenliggende software',
 			'settings.station.otherBrands' => 'Andere merken',
 			'settings.station.otherEquipment' => 'Andere apparatuur (antennes, seinsleutels, enz.)',

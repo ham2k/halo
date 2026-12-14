@@ -1,0 +1,54 @@
+# Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+# SPDX-License-Identifier: MPL-2.0
+#
+# Pushes the English strings to i18n.ham2k.net whenever `main` changes them,
+# so translators work on what ships (packages/halo_i18n/README.md). Pulling
+# the translations back stays a developer's step: `mise run i18n-pull`.
+#
+# Requires the repository secret H2K_I18N_TOKEN, a token for the `logger` app
+# with the `push` scope. Without it the CLI exits 2 and the run is red.
+#
+# The English the server holds is whatever the last push sent, so a push that
+# never ran leaves translators on stale strings with nothing else saying so.
+# A red run here is that, not noise: once the cause is fixed, run the
+# workflow again, or re-run any red run.
+
+name: Push English to i18n.ham2k.net
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/halo_i18n/lib/i18n/en.i18n.json'
+  workflow_dispatch:
+
+# Two pushes at once each diff against what they read, and the server refuses
+# the loser (409 push-raced). Queued instead, the later English always lands
+# last.
+concurrency:
+  group: i18n-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    # The public mirror carries this file but not the secret.
+    if: github.repository == 'ham2k/halo-dist'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # main's tip, not the commit that triggered the run: re-running an old
+      # run would otherwise push its older English, retiring every key added
+      # since, and the server keeps whatever arrives last.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Push the English
+        run: node packages/halo_i18n/h2k-i18n.mjs push
+        env:
+          H2K_I18N_TOKEN: ${{ secrets.H2K_I18N_TOKEN }}

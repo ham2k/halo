@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$ja extends Translations$settin
 	@override String get yagiBeam => '八木 / ビーム';
 	@override String get loop => 'ループ';
 	@override String get longWire => 'ロングワイヤー / EFHW';
-	@override String get other => 'その他';
+	@override String get otherType => 'その他';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$ja extends Translations$settings$s
 	@override String get singlePaddle => 'シングルパドル';
 	@override String get dualPaddle => 'デュアルパドル';
 	@override String get computerDriven => 'コンピューター制御';
-	@override String get other => 'その他';
+	@override String get otherType => 'その他';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsJa {
 			'settings.station.antennaTypes.yagiBeam' => '八木 / ビーム',
 			'settings.station.antennaTypes.loop' => 'ループ',
 			'settings.station.antennaTypes.longWire' => 'ロングワイヤー / EFHW',
-			'settings.station.antennaTypes.other' => 'その他',
+			'settings.station.antennaTypes.otherType' => 'その他',
 			'settings.station.keyType' => 'キーの種類',
 			'settings.station.keyTypeRequired' => 'キーの種類を選択してください',
 			'settings.station.keyTypes.straight' => '縦振れ電鍵',
@@ -6319,7 +6319,7 @@ extension on TranslationsJa {
 			'settings.station.keyTypes.singlePaddle' => 'シングルパドル',
 			'settings.station.keyTypes.dualPaddle' => 'デュアルパドル',
 			'settings.station.keyTypes.computerDriven' => 'コンピューター制御',
-			'settings.station.keyTypes.other' => 'その他',
+			'settings.station.keyTypes.otherType' => 'その他',
 			'settings.station.softwareIntermediaries' => '中継ソフトウェア',
 			'settings.station.otherBrands' => 'その他のブランド',
 			'settings.station.otherEquipment' => 'その他の機器（アンテナ、キーなど）',

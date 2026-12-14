@@ -31,7 +31,7 @@ This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (o
   open API level: run `mise run api:open` first, which opens one or names
   the one already open — a level apps already run never grows.
 
-- User-facing strings live in `packages/halo_i18n` — edit **only** `en`, then regenerate with `mise run strings`; every other language comes from Crowdin (the package README says how). The gate fails on a stale output.
+- User-facing strings live in `packages/halo_i18n` — edit **only** `en`, then regenerate with `mise run strings`; every other language comes from i18n.ham2k.net (the package README says how). The gate fails on a stale output.
 
 - We often mention app-polo and web-lofi, which are the existing mobile version and a web-based log browser that shares a lot of logic with PoLo. These are available in separate sibling repositories that can be used for reference.
 

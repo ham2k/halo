@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$de extends Translations$settin
 	@override String get yagiBeam => 'Yagi / Beam';
 	@override String get loop => 'Loop';
 	@override String get longWire => 'Langdraht / EFHW';
-	@override String get other => 'Andere';
+	@override String get otherType => 'Andere';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$de extends Translations$settings$s
 	@override String get singlePaddle => 'Einhebel-Paddle';
 	@override String get dualPaddle => 'Doppelhebel-Paddle';
 	@override String get computerDriven => 'Computergesteuert';
-	@override String get other => 'Andere';
+	@override String get otherType => 'Andere';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsDe {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Langdraht / EFHW',
-			'settings.station.antennaTypes.other' => 'Andere',
+			'settings.station.antennaTypes.otherType' => 'Andere',
 			'settings.station.keyType' => 'Tastentyp',
 			'settings.station.keyTypeRequired' => 'Wähle einen Tastentyp',
 			'settings.station.keyTypes.straight' => 'Handtaste',
@@ -6319,7 +6319,7 @@ extension on TranslationsDe {
 			'settings.station.keyTypes.singlePaddle' => 'Einhebel-Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Doppelhebel-Paddle',
 			'settings.station.keyTypes.computerDriven' => 'Computergesteuert',
-			'settings.station.keyTypes.other' => 'Andere',
+			'settings.station.keyTypes.otherType' => 'Andere',
 			'settings.station.softwareIntermediaries' => 'Software-Vermittler',
 			'settings.station.otherBrands' => 'Andere Marken',
 			'settings.station.otherEquipment' => 'Andere Geräte (Antennen, Tasten usw.)',

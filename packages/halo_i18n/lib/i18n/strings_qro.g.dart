@@ -1879,7 +1879,7 @@ class _Translations$common$list$qro extends Translations$common$list$en {
 	final TranslationsQro _root; // ignore: unused_field
 
 	// Translations
-	@override String two({required Object first, required Object second}) => '${first} & ${second}';
+	@override String pair({required Object first, required Object second}) => '${first} & ${second}';
 	@override String more({required Object first, required Object rest}) => '${first}, ${rest}';
 }
 
@@ -4666,7 +4666,7 @@ class _Translations$wrapped$programs$qro extends Translations$wrapped$programs$e
 		one: 'GMINA',
 		other: 'GMINAS',
 	);
-	@override String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+	@override String generic({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
 		one: 'REFERENCE',
 		other: 'REFERENCES',
 	);
@@ -6276,7 +6276,7 @@ class _Translations$settings$station$antennaTypes$qro extends Translations$setti
 	@override String get yagiBeam => 'YAGI / BEAM';
 	@override String get loop => 'LOOP';
 	@override String get longWire => 'LONG WIRE / EFHW';
-	@override String get other => 'OTHER';
+	@override String get otherType => 'OTHER';
 }
 
 // Path: settings.station.keyTypes
@@ -6293,7 +6293,7 @@ class _Translations$settings$station$keyTypes$qro extends Translations$settings$
 	@override String get singlePaddle => 'SINGLE PADDLE';
 	@override String get dualPaddle => 'DUAL PADDLE';
 	@override String get computerDriven => 'COMPUTER DRIVEN';
-	@override String get other => 'OTHER';
+	@override String get otherType => 'OTHER';
 }
 
 // Path: settings.station.midi
@@ -6359,7 +6359,7 @@ class _Translations$settings$station$amplifierWarnings$qro extends Translations$
 	@override String get heldByRemote => 'HELD ON REMOTELY';
 	@override String get combinerOverheating => 'COMBINER OVERHEATING';
 	@override String get combinerFault => 'COMBINER FAULT';
-	@override String get other => 'WARNING';
+	@override String get generic => 'WARNING';
 }
 
 // Path: settings.station.amplifierAlarms
@@ -6374,7 +6374,7 @@ class _Translations$settings$station$amplifierAlarms$qro extends Translations$se
 	@override String get overdrive => 'INPUT OVERDRIVEN';
 	@override String get overheating => 'OVERHEATING';
 	@override String get combinerFault => 'COMBINER FAULT';
-	@override String get other => 'TRIPPED';
+	@override String get generic => 'TRIPPED';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6532,7 +6532,7 @@ extension on TranslationsQro {
 			'common.copyDetails' => 'COPY DETAILS',
 			'common.expand' => 'EXPAND',
 			'common.collapse' => 'COLLAPSE',
-			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
+			'common.list.pair' => ({required Object first, required Object second}) => '${first} & ${second}',
 			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
 			'onboarding.welcomeHeading' => 'WELCOME TO HAM2K POWER LOGGER!',
 			'onboarding.welcomeBody' => 'WE HAVE A FEW QUESTIONS TO HELP US BETTER SUIT YOUR NEEDS.',
@@ -9100,7 +9100,7 @@ extension on TranslationsQro {
 			'settings.station.antennaTypes.yagiBeam' => 'YAGI / BEAM',
 			'settings.station.antennaTypes.loop' => 'LOOP',
 			'settings.station.antennaTypes.longWire' => 'LONG WIRE / EFHW',
-			'settings.station.antennaTypes.other' => 'OTHER',
+			'settings.station.antennaTypes.otherType' => 'OTHER',
 			'settings.station.keyType' => 'KEY TYPE',
 			'settings.station.keyTypeRequired' => 'CHOOSE A KEY TYPE',
 			'settings.station.keyTypes.straight' => 'STRAIGHT KEY',
@@ -9110,7 +9110,7 @@ extension on TranslationsQro {
 			'settings.station.keyTypes.singlePaddle' => 'SINGLE PADDLE',
 			'settings.station.keyTypes.dualPaddle' => 'DUAL PADDLE',
 			'settings.station.keyTypes.computerDriven' => 'COMPUTER DRIVEN',
-			'settings.station.keyTypes.other' => 'OTHER',
+			'settings.station.keyTypes.otherType' => 'OTHER',
 			'settings.station.softwareIntermediaries' => 'SOFTWARE INTERMEDIARIES',
 			'settings.station.otherBrands' => 'OTHER BRANDS',
 			'settings.station.otherEquipment' => 'OTHER EQUIPMENT (ANTENNAS, KEYS, ETC)',
@@ -9405,13 +9405,13 @@ extension on TranslationsQro {
 			'settings.station.amplifierWarnings.heldByRemote' => 'HELD ON REMOTELY',
 			'settings.station.amplifierWarnings.combinerOverheating' => 'COMBINER OVERHEATING',
 			'settings.station.amplifierWarnings.combinerFault' => 'COMBINER FAULT',
-			'settings.station.amplifierWarnings.other' => 'WARNING',
+			'settings.station.amplifierWarnings.generic' => 'WARNING',
 			'settings.station.amplifierAlarms.swr' => 'SWR OVER THE LIMIT',
 			'settings.station.amplifierAlarms.protection' => 'PROTECTION TRIPPED',
 			'settings.station.amplifierAlarms.overdrive' => 'INPUT OVERDRIVEN',
 			'settings.station.amplifierAlarms.overheating' => 'OVERHEATING',
 			'settings.station.amplifierAlarms.combinerFault' => 'COMBINER FAULT',
-			'settings.station.amplifierAlarms.other' => 'TRIPPED',
+			'settings.station.amplifierAlarms.generic' => 'TRIPPED',
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
 			'settings.station.serialUnavailableHere' => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.',
 			'settings.station.transportUnavailableHere' => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.',
@@ -10292,7 +10292,7 @@ extension on TranslationsQro {
 			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'MILL', other: 'MILLS', ), 
 			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'PLACE', other: 'PLACES', ), 
 			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'GMINA', other: 'GMINAS', ), 
-			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'REFERENCE', other: 'REFERENCES', ), 
+			'wrapped.programs.generic' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'REFERENCE', other: 'REFERENCES', ), 
 			'wrapped.people.kicker' => 'YOU WORKED',
 			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'DIFFERENT STATION', other: 'DIFFERENT STATIONS', ), 
 			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} OF THEM JUST ONCE',

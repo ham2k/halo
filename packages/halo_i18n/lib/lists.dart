@@ -6,11 +6,11 @@
 import 'i18n/strings.g.dart';
 
 /// [items] as one phrase: "A", "A & B", "A, B & C". The last two take
-/// `common.list.two`, and each one before them `common.list.more`, so a
+/// `common.list.pair`, and each one before them `common.list.more`, so a
 /// language words both joins its own way.
 String joinList(List<String> items) => switch (items) {
   [] => '',
   [final only] => only,
-  [final first, final second] => t.common.list.two(first: first, second: second),
+  [final first, final second] => t.common.list.pair(first: first, second: second),
   [final first, ...final rest] => t.common.list.more(first: first, rest: joinList(rest)),
 };

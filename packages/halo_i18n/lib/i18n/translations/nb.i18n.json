@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / beam",
         "loop": "Loop",
         "longWire": "Langtråd / EFHW",
-        "other": "Annen"
+        "otherType": "Annen"
       },
       "keyType": "Nøkkeltype",
       "keyTypeRequired": "Velg en nøkkeltype",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Enkel paddle",
         "dualPaddle": "Dobbel paddle",
         "computerDriven": "Datamaskinstyrt",
-        "other": "Annen"
+        "otherType": "Annen"
       },
       "softwareIntermediaries": "Mellomliggende programvare",
       "otherBrands": "Andre merker",

@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Beam",
         "loop": "Loop",
         "longWire": "Langdraad / EFHW",
-        "other": "Andere"
+        "otherType": "Andere"
       },
       "keyType": "Type seinsleutel",
       "keyTypeRequired": "Kies een type seinsleutel",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Enkele paddle",
         "dualPaddle": "Dubbele paddle",
         "computerDriven": "Computergestuurd",
-        "other": "Andere"
+        "otherType": "Andere"
       },
       "softwareIntermediaries": "Tussenliggende software",
       "otherBrands": "Andere merken",

@@ -32,13 +32,37 @@ strings = {
   run = "cd packages/halo_i18n && dart run tool/generate_hidden_locales.dart && dart run slang",
   description = "Regenerate the app's strings after editing packages/halo_i18n/lib/i18n/en.i18n.json"
 }
-crowdin-push = {
-  run = "crowdin upload sources",
-  description = "Upload the English strings to Crowdin (needs CROWDIN_PROJECT_ID and CROWDIN_PERSONAL_TOKEN)"
+i18n-push = {
+  run = "node packages/halo_i18n/h2k-i18n.mjs push",
+  description = "Push the English strings to i18n.ham2k.net (needs H2K_I18N_TOKEN; the Action does this on main)"
 }
-crowdin-pull = {
-  run = "crowdin download --skip-untranslated-strings -l ca -l cs -l de -l es-ES -l fr -l it -l ja -l ko -l nb -l nl -l pt-BR -l pt-PT -l ro -l sk -l tr -l zh-CN && mise run strings",
-  description = "Download the bundled languages from Crowdin and regenerate the strings"
+# `pull --commit` commits only the translation files; the regenerated Dart is
+# amended into that same commit, so the Co-authored-by trailers and the output
+# they produced land together. It starts from a clean lib/i18n: the pull
+# overwrites hand edits to a translation, and Dart regenerated from uncommitted
+# English would be amended into a commit that lacks it. When the pull changes
+# nothing, the generated Dart must already match HEAD, or there is no commit
+# it could go into.
+i18n-pull = {
+  run = """
+set -e
+i18n=packages/halo_i18n/lib/i18n
+if [ -n "$(git status --porcelain -- "$i18n")" ]; then
+  echo "$i18n has uncommitted changes; commit or discard them first." >&2
+  exit 1
+fi
+before=$(git rev-parse HEAD)
+node packages/halo_i18n/h2k-i18n.mjs pull --commit
+mise run strings
+if [ "$(git rev-parse HEAD)" != "$before" ]; then
+  git add -- "$i18n/*.g.dart"
+  git commit --quiet --amend --no-edit --only -- "$i18n/*.g.dart"
+elif [ -n "$(git status --porcelain -- "$i18n")" ]; then
+  echo "The regenerated strings differ from HEAD's; commit them with the translations they come from." >&2
+  exit 1
+fi
+""",
+  description = "Pull the bundled languages from i18n.ham2k.net, regenerate the strings, and commit both (needs H2K_I18N_TOKEN)"
 }
 bundle = {
   run = "cd extensions && npm run build",

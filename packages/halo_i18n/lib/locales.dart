@@ -22,7 +22,7 @@ const hiddenLocales = {AppLocale.cw, AppLocale.qrp, AppLocale.qro};
 /// Each language's name in that language — the label it gets in the Language
 /// setting whatever language the app is in, so a person who cannot read the
 /// current one still finds their own. Every [AppLocale] needs an entry; a new
-/// Crowdin language without one fails the halo_i18n tests.
+/// translated language without one fails the halo_i18n tests.
 const localeNames = <AppLocale, String>{
   AppLocale.en: 'English',
   AppLocale.ca: 'Català',
@@ -69,7 +69,7 @@ extension AppLocaleNames on AppLocale {
   /// The locale that dates, numbers, plurals and Flutter's own widgets use.
   /// Not always [flutterLocale]: intl and Material know no `cw`, `qrp` or
   /// `qro`, and `DateFormat` throws on a locale it does not know, so those read
-  /// as English. And `pt` is Crowdin's European Portuguese, which intl and
+  /// as English. And `pt` is European Portuguese (pt-PT), which intl and
   /// Material would read as Brazilian (counting 0 as singular).
   Locale get formattingLocale => switch (this) {
     AppLocale.pt => const Locale('pt', 'PT'),

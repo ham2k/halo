@@ -1,0 +1,8 @@
+{
+  "server": "https://i18n.ham2k.net",
+  "app": "logger",
+  "source": "lib/i18n/en.i18n.json",
+  "translations": "lib/i18n/translations/{code}.i18n.json",
+  "credits": "lib/i18n/translations/credits.json",
+  "languages": ["ca", "cs", "de", "es", "fr", "it", "ja", "ko", "nb", "nl", "pt", "pt-BR", "ro", "sk", "tr", "zh"]
+}

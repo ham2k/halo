@@ -2280,7 +2280,7 @@
         "yagiBeam": "八木 / 定向天线",
         "loop": "环形天线",
         "longWire": "长线 / EFHW",
-        "other": "其他"
+        "otherType": "其他"
       },
       "keyType": "电键类型",
       "keyTypeRequired": "请选择电键类型",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "单桨键",
         "dualPaddle": "双桨键",
         "computerDriven": "计算机驱动",
-        "other": "其他"
+        "otherType": "其他"
       },
       "softwareIntermediaries": "中间软件",
       "otherBrands": "其他品牌",

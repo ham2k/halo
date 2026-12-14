@@ -42,7 +42,7 @@ class AntennaDriver extends TypeOnlyEquipmentDriver {
       'yagiBeam' => types.yagiBeam,
       'loop' => types.loop,
       'longWire' => types.longWire,
-      'other' => types.other,
+      'other' => types.otherType,
       _ => '',
     };
   }

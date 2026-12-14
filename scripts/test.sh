@@ -392,7 +392,7 @@ ensure_bundles() {
 # uncommitted JSON edit that WAS regenerated is fresh, not stale. The
 # generated header carries no timestamp (slang.yaml), so identical sources
 # give identical files. Neither generator deletes anything, so the output is
-# cleared first: otherwise a language dropped from Crowdin, or from the hidden
+# cleared first: otherwise a language dropped from the pull, or from the hidden
 # set, lives on as a committed file that nothing regenerates.
 ensure_i18n() {
   ensure_pub packages/halo_i18n

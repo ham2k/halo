@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$tr extends Translations$settin
 	@override String get yagiBeam => 'Yagi / Beam';
 	@override String get loop => 'Loop';
 	@override String get longWire => 'Uzun Tel / EFHW';
-	@override String get other => 'Diğer';
+	@override String get otherType => 'Diğer';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$tr extends Translations$settings$s
 	@override String get singlePaddle => 'Tek Kollu Paddle';
 	@override String get dualPaddle => 'Çift Kollu Paddle';
 	@override String get computerDriven => 'Bilgisayar Kontrollü';
-	@override String get other => 'Diğer';
+	@override String get otherType => 'Diğer';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsTr {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Uzun Tel / EFHW',
-			'settings.station.antennaTypes.other' => 'Diğer',
+			'settings.station.antennaTypes.otherType' => 'Diğer',
 			'settings.station.keyType' => 'Anahtar türü',
 			'settings.station.keyTypeRequired' => 'Bir anahtar türü seçin',
 			'settings.station.keyTypes.straight' => 'Düz Anahtar',
@@ -6319,7 +6319,7 @@ extension on TranslationsTr {
 			'settings.station.keyTypes.singlePaddle' => 'Tek Kollu Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Çift Kollu Paddle',
 			'settings.station.keyTypes.computerDriven' => 'Bilgisayar Kontrollü',
-			'settings.station.keyTypes.other' => 'Diğer',
+			'settings.station.keyTypes.otherType' => 'Diğer',
 			'settings.station.softwareIntermediaries' => 'Aracı Yazılımlar',
 			'settings.station.otherBrands' => 'Diğer Markalar',
 			'settings.station.otherEquipment' => 'Diğer Ekipman (Antenler, Anahtarlar vb.)',

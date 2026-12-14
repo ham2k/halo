@@ -6,7 +6,7 @@
 // one, `LocaleSettings` switches locales and `TranslationProvider` /
 // `AppLocaleUtils` are what the app shell mounts, and `applyLocaleSetting`
 // turns the Language setting into all of them. The source is
-// lib/i18n/en.i18n.json — every other language comes from Crowdin (see the
+// lib/i18n/en.i18n.json — every other language comes from i18n.ham2k.net (see the
 // README); the gate fails when the generated files are behind the sources.
 
 export 'i18n/strings.g.dart';

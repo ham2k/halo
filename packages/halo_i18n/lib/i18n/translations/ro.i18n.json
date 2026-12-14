@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Beam",
         "loop": "Buclă",
         "longWire": "Long Wire / EFHW",
-        "other": "Alta"
+        "otherType": "Alta"
       },
       "keyType": "Tip de manipulator",
       "keyTypeRequired": "Alegeți un tip de manipulator",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Paletă simplă",
         "dualPaddle": "Paletă dublă",
         "computerDriven": "Comandat de calculator",
-        "other": "Altul"
+        "otherType": "Altul"
       },
       "softwareIntermediaries": "Intermediari software",
       "otherBrands": "Alte mărci",

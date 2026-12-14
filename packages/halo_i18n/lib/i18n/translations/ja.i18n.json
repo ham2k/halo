@@ -2280,7 +2280,7 @@
         "yagiBeam": "八木 / ビーム",
         "loop": "ループ",
         "longWire": "ロングワイヤー / EFHW",
-        "other": "その他"
+        "otherType": "その他"
       },
       "keyType": "キーの種類",
       "keyTypeRequired": "キーの種類を選択してください",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "シングルパドル",
         "dualPaddle": "デュアルパドル",
         "computerDriven": "コンピューター制御",
-        "other": "その他"
+        "otherType": "その他"
       },
       "softwareIntermediaries": "中継ソフトウェア",
       "otherBrands": "その他のブランド",

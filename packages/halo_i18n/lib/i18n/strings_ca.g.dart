@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$ca extends Translations$settin
 	@override String get yagiBeam => 'Yagi / Directiva';
 	@override String get loop => 'Llaç';
 	@override String get longWire => 'Fil llarg / EFHW';
-	@override String get other => 'Altres';
+	@override String get otherType => 'Altres';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$ca extends Translations$settings$s
 	@override String get singlePaddle => 'Pala simple';
 	@override String get dualPaddle => 'Pala doble';
 	@override String get computerDriven => 'Controlat per ordinador';
-	@override String get other => 'Altres';
+	@override String get otherType => 'Altres';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsCa {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Directiva',
 			'settings.station.antennaTypes.loop' => 'Llaç',
 			'settings.station.antennaTypes.longWire' => 'Fil llarg / EFHW',
-			'settings.station.antennaTypes.other' => 'Altres',
+			'settings.station.antennaTypes.otherType' => 'Altres',
 			'settings.station.keyType' => 'Tipus de manipulador',
 			'settings.station.keyTypeRequired' => 'Tria un tipus de manipulador',
 			'settings.station.keyTypes.straight' => 'Manipulador vertical',
@@ -6319,7 +6319,7 @@ extension on TranslationsCa {
 			'settings.station.keyTypes.singlePaddle' => 'Pala simple',
 			'settings.station.keyTypes.dualPaddle' => 'Pala doble',
 			'settings.station.keyTypes.computerDriven' => 'Controlat per ordinador',
-			'settings.station.keyTypes.other' => 'Altres',
+			'settings.station.keyTypes.otherType' => 'Altres',
 			'settings.station.softwareIntermediaries' => 'Programari intermediari',
 			'settings.station.otherBrands' => 'Altres marques',
 			'settings.station.otherEquipment' => 'Altres equips (antenes, manipuladors, etc.)',

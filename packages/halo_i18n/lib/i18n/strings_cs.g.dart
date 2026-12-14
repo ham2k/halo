@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$cs extends Translations$settin
 	@override String get yagiBeam => 'Yagi / směrovka';
 	@override String get loop => 'Smyčka';
 	@override String get longWire => 'Long Wire / EFHW';
-	@override String get other => 'Jiná';
+	@override String get otherType => 'Jiná';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$cs extends Translations$settings$s
 	@override String get singlePaddle => 'Jednopádlový';
 	@override String get dualPaddle => 'Dvoupádlový';
 	@override String get computerDriven => 'Řízený počítačem';
-	@override String get other => 'Jiný';
+	@override String get otherType => 'Jiný';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsCs {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / směrovka',
 			'settings.station.antennaTypes.loop' => 'Smyčka',
 			'settings.station.antennaTypes.longWire' => 'Long Wire / EFHW',
-			'settings.station.antennaTypes.other' => 'Jiná',
+			'settings.station.antennaTypes.otherType' => 'Jiná',
 			'settings.station.keyType' => 'Typ klíče',
 			'settings.station.keyTypeRequired' => 'Vyberte typ klíče',
 			'settings.station.keyTypes.straight' => 'Ruční klíč',
@@ -6319,7 +6319,7 @@ extension on TranslationsCs {
 			'settings.station.keyTypes.singlePaddle' => 'Jednopádlový',
 			'settings.station.keyTypes.dualPaddle' => 'Dvoupádlový',
 			'settings.station.keyTypes.computerDriven' => 'Řízený počítačem',
-			'settings.station.keyTypes.other' => 'Jiný',
+			'settings.station.keyTypes.otherType' => 'Jiný',
 			'settings.station.softwareIntermediaries' => 'Softwaroví prostředníci',
 			'settings.station.otherBrands' => 'Jiné značky',
 			'settings.station.otherEquipment' => 'Další vybavení (antény, klíče atd.)',

@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Direcional",
         "loop": "Loop",
         "longWire": "Fio Longo / EFHW",
-        "other": "Outra"
+        "otherType": "Outra"
       },
       "keyType": "Tipo de chave",
       "keyTypeRequired": "Escolha um tipo de chave",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Paddle Simples",
         "dualPaddle": "Paddle Duplo",
         "computerDriven": "Controlada por Computador",
-        "other": "Outra"
+        "otherType": "Outra"
       },
       "softwareIntermediaries": "Software Intermediário",
       "otherBrands": "Outras Marcas",

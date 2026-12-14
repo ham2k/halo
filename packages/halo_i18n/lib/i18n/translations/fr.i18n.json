@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Beam",
         "loop": "Boucle",
         "longWire": "Long fil / EFHW",
-        "other": "Autre"
+        "otherType": "Autre"
       },
       "keyType": "Type de manipulateur",
       "keyTypeRequired": "Choisissez un type de manipulateur",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Simple palette",
         "dualPaddle": "Double palette",
         "computerDriven": "Piloté par ordinateur",
-        "other": "Autre"
+        "otherType": "Autre"
       },
       "softwareIntermediaries": "Logiciels intermédiaires",
       "otherBrands": "Autres marques",

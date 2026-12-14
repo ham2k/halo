@@ -16,7 +16,7 @@
     "expand": "Expand",
     "collapse": "Collapse",
     "list": {
-      "two": "${first} & ${second}",
+      "pair": "${first} & ${second}",
       "more": "${first}, ${rest}"
     }
   },
@@ -3066,7 +3066,7 @@
         "yagiBeam": "Yagi / Beam",
         "loop": "Loop",
         "longWire": "Long Wire / EFHW",
-        "other": "Other"
+        "otherType": "Other"
       },
       "keyType": "Key type",
       "keyTypeRequired": "Choose a key type",
@@ -3078,7 +3078,7 @@
         "singlePaddle": "Single Paddle",
         "dualPaddle": "Dual Paddle",
         "computerDriven": "Computer Driven",
-        "other": "Other"
+        "otherType": "Other"
       },
       "softwareIntermediaries": "Software Intermediaries",
       "otherBrands": "Other Brands",
@@ -3391,7 +3391,7 @@
         "heldByRemote": "Held on remotely",
         "combinerOverheating": "Combiner overheating",
         "combinerFault": "Combiner fault",
-        "other": "Warning"
+        "generic": "Warning"
       },
       "amplifierAlarms": {
         "swr": "SWR over the limit",
@@ -3399,7 +3399,7 @@
         "overdrive": "Input overdriven",
         "overheating": "Overheating",
         "combinerFault": "Combiner fault",
-        "other": "Tripped"
+        "generic": "Tripped"
       },
       "configUnreadable": "This radio's saved settings could not be read. Open its settings and enter them again, or remove it and add it back.",
       "serialUnavailableHere": "Serial ports aren't available on iPhone or iPad. Connect this radio over Bluetooth or the network.",
@@ -4583,7 +4583,7 @@
         "one": "gmina",
         "other": "gminas"
       },
-      "other": {
+      "generic": {
         "one": "reference",
         "other": "references"
       }

@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$ro extends Translations$settin
 	@override String get yagiBeam => 'Yagi / Beam';
 	@override String get loop => 'Buclă';
 	@override String get longWire => 'Long Wire / EFHW';
-	@override String get other => 'Alta';
+	@override String get otherType => 'Alta';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$ro extends Translations$settings$s
 	@override String get singlePaddle => 'Paletă simplă';
 	@override String get dualPaddle => 'Paletă dublă';
 	@override String get computerDriven => 'Comandat de calculator';
-	@override String get other => 'Altul';
+	@override String get otherType => 'Altul';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsRo {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Buclă',
 			'settings.station.antennaTypes.longWire' => 'Long Wire / EFHW',
-			'settings.station.antennaTypes.other' => 'Alta',
+			'settings.station.antennaTypes.otherType' => 'Alta',
 			'settings.station.keyType' => 'Tip de manipulator',
 			'settings.station.keyTypeRequired' => 'Alegeți un tip de manipulator',
 			'settings.station.keyTypes.straight' => 'Manipulator clasic',
@@ -6319,7 +6319,7 @@ extension on TranslationsRo {
 			'settings.station.keyTypes.singlePaddle' => 'Paletă simplă',
 			'settings.station.keyTypes.dualPaddle' => 'Paletă dublă',
 			'settings.station.keyTypes.computerDriven' => 'Comandat de calculator',
-			'settings.station.keyTypes.other' => 'Altul',
+			'settings.station.keyTypes.otherType' => 'Altul',
 			'settings.station.softwareIntermediaries' => 'Intermediari software',
 			'settings.station.otherBrands' => 'Alte mărci',
 			'settings.station.otherEquipment' => 'Alte echipamente (antene, manipulatoare etc.)',

@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Directiva",
         "loop": "Llaç",
         "longWire": "Fil llarg / EFHW",
-        "other": "Altres"
+        "otherType": "Altres"
       },
       "keyType": "Tipus de manipulador",
       "keyTypeRequired": "Tria un tipus de manipulador",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Pala simple",
         "dualPaddle": "Pala doble",
         "computerDriven": "Controlat per ordinador",
-        "other": "Altres"
+        "otherType": "Altres"
       },
       "softwareIntermediaries": "Programari intermediari",
       "otherBrands": "Altres marques",

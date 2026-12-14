@@ -45,7 +45,7 @@ class KeyDriver extends TypeOnlyEquipmentDriver {
       'SP' => types.singlePaddle,
       'DP' => types.dualPaddle,
       'CPU' => types.computerDriven,
-      'other' => types.other,
+      'other' => types.otherType,
       _ => '',
     };
   }

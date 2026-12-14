@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The Language setting's contract: every language Crowdin delivers can be
+// The Language setting's contract: every language a pull delivers can be
 // found by its own name, "system" never lands on a joke locale, and a locale
 // intl does not know never reaches intl.
 
@@ -20,7 +20,7 @@ void main() {
   tearDown(() => applyLocaleSetting('en'));
 
   test('every locale has a name of its own', () {
-    // A language added on Crowdin and pulled without a name here would be
+    // A language added on i18n.ham2k.net and pulled without a name here would be
     // listed by its bare code.
     for (final locale in AppLocale.values) {
       expect(localeNames[locale], isNotNull, reason: '$locale has no entry in localeNames');
@@ -92,7 +92,7 @@ void main() {
     await applyLocaleSetting('cs');
     expect(LocaleSettings.instance.currentTranslations.$meta.cardinalResolver!(3, one: 'one', other: 'other'), 'other');
 
-    // Crowdin's `pt` is European Portuguese, where 0 is plural; intl's bare
+    // The `pt` file is European Portuguese, where 0 is plural; intl's bare
     // `pt` is Brazilian, where it is singular ("0 extensão").
     await applyLocaleSetting('pt');
     expect(LocaleSettings.instance.currentTranslations.$meta.cardinalResolver!(0, one: 'one', other: 'other'), 'other');
@@ -110,9 +110,9 @@ void main() {
     expect(Intl.defaultLocale, 'en');
   });
 
-  test('every plural Crowdin delivers has an `other`', () {
-    // Crowdin exports `one` and `other` as separate strings, so a pull with
-    // only `one` translated leaves a plural no count above 1 can render.
+  test('every plural a pull delivers has an `other`', () {
+    // A pull writes only the plural forms that have text, so a plural with
+    // only `one` translated would leave one no count above 1 can render.
     const forms = {'zero', 'one', 'two', 'few', 'many', 'other'};
     void check(String file, String path, Object? node) {
       if (node is! Map<String, dynamic>) return;
@@ -125,7 +125,10 @@ void main() {
       }
     }
 
-    for (final file in Directory('lib/i18n/crowdin').listSync().whereType<File>()) {
+    // credits.json lives beside the languages and is not one.
+    final files = Directory('lib/i18n/translations').listSync().whereType<File>().where((f) => f.path.endsWith('.i18n.json')).toList();
+    expect(files, isNotEmpty, reason: 'no translation files where h2k-i18n.json writes them');
+    for (final file in files) {
       check(file.path, '', jsonDecode(file.readAsStringSync()));
     }
   });

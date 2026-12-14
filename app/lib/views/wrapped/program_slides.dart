@@ -58,7 +58,7 @@ String programUnit(Translations t, String program, int count) {
     'mota' => units.mota(count: count),
     'zlota' => units.zlota(count: count),
     'pga' => units.pga(count: count),
-    _ => units.other(count: count),
+    _ => units.generic(count: count),
   };
 }
 

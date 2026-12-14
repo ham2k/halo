@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$ko extends Translations$settin
 	@override String get yagiBeam => '야기 / 빔';
 	@override String get loop => '루프';
 	@override String get longWire => '롱 와이어 / EFHW';
-	@override String get other => '기타';
+	@override String get otherType => '기타';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$ko extends Translations$settings$s
 	@override String get singlePaddle => '싱글 패들';
 	@override String get dualPaddle => '듀얼 패들';
 	@override String get computerDriven => '컴퓨터 제어';
-	@override String get other => '기타';
+	@override String get otherType => '기타';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsKo {
 			'settings.station.antennaTypes.yagiBeam' => '야기 / 빔',
 			'settings.station.antennaTypes.loop' => '루프',
 			'settings.station.antennaTypes.longWire' => '롱 와이어 / EFHW',
-			'settings.station.antennaTypes.other' => '기타',
+			'settings.station.antennaTypes.otherType' => '기타',
 			'settings.station.keyType' => '키 유형',
 			'settings.station.keyTypeRequired' => '키 유형을 선택하세요',
 			'settings.station.keyTypes.straight' => '스트레이트 키',
@@ -6319,7 +6319,7 @@ extension on TranslationsKo {
 			'settings.station.keyTypes.singlePaddle' => '싱글 패들',
 			'settings.station.keyTypes.dualPaddle' => '듀얼 패들',
 			'settings.station.keyTypes.computerDriven' => '컴퓨터 제어',
-			'settings.station.keyTypes.other' => '기타',
+			'settings.station.keyTypes.otherType' => '기타',
 			'settings.station.softwareIntermediaries' => '중계 소프트웨어',
 			'settings.station.otherBrands' => '기타 브랜드',
 			'settings.station.otherEquipment' => '기타 장비 (안테나, 키 등)',

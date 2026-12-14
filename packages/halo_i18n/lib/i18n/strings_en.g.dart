@@ -4195,7 +4195,7 @@ class Translations$common$list$en {
 	// Translations
 
 	/// en: '${first} & ${second}'
-	String two({required Object first, required Object second}) => '${first} & ${second}';
+	String pair({required Object first, required Object second}) => '${first} & ${second}';
 
 	/// en: '${first}, ${rest}'
 	String more({required Object first, required Object rest}) => '${first}, ${rest}';
@@ -10433,7 +10433,7 @@ class Translations$wrapped$programs$en {
 	);
 
 	/// en: '(one) {reference} (other) {references}'
-	String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+	String generic({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
 		one: 'reference',
 		other: 'references',
 	);
@@ -13722,7 +13722,7 @@ class Translations$settings$station$antennaTypes$en {
 	String get longWire => 'Long Wire / EFHW';
 
 	/// en: 'Other'
-	String get other => 'Other';
+	String get otherType => 'Other';
 }
 
 // Path: settings.station.keyTypes
@@ -13755,7 +13755,7 @@ class Translations$settings$station$keyTypes$en {
 	String get computerDriven => 'Computer Driven';
 
 	/// en: 'Other'
-	String get other => 'Other';
+	String get otherType => 'Other';
 }
 
 // Path: settings.station.midi
@@ -13911,7 +13911,7 @@ class Translations$settings$station$amplifierWarnings$en {
 	String get combinerFault => 'Combiner fault';
 
 	/// en: 'Warning'
-	String get other => 'Warning';
+	String get generic => 'Warning';
 }
 
 // Path: settings.station.amplifierAlarms
@@ -13938,7 +13938,7 @@ class Translations$settings$station$amplifierAlarms$en {
 	String get combinerFault => 'Combiner fault';
 
 	/// en: 'Tripped'
-	String get other => 'Tripped';
+	String get generic => 'Tripped';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -14234,7 +14234,7 @@ extension on Translations {
 			'common.copyDetails' => 'Copy details',
 			'common.expand' => 'Expand',
 			'common.collapse' => 'Collapse',
-			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
+			'common.list.pair' => ({required Object first, required Object second}) => '${first} & ${second}',
 			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
 			'onboarding.welcomeHeading' => 'Welcome to Ham2K Power Logger!',
 			'onboarding.welcomeBody' => 'We have a few questions to help us better suit your needs.',
@@ -16802,7 +16802,7 @@ extension on Translations {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Long Wire / EFHW',
-			'settings.station.antennaTypes.other' => 'Other',
+			'settings.station.antennaTypes.otherType' => 'Other',
 			'settings.station.keyType' => 'Key type',
 			'settings.station.keyTypeRequired' => 'Choose a key type',
 			'settings.station.keyTypes.straight' => 'Straight Key',
@@ -16812,7 +16812,7 @@ extension on Translations {
 			'settings.station.keyTypes.singlePaddle' => 'Single Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dual Paddle',
 			'settings.station.keyTypes.computerDriven' => 'Computer Driven',
-			'settings.station.keyTypes.other' => 'Other',
+			'settings.station.keyTypes.otherType' => 'Other',
 			'settings.station.softwareIntermediaries' => 'Software Intermediaries',
 			'settings.station.otherBrands' => 'Other Brands',
 			'settings.station.otherEquipment' => 'Other Equipment (Antennas, Keys, etc)',
@@ -17107,13 +17107,13 @@ extension on Translations {
 			'settings.station.amplifierWarnings.heldByRemote' => 'Held on remotely',
 			'settings.station.amplifierWarnings.combinerOverheating' => 'Combiner overheating',
 			'settings.station.amplifierWarnings.combinerFault' => 'Combiner fault',
-			'settings.station.amplifierWarnings.other' => 'Warning',
+			'settings.station.amplifierWarnings.generic' => 'Warning',
 			'settings.station.amplifierAlarms.swr' => 'SWR over the limit',
 			'settings.station.amplifierAlarms.protection' => 'Protection tripped',
 			'settings.station.amplifierAlarms.overdrive' => 'Input overdriven',
 			'settings.station.amplifierAlarms.overheating' => 'Overheating',
 			'settings.station.amplifierAlarms.combinerFault' => 'Combiner fault',
-			'settings.station.amplifierAlarms.other' => 'Tripped',
+			'settings.station.amplifierAlarms.generic' => 'Tripped',
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
 			'settings.station.serialUnavailableHere' => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
@@ -17994,7 +17994,7 @@ extension on Translations {
 			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'mill', other: 'mills', ), 
 			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'place', other: 'places', ), 
 			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'gmina', other: 'gminas', ), 
-			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'reference', other: 'references', ), 
+			'wrapped.programs.generic' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'reference', other: 'references', ), 
 			'wrapped.people.kicker' => 'You worked',
 			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'different station', other: 'different stations', ), 
 			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} of them just once',

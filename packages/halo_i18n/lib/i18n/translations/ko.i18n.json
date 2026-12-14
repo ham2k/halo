@@ -2280,7 +2280,7 @@
         "yagiBeam": "야기 / 빔",
         "loop": "루프",
         "longWire": "롱 와이어 / EFHW",
-        "other": "기타"
+        "otherType": "기타"
       },
       "keyType": "키 유형",
       "keyTypeRequired": "키 유형을 선택하세요",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "싱글 패들",
         "dualPaddle": "듀얼 패들",
         "computerDriven": "컴퓨터 제어",
-        "other": "기타"
+        "otherType": "기타"
       },
       "softwareIntermediaries": "중계 소프트웨어",
       "otherBrands": "기타 브랜드",

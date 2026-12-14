@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$nb extends Translations$settin
 	@override String get yagiBeam => 'Yagi / beam';
 	@override String get loop => 'Loop';
 	@override String get longWire => 'Langtråd / EFHW';
-	@override String get other => 'Annen';
+	@override String get otherType => 'Annen';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$nb extends Translations$settings$s
 	@override String get singlePaddle => 'Enkel paddle';
 	@override String get dualPaddle => 'Dobbel paddle';
 	@override String get computerDriven => 'Datamaskinstyrt';
-	@override String get other => 'Annen';
+	@override String get otherType => 'Annen';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsNb {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / beam',
 			'settings.station.antennaTypes.loop' => 'Loop',
 			'settings.station.antennaTypes.longWire' => 'Langtråd / EFHW',
-			'settings.station.antennaTypes.other' => 'Annen',
+			'settings.station.antennaTypes.otherType' => 'Annen',
 			'settings.station.keyType' => 'Nøkkeltype',
 			'settings.station.keyTypeRequired' => 'Velg en nøkkeltype',
 			'settings.station.keyTypes.straight' => 'Pumpenøkkel',
@@ -6319,7 +6319,7 @@ extension on TranslationsNb {
 			'settings.station.keyTypes.singlePaddle' => 'Enkel paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dobbel paddle',
 			'settings.station.keyTypes.computerDriven' => 'Datamaskinstyrt',
-			'settings.station.keyTypes.other' => 'Annen',
+			'settings.station.keyTypes.otherType' => 'Annen',
 			'settings.station.softwareIntermediaries' => 'Mellomliggende programvare',
 			'settings.station.otherBrands' => 'Andre merker',
 			'settings.station.otherEquipment' => 'Annet utstyr (antenner, nøkler osv.)',

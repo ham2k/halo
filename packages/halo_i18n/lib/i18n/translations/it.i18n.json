@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Direttiva",
         "loop": "Loop",
         "longWire": "Filare / EFHW",
-        "other": "Altro"
+        "otherType": "Altro"
       },
       "keyType": "Tipo di tasto",
       "keyTypeRequired": "Scegli un tipo di tasto",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Paddle singolo",
         "dualPaddle": "Paddle doppio",
         "computerDriven": "Gestito da computer",
-        "other": "Altro"
+        "otherType": "Altro"
       },
       "softwareIntermediaries": "Software intermediari",
       "otherBrands": "Altre marche",

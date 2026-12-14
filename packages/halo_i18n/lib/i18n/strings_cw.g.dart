@@ -1879,7 +1879,7 @@ class _Translations$common$list$cw extends Translations$common$list$en {
 	final TranslationsCw _root; // ignore: unused_field
 
 	// Translations
-	@override String two({required Object first, required Object second}) => '${first} / ·—··· / ${second}';
+	@override String pair({required Object first, required Object second}) => '${first} / ·—··· / ${second}';
 	@override String more({required Object first, required Object rest}) => '${first} ——··—— / ${rest}';
 }
 
@@ -4666,7 +4666,7 @@ class _Translations$wrapped$programs$cw extends Translations$wrapped$programs$en
 		one: '——· —— ·· —· ·—',
 		other: '——· —— ·· —· ·— ···',
 	);
-	@override String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+	@override String generic({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '·—· · ··—· · ·—· · —· —·—· ·',
 		other: '·—· · ··—· · ·—· · —· —·—· · ···',
 	);
@@ -6276,7 +6276,7 @@ class _Translations$settings$station$antennaTypes$cw extends Translations$settin
 	@override String get yagiBeam => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——';
 	@override String get loop => '·—·· ——— ——— ·——·';
 	@override String get longWire => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——';
-	@override String get other => '——— — ···· · ·—·';
+	@override String get otherType => '——— — ···· · ·—·';
 }
 
 // Path: settings.station.keyTypes
@@ -6293,7 +6293,7 @@ class _Translations$settings$station$keyTypes$cw extends Translations$settings$s
 	@override String get singlePaddle => '··· ·· —· ——· ·—·· · / ·——· ·— —·· —·· ·—·· ·';
 	@override String get dualPaddle => '—·· ··— ·— ·—·· / ·——· ·— —·· —·· ·—·· ·';
 	@override String get computerDriven => '—·—· ——— —— ·——· ··— — · ·—· / —·· ·—· ·· ···— · —·';
-	@override String get other => '——— — ···· · ·—·';
+	@override String get otherType => '——— — ···· · ·—·';
 }
 
 // Path: settings.station.midi
@@ -6359,7 +6359,7 @@ class _Translations$settings$station$amplifierWarnings$cw extends Translations$s
 	@override String get heldByRemote => '···· · ·—·· —·· / ——— —· / ·—· · —— ——— — · ·—·· —·——';
 	@override String get combinerOverheating => '—·—· ——— —— —··· ·· —· · ·—· / ——— ···— · ·—· ···· · ·— — ·· —· ——·';
 	@override String get combinerFault => '—·—· ——— —— —··· ·· —· · ·—· / ··—· ·— ··— ·—·· —';
-	@override String get other => '·—— ·— ·—· —· ·· —· ——·';
+	@override String get generic => '·—— ·— ·—· —· ·· —· ——·';
 }
 
 // Path: settings.station.amplifierAlarms
@@ -6374,7 +6374,7 @@ class _Translations$settings$station$amplifierAlarms$cw extends Translations$set
 	@override String get overdrive => '·· —· ·——· ··— — / ——— ···— · ·—· —·· ·—· ·· ···— · —·';
 	@override String get overheating => '——— ···— · ·—· ···· · ·— — ·· —· ——·';
 	@override String get combinerFault => '—·—· ——— —— —··· ·· —· · ·—· / ··—· ·— ··— ·—·· —';
-	@override String get other => '— ·—· ·· ·——· ·——· · —··';
+	@override String get generic => '— ·—· ·· ·——· ·——· · —··';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6532,7 +6532,7 @@ extension on TranslationsCw {
 			'common.copyDetails' => '—·—· ——— ·——· —·—— / —·· · — ·— ·· ·—·· ···',
 			'common.expand' => '· —··— ·——· ·— —· —··',
 			'common.collapse' => '—·—· ——— ·—·· ·—·· ·— ·——· ··· ·',
-			'common.list.two' => ({required Object first, required Object second}) => '${first} / ·—··· / ${second}',
+			'common.list.pair' => ({required Object first, required Object second}) => '${first} / ·—··· / ${second}',
 			'common.list.more' => ({required Object first, required Object rest}) => '${first} ——··—— / ${rest}',
 			'onboarding.welcomeHeading' => '·—— · ·—·· —·—· ——— —— · / — ——— / ···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· —·—·——',
 			'onboarding.welcomeBody' => '·—— · / ···· ·— ···— · / ·— / ··—· · ·—— / ——·— ··— · ··· — ·· ——— —· ··· / — ——— / ···· · ·—·· ·——· / ··— ··· / —··· · — — · ·—· / ··· ··— ·· — / —·—— ——— ··— ·—· / —· · · —·· ··· ·—·—·—',
@@ -9100,7 +9100,7 @@ extension on TranslationsCw {
 			'settings.station.antennaTypes.yagiBeam' => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——',
 			'settings.station.antennaTypes.loop' => '·—·· ——— ——— ·——·',
 			'settings.station.antennaTypes.longWire' => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——',
-			'settings.station.antennaTypes.other' => '——— — ···· · ·—·',
+			'settings.station.antennaTypes.otherType' => '——— — ···· · ·—·',
 			'settings.station.keyType' => '—·— · —·—— / — —·—— ·——· ·',
 			'settings.station.keyTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— / —·— · —·—— / — —·—— ·——· ·',
 			'settings.station.keyTypes.straight' => '··· — ·—· ·— ·· ——· ···· — / —·— · —·——',
@@ -9110,7 +9110,7 @@ extension on TranslationsCw {
 			'settings.station.keyTypes.singlePaddle' => '··· ·· —· ——· ·—·· · / ·——· ·— —·· —·· ·—·· ·',
 			'settings.station.keyTypes.dualPaddle' => '—·· ··— ·— ·—·· / ·——· ·— —·· —·· ·—·· ·',
 			'settings.station.keyTypes.computerDriven' => '—·—· ——— —— ·——· ··— — · ·—· / —·· ·—· ·· ···— · —·',
-			'settings.station.keyTypes.other' => '——— — ···· · ·—·',
+			'settings.station.keyTypes.otherType' => '——— — ···· · ·—·',
 			'settings.station.softwareIntermediaries' => '··· ——— ··—· — ·—— ·— ·—· · / ·· —· — · ·—· —— · —·· ·· ·— ·—· ·· · ···',
 			'settings.station.otherBrands' => '——— — ···· · ·—· / —··· ·—· ·— —· —·· ···',
 			'settings.station.otherEquipment' => '——— — ···· · ·—· / · ——·— ··— ·· ·——· —— · —· — / —·——· ·— —· — · —· —· ·— ··· ——··—— / —·— · —·—— ··· ——··—— / · — —·—· —·——·—',
@@ -9405,13 +9405,13 @@ extension on TranslationsCw {
 			'settings.station.amplifierWarnings.heldByRemote' => '···· · ·—·· —·· / ——— —· / ·—· · —— ——— — · ·—·· —·——',
 			'settings.station.amplifierWarnings.combinerOverheating' => '—·—· ——— —— —··· ·· —· · ·—· / ——— ···— · ·—· ···· · ·— — ·· —· ——·',
 			'settings.station.amplifierWarnings.combinerFault' => '—·—· ——— —— —··· ·· —· · ·—· / ··—· ·— ··— ·—·· —',
-			'settings.station.amplifierWarnings.other' => '·—— ·— ·—· —· ·· —· ——·',
+			'settings.station.amplifierWarnings.generic' => '·—— ·— ·—· —· ·· —· ——·',
 			'settings.station.amplifierAlarms.swr' => '··· ·—— ·—· / ——— ···— · ·—· / — ···· · / ·—·· ·· —— ·· —',
 			'settings.station.amplifierAlarms.protection' => '·——· ·—· ——— — · —·—· — ·· ——— —· / — ·—· ·· ·——· ·——· · —··',
 			'settings.station.amplifierAlarms.overdrive' => '·· —· ·——· ··— — / ——— ···— · ·—· —·· ·—· ·· ···— · —·',
 			'settings.station.amplifierAlarms.overheating' => '——— ···— · ·—· ···· · ·— — ·· —· ——·',
 			'settings.station.amplifierAlarms.combinerFault' => '—·—· ——— —— —··· ·· —· · ·—· / ··—· ·— ··— ·—·· —',
-			'settings.station.amplifierAlarms.other' => '— ·—· ·· ·——· ·——· · —··',
+			'settings.station.amplifierAlarms.generic' => '— ·—· ·· ·——· ·——· · —··',
 			'settings.station.configUnreadable' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·— ···— · —·· / ··· · — — ·· —· ——· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· ·—·—·— / ——— ·——· · —· / ·· — ··· / ··· · — — ·· —· ——· ··· / ·— —· —·· / · —· — · ·—· / — ···· · —— / ·— ——· ·— ·· —· ——··—— / ——— ·—· / ·—· · —— ——— ···— · / ·· — / ·— —· —·· / ·— —·· —·· / ·· — / —··· ·— —·—· —·— ·—·—·—',
 			'settings.station.serialUnavailableHere' => '··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·— ·—· · —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / ·· ·——· ···· ——— —· · / ——— ·—· / ·· ·——· ·— —·· ·—·—·— / —·—· ——— —· —· · —·—· — / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ——— ···— · ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ——— ·—· / — ···· · / —· · — ·—— ——— ·—· —·— ·—·—·—',
 			'settings.station.transportUnavailableHere' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· ··· —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·—',
@@ -10292,7 +10292,7 @@ extension on TranslationsCw {
 			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—— ·· ·—·· ·—··', other: '—— ·· ·—·· ·—·· ···', ), 
 			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·——· ·—·· ·— —·—· ·', other: '·——· ·—·· ·— —·—· · ···', ), 
 			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——· —— ·· —· ·—', other: '——· —— ·· —· ·— ···', ), 
-			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · ··—· · ·—· · —· —·—· ·', other: '·—· · ··—· · ·—· · —· —·—· · ···', ), 
+			'wrapped.programs.generic' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · ··—· · ·—· · —· —·—· ·', other: '·—· · ··—· · ·—· · —· —·—· · ···', ), 
 			'wrapped.people.kicker' => '—·—— ——— ··— / ·—— ——— ·—· —·— · —··',
 			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '—·· ·· ··—· ··—· · ·—· · —· — / ··· — ·— — ·· ——— —·', other: '—·· ·· ··—· ··—· · ·—· · —· — / ··· — ·— — ·· ——— —· ···', ), 
 			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} / ——— ··—· / — ···· · —— / ·——— ··— ··· — / ——— —· —·—· ·',

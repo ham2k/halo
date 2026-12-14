@@ -128,7 +128,7 @@ String _amplifierWarningText(Translations$settings$station$en st, AmplifierWarni
     AmplifierWarning.heldByRemote => w.heldByRemote,
     AmplifierWarning.combinerOverheating => w.combinerOverheating,
     AmplifierWarning.combinerFault => w.combinerFault,
-    AmplifierWarning.other => w.other,
+    AmplifierWarning.other => w.generic,
   };
 }
 
@@ -140,7 +140,7 @@ String _amplifierAlarmText(Translations$settings$station$en st, AmplifierAlarm a
     AmplifierAlarm.overdrive => a.overdrive,
     AmplifierAlarm.overheating => a.overheating,
     AmplifierAlarm.combinerFault => a.combinerFault,
-    AmplifierAlarm.other => a.other,
+    AmplifierAlarm.other => a.generic,
   };
 }
 

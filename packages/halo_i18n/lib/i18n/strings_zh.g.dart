@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$zh extends Translations$settin
 	@override String get yagiBeam => '八木 / 定向天线';
 	@override String get loop => '环形天线';
 	@override String get longWire => '长线 / EFHW';
-	@override String get other => '其他';
+	@override String get otherType => '其他';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$zh extends Translations$settings$s
 	@override String get singlePaddle => '单桨键';
 	@override String get dualPaddle => '双桨键';
 	@override String get computerDriven => '计算机驱动';
-	@override String get other => '其他';
+	@override String get otherType => '其他';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsZh {
 			'settings.station.antennaTypes.yagiBeam' => '八木 / 定向天线',
 			'settings.station.antennaTypes.loop' => '环形天线',
 			'settings.station.antennaTypes.longWire' => '长线 / EFHW',
-			'settings.station.antennaTypes.other' => '其他',
+			'settings.station.antennaTypes.otherType' => '其他',
 			'settings.station.keyType' => '电键类型',
 			'settings.station.keyTypeRequired' => '请选择电键类型',
 			'settings.station.keyTypes.straight' => '手键',
@@ -6319,7 +6319,7 @@ extension on TranslationsZh {
 			'settings.station.keyTypes.singlePaddle' => '单桨键',
 			'settings.station.keyTypes.dualPaddle' => '双桨键',
 			'settings.station.keyTypes.computerDriven' => '计算机驱动',
-			'settings.station.keyTypes.other' => '其他',
+			'settings.station.keyTypes.otherType' => '其他',
 			'settings.station.softwareIntermediaries' => '中间软件',
 			'settings.station.otherBrands' => '其他品牌',
 			'settings.station.otherEquipment' => '其他设备（天线、电键等）',

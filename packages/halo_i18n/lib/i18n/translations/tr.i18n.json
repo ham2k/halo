@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / Beam",
         "loop": "Loop",
         "longWire": "Uzun Tel / EFHW",
-        "other": "Diğer"
+        "otherType": "Diğer"
       },
       "keyType": "Anahtar türü",
       "keyTypeRequired": "Bir anahtar türü seçin",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Tek Kollu Paddle",
         "dualPaddle": "Çift Kollu Paddle",
         "computerDriven": "Bilgisayar Kontrollü",
-        "other": "Diğer"
+        "otherType": "Diğer"
       },
       "softwareIntermediaries": "Aracı Yazılımlar",
       "otherBrands": "Diğer Markalar",

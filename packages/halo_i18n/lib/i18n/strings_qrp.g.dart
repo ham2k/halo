@@ -1879,7 +1879,7 @@ class _Translations$common$list$qrp extends Translations$common$list$en {
 	final TranslationsQrp _root; // ignore: unused_field
 
 	// Translations
-	@override String two({required Object first, required Object second}) => '${first} & ${second}';
+	@override String pair({required Object first, required Object second}) => '${first} & ${second}';
 	@override String more({required Object first, required Object rest}) => '${first}, ${rest}';
 }
 
@@ -4666,7 +4666,7 @@ class _Translations$wrapped$programs$qrp extends Translations$wrapped$programs$e
 		one: 'gmina',
 		other: 'gminas',
 	);
-	@override String other({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+	@override String generic({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: 'reference',
 		other: 'references',
 	);
@@ -6276,7 +6276,7 @@ class _Translations$settings$station$antennaTypes$qrp extends Translations$setti
 	@override String get yagiBeam => 'yagi / beam';
 	@override String get loop => 'loop';
 	@override String get longWire => 'long wire / efhw';
-	@override String get other => 'other';
+	@override String get otherType => 'other';
 }
 
 // Path: settings.station.keyTypes
@@ -6293,7 +6293,7 @@ class _Translations$settings$station$keyTypes$qrp extends Translations$settings$
 	@override String get singlePaddle => 'single paddle';
 	@override String get dualPaddle => 'dual paddle';
 	@override String get computerDriven => 'computer driven';
-	@override String get other => 'other';
+	@override String get otherType => 'other';
 }
 
 // Path: settings.station.midi
@@ -6359,7 +6359,7 @@ class _Translations$settings$station$amplifierWarnings$qrp extends Translations$
 	@override String get heldByRemote => 'held on remotely';
 	@override String get combinerOverheating => 'combiner overheating';
 	@override String get combinerFault => 'combiner fault';
-	@override String get other => 'warning';
+	@override String get generic => 'warning';
 }
 
 // Path: settings.station.amplifierAlarms
@@ -6374,7 +6374,7 @@ class _Translations$settings$station$amplifierAlarms$qrp extends Translations$se
 	@override String get overdrive => 'input overdriven';
 	@override String get overheating => 'overheating';
 	@override String get combinerFault => 'combiner fault';
-	@override String get other => 'tripped';
+	@override String get generic => 'tripped';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6532,7 +6532,7 @@ extension on TranslationsQrp {
 			'common.copyDetails' => 'copy details',
 			'common.expand' => 'expand',
 			'common.collapse' => 'collapse',
-			'common.list.two' => ({required Object first, required Object second}) => '${first} & ${second}',
+			'common.list.pair' => ({required Object first, required Object second}) => '${first} & ${second}',
 			'common.list.more' => ({required Object first, required Object rest}) => '${first}, ${rest}',
 			'onboarding.welcomeHeading' => 'welcome to ham2k power logger!',
 			'onboarding.welcomeBody' => 'we have a few questions to help us better suit your needs.',
@@ -9100,7 +9100,7 @@ extension on TranslationsQrp {
 			'settings.station.antennaTypes.yagiBeam' => 'yagi / beam',
 			'settings.station.antennaTypes.loop' => 'loop',
 			'settings.station.antennaTypes.longWire' => 'long wire / efhw',
-			'settings.station.antennaTypes.other' => 'other',
+			'settings.station.antennaTypes.otherType' => 'other',
 			'settings.station.keyType' => 'key type',
 			'settings.station.keyTypeRequired' => 'choose a key type',
 			'settings.station.keyTypes.straight' => 'straight key',
@@ -9110,7 +9110,7 @@ extension on TranslationsQrp {
 			'settings.station.keyTypes.singlePaddle' => 'single paddle',
 			'settings.station.keyTypes.dualPaddle' => 'dual paddle',
 			'settings.station.keyTypes.computerDriven' => 'computer driven',
-			'settings.station.keyTypes.other' => 'other',
+			'settings.station.keyTypes.otherType' => 'other',
 			'settings.station.softwareIntermediaries' => 'software intermediaries',
 			'settings.station.otherBrands' => 'other brands',
 			'settings.station.otherEquipment' => 'other equipment (antennas, keys, etc)',
@@ -9405,13 +9405,13 @@ extension on TranslationsQrp {
 			'settings.station.amplifierWarnings.heldByRemote' => 'held on remotely',
 			'settings.station.amplifierWarnings.combinerOverheating' => 'combiner overheating',
 			'settings.station.amplifierWarnings.combinerFault' => 'combiner fault',
-			'settings.station.amplifierWarnings.other' => 'warning',
+			'settings.station.amplifierWarnings.generic' => 'warning',
 			'settings.station.amplifierAlarms.swr' => 'swr over the limit',
 			'settings.station.amplifierAlarms.protection' => 'protection tripped',
 			'settings.station.amplifierAlarms.overdrive' => 'input overdriven',
 			'settings.station.amplifierAlarms.overheating' => 'overheating',
 			'settings.station.amplifierAlarms.combinerFault' => 'combiner fault',
-			'settings.station.amplifierAlarms.other' => 'tripped',
+			'settings.station.amplifierAlarms.generic' => 'tripped',
 			'settings.station.configUnreadable' => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.',
 			'settings.station.serialUnavailableHere' => 'serial ports aren\'t available on iphone or ipad. connect this radio over bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'this radio\'s connection isn\'t available on this device.',
@@ -10292,7 +10292,7 @@ extension on TranslationsQrp {
 			'wrapped.programs.mota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'mill', other: 'mills', ), 
 			'wrapped.programs.zlota' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'place', other: 'places', ), 
 			'wrapped.programs.pga' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'gmina', other: 'gminas', ), 
-			'wrapped.programs.other' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'reference', other: 'references', ), 
+			'wrapped.programs.generic' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'reference', other: 'references', ), 
 			'wrapped.people.kicker' => 'you worked',
 			'wrapped.people.stations' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'different station', other: 'different stations', ), 
 			'wrapped.people.once' => ({required Object fmtCount}) => '${fmtCount} of them just once',

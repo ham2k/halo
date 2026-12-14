@@ -179,7 +179,7 @@ every extension of its kind has:
   family of many events gives no date.
 - **No leading "The"**, and no repeating the extension's name.
 
-Only the English is written here; every other language comes from Crowdin
+Only the English is written here; every other language comes from i18n.ham2k.net
 (`packages/halo_i18n/README.md`), where rewording an English string sends
 its translations back for review.
 

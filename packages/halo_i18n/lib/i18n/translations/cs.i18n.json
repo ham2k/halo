@@ -2280,7 +2280,7 @@
         "yagiBeam": "Yagi / směrovka",
         "loop": "Smyčka",
         "longWire": "Long Wire / EFHW",
-        "other": "Jiná"
+        "otherType": "Jiná"
       },
       "keyType": "Typ klíče",
       "keyTypeRequired": "Vyberte typ klíče",
@@ -2292,7 +2292,7 @@
         "singlePaddle": "Jednopádlový",
         "dualPaddle": "Dvoupádlový",
         "computerDriven": "Řízený počítačem",
-        "other": "Jiný"
+        "otherType": "Jiný"
       },
       "softwareIntermediaries": "Softwaroví prostředníci",
       "otherBrands": "Jiné značky",

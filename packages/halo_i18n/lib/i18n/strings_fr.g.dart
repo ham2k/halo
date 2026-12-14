@@ -4279,7 +4279,7 @@ class _Translations$settings$station$antennaTypes$fr extends Translations$settin
 	@override String get yagiBeam => 'Yagi / Beam';
 	@override String get loop => 'Boucle';
 	@override String get longWire => 'Long fil / EFHW';
-	@override String get other => 'Autre';
+	@override String get otherType => 'Autre';
 }
 
 // Path: settings.station.keyTypes
@@ -4296,7 +4296,7 @@ class _Translations$settings$station$keyTypes$fr extends Translations$settings$s
 	@override String get singlePaddle => 'Simple palette';
 	@override String get dualPaddle => 'Double palette';
 	@override String get computerDriven => 'Piloté par ordinateur';
-	@override String get other => 'Autre';
+	@override String get otherType => 'Autre';
 }
 
 // Path: operation.layout.panels.weatherConditions
@@ -6309,7 +6309,7 @@ extension on TranslationsFr {
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
 			'settings.station.antennaTypes.loop' => 'Boucle',
 			'settings.station.antennaTypes.longWire' => 'Long fil / EFHW',
-			'settings.station.antennaTypes.other' => 'Autre',
+			'settings.station.antennaTypes.otherType' => 'Autre',
 			'settings.station.keyType' => 'Type de manipulateur',
 			'settings.station.keyTypeRequired' => 'Choisissez un type de manipulateur',
 			'settings.station.keyTypes.straight' => 'Pioche',
@@ -6319,7 +6319,7 @@ extension on TranslationsFr {
 			'settings.station.keyTypes.singlePaddle' => 'Simple palette',
 			'settings.station.keyTypes.dualPaddle' => 'Double palette',
 			'settings.station.keyTypes.computerDriven' => 'Piloté par ordinateur',
-			'settings.station.keyTypes.other' => 'Autre',
+			'settings.station.keyTypes.otherType' => 'Autre',
 			'settings.station.softwareIntermediaries' => 'Logiciels intermédiaires',
 			'settings.station.otherBrands' => 'Autres marques',
 			'settings.station.otherEquipment' => 'Autres équipements (antennes, manipulateurs, etc.)',
