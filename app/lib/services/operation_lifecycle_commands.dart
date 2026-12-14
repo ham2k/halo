@@ -105,7 +105,7 @@ extension OperationSegmentCommands on HaLoServices {
     }
     final uuid = asQsonString(params['uuid']) ?? '';
     final operation = uuid.isEmpty ? null : await operations.get(uuid);
-    if (operation == null) return (text: t.commands.noOperationOpen, failed: true);
+    if (operation == null) return noOperationFor(uuid);
     // Judged before the first row: each command writes several, and one
     // refused partway leaves the timeline and the status disagreeing. A
     // break moves no status, and a start never reopens a log: on a finished

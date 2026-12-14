@@ -2192,6 +2192,12 @@ class Translations$commands$en {
 	/// en: 'That command needs an open operation'
 	String get noOperationOpen => 'That command needs an open operation';
 
+	/// en: 'Chasing logs outside any operation, so that command has nothing to change'
+	String get notInChasing => 'Chasing logs outside any operation, so that command has nothing to change';
+
+	/// en: 'Chasing logs outside any operation: set its operator in Chasing Station'
+	String get operatorNotInChasing => 'Chasing logs outside any operation: set its operator in Chasing Station';
+
 	/// en: 'Don't know how to mark a '${kind}''
 	String unknownSegmentKind({required Object kind}) => 'Don\'t know how to mark a \'${kind}\'';
 
@@ -3285,6 +3291,9 @@ class Translations$deepLink$en {
 
 	/// en: 'That contact is waiting in the operation behind this screen'
 	String get waitingInOperation => 'That contact is waiting in the operation behind this screen';
+
+	/// en: 'That contact is waiting in Chasing, behind this screen'
+	String get waitingInChasing => 'That contact is waiting in Chasing, behind this screen';
 
 	/// en: 'This device has no activity for $refs, so those references were left off'
 	String unknownActivities({required Object refs}) => 'This device has no activity for ${refs}, so those references were left off';
@@ -12959,8 +12968,8 @@ class Translations$settings$radio$voiceMessages$en {
 	/// en: 'That message's template has a problem: $error'
 	String problemTemplateFailed({required Object error}) => 'That message\'s template has a problem: ${error}';
 
-	/// en: 'Messages said with your words play in an operation, where there is a contact to say them for.'
-	String get problemNoOperation => 'Messages said with your words play in an operation, where there is a contact to say them for.';
+	/// en: 'Messages said with your words play in an operation or in Chasing, where there is a contact to say them for.'
+	String get problemNoOperation => 'Messages said with your words play in an operation or in Chasing, where there is a contact to say them for.';
 
 	/// en: 'That message says nothing for this contact.'
 	String get problemNothingSaid => 'That message says nothing for this contact.';
@@ -15959,7 +15968,7 @@ extension on Translations {
 			'settings.radio.voiceMessages.problemFileFailed' => 'The recording couldn\'t be saved in the message\'s place, so the message was left as it was.',
 			'settings.radio.voiceMessages.problemWordsMissing' => ({required Object words}) => 'That message needs words you haven\'t recorded: ${words}.',
 			'settings.radio.voiceMessages.problemTemplateFailed' => ({required Object error}) => 'That message\'s template has a problem: ${error}',
-			'settings.radio.voiceMessages.problemNoOperation' => 'Messages said with your words play in an operation, where there is a contact to say them for.',
+			'settings.radio.voiceMessages.problemNoOperation' => 'Messages said with your words play in an operation or in Chasing, where there is a contact to say them for.',
 			'settings.radio.voiceMessages.problemNothingSaid' => 'That message says nothing for this contact.',
 			'settings.radio.voiceMessages.templateField' => 'Say with my words',
 			'settings.radio.voiceMessages.templateHelp' => 'Leave empty to play the recording. Otherwise the message is said with the words you recorded, filled in for each contact, using these values:',
@@ -17280,6 +17289,8 @@ extension on Translations {
 			'commands.idleMetricsDisabled' => 'Idle metrics disabled',
 			'commands.sentryTestLocalOnly' => 'Sentry is disabled in this build — test error logged locally only',
 			'commands.noOperationOpen' => 'That command needs an open operation',
+			'commands.notInChasing' => 'Chasing logs outside any operation, so that command has nothing to change',
+			'commands.operatorNotInChasing' => 'Chasing logs outside any operation: set its operator in Chasing Station',
 			'commands.unknownSegmentKind' => ({required Object kind}) => 'Don\'t know how to mark a \'${kind}\'',
 			'commands.goUnavailable' => ({required Object place}) => '${place} isn\'t turned on in this app',
 			'commands.goUnknown' => ({required Object to}) => 'Don\'t know how to go to \'${to}\'',
@@ -17299,10 +17310,10 @@ extension on Translations {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} Test Operation was removed on another device', other: '${count} Test Operations were removed on another device', ), 
 			'commands.receivedPurgesReview' => 'Review',
 			'commands.settingOn' => 'On',
-			'commands.settingOff' => 'Off',
-			'commands.settingEmpty' => '(empty)',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingOff' => 'Off',
+			'commands.settingEmpty' => '(empty)',
 			'commands.settingSecretSet' => '(set)',
 			'commands.settingSecretUnset' => '(not set)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
@@ -17674,6 +17685,7 @@ extension on Translations {
 			'syncAccount.pendingConfirmationWithId' => ({required Object email, required Object id}) => '${email} (pending confirmation - #${id})',
 			'deepLink.needsAnOperation' => 'Start an operation first, then send that contact again',
 			'deepLink.waitingInOperation' => 'That contact is waiting in the operation behind this screen',
+			'deepLink.waitingInChasing' => 'That contact is waiting in Chasing, behind this screen',
 			'deepLink.unknownActivities' => ({required Object refs}) => 'This device has no activity for ${refs}, so those references were left off',
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'Could not reach your activities, so ${refs} was left off — try that link again',
 			'deepLink.askTitle' => ({required Object sender}) => 'Link from ${sender}',
@@ -17812,11 +17824,11 @@ extension on Translations {
 			'offline.retry' => 'Retry now',
 			'offline.retrying' => 'Trying…',
 			'offline.retryReached' => 'Back online.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Still no response.',
 			'offline.retryNotAttempted' => 'Nothing to send right now.',
 			'offline.retryThrottled' => 'Just tried — give it a moment.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryDisabled' => 'Sync is switched off, so there is nothing to probe with.',
 			'offline.syncService' => 'Ham2K LoFi sync',
 			'offline.retryInFlight' => 'Already trying — hang on.',

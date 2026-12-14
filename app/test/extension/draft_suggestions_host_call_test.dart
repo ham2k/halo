@@ -205,4 +205,37 @@ void main() {
     expect(shown(extensions, 'op-other'), isNotNull);
     expect(shown(extensions, 'op-front'), isNull);
   });
+
+  // The trap: Chasing is in front under `''`, an operation the log never
+  // has, so a lookup in the log alone refuses the uuid an assistant's
+  // `observe` hands it there, while `updateDraft` accepts the same uuid.
+  test("Chasing's uuid, named while Chasing is in front, reaches it as the operation in front would", () async {
+    final services = (await makeHaLoServices()).services;
+    final extensions = harness()
+      ..operations = services.operations
+      ..frontOperationUuid = () => '';
+    expect(
+      await post(extensions, {
+        'forCall': 'K1A',
+        'operationUuid': '',
+        'drafts': [draft('K1AB')],
+      }),
+      {'accepted': true},
+    );
+    expect(shown(extensions, ''), isNotNull);
+
+    await extensions.debugHandleHostCall('draftSuggestionsClear', {'extensionKey': 'k1abc-scp', 'operationUuid': ''});
+    expect(shown(extensions, ''), isNull);
+
+    extensions.frontOperationUuid = () => 'op-front';
+    expect(
+      await post(extensions, {
+        'forCall': 'K1A',
+        'operationUuid': '',
+        'drafts': [draft('K1AB')],
+      }),
+      {'accepted': false},
+      reason: 'with Chasing out of sight, nothing shows a list made for it',
+    );
+  });
 }

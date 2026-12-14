@@ -142,6 +142,21 @@ void main() {
     });
   });
 
+  // Chasing stays attached under an operation opened over it. The trap: the
+  // operation detaching on close leaves no view attached, and a voice message
+  // keyed back in Chasing refused as having no operation open.
+  test("a view attached over another hands the words back as it detaches", () {
+    Future<({String text, String operatorCall})> chasing(String template, int n) async => (text: '', operatorCall: 'N0DEV');
+    Future<({String text, String operatorCall})> operation(String template, int n) async => (text: '', operatorCall: 'W1AW');
+    words.attach(chasing, operatorCall: () => 'N0DEV');
+    words.attach(operation, operatorCall: () => 'W1AW');
+    expect(words.operatorCall, 'W1AW', reason: 'the view in front');
+    words.detach(operation);
+    expect(words.operatorCall, 'N0DEV');
+    words.detach(chasing);
+    expect(words.operatorCall, isNot('N0DEV'), reason: 'none attached: the profile\'s');
+  });
+
   test("text tried out is said in the named call's words, with no operation open", () {
     recordWords('W1AW', ['Five', 'Nine']);
     expect(

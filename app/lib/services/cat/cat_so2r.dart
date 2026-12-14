@@ -243,10 +243,11 @@ mixin _So2r on _KeyingSurface {
     final style => tracksStyle ? style : null,
   };
 
-  /// The operation in front, null on Home and in Settings: whose use of the
-  /// keyer [OpStyleTracking.keyer] asks after, and whether a peer may key
-  /// this station (cat_peer_offers.dart). Set by the services' operation
-  /// stack.
+  /// The operation in front — the front-most open one, else Chasing's
+  /// stand-in (`chasingStandInUuid`) while Chasing is on screen — and null
+  /// elsewhere on Home: whose use of the keyer [OpStyleTracking.keyer] asks
+  /// after, and whether a peer may key this station (cat_peer_offers.dart).
+  /// Set by the services' operation stack.
   String? _frontOperation;
 
   /// Whether the operation in front is on screen, not merely open under
@@ -259,7 +260,7 @@ mixin _So2r on _KeyingSurface {
   set frontOperation(String? uuid) {
     if (uuid == _frontOperation) return;
     _frontOperation = uuid;
-    // Set from an OperationView's initState and dispose: told at once, the
+    // Set from a view's initState, didUpdateWidget and dispose: told at once, the
     // listeners would rebuild widgets during a build, or while the tree is
     // locked.
     scheduleMicrotask(() {

@@ -612,12 +612,14 @@ class _ExtensionHostCalls {
     return extensionKey;
   }
 
-  /// The operation named, when the log has it, or the one in front; null
-  /// with neither — a list kept for an operation that does not exist would
+  /// The operation named, when it is in front (Chasing's `''`, which the log
+  /// never has, among them) or the log has it; unnamed, the one in front.
+  /// Null otherwise: a list kept for an operation that does not exist would
   /// never show, and nobody would hear why.
   Future<String?> _draftSuggestionsOperation(Map<String, dynamic> params, String verb) async {
     final operationUuid = params['operationUuid'];
-    if (operationUuid == null) return _service.frontOperationUuid?.call();
+    final front = _service.frontOperationUuid?.call();
+    if (operationUuid == null || operationUuid == front) return front;
     if (operationUuid is! String) throw FormatException('draftSuggestions.$verb: `operationUuid` must be a string, got $operationUuid');
     final operations = _service.operations;
     if (operations != null && await operations.get(operationUuid) == null) return null;

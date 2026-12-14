@@ -864,7 +864,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     // install that never turned it on never constructs it at all.
     if (!wanted && !_peerSyncTouched) return;
     _peerSyncTouched = true;
-    final front = _operationStack.isEmpty ? null : _operationStack.last.uuid;
+    final front = openOperationUuids.lastOrNull;
     // Re-read every time: the name is editable and callsign-derived, so a
     // value captured once at construction goes stale on a rename or on the
     // first callsign the operator sets.
@@ -947,7 +947,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// entry for [uuid]. Looked up rather than passed down so the logging panel
   /// needs nothing new beyond the services and operation it already has.
   void setCommandDispatchFor(String uuid, CommandActionsDispatcher? dispatch) {
-    for (final entry in _operationStack.reversed) {
+    for (final entry in [..._operationStack.reversed, ?_chasingContext]) {
       if (entry.uuid == uuid) {
         entry.dispatch = dispatch;
         return;
@@ -1772,7 +1772,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   Future<CommandActionOutcome?> _updateOperation(Map<String, dynamic> params) async {
     final uuid = asQsonString(params['uuid']) ?? '';
     final operation = uuid.isEmpty ? null : await operations.get(uuid);
-    if (operation == null) return (text: t.commands.noOperationOpen, failed: true);
+    if (operation == null) return noOperationFor(uuid, inChasing: params['operatorCall'] != null ? t.commands.operatorNotInChasing : null);
 
     // The position lands first, and the operator goes into the slot it names.
     // Both writes are guarded on the change — a local_data write rebuilds the

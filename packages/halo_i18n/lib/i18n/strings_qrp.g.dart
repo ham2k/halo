@@ -968,6 +968,8 @@ class _Translations$commands$qrp extends Translations$commands$en {
 	@override String get idleMetricsDisabled => 'idle metrics disabled';
 	@override String get sentryTestLocalOnly => 'sentry is disabled in this build — test error logged locally only';
 	@override String get noOperationOpen => 'that command needs an open operation';
+	@override String get notInChasing => 'chasing logs outside any operation, so that command has nothing to change';
+	@override String get operatorNotInChasing => 'chasing logs outside any operation: set its operator in chasing station';
 	@override String unknownSegmentKind({required Object kind}) => 'don\'t know how to mark a \'${kind}\'';
 	@override String goUnavailable({required Object place}) => '${place} isn\'t turned on in this app';
 	@override String goUnknown({required Object to}) => 'don\'t know how to go to \'${to}\'';
@@ -1449,6 +1451,7 @@ class _Translations$deepLink$qrp extends Translations$deepLink$en {
 	// Translations
 	@override String get needsAnOperation => 'start an operation first, then send that contact again';
 	@override String get waitingInOperation => 'that contact is waiting in the operation behind this screen';
+	@override String get waitingInChasing => 'that contact is waiting in chasing, behind this screen';
 	@override String unknownActivities({required Object refs}) => 'this device has no activity for ${refs}, so those references were left off';
 	@override String activitiesUnavailable({required Object refs}) => 'could not reach your activities, so ${refs} was left off — try that link again';
 	@override String askTitle({required Object sender}) => 'link from ${sender}';
@@ -5932,7 +5935,7 @@ class _Translations$settings$radio$voiceMessages$qrp extends Translations$settin
 	@override String get problemFileFailed => 'the recording couldn\'t be saved in the message\'s place, so the message was left as it was.';
 	@override String problemWordsMissing({required Object words}) => 'that message needs words you haven\'t recorded: ${words}.';
 	@override String problemTemplateFailed({required Object error}) => 'that message\'s template has a problem: ${error}';
-	@override String get problemNoOperation => 'messages said with your words play in an operation, where there is a contact to say them for.';
+	@override String get problemNoOperation => 'messages said with your words play in an operation or in chasing, where there is a contact to say them for.';
 	@override String get problemNothingSaid => 'that message says nothing for this contact.';
 	@override String get templateField => 'say with my words';
 	@override String get templateHelp => 'leave empty to play the recording. otherwise the message is said with the words you recorded, filled in for each contact, using these values:';
@@ -8257,7 +8260,7 @@ extension on TranslationsQrp {
 			'settings.radio.voiceMessages.problemFileFailed' => 'the recording couldn\'t be saved in the message\'s place, so the message was left as it was.',
 			'settings.radio.voiceMessages.problemWordsMissing' => ({required Object words}) => 'that message needs words you haven\'t recorded: ${words}.',
 			'settings.radio.voiceMessages.problemTemplateFailed' => ({required Object error}) => 'that message\'s template has a problem: ${error}',
-			'settings.radio.voiceMessages.problemNoOperation' => 'messages said with your words play in an operation, where there is a contact to say them for.',
+			'settings.radio.voiceMessages.problemNoOperation' => 'messages said with your words play in an operation or in chasing, where there is a contact to say them for.',
 			'settings.radio.voiceMessages.problemNothingSaid' => 'that message says nothing for this contact.',
 			'settings.radio.voiceMessages.templateField' => 'say with my words',
 			'settings.radio.voiceMessages.templateHelp' => 'leave empty to play the recording. otherwise the message is said with the words you recorded, filled in for each contact, using these values:',
@@ -9578,6 +9581,8 @@ extension on TranslationsQrp {
 			'commands.idleMetricsDisabled' => 'idle metrics disabled',
 			'commands.sentryTestLocalOnly' => 'sentry is disabled in this build — test error logged locally only',
 			'commands.noOperationOpen' => 'that command needs an open operation',
+			'commands.notInChasing' => 'chasing logs outside any operation, so that command has nothing to change',
+			'commands.operatorNotInChasing' => 'chasing logs outside any operation: set its operator in chasing station',
 			'commands.unknownSegmentKind' => ({required Object kind}) => 'don\'t know how to mark a \'${kind}\'',
 			'commands.goUnavailable' => ({required Object place}) => '${place} isn\'t turned on in this app',
 			'commands.goUnknown' => ({required Object to}) => 'don\'t know how to go to \'${to}\'',
@@ -9597,10 +9602,10 @@ extension on TranslationsQrp {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} test operation was removed on another device', other: '${count} test operations were removed on another device', ), 
 			'commands.receivedPurgesReview' => 'review',
 			'commands.settingOn' => 'on',
-			'commands.settingOff' => 'off',
-			'commands.settingEmpty' => '(empty)',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingOff' => 'off',
+			'commands.settingEmpty' => '(empty)',
 			'commands.settingSecretSet' => '(set)',
 			'commands.settingSecretUnset' => '(not set)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
@@ -9972,6 +9977,7 @@ extension on TranslationsQrp {
 			'syncAccount.pendingConfirmationWithId' => ({required Object email, required Object id}) => '${email} (pending confirmation - #${id})',
 			'deepLink.needsAnOperation' => 'start an operation first, then send that contact again',
 			'deepLink.waitingInOperation' => 'that contact is waiting in the operation behind this screen',
+			'deepLink.waitingInChasing' => 'that contact is waiting in chasing, behind this screen',
 			'deepLink.unknownActivities' => ({required Object refs}) => 'this device has no activity for ${refs}, so those references were left off',
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'could not reach your activities, so ${refs} was left off — try that link again',
 			'deepLink.askTitle' => ({required Object sender}) => 'link from ${sender}',
@@ -10110,11 +10116,11 @@ extension on TranslationsQrp {
 			'offline.retry' => 'retry now',
 			'offline.retrying' => 'trying…',
 			'offline.retryReached' => 'back online.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryUnreachable' => 'still no response.',
 			'offline.retryNotAttempted' => 'nothing to send right now.',
 			'offline.retryThrottled' => 'just tried — give it a moment.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryDisabled' => 'sync is switched off, so there is nothing to probe with.',
 			'offline.syncService' => 'ham2k lofi sync',
 			'offline.retryInFlight' => 'already trying — hang on.',

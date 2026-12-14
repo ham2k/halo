@@ -52,6 +52,11 @@ List<String> chaseIntegrationsOn(SettingsService settings) => [
   ...?asQsonList(settings.layoutData(LayoutKeys.chaseOptions)?[IntegrationService.localDataKey])?.whereType<String>(),
 ];
 
+/// The uuid of Chasing's stand-in: none, so a contact lands with no
+/// operation. Also what the CAT service holds as the operation in front
+/// while Chasing is ([CatService.frontOperation]).
+const chasingStandInUuid = '';
+
 /// The stand-in operation Chasing logs and renders against: no uuid — so a
 /// contact lands with no operation — and the chasing station of the active
 /// profile and the chasing location, read afresh each time so a change to
@@ -64,7 +69,7 @@ Operation chasingStandIn(SettingsService settings) {
   final stationCall = (asQsonString(station['stationCall']) ?? '').trim();
   final operatorCall = (asQsonString(station['operatorCall']) ?? '').trim();
   return Operation(
-    uuid: '',
+    uuid: chasingStandInUuid,
     data: {
       'stationCall': stationCall.isNotEmpty ? stationCall : settings.activeProfile.operatorCall,
       if (operatorCall.isNotEmpty) operatorCallKey: operatorCall,

@@ -56,4 +56,13 @@ void main() {
     expect((outcome?.failed, outcome?.text), (true, 'Open an operation to set Run or S&P'));
     expect(services.cat.styleOf('A'), OperatingStyle.normal);
   });
+
+  // Chasing is an operation of its own for the style: the trap is RUN typed
+  // there answering "open an operation" while its keyer keys.
+  test('by default, with Chasing on screen, it sets the style', () async {
+    final services = (await makeHaLoServices()).services;
+    services.showChasingContext(services.openChasingContext());
+    expect(await services.handleCommandAction('setOpStyle', {'opStyle': 'run'}), isNull);
+    expect(services.cat.trackedStyleOf('A'), OperatingStyle.run);
+  });
 }

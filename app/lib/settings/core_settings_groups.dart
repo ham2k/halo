@@ -136,6 +136,11 @@ class GeneralSettingsGroup extends SettingsGroup {
 
   GeneralSettingsGroup(this.settings, this.extensions, {this.scope = LoggingScope.operation, this.themes, this.openThemes});
 
+  /// This group for another view's [scope], and the same in every other way:
+  /// a copy built from scratch drops the themes, and THEME typed in that view
+  /// finds Theme Mode alone.
+  GeneralSettingsGroup scopedTo(LoggingScope scope) => GeneralSettingsGroup(settings, extensions, scope: scope, themes: themes, openThemes: openThemes);
+
   @override
   String get key => 'general';
 

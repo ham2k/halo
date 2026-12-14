@@ -968,6 +968,8 @@ class _Translations$commands$qro extends Translations$commands$en {
 	@override String get idleMetricsDisabled => 'IDLE METRICS DISABLED';
 	@override String get sentryTestLocalOnly => 'SENTRY IS DISABLED IN THIS BUILD — TEST ERROR LOGGED LOCALLY ONLY';
 	@override String get noOperationOpen => 'THAT COMMAND NEEDS AN OPEN OPERATION';
+	@override String get notInChasing => 'CHASING LOGS OUTSIDE ANY OPERATION, SO THAT COMMAND HAS NOTHING TO CHANGE';
+	@override String get operatorNotInChasing => 'CHASING LOGS OUTSIDE ANY OPERATION: SET ITS OPERATOR IN CHASING STATION';
 	@override String unknownSegmentKind({required Object kind}) => 'DON\'T KNOW HOW TO MARK A \'${kind}\'';
 	@override String goUnavailable({required Object place}) => '${place} ISN\'T TURNED ON IN THIS APP';
 	@override String goUnknown({required Object to}) => 'DON\'T KNOW HOW TO GO TO \'${to}\'';
@@ -1449,6 +1451,7 @@ class _Translations$deepLink$qro extends Translations$deepLink$en {
 	// Translations
 	@override String get needsAnOperation => 'START AN OPERATION FIRST, THEN SEND THAT CONTACT AGAIN';
 	@override String get waitingInOperation => 'THAT CONTACT IS WAITING IN THE OPERATION BEHIND THIS SCREEN';
+	@override String get waitingInChasing => 'THAT CONTACT IS WAITING IN CHASING, BEHIND THIS SCREEN';
 	@override String unknownActivities({required Object refs}) => 'THIS DEVICE HAS NO ACTIVITY FOR ${refs}, SO THOSE REFERENCES WERE LEFT OFF';
 	@override String activitiesUnavailable({required Object refs}) => 'COULD NOT REACH YOUR ACTIVITIES, SO ${refs} WAS LEFT OFF — TRY THAT LINK AGAIN';
 	@override String askTitle({required Object sender}) => 'LINK FROM ${sender}';
@@ -5932,7 +5935,7 @@ class _Translations$settings$radio$voiceMessages$qro extends Translations$settin
 	@override String get problemFileFailed => 'THE RECORDING COULDN\'T BE SAVED IN THE MESSAGE\'S PLACE, SO THE MESSAGE WAS LEFT AS IT WAS.';
 	@override String problemWordsMissing({required Object words}) => 'THAT MESSAGE NEEDS WORDS YOU HAVEN\'T RECORDED: ${words}.';
 	@override String problemTemplateFailed({required Object error}) => 'THAT MESSAGE\'S TEMPLATE HAS A PROBLEM: ${error}';
-	@override String get problemNoOperation => 'MESSAGES SAID WITH YOUR WORDS PLAY IN AN OPERATION, WHERE THERE IS A CONTACT TO SAY THEM FOR.';
+	@override String get problemNoOperation => 'MESSAGES SAID WITH YOUR WORDS PLAY IN AN OPERATION OR IN CHASING, WHERE THERE IS A CONTACT TO SAY THEM FOR.';
 	@override String get problemNothingSaid => 'THAT MESSAGE SAYS NOTHING FOR THIS CONTACT.';
 	@override String get templateField => 'SAY WITH MY WORDS';
 	@override String get templateHelp => 'LEAVE EMPTY TO PLAY THE RECORDING. OTHERWISE THE MESSAGE IS SAID WITH THE WORDS YOU RECORDED, FILLED IN FOR EACH CONTACT, USING THESE VALUES:';
@@ -8257,7 +8260,7 @@ extension on TranslationsQro {
 			'settings.radio.voiceMessages.problemFileFailed' => 'THE RECORDING COULDN\'T BE SAVED IN THE MESSAGE\'S PLACE, SO THE MESSAGE WAS LEFT AS IT WAS.',
 			'settings.radio.voiceMessages.problemWordsMissing' => ({required Object words}) => 'THAT MESSAGE NEEDS WORDS YOU HAVEN\'T RECORDED: ${words}.',
 			'settings.radio.voiceMessages.problemTemplateFailed' => ({required Object error}) => 'THAT MESSAGE\'S TEMPLATE HAS A PROBLEM: ${error}',
-			'settings.radio.voiceMessages.problemNoOperation' => 'MESSAGES SAID WITH YOUR WORDS PLAY IN AN OPERATION, WHERE THERE IS A CONTACT TO SAY THEM FOR.',
+			'settings.radio.voiceMessages.problemNoOperation' => 'MESSAGES SAID WITH YOUR WORDS PLAY IN AN OPERATION OR IN CHASING, WHERE THERE IS A CONTACT TO SAY THEM FOR.',
 			'settings.radio.voiceMessages.problemNothingSaid' => 'THAT MESSAGE SAYS NOTHING FOR THIS CONTACT.',
 			'settings.radio.voiceMessages.templateField' => 'SAY WITH MY WORDS',
 			'settings.radio.voiceMessages.templateHelp' => 'LEAVE EMPTY TO PLAY THE RECORDING. OTHERWISE THE MESSAGE IS SAID WITH THE WORDS YOU RECORDED, FILLED IN FOR EACH CONTACT, USING THESE VALUES:',
@@ -9578,6 +9581,8 @@ extension on TranslationsQro {
 			'commands.idleMetricsDisabled' => 'IDLE METRICS DISABLED',
 			'commands.sentryTestLocalOnly' => 'SENTRY IS DISABLED IN THIS BUILD — TEST ERROR LOGGED LOCALLY ONLY',
 			'commands.noOperationOpen' => 'THAT COMMAND NEEDS AN OPEN OPERATION',
+			'commands.notInChasing' => 'CHASING LOGS OUTSIDE ANY OPERATION, SO THAT COMMAND HAS NOTHING TO CHANGE',
+			'commands.operatorNotInChasing' => 'CHASING LOGS OUTSIDE ANY OPERATION: SET ITS OPERATOR IN CHASING STATION',
 			'commands.unknownSegmentKind' => ({required Object kind}) => 'DON\'T KNOW HOW TO MARK A \'${kind}\'',
 			'commands.goUnavailable' => ({required Object place}) => '${place} ISN\'T TURNED ON IN THIS APP',
 			'commands.goUnknown' => ({required Object to}) => 'DON\'T KNOW HOW TO GO TO \'${to}\'',
@@ -9597,10 +9602,10 @@ extension on TranslationsQro {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} TEST OPERATION WAS REMOVED ON ANOTHER DEVICE', other: '${count} TEST OPERATIONS WERE REMOVED ON ANOTHER DEVICE', ), 
 			'commands.receivedPurgesReview' => 'REVIEW',
 			'commands.settingOn' => 'ON',
-			'commands.settingOff' => 'OFF',
-			'commands.settingEmpty' => '(EMPTY)',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingOff' => 'OFF',
+			'commands.settingEmpty' => '(EMPTY)',
 			'commands.settingSecretSet' => '(SET)',
 			'commands.settingSecretUnset' => '(NOT SET)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} SELECTED',
@@ -9972,6 +9977,7 @@ extension on TranslationsQro {
 			'syncAccount.pendingConfirmationWithId' => ({required Object email, required Object id}) => '${email} (PENDING CONFIRMATION - #${id})',
 			'deepLink.needsAnOperation' => 'START AN OPERATION FIRST, THEN SEND THAT CONTACT AGAIN',
 			'deepLink.waitingInOperation' => 'THAT CONTACT IS WAITING IN THE OPERATION BEHIND THIS SCREEN',
+			'deepLink.waitingInChasing' => 'THAT CONTACT IS WAITING IN CHASING, BEHIND THIS SCREEN',
 			'deepLink.unknownActivities' => ({required Object refs}) => 'THIS DEVICE HAS NO ACTIVITY FOR ${refs}, SO THOSE REFERENCES WERE LEFT OFF',
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'COULD NOT REACH YOUR ACTIVITIES, SO ${refs} WAS LEFT OFF — TRY THAT LINK AGAIN',
 			'deepLink.askTitle' => ({required Object sender}) => 'LINK FROM ${sender}',
@@ -10110,11 +10116,11 @@ extension on TranslationsQro {
 			'offline.retry' => 'RETRY NOW',
 			'offline.retrying' => 'TRYING…',
 			'offline.retryReached' => 'BACK ONLINE.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryUnreachable' => 'STILL NO RESPONSE.',
 			'offline.retryNotAttempted' => 'NOTHING TO SEND RIGHT NOW.',
 			'offline.retryThrottled' => 'JUST TRIED — GIVE IT A MOMENT.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryDisabled' => 'SYNC IS SWITCHED OFF, SO THERE IS NOTHING TO PROBE WITH.',
 			'offline.syncService' => 'HAM2K LOFI SYNC',
 			'offline.retryInFlight' => 'ALREADY TRYING — HANG ON.',

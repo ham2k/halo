@@ -12,7 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import 'package:ham2k_logger/config/experiments.dart' show kThemesExperiment;
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/theme_service.dart' show ThemeService;
+import 'package:ham2k_logger/settings/settings_scan.dart' show ScannedSetting, scanSettings;
 import 'package:ham2k_logger/views/chase_view.dart';
 
 import '../support/halo_test_support.dart';
@@ -136,5 +139,29 @@ void main() {
     setVisible(() => visible = true);
     await settleFrames(tester, frames: 2);
     expect(sent().focusNode?.hasFocus, isTrue);
+  });
+
+  // Chasing stands in its own User Interface group, for its own Show Deleted
+  // QSOs. The trap: a copy that drops the color themes, so THEME in ⌘K or the
+  // call field finds Theme Mode alone while Chasing is on screen.
+  testWidgets('settings commands in Chasing find the color themes, as on Home', (tester) async {
+    final harness = await makeHaLoServices();
+    await harness.services.setOperatorCall('N0DEV');
+    await harness.settings.setExperimentEnabled(kThemesExperiment, true);
+    Future<List<String>> scannedKeys() async => [
+      for (final s in await tester.runAsync(() => scanSettings(harness.services)) ?? const <ScannedSetting>[]) s.key,
+    ];
+    final onHome = await scannedKeys();
+    expect(onHome, contains(ThemeService.selectedField), reason: 'sanity: the registered group lists it');
+
+    await pumpHaLo(
+      tester,
+      (services) => ChaseView(services: services),
+      harness: harness,
+      size: const Size(1400, 900),
+    );
+    await settleFrames(tester);
+
+    expect(await scannedKeys(), contains(ThemeService.selectedField));
   });
 }

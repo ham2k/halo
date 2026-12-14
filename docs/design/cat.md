@@ -1920,8 +1920,8 @@ writing it:
 
 ## CW keying
 
-A radio whose CAT protocol can key CW from text keys the app's messages: F1-F8 in the operation
-view send the eight templates under Radio settings (`cwMessage1..8`), the Station dialog's CW Keying
+A radio whose CAT protocol can key CW from text keys the app's messages: F1-F8 in the Operation
+and Chasing views (`KeyingHost`, the same keys in both) send the eight templates under Radio settings (`cwMessage1..8`), the Station dialog's CW Keying
 line picks the key and the speed and opens the editor, and `20WPM` typed into the call field sets the
 speed the way `5W` sets power. The editor is the **CW Keyer** dialog — the key, the message sets, message 1's repeat and Enter
 Sends Messages, all applied as they change —
@@ -3227,9 +3227,10 @@ a third device's rig offers its radios as unkeyable, and a request is never rela
 hops would put a transmitter on the air for an operator who picked neither end of them.
 
 **A station offers keying only while an operation is on screen on it** (`CatService.operationOnScreen`:
-the front operation, and its view the current route). Its operation view is what stops a message —
-Escape, the keyer line — and on Home, or in Settings over the operation, nothing there could stop one
-a peer started. Each request asks again rather than trusting the offer, which goes out only as the
+the front operation, and its view the current route — or, with none open, Chasing on screen, which
+stops a message as an operation's view does). Its view is what stops a message — Escape, the keyer
+line — and elsewhere on Home, or in Settings over the operation, nothing there could stop one a peer
+started. Each request asks again rather than trusting the offer, which goes out only as the
 station changes.
 
 **Voice is the radio's, not the station's.** The memories are audio inside the transceiver, so a

@@ -1209,6 +1209,9 @@ S&P operating styles in Logging (`SettingsService.opStyleTracking`):
   record Run on every contact after the first spot, by a style nothing on
   their screen shows. A radio dropping later leaves it tracked; SWAP and an
   operation already tracked coming back to the front start nothing.
+  Chasing counts as an operation of its own while it is on screen with none
+  open over it (`chasingStandInUuid`): keying there tracks Chasing, and an
+  operation opened over it is tracked apart.
   Tracking that starts — here, or by the setting — starts in S&P with no
   run frequency, so a Run kept from an earlier session or operation is not
   recorded on the next contacts; message 1 keyed makes it Run at once. ESM
@@ -1216,8 +1219,8 @@ S&P operating styles in Logging (`SettingsService.opStyleTracking`):
 - **Always**: tracked from the start, a self-spot included.
 - **Never**: not tracked. ⌥U and `RUN`/`SNP` say so rather than change a
   style nothing shows; the ESM pill still picks the side of the pileup ESM
-  plays. Under When using a Keyer, `RUN`/`SNP` with no operation open say
-  to open one, for the same reason.
+  plays. Under When using a Keyer, `RUN`/`SNP` with no operation open and
+  Chasing out of sight say to open one, for the same reason.
 
 Untracked (`CatService.tracksStyle`), nothing below moves the style, a new
 contact records no `opStyle`, no pill shows it, and extensions read none.

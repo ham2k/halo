@@ -29,12 +29,12 @@ import '../services/spot_board_service.dart' show SpotBoardSubscription;
 import '../services/transfer_service.dart' show ChasingPushScope;
 import '../services/watcher_service.dart' show WatcherFeed;
 import '../settings/core_settings_groups.dart' show GeneralSettingsGroup, LoggingSettingsGroup;
-import '../settings/settings_scan.dart' show frontSettingsOverrides;
 import '../settings/settings_target_dialog.dart';
 import 'dock_host.dart';
 import 'operation/everyware_steering.dart';
 import 'extensions_panel.dart';
 import 'home_navigation_rail.dart';
+import 'keying_host.dart';
 import 'chase_import_flow.dart';
 import 'chase_goals_editor.dart';
 import 'chase_integrations.dart';
@@ -143,7 +143,7 @@ class ChaseView extends StatefulWidget {
   State<ChaseView> createState() => _ChaseViewState();
 }
 
-class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
+class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingHost<ChaseView> {
   @override
   HaLoServices get dockServices => widget.services;
 
@@ -191,7 +191,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
   /// The User Interface group too, which holds Show Deleted QSOs.
   late final _loggingSettings = {
     'logging': LoggingSettingsGroup(widget.services.settings, scope: LoggingScope.chase),
-    'general': GeneralSettingsGroup(widget.services.settings, widget.services.extensions, scope: LoggingScope.chase),
+    'general': (widget.services.settingsRegistry['general']! as GeneralSettingsGroup).scopedTo(LoggingScope.chase),
   };
 
   bool _loggingDisplay(String key) => widget.services.settings.loggingDisplay(key, LoggingScope.chase);
@@ -443,6 +443,13 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
     widget.services.chase.addListener(_onChaseChanged);
     _goalsKey = _goalsKeyNow;
     unawaited(_loadSummaries());
+    _commandContext
+      ..suggestQso = ((qso) => _suggestQso(qso, measured: true))
+      ..suggestSpot = _suggestQso
+      ..updateDraft = _updateDraft
+      ..isVisible = (() => mounted && (ModalRoute.of(context)?.isCurrent ?? false))
+      ..settingsGroups = (() => _loggingSettings);
+    _publishCommandContext();
     if (widget.visible) _shown();
     unawaited(_startRuntime());
   }
@@ -464,20 +471,40 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
     widget.services.track('screen_viewed', {'screen': 'chase'});
     _spotBoardView = widget.services.spotBoard.subscribe();
     WallClock.seconds.addListener(_onTick);
-    frontSettingsOverrides.set(this, _loggingSettings);
     HardwareKeyboard.instance.addHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.addHandler(_onVfoKeyEvent);
     HardwareKeyboard.instance.addHandler(_onSpotKeyEvent);
+    // The keyer keys, as in an operation ([KeyingHost]).
+    attachKeying();
+    widget.services.showChasingContext(_commandContext);
   }
 
   void _hidden() {
     _spotBoardView?.cancel();
     _spotBoardView = null;
     WallClock.seconds.removeListener(_onTick);
-    frontSettingsOverrides.clear(this);
     HardwareKeyboard.instance.removeHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onVfoKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onSpotKeyEvent);
+    detachKeying();
+    widget.services.hideChasingContext(_commandContext);
+  }
+
+  /// Chasing's place in front while it is on screen, as an operation's
+  /// ([HaLoServices.showChasingContext]): what ⌘K's commands, an extension's
+  /// suggestions, a `/qso` link and SET/SHOW reach Chasing through. Held for
+  /// the view's life, so the logging panel's dispatcher, published as it
+  /// mounts, is there whenever the view comes on screen.
+  late final OperationCommandContext _commandContext = widget.services.openChasingContext();
+
+  /// The stand-in as command hooks read an operation — see
+  /// `OperationView._setCommandContext` — again whenever the chasing station
+  /// or location changes.
+  void _publishCommandContext() {
+    final operation = _operation;
+    _commandContext
+      ..operation = {...operation.data, 'uuid': operation.uuid}
+      ..operatorCall = operatorCallFor(operation);
   }
 
   /// Bumped to open the logging panel's Find bar — [LoggingPanel.findRequest].
@@ -568,6 +595,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
     final before = _operation;
     _inputs = inputs;
     setState(() {});
+    _publishCommandContext();
     // What an operation re-derives when ITS station or refs change
     // (OperationRuntimeState.operationChanged): the entity the station call
     // resolves to, and the controls, which may key off where it is.
@@ -595,18 +623,53 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
     widget.services.chase.removeListener(_onChaseChanged);
     _integrationFeed.close();
     if (widget.visible) _hidden();
+    widget.services.closeChasingContext(_commandContext);
     _runtime.dispose();
+    _draftQsoDebounce?.cancel();
     _spotsVisible.dispose();
     super.dispose();
   }
 
-  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true}) {
+  /// [measured] is a `/qso` link's: where the radio already is, so no
+  /// zero-beat offset, and no pick of a spot — as in the Operation view.
+  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false}) {
     _spotKeys.suggested(qso, vfo: 'vfoA');
     setState(() {
-      _suggestedQso = zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
+      _suggestedQso = measured ? qso : zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
       _suggestedQsoIsTentative = !reveal;
     });
-    if (reveal) dockKey.currentState?.revealModule(ChaseView.loggingPanelId);
+    if (!reveal) return;
+    // A spot picked is a station gone after: S&P (docs/design/
+    // logging-fields.md § Operating style).
+    if (!measured) widget.services.cat.operatingStyle.pickedSpot(widget.services.cat.operatorRadio);
+    dockKey.currentState?.revealModule(ChaseView.loggingPanelId);
+  }
+
+  /// An extension's change to the contact being logged (`host.updateDraft`),
+  /// as the Operation view's `_updateDraft`.
+  bool _updateDraft(Map<String, dynamic> patch, {required bool replace}) {
+    if (!mounted || _selectedQsoUuid != null) return false;
+    if (replace) {
+      _suggestQso(patch, measured: true);
+    } else {
+      setState(() => _draftPatch = (serial: (_draftPatch?.serial ?? 0) + 1, patch: patch));
+    }
+    return true;
+  }
+
+  ({int serial, Map<String, dynamic> patch})? _draftPatch;
+
+  /// The draft the keyer's message labels render against: [latestDraftQso]
+  /// once typing pauses, as the Operation view debounces its own.
+  Map<String, dynamic>? _draftQso;
+  Timer? _draftQsoDebounce;
+
+  void _onQsoDraftChanged(Map<String, dynamic> qso) {
+    latestDraftQso = qso;
+    _draftQsoDebounce?.cancel();
+    _draftQsoDebounce = Timer(panelRenderThrottle, () {
+      if (mounted) setState(() => _draftQso = qso);
+    });
   }
 
   void _withdrawSuggestedQso(String? call) {
@@ -664,6 +727,12 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
       scope: LoggingScope.chase,
       focusRequest: _focusRequest,
       findRequest: _findRequest,
+      onSendCwMessage: sendCwMessageFromArea,
+      onEnterSends: sendEsmMessages,
+      cwTemplateContext: PanelRenderContext(operation: operation, qso: _draftQso, qsoCount: _realQsoCount, log: _logForPanels),
+      keyingSuperMode: keyingSuperMode,
+      cqRequest: cqRequest,
+      onQsoChanged: keysAgainstDraft ? _onQsoDraftChanged : null,
       showRSTFields: _loggingDisplay('showRSTFields'),
       showStateField: _loggingDisplay('showStateField'),
       showGridField: _loggingDisplay('showGridField'),
@@ -682,6 +751,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView> {
       suggestionSettledSerial: _suggestionSettledSerial,
       onCallEdited: () => setState(() => _closeSlidesSerial++),
       logRequest: _logRequest,
+      draftPatch: _draftPatch,
       onLogRequestHeld: () => dockKey.currentState?.revealModule(ChaseView.loggingPanelId),
       onSelectionChanged: (uuid) => setState(() => _selectedQsoUuid = uuid),
       onCallInfoChanged: (info) {

@@ -92,11 +92,12 @@ class ScannedSetting {
 ///
 /// [groupOverrides] stands a group in for the registered one with the same
 /// key — the Chasing view's logging settings, scoped to that view, in place
-/// of the operation's. Over [frontSettingsOverrides], which a scan with none
-/// of its own gets: what SET/SHOW/HIDE and the command catalog read.
+/// of the operation's. A scan with none of its own gets the front
+/// operation's (`OperationCommandContext.settingsGroups`), Chasing's while it
+/// is the one in front: what SET/SHOW/HIDE and the command catalog read.
 Future<List<ScannedSetting>> scanSettings(HaLoServices services, {Map<String, SettingsGroup>? groupOverrides}) async {
   final scanned = <ScannedSetting>[];
-  final overrides = groupOverrides ?? frontSettingsOverrides.forScan(services);
+  final overrides = groupOverrides ?? services.frontOperationContext?.settingsGroups?.call() ?? const {};
 
   for (final registered in services.settingsRegistry.groups) {
     final group = overrides[registered.key] ?? registered;
@@ -117,37 +118,6 @@ Future<List<ScannedSetting>> scanSettings(HaLoServices services, {Map<String, Se
 
   return scanned;
 }
-
-/// The settings groups the view the operator is logging in has standing in
-/// for the registered ones — so a SET typed into the Chasing view's call field
-/// writes the Chasing view's copy. An operation open over that view is where
-/// the operator is logging then, and gets its own
-/// (`OperationCommandContext.settingsGroups`).
-class FrontSettingsOverrides {
-  Object? _owner;
-  Map<String, SettingsGroup> _groups = const {};
-
-  void set(Object owner, Map<String, SettingsGroup> groups) {
-    _owner = owner;
-    _groups = groups;
-  }
-
-  /// Only [owner]'s own: a view going away after another took over must not
-  /// take the newer one's overrides with it.
-  void clear(Object owner) {
-    if (!identical(_owner, owner)) return;
-    _owner = null;
-    _groups = const {};
-  }
-
-  Map<String, SettingsGroup> forScan(HaLoServices services) {
-    final front = services.frontOperationContext;
-    if (front == null) return _groups;
-    return front.settingsGroups?.call() ?? const {};
-  }
-}
-
-final frontSettingsOverrides = FrontSettingsOverrides();
 
 /// The extension-contributed half of [scanSettings], asked of one runtime.
 Future<List<ScannedSetting>> _scanExtensionSettings(HaLoServices services) async {

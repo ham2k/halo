@@ -97,13 +97,13 @@ void main() {
   });
 
   // SET/SHOW/HIDE scan the registry with no overrides of their own. Without
-  // the front overrides, HIDE RST typed while chasing would report success
-  // and hide RST in every OPERATION instead.
+  // Chasing's own groups in front, HIDE RST typed while chasing would report
+  // success and hide RST in every OPERATION instead.
   test('settings commands follow the Chasing copy while Chasing is in front, and never with an operation open over it', () async {
     final HaLoHarness(:services, :settings) = await makeHaLoServices();
-    final owner = Object();
-    frontSettingsOverrides.set(owner, {'logging': LoggingSettingsGroup(settings, scope: LoggingScope.chase)});
-    addTearDown(() => frontSettingsOverrides.clear(owner));
+    final chasing = services.openChasingContext()..settingsGroups = () => {'logging': LoggingSettingsGroup(settings, scope: LoggingScope.chase)};
+    services.showChasingContext(chasing);
+    addTearDown(() => services.closeChasingContext(chasing));
 
     final scanned = (await scanSettings(services)).firstWhere((s) => s.key == 'showGridField');
     await scanned.group!.commit('showGridField', true);
@@ -111,18 +111,20 @@ void main() {
     expect(settings.showGridField, isFalse);
 
     final context = services.openOperationContext('op-1');
-    addTearDown(() => services.closeOperationContext(context));
     final overOperation = (await scanSettings(services)).firstWhere((s) => s.key == 'showGridField');
     await overOperation.group!.commit('showGridField', true);
     expect(settings.showGridField, isTrue, reason: 'an operation open on top is where the operator is logging');
 
-    final other = Object();
-    frontSettingsOverrides.clear(other);
     services.closeOperationContext(context);
     final stillChasing = (await scanSettings(services)).firstWhere((s) => s.key == 'showQsoNumbers');
     await stillChasing.group!.commit('showQsoNumbers', false);
-    expect(settings.loggingDisplay('showQsoNumbers', LoggingScope.chase), isFalse, reason: "a view that never set them can't take another's overrides away");
+    expect(settings.loggingDisplay('showQsoNumbers', LoggingScope.chase), isFalse, reason: 'back in Chasing once the operation closes');
     expect(settings.showQsoNumbers, isTrue);
+
+    services.hideChasingContext(chasing);
+    final elsewhere = (await scanSettings(services)).firstWhere((s) => s.key == 'showQsoNumbers');
+    await elsewhere.group!.commit('showQsoNumbers', false);
+    expect(settings.showQsoNumbers, isFalse, reason: "out of sight, Chasing's copy is not what a command writes");
   });
 
   // The registered Logging group cannot know which fields an operation's

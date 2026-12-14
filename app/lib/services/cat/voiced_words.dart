@@ -107,27 +107,30 @@ class VoicedWords extends ChangeNotifier {
   /// Which reading each take of a message comes from.
   final math.Random _random;
 
-  VoiceTemplateRender? _render;
-  String Function()? _operatorCall;
-  void Function(int n, VoicedMessageRefused refusal)? _refused;
+  /// Each attached view's hooks, the latest last: the one in front. A view
+  /// under another stays attached, and is the one again when the other
+  /// detaches — Chasing under an operation opened over it.
+  final _attached = <({VoiceTemplateRender render, String Function() operatorCall, void Function(int n, VoicedMessageRefused refusal)? refused})>[];
 
-  /// Lets the operation view render templates against its draft, say whose
+  VoiceTemplateRender? get _render => _attached.lastOrNull?.render;
+  String Function()? get _operatorCall => _attached.lastOrNull?.operatorCall;
+  void Function(int n, VoicedMessageRefused refusal)? get _refused => _attached.lastOrNull?.refused;
+
+  /// Lets a logging view render templates against its draft, say whose
   /// words are in use, and hear a message refused — a key that keys nothing
   /// must not look like one that worked — until [detach] with the same
   /// [render].
   void attach(VoiceTemplateRender render, {required String Function() operatorCall, void Function(int n, VoicedMessageRefused refusal)? refused}) {
-    _render = render;
-    _operatorCall = operatorCall;
-    _refused = refused;
+    _attached
+      ..removeWhere((a) => identical(a.render, render))
+      ..add((render: render, operatorCall: operatorCall, refused: refused));
     notifyListeners();
   }
 
   void detach(VoiceTemplateRender render) {
-    if (!identical(_render, render)) return;
-    _render = null;
-    _operatorCall = null;
-    _refused = null;
-    notifyListeners();
+    final before = _attached.length;
+    _attached.removeWhere((a) => identical(a.render, render));
+    if (_attached.length != before) notifyListeners();
   }
 
   /// Whose words a message says: the open operation's operator, else the

@@ -233,10 +233,10 @@ void _reportDroppedRefs(HaLoServices services, ({List<Map<String, dynamic>> refs
 
 /// Hands [suggestion] to an operation's logging fields.
 ///
-/// Prefers the operation already in front — pushing a second copy of a view
-/// the operator is already looking at would bury their work under it. Only
-/// with nothing open does this fall back to the most recent operation, which
-/// is what a companion app assumes "the log" means.
+/// Prefers the operation already in front, or Chasing while it is — pushing
+/// a view over the one the operator is already logging in would bury their
+/// work under it. Only with neither does this fall back to the most recent
+/// operation, which is what a companion app assumes "the log" means.
 ///
 /// The retry mirrors [openInstallExtension]'s: a link that cold-launches the
 /// app arrives before the first frame, and dropping it silently leaves
@@ -251,7 +251,7 @@ Future<_DeepLinkOutcome> _deliverDeepLinkedQso(HaLoServices services, Map<String
     // say where the contact went. Not popped: whatever is on top may hold an
     // edit in progress, and a link is not permission to discard it.
     if (front?.isVisible?.call() == false) {
-      services.statusBar.setMessage(key: 'deep-link:delivered-behind', text: t.deepLink.waitingInOperation);
+      services.statusBar.setMessage(key: 'deep-link:delivered-behind', text: front!.chasing ? t.deepLink.waitingInChasing : t.deepLink.waitingInOperation);
     }
     return _DeepLinkOutcome.delivered;
   }

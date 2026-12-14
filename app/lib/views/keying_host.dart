@@ -1,19 +1,84 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The Operation view's keyer keys: the messages (F1-F8 and ⌥1-⌥8 unless
-// rebound), Enter Sends Messages, PTT, and rendering a message against the draft contact.
+// The keyer keys of a view that logs — the Operation view and Chasing: the
+// messages (F1-F8 and ⌥1-⌥8 unless rebound), Enter Sends Messages, PTT, the
+// style toggle, and rendering a message against the draft contact.
 
-part of '../operation_view.dart';
+import 'dart:async';
 
-mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent, LogicalKeyboardKey;
+import 'package:halo_core/halo_core.dart';
+import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../services/cat/cat_service.dart' show RadioKeyer;
+import '../services/cat/computer_voice_keyer.dart' show ComputerVoiceProblem, VoicedMessageRefused;
+import '../services/cat/voiced_words.dart' show VoiceTemplateRender;
+import '../services/error_reporting_service.dart';
+import '../services/extensions/extension_service.dart' show TemplateError;
+import '../services/halo_services.dart';
+import '../services/panel_service.dart' show operationHookArgs;
+import '../services/settings_service.dart';
+import 'app_shell/system_back.dart';
+import 'dock_host.dart';
+import 'keyer_area.dart' show cwKeyerOrSay, keyerOrSay;
+import 'tester_overlay.dart' show testerOverlayCovering;
+import 'voice_messages_dialog.dart' show computerVoiceProblemText;
+
+/// The keyer keys, for a view hosting a logging panel. The host calls
+/// [attachKeying] while it is the view the operator logs in and
+/// [detachKeying] when it stops being that, keeps [latestDraftQso] current
+/// from its panel's `onQsoChanged` while [keysAgainstDraft], and hands the
+/// panel [sendCwMessageFromArea], [sendEsmMessages], [keyingSuperMode] and
+/// [cqRequest].
+mixin KeyingHost<T extends StatefulWidget> on State<T>, DockHost<T> {
+  HaLoServices get _services => dockServices;
+
+  /// Between [attachKeying] and [detachKeying]. A host that stays mounted out
+  /// of sight (Chasing, behind another Home destination) is no longer one the
+  /// operator logs in, and `mounted` alone keeps its CQ repeating there.
+  bool _keyingAttached = false;
+
+  /// Starts answering the keyer keys, the message keys from other controllers,
+  /// PTT and the system back, and lends the voiced words this view's draft.
+  /// Every handler also checks this view's route is the front-most one.
+  void attachKeying() {
+    _keyingAttached = true;
+    // A HardwareKeyboard handler rather than a Shortcuts widget, because the
+    // keys must work whichever field has focus, and the main key handler
+    // (main.dart) only looks at modified chords.
+    HardwareKeyboard.instance.addHandler(_onCwKeyEvent);
+    systemBack.addHandler(_onSystemBack);
+    _services.cat.messageKeyRequests.addListener(_onMessageKeyRequest);
+    _services.cat.pttKeys.addTarget(_pttTarget);
+    _services.cat.keyer('A').voicedWords?.attach(_voiceRender, operatorCall: _voiceOperatorCall, refused: _voiceRefused);
+  }
+
+  void detachKeying() {
+    _keyingAttached = false;
+    HardwareKeyboard.instance.removeHandler(_onCwKeyEvent);
+    systemBack.removeHandler(_onSystemBack);
+    _services.cat.messageKeyRequests.removeListener(_onMessageKeyRequest);
+    _services.cat.pttKeys.removeTarget(_pttTarget);
+    _services.cat.keyer('A').voicedWords?.detach(_voiceRender);
+  }
+
+  /// Whether a key renders against, or is routed by, the draft — so the host
+  /// must keep [latestDraftQso] current: `{{ qso.call }}` in a CW message is
+  /// rendered against it, and a voice keyer's MODE is the draft's
+  /// ([keyingSuperMode]), so with no draft tracked F1 in SSB would fall
+  /// through to a CW keyer that keys nothing, silently.
+  bool get keysAgainstDraft => _cwMessagesConfigured || _phoneKeyingPossible;
+
   /// Whether a key could transmit in a Phone mode — a function key playing a
   /// voice memory, or ['] keying PTT — so the draft is tracked for
   /// [_keyingPhone]. Read at build; the view rebuilds on the CAT service's
   /// notifications, so a radio connecting takes effect on the next one.
   bool get _phoneKeyingPossible {
-    final settings = widget.services.settings;
-    return widget.services.cat.canPlayVoice || (settings.pttKey && widget.services.cat.canPtt);
+    final settings = _services.settings;
+    return _services.cat.canPlayVoice || (settings.pttKey && _services.cat.canPtt);
   }
 
   /// Whether a function key would key anything — the draft is worth
@@ -23,29 +88,30 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// against the contact before it. Read at build, so a message typed
   /// mid-operation takes effect on the next rebuild.
   bool get _cwMessagesConfigured {
-    if (!widget.services.cat.hasKeyer) return false;
-    final settings = widget.services.settings;
+    if (!_services.cat.hasKeyer) return false;
+    final settings = _services.settings;
     for (var n = 1; n <= SettingsService.cwMessageCount; n++) {
       if (settings.cwMessage(n).trim().isNotEmpty) return true;
     }
     return false;
   }
 
-  /// The draft as of the last keystroke — [_draftQso] before the debounce
-  /// has let it through. Read by [_sendCwMessage] and [_keyingPhone] only.
-  Map<String, dynamic>? _latestDraftQso;
+  /// The draft as of the last keystroke, set by the host ahead of any
+  /// debounce of its own: a message keyed in that pause must carry the call
+  /// as typed. Read by [_sendCwMessages] and [keyingSuperMode] only.
+  Map<String, dynamic>? latestDraftQso;
 
   /// Bumped when a message key keys message 1, the CQ, on [radio]'s set —
   /// [LoggingPanel.cqRequest].
-  ({int serial, String radio})? _cqRequest;
+  ({int serial, String radio})? cqRequest;
 
   /// A CQ keyed from its key: the set it went out on starts a new entry
   /// (logging-fields.md § Message 1 keyed from its key). Not a repeat's or
   /// ESM's: a repeat goes out while the operator types a caller's call, and
   /// ESM keys it only with the call empty.
-  void _cqKeyed(String radio) => setState(() => _cqRequest = (serial: (_cqRequest?.serial ?? 0) + 1, radio: radio));
+  void _cqKeyed(String radio) => setState(() => cqRequest = (serial: (cqRequest?.serial ?? 0) + 1, radio: radio));
 
-  /// Each radio's last Enter Sends Messages CW send — see [_sendEsmMessages].
+  /// Each radio's last Enter Sends Messages CW send — see [sendEsmMessages].
   /// One per radio: a step on one radio never waits on the other's.
   final _esmSending = <String, Future<void>>{};
 
@@ -57,20 +123,20 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// view has heard a draft, the operator's radio's mode, which is what a
   /// fresh draft takes: turning PTT on mid-operation publishes nothing new to
   /// hear.
-  bool get _keyingPhone => _keyingSuperMode == 'Phone';
+  bool get _keyingPhone => keyingSuperMode == 'Phone';
 
   /// The draft's super-mode, from the same snapshot: the logging panel reads
   /// Phone from it as these keys do, and Digital to disable the keyer's pill.
-  String? get _keyingSuperMode {
-    final vfo = widget.services.radio.vfo(widget.services.cat.operatorRadio == 'B' ? 'vfoB' : 'vfoA');
-    return superModeForMode((_latestDraftQso?['mode'] as String?) ?? vfo.mode);
+  String? get keyingSuperMode {
+    final vfo = _services.radio.vfo(_services.cat.operatorRadio == 'B' ? 'vfoB' : 'vfoA');
+    return superModeForMode((latestDraftQso?['mode'] as String?) ?? vfo.mode);
   }
 
   /// Which radio the PTT key keys from this view (cat_ptt.dart): the
   /// operator's — radio1, or under SO2R the radio of the set they are in —
   /// while this view is in front and the draft is in a Phone mode.
   String? _pttTarget() {
-    final services = widget.services;
+    final services = _services;
     if (!mounted || testerOverlayCovering.value || !(ModalRoute.of(context)?.isCurrent ?? false)) return null;
     if (!services.settings.pttKey) return null;
     if (!_keyingPhone) return null;
@@ -91,7 +157,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
     if (event is! KeyDownEvent) return false;
     if (testerOverlayCovering.value) return false;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
-    final services = widget.services;
+    final services = _services;
     // Not the keyer's: what the operator hears is the SO2R switcher's, and
     // the key stays free while no switcher is switching.
     if (keyBindings.value.claim(so2rStereoCommandId, event) != null && services.cat.toggleSo2rStereo()) return true;
@@ -113,7 +179,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
     // dialog's (halo_app.dart).
     if (bindings.claim('keyer.keyboardMode', event) != null) {
       // The CW keyer's alone: nothing keys in a Digital mode either.
-      if (_keyingPhone || _keyingSuperMode == 'Digital') return false;
+      if (_keyingPhone || keyingSuperMode == 'Digital') return false;
       if (!cwKeyerOrSay(context, services, keyer)) return keyer.radio == 'B';
       keyer.toggleKeyboardMode();
       return true;
@@ -162,7 +228,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   bool _onSystemBack() {
     if (testerOverlayCovering.value) return false;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
-    return widget.services.cat.stopKeying();
+    return _services.cat.stopKeying();
   }
 
   /// Run ↔ S&P for the set the operator is in. Silent: a key pressed
@@ -170,7 +236,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// tracked, where a change nothing shows or records would leave the key
   /// looking dead.
   void _toggleStyle() {
-    final services = widget.services;
+    final services = _services;
     if (!services.cat.toggleStyle(services.cat.operatorRadio)) {
       services.statusBar.showNotice(key: 'opStyle', icon: 'run', text: t.commands.opStyleTrackingOff, persist: false);
     }
@@ -181,7 +247,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// front, as the keyboard's F-keys are: the message renders against ITS
   /// draft.
   void _onMessageKeyRequest() {
-    final request = widget.services.cat.messageKeyRequests.value;
+    final request = _services.cat.messageKeyRequests.value;
     if (request == null || testerOverlayCovering.value) return;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
     _keyMessage(request.message);
@@ -190,12 +256,12 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// What a message key [n] does, wherever it was pressed; whether it claimed
   /// the key.
   bool _keyMessage(int n) {
-    final services = widget.services;
+    final services = _services;
     final cat = services.cat;
     final keyer = cat.operatorKeyer;
     // Nothing keys in a Digital mode, where the keyer's pill is disabled too:
     // the key stays free, as one past the radio's last memory does.
-    if (_keyingSuperMode == 'Digital') return false;
+    if (keyingSuperMode == 'Digital') return false;
     // Message 1 over its own repeat is the CQ already going out (cat.md §
     // Message 1 can repeat): taken, and nothing done. Sent, it ends the chain
     // and starts another; and it is no new CQ to start a new entry for.
@@ -248,8 +314,8 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// [logged] too, rendering against the contact as saved, with the entry the
   /// log left behind as `next` (see [EnterSends.send]). Voice keeps one sequence at the keypress: a memory
   /// renders nothing, and a second sequence would cut the first off.
-  void _sendEsmMessages(String radio, List<EsmMessage> messages, Map<String, dynamic> qso, {Future<EsmLogged?>? logged}) {
-    final services = widget.services;
+  void sendEsmMessages(String radio, List<EsmMessage> messages, Map<String, dynamic> qso, {Future<EsmLogged?>? logged}) {
+    final services = _services;
     final keyer = services.cat.keyer(radio);
     final keys = [for (final message in messages) CwMessageSet.esmKeys[message]!];
     // The operator says the other station's call: no memory can hold it.
@@ -302,19 +368,19 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// on [radio]. [repeat] is a repeat chain's own send — see
   /// [_sendCwMessages].
   void _sendCwMessageNumber(int n, {required String radio, bool repeat = false}) {
-    final template = widget.services.settings.cwMessage(n);
+    final template = _services.settings.cwMessage(n);
     if (template.trim().isEmpty) return;
-    unawaited(_sendCwMessages([(n: n, template: template)], radio: radio, repeat: repeat, pressed: widget.services.cat.keyMark));
+    unawaited(_sendCwMessages([(n: n, template: template)], radio: radio, repeat: repeat, pressed: _services.cat.keyMark));
   }
 
   /// A message other than 1 ends a repeat: the operator has moved on to the
   /// exchange, and message 1 is a CQ nobody wants keyed over it. Called
   /// where a keyer area's buttons arrive, since a tap reaches no key
   /// handler — on that area's radio.
-  void _sendCwMessageFromArea(int n, String radio) {
-    if (widget.services.settings.cwMessage(n).trim().isEmpty) return;
-    final keyer = widget.services.cat.keyer(radio);
-    if (!cwKeyerOrSay(context, widget.services, keyer)) return;
+  void sendCwMessageFromArea(int n, String radio) {
+    if (_services.settings.cwMessage(n).trim().isEmpty) return;
+    final keyer = _services.cat.keyer(radio);
+    if (!cwKeyerOrSay(context, _services, keyer)) return;
     if (n != 1) keyer.cancelKeyerRepeat();
     _sendCwMessageNumber(n, radio: radio);
   }
@@ -329,7 +395,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   /// then the exchange" — so they go out back to back
   /// as a single entry in the queue and the keyer area, not as a message and
   /// a second one waiting behind it. [qso] is the draft to render against
-  /// when the caller holds a newer one than [_latestDraftQso] (ESM's, taken
+  /// when the caller holds a newer one than [latestDraftQso] (ESM's, taken
   /// at the Enter that may log and wipe it, or the contact just logged).
   /// [next] is the entry up next, only beside a [qso] already logged — see
   /// [EnterSends.send]. Any template failing keys nothing at all: half an
@@ -355,7 +421,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
     bool once = false,
     bool repeat = false,
   }) async {
-    final services = widget.services;
+    final services = _services;
     final keyer = services.cat.keyer(radio);
     final ctx = panelRenderContext;
     final parts = <String>[];
@@ -366,7 +432,7 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
         text = await services.extensions.renderTemplate(
           template,
           operation: ctx.operation == null ? null : operationHookArgs(ctx.operation!),
-          qso: qso ?? _latestDraftQso ?? ctx.qso,
+          qso: qso ?? latestDraftQso ?? ctx.qso,
           next: next,
           qsoCount: ctx.qsoCount,
           keyer: {'messages': services.settings.activeCwMessageSet.messages, 'current': n, 'opStyle': ?services.cat.trackedStyleOf(radio)?.value},
@@ -382,9 +448,10 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
         ErrorReportingService.report(e, st, context: 'cw:render-message', told: mounted);
         failure = ErrorReportingService.messageOf(e);
       }
-      // Leaving the operation while the render was in flight is leaving the
-      // message behind too — nothing goes on the air from a view that is gone.
-      if (!mounted) {
+      // Leaving the view while the render was in flight is leaving the
+      // message behind too, and its repeat with it — nothing goes on the air
+      // from a view that is gone or out of sight.
+      if (!mounted || !_keyingAttached) {
         keyer.cancelKeyerRepeat();
         return;
       }
@@ -469,14 +536,14 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
   late final VoiceTemplateRender _voiceRender = _renderVoiceTemplate;
 
   Future<({String text, String operatorCall})> _renderVoiceTemplate(String template, int n) async {
-    final services = widget.services;
+    final services = _services;
     final ctx = panelRenderContext;
     String? text;
     try {
       text = await services.extensions.renderTemplate(
         template,
         operation: ctx.operation == null ? null : operationHookArgs(ctx.operation!),
-        qso: _latestDraftQso ?? ctx.qso,
+        qso: latestDraftQso ?? ctx.qso,
         qsoCount: ctx.qsoCount,
         // The operator's set: the one whose voice keyer plays it.
         keyer: {
@@ -496,8 +563,8 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
     return (text: text, operatorCall: _voiceOperatorCall());
   }
 
-  /// Whose words this operation's messages are said in: its operator, else
-  /// its station.
+  /// Whose words this view's messages are said in: its operation's operator,
+  /// else its station.
   String _voiceOperatorCall() {
     final operation = panelRenderContext.operation;
     if (operation == null) return '';
@@ -521,10 +588,10 @@ mixin _OperationKeying on State<OperationView>, DockHost<OperationView> {
         refusal.cause!,
         refusal.causeStack,
         context: 'voice:render-message',
-        notice: ErrorNotice(widget.services.statusBar, key: key, text: text, icon: icon, persist: false),
+        notice: ErrorNotice(_services.statusBar, key: key, text: text, icon: icon, persist: false),
       );
     } else {
-      widget.services.statusBar.showNotice(key: key, icon: icon, text: text, persist: false);
+      _services.statusBar.showNotice(key: key, icon: icon, text: text, persist: false);
     }
   }
 }

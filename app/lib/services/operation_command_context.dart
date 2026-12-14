@@ -4,13 +4,22 @@
 import 'package:halo_widgets/halo_widgets.dart' show CommandActionsDispatcher;
 
 import '../settings/settings_registry.dart' show SettingsGroup;
+import 'chase_station.dart' show chasingStandInUuid;
 
 /// One open Operation View's contribution to the ⌘K dialog's context — see
-/// `HaLoServices.openOperationContext`.
+/// `HaLoServices.openOperationContext` — or the Chasing view's, which stands
+/// in for an operation while it is on screen (`HaLoServices.showChasingContext`).
 class OperationCommandContext {
-  OperationCommandContext(this.uuid);
+  OperationCommandContext(this.uuid) : chasing = false;
+
+  OperationCommandContext.forChasing() : uuid = chasingStandInUuid, chasing = true;
 
   final String uuid;
+
+  /// The Chasing view's entry: [uuid] is its stand-in's, which no operation
+  /// has, so nothing that needs a real operation — sync, peer sharing, the
+  /// list of open operations — counts it.
+  final bool chasing;
 
   /// The operation QSON with `uuid` folded in, once it has loaded.
   Map<String, dynamic>? operation;
@@ -47,7 +56,8 @@ class OperationCommandContext {
   /// An extension's candidate contacts, by key, judged against this
   /// operation's log as the logging fields judge the one being typed
   /// (`ctx.scoreCandidates`): each key's notices, alerts and icons, absent
-  /// where no scorer had anything to say. Null when nothing ran.
+  /// where no scorer had anything to say. Null when nothing ran — always in
+  /// Chasing, whose spots are judged by its goals rather than by scorers.
   Future<Map<String, Map<String, dynamic>>?> Function(Map<String, Map<String, dynamic>> candidates)? scoreCandidates;
 
   /// Whether this operation is the route the operator is actually looking at.
@@ -58,6 +68,6 @@ class OperationCommandContext {
   /// The settings groups this operation stands in for the registered ones,
   /// by key — its Logging group knows which of the operation's fields exist,
   /// and so which toggles apply. What SET/SHOW/HIDE and the command catalog
-  /// read while it is the front-most operation (`FrontSettingsOverrides`).
+  /// read while it is the front-most operation (`scanSettings`).
   Map<String, SettingsGroup> Function()? settingsGroups;
 }
