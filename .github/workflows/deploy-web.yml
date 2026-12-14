@@ -39,10 +39,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     # Edition-scoped secrets live in GitHub Environments named after the
-    # editions (the GitHub analog of Codemagic's shared_halo_* groups):
-    # HALO_SENTRY_DSN here resolves to the `dev` environment's value, since
-    # halo-dev.ham2k.net builds are the Dev edition (#76). A future Next/
-    # Regular web deploy job would declare its own edition's environment.
+    # editions (the GitHub analog of Codemagic's shared_halo_* groups);
+    # halo-dev.ham2k.net builds are the Dev edition. A future Next/Regular web
+    # deploy job would declare its own edition's environment.
     environment: dev
     steps:
       # The pushed commit on a push, the branch head on a manual run — which
@@ -84,14 +83,11 @@ jobs:
             cp app/lib/config/secrets.dart.example app/lib/config/secrets.dart
           fi
 
-      # HALO_SENTRY_DSN (optional secret): error reporting (#76). The
-      # dart-define feeds --target=../app_dist/lib/main_dist.dart, which
-      # constructs the real SentryErrorReportingBackend (Sentry-specific
-      # code lives entirely in app_dist, same as every other platform's
-      # build script); the sed below fills the index.html boot-failure
-      # reporter's placeholder separately (the app can't report a failure to
-      # start — it never ran). Both no-op when the secret is unset: empty
-      # define = disabled, placeholder left = disabled.
+      # No HALO_SENTRY_DSN: the Dev edition uploads no errors. Its users are
+      # us, the console already shows everything it would send, and its
+      # uploads would sit beside the Next testers' and bury them. Without the
+      # define main_dist.dart builds no Sentry backend, and index.html's
+      # boot-failure reporter keeps its placeholder, which leaves it disabled.
       # HALO_GIT_SHA: the short SHA of the deployed commit, shown in the home
       # and About version displays (version_label.dart's kGitSha) so we can tell
       # exactly which commit halo-dev is serving. This job sets no HALO_EDITION,
@@ -105,11 +101,8 @@ jobs:
           # app plus app_dist's dependencies (app_dist/ci/dist_pub_get.dart)
           dart ../app_dist/ci/dist_pub_get.dart
           flutter build web --release --no-tree-shake-icons \
-            --dart-define=HALO_SENTRY_DSN="${HALO_SENTRY_DSN}" \
             --dart-define=HALO_GIT_SHA="$sha" \
             --target=../app_dist/lib/main_dist.dart
-        env:
-          HALO_SENTRY_DSN: ${{ secrets.HALO_SENTRY_DSN }}
 
       # BuildFreshnessService's deploy-stamp: the same sha baked into
       # kGitSha above, but fetched at runtime (cache-busted per request) so a
@@ -118,24 +111,6 @@ jobs:
       # dashboard showing a fresh deploy doesn't mean an open tab has it.
       - name: Stamp the deployed commit for BuildFreshnessService
         run: git rev-parse --short HEAD > app/build/web/build_sha.txt
-
-      # perl, not sed: the replacement interpolates the env var literally, so
-      # a secret containing sed metacharacters (&, |, \) can't silently
-      # corrupt the deployed page.
-      # Guarded in shell, NOT with a step-level `if`: the secrets context is
-      # not allowed in `if` expressions, and referencing it there invalidates
-      # the entire workflow file (every run fails in 0s with "workflow file
-      # issue"). Reading it into `env:` is fine.
-      - name: Inject Sentry DSN into the boot-failure reporter
-        run: |
-          if [ -n "${HALO_SENTRY_DSN}" ]; then
-            perl -pi -e 's/%%HALO_SENTRY_DSN%%/$ENV{HALO_SENTRY_DSN}/g; s/%%HALO_WEB_ENVIRONMENT%%/halo-dev/g' app/build/web/index.html
-            echo "DSN injected into the boot-failure reporter"
-          else
-            echo "HALO_SENTRY_DSN not set — placeholder left, reporter disabled"
-          fi
-        env:
-          HALO_SENTRY_DSN: ${{ secrets.HALO_SENTRY_DSN }}
 
       # --branch=main marks the deployment as production: it must match the
       # Pages project's PRODUCTION BRANCH SETTING (also "main"). Deploys with
