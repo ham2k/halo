@@ -58,6 +58,10 @@ class ThemeSetCategory extends SetCategory {
   @override
   String get activeId => themes.selected;
 
+  /// The manager is the Color Theme row's only dialog.
+  @override
+  Future<void> Function(String id) get pickInManager => themes.select;
+
   @override
   List<OfferedSetPlace> get offered => [for (final theme in themes.offered) (id: theme.id, owner: theme.owner, ownerName: theme.ownerName)];
 

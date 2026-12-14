@@ -127,8 +127,8 @@ class GeneralSettingsGroup extends SettingsGroup {
   /// this one.
   final LoggingScope scope;
 
-  /// The themes to pick from, and what opens their manager. Without them the
-  /// section has Theme Mode alone.
+  /// The themes to pick from, and what opens their manager, which is where
+  /// one is picked. Without them the section has Theme Mode alone.
   final ThemeService? themes;
   final Future<void> Function(BuildContext context)? openThemes;
 
@@ -190,6 +190,11 @@ class GeneralSettingsGroup extends SettingsGroup {
             options: const [],
             common: true,
           ),
+          // One dialog for picking a theme and for importing, exporting and
+          // deleting them: the row opens the manager, where a tap picks. The
+          // options are still what a typed THEME and the search match. With
+          // no manager to open, the row keeps its own list, not a dead tap.
+          if (openThemes != null) 'openAction': _manageThemesAction,
           'options': [
             // An extension's theme has the extension's name under its own,
             // and is typed by its own key: nobody types the id it is found
@@ -210,9 +215,6 @@ class GeneralSettingsGroup extends SettingsGroup {
               },
           ],
         },
-        // Common with the picker it belongs under, or Common Preferences
-        // offers the themes and not the way to add one.
-        {'type': 'action', 'style': 'row', 'key': _manageThemesAction, 'label': t.themes.manage, 'icon': 'palette-swatch-outline', 'common': true},
       ],
       _select(
         key: 'locale',

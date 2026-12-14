@@ -197,12 +197,11 @@ function visibilityCommand(kind: "show" | "hide", pattern: RegExp, describeKey: 
 
 /// THEME is SET for one setting, named for what the operator is after: the
 /// theme the app is painted with, picked by the closest name. Bare, it opens
-/// that setting and the way to its manager.
+/// that setting, whose row opens the themes' manager.
 ///
 /// `SET THEME` is another setting, Theme Mode, which answers to that name.
 const THEME_MATCH = /^THEME(?:\s+(.*))?$/i
 const THEME_SETTING = "colorTheme"
-const THEME_MANAGER = "manageThemes"
 const THEMES_EXPERIMENT = "themes"
 
 const ThemeCommand = {
@@ -218,7 +217,7 @@ const ThemeCommand = {
     return {
       mixedCase: true,
       describe: describeCurrent(t, current),
-      commands: [{ openSettings: { keys: [THEME_SETTING, THEME_MANAGER], title: current.label ?? "" } }],
+      commands: [{ openSettings: { keys: [THEME_SETTING], title: current.label ?? "" } }],
     }
   },
 

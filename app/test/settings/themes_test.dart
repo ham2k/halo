@@ -731,5 +731,36 @@ void main() {
       expect(find.text('Move to…'), findsNothing);
       expect(find.text('New Folder'), findsNothing);
     });
+
+    // The manager is the Color Theme row's only dialog. A tap that opened
+    // the ⋮ menu, as it does for a CW set, would leave no way to pick one.
+    testWidgets('a tap on a theme puts it in use, and the manager stays open to try another', (tester) async {
+      final services = (await makeHaLoServices()).services;
+      await services.settings.setExperimentEnabled(kThemesExperiment, true);
+      await offerSampleThemes(services.settings);
+      final category = ThemeSetCategory(services.themes);
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(onPressed: () => showSetManagerPane(context, services, category), child: const Text('open')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('High Contrast'));
+      await tester.pumpAndSettle();
+      expect(services.themes.selected, highContrastId);
+      expect(find.text('Export…'), findsNothing, reason: 'no actions menu opened');
+      expect(find.descendant(of: find.widgetWithText(ListTile, 'High Contrast'), matching: find.text('In use')), findsOneWidget);
+      await tester.tap(find.text('Night Ops'));
+      await tester.pumpAndSettle();
+      expect(services.themes.selected, nightOpsId);
+    });
   });
 }

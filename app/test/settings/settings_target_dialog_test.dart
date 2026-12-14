@@ -481,19 +481,23 @@ void main() {
       expect(find.text(t.operation.menu.showStateField), findsOneWidget);
     });
 
-    testWidgets('an action row named by key comes along, and opens what it opens', (tester) async {
-      // THEME names the picker and the manager's row together. A dialog that
-      // kept only fields shows the themes and no way to add one.
+    testWidgets('a row that opens through an action of its group opens what that action opens', (tester) async {
+      // THEME names only the Color Theme row, whose tap is its group's
+      // manageThemes action. A dialog that routed actions only by the keys
+      // it was given would find no group for it, and the tap would do nothing.
       final services = await _services(const {});
       await services.settings.setExperimentEnabled(kThemesExperiment, true);
       await offerSampleThemes(services.settings);
-      await openByKeys(tester, services, ['colorTheme', 'manageThemes']);
+      await openByKeys(tester, services, ['colorTheme']);
 
       expect(find.text(t.themes.label), findsOneWidget);
       expect(find.text('Night Ops'), findsNothing);
-      await tester.tap(find.text(t.themes.manage));
+      await tester.tap(find.text(t.themes.label));
       await tester.pumpAndSettle();
       expect(find.text('Night Ops'), findsWidgets, reason: 'the manager lists the themes');
+      await tester.tap(find.text('Night Ops').first);
+      await tester.pumpAndSettle();
+      expect(services.themes.selected, nightOpsId, reason: 'a tap in the manager picks');
     });
 
     testWidgets('rows follow the order the keys were given, not the settings screen order', (tester) async {

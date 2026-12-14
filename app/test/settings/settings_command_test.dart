@@ -262,11 +262,11 @@ void main() {
       expect(await interpret('THEME NIGHT'), isNull);
     });
 
-    test('alone opens the theme picker and the way to the manager', () async {
+    test('alone opens the theme row, which opens the manager', () async {
       await enable();
       final result = await interpret('THEME');
       expect(result!['describe'], contains('Ham2K'));
-      expect(actionOf(result, 'openSettings')?['keys'], ['colorTheme', 'manageThemes']);
+      expect(actionOf(result, 'openSettings')?['keys'], ['colorTheme']);
     });
 
     // The name is whatever the operator remembers of it: its start, or a

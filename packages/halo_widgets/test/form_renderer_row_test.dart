@@ -331,6 +331,31 @@ void main() {
     expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Ham2K').last).subtitle, isNull);
   });
 
+  // The theme row's case: its manager is the only chooser. Opening the plain
+  // list as well would put two dialogs behind one row.
+  testWidgets('a settings row with an openAction runs that action instead of its own dialog', (tester) async {
+    await tester.pumpWidget(
+      form(
+        [
+          {
+            ..._field('theme', fieldType: 'select'),
+            'openAction': 'manageThemes',
+            'options': [
+              {'label': 'Ham2K', 'value': 'ham2k'},
+              {'label': 'Night Ops', 'value': 'night'},
+            ],
+          },
+        ],
+        initialState: const {'theme': 'ham2k'},
+        settingsList: true,
+      ),
+    );
+    await tester.tap(find.text('theme'));
+    await tester.pumpAndSettle();
+    expect(actions, ['manageThemes']);
+    expect(find.text('Night Ops'), findsNothing, reason: 'the select dialog stays closed');
+  });
+
   testWidgets('a settings row says its value through valueFormat, and the placeholder while it has none', (tester) async {
     Map<String, dynamic> width() => {
       ..._field('width', fieldType: 'number'),

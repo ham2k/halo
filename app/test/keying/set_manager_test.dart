@@ -198,6 +198,18 @@ void main() {
       expect(find.text('POTA'), findsOneWidget, reason: 'and the set in it still listed');
     });
 
+    // CW sets are picked by their own field, so their manager only manages:
+    // a tap that picked here would change the keyer's set from a screen the
+    // operator opened to rename one.
+    testWidgets('a tap on a set opens its actions, and leaves the set in use alone', (tester) async {
+      final active = category.activeId;
+      await open(tester);
+      await tester.tap(find.text('POTA'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rename'), findsOneWidget);
+      expect(category.activeId, active);
+    });
+
     testWidgets('a rename happens in the row: Escape keeps the old name, and one left mid-edit is kept when the pane closes', (tester) async {
       await open(tester);
       await rename(tester, 'POTA', 'Parks');

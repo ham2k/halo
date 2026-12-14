@@ -709,7 +709,9 @@ file decodes, so they follow the account as a CW message set does. They are a
 set of that kind (`ThemeSetCategory`), in the same manager as one list
 (`SetCategory.flat`): rename, export, delete and import, with no folders to
 file a theme in and no copy made of one, since a theme is started from a
-file. A stored document this version cannot read is skipped and stays stored,
+file. Unlike the other kinds, which each have a picker of their own, a theme
+is picked in the manager (`SetCategory.pickInManager`): a tap on one selects
+it, and its ⋮ holds the rest. A stored document this version cannot read is skipped and stays stored,
 for the version that can; one under a key already taken is skipped.
 
 There is no theme editor. A theme is changed by exporting it, editing the
@@ -818,7 +820,10 @@ The selected theme is the setting `general.colorTheme`, beside
 `theme` is a name Theme Mode answers to in a typed command and in an
 extension's `updateSetting`, and its row is labelled Color Theme so that
 `SET THEME DARK` still names one setting. A key no theme on the device has
-is not selectable. The command `THEME` opens the picker, and `THEME <name>`
+is not selectable. The row opens the themes' manager, its only dialog, where
+a tap on a theme selects it and the manager stays open to try another; the
+row keeps every theme as an option all the same, for what searches and sets
+it without opening it. The command `THEME` opens that row, and `THEME <name>`
 selects a theme by its name, by how that begins, or by words that each begin
 a word of it (`THEME OPS`).
 
@@ -914,7 +919,7 @@ header, and a pane's wraps the pane.
   rewritten when they change, so the first frame is right before the
   extension runtime starts. A theme whose document is not on the device (not
   synced yet, deleted on another device, its extension gone) keeps drawing
-  from them, and the picker says so; with none kept it draws as the built-in
+  from them, and the Color Theme row says so; with none kept it draws as the built-in
   theme. A token the kept colors lack takes the built-in theme's. An override
   is laid over the kept colors as over a theme, but they are colors and no
   longer definitions: a token set there moves no other, where over the
@@ -951,7 +956,7 @@ New surface, in the open API level. All but the last is built
   a bare key would find a theme of the operator's by that name, or none. A
   typed `THEME` matches an extension's theme by its name and its own key,
   never by the words of its id. Wherever themes are listed
-  (the Settings picker, the manager, a scope's select and its override), an
+  (the manager, a scope's select and its override), an
   extension's has the extension's name in small text under its own. A core
   extension's has none: it is the app's own, never named to the operator, and
   its themes list as the built-in one does. A

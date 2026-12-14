@@ -3,7 +3,9 @@
 //
 // The set manager: every set of a kind (SetCategory) in its folders, and
 // what one does to them — rename, duplicate, move, export, delete — plus
-// new folders and imports. Reached from the picker's "Manage … Sets" footer.
+// new folders and imports. Reached from the picker's "Manage … Sets" footer,
+// or, for a kind picked here (SetCategory.pickInManager), from its settings
+// row: a tap on a set then picks it, and its ⋮ holds the rest.
 //
 // Not a draft: each action is written as it is taken, and the one that
 // cannot be taken back — a delete — asks first. A manager whose Cancel
@@ -367,6 +369,7 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
     TextStyle? titleStyle,
     Widget? subtitle,
     required List<_Action> actions,
+    VoidCallback? onTap,
   }) {
     final padding = EdgeInsetsDirectional.only(start: Space.xxl + depth * setTreeIndent, end: Space.md);
     if (_renaming == id) {
@@ -389,7 +392,7 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
         title: Text(name, style: titleStyle),
         subtitle: subtitle,
         trailing: menu,
-        onTap: open,
+        onTap: onTap ?? open,
         mouseCursor: SystemMouseCursors.click,
       ),
     );
@@ -514,6 +517,10 @@ class _SetManagerPaneState extends State<_SetManagerPane> {
                             ),
                             subtitle: _setNotes(id, inUse: id == active, style: theme.textTheme.bodySmall),
                             actions: _setActions(id),
+                            onTap: switch (category.pickInManager) {
+                              final pick? => () => pick(id),
+                              null => null,
+                            },
                           ),
                         },
                     ],

@@ -333,6 +333,8 @@ class _TargetSettingsFormState extends State<_TargetSettingsForm> {
           (inBase ? baseScanned : extendedScanned).add(scanned);
           if (scanned.key.isEmpty) continue;
           if (scanned.group != null) groupForKey[scanned.key] = scanned.group!;
+          // A row that opens through an action of its own group's.
+          if (scanned.group != null && scanned.element['openAction'] is String) groupForKey[scanned.element['openAction'] as String] = scanned.group!;
           if (scanned.fieldRoute != null) extensionFieldForKey[scanned.key] = scanned.fieldRoute!;
           if (scanned.actionRoute != null) extensionActionForKey[scanned.key] = scanned.actionRoute!;
         }

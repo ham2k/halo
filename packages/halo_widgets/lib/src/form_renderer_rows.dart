@@ -17,6 +17,7 @@ mixin _RowFields on State<FormRenderer> {
   Color? _devModeColor(Map<String, dynamic> el);
   Future<void> _handleFieldBlurOrInteraction(String key, dynamic value);
   Widget _buildTextRow(Map<String, dynamic> el, String fieldType, ThemeData theme);
+  Future<void> _runAction(String actionKey, String method);
 
   /// A checkbox on a `row`'s line: a bare switch, its label its accessible
   /// name. A list tile needs the whole width, and beside other controls has
@@ -160,7 +161,15 @@ mixin _RowFields on State<FormRenderer> {
       // Same rule as the inline control and the arrow keys: all three ways
       // into a select have to agree, or `disabled` means "disabled unless you
       // reach it the other way".
-      onTap: _isSubmitting || el['disabled'] == true ? null : () => _openSelectDialog(el),
+      // `openAction` hands the tap to an action that opens a richer chooser
+      // of its own; the options stay, for what searches and sets the field by
+      // its values without opening it. The app's own groups set it; the SDK's
+      // element types carry no such key.
+      onTap: _isSubmitting || el['disabled'] == true
+          ? null
+          : el['openAction'] is String
+          ? () => _runAction(el['openAction'] as String, '')
+          : () => _openSelectDialog(el),
       mouseCursor: SystemMouseCursors.click,
     );
   }

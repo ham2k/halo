@@ -109,6 +109,11 @@ abstract class SetCategory {
   /// The set in use.
   String get activeId;
 
+  /// Makes [id] the set in use, for a kind picked in its manager, where a
+  /// tap on a set does this instead of opening its actions. Null for a kind
+  /// with a picker of its own, whose manager only manages.
+  Future<void> Function(String id)? get pickInManager => null;
+
   /// The sets extensions offer, which [sets] lists too and [tree] files in
   /// the extensions' folders. Never renamed, moved or deleted, and nothing
   /// is filed among them: a duplicate of one is the operator's own.
