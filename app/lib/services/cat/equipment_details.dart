@@ -288,7 +288,15 @@ String _shownValue(String raw, Map<String, String>? optionLabels) {
 /// Says so when the port is not in the enumeration at all, rather than going
 /// quiet: "the app cannot see the port" is the answer to a large share of the
 /// reports this feature exists to collect, and silence there reads exactly
-/// like a port that was found and had nothing to say.
+/// like a port that was found and had nothing to say. A port found with
+/// nothing readable says that too, for the same reason — on macOS it is the
+/// common case.
+///
+/// An EMPTY enumeration is not "the port is absent". The desktop scan
+/// catches its own failure and answers nothing, the web stub always answers
+/// nothing, and Android answers nothing until its port list has been fetched
+/// — so "not among the 0 ports" would claim a successful scan that may never
+/// have run, and a triager reads it as an adapter left unplugged.
 List<String> serialPortLines(EquipmentNode node, EquipmentType type) {
   final transport = type.transport;
   if (transport is! SerialTransportConfig) return const [];
@@ -319,8 +327,17 @@ List<String> serialPortLines(EquipmentNode node, EquipmentType type) {
     ];
     // One line, bullet-separated: consecutive lines would collapse into an
     // unpunctuated run-on in markdown, same as the block around it.
+    // Judged on the raw fields, not on [details]: a description the label
+    // already shows leaves [details] empty too, and "no descriptors readable"
+    // under a label quoting one contradicts it.
+    final unread =
+        [port.description, port.manufacturer, port.productName].every((text) => text == null || text.isEmpty) &&
+        port.vendorId == null &&
+        port.productId == null;
+    if (unread) return const ['- Port details: found, no descriptors readable'];
     return details.isEmpty ? const [] : ['- Port details: ${details.join(' • ')}'];
   }
+  if (ports.isEmpty) return ['- Port details: the app lists no serial ports here, so whether `$selected` is present is unknown'];
   return ['- Port details: `$selected` is not among the ${ports.length} port(s) the app can see'];
 }
 

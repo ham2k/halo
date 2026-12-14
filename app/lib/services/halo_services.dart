@@ -1352,7 +1352,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         // ANDROID lists its ports through a MethodChannel round-trip, cached
         // by this hook and by nothing else — and a radio reconnected at boot
         // never opens the equipment editor that normally calls it. Without
-        // this the body reads "not among the 0 port(s) the app can see", and
+        // this the body can only say the app lists no ports, and
         // the mark written below makes that the only report this
         // configuration ever sends.
         await type.transport.prepareConfigElements();

@@ -61,6 +61,14 @@ void main() {
     ic705Serial.model,
     EquipmentVariant(key: ic705Serial.key, driver: ic705Serial.driver, transport: const _ShortSerialPortsTransport()),
   );
+  final describedPortsType = EquipmentType(
+    ic705Serial.model,
+    EquipmentVariant(key: ic705Serial.key, driver: ic705Serial.driver, transport: const _DescribedPortsTransport()),
+  );
+  final noPortsType = EquipmentType(
+    ic705Serial.model,
+    EquipmentVariant(key: ic705Serial.key, driver: ic705Serial.driver, transport: const _NoPortsTransport()),
+  );
   final throwingPortsType = EquipmentType(
     ic705Serial.model,
     EquipmentVariant(key: ic705Serial.key, driver: ic705Serial.driver, transport: const _ThrowingPortsTransport()),
@@ -316,6 +324,33 @@ void main() {
       expect(report.body, contains('not among the 1 port(s) the app can see'));
     });
 
+    test('an enumeration that lists nothing does not claim the port is absent', () {
+      // The desktop scan swallows its own failure and answers nothing, and so
+      // do the web stub and an Android list never fetched. "Not among the 0
+      // port(s)" asserts a scan that worked and an adapter left unplugged —
+      // the one reading a triager must not be handed for a broken scan.
+      final report = reportFor(type: noPortsType, config: {'port': 'COM8'});
+      expect(report.body, isNot(contains('not among')));
+      expect(report.body, contains('whether `COM8` is present is unknown'));
+    });
+
+    test('a port found with nothing readable says it was found', () {
+      // Every descriptor refused is what macOS answers for a port already
+      // open. With no line at all the report reads like a port never looked
+      // for, or a pairing that is not serial.
+      final report = reportFor(type: busyMacPortsType, config: {'port': '/dev/cu.usbserial-01AF7D0E1'});
+      expect(report.body, contains('Port details: found, no descriptors readable'));
+    });
+
+    test('a port whose only descriptor is already in its label is not called unreadable', () {
+      // A Bluetooth or built-in COM port: a description, no USB ids. The
+      // config line above already quotes that description, so "no
+      // descriptors readable" under it would contradict the report itself.
+      final report = reportFor(type: describedPortsType, config: {'port': 'COM5'});
+      expect(report.body, contains('Standard Serial over Bluetooth link'));
+      expect(report.body, isNot(contains('no descriptors readable')));
+    });
+
     test('a label that does not contain the stored value keeps it', () {
       // A picker whose labels are translated sentences — the coax switch's
       // layout, a Flex slice — would otherwise put "8 antennas, 1 radio", in
@@ -410,6 +445,35 @@ class _ThrowingPortsTransport extends EquipmentTransport with SerialTransportCon
 
   @override
   List<SerialPortOption> get availablePorts => throw StateError('libserialport: no such device');
+
+  @override
+  Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) => throw UnimplementedError();
+}
+
+/// A non-USB port: a description and nothing else.
+class _DescribedPortsTransport extends EquipmentTransport with SerialTransportConfig {
+  const _DescribedPortsTransport();
+
+  @override
+  String get key => 'serial';
+
+  @override
+  List<SerialPortOption> get availablePorts => const [SerialPortOption(name: 'COM5', description: 'Standard Serial over Bluetooth link')];
+
+  @override
+  Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) => throw UnimplementedError();
+}
+
+/// A serial transport that lists nothing, as the desktop scan does when it
+/// fails, the web stub always, and Android before its list is fetched.
+class _NoPortsTransport extends EquipmentTransport with SerialTransportConfig {
+  const _NoPortsTransport();
+
+  @override
+  String get key => 'serial';
+
+  @override
+  List<SerialPortOption> get availablePorts => const [];
 
   @override
   Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) => throw UnimplementedError();
