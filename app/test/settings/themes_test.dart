@@ -74,9 +74,9 @@ void main() {
     test('paints the app with its colors', () async {
       await start();
       expect(themes.themeFor(Brightness.dark), same(buildHaLoTheme(Brightness.dark)), reason: 'nothing selected is the built-in theme');
-      await themes.select(highContrastId);
-      expect(surfaceOf(themes.themeFor(Brightness.dark)), 0xFF000000);
-      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFFFFFFFF);
+      await themes.select(ironOxideId);
+      expect(surfaceOf(themes.themeFor(Brightness.dark)), 0xFF141618);
+      expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFFEFEDEA);
     });
 
     // MaterialApp animates from one ThemeData to another that is not the
@@ -84,7 +84,7 @@ void main() {
     // built per call would cross-fade the whole app each time.
     test('is the same instance on every read until its colors change', () async {
       await start();
-      await themes.select(highContrastId);
+      await themes.select(ironOxideId);
       final first = themes.themeFor(Brightness.dark);
       await settings.setKeepDeviceAwake(!settings.keepDeviceAwake);
       expect(themes.themeFor(Brightness.dark), same(first));
@@ -99,7 +99,7 @@ void main() {
       expect(themes.themeMode, ThemeMode.dark);
       expect(themes.themeFor(Brightness.light).brightness, Brightness.dark, reason: 'a pane set to Light under a dark theme');
       expect(surfaceOf(themes.themeFor(Brightness.light)), 0xFF0A0000);
-      await themes.select(highContrastId);
+      await themes.select(ironOxideId);
       expect(themes.themeMode, ThemeMode.light, reason: 'the setting is kept, and back in force under a theme with both modes');
     });
 
@@ -158,11 +158,11 @@ void main() {
         {'ham2k-theme': 1, 'key': 'amber', 'name': 'Amber'},
         {'ham2k-theme': 1, 'key': 'amber', 'name': 'Amber again'},
       ]);
-      expect([for (final theme in themes.all) theme.name], ['Ham2K', 'Night Ops', 'High Contrast', 'Amber']);
+      expect([for (final theme in themes.all) theme.name], ['Ham2K', 'Night Ops', 'Park Ranger', 'Beachfront', 'Iron Oxide', 'Amber']);
     });
 
     // themes.md §10: an extension's theme is told from the operator's own by
-    // the extension's name — and the two that come with the app by none, as
+    // the extension's name — and the ones that come with the app by none, as
     // the built-in one: their extension is the app's own, and has no name an
     // operator would find anywhere.
     test('lists the built-in theme, then each extension\'s with its extension\'s name, then the operator\'s', () async {
@@ -174,29 +174,32 @@ void main() {
       expect(themes.all, [
         (key: 'ham2k', name: 'Ham2K', ownerName: null),
         (key: nightOpsId, name: 'Night Ops', ownerName: null),
-        (key: highContrastId, name: 'High Contrast', ownerName: null),
+        (key: parkRangerId, name: 'Park Ranger', ownerName: null),
+        (key: beachfrontId, name: 'Beachfront', ownerName: null),
+        (key: ironOxideId, name: 'Iron Oxide', ownerName: null),
         (key: clubThemeId, name: 'Club Colors', ownerName: 'Club Themes'),
         (key: 'amber', name: 'Amber', ownerName: null),
       ]);
     });
 
     // A stored selection, a layout's override and a theme's `extends` may
-    // name Night Ops and High Contrast by the bare keys `night-ops` and
-    // `high-contrast`. Each must find them, or it falls back to the built-in
-    // theme with nothing said.
-    test('finds the two sample themes by their bare keys', () async {
+    // name Night Ops by the bare key `night-ops`. Each must find it, or it
+    // draws the theme around it instead.
+    test('finds Night Ops by its bare key', () async {
       await start();
       await themes.setStored([
         {'ham2k-theme': 1, 'key': 'mine', 'name': 'Mine', 'extends': 'night-ops'},
       ]);
+      // Before Night Ops is selected: a pane that did not find it would draw
+      // the theme in use, which must not be Night Ops for this to tell.
+      expect(surfaceOf(themes.themeAt(ThemePlace(pane: {'theme': 'night-ops'}), Brightness.dark)), 0xFF0A0000);
+      expect(themes.overrideProblems({'theme': 'night-ops'}), isEmpty);
+
       await themes.select('night-ops');
       expect(themes.selected, nightOpsId, reason: 'as the lists have it, so the picker shows it picked');
       expect(themes.selectedIsMissing, isFalse);
       final sample = themes.themeFor(Brightness.dark);
       expect(surfaceOf(sample), 0xFF0A0000);
-
-      expect(surfaceOf(themes.themeAt(ThemePlace(pane: {'theme': 'high-contrast'}), Brightness.dark)), 0xFF000000);
-      expect(themes.overrideProblems({'theme': 'high-contrast'}), isEmpty);
 
       await themes.select('mine');
       expect(themes.problemsOf('mine'), isEmpty);
@@ -220,7 +223,9 @@ void main() {
       expect(themes.selected, 'night-ops');
       expect(surfaceOf(themes.themeFor(Brightness.dark)), 0xFF000044);
       expect(themes.keyOf('night-ops'), 'night-ops');
-      expect(themes.keyOf('high-contrast'), highContrastId);
+      // High Contrast is offered no longer: a pick of it stored under the
+      // bare key must still find the colors kept under its id.
+      expect(themes.keyOf('high-contrast'), 'ext:sample-themes:high-contrast');
     });
 
     // A key with a ':' in it is refused in a file and in an extension's
@@ -283,7 +288,7 @@ void main() {
     });
 
     test('the built-in theme and the samples are not the operator\'s to change', () {
-      for (final id in [ThemeService.builtInKey, nightOpsId, highContrastId]) {
+      for (final id in [ThemeService.builtInKey, nightOpsId, ironOxideId]) {
         expect(category.canRename(id), isFalse, reason: id);
         expect(category.canDelete(id), isFalse, reason: id);
       }
@@ -400,7 +405,7 @@ void main() {
       expect(id, 'night-ops-2');
       expect(themes.isOwn(id), isTrue);
       expect(category.canRename(id), isTrue);
-      expect([for (final theme in themes.all) theme.key], ['ham2k', nightOpsId, highContrastId, 'night-ops-2']);
+      expect([for (final theme in themes.all) theme.key], ['ham2k', nightOpsId, parkRangerId, beachfrontId, ironOxideId, 'night-ops-2']);
       expect(themes.selected, nightOpsId, reason: 'an import is not put in use');
     });
 
@@ -471,12 +476,12 @@ void main() {
     // colors, and everything under them a rebuild on each settings write.
     test('is the app\'s own instance where no override reaches it', () async {
       await start();
-      await themes.select(highContrastId);
+      await themes.select(ironOxideId);
       final app = themes.themeFor(Brightness.dark);
       expect(themes.themeAt(ThemePlace.app, Brightness.dark), same(app));
       expect(themes.themeAt(ThemePlace(), Brightness.dark), same(app));
       expect(surfaceOf(themes.themeAt(ThemePlace(view: colors({'surface': '#102030'})), Brightness.dark)), 0xFF102030);
-      expect(surfaceOf(app), 0xFF000000, reason: 'a view\'s override stays in the view');
+      expect(surfaceOf(app), 0xFF141618, reason: 'a view\'s override stays in the view');
     });
 
     test('is one instance for every place the same colors reach, and across a settings write', () async {
@@ -542,10 +547,10 @@ void main() {
       final view = {'mode': 'light'};
       expect(themes.themeAt(ThemePlace(view: view), Brightness.dark), same(buildHaLoTheme(Brightness.light)));
       expect(themes.themeAt(ThemePlace(view: view, pane: {'mode': 'dark'}), Brightness.light), same(buildHaLoTheme(Brightness.dark)));
-      final contrast = themes.themeAt(ThemePlace(view: view, pane: {'theme': highContrastId}), Brightness.dark);
-      expect(contrast.brightness, Brightness.light, reason: 'the view\'s mode, under the pane\'s theme');
-      await themes.select(highContrastId);
-      expect(contrast, same(themes.themeFor(Brightness.light)));
+      final oxide = themes.themeAt(ThemePlace(view: view, pane: {'theme': ironOxideId}), Brightness.dark);
+      expect(oxide.brightness, Brightness.light, reason: 'the view\'s mode, under the pane\'s theme');
+      await themes.select(ironOxideId);
+      expect(oxide, same(themes.themeFor(Brightness.light)));
       expect(themes.themeAt(ThemePlace(layout: {'theme': ThemeService.builtInKey}), Brightness.light), same(buildHaLoTheme(Brightness.light)));
     });
 
@@ -614,13 +619,19 @@ void main() {
       await offerSampleThemes(settings, also: [clubTheme()]);
       await ThemeSetCategory(themes).import(_file(_amber), 'amber.h2kthm');
       final picker = (await row(ThemeService.selectedField))!;
-      expect([for (final option in picker['options'] as List) (option as Map)['value']], ['ham2k', nightOpsId, highContrastId, clubThemeId, 'amber']);
+      expect(
+        [for (final option in picker['options'] as List) (option as Map)['value']],
+        ['ham2k', nightOpsId, parkRangerId, beachfrontId, ironOxideId, clubThemeId, 'amber'],
+      );
       // themes.md §10: the extension's name under each of its themes, which
       // is what tells one from a theme the operator may change.
-      expect([for (final option in picker['options'] as List) (option as Map)['subtitle']], [null, null, null, 'Club Themes', null]);
+      expect([for (final option in picker['options'] as List) (option as Map)['subtitle']], [null, null, null, null, null, 'Club Themes', null]);
       // What a typed THEME matches beside the name: an id's own letters and
       // words (`ext`, `sample`, `themes`) would answer for other themes.
-      expect([for (final option in picker['options'] as List) (option as Map)['term']], [null, 'night-ops', 'high-contrast', 'club', null]);
+      expect(
+        [for (final option in picker['options'] as List) (option as Map)['term']],
+        [null, 'night-ops', 'park-ranger', 'beachfront', 'iron-oxide', 'club', null],
+      );
       expect(picker['value'], 'ham2k');
       expect((await row('themeMode'))!['aliases'], contains('theme'));
       expect([picker['key'], ...picker['aliases'] as List], isNot(contains('theme')));
@@ -628,10 +639,10 @@ void main() {
 
     test('picking one puts it in use, and a key no theme has is not stored', () async {
       await start();
-      await group().commit(ThemeService.selectedField, highContrastId);
-      expect(themes.selected, highContrastId);
+      await group().commit(ThemeService.selectedField, ironOxideId);
+      expect(themes.selected, ironOxideId);
       await group().commit(ThemeService.selectedField, 'dark');
-      expect(themes.selected, highContrastId);
+      expect(themes.selected, ironOxideId);
       // An extension's `updateSetting` may name a sample by its bare key,
       // as a stored selection does.
       await group().commit(ThemeService.selectedField, 'night-ops');
@@ -753,11 +764,11 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('High Contrast'));
+      await tester.tap(find.text('Iron Oxide'));
       await tester.pumpAndSettle();
-      expect(services.themes.selected, highContrastId);
+      expect(services.themes.selected, ironOxideId);
       expect(find.text('Export…'), findsNothing, reason: 'no actions menu opened');
-      expect(find.descendant(of: find.widgetWithText(ListTile, 'High Contrast'), matching: find.text('In use')), findsOneWidget);
+      expect(find.descendant(of: find.widgetWithText(ListTile, 'Iron Oxide'), matching: find.text('In use')), findsOneWidget);
       await tester.tap(find.text('Night Ops'));
       await tester.pumpAndSettle();
       expect(services.themes.selected, nightOpsId);

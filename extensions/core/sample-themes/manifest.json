@@ -3,8 +3,8 @@
   "name": "Sample Themes",
   "version": "0.0.1",
   "api": 34,
-  "description": "The themes that come with the app beside its own: Night Ops and High Contrast",
-  "keywords": ["theme", "colors", "night", "contrast"],
+  "description": "The themes that come with the app beside its own: Night Ops, Park Ranger, Beachfront and Iron Oxide",
+  "keywords": ["theme", "colors", "night", "rust"],
   "experiments": ["themes"],
   "hooks": ["themes"]
 }

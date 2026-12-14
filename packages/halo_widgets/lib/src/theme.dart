@@ -917,6 +917,11 @@ ThemeData buildHaLoThemeFrom(HaloTokens tokens) {
     // replaces each style's list, which the base typography doesn't set
     // (theme_test.dart pins that).
     fontFeatures: _tabularFigures,
+    // The stock typography is inked in Material's own default `onSurface`,
+    // not the theme's: without this, every text that names no color of its
+    // own (a settings row's title, a markdown panel's body) ignores the theme.
+    bodyColor: tokens['text'],
+    displayColor: tokens['text'],
   );
 
   final haloColors = HaLoColors.fromTokens(tokens);

@@ -7,8 +7,11 @@ import 'dart:io';
 import 'package:ham2k_logger/services/sets/offered_themes.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 
-/// The ids of the two themes that come with the app.
-const nightOpsId = 'ext:sample-themes:night-ops', highContrastId = 'ext:sample-themes:high-contrast';
+/// The ids of the themes that come with the app.
+const nightOpsId = 'ext:sample-themes:night-ops',
+    ironOxideId = 'ext:sample-themes:iron-oxide',
+    parkRangerId = 'ext:sample-themes:park-ranger',
+    beachfrontId = 'ext:sample-themes:beachfront';
 
 /// The documents the app's own `sample-themes` extension answers, as it holds them.
 List<Map<String, dynamic>> sampleThemeDocuments() {
@@ -34,7 +37,7 @@ OfferedTheme clubTheme() => OfferedThemes.parse(
   ownerName: 'Club Themes',
 );
 
-/// Offers Night Ops and High Contrast as the `sample-themes` extension does
+/// Offers the themes that come with the app as the `sample-themes` extension does
 /// once it has activated — a core extension, so under no extension's name —
 /// then [also], for a test with no runtime to ask.
 Future<void> offerSampleThemes(SettingsService settings, {List<OfferedTheme> also = const []}) => settings.setOfferedThemes(

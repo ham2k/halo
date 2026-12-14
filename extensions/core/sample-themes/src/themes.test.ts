@@ -19,7 +19,7 @@ test("the themes keep the keys a pick of one is stored by", async () => {
   const offered = (await extension.runHook("themes", "getThemes", {})) as ThemeDocument[]
   assert.deepEqual(
     offered.map((theme) => theme.key),
-    ["night-ops", "high-contrast"],
+    ["night-ops", "park-ranger", "beachfront", "iron-oxide"],
   )
   assert.deepEqual(
     extension.hooks.map(({ category, key }) => `${category}:${key}`),
@@ -36,7 +36,7 @@ test("each theme is named in the operator's language, and is otherwise the docum
   assert.deepEqual(english, themes)
   assert.deepEqual(
     spanish.map((theme) => theme.name),
-    ["Operación nocturna", "Alto contraste"],
+    ["Operación nocturna", "Guardaparques", "Frente al mar", "Óxido de hierro"],
   )
   assert.deepEqual(
     spanish.map(({ name: _, ...rest }) => rest),

@@ -4,8 +4,9 @@
 // The themes that come with the app beside its own (docs/design/themes.md
 // §8), offered the way any extension offers one (docs/extensions/themes.md).
 // They are examples as much as themes, so each shows something a theme can
-// do: Night Ops is made for a single mode, and High Contrast gives each mode
-// its own neutrals in `colors`.
+// do: Night Ops is made for a single mode, and Park Ranger, Beachfront and
+// Iron Oxide give each mode its own neutrals in `colors` and recolor the
+// hues as well.
 //
 // The documents are themes.json, which the app's tests read too: each must
 // resolve with nothing wrong, since an operator exports one to start a
@@ -22,7 +23,10 @@ import themes from "./themes.json" with { type: "json" }
 export const Themes = {
   async getThemes(_args: Record<string, never>, ctx: HookContext): Promise<ThemeDocument[]> {
     const t = tFor(ctx)
-    return (themes as ThemeDocument[]).map((theme) => ({ ...theme, name: t(theme.key) }))
+    // Through `unknown`: TypeScript reads the file as one array, where a key
+    // one document sets and another leaves out is `undefined`, which a
+    // theme's colors never are. The app's tests check each document.
+    return (themes as unknown as ThemeDocument[]).map((theme) => ({ ...theme, name: t(theme.key) }))
   },
 }
 

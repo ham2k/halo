@@ -273,7 +273,7 @@ void main() {
     // word inside it.
     test('with a name picks the theme it fits best', () async {
       await enable();
-      for (final (typed, theme) in [('NIGHT', nightOpsId), ('night ops', nightOpsId), ('ops', nightOpsId), ('contrast', highContrastId), ('ham', 'ham2k')]) {
+      for (final (typed, theme) in [('NIGHT', nightOpsId), ('night ops', nightOpsId), ('ops', nightOpsId), ('oxide', ironOxideId), ('ham', 'ham2k')]) {
         final result = await interpret('THEME $typed');
         if (theme == 'ham2k') {
           expect(result?['commands'], isNull, reason: 'already the theme in use');

@@ -109,7 +109,7 @@ void main() {
     });
   });
 
-  // The two that come with the app are what an operator copies to start a
+  // The ones that come with the app are what an operator copies to start a
   // theme of their own, so one with something wrong in it teaches the
   // mistake.
   group('the themes that come with the app', () {
@@ -117,7 +117,7 @@ void main() {
     ThemeDocument? find(String key) => offered.documents[key];
 
     test('read and resolve with nothing wrong, in the modes they are made for', () {
-      expect(offered.documents.keys, [nightOpsId, highContrastId]);
+      expect(offered.documents.keys, [nightOpsId, parkRangerId, beachfrontId, ironOxideId]);
       for (final document in offered.documents.values) {
         expect(document.problems, isEmpty, reason: document.key);
         for (final mode in themeModesOf(document, parentOf: find)) {
@@ -131,8 +131,8 @@ void main() {
 
     // The picker fixes Theme Mode for a theme made for one mode, and Night
     // Ops is the only theme that ships showing it.
-    test('are one made for a single mode and one for both', () {
-      expect([for (final document in offered.documents.values) themeModesOf(document, parentOf: find).length], [1, 2]);
+    test('are one made for a single mode and the rest for both', () {
+      expect([for (final document in offered.documents.values) themeModesOf(document, parentOf: find).length], [1, 2, 2, 2]);
     });
   });
 
@@ -194,9 +194,9 @@ void main() {
       ]);
       expect(
         [for (final theme in themes.all.skip(1)) (theme.name, theme.ownerName)],
-        [('Night Ops', null), ('High Contrast', null), ('Amber', 'Amber Themes')],
+        [('Night Ops', null), ('Park Ranger', null), ('Beachfront', null), ('Iron Oxide', null), ('Amber', 'Amber Themes')],
       );
-      expect(ThemeSetCategory(themes).offered.map((set) => set.ownerName), [null, null, 'Amber Themes']);
+      expect(ThemeSetCategory(themes).offered.map((set) => set.ownerName), [null, null, null, null, 'Amber Themes']);
     });
 
     test('are not the operator\'s to rename or delete', () async {

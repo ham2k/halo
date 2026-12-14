@@ -445,7 +445,7 @@ Object? _termOf(Map<String, dynamic> option) => option.containsKey('term') ? opt
 /// Selects match an option by value or by label, exactly then by prefix, so
 /// `SET THEME DARK` works without typing the option's internal value, and
 /// then the option the term fits best, as the settings search fits a name:
-/// `THEME CONTRAST` finds High Contrast. An option with a `term` is typed by
+/// `THEME OXIDE` finds Iron Oxide. An option with a `term` is typed by
 /// that in place of its value (null: by its label alone), for a value that
 /// is an id nobody types and whose text would answer for other options.
 SettingValueParse parseSettingValue(SettingsCatalogEntry entry, String raw) {

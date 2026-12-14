@@ -302,7 +302,7 @@ void main() {
         t.settings.theme.light,
         t.settings.theme.dark,
         'Night Ops',
-        'High Contrast',
+        'Iron Oxide',
         t.themes.overrideOption,
       ]) {
         expect(find.text(option), findsWidgets, reason: option);
@@ -379,12 +379,12 @@ void main() {
     testWidgets('a second select sets the theme for every layout of the view', (tester) async {
       final services = await servicesWith();
       final host = await openViewOptions(tester, services);
-      await pick(tester, t.themes.allLayouts, 'High Contrast');
-      expect(host.viewTheme.themeOverride, {'theme': highContrastId});
+      await pick(tester, t.themes.allLayouts, 'Iron Oxide');
+      expect(host.viewTheme.themeOverride, {'theme': ironOxideId});
       expect(host.viewOptions.themeLayer, isNull, reason: 'the layout\'s own choice is the other select\'s');
       final drawn = themeAt(tester, header).colorScheme;
       expect(drawn, isNot(services.themes.themeFor(Brightness.light).colorScheme), reason: 'drawn, and not the app\'s');
-      await services.themes.select(highContrastId);
+      await services.themes.select(ironOxideId);
       expect(drawn, services.themes.themeFor(Brightness.light).colorScheme);
       await close(tester);
       await unmount(tester);

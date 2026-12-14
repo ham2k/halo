@@ -950,6 +950,16 @@ void main() {
       expect(tokens['splitter.grip'], two);
     });
 
+    // The stock typography inks every style in Material's own onSurface: a
+    // text that names no color (a settings row's title, a markdown body)
+    // would stay near-white under a theme whose text is red.
+    test('text that names no color of its own takes the text token', () {
+      final theme = themed({'text': 0xFF123456}, mode: ColorMode.dark);
+      for (final style in [theme.textTheme.bodyMedium, theme.textTheme.titleMedium, theme.textTheme.labelLarge, theme.textTheme.displaySmall]) {
+        expect(style?.color, one);
+      }
+    });
+
     test('the page ground and the dividers follow their tokens', () {
       final theme = themed({'background': 0xFF123456, 'divider': 0xFF654321});
       expect(theme.scaffoldBackgroundColor, one);

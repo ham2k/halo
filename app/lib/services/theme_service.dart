@@ -69,10 +69,12 @@ class ThemeService {
   /// The prefs entry holding the selected theme's resolved colors.
   static const cachePrefsKey = 'themeCache';
 
-  /// The bare keys a stored selection, override or `extends` may name the
-  /// two themes that come with the app by, with their ids: without this a
-  /// stored `night-ops` is a theme nothing has. One of the operator's own
-  /// under such a key is found first.
+  /// The bare keys a stored selection, override or `extends` may name a
+  /// theme that came with the app by, with its id: without this a stored
+  /// `night-ops` is a theme nothing has. One of the operator's own
+  /// under such a key is found first. High Contrast is offered no longer and
+  /// keeps its entry: a pick of it stored either way draws from the colors
+  /// kept, and an import never takes its key to be put in use by that pick.
   static const _formerKeys = {'night-ops': 'ext:sample-themes:night-ops', 'high-contrast': 'ext:sample-themes:high-contrast'};
 
   /// [key] as the lists have it: the id of the theme a former key names.

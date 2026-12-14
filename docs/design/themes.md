@@ -690,17 +690,21 @@ misspelled `colour` would otherwise be a theme that changes nothing. What is
 reported about a theme is the same in either mode: what is wrong in its dark
 half is reported while it draws in light.
 
-The app comes with two **sample** themes beside the built-in one, Night Ops
-and High Contrast: one made for a single mode, one that gives each mode its
-own neutrals. They are examples as much as themes, and the first of them is
-of how an extension offers one: a core extension (`extensions/core/sample-themes`)
-answers them from the `themes` hook (§10), so they are `ext:sample-themes:night-ops`
-and `ext:sample-themes:high-contrast`. A selection, an override's `theme` or
-an `extends` that names one by its bare key, as they were keyed while they
-shipped inside the app, finds it still, unless the operator has a theme of
+The app comes with four **sample** themes beside the built-in one, Night Ops,
+Park Ranger, Beachfront and Iron Oxide: one made for a single mode, and three
+that give each mode its own neutrals and recolor the hues too. They
+are examples as much as themes, and the first of them is of how an extension
+offers one: a core extension (`extensions/core/sample-themes`) answers them
+from the `themes` hook (§10), so each is `ext:sample-themes:<key>`
+(`ext:sample-themes:night-ops`). A
+selection, an override's `theme` or an `extends` that names Night Ops by its
+bare key, as it was keyed while it shipped inside the app, finds it still, unless the operator has a theme of
 their own under that key. An import never takes such a key (an exported
 Night Ops comes back as `night-ops-2`): a selection stored under the bare
-key would otherwise put the copy in use. Neither an extension's theme nor the built-in one
+key would otherwise put the copy in use. High Contrast, a sample no longer,
+keeps its bare key the same way: a device that had it picked, under either
+key, draws from the colors kept for it and says it is not on the device,
+as for any theme that is gone. Neither an extension's theme nor the built-in one
 can be renamed, changed or deleted: the operator exports one, edits the file
 and imports it as a theme of their own.
 
