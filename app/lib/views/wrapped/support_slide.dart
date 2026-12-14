@@ -178,21 +178,34 @@ class _ContributeButton extends StatelessWidget {
 
 /// [text] broken into lines no wider than [width] in [style], about even
 /// rather than full ones with a word or two left over.
+///
+/// The breaks are the text engine's, not the spaces': a language written
+/// without them (Japanese, Chinese) breaks between the characters it may break
+/// between. Split on spaces, its sentence comes back as one line far wider
+/// than the slide, and the single-line [SlideText] it is drawn with cuts it
+/// off.
 List<String> wrapEvenly(String text, TextStyle style, double width) {
-  final words = text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+  final flat = text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).join(' ');
   List<String> breakAt(double width) {
+    final painter = TextPainter(
+      text: TextSpan(text: flat, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout(maxWidth: width);
     final lines = <String>[];
-    var line = '';
-    for (final word in words) {
-      final candidate = line.isEmpty ? word : '$line $word';
-      if (line.isNotEmpty && measureText(candidate, style) > width) {
-        lines.add(line);
-        line = word;
-      } else {
-        line = candidate;
+    var offset = 0;
+    while (offset < flat.length) {
+      final range = painter.getLineBoundary(TextPosition(offset: offset));
+      // A space a line ends on can report the line before it: step over it.
+      if (range.end <= offset) {
+        offset++;
+        continue;
       }
+      final line = flat.substring(range.start, range.end).trim();
+      if (line.isNotEmpty) lines.add(line);
+      offset = range.end;
     }
-    if (line.isNotEmpty) lines.add(line);
+    painter.dispose();
     return lines;
   }
 

@@ -12,6 +12,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ham2k_logger/views/operation/postcard_summary.dart' show paintOffscreen;
+import 'package:ham2k_logger/views/wrapped/support_slide.dart' show wrapEvenly;
 import 'package:ham2k_logger/views/wrapped/wrapped_assets.dart';
 import 'package:ham2k_logger/views/wrapped/wrapped_canvas.dart';
 import 'package:ham2k_logger/views/wrapped/wrapped_view.dart' show wrappedSlides;
@@ -119,6 +120,37 @@ void main() {
     clock.value = 10000;
     await tester.pump();
     expect(kicker().opacity, 1);
+  });
+
+  group('the thank-you lines are broken to fit the slide', () {
+    // Each line is drawn on its own, unwrapped and unshrunk, so a line wider
+    // than the column runs off the poster.
+    const style = TextStyle(fontSize: 46);
+
+    test('in a language written without spaces, between characters', () async {
+      for (final locale in [AppLocale.ja, AppLocale.zh]) {
+        final support = (await locale.build()).wrapped.support;
+        for (final text in [support.relyOnYou, support.moreHelp, support.isSubscriber, support.isSupporter(year: 2026)]) {
+          final lines = wrapEvenly(text, style, slideTextWidth);
+          for (final line in lines) {
+            expect(measureText(line, style), lessThanOrEqualTo(slideTextWidth), reason: '${locale.languageTag}: $line');
+          }
+          // Nothing dropped or doubled at a break.
+          expect(lines.join().replaceAll(' ', ''), text.replaceAll(' ', ''), reason: locale.languageTag);
+        }
+      }
+    });
+
+    test('in a language with spaces, between whole words', () {
+      final text = List.filled(30, 'word').join(' ');
+      final lines = wrapEvenly(text, style, slideTextWidth);
+      expect(lines.length, greaterThan(1));
+      for (final line in lines) {
+        expect(measureText(line, style), lessThanOrEqualTo(slideTextWidth), reason: line);
+      }
+      // Joined back with single spaces: no word was cut at a break.
+      expect(lines.join(' '), text);
+    });
   });
 
   testWidgets('a line too long for its room shrinks whole, runs in sizes of their own too', (tester) async {

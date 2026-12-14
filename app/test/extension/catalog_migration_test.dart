@@ -391,8 +391,8 @@ void main() {
     await LocaleSettings.setLocale(AppLocale.es);
     addTearDown(() => LocaleSettings.setLocale(AppLocale.en));
     final settings = await _settings();
-    await settings.setExtensionOverrides({'qp': true});
-    expect(unservedBuiltInNames(settings), ['Concursos Estatales']);
+    await settings.setExtensionOverrides({'stateparks': true});
+    expect(unservedBuiltInNames(settings), ['Eventos de Parques Estatales']);
   });
 
   test('the extension service gets the real catalog, not the test override', () async {
