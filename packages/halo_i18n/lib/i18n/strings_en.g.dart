@@ -7335,6 +7335,9 @@ class Translations$settings$station$en {
 	/// en: 'Disconnect'
 	String get disconnect => 'Disconnect';
 
+	/// en: 'Stop connecting'
+	String get stopConnecting => 'Stop connecting';
+
 	/// en: 'Remove'
 	String get remove => 'Remove';
 
@@ -11651,6 +11654,9 @@ class Translations$operation$layout$panels$en {
 	/// en: 'Disconnect this radio'
 	String get radioDisconnect => 'Disconnect this radio';
 
+	/// en: 'Stop connecting this radio'
+	String get radioStopConnecting => 'Stop connecting this radio';
+
 	/// en: 'NO DATA'
 	String get radioStale => 'NO DATA';
 
@@ -14976,6 +14982,7 @@ extension on Translations {
 			'operation.layout.panels.radioWatts' => 'W',
 			'operation.layout.panels.radioConnect' => 'Connect this radio',
 			'operation.layout.panels.radioDisconnect' => 'Disconnect this radio',
+			'operation.layout.panels.radioStopConnecting' => 'Stop connecting this radio',
 			'operation.layout.panels.radioStale' => 'NO DATA',
 			'operation.layout.panels.radioTransmitting' => 'TX',
 			'operation.layout.panels.radioSwr' => 'SWR',
@@ -15238,9 +15245,9 @@ extension on Translations {
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'Saved ${count} images to ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'Saved ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
-			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
 			'map.postcard.saveToGallery' => 'Save to Gallery',
 			'map.postcard.saveToFiles' => 'Save to Files…',
@@ -15752,9 +15759,9 @@ extension on Translations {
 			'settings.cluster.serverOther' => 'Other',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'No host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'Server',
-			'settings.cluster.customPort' => 'Port',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Password',
 			'settings.cluster.passwordDescription' => 'Only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Password on file for ${node}',
@@ -16266,9 +16273,9 @@ extension on Translations {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
-			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'Logins can’t be saved: this computer’s keyring can’t be reached. Install and start gnome-keyring, KWallet or KeePassXC, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'Logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'Station Configuration & CAT Control',
@@ -16298,6 +16305,7 @@ extension on Translations {
 			'settings.station.listeningOn' => ({required Object port}) => 'Listening on port ${port}',
 			'settings.station.connect' => 'Connect',
 			'settings.station.disconnect' => 'Disconnect',
+			'settings.station.stopConnecting' => 'Stop connecting',
 			'settings.station.remove' => 'Remove',
 			'settings.station.removeTitle' => ({required Object name}) => 'Remove ${name}?',
 			'settings.station.removeMessage' => 'This only removes it from the app. The equipment\'s settings stay as they are.',
@@ -16779,10 +16787,10 @@ extension on Translations {
 			'settings.station.ic705Troubleshooting' => 'The radio has a **single** remote-control session. When the login is ignored, something else is almost always using it.\n\n- **Close any other client.** wfview or RS-BA1 connected to the same radio holds that one session, and the login here is simply ignored while it does.\n- **Check the radio\'s network settings.** WLAN must be on, the radio must be on the same network, and its remote-control (Network) function must be enabled.\n- **The ports must match** the radio\'s Control Port and Serial Port (UDP), or the ports forwarded to them. A wrong port is met with silence, the same as a radio that is off.\n- **Power-cycle the radio\'s WLAN** if it stays stuck. That reliably clears a session stuck on the radio.\n\nA **wrong password is refused explicitly**, not met with silence. If you got here rather than a "rejected" message, the password is not the problem.',
 			'settings.station.icomLanTroubleshooting' => 'The radio has a **single** remote-control session. When the login is ignored, something else is almost always using it.\n\n- **Close any other client.** wfview, RS-BA1 or Icom\'s Remote Utility connected to the same radio holds that one session, and the login here is simply ignored while it does.\n- **Check the radio\'s network settings.** Its LAN port must be connected to the same network as this device, its **Network Control** must be on, and the username and password must be set up as a network user on the radio.\n- **The ports must match** the radio\'s Control Port and Serial Port (UDP), or the ports forwarded to them. A wrong port is met with silence, the same as a radio that is off.\n- **If it connects but never answers**, the CI-V address here must match the radio\'s CI-V ADDRESS menu. This entry prefills the address the model ships with.\n- **Turn the radio off and on** if it stays stuck.',
 			'settings.station.statusStale' => 'Not responding',
-			'settings.station.statusDisconnected' => 'Not connected',
-			'settings.station.statusConnecting' => 'Connecting…',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.statusDisconnected' => 'Not connected',
+			'settings.station.statusConnecting' => 'Connecting…',
 			'settings.station.statusDisconnecting' => 'Disconnecting…',
 			'settings.station.statusError' => 'Connection failed',
 			'settings.station.currentRadioSettings' => 'Current radio settings',
@@ -17293,10 +17301,10 @@ extension on Translations {
 			'commands.settingOn' => 'On',
 			'commands.settingOff' => 'Off',
 			'commands.settingEmpty' => '(empty)',
-			'commands.settingSecretSet' => '(set)',
-			'commands.settingSecretUnset' => '(not set)',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingSecretSet' => '(set)',
+			'commands.settingSecretUnset' => '(not set)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
@@ -17807,10 +17815,10 @@ extension on Translations {
 			'offline.retryUnreachable' => 'Still no response.',
 			'offline.retryNotAttempted' => 'Nothing to send right now.',
 			'offline.retryThrottled' => 'Just tried — give it a moment.',
-			'offline.retryDisabled' => 'Sync is switched off, so there is nothing to probe with.',
-			'offline.syncService' => 'Ham2K LoFi sync',
 			_ => null,
 		} ?? switch (path) {
+			'offline.retryDisabled' => 'Sync is switched off, so there is nothing to probe with.',
+			'offline.syncService' => 'Ham2K LoFi sync',
 			'offline.retryInFlight' => 'Already trying — hang on.',
 			'exportSettings.defaultsDescription' => 'Base settings for all exports, with separate filename and title templates for reference activities and other activities. Each export type can provide its own defaults or custom settings.',
 			'exportSettings.referenceActivities' => 'Reference Activities',

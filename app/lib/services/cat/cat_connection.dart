@@ -109,7 +109,10 @@ extension _Connection on CatService {
         ),
       );
       _trackFailure(node, 'unknown_type');
-      return _ConnectOutcome.failed;
+      // Not `failed`: the registry is fixed for the session, so no retry
+      // can resolve the type, and a `failed` here keeps the idle loop
+      // retrying it for as long as the app runs.
+      return _ConnectOutcome.unconfigured;
     }
 
     // The type pickers already hide what this platform lacks, but a radio
@@ -622,13 +625,15 @@ extension _Connection on CatService {
       // STOP only for a reason that will not resolve itself: there is nothing
       // designated, the node is gone, the operator switched it off, its port
       // was refused over its control lines, it is held from a launch that
-      // died connecting it, or it is already connected.
+      // died connecting it, its type is one this build does not know, or it
+      // is already connected.
       // connect/disconnect and a dropped session restart it.
       bool settled(String uuid) =>
           !_nodes.containsKey(uuid) ||
           (_runtimes[uuid]?.userDisconnected ?? false) ||
           (_runtimes[uuid]?.linesRefused ?? false) ||
           _autoConnectHeld.contains(uuid) ||
+          typeFor(_nodes[uuid]!) == null ||
           stateFor(uuid).status == EquipmentStatus.connected;
       final open = wanted.where((uuid) => !settled(uuid)).toList();
       if (open.isEmpty) {
@@ -708,7 +713,12 @@ extension _Connection on CatService {
   ///    or a second client holding its only session slot — gets a few attempts
   ///    a minute rather than a storm.
   ///
-  /// [reconnectDesignatedRadio] supplies the retry policy; this only decides
+  /// The burst is the dropped device's alone — [uuid] and the logical
+  /// receivers sharing its connection. Bringing every target back would
+  /// spend a burst on a radio whose own drop already spent one inside the
+  /// cooldown, which is the storm the cooldown exists to prevent.
+  ///
+  /// [_reconnectWithRetries] supplies the retry policy; this only decides
   /// whether it may run at all.
   void _autoReconnectAfterDrop(String uuid) {
     if (_disposed || !_autoConnectTargets.contains(uuid)) return;
@@ -722,9 +732,13 @@ extension _Connection on CatService {
       return;
     }
     _lastAutoReconnect[reconnectKey] = now;
+    final device = [
+      for (final target in _autoConnectTargets)
+        if ((logicalDeviceIdFor(target) ?? target) == reconnectKey) target,
+    ];
     // Every lease closes together. Let their callbacks mark all logical
     // receivers disconnected before the one permitted reconnect burst.
-    unawaited(Future<void>.microtask(reconnectDesignatedRadio));
+    unawaited(Future<void>.microtask(() => Future.wait(device.map(_reconnectWithRetries))));
   }
 
   Future<void> _reconnectWithRetries(String? uuid) async {

@@ -279,7 +279,13 @@ class _RadioPanelState extends State<RadioPanel> {
                     palette: palette,
                     style: _style,
                     height: _annunciatorHeight,
-                    onPressed: () => _togglePower(node, state),
+                    onConnect: () => unawaited(_cat.connect(node.uuid)),
+                    // A stop goes to every entry of the device: a K4's Sub is
+                    // brought back with its Main, and left alone it keeps the
+                    // shared open dialling the rig the operator just stopped.
+                    onDisconnect: () => state.status == EquipmentStatus.connecting
+                        ? _cat.entriesOf(_cat.deviceEntryFor(node.uuid)).forEach(_cat.disconnect)
+                        : unawaited(_cat.disconnect(node.uuid)),
                   ),
           ),
         );
@@ -290,19 +296,6 @@ class _RadioPanelState extends State<RadioPanel> {
         return _style == radioStyleLcd ? ColoredBox(color: palette.face, child: content) : content;
       },
     );
-  }
-
-  /// Connected radios go down, everything else comes up.
-  ///
-  /// `connecting` and `disconnecting` are not cases here because the button
-  /// is disabled throughout both (see [RadioPowerButton]) — a branch for them
-  /// would be unreachable code claiming to handle a state it never sees.
-  void _togglePower(EquipmentNode node, EquipmentState state) {
-    if (state.status == EquipmentStatus.connected) {
-      unawaited(_cat.disconnect(node.uuid));
-    } else {
-      unawaited(_cat.connect(node.uuid));
-    }
   }
 
   void _openTuneDialog(BuildContext context) =>
@@ -804,7 +797,14 @@ class RadioPowerButton extends StatelessWidget {
   /// above the frequency and leave the digits a strip of what is left.
   final double height;
 
-  final VoidCallback onPressed;
+  /// Connected radios go down, and so does one still connecting: that press
+  /// is the operator calling off an attempt — an auto-reconnect burst
+  /// against a rig that is not there — and [CatService.disconnect] both
+  /// cancels it and holds the radio off until the operator connects it
+  /// again. Everything else comes up. Chosen here, beside the label, so the
+  /// button can never be named one thing and do the other.
+  final VoidCallback onConnect;
+  final VoidCallback onDisconnect;
 
   const RadioPowerButton({
     super.key,
@@ -813,14 +813,15 @@ class RadioPowerButton extends StatelessWidget {
     required this.palette,
     required this.style,
     required this.height,
-    required this.onPressed,
+    required this.onConnect,
+    required this.onDisconnect,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = t.operation.layout.panels;
     final connected = status == EquipmentStatus.connected;
-    final busy = status == EquipmentStatus.connecting || status == EquipmentStatus.disconnecting;
+    final connecting = status == EquipmentStatus.connecting;
     // Bright when the radio is UP, dim when it is down — the state of the
     // thing, the way a rig's own power lamp reads, not a prompt that lights
     // up when there is something to press. A switch that got brighter the
@@ -853,13 +854,21 @@ class RadioPowerButton extends StatelessWidget {
           // The app shows no hover tooltips
           // (docs/design/user-interface.md), so the accessible name is the
           // only place this button is named.
-          semanticLabel: connected ? p.radioDisconnect : p.radioConnect,
+          semanticLabel: connected
+              ? p.radioDisconnect
+              : connecting
+              ? p.radioStopConnecting
+              : p.radioConnect,
           color: style == radioStyleLcd ? lit : Theme.of(context).colorScheme.onSecondaryContainer.withValues(alpha: connected ? 1.0 : _dimmedAlpha),
         ),
-        // A connect already in flight has nothing useful for a second press to
-        // do, and CatService's own attempt sequence would simply supersede the
-        // first — leaving the operator wondering which one they are watching.
-        onPressed: busy ? null : onPressed,
+        // Pressed while connecting, it calls the attempt off rather than
+        // starting a second one. A disconnect in flight has nothing for a
+        // press to do: it is already going where any press would send it.
+        onPressed: switch (status) {
+          EquipmentStatus.disconnecting => null,
+          EquipmentStatus.connected || EquipmentStatus.connecting => onDisconnect,
+          EquipmentStatus.disconnected || EquipmentStatus.error => onConnect,
+        },
       ),
     );
   }

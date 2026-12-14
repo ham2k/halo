@@ -101,7 +101,6 @@ class CurrentTransceiverTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final connected = state.status == EquipmentStatus.connected;
-    final busy = state.status == EquipmentStatus.connecting || state.status == EquipmentStatus.disconnecting;
     final trouble = state.status == EquipmentStatus.error ? state.error : state.problem ?? (connected ? state.audioProblem : null);
     final small = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     // Connected, but the radio has stopped answering: shown as the loss it
@@ -111,7 +110,13 @@ class CurrentTransceiverTile extends StatelessWidget {
 
     return CurrentRowFrame(
       leading: picker,
-      trailing: RowPlug(busy: busy, connected: connected && !lost, onConnect: unconfigured ? null : onConnect, onDisconnect: onDisconnect),
+      trailing: RowPlug(
+        connecting: state.status == EquipmentStatus.connecting,
+        disconnecting: state.status == EquipmentStatus.disconnecting,
+        connected: connected && !lost,
+        onConnect: unconfigured ? null : onConnect,
+        onDisconnect: onDisconnect,
+      ),
       child: ListTile(
         leading: TransceiverGlyph.bare(inUse: true, category: category),
         title: Row(
@@ -518,7 +523,8 @@ class EquipmentTile extends StatelessWidget {
     // Both directions take time and both deserve the spinner: connecting
     // negotiates a handshake, disconnecting sends a goodbye that must not be
     // rushed.
-    final busy = state.status == EquipmentStatus.connecting || state.status == EquipmentStatus.disconnecting;
+    final connecting = state.status == EquipmentStatus.connecting;
+    final disconnecting = state.status == EquipmentStatus.disconnecting;
     final vfo = state.vfo;
     final connected = state.status == EquipmentStatus.connected;
     final unconfigured = resolvedType.isUnconfigured(node.config);
@@ -548,7 +554,13 @@ class EquipmentTile extends StatelessWidget {
     return PluggedRow(
       // Disabled rather than hidden: the row keeps its shape, and the plug
       // says there is a connection here to make once it has somewhere to go.
-      plug: RowPlug(busy: busy, connected: connected, onConnect: unconfigured ? null : onConnect, onDisconnect: onDisconnect),
+      plug: RowPlug(
+        connecting: connecting,
+        disconnecting: disconnecting,
+        connected: connected,
+        onConnect: unconfigured ? null : onConnect,
+        onDisconnect: onDisconnect,
+      ),
       child: ListTile(
         // A device under an Everyware server sits under it, indented: it is
         // that server's, not equipment of its own standing.
@@ -837,17 +849,39 @@ class StationPill extends StatelessWidget {
 /// says, on a row whose whole point is to show a live frequency.
 class StationConnectionToggle extends StatelessWidget {
   final bool busy;
+
+  /// The busy spinner is a connect under way, which a tap on it calls off
+  /// through [onDisconnect] — an auto-reconnect burst against equipment that
+  /// is not there otherwise runs its course with nothing to stop it.
+  final bool connecting;
   final bool connected;
   final VoidCallback? onConnect;
   final VoidCallback onDisconnect;
 
-  const StationConnectionToggle({super.key, required this.busy, required this.connected, required this.onConnect, required this.onDisconnect});
+  const StationConnectionToggle({
+    super.key,
+    required this.busy,
+    this.connecting = false,
+    required this.connected,
+    required this.onConnect,
+    required this.onDisconnect,
+  });
 
   @override
   Widget build(BuildContext context) {
     final st = context.t.settings.station;
     final theme = Theme.of(context);
 
+    if (busy && connecting) {
+      return Semantics(
+        button: true,
+        label: st.stopConnecting,
+        child: InkResponse(
+          onTap: onDisconnect,
+          child: const ExcludeSemantics(child: ConnectionBusySpinner()),
+        ),
+      );
+    }
     if (busy) return const ConnectionBusySpinner();
 
     // No semantic "success" colour in the scheme, so it is spelled out here
@@ -1038,18 +1072,36 @@ const rowButtonOverhang = (_rowButtonWidth - _rowButtonIconSize) / 2;
 /// an IconButton, so plugs line up down the page in the trailing margin
 /// ([PluggedRow], [CurrentRowFrame]).
 class RowPlug extends StatelessWidget {
-  final bool busy;
+  /// Either draws the spinner. While connecting the spinner calls the
+  /// attempt off ([StationConnectionToggle.connecting]) — but not when an
+  /// entry of the same device is also disconnecting, where a tap would only
+  /// queue a second disconnect behind the first.
+  final bool connecting;
+  final bool disconnecting;
   final bool connected;
   final VoidCallback? onConnect;
   final VoidCallback onDisconnect;
 
-  const RowPlug({super.key, required this.busy, required this.connected, required this.onConnect, required this.onDisconnect});
+  const RowPlug({
+    super.key,
+    required this.connecting,
+    required this.disconnecting,
+    required this.connected,
+    required this.onConnect,
+    required this.onDisconnect,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: _rowButtonWidth,
     child: Center(
-      child: StationConnectionToggle(busy: busy, connected: connected, onConnect: onConnect, onDisconnect: onDisconnect),
+      child: StationConnectionToggle(
+        busy: connecting || disconnecting,
+        connecting: connecting && !disconnecting,
+        connected: connected,
+        onConnect: onConnect,
+        onDisconnect: onDisconnect,
+      ),
     ),
   );
 }

@@ -752,7 +752,8 @@ class StationPanel extends StatelessWidget {
     final states = [for (final entry in entries) _cat.stateFor(entry)];
     final unconfigured = _cat.typeFor(node)?.isUnconfigured(node.config) ?? false;
     return RowPlug(
-      busy: states.any((state) => state.status == EquipmentStatus.connecting || state.status == EquipmentStatus.disconnecting),
+      connecting: states.any((state) => state.status == EquipmentStatus.connecting),
+      disconnecting: states.any((state) => state.status == EquipmentStatus.disconnecting),
       // A radio that has stopped answering reads as the loss it is, as on
       // the current transceiver's row: the plug pulled, its tap reconnecting.
       connected: states.any((state) => state.status == EquipmentStatus.connected && !state.stale),

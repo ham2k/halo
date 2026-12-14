@@ -688,6 +688,48 @@ void main() {
       }),
     );
 
+    test(
+      'a radio whose type this build does not know is tried once, not for ever',
+      () => runOnFakeClock((_) async {
+        // A node saved by a newer build, or of a model since removed. The
+        // registry is fixed for the session, so no retry can resolve it. The
+        // keyer beside it keeps failing, which is what keeps the idle loop
+        // running: without the node counting as settled, every tick re-sets
+        // the same error on it for as long as the app runs.
+        final node = await addRadio();
+        await cat.addNode(typeKey: 'keyer-type', name: 'WK', config: {'host': 'wk.local'});
+        final prefs = await SharedPreferences.getInstance();
+        final blob = jsonDecode(prefs.getString('stationEquipment')!) as Map<String, dynamic>;
+        ((blob['nodes'] as Map<String, dynamic>)[node.uuid] as Map<String, dynamic>)['typeKey'] = 'from-a-newer-build';
+        await prefs.setString('stationEquipment', jsonEncode(blob));
+        final loaded = await makeService();
+        addTearDown(loaded.dispose);
+        expect(loaded.isRadio1(node.uuid), isTrue, reason: 'only radio1 is retried, so the test needs it to be');
+
+        var tries = 0;
+        EquipmentState? seen;
+        loaded.addListener(() {
+          final state = loaded.stateFor(node.uuid);
+          if (state.status == EquipmentStatus.error && !identical(state, seen)) tries++;
+          seen = state;
+        });
+        final burst = loaded.reconnectDesignatedRadio();
+        for (var i = 0; i < 60; i++) {
+          for (final a in transport.attempts) {
+            if (!a.completer.isCompleted) a.completer.completeError(StateError('keyer is off'));
+          }
+          await Future<void>.delayed(const Duration(seconds: 1));
+          await pumpEventQueue();
+        }
+
+        await burst;
+
+        expect(transport.attempts.length, greaterThan(3), reason: 'the keyer must keep the loop running past its burst');
+        expect(tries, 1);
+        expect(loaded.stateFor(node.uuid).error, t.settings.station.unknownType(typeKey: 'from-a-newer-build'), reason: 'the row still says why');
+      }),
+    );
+
     /// How long the next connect attempt actually takes to show up.
     ///
     /// MEASURED, not assumed. Two earlier versions of the tests below picked a
@@ -1219,6 +1261,26 @@ void main() {
       await pumpEventQueue();
 
       expect(transport.attempts.length, afterFirst, reason: 'the cooldown must suppress a second burst');
+    });
+
+    test("a keyer's drop brings back the keyer, not radio1 as well", () async {
+      // radio1 down (an Icom refusing logins spends its own burst when IT
+      // drops) must not be dialled again by every other device's drop: the
+      // cooldown is per device, so a burst over every target lets one
+      // radio take a burst per device inside its cooldown.
+      await addRadio();
+      final keyer = await cat.addNode(typeKey: 'keyer-type', name: 'WK', config: {'host': 'wk.local'});
+      expect(cat.designatedFor(kCategoryKey), keyer.uuid, reason: 'only the key in use is brought back, so the test needs it to be');
+      final connection = await connectAndLand(keyer);
+      int attemptsOn(String host) => transport.attempts.where((a) => a.target['host'] == host).length;
+      final radioBefore = attemptsOn('radio.local');
+      final keyerBefore = attemptsOn('wk.local');
+
+      connection.dropRemotely();
+      await pumpEventQueue();
+
+      expect(attemptsOn('wk.local'), greaterThan(keyerBefore), reason: 'the keyer itself is retried');
+      expect(attemptsOn('radio.local'), radioBefore);
     });
 
     test('a node that is not radio1 is left alone', () async {

@@ -26,6 +26,8 @@ void main() {
 
   const node = EquipmentNode(uuid: 'u1', typeKey: 'fake', name: 'Left Radio');
   const palette = RadioPalette(face: Colors.black, ink: Colors.amber, label: Colors.amber);
+  final pressed = <String>[];
+  setUp(pressed.clear);
 
   Future<void> pumpReadout(
     WidgetTester tester, {
@@ -49,7 +51,15 @@ void main() {
           onTune: null,
           powerButton: node == null
               ? null
-              : RadioPowerButton(status: state.status, accent: palette.ink, palette: palette, style: style, height: 22, onPressed: () {}),
+              : RadioPowerButton(
+                  status: state.status,
+                  accent: palette.ink,
+                  palette: palette,
+                  style: style,
+                  height: 22,
+                  onConnect: () => pressed.add('connect'),
+                  onDisconnect: () => pressed.add('disconnect'),
+                ),
         ),
       ),
     ),
@@ -104,16 +114,48 @@ void main() {
     expect(find.bySemanticsLabel(p.radioDisconnect), findsOneWidget);
   });
 
-  testWidgets('a connect already in flight cannot be pressed again', (tester) async {
+  testWidgets('a connect in flight is called off by the power button, not started again', (tester) async {
     await pumpReadout(
       tester,
       node: node,
       state: const EquipmentState(status: EquipmentStatus.connecting),
       live: false,
     );
-    // CatService's own attempt sequence would supersede the first attempt,
-    // leaving the operator watching a connection they did not start.
+    // An auto-reconnect burst against a rig that is not there sits in
+    // `connecting` for most of its run. A disabled button there leaves the
+    // operator nothing to stop it with; a Connect would only start another
+    // attempt superseding the first.
+    expect(find.bySemanticsLabel(p.radioStopConnecting), findsOneWidget);
+    await tester.tap(find.byType(IconButton));
+    expect(pressed, ['disconnect']);
+  });
+
+  testWidgets('a disconnect in flight cannot be pressed again', (tester) async {
+    await pumpReadout(
+      tester,
+      node: node,
+      state: const EquipmentState(status: EquipmentStatus.disconnecting),
+      live: false,
+    );
     expect(tester.widget<IconButton>(find.byType(IconButton)).onPressed, isNull);
+  });
+
+  testWidgets('a failed radio comes up from the power button, a connected one goes down', (tester) async {
+    await pumpReadout(
+      tester,
+      node: node,
+      state: const EquipmentState(status: EquipmentStatus.error, error: 'x'),
+      live: false,
+    );
+    await tester.tap(find.byType(IconButton));
+    await pumpReadout(
+      tester,
+      node: node,
+      state: const EquipmentState(status: EquipmentStatus.connected),
+      live: true,
+    );
+    await tester.tap(find.byType(IconButton));
+    expect(pressed, ['connect', 'disconnect']);
   });
 
   testWidgets('with no radio to show, the pane says so instead of drawing a dead display', (tester) async {

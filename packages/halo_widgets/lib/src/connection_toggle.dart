@@ -13,8 +13,8 @@ import 'theme_tokens.dart';
 Color connectedGreen(ThemeData theme) => HaloTokens.fromTheme(theme)['connected'];
 
 /// What a connection toggle shows while a connect or disconnect is under
-/// way, in place of the button — a tap then could only queue a second
-/// change behind the first. The box is an IconButton's, so the band or row
+/// way, in place of the button — a tap that toggled could only queue a
+/// second change behind the first. A caller may make it a cancel instead. The box is an IconButton's, so the band or row
 /// it sits in keeps its height.
 class ConnectionBusySpinner extends StatelessWidget {
   const ConnectionBusySpinner({super.key});

@@ -3375,6 +3375,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String listeningOn({required Object port}) => 'LISTENING ON PORT ${port}';
 	@override String get connect => 'CONNECT';
 	@override String get disconnect => 'DISCONNECT';
+	@override String get stopConnecting => 'STOP CONNECTING';
 	@override String get remove => 'REMOVE';
 	@override String removeTitle({required Object name}) => 'REMOVE ${name}?';
 	@override String get removeMessage => 'THIS ONLY REMOVES IT FROM THE APP. THE EQUIPMENT\'S SETTINGS STAY AS THEY ARE.';
@@ -5241,6 +5242,7 @@ class _Translations$operation$layout$panels$qro extends Translations$operation$l
 	@override String get radioWatts => 'W';
 	@override String get radioConnect => 'CONNECT THIS RADIO';
 	@override String get radioDisconnect => 'DISCONNECT THIS RADIO';
+	@override String get radioStopConnecting => 'STOP CONNECTING THIS RADIO';
 	@override String get radioStale => 'NO DATA';
 	@override String get radioTransmitting => 'TX';
 	@override String get radioSwr => 'SWR';
@@ -7278,6 +7280,7 @@ extension on TranslationsQro {
 			'operation.layout.panels.radioWatts' => 'W',
 			'operation.layout.panels.radioConnect' => 'CONNECT THIS RADIO',
 			'operation.layout.panels.radioDisconnect' => 'DISCONNECT THIS RADIO',
+			'operation.layout.panels.radioStopConnecting' => 'STOP CONNECTING THIS RADIO',
 			'operation.layout.panels.radioStale' => 'NO DATA',
 			'operation.layout.panels.radioTransmitting' => 'TX',
 			'operation.layout.panels.radioSwr' => 'SWR',
@@ -7540,9 +7543,9 @@ extension on TranslationsQro {
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'SAVED ${count} IMAGES TO ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'SAVED ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} HAD ALREADY BEEN SAVED',
-			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${error} — THE FIRST PAGE HAD ALREADY BEEN SAVED', other: '${error} — THE FIRST ${count} PAGES HAD ALREADY BEEN SAVED', ), 
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${error} — THE FIRST PAGE HAD ALREADY BEEN SAVED', other: '${error} — THE FIRST ${count} PAGES HAD ALREADY BEEN SAVED', ), 
 			'map.postcard.saveToPhotos' => 'SAVE TO PHOTOS',
 			'map.postcard.saveToGallery' => 'SAVE TO GALLERY',
 			'map.postcard.saveToFiles' => 'SAVE TO FILES…',
@@ -8054,9 +8057,9 @@ extension on TranslationsQro {
 			'settings.cluster.serverOther' => 'OTHER',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'NO HOST ENTERED YET, SO SPOTS GO TO ${node}',
 			'settings.cluster.customHost' => 'SERVER',
-			'settings.cluster.customPort' => 'PORT',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.customPort' => 'PORT',
 			'settings.cluster.password' => 'PASSWORD',
 			'settings.cluster.passwordDescription' => 'ONLY IF NEEDED',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'PASSWORD ON FILE FOR ${node}',
@@ -8568,9 +8571,9 @@ extension on TranslationsQro {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'THE SIGN-IN SERVICE WOULD NOT EXCHANGE THE CODE (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'THE SIGN-IN SERVICE ANSWERED WITHOUT THE TOKENS',
 			'settings.accounts.noKeyringTitle' => 'ACCOUNT LOGINS CAN’T BE SAVED',
-			'settings.accounts.noKeyringText' => 'HAM2K POWER LOGGER CAN’T REACH A KEYRING SERVICE ON THIS COMPUTER, SO ACCOUNT LOGINS CAN’T BE STORED OR READ — CONNECTING AN ACCOUNT WILL FAIL UNTIL THIS IS SORTED. INSTALL AND START **GNOME-KEYRING**, **KWALLET** OR **KEEPASSXC**, OR UNLOCK THE KEYRING YOU ALREADY HAVE, THEN RESTART. LOGGING, EXPORTS AND DATA FILES ARE UNAFFECTED; LOG SYNC STAYS OFF WHILE THIS LASTS.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.noKeyringText' => 'HAM2K POWER LOGGER CAN’T REACH A KEYRING SERVICE ON THIS COMPUTER, SO ACCOUNT LOGINS CAN’T BE STORED OR READ — CONNECTING AN ACCOUNT WILL FAIL UNTIL THIS IS SORTED. INSTALL AND START **GNOME-KEYRING**, **KWALLET** OR **KEEPASSXC**, OR UNLOCK THE KEYRING YOU ALREADY HAVE, THEN RESTART. LOGGING, EXPORTS AND DATA FILES ARE UNAFFECTED; LOG SYNC STAYS OFF WHILE THIS LASTS.',
 			'settings.accounts.noKeyringInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S KEYRING CAN’T BE REACHED. INSTALL AND START GNOME-KEYRING, KWALLET OR KEEPASSXC, OR UNLOCK THE ONE YOU HAVE.',
 			'settings.accounts.noSecureStorageInline' => 'LOGINS CAN’T BE SAVED: THIS COMPUTER’S SECURE STORAGE CAN’T BE REACHED.',
 			'settings.station.title' => 'STATION CONFIGURATION & CAT CONTROL',
@@ -8600,6 +8603,7 @@ extension on TranslationsQro {
 			'settings.station.listeningOn' => ({required Object port}) => 'LISTENING ON PORT ${port}',
 			'settings.station.connect' => 'CONNECT',
 			'settings.station.disconnect' => 'DISCONNECT',
+			'settings.station.stopConnecting' => 'STOP CONNECTING',
 			'settings.station.remove' => 'REMOVE',
 			'settings.station.removeTitle' => ({required Object name}) => 'REMOVE ${name}?',
 			'settings.station.removeMessage' => 'THIS ONLY REMOVES IT FROM THE APP. THE EQUIPMENT\'S SETTINGS STAY AS THEY ARE.',
@@ -9081,10 +9085,10 @@ extension on TranslationsQro {
 			'settings.station.ic705Troubleshooting' => 'THE RADIO HAS A **SINGLE** REMOTE-CONTROL SESSION. WHEN THE LOGIN IS IGNORED, SOMETHING ELSE IS ALMOST ALWAYS USING IT.\n\n- **CLOSE ANY OTHER CLIENT.** WFVIEW OR RS-BA1 CONNECTED TO THE SAME RADIO HOLDS THAT ONE SESSION, AND THE LOGIN HERE IS SIMPLY IGNORED WHILE IT DOES.\n- **CHECK THE RADIO\'S NETWORK SETTINGS.** WLAN MUST BE ON, THE RADIO MUST BE ON THE SAME NETWORK, AND ITS REMOTE-CONTROL (NETWORK) FUNCTION MUST BE ENABLED.\n- **THE PORTS MUST MATCH** THE RADIO\'S CONTROL PORT AND SERIAL PORT (UDP), OR THE PORTS FORWARDED TO THEM. A WRONG PORT IS MET WITH SILENCE, THE SAME AS A RADIO THAT IS OFF.\n- **POWER-CYCLE THE RADIO\'S WLAN** IF IT STAYS STUCK. THAT RELIABLY CLEARS A SESSION STUCK ON THE RADIO.\n\nA **WRONG PASSWORD IS REFUSED EXPLICITLY**, NOT MET WITH SILENCE. IF YOU GOT HERE RATHER THAN A "REJECTED" MESSAGE, THE PASSWORD IS NOT THE PROBLEM.',
 			'settings.station.icomLanTroubleshooting' => 'THE RADIO HAS A **SINGLE** REMOTE-CONTROL SESSION. WHEN THE LOGIN IS IGNORED, SOMETHING ELSE IS ALMOST ALWAYS USING IT.\n\n- **CLOSE ANY OTHER CLIENT.** WFVIEW, RS-BA1 OR ICOM\'S REMOTE UTILITY CONNECTED TO THE SAME RADIO HOLDS THAT ONE SESSION, AND THE LOGIN HERE IS SIMPLY IGNORED WHILE IT DOES.\n- **CHECK THE RADIO\'S NETWORK SETTINGS.** ITS LAN PORT MUST BE CONNECTED TO THE SAME NETWORK AS THIS DEVICE, ITS **NETWORK CONTROL** MUST BE ON, AND THE USERNAME AND PASSWORD MUST BE SET UP AS A NETWORK USER ON THE RADIO.\n- **THE PORTS MUST MATCH** THE RADIO\'S CONTROL PORT AND SERIAL PORT (UDP), OR THE PORTS FORWARDED TO THEM. A WRONG PORT IS MET WITH SILENCE, THE SAME AS A RADIO THAT IS OFF.\n- **IF IT CONNECTS BUT NEVER ANSWERS**, THE CI-V ADDRESS HERE MUST MATCH THE RADIO\'S CI-V ADDRESS MENU. THIS ENTRY PREFILLS THE ADDRESS THE MODEL SHIPS WITH.\n- **TURN THE RADIO OFF AND ON** IF IT STAYS STUCK.',
 			'settings.station.statusStale' => 'NOT RESPONDING',
-			'settings.station.statusDisconnected' => 'NOT CONNECTED',
-			'settings.station.statusConnecting' => 'CONNECTING…',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.statusDisconnected' => 'NOT CONNECTED',
+			'settings.station.statusConnecting' => 'CONNECTING…',
 			'settings.station.statusDisconnecting' => 'DISCONNECTING…',
 			'settings.station.statusError' => 'CONNECTION FAILED',
 			'settings.station.currentRadioSettings' => 'CURRENT RADIO SETTINGS',
@@ -9595,10 +9599,10 @@ extension on TranslationsQro {
 			'commands.settingOn' => 'ON',
 			'commands.settingOff' => 'OFF',
 			'commands.settingEmpty' => '(EMPTY)',
-			'commands.settingSecretSet' => '(SET)',
-			'commands.settingSecretUnset' => '(NOT SET)',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingSecretSet' => '(SET)',
+			'commands.settingSecretUnset' => '(NOT SET)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} SELECTED',
 			'commands.settingExpectsOnOff' => 'ON OR OFF',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'ONE OF: ${choices}',
@@ -10109,10 +10113,10 @@ extension on TranslationsQro {
 			'offline.retryUnreachable' => 'STILL NO RESPONSE.',
 			'offline.retryNotAttempted' => 'NOTHING TO SEND RIGHT NOW.',
 			'offline.retryThrottled' => 'JUST TRIED — GIVE IT A MOMENT.',
-			'offline.retryDisabled' => 'SYNC IS SWITCHED OFF, SO THERE IS NOTHING TO PROBE WITH.',
-			'offline.syncService' => 'HAM2K LOFI SYNC',
 			_ => null,
 		} ?? switch (path) {
+			'offline.retryDisabled' => 'SYNC IS SWITCHED OFF, SO THERE IS NOTHING TO PROBE WITH.',
+			'offline.syncService' => 'HAM2K LOFI SYNC',
 			'offline.retryInFlight' => 'ALREADY TRYING — HANG ON.',
 			'exportSettings.defaultsDescription' => 'BASE SETTINGS FOR ALL EXPORTS, WITH SEPARATE FILENAME AND TITLE TEMPLATES FOR REFERENCE ACTIVITIES AND OTHER ACTIVITIES. EACH EXPORT TYPE CAN PROVIDE ITS OWN DEFAULTS OR CUSTOM SETTINGS.',
 			'exportSettings.referenceActivities' => 'REFERENCE ACTIVITIES',

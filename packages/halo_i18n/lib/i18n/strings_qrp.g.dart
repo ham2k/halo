@@ -3375,6 +3375,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String listeningOn({required Object port}) => 'listening on port ${port}';
 	@override String get connect => 'connect';
 	@override String get disconnect => 'disconnect';
+	@override String get stopConnecting => 'stop connecting';
 	@override String get remove => 'remove';
 	@override String removeTitle({required Object name}) => 'remove ${name}?';
 	@override String get removeMessage => 'this only removes it from the app. the equipment\'s settings stay as they are.';
@@ -5241,6 +5242,7 @@ class _Translations$operation$layout$panels$qrp extends Translations$operation$l
 	@override String get radioWatts => 'w';
 	@override String get radioConnect => 'connect this radio';
 	@override String get radioDisconnect => 'disconnect this radio';
+	@override String get radioStopConnecting => 'stop connecting this radio';
 	@override String get radioStale => 'no data';
 	@override String get radioTransmitting => 'tx';
 	@override String get radioSwr => 'swr';
@@ -7278,6 +7280,7 @@ extension on TranslationsQrp {
 			'operation.layout.panels.radioWatts' => 'w',
 			'operation.layout.panels.radioConnect' => 'connect this radio',
 			'operation.layout.panels.radioDisconnect' => 'disconnect this radio',
+			'operation.layout.panels.radioStopConnecting' => 'stop connecting this radio',
 			'operation.layout.panels.radioStale' => 'no data',
 			'operation.layout.panels.radioTransmitting' => 'tx',
 			'operation.layout.panels.radioSwr' => 'swr',
@@ -7540,9 +7543,9 @@ extension on TranslationsQrp {
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'saved ${count} images to ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'saved ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
-			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
 			'map.postcard.saveToFiles' => 'save to files…',
@@ -8054,9 +8057,9 @@ extension on TranslationsQrp {
 			'settings.cluster.serverOther' => 'other',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'no host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'server',
-			'settings.cluster.customPort' => 'port',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.customPort' => 'port',
 			'settings.cluster.password' => 'password',
 			'settings.cluster.passwordDescription' => 'only if needed',
 			'settings.cluster.passwordStored' => ({required Object node}) => 'password on file for ${node}',
@@ -8568,9 +8571,9 @@ extension on TranslationsQrp {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (http ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'account logins can’t be saved',
-			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'logins can’t be saved: this computer’s secure storage can’t be reached.',
 			'settings.station.title' => 'station configuration & cat control',
@@ -8600,6 +8603,7 @@ extension on TranslationsQrp {
 			'settings.station.listeningOn' => ({required Object port}) => 'listening on port ${port}',
 			'settings.station.connect' => 'connect',
 			'settings.station.disconnect' => 'disconnect',
+			'settings.station.stopConnecting' => 'stop connecting',
 			'settings.station.remove' => 'remove',
 			'settings.station.removeTitle' => ({required Object name}) => 'remove ${name}?',
 			'settings.station.removeMessage' => 'this only removes it from the app. the equipment\'s settings stay as they are.',
@@ -9081,10 +9085,10 @@ extension on TranslationsQrp {
 			'settings.station.ic705Troubleshooting' => 'the radio has a **single** remote-control session. when the login is ignored, something else is almost always using it.\n\n- **close any other client.** wfview or rs-ba1 connected to the same radio holds that one session, and the login here is simply ignored while it does.\n- **check the radio\'s network settings.** wlan must be on, the radio must be on the same network, and its remote-control (network) function must be enabled.\n- **the ports must match** the radio\'s control port and serial port (udp), or the ports forwarded to them. a wrong port is met with silence, the same as a radio that is off.\n- **power-cycle the radio\'s wlan** if it stays stuck. that reliably clears a session stuck on the radio.\n\na **wrong password is refused explicitly**, not met with silence. if you got here rather than a "rejected" message, the password is not the problem.',
 			'settings.station.icomLanTroubleshooting' => 'the radio has a **single** remote-control session. when the login is ignored, something else is almost always using it.\n\n- **close any other client.** wfview, rs-ba1 or icom\'s remote utility connected to the same radio holds that one session, and the login here is simply ignored while it does.\n- **check the radio\'s network settings.** its lan port must be connected to the same network as this device, its **network control** must be on, and the username and password must be set up as a network user on the radio.\n- **the ports must match** the radio\'s control port and serial port (udp), or the ports forwarded to them. a wrong port is met with silence, the same as a radio that is off.\n- **if it connects but never answers**, the ci-v address here must match the radio\'s ci-v address menu. this entry prefills the address the model ships with.\n- **turn the radio off and on** if it stays stuck.',
 			'settings.station.statusStale' => 'not responding',
-			'settings.station.statusDisconnected' => 'not connected',
-			'settings.station.statusConnecting' => 'connecting…',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.statusDisconnected' => 'not connected',
+			'settings.station.statusConnecting' => 'connecting…',
 			'settings.station.statusDisconnecting' => 'disconnecting…',
 			'settings.station.statusError' => 'connection failed',
 			'settings.station.currentRadioSettings' => 'current radio settings',
@@ -9595,10 +9599,10 @@ extension on TranslationsQrp {
 			'commands.settingOn' => 'on',
 			'commands.settingOff' => 'off',
 			'commands.settingEmpty' => '(empty)',
-			'commands.settingSecretSet' => '(set)',
-			'commands.settingSecretUnset' => '(not set)',
 			_ => null,
 		} ?? switch (path) {
+			'commands.settingSecretSet' => '(set)',
+			'commands.settingSecretUnset' => '(not set)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selected',
 			'commands.settingExpectsOnOff' => 'on or off',
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'one of: ${choices}',
@@ -10109,10 +10113,10 @@ extension on TranslationsQrp {
 			'offline.retryUnreachable' => 'still no response.',
 			'offline.retryNotAttempted' => 'nothing to send right now.',
 			'offline.retryThrottled' => 'just tried — give it a moment.',
-			'offline.retryDisabled' => 'sync is switched off, so there is nothing to probe with.',
-			'offline.syncService' => 'ham2k lofi sync',
 			_ => null,
 		} ?? switch (path) {
+			'offline.retryDisabled' => 'sync is switched off, so there is nothing to probe with.',
+			'offline.syncService' => 'ham2k lofi sync',
 			'offline.retryInFlight' => 'already trying — hang on.',
 			'exportSettings.defaultsDescription' => 'base settings for all exports, with separate filename and title templates for reference activities and other activities. each export type can provide its own defaults or custom settings.',
 			'exportSettings.referenceActivities' => 'reference activities',
