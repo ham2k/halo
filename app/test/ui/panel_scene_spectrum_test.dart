@@ -1416,11 +1416,11 @@ void main() {
   });
 
   group('averaging', () {
-    Future<String> levelAfter(WidgetTester tester, Map<String, dynamic> spectrum) async {
+    Future<String> levelAfter(WidgetTester tester, Map<String, dynamic> spectrum, {SpectrumFrame? first, SpectrumFrame? then}) async {
       final source = _Source();
       await _show(tester, source: source, spectrum: spectrum);
-      for (final level in [20.0, 40.0]) {
-        source.controller.add(_frame(level));
+      for (final frame in [first ?? _frame(20), then ?? _frame(40)]) {
+        source.controller.add(frame);
         await tester.pump();
       }
       final box = tester.getRect(find.byType(SceneSpectrumView));
@@ -1434,6 +1434,35 @@ void main() {
 
     testWidgets('defaults to 40: the trace keeps 40% of what it showed', (tester) async {
       expect(await levelAfter(tester, const {}), '32.0 dB');
+    });
+
+    // A pan of a sweep cut from IQ moves its edges by whole bins every step:
+    // restarted there, each step would draw one unaveraged sweep, its peaks
+    // leaping up and falling back. The first sweep rises a dB a bin, so a
+    // shift the wrong way, or by one too many, blends in another bin's level.
+    testWidgets('carries on when the sweep moves by whole bins, each bin with its own frequency', (tester) async {
+      const binHz = 100000 / 99;
+      final ramp = SpectrumFrame(
+        lowHz: 14000000,
+        highHz: 14100000,
+        levels: Float32List.fromList([for (var i = 0; i < 100; i++) i.toDouble()]),
+        floorDb: 0,
+        ceilingDb: 80,
+        atMillis: 0,
+      );
+      expect(await levelAfter(tester, const {}, first: ramp, then: _frame(40, 14000000 + (3 * binHz).round())), '45.2 dB');
+    });
+
+    testWidgets('starts over when the bins change width: a new span', (tester) async {
+      final wider = SpectrumFrame(
+        lowHz: 13950000,
+        highHz: 14150000,
+        levels: Float32List.fromList(List.filled(100, 40)),
+        floorDb: 0,
+        ceilingDb: 80,
+        atMillis: 0,
+      );
+      expect(await levelAfter(tester, const {}, then: wider), '40.0 dB');
     });
 
     testWidgets('0 draws each sweep as it is', (tester) async {

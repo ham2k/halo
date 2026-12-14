@@ -102,6 +102,60 @@ void main() {
     described?.call(0, '');
   }
 
+  // Keyed, every pan hears the transmitter: drawn, a band of solid colour,
+  // and folded into the noise floor, a display too dark for seconds after.
+  test('IQ that arrives while the radio transmits, and just after, is not drawn', () {
+    fakeAsync((async) {
+      ready(channel: '1');
+      replies.single(0, '20000000');
+      for (var p = 0; p < 10; p++) {
+        iq.packet(_packet(0x20000000, _tone(p * 512, 512, 6000)));
+      }
+      final before = sink.frames.length;
+      final noise = sink.frames.last.noiseDb!;
+      iq.transmitting(true);
+      expect(iq.silenced, isTrue, reason: "every slice's scope stops, not only the keyed one's");
+      List<double> bleed(int p) => [for (final v in _tone(p * 512, 512, 0)) v * 1000];
+      for (var p = 10; p < 30; p++) {
+        expect(iq.packet(_packet(0x20000000, bleed(p))), isTrue, reason: 'still claimed, so the meter codec does not read it');
+      }
+      iq.transmitting(false);
+      // Sampled while keyed, still on its way.
+      iq.packet(_packet(0x20000000, bleed(30)));
+      expect(sink.frames, hasLength(before));
+      expect(iq.silenced, isTrue);
+      async.elapse(const Duration(milliseconds: 300));
+      expect(iq.silenced, isFalse);
+      for (var p = 31; p < 41; p++) {
+        iq.packet(_packet(0x20000000, _tone(p * 512, 512, 6000)));
+      }
+      expect(sink.frames.length, greaterThan(before));
+      expect(sink.frames.last.noiseDb, closeTo(noise, 3));
+    });
+  });
+
+  // The radio never echoes a move to the client that made it, and a status
+  // it sent before applying one — captured after a band change on a
+  // FLEX-6600, 4.3.16 — would leave every sweep drawn where the pan was.
+  test('a centre the radio took is kept over a status it sent before taking it', () {
+    ready(channel: '1');
+    replies.single(0, '20000000');
+    spectrum.set(const SpectrumRequest(centerHz: 14210000));
+    status('0x40000000', {'center': '14.200000'});
+    replies.last(0, '');
+    expect(pans['0x40000000']!['center'], '14.210000');
+  });
+
+  test("an earlier move's reply does not undo a later move", () {
+    ready(channel: '1');
+    replies.single(0, '20000000');
+    spectrum.set(const SpectrumRequest(centerHz: 14210000));
+    final first = replies.last;
+    spectrum.set(const SpectrumRequest(centerHz: 14220000));
+    first(0, '');
+    expect(pans['0x40000000']!['center'], '14.220000');
+  });
+
   test('a pan without a channel gets the first free one, and gets it back as it was', () {
     ready(others: {'0x40000001': '1'});
     expect(sent, containsAllInOrder(['sub pan all', 'display pan set 0x40000000 daxiq_channel=2', 'stream create type=dax_iq daxiq_channel=2']));

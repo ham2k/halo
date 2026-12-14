@@ -15,6 +15,10 @@ import 'package:ham2k_logger/services/cat/drivers/flex_dax_iq.dart';
 class _User implements FlexDaxIqUser {
   final rates = <int>[];
   final problems = <String?>[];
+  var resumed = 0;
+
+  @override
+  void iqResumed() => resumed++;
 
   @override
   void iqRate(int rate) => rates.add(rate);

@@ -411,6 +411,12 @@ published panels name them; what API 17 added has the new names only.
   a signal heard a minute ago at a frequency it was never on. For the same
   reason a row's peak-hold restarts when the range changes — a bin of another
   range is another frequency.
+- **The trace's average follows its bins.** `average` blends each bin with the
+  same frequency in the sweeps before: a sweep moved by whole bins carries the
+  average along, the bins it newly reaches starting from that sweep, and only
+  a change of bin width (a new span) starts it over. A pan of a sweep cut from
+  IQ moves its edges a bin or more at every step; started over there, each
+  step would draw one unaveraged sweep, its peaks leaping up and falling back.
 - **`span` crops, it does not ask.** A radio's scope comes in a few widths
   (a Flex's DAX IQ in four); `span` cuts each sweep to the middle that many Hz,
   whole bins only, before anything else sees it, so trace, waterfall, labels,

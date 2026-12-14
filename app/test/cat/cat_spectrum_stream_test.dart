@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show AppClock;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
@@ -81,7 +82,11 @@ class _MultiScope extends _Scope implements MultiScopeSession {
   SpectrumScope? openScope(SpectrumSink sink) => open(sink);
 }
 
-class _Scope implements TransceiverSession, SpectrumSession {
+class _Scope implements TransceiverSession, SpectrumSilencedSession {
+  /// Whether the radio holds the sweeps back for a transmission of another of the app's radios.
+  @override
+  bool spectrumSilenced = false;
+
   /// How many sweeps beyond its own the radio runs: none unless a test gives it some.
   int spare = 0;
 
@@ -273,6 +278,114 @@ void main() {
     // while nothing listens.
     expect(cat.stateFor(uuid).spectrum, isNull);
     expect(cat.setSpectrum(uuid, const SpectrumRequest(spanHz: 25000)), isFalse);
+  });
+
+  group('while the radio transmits', () {
+    setUp(() => AppClock.followZoneClock = true);
+    tearDown(() => AppClock.followZoneClock = false);
+
+    SpectrumFrame real() =>
+        SpectrumFrame(lowHz: 100, highHz: 200, levels: Float32List.fromList([10, 50, 10, 10]), floorDb: 0, ceilingDb: 80, noiseDb: 12, atMillis: 0);
+    bool quiet(SpectrumFrame frame) => frame.levels.every((level) => level == 12);
+
+    List<SpectrumFrame> drawing(FakeAsync async) {
+      final frames = <SpectrumFrame>[];
+      cat.spectrumFrames(uuid).listen(frames.add);
+      async.flushMicrotasks();
+      return frames;
+    }
+
+    void sweep() => driver.sessions.single.sink.reportSpectrum(real());
+    void keyed(bool on) => (driver.sessions.single.sink as EquipmentSink).reportTransmitting(on);
+
+    // Many radios stop their scope while keyed: without these, the waterfall
+    // stretches the last sweep down the whole over and the trace holds
+    // signals no longer heard.
+    test('a scope that stops gets sweeps with nothing in them, at the noise, where its last one was', () {
+      fakeAsync((async) {
+        final frames = drawing(async);
+        sweep();
+        keyed(true);
+        async.elapse(const Duration(milliseconds: 400));
+        expect(frames.skip(1), isNotEmpty);
+        expect(frames.skip(1).every(quiet), isTrue);
+        expect((frames.last.lowHz, frames.last.highHz, frames.last.floorDb, frames.last.ceilingDb), (100, 200, 0, 80));
+      });
+    });
+
+    // A Flex's DAX IQ comes back 300 ms after the unkey: stopped with the
+    // interlock, the waterfall stretches its last row over that gap.
+    test('they go on for a moment after the unkey, while the scope has not come back', () {
+      fakeAsync((async) {
+        final frames = drawing(async);
+        sweep();
+        keyed(true);
+        async.elapse(const Duration(milliseconds: 400));
+        keyed(false);
+        final atUnkey = frames.length;
+        async.elapse(const Duration(milliseconds: 400));
+        expect(frames.length, greaterThan(atUnkey));
+        async.elapse(const Duration(seconds: 1));
+        final settled = frames.length;
+        async.elapse(const Duration(seconds: 1));
+        expect(frames, hasLength(settled), reason: 'past the tail, a scope that has stopped is left stopped');
+      });
+    });
+
+    // A Flex's own panadapter sweeps on through an over: that is the radio's
+    // picture of it, not a gap to fill.
+    test('a scope that sweeps on is drawn as it sweeps', () {
+      fakeAsync((async) {
+        final frames = drawing(async);
+        keyed(true);
+        for (var i = 0; i < 10; i++) {
+          sweep();
+          async.elapse(const Duration(milliseconds: 50));
+        }
+        expect(frames, hasLength(10));
+        expect(frames.any(quiet), isFalse);
+      });
+    });
+
+    // A K4 at slow speed sweeps every 250 ms: measured against a fixed wait
+    // that short, quiet sweeps would stripe its waterfall between real ones.
+    test("a slow scope's own pace is waited out before it counts as stopped", () {
+      fakeAsync((async) {
+        final frames = drawing(async);
+        for (var i = 0; i < 5; i++) {
+          sweep();
+          async.elapse(const Duration(milliseconds: 300));
+        }
+        keyed(true);
+        for (var i = 0; i < 5; i++) {
+          sweep();
+          async.elapse(const Duration(milliseconds: 300));
+        }
+        expect(frames.any(quiet), isFalse);
+      });
+    });
+
+    // One Flex's IQ is dropped for whichever of its slices keys: SO2R's other
+    // radio, not itself transmitting, would freeze on its last sweep.
+    test("a scope the radio silences for another radio's transmission gets them too", () {
+      fakeAsync((async) {
+        final frames = drawing(async);
+        sweep();
+        driver.sessions.single.spectrumSilenced = true;
+        async.elapse(const Duration(milliseconds: 400));
+        expect(frames.skip(1), isNotEmpty);
+        expect(frames.skip(1).every(quiet), isTrue);
+      });
+    });
+
+    test('nothing is filled in for a scope that stops while the radio receives', () {
+      fakeAsync((async) {
+        final frames = drawing(async);
+        sweep();
+        async.elapse(const Duration(seconds: 1));
+        expect(frames, hasLength(1));
+      });
+    });
   });
 
   test('settings and problems become state; sweeps do not', () async {

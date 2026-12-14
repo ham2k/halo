@@ -192,6 +192,29 @@ class _NodeRuntime {
     sdrRetry = null;
   }
 
+  /// Each scope's last sweep, by its key in [spectrum]: the window and scale
+  /// the quiet sweeps of a transmission keep, and how often it sweeps
+  /// ([CatService.spectrumFrames]).
+  final spectrumLastSweeps = <int, _LastSweep>{};
+
+  /// When the radio was last seen keyed (real millis).
+  int? spectrumKeyedAt;
+  Timer? spectrumQuiet;
+
+  void stopQuietSweeps() {
+    spectrumQuiet?.cancel();
+    spectrumQuiet = null;
+    spectrumLastSweeps.clear();
+    spectrumKeyedAt = null;
+  }
+
+  /// For a runtime going away: its quiet sweeps, and a wait to ask again for
+  /// a sweep the radio turned down.
+  void cancelSpectrumTimers() {
+    stopQuietSweeps();
+    spectrumScopeRetry?.cancel();
+  }
+
   /// The transmission under way: SWR readings taken with RF out.
   double _swrSum = 0;
   int _swrCount = 0;
@@ -273,4 +296,13 @@ class _NodeRuntime {
 
 class _MeterReadings extends ChangeNotifier {
   void notify() => notifyListeners();
+}
+
+/// A scope's last sweep, when it arrived (real millis), and the time its
+/// sweeps typically lie apart.
+class _LastSweep {
+  final SpectrumFrame frame;
+  final int at;
+  final int? every;
+  const _LastSweep(this.frame, this.at, this.every);
 }

@@ -1248,6 +1248,35 @@ void main() {
   });
 
   group('commands', () {
+    // The radio recentres a pan whose slice a tune takes out of it, and tells
+    // the client that tuned nothing of it: every sweep after would be drawn
+    // where the pan was, kilohertz from where its signals are.
+    test('a tune the radio takes has the pans described again, once the tuning settles', () {
+      fakeAsync((async) {
+        session
+          ..startUpdates()
+          ..startSpectrum();
+        session.feed('${_handshakeLines.join('\n')}\n$_sliceStatusLine\n');
+        async.flushMicrotasks();
+        int described() => sink.sent.where((line) => line.trim().endsWith('|sub pan all')).length;
+        expect(described(), 1);
+        session.setFrequency(14141.4);
+        session.feed('R${seqOf('slice tune')}|0|\n');
+        session.setFrequency(14141.5);
+        session.feed('R${seqOf('slice tune')}|0|\n');
+        async.elapse(const Duration(milliseconds: 100));
+        expect(described(), 1, reason: 'a knob sends a run of tunes: one description after it, not one each');
+        async.elapse(const Duration(milliseconds: 300));
+        expect(described(), 2);
+        session.setFrequency(14141.6);
+        session.feed('R${seqOf('slice tune')}|50001000|\n');
+        async.elapse(const Duration(seconds: 1));
+        expect(described(), 2, reason: 'a refused tune moved nothing');
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
     // Re-subscribing to a slice breaks its receive audio on a real Flex, so a
     // tune confirmed by `sub slice all` is a break in the headphones on every
     // QSY. The acknowledgement is the confirmation; nothing re-subscribes.

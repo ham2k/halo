@@ -42,6 +42,7 @@ import '../transports/flex_meter_socket.dart';
 import '../transports/shared_connection.dart';
 
 part 'flex_radio.dart';
+part 'flex_radio_pans.dart';
 part 'flex_split.dart';
 part 'flexradio_receive_audio.dart';
 part 'flexradio_talk.dart';
@@ -267,6 +268,7 @@ class FlexRadioSession
         NetworkTransmitAudioSession,
         RadioNamedVoiceMemories,
         MultiScopeSession,
+        SpectrumSilencedSession,
         AntennaTunerSession,
         PassbandSession,
         RadioAntennaSession,
@@ -420,6 +422,9 @@ class FlexRadioSession
     final SpectrumSink sink => sink,
     _ => null,
   };
+
+  @override
+  bool get spectrumSilenced => _radio._daxIq.silenced;
 
   @override
   String? get spectrumUnavailable => meterHost == null ? t.settings.station.spectrumUnsupported : null;
@@ -763,6 +768,7 @@ class FlexRadioSession
         if (!_active || !_radio._handshakeDone) return;
         if (code == 0) {
           if (current.isNotEmpty) _radio._handleSliceFields(slice, current);
+          if (fields.containsKey('RF_frequency')) _radio._rereadPans();
           return;
         }
         _reportRefusal(command, code);

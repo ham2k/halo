@@ -4656,6 +4656,26 @@ settling time after starting over, a move past 3 dB shows without waiting:
 the first sweep may be partly the old band's, or the radio's retune
 transient, and held it would mis-scale the new band just the same.
 
+**While the radio transmits**, many scopes stop, and a Flex's DAX IQ is
+dropped (below). Once a scope of a radio that says it is keyed falls silent —
+for 250 ms, or two and a half of its usual gaps between sweeps if longer, so
+a slow scope sweeping on (a K4 at slow speed, every 250 ms) is not striped
+with them — its displays get sweeps with nothing in them, 15 a second, flat
+at the noise of its last real one, over its window and scale
+(`CatService.spectrumFrames`, `spectrumQuietAfter`). They go on for up to a
+second after the radio is last seen keyed (`spectrumQuietTail`), while the
+scope has not come back: a Flex's IQ returns 300 ms after the unkey, and a
+polled radio's unkey is heard late. The waterfall rolls on
+rather than stretching that last sweep down the whole over, and the trace
+settles to the noise through its own averaging rather than holding signals
+no longer heard. A scope that sweeps on while keyed, as a Flex's own
+panadapter does, is drawn as it sweeps; a scope that stops while the radio
+receives is left stopped. A radio that is not itself keyed gets them while
+its scope is silenced for another of the app's radios — one Flex's IQ is
+dropped for whichever slice keys it, so SO2R's other radio on that Flex
+would otherwise freeze (`SpectrumSilencedSession`). An SDR on its own
+antenna is not the radio that transmits, and gets none.
+
 ### Elecraft K4 (LAN TCP 9201)
 
 The K4 Ethernet pairing opens a separate spectrum connection to the same
@@ -4832,10 +4852,29 @@ Captured on a FLEX-6600 (4.2.20) with AetherSDR as that client:
   `SpectrumRequest.centerHz` sends `display pan set <pan> center=`, which a
   scene's `follow` uses. The IQ is centred on the slice's pan, so this moves
   the operator's SmartSDR panadapter too — one window, not two that disagree.
-  The new centre is applied locally at once: the radio may not echo the change
-  to the client that made it, and every sweep is placed by it. A refusal puts
-  the old centre back, or every sweep after would be labelled where the IQ is
-  not.
+  The new centre is applied locally at once: the radio does not echo the
+  change to the client that made it, and every sweep is placed by it. A
+  refusal puts the old centre back, or every sweep after would be labelled
+  where the IQ is not. The radio's answer applies it again — the latest move's
+  only: a status the radio sent before taking the move (captured after a band
+  change, FLEX-6600 4.3.16) arrives after it was recorded and would put back
+  where the pan was.
+- **A tune can move the pan, and the radio does not say so.** A slice tuned
+  out of its pan takes the pan with it, and the client that tuned hears
+  nothing of the move: after a jump to a spot every sweep would be drawn
+  tens of kilohertz from its signals. So 300 ms after the last tune the radio took, the
+  connection asks `sub pan all` again, which describes every pan in full
+  before it answers (captured the same way): once a knob's run of tunes
+  settles, not per step.
+- **Nothing is drawn while the radio transmits.** The interlock speaks for the
+  whole radio (`PTT_REQUESTED`, `TRANSMITTING`, `UNKEY_REQUESTED`), and while
+  it does every pan's IQ is the transmitter bleeding into the receivers — a
+  stream that kept arriving through an over on RadioRoom. Drawn, it is a band
+  of solid color; folded into the noise floor, it leaves the display too dark
+  for seconds after. The IQ is dropped until 300 ms after the interlock says
+  the radio stopped, for packets still on their way, and the first transform
+  after starts afresh; the gap is filled as for any scope that stops while
+  keyed (§ Spectrum).
 
 Mirroring shows the operator's own panadapter, which is what a logger beside
 SmartSDR or AetherSDR wants. It is how HaLo draws a slice it follows on

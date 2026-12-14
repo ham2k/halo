@@ -754,17 +754,25 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     }
   }
 
-  /// An exponential average per bin, restarted whenever the bins stop
-  /// meaning the same frequencies — a span or a retune.
+  /// An exponential average per bin, carried along when the sweep moves by
+  /// whole bins and restarted when the bins change width — a new span.
+  /// Restarted on a move too, every pan of a sweep cut from IQ (a Flex's DAX
+  /// IQ, an SDR) would draw one unaveraged sweep, its peaks leaping above the
+  /// averaged ones and falling back.
   SpectrumFrame _averaged(SpectrumFrame frame) {
     final previous = _sweep;
     final keep = (_number(_spec.average) ?? _defaultAverage).clamp(0, 99) / 100;
-    if (previous == null || keep == 0 || previous.levels.length != frame.levels.length || previous.lowHz != frame.lowHz || previous.highHz != frame.highHz) {
-      return frame;
-    }
-    final levels = Float32List(frame.levels.length);
-    for (var i = 0; i < levels.length; i++) {
-      levels[i] = previous.levels[i] * keep + frame.levels[i] * (1 - keep);
+    final n = frame.levels.length;
+    if (previous == null || keep == 0 || n < 2 || previous.levels.length != n) return frame;
+    final binHz = (frame.highHz - frame.lowHz) / (n - 1);
+    if (binHz <= 0 || ((previous.highHz - previous.lowHz) - (frame.highHz - frame.lowHz)).abs() > binHz / 2) return frame;
+    final shift = ((frame.lowHz - previous.lowHz) / binHz).round();
+    if (shift.abs() >= n) return frame;
+    final levels = Float32List(n);
+    for (var i = 0; i < n; i++) {
+      final from = i + shift;
+      // A bin the last sweep did not reach starts from this sweep alone.
+      levels[i] = from < 0 || from >= n ? frame.levels[i] : previous.levels[from] * keep + frame.levels[i] * (1 - keep);
     }
     return SpectrumFrame(
       lowHz: frame.lowHz,

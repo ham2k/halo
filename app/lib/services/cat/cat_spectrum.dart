@@ -15,6 +15,17 @@ const spectrumExtraScopesMax = 3;
 const spectrumScopeRetryFirst = Duration(seconds: 10);
 const spectrumScopeRetryLongest = Duration(minutes: 2);
 
+/// How long a transmitting radio's scope may fall silent before quiet sweeps
+/// stand in for its own — at least this, and two and a half times the scope's
+/// usual gap, so a slow one (a K4 at slow speed sweeps every 250 ms) that
+/// sweeps on while keyed is not interleaved with them; how often they come,
+/// as often as a scope at mid speed sweeps; and how long after the radio is
+/// last seen keyed they go on, for a scope that comes back later than the
+/// unkey (a Flex's DAX IQ, dropped for 300 ms after it).
+const spectrumQuietAfter = Duration(milliseconds: 250);
+const spectrumQuietEvery = Duration(milliseconds: 1000 ~/ 15);
+const spectrumQuietTail = Duration(seconds: 1);
+
 extension CatServiceSpectrum on CatService {
   /// Sweeps from [uuid]'s scope, for a display to draw.
   ///
@@ -22,6 +33,14 @@ extension CatServiceSpectrum on CatService {
   /// starts its scope and the last one to leave stops it. The stream outlives
   /// a reconnect, so a display keeps drawing when the radio drops and comes
   /// back, and a radio that connects while one is open starts at once.
+  ///
+  /// Many radios stop their scope while they transmit, or send what the
+  /// driver will not draw (a Flex's DAX IQ, flex_dax_iq.dart). Then, for as
+  /// long as the radio says it is keyed, each scope's displays get sweeps
+  /// with nothing in them, at the noise of its last real one: the waterfall
+  /// rolls on rather than stretching that sweep down the whole gap, and the
+  /// trace settles to the noise rather than holding signals no longer heard.
+  /// A scope that sweeps on while keyed is drawn as it sweeps.
   ///
   /// [owner], the display as it names itself to [wantSpectrumWidth], gets
   /// the sweeps of the scope run for its width: its own where the radio runs
@@ -643,6 +662,56 @@ extension CatServiceSpectrum on CatService {
   }
 }
 
+extension _CatServiceQuietSweeps on CatService {
+  /// A sweep from [runtime]'s scope [key], for the displays drawing it.
+  void _spectrumSweep(_NodeRuntime runtime, int key, SpectrumFrame frame) {
+    // The real clock: how long the sweeps have stopped is a duration.
+    final now = realNowMillis(), last = runtime.spectrumLastSweeps[key];
+    final gap = last == null ? null : now - last.at;
+    // A gap past two seconds is a pause — a transmission, a retune — not how often the scope sweeps.
+    final every = gap == null || gap > 2000 ? last?.every : (last?.every == null ? gap : (last!.every! * .8 + gap * .2).round());
+    runtime.spectrumLastSweeps[key] = _LastSweep(frame, now, every);
+    runtime.spectrumQuiet ??= Timer.periodic(spectrumQuietEvery, (_) => _quietSweeps(runtime));
+    runtime.spectrum?.add((key, frame));
+  }
+
+  void _quietSweeps(_NodeRuntime runtime) {
+    final spectrum = runtime.spectrum;
+    if (spectrum == null || !spectrum.hasListener) return runtime.stopQuietSweeps();
+    final now = realNowMillis();
+    final silenced = switch (runtime.session) {
+      final SpectrumSilencedSession session => session.spectrumSilenced,
+      _ => false,
+    };
+    if (silenced || _nodeTransmitting(runtime.uuid)) runtime.spectrumKeyedAt = now;
+    final keyedAt = runtime.spectrumKeyedAt;
+    if (keyedAt == null || now - keyedAt > spectrumQuietTail.inMilliseconds) return;
+    final at = nowMillis();
+    for (final MapEntry(key: key, value: sweep) in runtime.spectrumLastSweeps.entries.toList()) {
+      if (key != 0 && !runtime.spectrumScopes.containsKey(key)) {
+        runtime.spectrumLastSweeps.remove(key);
+        continue;
+      }
+      final usual = (sweep.every ?? 0) * 5 ~/ 2;
+      if (now - sweep.at < (usual > spectrumQuietAfter.inMilliseconds ? usual : spectrumQuietAfter.inMilliseconds)) continue;
+      final last = sweep.frame;
+      final noise = last.noiseDb ?? last.floorDb;
+      spectrum.add((
+        key,
+        SpectrumFrame(
+          lowHz: last.lowHz,
+          highHz: last.highHz,
+          levels: Float32List(last.levels.length)..fillRange(0, last.levels.length, noise),
+          floorDb: last.floorDb,
+          ceilingDb: last.ceilingDb,
+          noiseDb: last.noiseDb,
+          atMillis: at,
+        ),
+      ));
+    }
+  }
+}
+
 /// Where a sweep beyond the session's own reports: its sweeps to the
 /// displays drawing it, and a problem as the end of it. Its settings are not
 /// the receiver's, which the session's own scope reports.
@@ -665,7 +734,7 @@ class _SpectrumScopeSink implements SpectrumSink {
   void reportSpectrum(SpectrumFrame frame) {
     if (!_current) return;
     runtime.spectrumScopeRefusals = 0;
-    runtime.spectrum?.add((key, frame));
+    cat._spectrumSweep(runtime, key, frame);
   }
 
   @override

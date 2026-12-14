@@ -217,6 +217,15 @@ abstract class SpectrumSession implements EquipmentSession {
   bool setSpectrum(SpectrumRequest request);
 }
 
+/// A session whose sweeps stop while its radio transmits for another of the
+/// app's radios too: one FlexRadio's IQ, dropped for whichever slice keys it.
+/// The quiet sweeps of a transmission ([CatService.spectrumFrames]) fill its
+/// gap as they fill a transmitting radio's.
+abstract class SpectrumSilencedSession implements SpectrumSession {
+  /// Whether the radio is holding this session's sweeps back right now.
+  bool get spectrumSilenced;
+}
+
 /// A session whose radio runs more than one sweep of the receiver at once,
 /// each at its own span: a display at another span then draws a sweep of its
 /// own rather than a crop of the widest (docs/design/cat.md § Several

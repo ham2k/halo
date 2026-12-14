@@ -27,6 +27,10 @@ abstract interface class FlexDaxIqUser {
   /// Interleaved I/Q pairs.
   void iqSamples(Float32List interleaved);
 
+  /// The IQ starts again after a transmission ([FlexDaxIq.transmitting]):
+  /// what follows does not continue what came before.
+  void iqResumed();
+
   /// Why the pan's IQ cannot arrive, in words for the operator; null once it can.
   void iqProblem(String? message);
 }
@@ -59,6 +63,40 @@ class FlexDaxIq {
   final _unclaimed = <String, Map<String, String>>{};
 
   static const _firstPacketDeadline = Duration(seconds: 5);
+
+  /// How long IQ stays unheard after the interlock says the radio stopped
+  /// transmitting: packets sampled while keyed are still in flight.
+  static const _afterUnkey = Duration(milliseconds: 300);
+
+  /// While the radio transmits, the pans' IQ is the transmitter bleeding
+  /// into the receivers: drawn, it is a band of solid colour, and folded
+  /// into a scope's noise floor it leaves the display too dark for seconds
+  /// after the unkey. Dropped instead, the gap is the app's to fill
+  /// ([CatService.spectrumFrames]).
+  bool _keyed = false;
+  Timer? _unkeying;
+
+  bool get silenced => _keyed;
+
+  /// The interlock's word on the whole radio: one transmitter, heard by every pan.
+  void transmitting(bool keyed) {
+    if (keyed) {
+      _unkeying?.cancel();
+      _unkeying = null;
+      _keyed = true;
+      return;
+    }
+    if (!_keyed || _unkeying != null) return;
+    _unkeying = Timer(_afterUnkey, () {
+      _unkeying = null;
+      _keyed = false;
+      for (final iq in _streams.values) {
+        for (final user in iq.users.toList()) {
+          user.iqResumed();
+        }
+      }
+    });
+  }
 
   /// After the session's handshake, with a display open: the radio refuses a
   /// `sub` before it.
@@ -262,6 +300,7 @@ class FlexDaxIq {
       iq.watchdog = null;
       _say(iq, null);
     }
+    if (_keyed) return true;
     var offset = 16;
     if ((header >> 22) & 3 != 0) offset += 4;
     if ((header >> 20) & 3 != 0) offset += 8;

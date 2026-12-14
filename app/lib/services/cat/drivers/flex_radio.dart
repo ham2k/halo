@@ -16,7 +16,7 @@ part of 'flexradio_driver.dart';
 /// keys, sends CW or plays a memory takes the transmit flag to itself
 /// first, and what those report reaches every slice, as the K4's do
 /// (k4_shared_session.dart).
-class FlexRadio implements SharedConnectionOwner {
+class FlexRadio with _FlexRadioPans implements SharedConnectionOwner {
   final void Function(List<int> bytes) _sendBytes;
 
   /// The radio's address, where the meters' UDP socket reaches it. Null
@@ -100,6 +100,7 @@ class FlexRadio implements SharedConnectionOwner {
   );
 
   /// The slices attached, in the order they attached.
+  @override
   final _sessions = <FlexRadioSession>[];
 
   /// What the radio last reported about itself, by kind, for a slice that
@@ -242,6 +243,7 @@ class FlexRadio implements SharedConnectionOwner {
   /// Answers the sequence number the command went out under, which its
   /// `R<seq>|` reply names. [onReply], when given, is handed that reply's
   /// code and body.
+  @override
   int _sendCommand(String command, {void Function(int code, String body)? onReply}) {
     final seq = _seq++;
     if (onReply != null) _replies[seq] = onReply;
@@ -331,6 +333,7 @@ class FlexRadio implements SharedConnectionOwner {
   /// The radio rejects "sub" commands until the handshake (the `H<handle>`
   /// line) has been seen, so a subscription requested before then is
   /// remembered and sent once the handshake lands.
+  @override
   bool _handshakeDone = false;
 
   /// Whether any slice wants updates: the radio is subscribed while one does.
@@ -549,6 +552,8 @@ class FlexRadio implements SharedConnectionOwner {
     _pingTimer = null;
     _settleTimer?.cancel();
     _settleTimer = null;
+    _panReread?.cancel();
+    _panReread = null;
   }
 
   /// The settled verdict on each slice, and one more `sub slice all` when
@@ -951,42 +956,6 @@ class FlexRadio implements SharedConnectionOwner {
     _meterSocket = null;
   }
 
-  /// A change HaLo made to [pan] that the radio accepted, told to every
-  /// scope as a status would be ([FlexPanSpectrum.accepted]).
-  void _panAccepted(String pan, Map<String, String> fields) {
-    for (final session in _sessions) {
-      session._scopes.panStatus(pan, fields);
-    }
-  }
-
-  /// The DAX IQ streams of the connection's pans, one a pan whatever number
-  /// of its slices' scopes draw it (flex_dax_iq.dart).
-  late final _daxIq = FlexDaxIq(send: _sendForSpectrum, pans: _pans);
-
-  /// Whether `sub pan all` has gone out on this connection.
-  bool _panSubscribed = false;
-
-  /// Every pan as the radio has described it, with the changes HaLo made
-  /// that the radio took: the one record every slice's scope on this
-  /// connection reads, merged here alone. The radio describes a pan in full
-  /// once per subscription, sends only its changes after, and sends the
-  /// client that made a change nothing, so a scope kept to what it heard
-  /// itself misses all three.
-  final _pans = <String, Map<String, String>>{};
-
-  /// A slice's spectrum's commands. The pan subscription is the
-  /// connection's: sent for the first slice wanting a display, and kept for
-  /// the connection's life. Withdrawn, the radio says nothing of a pan's
-  /// changes until a new one describes it again, and a scope started
-  /// meanwhile, or as the two cross, acts on what the record last said.
-  int _sendForSpectrum(String command, {void Function(int code, String body)? onReply}) {
-    if (command == 'sub pan all') {
-      if (_panSubscribed) return 0;
-      _panSubscribed = true;
-    }
-    return _sendCommand(command, onReply: onReply);
-  }
-
   // ---------------------------------------------------------- transmitter
 
   /// What the interlock last said. It speaks for the whole radio, which has
@@ -1016,6 +985,7 @@ class FlexRadio implements SharedConnectionOwner {
     if (!transmitting) _transmitReports?.call(TransmitReport.receiving, null);
     _transmitting = transmitting;
     _daxSwitch.interlock(transmitting: transmitting, onAir: state == 'TRANSMITTING');
+    _daxIq.transmitting(transmitting);
     if (!transmitting && _reopenAfterUnkey) _reopenForAudio();
     for (final session in _sessions.toList()) {
       session._reportOnAir();

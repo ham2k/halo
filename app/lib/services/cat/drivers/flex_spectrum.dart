@@ -114,6 +114,10 @@ class FlexDaxSpectrum implements FlexSliceSpectrum, FlexDaxIqUser {
   final Map<String, Map<String, String>> _pans;
 
   int _rate = 48000;
+
+  /// Counts the moves of the pan's centre this scope asked for: only the
+  /// latest one's reply records where the pan is.
+  int _centerMoves = 0;
   IqSpectrum? _fft;
   final _noise = NoiseFloor();
   SpectrumSettings _settings = const SpectrumSettings(speed: SpectrumSpeed.mid, refLevelDb: 0);
@@ -187,10 +191,20 @@ class FlexDaxSpectrum implements FlexSliceSpectrum, FlexDaxIqUser {
     // or every sweep after would be labelled where the IQ is not.
     if ((request.centerHz, _pan) case (final hz?, final pan?)) {
       final mhz = (hz / 1e6).toStringAsFixed(6), before = _pans[pan]?['center'];
+      final move = ++_centerMoves;
       send(
         'display pan set $pan center=$mhz',
         onReply: (code, _) {
-          if (code == 0 || _pans[pan]?['center'] != mhz) return;
+          // Taken again once the radio has applied it: a status it sent before
+          // (captured on a FLEX-6600 4.3.16: one from the band change the move
+          // followed) arrives after the move was recorded and puts back where
+          // the pan was, and the radio never echoes the move itself to this
+          // client. A later move's own reply records that one.
+          if (code == 0) {
+            if (move == _centerMoves) _pans[pan]?['center'] = mhz;
+            return;
+          }
+          if (_pans[pan]?['center'] != mhz) return;
           if (before == null) {
             _pans[pan]!.remove('center');
           } else {
@@ -282,6 +296,14 @@ class FlexDaxSpectrum implements FlexSliceSpectrum, FlexDaxIqUser {
     if (rate == _rate && _settings.spanHz != null) return;
     _rate = rate;
     _report(_settings.copyWith(spanHz: _visibleHalfWidth(rate)));
+  }
+
+  @override
+  void iqResumed() {
+    _fft = null;
+    for (final sub in _subs) {
+      sub.restart();
+    }
   }
 
   @override

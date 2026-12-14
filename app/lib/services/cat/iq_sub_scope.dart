@@ -84,6 +84,10 @@ class IqSubScope implements SpectrumScope {
     _noise.reset();
   }
 
+  /// The session's IQ starts again after a transmission: what follows does
+  /// not continue what came before, but the noise is the same as it was.
+  void restart() => _fft = null;
+
   /// It takes nothing of the radio's: it fails only with the IQ it is fed,
   /// which the session's own scope says.
   @override
