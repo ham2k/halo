@@ -530,24 +530,34 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
   }
 
   /// ⌥↑/⌥↓ and the rest of the VFO keys while this view is on screen and
-  /// front-most, as in the Operation view ([onVfoKey]) — on radio1, even
-  /// under SO2R: the operator's set is what an operation's panel last
-  /// reported, which can be another view's.
+  /// front-most, as in the Operation view ([onVfoKey]), on the operator's
+  /// radio: the one the function keys key.
   bool _onVfoKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     if (testerOverlayCovering.value || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
-    return onVfoKey(event, radio: widget.services.radio, statusBar: widget.services.statusBar, vfo: 'vfoA', qsoLoaded: _selectedQsoUuid != null);
+    return onVfoKey(event, radio: widget.services.radio, statusBar: widget.services.statusBar, vfo: _operatorVfo, qsoLoaded: _selectedQsoUuid != null);
   }
 
   final _spotKeys = SpotKeys();
 
-  /// The spot keys, on screen and front-most as the VFO keys are — on
-  /// radio1 ([SpotKeys.onKey]).
+  /// The VFO of the radio the operator works: radio1's, or under SO2R the set
+  /// they are in.
+  String get _operatorVfo => widget.services.cat.operatorRadio == 'B' ? 'vfoB' : 'vfoA';
+
+  /// The spot keys, on screen and front-most as the VFO keys are, on the
+  /// operator's radio ([SpotKeys.onKey]).
   bool _onSpotKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     if (testerOverlayCovering.value || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
     if (!(dockKey.currentState?.modules.contains(ChaseView.loggingPanelId) ?? true)) return false;
-    return _spotKeys.onKey(event, services: widget.services, vfo: 'vfoA', qsoLoaded: _selectedQsoUuid != null, operation: _operation, suggest: _suggestQso);
+    return _spotKeys.onKey(
+      event,
+      services: widget.services,
+      vfo: _operatorVfo,
+      qsoLoaded: _selectedQsoUuid != null,
+      operation: _operation,
+      suggest: _suggestQso,
+    );
   }
 
   /// The period ends at a UTC midnight that no write announces: "today"
@@ -633,7 +643,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
   /// [measured] is a `/qso` link's: where the radio already is, so no
   /// zero-beat offset, and no pick of a spot — as in the Operation view.
   void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false}) {
-    _spotKeys.suggested(qso, vfo: 'vfoA');
+    _spotKeys.suggested(qso, vfo: _operatorVfo);
     setState(() {
       _suggestedQso = measured ? qso : zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
       _suggestedQsoIsTentative = !reveal;

@@ -1438,7 +1438,9 @@ refuses it, radio A taking Radio B's key leaves Radio B with None, and a pick th
 (`keyServesBothSets`): its output goes into the box, which sends it to the radio it has the
 transmit focus on, so both sets may pick it (§ The SO2R switcher). The service's own keying API —
 what the function keys, the WPM command and the keyer control use — answers for the set the
-operator is in, which the logging panel reports (`noteOperatorRadio`); outside SO2R that is radio1's. Each set's keyer line is its radio's:
+operator is in, which the logging panel of the view in front reports (`noteOperatorSetFor`): a
+view coming back to the front brings its own set with it, so closing an operation in set B over
+one in set A keys radio A again. Outside SO2R that is radio1's. Each set's keyer line is its radio's:
 its message, countdown and what waits. The keyer control is one for both sets, in the shared strip,
 and is the operator's set's radio's: its buttons, Run or S&P, keyboard mode, and the CW and Phone
 Keyer dialogs it opens. The CW messages, their sets and labels, and the repeat are the radios'

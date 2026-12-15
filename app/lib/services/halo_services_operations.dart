@@ -139,8 +139,29 @@ mixin _OperationStack {
   }
 
   /// The operation in front, as the CAT service tracks styles and offers
-  /// peers its keying by: Chasing's stand-in when it is the one.
-  void _noteFrontOperation() => cat.frontOperation = _operationStack.lastOrNull?.uuid;
+  /// peers its keying by: Chasing's stand-in when it is the one. Its SO2R set
+  /// becomes the operator's radio — without that, the view coming back to the
+  /// front keys the radio of the set chosen in the one that just left it.
+  void _noteFrontOperation() {
+    final front = _operationStack.lastOrNull;
+    cat.frontOperation = front?.uuid;
+    if (front != null) cat.noteOperatorRadio(front.operatorSet, duringBuild: true);
+  }
+
+  /// [uuid]'s logging panel is now in SO2R set [set]: the operator's radio
+  /// while its view is in front, and once it comes back there. A panel behind
+  /// another view moves nothing on the air.
+  void noteOperatorSetFor(String uuid, String set) {
+    for (final entry in [..._operationStack.reversed, ?_chasingContext]) {
+      if (entry.uuid != uuid) continue;
+      entry.operatorSet = set;
+      if (identical(entry, _operationStack.lastOrNull)) cat.noteOperatorRadio(set);
+      return;
+    }
+    // A panel no view registered — a bare panel in a test — is alone on
+    // screen, so it is the one in front.
+    cat.noteOperatorRadio(set);
+  }
 
   /// An operation-only command (OPER, POSITION, START…) that found no
   /// operation under [uuid]. ⌘K offers those commands in Chasing, which is in

@@ -899,7 +899,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
     final so2r = s.experimentEnabled('so2r') /* stored key, see experiments.yaml */;
     if (so2r != _so2r) {
       setState(() => _so2r = so2r);
-      widget.services.cat.noteOperatorRadio(so2r ? _so2rLink.active : 'A');
+      widget.services.noteOperatorSetFor(widget.operation.uuid, so2r ? _so2rLink.active : 'A');
     }
     final trackingPower = _computeTrackingPower();
     if (trackingPower != _trackingPower) setState(() => _trackingPower = trackingPower);

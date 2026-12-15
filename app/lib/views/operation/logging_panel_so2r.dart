@@ -72,10 +72,10 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
     );
   }
 
-  /// Follows the set the keyboard is in — told to CAT now, too, after the
-  /// first frame: the operator's radio is the service's, and outlives a
-  /// panel, so the last operation's set B would otherwise keep keying on
-  /// radio B while this one opens in set A.
+  /// Follows the set the keyboard is in — noted for this view now, too,
+  /// after the first frame: the operator's radio is the view in front's
+  /// (HaLoServices.noteOperatorSetFor), and a panel remounted under an entry
+  /// that kept set B would otherwise key radio B while it shows set A.
   void _startSo2rLink() {
     _so2rLink.activeSet.addListener(_onSo2rLinkChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onSo2rLinkChanged());
@@ -83,7 +83,7 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
 
   void _onSo2rLinkChanged() {
     if (!mounted) return;
-    widget.services.cat.noteOperatorRadio(_so2r ? _so2rLink.active : 'A');
+    widget.services.noteOperatorSetFor(widget.operation.uuid, _so2r ? _so2rLink.active : 'A');
     _publishDispatch();
     setState(() {});
   }

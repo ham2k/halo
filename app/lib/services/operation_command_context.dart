@@ -31,6 +31,11 @@ class OperationCommandContext {
   /// This operation's logging panel dispatcher, while one is mounted.
   CommandActionsDispatcher? dispatch;
 
+  /// The SO2R set, `A` or `B`, the keyboard was last in on this view's
+  /// logging panel: the operator's radio while this view is in front
+  /// (HaLoServices.noteOperatorSetFor).
+  String operatorSet = 'A';
+
   /// Puts a QSON-shaped suggestion into this operation's logging fields — the
   /// same prefill a tapped spot performs (`OperationView`'s `_suggestQso`).
   ///

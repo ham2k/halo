@@ -82,8 +82,8 @@ elsewhere. Ids are stable — they are what the settings and files store.
 
 **The VFO keys** (the Station group) tune the VFO with or without a radio
 connected, since the VFO is what the next contact logs: in the Operation view
-the operator's radio — radio1, or under SO2R the radio of the set they are
-in — and in Chasing radio1. Down raises the frequency: the arrow turns a
+and Chasing the operator's radio — radio1, or under SO2R the radio of the set
+they are in, the one the function keys key. Down raises the frequency: the arrow turns a
 dial, it does not point up the band. A fine step is 10 Hz in CW and the data
 modes and 100 Hz in phone, a coarse one ten times that; each lands on its
 step's grid as a MIDI knob does (`vfo_keys.dart`), and a held key repeats.

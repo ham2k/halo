@@ -272,10 +272,10 @@ void main() {
   });
 
   // Chasing is tuning to spots and logging what is heard there: the same
-  // keys as in an operation. On radio1 even under SO2R: the operator's set
-  // is what an operation's panel last reported, and may be no set Chasing
-  // shows.
-  testWidgets('tune radio1 in the Chasing view as well', (tester) async {
+  // keys as in an operation, on the radio its function keys key. The traps:
+  // radio1 whatever set Chasing is in, and the set an operation closed over
+  // Chasing left behind.
+  testWidgets("tune the radio of Chasing's own set in the Chasing view", (tester) async {
     await services.settings.setExperimentEnabled('so2r', true);
     await pumpHaLo(
       tester,
@@ -284,13 +284,20 @@ void main() {
       size: const Size(1400, 900),
     );
     await settleFrames(tester);
-    // As an operation left in set B, its panel's report outliving it.
-    services.cat.noteOperatorRadio('B');
     services.radio.setVfo('vfoA', freq: 7030, mode: 'CW');
     services.radio.setVfo('vfoB', freq: 14030, mode: 'CW');
+
+    final operation = services.openOperationContext('op');
+    services.noteOperatorSetFor('op', 'B');
+    services.closeOperationContext(operation);
     await press(tester, LogicalKeyboardKey.arrowDown, shift: true);
     expect(services.radio.vfo('vfoA').freq, closeTo(7030.1, 1e-6));
     expect(services.radio.vfo('vfoB').freq, 14030);
+
+    services.noteOperatorSetFor('', 'B');
+    await press(tester, LogicalKeyboardKey.arrowDown, shift: true);
+    expect(services.radio.vfo('vfoA').freq, closeTo(7030.1, 1e-6));
+    expect(services.radio.vfo('vfoB').freq, closeTo(14030.1, 1e-6));
     await unmount(tester);
   });
 }

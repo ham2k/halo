@@ -329,8 +329,8 @@ A set binds to one receiver slot of one position:
 
 **A view acts on a set, and a set names its position and receiver.** The keyer, the VFO keys, the
 operating style and the keying dialogs all ask the set of the view they are in. Nothing reads a
-global for it, which is what `operatorRadio` is today, and what goes stale when a view stays
-mounted under another.
+global for it, which is what `operatorRadio` is today: kept to the view in front only by each view
+noting its set as it comes to the front (`noteOperatorSetFor`).
 
 A contact records the rig, antenna, key and power of its set's position, as a contact on Radio B
 does today.

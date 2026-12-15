@@ -159,16 +159,24 @@ mixin _So2r on _KeyingSurface {
     scheduleMicrotask(_pump);
   }
 
-  /// The set the operator is in, `A` or `B` — told by the logging panel.
+  /// The set the operator is in, `A` or `B` — the set of the view in front
+  /// (HaLoServices.noteOperatorSetFor).
   String _operatorRadio = 'A';
 
   /// Notes which set the operator is in. Stops and moves nothing: each
   /// radio keeps its own keyer, and what the operator keys next is keyed
-  /// on this one.
-  void noteOperatorRadio(String radio) {
+  /// on this one. [duringBuild] is a view's initState, didUpdateWidget or
+  /// dispose noting it: the set changes at once, so the next key reaches
+  /// it, and the listeners hear after, as [frontOperation]'s do — told at
+  /// once, they would rebuild widgets during a build, or while the tree is
+  /// locked.
+  void noteOperatorRadio(String radio, {bool duringBuild = false}) {
     if (radio == _operatorRadio) return;
     _operatorRadio = radio;
-    notifyListeners();
+    if (!duringBuild) return notifyListeners();
+    scheduleMicrotask(() {
+      if (!_disposed) notifyListeners();
+    });
   }
 
   /// The set the operator is in, `A` or `B` — always `A` outside SO2R.
