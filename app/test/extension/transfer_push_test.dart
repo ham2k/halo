@@ -722,13 +722,20 @@ void main() {
   // A zero, a negative or a string is a service's mistake: read as one
   // record per call, or as the number it spells, it would slow every push
   // or send a size the service never declared as a number.
-  test("a service's chunk size is held to 500, and is 25 when it is not a number of 1 or more", () {
+  test("a service's chunk size is held to 2500, and is 25 when it is not a number of 1 or more", () {
     expect(
       [
-        for (final value in [null, 'x', '40', double.nan, double.infinity, 0, -3, 0.5, 1, 40, 40.7, 500, 10000]) transferChunkSizeOf(value),
+        for (final value in [null, 'x', '40', double.nan, double.infinity, 0, -3, 0.5, 1, 40, 40.7, 500, 501, 2500, 10000]) transferChunkSizeOf(value),
       ],
-      [25, 25, 25, 25, 25, 25, 25, 25, 1, 40, 40, 500, 500],
+      [25, 25, 25, 25, 25, 25, 25, 25, 1, 40, 40, 500, 501, 2500, 2500],
     );
+  });
+
+  test('only a push with more than 500 records gets extra time to sign them', () {
+    expect(TransferService.pushTimeoutFor(25), const Duration(minutes: 1));
+    expect(TransferService.pushTimeoutFor(500), const Duration(minutes: 1));
+    expect(TransferService.pushTimeoutFor(501), const Duration(minutes: 5));
+    expect(TransferService.pushTimeoutFor(2500), const Duration(minutes: 5));
   });
 
   test('a hook that cannot list its services shows its error in a row of its own', () async {

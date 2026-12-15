@@ -466,19 +466,21 @@ nothing, so answer from what the scope says. A destination is a name, never
 a secret: look up the key it needs from your account.
 
 **Pushing.** A hook without `push` only pulls, and the operator is offered
-no push rows for it. `push` gets one station callsign's records, at most 25 at a
-time. A service that takes a batch as a whole, such as an activation sent as
-one upload, sets its `chunkSize`, a whole number from 1 to 500 (extension
-API 33): a fraction is rounded down, a larger number is held to 500, and a
+no push rows for it. `push` gets one station callsign's records, 25 at a time by
+default. A service that takes a batch as a whole, such as an activation sent as
+one upload, sets its `chunkSize`, a whole number from 1 to 2,500 (extension
+API 33): a fraction is rounded down, a larger number is held to 2,500, and a
 value below 1 or not a finite number counts as 25. The app cuts chunks in
 order, not at a batch's edge, from each suggestion's contacts for each
 station callsign: a batch arrives in one call only when those all fit in
 one chunk, so a push of several batches can still split one across two
 calls, and the second must add to what the first sent. An app older than API 33 sends 25 at a time whatever the service
-asks, so a service that relies on `chunkSize` declares API 33. Each call
-still has one minute however large its chunk, and a call that runs over
-sends its whole chunk again on the next push. A contact split into several records by its program carries them all
-in `adif`. Return one result per record, by `uuid`:
+asks, so a service that relies on `chunkSize` declares API 33.
+
+A call has one minute for up to 500 records and five minutes for more.
+Count the records the call receives, not the size you asked for. A contact
+split into several records by its program carries them all in `adif`.
+Return one result per record, by `uuid`:
 
 - `id`, the service's own id for the contact. The app sends it back with
   every later update and with the delete, in `PushRecord.id`.
@@ -523,7 +525,7 @@ an ADIF file in `content`:
 - The app skips a contact whose record is unchanged since it was last sent
   to the same destination, so a push of updates may send fewer than it
   counted.
-- Throwing from `push`, or taking over a minute, stops the push there.
+- Throwing from `push`, or exceeding the time limit, stops the push there.
   Nothing from that chunk is saved, since you may have sent part of it, so
   the next push sends those records again without an `id`: make sending a
   record twice harmless, as QRZ's `OPTION=REPLACE` does. Refuse one record

@@ -3056,10 +3056,11 @@ export interface TransferService {
   key: string
   /// The hook's own label when left out.
   label?: string
-  /// Records per `push` call, 1 to 500 (extension API 33); 25 when left
+  /// Records per `push` call, 1 to 2,500 (extension API 33); 25 when left
   /// out. For a service that takes a batch as a whole, such as an
   /// activation that is one upload: a batch split across calls arrives as
-  /// two. The minute each call may take does not grow with it.
+  /// two. A call has one minute for up to 500 records, five minutes
+  /// for more.
   chunkSize?: number
 }
 

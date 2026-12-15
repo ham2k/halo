@@ -294,10 +294,14 @@ class TransferService {
   /// The Review Set a push to [recordKey] reports into.
   static String reviewSource(String recordKey) => 'transfer:$recordKey';
 
-  /// How long one chunk's `push` may take before the push stops
-  /// ([PushTimedOut]).
+  /// How long a push of up to 500 records may take before [PushTimedOut].
   @visibleForTesting
   static Duration pushTimeout = const Duration(seconds: 60);
+
+  /// Signing a backlog can take one host call per contact. Only the records
+  /// that reach the hook count, not the chunk size the service asked for.
+  @visibleForTesting
+  static Duration pushTimeoutFor(int records) => records > 500 ? const Duration(minutes: 5) : pushTimeout;
 
   /// Whether pushing is on at all: behind `EXP PUSH` ([kPushExperiment]),
   /// and with it off no `transfer` hook is asked anything.
@@ -969,7 +973,7 @@ class TransferService {
   ) async {
     final List<Map<String, dynamic>> results;
     try {
-      results = await extensions.pushRecords(suggestion.hookKey, timeout: pushTimeout, {
+      results = await extensions.pushRecords(suggestion.hookKey, timeout: pushTimeoutFor(records.length), {
         'service': suggestion.service,
         'stationCall': call,
         'destination': destination.toJson(),
