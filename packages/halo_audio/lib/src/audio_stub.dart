@@ -8,9 +8,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'devices.dart';
+import 'modem.dart';
 import 'probe.dart';
 
 part 'engine_stub.dart';
+part 'modem_stub.dart';
 
 abstract final class HaloAudio {
   static bool get isSupported => false;

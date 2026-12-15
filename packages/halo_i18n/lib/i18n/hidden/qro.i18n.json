@@ -558,6 +558,20 @@
       "panelTitle": "POSITIONS",
       "panelDescription": "WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW."
     },
+    "cwDecoder": {
+      "panelTitle": "CW DECODER",
+      "panelDescription": "MORSE READ FROM THE LOGGING RADIO'S RECEIVE AUDIO, A LINE FOR EACH STATION.",
+      "allStations": "ALL STATIONS",
+      "atPitch": "AT PITCH",
+      "pitchHz": "PITCH (HZ)",
+      "noRadio": "NO RADIO IS CONNECTED FOR LOGGING.",
+      "noAudio": "THE RADIO'S RECEIVE AUDIO DOES NOT REACH THIS DEVICE. SET LISTEN TO AUDIO TO ON THIS COMPUTER FOR IT.",
+      "failed": "THE DECODER COULD NOT START ON THIS RADIO'S AUDIO.",
+      "listening": "LISTENING FOR CW…",
+      "pitch": "${hz} HZ",
+      "speed": "${wpm} WPM",
+      "snr": "${db} DB"
+    },
     "deleteOperation": "DELETE OPERATION",
     "loggingControlsStale": "ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM",
     "scoringQsos": "SCORING QSOS",

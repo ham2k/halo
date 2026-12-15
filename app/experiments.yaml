@@ -216,6 +216,14 @@ experiments:
     name: Radio Audio
     description: Hear a radio's receive audio in HaLo itself, with no virtual sound device.
     private: true
+  # Modems (docs/design/modems.md): decoders that read a radio's receive
+  # audio on the engine's own threads — so far CW, in the CW Decoder pane.
+  # Needs a radio heard through `audio`. Private while the kinds and the
+  # extensions' access are built out phase by phase.
+  - key: modem
+    name: Modems
+    description: Read CW from a radio's receive audio in the CW Decoder pane.
+    private: true
   # Data Transfer & Interchange (docs/design/transfer.md): pushing contacts to
   # other services through extensions' `transfer` hooks. With this off the
   # app never asks a `transfer` hook anything. A push keeps the contacts a

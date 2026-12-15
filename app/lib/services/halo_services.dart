@@ -46,6 +46,7 @@ import 'extension_wiring.dart';
 import 'panel_radio_service.dart';
 import 'midi/midi_service.dart';
 import 'midi/midi_station.dart';
+import 'modem/modem_service.dart';
 import 'deep_link_service.dart';
 import 'edition_keychain.dart';
 import 'export_service.dart';
@@ -483,6 +484,9 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
           final front = frontOperationContext;
           return front != null && (front.isVisible?.call() ?? true);
         };
+
+  /// Decoders on the radios' receive audio (docs/design/modems.md).
+  late final ModemService modems = ModemService(cat: cat);
 
   /// DEVLOGCAT's recorder. Injectable so a test can record into memory
   /// instead of the data folder.

@@ -116,6 +116,7 @@ class AudioEngine {
   Pointer<Void> _handle;
   final _endpoints = <AudioEndpoint>{};
   final _sockets = <AudioSocket>{};
+  final _modems = <Modem>{};
 
   Pointer<Void> get _live {
     if (_handle == nullptr) throw StateError('halo_audio: the engine is closed');
@@ -227,6 +228,27 @@ class AudioEngine {
     return AudioRoute._(this, id);
   }
 
+  /// A modem of [kind] on a tap of [source], reading it on a thread of its
+  /// own. Throws [HaloAudioException] for a kind there is none of, or a
+  /// source that is not one.
+  Modem openModem(AudioEndpoint source, String kind) {
+    final token = _nextToken++;
+    final k = kind.toNativeUtf8();
+    final err = malloc<Uint8>(_errLen);
+    err[0] = 0;
+    try {
+      final handle = _modemOpen(_live, source.id, k, _onModemEvents, token, err.cast(), _errLen);
+      if (handle == nullptr) throw HaloAudioException(err.cast<Utf8>().toDartString());
+      final modem = Modem._(kind, handle, this, token);
+      _engineModems[token] = modem;
+      _modems.add(modem);
+      return modem;
+    } finally {
+      malloc.free(k);
+      malloc.free(err);
+    }
+  }
+
   /// Arms the onset probe on every endpoint, those opened later among them,
   /// each afresh: it learns its floor, the loudest 1 ms block, over the
   /// first [learnFrames] frames it passes, then notes the first block louder
@@ -236,9 +258,16 @@ class AudioEngine {
 
   void disarmProbe() => _engineProbeDisarm(_live);
 
-  /// Closes every endpoint and the engine. Safe to call more than once.
+  /// Closes every modem, every endpoint and the engine. Safe to call more
+  /// than once.
   void close() {
     if (_handle == nullptr) return;
+    // A modem's thread reads its tap until it is stopped: first, before the
+    // engine it reads goes.
+    for (final modem in [..._modems]) {
+      modem._release();
+    }
+    _modems.clear();
     for (final endpoint in [..._endpoints]) {
       endpoint._release();
     }

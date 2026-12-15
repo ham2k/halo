@@ -51,10 +51,14 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
     // exactly. Named here but absent there renders no pane at all; absent
     // from both is what routes a saved placement to MissingPanelPane.
     if (_peerPositionsPanel) 'positions',
+    if (_cwDecoderPanel) cwDecoderPanelId,
   };
 
   /// Whether the Positions panel exists in this build at all.
   bool get _peerPositionsPanel => widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */;
+
+  /// Whether the CW Decoder pane exists in this build at all.
+  bool get _cwDecoderPanel => modemsAvailable(widget.services.settings);
 
   @override
   Map<String, String> get nativeTitles => {
@@ -65,6 +69,7 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
     'spots': context.t.operation.tabs.spots,
     'map': context.t.operation.tabs.map,
     if (_peerPositionsPanel) 'positions': context.t.operation.positions.panelTitle,
+    if (_cwDecoderPanel) cwDecoderPanelId: context.t.operation.cwDecoder.panelTitle,
   };
 
   /// The count the logging tab's label carries, kept as a field because
@@ -261,6 +266,18 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
         ),
       );
     }
+    if (_cwDecoderPanel) {
+      service.registerNative(
+        PanelDefinition(
+          id: cwDecoderPanelId,
+          title: t.cwDecoder.panelTitle,
+          description: t.cwDecoder.panelDescription,
+          icon: 'waveform',
+          source: PanelSource.native,
+          views: const {PanelViews.operation},
+        ),
+      );
+    }
     service.registerNative(
       PanelDefinition(
         id: 'spots',
@@ -345,6 +362,7 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
             showReverseBearing: widget.services.settings.showReverseBearing,
             ourEntityPrefix: _runtime.ourEntityPrefix,
           ),
+        if (_cwDecoderPanel) cwDecoderPanelId: CwDecoderPanel(modems: widget.services.modems),
       },
       // What a pane offers while it is being USED. The dock hides all of it
       // while editing, where a tab is a grab handle — a panel's own settings

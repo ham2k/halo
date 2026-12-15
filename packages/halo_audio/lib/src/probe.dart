@@ -8,7 +8,7 @@
 enum AudioProbePhase { off, learning, watching, fired }
 
 /// What an endpoint is: in the order of `HALO_AUDIO_KIND_*`, from 1.
-enum AudioEndpointKind { input, output, pushed, pulled, received, sent }
+enum AudioEndpointKind { input, output, pushed, pulled, received, sent, tap }
 
 /// What an endpoint's onset probe has seen since it was armed.
 class AudioProbe {

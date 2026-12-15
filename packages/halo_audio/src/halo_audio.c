@@ -760,3 +760,4 @@ int halo_audio_recorder_free(HaloAudioRecorder* recorder, char* err, int err_len
 
 #include "halo_audio_engine.c"
 #include "halo_audio_net.c"
+#include "halo_modem.c"

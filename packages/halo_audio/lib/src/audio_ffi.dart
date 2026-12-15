@@ -15,9 +15,11 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import 'devices.dart';
+import 'modem.dart';
 import 'probe.dart';
 
 part 'engine_ffi.dart';
+part 'modem_ffi.dart';
 
 DynamicLibrary _openLibrary() {
   const envOverride = String.fromEnvironment('HALO_AUDIO_LIB');

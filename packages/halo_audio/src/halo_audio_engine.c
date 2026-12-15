@@ -54,6 +54,7 @@
 #define ENDPOINT_PULLED HALO_AUDIO_KIND_PULLED
 #define ENDPOINT_RECEIVED HALO_AUDIO_KIND_RECEIVED  // a source a socket's receive thread pushes to
 #define ENDPOINT_SENT HALO_AUDIO_KIND_SENT          // a sink a sender thread pulls from
+#define ENDPOINT_TAP HALO_AUDIO_KIND_TAP            // a sink a consumer reads raw (halo_audio_engine_tap_read)
 
 // The onset probe's block: 1 ms.
 #define PROBE_BLOCK_FRAMES 48
@@ -384,6 +385,8 @@ static void bridge_read(Bridge* b, float* out, int frames) {
 
 // --- Endpoints, routes and the graph ----------------------------------------
 
+#define TAP_DROP_MARKS 16
+
 typedef struct Route {
   int32_t id;
   int32_t source;
@@ -394,6 +397,24 @@ typedef struct Route {
   volatile ma_uint32 gain_right;
   float current_left;            // the sink's thread's, ramping to the above
   float current_right;
+  // A tap's route only: where its ring's write position stood at the last
+  // write, and when, published under a sequence that is odd while it changes.
+  int tap;
+  volatile ma_uint32 stamp_seq;
+  volatile ma_uint32 stamp_pos;
+  volatile ma_uint64 stamp_ns;
+  // A tap's losses, each where in its ring it happened: the frames before a
+  // loss were written before it, so the reader moves its timeline on only
+  // once it has read up to it. A loss still growing is open, at a position
+  // the reader reads no further than; it is queued once a write moves past
+  // it. Its count is the writer's alone until then.
+  ma_uint32 drop_pos[TAP_DROP_MARKS];
+  ma_uint32 drop_count[TAP_DROP_MARKS];
+  volatile ma_uint32 drop_head;  // the writer's
+  volatile ma_uint32 drop_tail;  // the reader's
+  volatile ma_uint32 drop_open;
+  volatile ma_uint32 drop_open_pos;
+  ma_uint32 drop_open_count;
 } Route;
 
 // The routes as the audio threads see them: never changed once published,
@@ -444,6 +465,9 @@ typedef struct Endpoint {
   volatile ma_uint64 probe_last_frame;
   volatile ma_uint32 probe_state;
   volatile ma_uint32 probe_published_generation;
+  // A tap's, its reader's alone: frames on its timeline so far, those lost
+  // counted.
+  ma_uint64 tap_frames;
 } Endpoint;
 
 // What a replaced graph, a removed route or a closed endpoint leaves to
@@ -593,14 +617,50 @@ static void leave(Endpoint* ep) { ma_atomic_fetch_add_32(&ep->busy, 1); }
 
 static Graph* current_graph(HaloAudioEngine* e) { return (Graph*)ma_atomic_load_ptr(&e->graph); }
 
+// A tap's write, its losses marked where they happen (Route's drop_*). An
+// open loss is queued as soon as a write moves past it: the reader stops at
+// it until then, so it cannot read past it unseen.
+static void tap_write(Route* route, const float* in, ma_uint32 frames) {
+  Bridge* b = &route->bridge;
+  ma_uint32 n = bridge_write(b, in, frames);
+  ma_uint32 at = b->write_pos;
+  if (route->drop_open && at != route->drop_open_pos && route->drop_head - ma_atomic_load_32(&route->drop_tail) < TAP_DROP_MARKS) {
+    ma_uint32 slot = route->drop_head % TAP_DROP_MARKS;
+    route->drop_pos[slot] = route->drop_open_pos;
+    route->drop_count[slot] = route->drop_open_count;
+    ma_atomic_store_32(&route->drop_head, route->drop_head + 1);
+    ma_atomic_store_32(&route->drop_open, 0);
+  }
+  if (n == frames) return;
+  if (route->drop_open) {
+    // At the open loss, or past it with the queue full: counted there.
+    route->drop_open_count += frames - n;
+    return;
+  }
+  route->drop_open_count = frames - n;
+  ma_atomic_store_32(&route->drop_open_pos, at);
+  ma_atomic_store_32(&route->drop_open, 1);
+}
+
 // The source's thread: [frames] frames into every route from it. A route
 // whose ring is full drops what does not fit and counts it.
 static void source_process(Endpoint* ep, const float* in, ma_uint32 frames) {
   enter(ep);
   Graph* g = current_graph(ep->engine);
+  uint64_t now = 0;
   for (int r = 0; r < g->count; r++) {
     Route* route = g->routes[r];
-    if (route->source == ep->id) bridge_write(&route->bridge, in, frames);
+    if (route->source != ep->id) continue;
+    if (!route->tap) {
+      bridge_write(&route->bridge, in, frames);
+      continue;
+    }
+    tap_write(route, in, frames);
+    if (now == 0) now = mono_ns();
+    ma_atomic_fetch_add_32(&route->stamp_seq, 1);
+    ma_atomic_store_32(&route->stamp_pos, ma_atomic_load_32(&route->bridge.write_pos));
+    ma_atomic_store_64(&route->stamp_ns, now);
+    ma_atomic_fetch_add_32(&route->stamp_seq, 1);
   }
   float loudest = 0;
   for (ma_uint32 i = 0; i < frames * (ma_uint32)ep->channels; i++) {
@@ -957,7 +1017,7 @@ int halo_audio_engine_close_endpoint(HaloAudioEngine* engine, int32_t endpoint) 
   return 0;
 }
 
-int32_t halo_audio_engine_connect(HaloAudioEngine* engine, int32_t source, int32_t sink, int start_ms, int max_ms) {
+static int32_t connect_route(HaloAudioEngine* engine, int32_t source, int32_t sink, int start_ms, int max_ms, int tap) {
   collect(engine);
   Endpoint* from = find_endpoint(engine, source);
   Endpoint* to = find_endpoint(engine, sink);
@@ -976,12 +1036,107 @@ int32_t halo_audio_engine_connect(HaloAudioEngine* engine, int32_t source, int32
   store_f32(&route->gain_right, 1);
   route->current_left = 1;
   route->current_right = 1;
+  route->tap = tap;
   if (publish(engine, route, -1, -1) != 0) {
     bridge_release(&route->bridge);
     free(route);
     return -1;
   }
   return route->id;
+}
+
+int32_t halo_audio_engine_connect(HaloAudioEngine* engine, int32_t source, int32_t sink, int start_ms, int max_ms) {
+  Endpoint* to = find_endpoint(engine, sink);
+  if (to != NULL && to->kind == ENDPOINT_TAP) return -1;
+  return connect_route(engine, source, sink, start_ms, max_ms, 0);
+}
+
+int32_t halo_audio_engine_add_tap(HaloAudioEngine* engine, int32_t source, int seconds) {
+  collect(engine);
+  Endpoint* from = find_endpoint(engine, source);
+  if (from == NULL || !is_source(from) || seconds < 1 || seconds > 10) return -1;
+  Endpoint* ep = new_endpoint(engine, ENDPOINT_TAP, from->channels);
+  if (ep == NULL) return -1;
+  // The bridge's ring holds twice its maximum and a quarter second more.
+  if (connect_route(engine, source, ep->id, 0, seconds * 500, 1) < 0) {
+    drop_endpoint_slot(engine, ep);
+    retire(engine, NULL, NULL, ep);
+    return -1;
+  }
+  return ep->id;
+}
+
+// [ep] the tap's endpoint, which its reader keeps open: a lookup by id
+// would read the endpoint table, whose other slots the control side frees.
+static int tap_read(HaloAudioEngine* engine, Endpoint* ep, float* out, int max_frames, int64_t* first_frame, int64_t* stamp_frame,
+                    double* stamp_us) {
+  if (ep->kind != ENDPOINT_TAP || max_frames < 0) return -1;
+  enter(ep);
+  Graph* g = current_graph(engine);
+  Route* route = NULL;
+  for (int r = 0; r < g->count && route == NULL; r++) {
+    if (g->routes[r]->sink == ep->id) route = g->routes[r];
+  }
+  if (route == NULL) {
+    leave(ep);
+    return -2;
+  }
+  Bridge* b = &route->bridge;
+  ma_uint32 r = b->read_pos;
+  ma_uint32 n = ma_atomic_load_32(&b->write_pos) - r;
+  // The losses this read reaches move the timeline on before it, and the
+  // next one stops it: frames either side of a loss are never one read.
+  // The open loss's position is read with its flag, before the queue: a
+  // newer loss opens only after this one is queued, so a position read
+  // after the queue could be the newer one's while the flag was this one's.
+  int open = (int)ma_atomic_load_32(&route->drop_open);
+  ma_uint32 open_pos = ma_atomic_load_32(&route->drop_open_pos);
+  ma_uint32 head = ma_atomic_load_32(&route->drop_head);
+  while (route->drop_tail != head && (int32_t)(route->drop_pos[route->drop_tail % TAP_DROP_MARKS] - r) <= 0) {
+    ep->tap_frames += route->drop_count[route->drop_tail % TAP_DROP_MARKS];
+    ma_atomic_store_32(&route->drop_tail, route->drop_tail + 1);
+  }
+  if (route->drop_tail != head) {
+    ma_uint32 until = route->drop_pos[route->drop_tail % TAP_DROP_MARKS] - r;
+    if (until < n) n = until;
+  } else if (open) {
+    ma_uint32 until = open_pos - r;
+    if (until < n) n = until;
+  }
+  if (n > (ma_uint32)max_frames) n = (ma_uint32)max_frames;
+  ma_uint32 mask = b->capacity - 1;
+  for (ma_uint32 i = 0; i < n; i++) {
+    const float* src = b->ring + (size_t)((r + i) & mask) * b->channels;
+    for (int c = 0; c < b->channels; c++) out[(size_t)i * b->channels + c] = src[c];
+  }
+  ma_atomic_store_32(&b->read_pos, r + n);
+  *first_frame = (int64_t)ep->tap_frames;
+  ep->tap_frames += n;
+  *stamp_frame = -1;
+  *stamp_us = 0;
+  ma_uint32 seq = ma_atomic_load_32(&route->stamp_seq);
+  if ((seq & 1) == 0 && seq != 0 && !open && route->drop_tail == head) {
+    ma_uint32 pos = ma_atomic_load_32(&route->stamp_pos);
+    ma_uint64 ns = ma_atomic_load_64(&route->stamp_ns);
+    if (ma_atomic_load_32(&route->stamp_seq) == seq) {
+      *stamp_frame = (int64_t)ep->tap_frames + (int32_t)(pos - (r + n));
+      *stamp_us = (double)ns / 1000.0;
+    }
+  }
+  leave(ep);
+  return (int)n;
+}
+
+int halo_audio_engine_tap_read(HaloAudioEngine* engine, int32_t tap, float* out, int max_frames, int64_t* first_frame, int64_t* stamp_frame,
+                               double* stamp_us) {
+  Endpoint* ep = find_endpoint(engine, tap);
+  if (ep == NULL) return -1;
+  return tap_read(engine, ep, out, max_frames, first_frame, stamp_frame, stamp_us);
+}
+
+int halo_audio_engine_channels(HaloAudioEngine* engine, int32_t endpoint) {
+  Endpoint* ep = find_endpoint(engine, endpoint);
+  return ep == NULL ? -1 : ep->channels;
 }
 
 int halo_audio_engine_disconnect(HaloAudioEngine* engine, int32_t route) {

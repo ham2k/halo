@@ -28,6 +28,8 @@ class AudioEngine {
   AudioEndpoint addFlexDaxTx(AudioSocket socket, {required String host, int port = 4991, required int streamId, int ahead = 2}) =>
       throw UnsupportedError('halo_audio: no audio on this platform');
 
+  Modem openModem(AudioEndpoint source, String kind) => throw UnsupportedError('halo_audio: no audio on this platform');
+
   AudioRoute connect(
     AudioEndpoint source,
     AudioEndpoint sink, {

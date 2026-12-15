@@ -442,6 +442,7 @@ class _Translations$operation$qrp extends Translations$operation$en {
 	@override String get deletedReadOnly => 'this operation is deleted. undelete it to log or make changes.';
 	@override late final _Translations$operation$tabs$qrp tabs = _Translations$operation$tabs$qrp._(_root);
 	@override late final _Translations$operation$positions$qrp positions = _Translations$operation$positions$qrp._(_root);
+	@override late final _Translations$operation$cwDecoder$qrp cwDecoder = _Translations$operation$cwDecoder$qrp._(_root);
 	@override String get deleteOperation => 'delete operation';
 	@override String get loggingControlsStale => 'activity fields may be out of date — reopen the operation to refresh them';
 	@override String get scoringQsos => 'scoring qsos';
@@ -2166,6 +2167,27 @@ class _Translations$operation$positions$qrp extends Translations$operation$posit
 	@override String get nameIn => ' in ';
 	@override String get panelTitle => 'positions';
 	@override String get panelDescription => 'what every operating position sharing this operation is logging right now.';
+}
+
+// Path: operation.cwDecoder
+class _Translations$operation$cwDecoder$qrp extends Translations$operation$cwDecoder$en {
+	_Translations$operation$cwDecoder$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String get panelTitle => 'cw decoder';
+	@override String get panelDescription => 'morse read from the logging radio\'s receive audio, a line for each station.';
+	@override String get allStations => 'all stations';
+	@override String get atPitch => 'at pitch';
+	@override String get pitchHz => 'pitch (hz)';
+	@override String get noRadio => 'no radio is connected for logging.';
+	@override String get noAudio => 'the radio\'s receive audio does not reach this device. set listen to audio to on this computer for it.';
+	@override String get failed => 'the decoder could not start on this radio\'s audio.';
+	@override String get listening => 'listening for cw…';
+	@override String pitch({required Object hz}) => '${hz} hz';
+	@override String speed({required Object wpm}) => '${wpm} wpm';
+	@override String snr({required Object db}) => '${db} db';
 }
 
 // Path: operation.lifecycle
@@ -6980,6 +7002,18 @@ extension on TranslationsQrp {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'positions',
 			'operation.positions.panelDescription' => 'what every operating position sharing this operation is logging right now.',
+			'operation.cwDecoder.panelTitle' => 'cw decoder',
+			'operation.cwDecoder.panelDescription' => 'morse read from the logging radio\'s receive audio, a line for each station.',
+			'operation.cwDecoder.allStations' => 'all stations',
+			'operation.cwDecoder.atPitch' => 'at pitch',
+			'operation.cwDecoder.pitchHz' => 'pitch (hz)',
+			'operation.cwDecoder.noRadio' => 'no radio is connected for logging.',
+			'operation.cwDecoder.noAudio' => 'the radio\'s receive audio does not reach this device. set listen to audio to on this computer for it.',
+			'operation.cwDecoder.failed' => 'the decoder could not start on this radio\'s audio.',
+			'operation.cwDecoder.listening' => 'listening for cw…',
+			'operation.cwDecoder.pitch' => ({required Object hz}) => '${hz} hz',
+			'operation.cwDecoder.speed' => ({required Object wpm}) => '${wpm} wpm',
+			'operation.cwDecoder.snr' => ({required Object db}) => '${db} db',
 			'operation.deleteOperation' => 'delete operation',
 			'operation.loggingControlsStale' => 'activity fields may be out of date — reopen the operation to refresh them',
 			'operation.scoringQsos' => 'scoring qsos',
@@ -7020,6 +7054,8 @@ extension on TranslationsQrp {
 			'operation.menu.showGridField' => 'show grid field',
 			'operation.menu.showOptionalFields' => 'show optional logging fields',
 			'operation.menu.includeOurExchange' => 'include our exchange in logging fields',
+			_ => null,
+		} ?? switch (path) {
 			'operation.menu.showDeletedQsos' => 'show deleted qsos',
 			'operation.menu.showDeletedOps' => 'show deleted operations',
 			'operation.menu.showQsoNumbers' => 'show qso numbers',
@@ -7032,8 +7068,6 @@ extension on TranslationsQrp {
 			'operation.layout.panelSettingsAction' => 'panel settings',
 			'operation.layout.panelImportFile' => 'import from file…',
 			'operation.layout.panelExportFile' => 'export to file…',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'couldn\'t save the file: ${error}',
 			'operation.layout.panelFileUnreadable' => ({required Object error}) => 'couldn\'t read that file: ${error}',
@@ -7534,6 +7568,8 @@ extension on TranslationsQrp {
 			'map.postcard.button' => 'operation postcard',
 			'map.postcard.title' => ({required Object title}) => 'postcard for ${title}',
 			'map.postcard.portrait' => 'portrait',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.landscape' => 'landscape',
 			'map.postcard.square' => 'square',
 			'map.postcard.save' => 'save…',
@@ -7546,8 +7582,6 @@ extension on TranslationsQrp {
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'saved ${count} images to ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'saved ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'save to photos',
 			'map.postcard.saveToGallery' => 'save to gallery',
@@ -8048,6 +8082,8 @@ extension on TranslationsQrp {
 			'settings.cluster.nodeFiltersOff' => 'the cluster sends whatever its filters for your call let through',
 			'settings.cluster.console' => 'show console',
 			'settings.cluster.consoleDescription' => 'what the cluster sends, and a place to type commands',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.consoleTitle' => 'cluster console',
 			'settings.cluster.consoleConnect' => 'connect',
 			'settings.cluster.consoleDisconnect' => 'disconnect',
@@ -8060,8 +8096,6 @@ extension on TranslationsQrp {
 			'settings.cluster.serverOther' => 'other',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'no host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'port',
 			'settings.cluster.password' => 'password',
 			'settings.cluster.passwordDescription' => 'only if needed',
@@ -8562,6 +8596,8 @@ extension on TranslationsQrp {
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} holds a certificate this app cannot sign with',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'this device holds no key for ${name}. choose the file again to sign from here',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'save failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'accounts are unavailable right now — try again in a moment',
 			'settings.accounts.browserLoginTitle' => 'finish signing in with your web browser',
@@ -8574,8 +8610,6 @@ extension on TranslationsQrp {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (http ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'account logins can’t be saved',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
 			'settings.accounts.noKeyringInline' => 'logins can’t be saved: this computer’s keyring can’t be reached. install and start gnome-keyring, kwallet or keepassxc, or unlock the one you have.',
 			'settings.accounts.noSecureStorageInline' => 'logins can’t be saved: this computer’s secure storage can’t be reached.',
@@ -9076,6 +9110,8 @@ extension on TranslationsQrp {
 			'settings.station.x6100PortNote' => '\n- the **x6100** speaks ci-v on its **dev** port — the second of the two serial ports it presents, and the one the picker points at.',
 			'settings.station.rigctldTroubleshootingTitle' => 'if the app cannot connect',
 			'settings.station.rigctldTroubleshooting' => 'this connects to a **rigctld daemon you run yourself**, not to the radio directly — hamlib\'s backend talks to the radio and supports hundreds of models.\n\n- **the daemon must already be running**, e.g. `rigctld -m 1035 -r /dev/ttyUSB0`. find your radio\'s model number with `rigctl -l`.\n- **from another machine**, start it with `-T 0.0.0.0`: by default rigctld only accepts connections from the machine it runs on.\n- **port** is 4532 unless you started the daemon with `-t`.\n- once connected, a missing frequency usually means the daemon itself cannot reach the radio. test it with `rigctl -m 2 f` on the daemon\'s machine.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.flrigTroubleshootingTitle' => 'if the app cannot connect',
 			'settings.station.flrigTroubleshooting' => 'this connects to an **flrig program you run yourself**, not to the radio directly — flrig talks to the radio and supports most makes and models.\n\n- **flrig must already be running**, with its transceiver configured and connected.\n- **port** is 12345 unless you changed it in flrig\'s configuration (config → setup → server).\n- **from another machine**, make sure flrig\'s server is reachable. it listens on all interfaces, but your firewall may not agree.\n- once connected, a missing frequency usually means flrig itself cannot reach the radio. check that flrig\'s display is following the dial.',
 			'settings.station.hrdTroubleshootingTitle' => 'if the app cannot connect',
@@ -9088,8 +9124,6 @@ extension on TranslationsQrp {
 			'settings.station.ic705Troubleshooting' => 'the radio has a **single** remote-control session. when the login is ignored, something else is almost always using it.\n\n- **close any other client.** wfview or rs-ba1 connected to the same radio holds that one session, and the login here is simply ignored while it does.\n- **check the radio\'s network settings.** wlan must be on, the radio must be on the same network, and its remote-control (network) function must be enabled.\n- **the ports must match** the radio\'s control port and serial port (udp), or the ports forwarded to them. a wrong port is met with silence, the same as a radio that is off.\n- **power-cycle the radio\'s wlan** if it stays stuck. that reliably clears a session stuck on the radio.\n\na **wrong password is refused explicitly**, not met with silence. if you got here rather than a "rejected" message, the password is not the problem.',
 			'settings.station.icomLanTroubleshooting' => 'the radio has a **single** remote-control session. when the login is ignored, something else is almost always using it.\n\n- **close any other client.** wfview, rs-ba1 or icom\'s remote utility connected to the same radio holds that one session, and the login here is simply ignored while it does.\n- **check the radio\'s network settings.** its lan port must be connected to the same network as this device, its **network control** must be on, and the username and password must be set up as a network user on the radio.\n- **the ports must match** the radio\'s control port and serial port (udp), or the ports forwarded to them. a wrong port is met with silence, the same as a radio that is off.\n- **if it connects but never answers**, the ci-v address here must match the radio\'s ci-v address menu. this entry prefills the address the model ships with.\n- **turn the radio off and on** if it stays stuck.',
 			'settings.station.statusStale' => 'not responding',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'not connected',
 			'settings.station.statusConnecting' => 'connecting…',
 			'settings.station.statusDisconnecting' => 'disconnecting…',
@@ -9590,6 +9624,8 @@ extension on TranslationsQrp {
 			'commands.operationAlreadyStarted' => 'this operation already has a start marker',
 			'commands.couldNotOpenLocation' => 'added the break, but could not open the location screen',
 			'commands.noTestOperations' => 'no test operations to purge',
+			_ => null,
+		} ?? switch (path) {
 			'commands.purgeTestsUnavailable' => 'purgetests needs to show a confirmation dialog, which isn\'t available here',
 			'commands.syncAllUnavailable' => 'syncall needs to show a confirmation dialog, which isn\'t available here',
 			'commands.testOperationsPurged' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'purged ${count} test operation', other: 'purged ${count} test operations', ), 
@@ -9602,8 +9638,6 @@ extension on TranslationsQrp {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} test operation was removed on another device', other: '${count} test operations were removed on another device', ), 
 			'commands.receivedPurgesReview' => 'review',
 			'commands.settingOn' => 'on',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'off',
 			'commands.settingEmpty' => '(empty)',
 			'commands.settingSecretSet' => '(set)',
@@ -10104,6 +10138,8 @@ extension on TranslationsQrp {
 			'offline.statusOffline' => 'internet: offline',
 			'offline.statusOnline' => 'internet: connected',
 			'offline.noRoute' => 'no network connection at all.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.unreachable' => 'the network is up, but no server is responding — often a sign-in page waiting in a browser.',
 			'offline.reachable' => 'all services responding as expected.',
 			'offline.whatStops' => 'lookups, spots and data files are paused. logging and nearby sync are not.',
@@ -10116,8 +10152,6 @@ extension on TranslationsQrp {
 			'offline.retry' => 'retry now',
 			'offline.retrying' => 'trying…',
 			'offline.retryReached' => 'back online.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'still no response.',
 			'offline.retryNotAttempted' => 'nothing to send right now.',
 			'offline.retryThrottled' => 'just tried — give it a moment.',

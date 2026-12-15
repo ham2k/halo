@@ -157,6 +157,10 @@ says:
 - its failures, posted to Dart with a reason the operator can act on, and
   routed through `ErrorPolicy` like the voice keyer's (`VoiceAudioFailure`).
 
+A **tap** is a sink of its own kind that copies a source on the source's
+clock for a reader on another thread: how a modem reads a radio
+([modems.md § 2](modems.md#2-the-tap)).
+
 The endpoint contract sits at the engine's rings. Framing a protocol's
 packets is the endpoint's own business, so moving one endpoint's framing from
 Dart to C (or back) changes nothing about routes, mixing or the UI.

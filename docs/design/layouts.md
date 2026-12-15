@@ -586,7 +586,8 @@ registry — `PanelService` (`app/lib/services/panel_service.dart`) — not a
 constant in the view. Two sources write into it:
 
 - **Native panels.** Each view registers its own (Operation: QSOs, Info,
-  Spots, Map, Operation Summaries; Home: Operation List, Current Version; the Logs view: QSOs,
+  Spots, Map, Operation Summaries, and CW Decoder while its experiment
+  (`modem`) is on ([modems.md § 5](modems.md#5-the-app)); Home: Operation List, Current Version; the Logs view: QSOs,
   Info, Map) with their title, description, icon and, where they have any,
   the settings *target* whose declared settings make up their settings
   dialog. The service holds identity only: the widget stays with the view

@@ -558,6 +558,20 @@
       "panelTitle": "positions",
       "panelDescription": "what every operating position sharing this operation is logging right now."
     },
+    "cwDecoder": {
+      "panelTitle": "cw decoder",
+      "panelDescription": "morse read from the logging radio's receive audio, a line for each station.",
+      "allStations": "all stations",
+      "atPitch": "at pitch",
+      "pitchHz": "pitch (hz)",
+      "noRadio": "no radio is connected for logging.",
+      "noAudio": "the radio's receive audio does not reach this device. set listen to audio to on this computer for it.",
+      "failed": "the decoder could not start on this radio's audio.",
+      "listening": "listening for cw…",
+      "pitch": "${hz} hz",
+      "speed": "${wpm} wpm",
+      "snr": "${db} db"
+    },
     "deleteOperation": "delete operation",
     "loggingControlsStale": "activity fields may be out of date — reopen the operation to refresh them",
     "scoringQsos": "scoring qsos",

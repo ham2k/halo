@@ -237,10 +237,35 @@ HALO_AUDIO_API void halo_audio_engine_probe_disarm(HaloAudioEngine* engine);
 #define HALO_AUDIO_KIND_PULLED 4
 #define HALO_AUDIO_KIND_RECEIVED 5
 #define HALO_AUDIO_KIND_SENT 6
+#define HALO_AUDIO_KIND_TAP 7
 
 /// Writes [endpoint]'s probe into [out], HALO_AUDIO_PROBE_COUNT values. 0, or
 /// -1 for an id that is not open.
 HALO_AUDIO_API int halo_audio_engine_probe_read(HaloAudioEngine* engine, int32_t endpoint, double* out);
+
+// --- Taps (docs/design/modems.md § The tap) ------------------------------------
+
+/// A sink that hears [source] as it is written, for a reader that consumes
+/// rather than plays: a modem. Its ring is read raw, on the source's own
+/// clock — no bridge steers it, nothing is resampled — so the reader sees
+/// exactly the frames the source wrote. It holds [seconds] of them (1 to 10);
+/// a reader that falls that far behind loses what does not fit, counted on
+/// its timeline. The tap's endpoint id, or -1. Closing the tap's endpoint
+/// takes its route; closing the source leaves a tap that reads -2.
+HALO_AUDIO_API int32_t halo_audio_engine_add_tap(HaloAudioEngine* engine, int32_t source, int seconds);
+
+/// Takes up to [max_frames] interleaved frames of the tap [tap] into [out], in
+/// the source's channels. Writes into [first_frame] the index of the first
+/// one on the tap's timeline — frames since the tap was added, lost ones
+/// counted — and into [stamp_frame] and [stamp_us] a frame index on that
+/// timeline and when it was written, on halo_audio_engine_now_us's clock.
+/// One thread at a time per tap. The frames taken, 0 for none yet, -1 for an
+/// id that is not a tap, -2 once its source has closed.
+HALO_AUDIO_API int halo_audio_engine_tap_read(HaloAudioEngine* engine, int32_t tap, float* out, int max_frames, int64_t* first_frame,
+                                              int64_t* stamp_frame, double* stamp_us);
+
+/// [endpoint]'s channels, or -1 for an id that is not open.
+HALO_AUDIO_API int halo_audio_engine_channels(HaloAudioEngine* engine, int32_t endpoint);
 
 #ifdef __cplusplus
 }
