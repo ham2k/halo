@@ -22,6 +22,7 @@ import '../equipment.dart';
 import '../telemetry_poller.dart';
 import 'cat_ascii_codec.dart';
 import 'cw_send_queue.dart';
+import 'optional_read.dart';
 import 'poll_config.dart';
 import 'rated_power_config.dart';
 import 'telemetry_config.dart';
@@ -73,7 +74,7 @@ class ThetisDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => ThetisSession(sink, config: config);
 }
 
-class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeyerSession, RawCommandSession {
+class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeyerSession, RawCommandSession, MonitorLevelSession {
   final EquipmentSink _sink;
   final Map<String, dynamic> _config;
 
@@ -125,16 +126,25 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
   /// its command, so none is taken for another's.
   @override
   int? sendRaw(List<int> bytes, {void Function(List<int> answer)? onAnswer}) {
+    _rawGrace.sent();
     _sink.send(bytes);
     return null;
   }
+
+  /// A raw command's `?;` names no command, and counted, would strike the
+  /// monitor read.
+  final _rawGrace = RawRefusalGrace();
 
   // ------------------------------------------------------------- reading
 
   @override
   void handleData(Uint8List chunk) {
     _poller.noteData();
-    for (final frame in _framer.add(ascii.decode(chunk, allowInvalid: true))) {
+    final text = ascii.decode(chunk, allowInvalid: true);
+    // Not on the air: a refusal there may be of something Thetis will not
+    // do while transmitting, and would cost the read for the connection.
+    if (!_telemetry.transmitting && !_rawGrace.active && text.contains(thetisRefusal)) _monitorRead.heardRefusal();
+    for (final frame in _framer.add(text)) {
       final command = thetisCommandOf(frame);
       if (command != null) _handle(command.command, command.params);
     }
@@ -150,6 +160,17 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
         // A code with no app mode (DSB, SPEC, DRM) is reported as nothing,
         // so the mode last shown is not overwritten with a wrong one.
         if (mode != null) _report(VfoReading(mode: mode));
+        _inCw = mode == 'CW' || mode == 'CW-R';
+        _reportMonitor();
+      case 'ZZTM':
+        if (parseThetisMonitorGainParams(params) case final gain?) {
+          _monitorRead.reset();
+          _monitorGain = gain;
+          _reportMonitor();
+        }
+      case 'ZZMO' when params == '0' || params == '1':
+        _monitorOn = params == '1';
+        _reportMonitor();
       // Split, and VFO B, where Thetis transmits while it is (docs/design/station-model.md § 5.2).
       case 'ZZSP':
         final split = switch (params) {
@@ -205,6 +226,56 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     _send(buildThetisReadDriveCommand());
     _send('ZZSP;');
     if (_split == true) _send('ZZFB;');
+    _readMonitor();
+  }
+
+  // ------------------------------------------------------------- monitor
+
+  /// Whether the radio is in CW; null until Thetis has said its mode.
+  bool? _inCw;
+
+  /// `ZZTM`'s 0–100 and `ZZMO`, as Thetis last said.
+  int? _monitorGain;
+  bool? _monitorOn;
+
+  /// A Thetis older than `ZZTM` answers `?;`, and is not asked again.
+  late final _monitorRead = OptionalRead(_sink, 'Thetis refuses ZZTM; transmit monitor not asked again', onGiveUp: _reportMonitor);
+
+  /// With the drive, on every state poll. `ZZMO` first, so on connecting the
+  /// gain is reported with its switch already known.
+  void _readMonitor() {
+    if (!_monitorRead.judge()) return;
+    _monitorRead.sent();
+    _send(buildThetisReadMonitorCommand());
+    _send(buildThetisReadMonitorGainCommand());
+  }
+
+  /// The gain, or 0 while MON is off — the gain alone until `ZZMO` is
+  /// answered. Null in CW: `ZZTM` is the voice monitor, and Thetis's
+  /// sidetone a setting of its own.
+  double? get _monitorLevel {
+    final gain = _monitorGain;
+    if (_inCw != false || gain == null || !_monitorRead.available) return null;
+    return _monitorOn == false ? 0 : gain / 100;
+  }
+
+  void _reportMonitor() {
+    if (_sink case final MonitorLevelSink sink) sink.reportMonitorLevel(_monitorLevel);
+  }
+
+  /// Sets the gain, then reads it back, as [setPower] does the drive.
+  @override
+  void setMonitorLevel(double level) {
+    if (_inCw != false || !_monitorRead.available) return;
+    final gain = receiveLevelOn(level, 100);
+    _send(buildThetisSetMonitorGainCommand(gain));
+    if (gain > 0 && _monitorOn != true) {
+      _send(buildThetisSetMonitorCommand(true));
+      _monitorOn = true;
+    }
+    _send(buildThetisReadMonitorGainCommand());
+    _monitorGain = gain;
+    _reportMonitor();
   }
 
   bool? _split;
@@ -293,6 +364,7 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
   void startUpdates() {
     _framer.reset();
     _versionSaid = false;
+    _monitorRead.reset();
     _send(buildThetisReadVersionCommand());
     _requestState();
     // Once, not per poll: CWX's speed moves only when someone sets it, and

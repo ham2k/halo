@@ -19,8 +19,9 @@ import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart';
 import 'package:ham2k_logger/services/cat/transports/k4_remote_connection.dart' show K4AudioNotSent;
 
-class _Sink implements EquipmentSink, SpectrumSink, PassbandSink {
+class _Sink implements EquipmentSink, SpectrumSink, PassbandSink, MonitorLevelSink {
   final readings = <VfoReading>[];
+  final monitorLevels = <double?>[];
   final frames = <SpectrumFrame>[];
   final settings = <SpectrumSettings>[];
   final passbands = <Passband?>[];
@@ -49,6 +50,8 @@ class _Sink implements EquipmentSink, SpectrumSink, PassbandSink {
   void reportMeter(RadioMeter meter, num value) => meters[meter] = value;
   @override
   void reportPassband(Passband? value) => passbands.add(value);
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
   @override
   void reportSpectrum(SpectrumFrame frame) => frames.add(frame);
   @override
@@ -1004,6 +1007,83 @@ void main() {
       voice.close();
       async.flushMicrotasks();
       expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  group('the transmit monitor', () {
+    // A K4 keeps one ML level per class — CW sidetone, AF data, voice — and reads each in the
+    // native `MLm;` form on 0…100. Reading the K3 form, or one class for every mode, shows the
+    // operator a level they are not hearing.
+    test('each receiver reads and reports the level for its own mode’s class, on 0…100', () {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      f.ready();
+      expect(f.sent, containsAll(['ML2;', 'ML0;']), reason: 'Main is in USB (voice), Sub in CW (sidetone)');
+      f.receive('ML2045;ML0080;');
+      expect(f.mainSink.monitorLevels.last, 0.45);
+      expect(f.subSink.monitorLevels.last, 0.8, reason: 'in CW the K4’s ML is the sidetone level');
+      f.receive('ML045;');
+      expect(f.mainSink.monitorLevels.last, 0.45, reason: 'a bare K3-form answer names no class, and is 0…60');
+    });
+
+    // The level is per class, and the operator may move it on the radio while another class is in
+    // use: a mode change into a new class reads it again, one within a class does not.
+    test('a mode change reads the new class again, and the DATA submode picks direct or AF data', () {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      f.ready();
+      f.receive('ML2045;ML0080;');
+      f.sent.clear();
+      f.receive('MD1;');
+      expect(f.sent.where((text) => text.startsWith('ML')), isEmpty, reason: 'LSB is voice, like USB');
+      f.receive('MD3;');
+      expect(f.sent, contains('ML0;'));
+      expect(f.mainSink.monitorLevels.last, 0.8, reason: 'the sidetone level already read for Sub serves Main in CW');
+      f.sent.clear();
+      f.receive('MD6;');
+      expect(f.sent.where((text) => text.startsWith('ML')), isEmpty, reason: 'a DATA mode’s class waits for its submode');
+      f.receive('DT0;');
+      expect(f.sent, contains('ML1;'), reason: 'DATA A is AF data');
+      f.receive('ML1030;');
+      expect(f.mainSink.monitorLevels.last, 0.3);
+      f.sent.clear();
+      f.receive('MD6;DT2;');
+      expect(f.sent, contains('ML0;'), reason: 'FSK D is direct data, which shares the CW class');
+      expect(f.mainSink.monitorLevels.last, 0.8);
+    });
+
+    // The K4 does not echo what this client sets (AI4), so the slider shows the set level at once;
+    // and the set goes to the class of the receiver it came from, not the other's.
+    test('a set writes the class of the receiver’s mode and reports it at once', () {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      f.ready();
+      f.receive('ML2045;ML0080;');
+      f.sent.clear();
+      (f.main as MonitorLevelSession).setMonitorLevel(0.5);
+      expect(f.sent, ['ML2050;']);
+      expect(f.mainSink.monitorLevels.last, 0.5);
+      expect(f.subSink.monitorLevels.last, 0.8, reason: 'Sub is in CW, whose sidetone the voice level does not move');
+      f.sent.clear();
+      (f.sub as MonitorLevelSession).setMonitorLevel(0);
+      expect(f.sent, ['ML0000;'], reason: 'the K4 has no monitor switch: 0 is a level, and nothing else is sent');
+      expect(f.subSink.monitorLevels.last, 0);
+    });
+
+    // A K4 that refuses ML echoes the read with a `?`: asking again on every mode change spams it,
+    // and a slider left up would change nothing.
+    test('a refused read hides the slider and is not asked again', () {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      f.ready();
+      f.receive('ML2?;');
+      expect(f.mainSink.monitorLevels.last, isNull);
+      expect(f.subSink.monitorLevels.last, isNull);
+      expect(f.mainSink.diagnostics.whereType<String>().where((note) => note.contains('ML')), hasLength(1));
+      f.sent.clear();
+      f.receive('MD6;DT0;');
+      (f.main as MonitorLevelSession).setMonitorLevel(0.5);
+      expect(f.sent.where((text) => text.startsWith('ML')), isEmpty);
     });
   });
 }

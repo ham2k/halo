@@ -34,8 +34,9 @@ import 'package:ham2k_logger/services/cat/spectrum.dart';
 import 'package:ham2k_logger/services/cat/transport.dart';
 import 'package:ham2k_logger/services/cat/transports/websocket_transport.dart';
 
-class _FakeSink implements EquipmentSink, SpectrumSink, BinaryFramesSink, TuneCarrierSink {
+class _FakeSink implements EquipmentSink, SpectrumSink, BinaryFramesSink, TuneCarrierSink, MonitorLevelSink {
   final sent = <String>[];
+  final monitorLevels = <double?>[];
   final readings = <VfoReading>[];
   final power = <num>[];
   final txReports = <bool>[];
@@ -60,6 +61,8 @@ class _FakeSink implements EquipmentSink, SpectrumSink, BinaryFramesSink, TuneCa
   void reportTransmitting(bool transmitting) => txReports.add(transmitting);
   @override
   void reportTuneCarrier(bool on) => tuneReports.add(on);
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
   @override
   void reportMeter(RadioMeter meter, num value) => meters.add((meter, value));
   @override
@@ -269,6 +272,50 @@ void main() {
     });
   });
 
+  group('the transmit monitor', () {
+    test('MON_VOLUME reads as a share of its −60…0 dB, and 0 while MON_ENABLE is off', () {
+      // dB read as a level would put −30 at "full" (clamped) and 0 dB at
+      // nothing; the switch ignored would show a level the operator cannot hear.
+      session.feed('modulation:0,usb;mon_volume:-30;mon_enable:true;');
+      expect(sink.monitorLevels.last, 0.5);
+      session.feed('mon_volume:0;');
+      expect(sink.monitorLevels.last, 1.0);
+      session.feed('mon_enable:false;');
+      expect(sink.monitorLevels.last, 0);
+    });
+
+    test('in CW there is no slider, and it comes back on leaving CW', () {
+      // TCI has no sidetone level: a slider in CW would move the voice
+      // monitor, which nothing keyed in CW is heard through.
+      session.feed('modulation:0,usb;mon_volume:-12;mon_enable:true;');
+      session.feed('modulation:0,cw;');
+      expect(sink.monitorLevels.last, isNull);
+      sink.sent.clear();
+      session.setMonitorLevel(0.5);
+      expect(sink.sent, isEmpty, reason: 'a set in CW reaches nothing the operator hears');
+      session.feed('modulation:0,digu;');
+      expect(sink.monitorLevels.last, closeTo(0.8, 1e-9));
+    });
+
+    test('a set sends dB, switches on a monitor that is off, and reads back', () {
+      // A level above 0 on a switched-off monitor would move a slider that
+      // stays silent; 0 must only turn it down, never switch it off.
+      session.feed('modulation:0,lsb;mon_volume:-60;mon_enable:false;');
+      sink.sent.clear();
+      session.setMonitorLevel(0.75);
+      expect(sink.sent, ['MON_VOLUME:-15;', 'MON_ENABLE:true;', 'MON_VOLUME;']);
+      expect(sink.monitorLevels.last, 0.75, reason: 'reported as set, before the server says so');
+      sink.sent.clear();
+      session.setMonitorLevel(0);
+      expect(sink.sent, ['MON_VOLUME:-60;', 'MON_VOLUME;']);
+    });
+
+    test("another receiver's mode does not hide this one's monitor", () {
+      session.feed('modulation:0,usb;mon_volume:-30;mon_enable:true;modulation:1,cw;');
+      expect(sink.monitorLevels.last, 0.5);
+    });
+  });
+
   group('staying alive', () {
     test('connecting asks for the state and turns the meters on', () {
       session.startUpdates();
@@ -280,6 +327,8 @@ void main() {
         'TUNE:0;',
         'CW_MACROS_SPEED;',
         'DDS:0;',
+        'MON_VOLUME;',
+        'MON_ENABLE;',
         'RX_SENSORS_ENABLE:true,250;',
         'TX_SENSORS_ENABLE:true,250;',
       ]);

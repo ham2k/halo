@@ -209,6 +209,11 @@ const ic7300Model = EquipmentModel(
         voiceMemoriesConfigKey: civVoiceMemoryCount,
         civScopeConfigKey: true,
         voiceCeilingConfigKey: _icomVoiceSeconds,
+        civMonitorConfigKey: true,
+        // Its CI-V reference's item for the CW sidetone level, at the
+        // IC-7300's own address: the MK2 keeps its sidetone at 0218, so an
+        // MK2 on this entry would have another setting written.
+        civSidetoneConfigKey: [0x01, 0x58, 0x94],
       },
       notes: _ic7300SerialNotes,
     ),
@@ -290,6 +295,10 @@ const _ic7300mk2Overrides = {
   voiceMemoriesConfigKey: civVoiceMemoryCount,
   civScopeConfigKey: true,
   voiceCeilingConfigKey: _icomVoiceSeconds,
+  civMonitorConfigKey: true,
+  // Its CI-V reference's item for the CW sidetone level — not the IC-7300's
+  // 0158.
+  civSidetoneConfigKey: [0x02, 0x18],
 };
 
 String _ic7300mk2Name() => t.settings.station.models.ic7300mk2;
@@ -438,6 +447,8 @@ const _ic7610Overrides = {
   civScopeTopConfigKey: 200,
   civScopeRefRangeConfigKey: [-30, 10],
   voiceCeilingConfigKey: _icomVoiceSeconds,
+  // Unverified on a radio: from hamlib and wfview. No sidetone item is known.
+  civMonitorConfigKey: true,
 };
 
 String _ic7610Name() => t.settings.station.models.ic7610;
@@ -491,6 +502,8 @@ const _ic7760Overrides = {
   civScopeTopConfigKey: 200,
   civScopeRefRangeConfigKey: [-30, 10],
   voiceCeilingConfigKey: _icomVoiceSeconds,
+  // Unverified on a radio: from hamlib and wfview. No sidetone item is known.
+  civMonitorConfigKey: true,
 };
 
 String _ic7760Name() => t.settings.station.models.ic7760;
@@ -544,6 +557,9 @@ const _ic9700Overrides = {
   civScopeConfigKey: true,
   civScopeEdgeRangesConfigKey: civScopeEdgeRangesIc9700,
   voiceCeilingConfigKey: _icomVoiceSeconds,
+  civMonitorConfigKey: true,
+  // Its CI-V reference's item for the CW sidetone level.
+  civSidetoneConfigKey: [0x02, 0x21],
 };
 
 String _ic9700Name() => t.settings.station.models.ic9700;
@@ -603,6 +619,9 @@ const _ic905Overrides = {
   civScopeConfigKey: true,
   civScopeEdgeRangesConfigKey: civScopeEdgeRangesIc905,
   voiceCeilingConfigKey: _icomVoiceSeconds,
+  civMonitorConfigKey: true,
+  // Its CI-V reference's item for the CW sidetone level.
+  civSidetoneConfigKey: [0x02, 0x33],
 };
 
 String _ic905Name() => t.settings.station.models.ic905;
@@ -626,6 +645,9 @@ const _ic785xOverrides = {
   civScopeConfigKey: true,
   civScopeTopConfigKey: 136,
   voiceCeilingConfigKey: _icomVoiceSeconds,
+  // Unverified on a radio: from hamlib and wfview's IC-7851. No sidetone
+  // item is known.
+  civMonitorConfigKey: true,
 };
 
 /// See [_ic785xOverrides].
@@ -810,6 +832,9 @@ const ic705Model = EquipmentModel(
         voiceCeilingConfigKey: _icomVoiceSeconds,
         // DATA OFF MOD is CI-V setting 0118, and its WLAN is 3.
         civLanModConfigKey: [0x01, 0x18, 3],
+        // Unverified on a radio: from hamlib and wfview. No sidetone item is
+        // known.
+        civMonitorConfigKey: true,
       },
       // The failure this transport actually produces is silence: the
       // handshake succeeds and the login is ignored, so a busy radio and a
@@ -839,6 +864,7 @@ const ic705Model = EquipmentModel(
         civScopeConfigKey: true,
         civScopeEdgeRangesConfigKey: civScopeEdgeRangesIc705,
         voiceCeilingConfigKey: _icomVoiceSeconds,
+        civMonitorConfigKey: true,
       },
       // The radio [_icomCatPort] was actually observed on: two ports under
       // one name, nothing but their order to tell them apart.
@@ -860,6 +886,7 @@ const ic705Model = EquipmentModel(
         cwKeyerConfigKey: true,
         voiceMemoriesConfigKey: civVoiceMemoryCount,
         voiceCeilingConfigKey: _icomVoiceSeconds,
+        civMonitorConfigKey: true,
       },
       notes: _icomGenericSerialNotes,
     ),

@@ -118,6 +118,65 @@ String buildKenwoodSetPowerCommand(num watts, {num maxWatts = 100}) => 'PC${watt
 String buildKenwoodSetAfGainCommand(int value) => 'AG0${value.clamp(0, 255).toString().padLeft(3, '0')};';
 String buildKenwoodSetRfGainCommand(int value) => 'RG${value.clamp(0, 255).toString().padLeft(3, '0')};';
 
+/// What a radio's `ML` transmit-monitor level runs to, whether `MO0` switches
+/// that monitor, and whether `ML` is the CW sidetone in CW — pinned per
+/// catalogue entry like [KenwoodPassbandDialect], because the answer's three
+/// digits are the same shape on every range.
+enum KenwoodMonitorDialect {
+  /// Elecraft K3, K3S, KX3 and KX2: `MLnnn;`, 000–060, applying "to current
+  /// mode (CW sidetone, voice, or data)" — K3S/K3/KX3/KX2 Programmer's
+  /// Reference (rev. G5, p. 16). No switch.
+  elecraft(top: 60, sidetone: true),
+
+  /// TS-890S: `MLnnn;`, 000–020, and `MO0n;` the monitor off/on — its PC
+  /// Control Command reference (p. 48). Its CW sidetone is a menu of its own.
+  ts890(top: 20, switched: true),
+
+  /// TS-990S: `MLnnn;`, 000–255, and `MO0n;` — its PC Control Command
+  /// reference (p. 41). Its CW sidetone is a menu of its own.
+  ts990(top: 255, switched: true),
+
+  /// TS-590S: `MLnnn;`, 000 the monitor off and 001–009 — Kenwood's PC
+  /// Control Command Reference Guide for the TS-590S/SG (rev. 2019, p. 18).
+  /// Its CW sidetone is a menu of its own.
+  ts590s(top: 9),
+
+  /// TS-590SG: as [ts590s], on 000–020.
+  ts590sg(top: 20),
+
+  /// TS-480 and TS-2000: `MLnnn;`, 000–009, from Hamlib's backends alone —
+  /// unverified on a radio, and no Kenwood document read for it.
+  ts480(top: 9);
+
+  const KenwoodMonitorDialect({required this.top, this.switched = false, this.sidetone = false});
+
+  /// `ML`'s highest setting.
+  final int top;
+
+  /// Whether `MO0` switches the monitor; without one, `ML000` is silence.
+  final bool switched;
+
+  /// Whether `ML` is the sidetone in CW. Where it is not, the radio's
+  /// sidetone level is out of CAT's reach in CW.
+  final bool sidetone;
+}
+
+String buildKenwoodReadMonitorLevelCommand() => 'ML;';
+String buildKenwoodSetMonitorLevelCommand(int value) => 'ML${value.clamp(0, 999).toString().padLeft(3, '0')};';
+
+/// `ML010` → 10. Null unless exactly three digits.
+int? parseKenwoodMonitorLevelParams(String params) => RegExp(r'^\d{3}$').hasMatch(params) ? int.parse(params) : null;
+
+String buildKenwoodReadMonitorCommand() => 'MO0;';
+String buildKenwoodSetMonitorCommand({required bool on}) => on ? 'MO01;' : 'MO00;';
+
+/// `MO01` → on. Null for anything else.
+bool? parseKenwoodMonitorParams(String params) => switch (params) {
+  '00' => false,
+  '01' => true,
+  _ => null,
+};
+
 String buildKenwoodReadPowerCommand() => 'PC;';
 
 /// `PC100;` → 100. Null unless it's exactly three digits, the same
@@ -374,6 +433,24 @@ String buildElecraftReadPitchCommand() => 'CW;';
 
 /// `CW60` → 600 Hz. Null unless exactly two digits.
 int? parseElecraftPitchParams(String params) => RegExp(r'^\d{2}$').hasMatch(params) ? int.parse(params) * 10 : null;
+
+/// The filter reads [dialect] answers in [mode]; none where it has no
+/// passband to read.
+List<String> kenwoodPassbandReads(KenwoodPassbandDialect? dialect, String? mode) => switch ((dialect, mode)) {
+  (KenwoodPassbandDialect.elecraft, 'USB' || 'LSB') => [buildElecraftReadBandwidthCommand(), buildKenwoodReadShiftCommand()],
+  (KenwoodPassbandDialect.elecraft, 'CW' || 'CW-R') => [buildElecraftReadBandwidthCommand(), buildKenwoodReadShiftCommand(), buildElecraftReadPitchCommand()],
+  (KenwoodPassbandDialect.ts590sg, 'USB' || 'LSB' || 'DATA-USB' || 'DATA-LSB') => [
+    buildKenwoodReadMenuCommand(mode!.startsWith('DATA') ? ts590sgSsbDataFilterMenu : ts590sgSsbFilterMenu),
+    buildKenwoodReadLowCutCommand(),
+    buildKenwoodReadHighCutCommand(),
+  ],
+  (KenwoodPassbandDialect.ts590sg, 'CW' || 'CW-R') => [
+    buildKenwoodReadFilterWidthCommand(),
+    buildKenwoodReadShiftCommand(),
+    buildKenwoodReadMenuCommand(ts590sgCwPitchMenu),
+  ],
+  _ => const [],
+};
 
 /// What the line answers a command it does not have, or will not take now:
 /// `?;`, naming neither the command nor the reason. It never frames as an

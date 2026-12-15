@@ -346,6 +346,62 @@ String buildSetAntennaCommand(int port) => 'AN0$port;';
 /// including the SUB band's answer.
 int? parseAntennaParams(String params) => RegExp(r'^0[123]0$').hasMatch(params) ? int.parse(params[1]) : null;
 
+/// One radio's transmit monitor over `ML`: P1 `1` the level, [low]-[top];
+/// P1 `0` the monitor switch, `000` off and `001` on, where [switched].
+typedef YaesuMonitorRange = ({int low, int top, bool switched});
+
+const _monitor100 = (low: 0, top: 100, switched: true);
+const _monitor255 = (low: 1, top: 255, switched: true);
+
+/// The transmit monitor's range, by the radio's own `ID` answer — the same
+/// reason as [yaesuWidthProfilesById]: the FT-2000's level runs to 255 where
+/// the FT-891's stops at 100.
+///
+/// The level and the switch are each CAT manual's for the FT-891, FT-991,
+/// FT-991A, FTDX10, FTDX101D, FTDX101MP and FTDX3000 (whose manual has no
+/// `ID`; `0462` is hamlib's `newcat`), and the level, 001-255, the
+/// FT-2000's and FTDX5000's, whose switch is hamlib's, unverified on a
+/// radio. The FT-710's and FTDX1200's are hamlib's, unverified too. No manual says `ML`
+/// sets the CW sidetone, so the session reads it as the voice monitor only.
+///
+/// Absent: the FT-950, whose level's range no reference here gives, the
+/// FT-450, the FTX-1, and anything else.
+const yaesuMonitorRangesById = <String, YaesuMonitorRange>{
+  '0650': _monitor100,
+  '0570': _monitor100,
+  '0670': _monitor100,
+  '0761': _monitor100,
+  '0681': _monitor100,
+  '0682': _monitor100,
+  '0462': _monitor100,
+  '0800': _monitor100,
+  '0583': _monitor100,
+  '0251': _monitor255,
+  '0252': _monitor255,
+  '0362': _monitor255,
+};
+
+/// `ML1;` reads the monitor level; `ML0;` the monitor switch.
+String buildReadMonitorLevelCommand() => 'ML1;';
+String buildReadMonitorSwitchCommand() => 'ML0;';
+
+/// `ML1nnn;`, the level clamped to [range].
+String buildSetMonitorLevelCommand(int value, YaesuMonitorRange range) => 'ML1${value.clamp(range.low, range.top).toString().padLeft(3, '0')};';
+
+/// `ML0001;` switches the monitor on, `ML0000;` off.
+String buildSetMonitorSwitchCommand(bool on) => 'ML000${on ? 1 : 0};';
+
+/// `1050` → level 50; `0001` → switched on, `0000` → off. Null for anything
+/// else.
+({bool? on, int? level})? parseMonitorParams(String params) {
+  if (RegExp(r'^1\d{3}$').hasMatch(params)) return (on: null, level: int.parse(params.substring(1)));
+  return switch (params) {
+    '0000' => (on: false, level: null),
+    '0001' => (on: true, level: null),
+    _ => null,
+  };
+}
+
 /// `SH0;` reads the receive filter width.
 String buildReadWidthCommand() => 'SH0;';
 

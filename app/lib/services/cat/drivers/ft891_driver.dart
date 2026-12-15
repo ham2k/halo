@@ -26,8 +26,9 @@
 // added after the bench session above and never sent to or read from the
 // radio it describes. The same goes for CW keying (`KM`/`KY`) and the keyer
 // speed (`KS`) — from the FTDX10 CAT manual, not from a radio — and for the
-// antenna tuner (`AC`), the receive passband (`ID`, `SH`, `IS`, `NA`) and
-// the radio's own antenna ports (`AN`), from the CAT manuals alone.
+// antenna tuner (`AC`), the receive passband (`ID`, `SH`, `IS`, `NA`), the
+// radio's own antenna ports (`AN`) and the transmit monitor (`ML`), from the
+// CAT manuals alone.
 
 import 'dart:convert';
 
@@ -358,6 +359,10 @@ const yaesuPassbandReadEvery = 5;
 /// as well, so the read only covers a radio with it off.
 const yaesuAntennaReadEvery = 5;
 
+/// How many state polls go by between reads of the transmit monitor — the
+/// same reasoning as [yaesuTunerReadEvery].
+const yaesuMonitorReadEvery = 5;
+
 /// Where an SSB passband is centred, in Hz from the carrier on the
 /// sideband's side, with no IF shift. A convention, not a radio fact: no
 /// Yaesu CAT manual says where `SH`'s width sits, only how wide it is. The
@@ -375,7 +380,8 @@ class Ft891Session
         PassbandSession,
         RadioAntennaSession,
         RawCommandSession,
-        ReceiveLevelSession {
+        ReceiveLevelSession,
+        MonitorLevelSession {
   final EquipmentSink _sink;
   final _framer = AsciiCatFramer();
 
@@ -761,6 +767,66 @@ class Ft891Session
     _send(buildReadAntennaCommand());
   }
 
+  /// The radio's `ML` range, chosen by its `ID` answer; null until it
+  /// answers, and for a radio with none — which is never asked `ML`.
+  YaesuMonitorRange? _monitorRange;
+
+  /// State polls left before the next monitor read — see
+  /// [yaesuMonitorReadEvery].
+  int _pollsUntilMonitorRead = 0;
+
+  /// The same bookkeeping as the tuner's, for `ML`.
+  late final _monitorRead = OptionalRead(_sink, 'radio refuses ML; transmit monitor not asked again', onGiveUp: _reportMonitor);
+
+  /// What `ML1` and `ML0` last answered, or what was last set.
+  int? _monitorGain;
+  bool? _monitorOn;
+
+  /// What was last reported, so a repeat is not reported again.
+  double? _monitorShown;
+
+  bool get _inCw => switch (_lastReported?.mode) {
+    'CW' || 'CW-R' => true,
+    _ => false,
+  };
+
+  /// The voice monitor's level, 0 while it is switched off. Null in CW —
+  /// no CAT manual says `ML` is the sidetone, and a slider that changes
+  /// nothing audible is worse than none — and until the mode, the level and
+  /// any switch have been read, and once the radio has refused `ML`.
+  double? get _monitorLevel {
+    final range = _monitorRange;
+    final gain = _monitorGain;
+    if (range == null || gain == null || !_monitorRead.available || _lastReported?.mode == null || _inCw) return null;
+    if (range.switched && _monitorOn == null) return null;
+    return _monitorOn == false ? 0 : gain.clamp(0, range.top) / range.top;
+  }
+
+  void _reportMonitor() {
+    final level = _monitorLevel;
+    if (level == _monitorShown) return;
+    _monitorShown = level;
+    if (_sink case final MonitorLevelSink sink) sink.reportMonitorLevel(level);
+  }
+
+  /// Asks for the monitor on a radio with an `ML` range, in a known mode
+  /// other than CW — nothing is reported from it otherwise — unless the
+  /// reads so far say it has none.
+  void _readMonitor() {
+    final range = _monitorRange;
+    // Never while transmitting — [_readPassband]'s reason.
+    if (range == null || _voice.active || _telemetry.transmitting || _lastReported?.mode == null || _inCw) return;
+    if (!_monitorRead.judge()) return;
+    _monitorRead.sent();
+    _monitorAnswersOwed = range.switched ? 2 : 1;
+    if (range.switched) _send(buildReadMonitorSwitchCommand());
+    _send(buildReadMonitorLevelCommand());
+  }
+
+  /// The answers the last read is still owed: a `?;` names no command, and
+  /// the `ML1` answer after a refused `ML0` must not clear the refusal.
+  int _monitorAnswersOwed = 0;
+
   void _requestFrequencyAndMode() {
     // Not while the DVS is busy. A recording on the FT-891 ENDS at the next
     // read — three seconds in, at this poller's own interval — so the reads
@@ -796,6 +862,12 @@ class Ft891Session
     } else {
       _pollsUntilAntennaRead = yaesuAntennaReadEvery - 1;
       _readAntenna();
+    }
+    if (_pollsUntilMonitorRead > 0) {
+      _pollsUntilMonitorRead--;
+    } else {
+      _pollsUntilMonitorRead = yaesuMonitorReadEvery - 1;
+      _readMonitor();
     }
     _readSplit();
   }
@@ -870,6 +942,8 @@ class Ft891Session
       } else {
         _readPassband();
       }
+      _reportMonitor();
+      _readMonitor();
     }
   }
 
@@ -895,6 +969,7 @@ class Ft891Session
       _passbandRead.heardRefusal();
       _antennaRead.heardRefusal();
       _splitRead.heardRefusal();
+      _monitorRead.heardRefusal();
     }
     for (final command in _framer.add(text)) {
       _handle(command);
@@ -1004,8 +1079,10 @@ class Ft891Session
         if (_relativePower) _noteRatedWatts(yaesuRatedWattsById[id], id);
         _widthProfile = yaesuWidthProfilesById[id];
         _antennaPorts = yaesuAntennaPortsById[id];
+        _monitorRange = yaesuMonitorRangesById[id];
         _readPassband();
         _readAntenna();
+        _readMonitor();
 
       // Only on a radio with ports, and only while this session still asks —
       // the same reasoning as `AC`. A port the radio names but [_antennaPorts]
@@ -1030,6 +1107,16 @@ class Ft891Session
         if (index == null) return;
         _passbandRead.reset();
         _reportPassband(_passbandFor(index));
+
+      // The same reasoning as `AN`.
+      case 'ML' when _monitorRange != null && _monitorRead.available:
+        final answer = parseMonitorParams(command.params);
+        if (answer == null) return;
+        if (_monitorAnswersOwed > 0) _monitorAnswersOwed--;
+        if (_monitorAnswersOwed == 0) _monitorRead.reset();
+        _monitorOn = answer.on ?? _monitorOn;
+        _monitorGain = answer.level ?? _monitorGain;
+        _reportMonitor();
 
       case 'KS':
         final wpm = parseKeyerSpeedParams(command.params);
@@ -1201,6 +1288,22 @@ class Ft891Session
     _readAntenna();
   }
 
+  /// The voice monitor's level, switching on a monitor that is off when
+  /// there is something to hear, and shown at once; nothing in CW.
+  @override
+  void setMonitorLevel(double level) {
+    final range = _monitorRange;
+    if (range == null || !_monitorRead.available || _inCw) return;
+    final gain = receiveLevelOn(level, range.top).clamp(range.low, range.top);
+    _send(buildSetMonitorLevelCommand(gain, range));
+    if (range.switched && gain > 0 && _monitorOn == false) {
+      _send(buildSetMonitorSwitchCommand(true));
+      _monitorOn = true;
+    }
+    _monitorGain = gain;
+    _reportMonitor();
+  }
+
   @override
   void sendCw(String text) => _cwQueue.enqueue(text);
 
@@ -1326,6 +1429,7 @@ class Ft891Session
     _keyedPollsUntilComp = 0;
     _pollsUntilPassbandRead = 0;
     _pollsUntilAntennaRead = 0;
+    _pollsUntilMonitorRead = 0;
     _send(buildAutoInformationCommand(true));
     // First, so the answer is in before the mode's, whose arrival is what
     // reads the filter.

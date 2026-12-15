@@ -14,10 +14,14 @@ const _tuneShowsWithinMillis = 3000;
 /// one is tuning again on its own.
 const _tuneOutlastsMillis = 60000;
 
+/// How often a Monitor slider's drag reaches the radio.
+const _monitorSetEvery = Duration(milliseconds: 100);
+
 mixin _RadioControls {
   Map<String, _NodeRuntime> get _runtimes;
   EquipmentSession? connectedSession(String uuid);
   EquipmentState stateFor(String uuid);
+  void _setState(String uuid, EquipmentState state);
   Map<String, CatKeying> get _keyers;
 
   /// Writes an extension's raw commands (`host.sendRadioRaw`) to [uuid]'s
@@ -96,6 +100,46 @@ mixin _RadioControls {
       session.setPassband(passband);
     } catch (e, st) {
       ErrorReportingService.report(e, st, context: 'cat:set-passband');
+    }
+  }
+
+  /// Sets [uuid]'s transmit monitor level for its current mode — see
+  /// [MonitorLevelSession]. A no-op for a radio whose driver cannot.
+  ///
+  /// A drag asks for a level per frame; sent as asked, they queue behind one
+  /// another on a radio that takes one command at a time (CI-V), holding up
+  /// its transmit watch, and a read answered between two of them pulls the
+  /// slider back. So the first goes at once and the rest at most one per
+  /// [_monitorSetEvery], the last always sent.
+  void setNodeMonitorLevel(String uuid, double level) {
+    final runtime = _runtimes[uuid];
+    if (runtime == null) return;
+    if (runtime.monitorSetTimer != null) {
+      runtime.monitorSetPending = level;
+      // The slider draws its thumb from this state: held back from the radio,
+      // the level still has to show where the drag is.
+      _setState(uuid, stateFor(uuid).copyWith(monitorLevel: level));
+      return;
+    }
+    _sendMonitorLevel(uuid, level);
+    void hold() => runtime.monitorSetTimer = Timer(_monitorSetEvery, () {
+      runtime.monitorSetTimer = null;
+      final pending = runtime.monitorSetPending;
+      runtime.monitorSetPending = null;
+      if (pending == null) return;
+      _sendMonitorLevel(uuid, pending);
+      hold();
+    });
+    hold();
+  }
+
+  void _sendMonitorLevel(String uuid, double level) {
+    final session = connectedSession(uuid);
+    if (session is! MonitorLevelSession) return;
+    try {
+      session.setMonitorLevel(level);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:set-monitor-level');
     }
   }
 

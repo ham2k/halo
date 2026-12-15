@@ -41,6 +41,7 @@ import 'poll_config.dart';
 import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
 
+part 'icom_civ_monitor.dart';
 part 'icom_civ_scope.dart';
 part 'icom_civ_tuning.dart';
 
@@ -139,7 +140,7 @@ const _tablesByMeterId = <int, MeterTable>{
   civMeterDcInputVoltage: MeterTable.voltage,
 };
 
-class IcomCivDriver extends EquipmentDriver with _CivScopeOffer {
+class IcomCivDriver extends EquipmentDriver with _CivScopeOffer, _CivMonitorOffer {
   const IcomCivDriver();
 
   @override
@@ -304,7 +305,7 @@ class IcomCivDriver extends EquipmentDriver with _CivScopeOffer {
 }
 
 class IcomCivSession
-    with _CivScope, _CivTuning
+    with _CivScope, _CivTuning, _CivMonitor
     implements
         ReadBackSession,
         SplitSession,
@@ -486,6 +487,7 @@ class IcomCivSession
   void _reportMode() {
     final base = _baseMode;
     if (base != null) _sink.report(VfoReading(mode: modeNameWithData(base, data: _dataOn)));
+    _followMonitor(base);
   }
 
   /// Commands waiting to go out, and whether one is on the wire unanswered.
@@ -632,14 +634,14 @@ class IcomCivSession
   }
 
   /// The reads a radio may lack — see [OptionalRead].
-  late final List<OptionalRead> _optionalReads = [_dataModeSupport, _tunerSupport, _filterWidthSupport, _antennaSupport];
+  late final List<OptionalRead> _optionalReads = [_dataModeSupport, _tunerSupport, _filterWidthSupport, _antennaSupport, ..._monitorReads];
 
   /// The [OptionalRead] that [frame] asks, if it is one of them.
   OptionalRead? _optionalReadFor(List<int>? frame) {
     if (frame == null) return null;
     if (listEquals(frame, _dataModeRead)) return _dataModeSupport;
     if (listEquals(frame, _tunerRead)) return _tunerSupport;
-    if (_splitReadFor(frame) case final split?) return split;
+    if (_splitReadFor(frame) ?? _monitorReadFor(frame) case final read?) return read;
     if (listEquals(frame, _filterWidthRead)) return _filterWidthSupport;
     if (listEquals(frame, _antennaRead)) return _antennaSupport;
     return null;
@@ -797,7 +799,7 @@ class IcomCivSession
       if (answeringFrame != null) _lanMod?.nakked(answeringFrame);
       return;
     }
-    if (frame.isAck) return;
+    if (frame.isAck || _monitorHeard(frame)) return;
 
     // The radio announcing on its own settles a question nothing in CI-V
     // lets us ask: whether transceive is on. From here the dial is reported

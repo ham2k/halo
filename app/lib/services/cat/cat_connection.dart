@@ -484,6 +484,10 @@ extension _Connection on CatService {
         if (runtime.connection != connection || stateFor(uuid).passband == passband) return;
         _setState(uuid, stateFor(uuid).copyWith(passband: passband, clearPassband: passband == null));
       },
+      onMonitorLevel: (level) {
+        if (runtime.connection != connection || stateFor(uuid).monitorLevel == level) return;
+        _setState(uuid, stateFor(uuid).copyWith(monitorLevel: level, clearMonitorLevel: level == null));
+      },
       onAntennas: (antennas) {
         if (runtime.connection != connection || stateFor(uuid).antennas == antennas) return;
         _setState(uuid, stateFor(uuid).copyWith(antennas: antennas, clearAntennas: antennas == null));
@@ -855,6 +859,10 @@ extension _Connection on CatService {
   /// polo found abandoned sessions accumulating on a radio until it refused
   /// new connections — across a power cycle.
   Future<void> _teardown(_NodeRuntime runtime) async {
+    // A Monitor drag's held level is for this connection's radio, not the next's.
+    runtime.monitorSetTimer?.cancel();
+    runtime.monitorSetTimer = null;
+    runtime.monitorSetPending = null;
     final connection = runtime.connection;
     await _closeSession(runtime);
     if (connection != null) {

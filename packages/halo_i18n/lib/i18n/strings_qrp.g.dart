@@ -3520,6 +3520,9 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String audioThroughCard({required Object name}) => 'through ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 
+	/// a slider in the audio mix for a radio's own transmit monitor: how loud the operator hears their own signal, voice or cw sidetone, as the radio's mon control sets it.
+	@override String get audioMonitor => 'monitor';
+
 	/// a radio in the audio mix with the receiver it is heard on: 'flex-6600 slice c', 'k4 sub'.
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 
@@ -6211,6 +6214,9 @@ class _Translations$settings$station$models$qrp extends Translations$settings$st
 	@override String get ts480 => 'kenwood ts-480sat';
 	@override String get ts480hx => 'kenwood ts-480hx';
 	@override String get ts2000 => 'kenwood ts-2000';
+	@override String get ts590s => 'kenwood ts-590s';
+	@override String get ts890s => 'kenwood ts-890s';
+	@override String get ts990s => 'kenwood ts-990s';
 	@override String get qmx => 'qrp labs qmx';
 	@override String get fx4cr => 'bg2fx fx-4cr';
 	@override String get tx500 => 'lab599 tx-500';
@@ -8781,6 +8787,7 @@ extension on TranslationsQrp {
 			'settings.station.audioOnTheRadio' => 'on the radio',
 			'settings.station.audioThroughCard' => ({required Object name}) => 'through ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
+			'settings.station.audioMonitor' => 'monitor',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'l',
 			'settings.station.audioBalanceRightShort' => 'r',
@@ -8938,6 +8945,9 @@ extension on TranslationsQrp {
 			'settings.station.models.ts480' => 'kenwood ts-480sat',
 			'settings.station.models.ts480hx' => 'kenwood ts-480hx',
 			'settings.station.models.ts2000' => 'kenwood ts-2000',
+			'settings.station.models.ts590s' => 'kenwood ts-590s',
+			'settings.station.models.ts890s' => 'kenwood ts-890s',
+			'settings.station.models.ts990s' => 'kenwood ts-990s',
 			'settings.station.models.qmx' => 'qrp labs qmx',
 			'settings.station.models.fx4cr' => 'bg2fx fx-4cr',
 			'settings.station.models.tx500' => 'lab599 tx-500',
@@ -9134,12 +9144,12 @@ extension on TranslationsQrp {
 			'settings.station.civAddressTroubleshooting' => '- **the ci-v address must match** the radio\'s menu. this entry prefills the address the model ships with, but a rig sharing a ci-v bus is exactly where that gets changed. a frame sent to the wrong address is ignored in silence, which looks exactly like a dead cable.\n- **speed must match** the radio\'s ci-v baud rate (on usb, ci-v usb baud rate). set the radio to the same number shown here, **not auto**. on auto some radios, the ic-7300 among them, connect and then stop responding after a minute or so.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
 			'settings.station.civAddressFixedSpeedTroubleshooting' => ({required Object speed}) => '- **the ci-v address must match** the radio\'s menu. this entry prefills the address the model ships with, but a rig sharing a ci-v bus is exactly where that gets changed. a frame sent to the wrong address is ignored in silence, which looks exactly like a dead cable.\n${speed}\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
 			'settings.station.icomUsbSpeedFollows' => '- **there is no speed to set.** over usb this radio talks at whatever speed the computer uses, and this entry always uses 115200, the speed the scope needs.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.ic7610UsbSpeed' => '- **set ci-v usb baud rate to 115200**, the speed this entry always uses, since the scope needs it — **not auto**. a radio set to any other speed answers with silence.',
 			'settings.station.civTransceiveTitle' => 'if the app is slow to follow the radio',
 			'settings.station.civTransceive' => 'if the app takes several seconds to show a frequency or mode change made on the radio, turn on the radio\'s **ci-v transceive** setting (on most current models, under set > connectors > ci-v). with it on, the radio reports each change the moment it happens. with it off, the app only sees a change the next time it asks, every few seconds.',
 			'settings.station.ic7300Mk2Note' => '\n- the **ic-7300 mk2** ships on address `B6`, not the `94` prefilled here — pick the ic-7300 mk2 entry instead.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.ic705PortNote' => '\n- the **ic-705** presents two usb serial ports, both named after the radio. ci-v is on the **first** of them, which the picker points at wherever it can tell the two apart.',
 			'settings.station.ic7760PortNote' => '\n- the **ic-7760** speaks ci-v on **port a** of the two usb serial ports it presents.',
 			'settings.station.x6100PortNote' => '\n- the **x6100** speaks ci-v on its **dev** port — the second of the two serial ports it presents, and the one the picker points at.',
@@ -9648,12 +9658,12 @@ extension on TranslationsQrp {
 			'commands.appUpdateCheckFailed' => 'couldn’t check for app updates',
 			'commands.appUpdateNotOpened' => 'an update is available, but its store page didn’t open',
 			'commands.noCatalogExtensions' => 'no extensions installed from the catalog',
+			_ => null,
+		} ?? switch (path) {
 			'commands.extensionCheckFailed' => 'couldn’t reach the extension catalog',
 			'commands.extensionCheckUnderWay' => 'already checking the extension catalog — try again in a moment',
 			'commands.extensionsUpToDate' => 'extensions are up to date',
 			'commands.extensionsReplaced' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'an installed extension has been replaced — see its notice', other: '${count} installed extensions have been replaced — see their notices', ), 
-			_ => null,
-		} ?? switch (path) {
 			'commands.extensionUpdatesFound' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} extension update found', other: '${count} extension updates found', ), 
 			'commands.unknownExperiment' => ({required Object token}) => 'unknown experiment "${token}"',
 			'commands.experimentEnabled' => ({required Object name}) => '${name} enabled',
@@ -10162,12 +10172,12 @@ extension on TranslationsQrp {
 			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
 			'adifImport.emptyValue' => '(empty)',
 			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} empty field filled in', other: '${formatted} empty fields filled in', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'and ${count} more contact', other: 'and ${formatted} more contacts', ), 
 			'adifImport.noReplacements' => 'nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references and confirmations could not be read for ${count} contact', other: 'references and confirmations could not be read for ${formatted} contacts', ), 
 			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references or confirmations from ${programs} may be incomplete for ${count} contact', other: 'references or confirmations from ${programs} may be incomplete for ${formatted} contacts', ), 
 			'adifImport.stackingTypesUnknown' => 'combined contacts may lose a reference — the activities could not say which types stack. cancel and retry to avoid this.',

@@ -60,6 +60,7 @@ part 'kenwood_info_pacing.dart';
 part 'kenwood_k3.dart';
 part 'kenwood_lab599.dart';
 part 'kenwood_meters.dart';
+part 'kenwood_monitor.dart';
 part 'kenwood_split.dart';
 
 /// How many state polls go by between reads of the tuner: at the default
@@ -78,7 +79,7 @@ const kenwoodPassbandReadEvery = 5;
 const kenwoodAntennaReadEvery = 5;
 
 class KenwoodSession
-    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit
+    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor
     implements
         ReadBackSession,
         SplitSession,
@@ -91,7 +92,8 @@ class KenwoodSession
         PassbandSession,
         RadioAntennaSession,
         RawCommandSession,
-        ReceiveLevelSession {
+        ReceiveLevelSession,
+        MonitorLevelSession {
   @override
   final EquipmentSink _sink;
   @override
@@ -355,6 +357,7 @@ class KenwoodSession
     if (isK4) {
       _send('IF;PCX;');
       _requestPassband();
+      _requestMonitor();
       if (!remote) _k4Tuner?.poll();
       return;
     }
@@ -374,6 +377,7 @@ class KenwoodSession
     _requestTuner();
     _requestPassband();
     _requestAntennas();
+    _requestMonitor();
   }
 
   /// The last `AC` answer, and with it the receive-side AT [setTuner] hands
@@ -489,7 +493,7 @@ class KenwoodSession
   /// and `FW` in SSB, an Elecraft `IS` in FM — so a refusal is never just a
   /// mode without a passband.
   void _readPassband() {
-    final reads = _passbandReads(_lastReported?.mode);
+    final reads = kenwoodPassbandReads(passbandDialect, _lastReported?.mode);
     if (reads.isEmpty) {
       _passbandRead.cancel();
     } else {
@@ -497,22 +501,6 @@ class KenwoodSession
     }
     reads.forEach(_send);
   }
-
-  List<String> _passbandReads(String? mode) => switch ((passbandDialect, mode)) {
-    (KenwoodPassbandDialect.elecraft, 'USB' || 'LSB') => [buildElecraftReadBandwidthCommand(), buildKenwoodReadShiftCommand()],
-    (KenwoodPassbandDialect.elecraft, 'CW' || 'CW-R') => [buildElecraftReadBandwidthCommand(), buildKenwoodReadShiftCommand(), buildElecraftReadPitchCommand()],
-    (KenwoodPassbandDialect.ts590sg, 'USB' || 'LSB' || 'DATA-USB' || 'DATA-LSB') => [
-      buildKenwoodReadMenuCommand(mode!.startsWith('DATA') ? ts590sgSsbDataFilterMenu : ts590sgSsbFilterMenu),
-      buildKenwoodReadLowCutCommand(),
-      buildKenwoodReadHighCutCommand(),
-    ],
-    (KenwoodPassbandDialect.ts590sg, 'CW' || 'CW-R') => [
-      buildKenwoodReadFilterWidthCommand(),
-      buildKenwoodReadShiftCommand(),
-      buildKenwoodReadMenuCommand(ts590sgCwPitchMenu),
-    ],
-    _ => const [],
-  };
 
   /// Any answer proves the radio takes the filter reads, whatever refusals
   /// were taken for a lack of them before.
@@ -645,6 +633,7 @@ class KenwoodSession
     }
     _sink.report(reading);
     if (modeChanged) _passbandModeChanged();
+    if (modeChanged) _monitorModeChanged();
   }
 
   @override
@@ -662,6 +651,7 @@ class KenwoodSession
       _tunerRead.heardRefusal();
       _passbandRead.heardRefusal();
       _antennaRead.heardRefusal();
+      _monitorRead.heardRefusal();
     }
     final commands = _framer.add(text);
     if (_defersStatePoll(commands)) _poller.noteData();
@@ -781,6 +771,8 @@ class KenwoodSession
         _handleK3Vox(command.params);
       case 'AR' when antennaDialect == KenwoodAntennaDialect.k3:
         _handleK3RxAntenna(command.params);
+      case 'ML' || 'MO' when _monitored:
+        _handleMonitor(command.command, command.params);
 
       case 'KS':
         if (cwDialect == null) return;
@@ -922,6 +914,7 @@ class KenwoodSession
         _k4InfoRejected = true;
         return;
       }
+      _k4MonitorClassIs(k4InfoMonitorClass(params));
       _report(_withInfoSplit(VfoReading(freqKHz: info.freqHz / 1000, mode: info.mode), info.split));
       if (_noteTransmitting(info.transmitting)) _sink.reportTransmitting(info.transmitting);
       return;
@@ -1437,6 +1430,7 @@ class KenwoodSession
     _antennaRead.reset();
     _lab599Protocol = null;
     _resetK3();
+    _resetMonitor();
     _heldMeters.clear();
     _rawMeters.clear();
     _started = true;

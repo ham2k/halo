@@ -26,8 +26,12 @@ import 'package:ham2k_logger/services/cat/drivers/thetis_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 
-class _FakeSink implements EquipmentSink {
+class _FakeSink implements EquipmentSink, MonitorLevelSink {
   final sent = <String>[];
+  final monitorLevels = <double?>[];
+
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
   final readings = <VfoReading>[];
   final power = <num>[];
   final txReports = <bool>[];
@@ -242,9 +246,79 @@ void main() {
     });
   });
 
+  group('the transmit monitor', () {
+    test('ZZTM is the level of 100, and 0 while ZZMO says MON is off', () {
+      // The gain alone would show a level the operator cannot hear while MON
+      // is off; read raw, 040 would be 40 times full scale.
+      session.feed('ZZMD01;ZZMO1;ZZTM040;');
+      expect(sink.monitorLevels.last, 0.4);
+      session.feed('ZZMO0;');
+      expect(sink.monitorLevels.last, 0);
+    });
+
+    test('in CW there is no slider, and it comes back on leaving CW', () {
+      // ZZTM is the voice monitor; Thetis's sidetone is a setting of its own,
+      // so a slider in CW would move nothing heard.
+      session.feed('ZZMD00;ZZMO1;ZZTM050;ZZMD04;');
+      expect(sink.monitorLevels.last, isNull);
+      sink.sent.clear();
+      session.setMonitorLevel(0.8);
+      expect(sink.sent, isEmpty, reason: 'a set in CW reaches nothing the operator hears');
+      session.feed('ZZMD07;');
+      expect(sink.monitorLevels.last, 0.5);
+    });
+
+    test('a set switches on MON when it is off, never off, and reads back', () {
+      // A level above 0 with MON off moves a slider that stays silent; 0 must
+      // only turn it down.
+      session.feed('ZZMD01;ZZMO0;ZZTM010;');
+      sink.sent.clear();
+      session.setMonitorLevel(0.25);
+      expect(sink.sent, ['ZZTM025;', 'ZZMO1;', 'ZZTM;']);
+      expect(sink.monitorLevels.last, 0.25, reason: 'reported as set, before the read-back');
+      sink.sent.clear();
+      session.setMonitorLevel(0);
+      expect(sink.sent, ['ZZTM000;', 'ZZTM;']);
+    });
+
+    test('a Thetis that answers ?; is not asked again, and shows no slider', () {
+      // Asked on every state poll, a refused ZZTM would be a refusal a poll for
+      // the life of the connection. One ?; alone is not enough: it names no
+      // command, and may be another read's.
+      fakeAsync((async) {
+        session.startUpdates();
+        session.feed('ZZMD01;?;?;');
+        async.elapse(const Duration(seconds: 10));
+        session.feed('?;?;');
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 10));
+        expect(sink.sent.where((c) => c.startsWith('ZZTM') || c.startsWith('ZZMO')), isEmpty);
+        expect(sink.diagnostics.last, contains('ZZTM'));
+        expect(sink.monitorLevels.last, isNull);
+        session.teardown();
+      });
+    });
+
+    test('an answered ZZTM keeps being asked whatever else is refused', () {
+      // A ?; for another command in the same poll must not cost the monitor
+      // its read once ZZTM has answered.
+      fakeAsync((async) {
+        session.startUpdates();
+        for (var i = 0; i < 4; i++) {
+          session.feed('?;ZZMO1;ZZTM030;?;');
+          async.elapse(const Duration(seconds: 5));
+        }
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 5));
+        expect(sink.sent, contains('ZZTM;'));
+        session.teardown();
+      });
+    });
+  });
+
   test('connecting asks for the version, the state and the keyer speed', () {
     session.startUpdates();
-    expect(sink.sent, ['ZZVN;', 'ZZFA;', 'ZZMD;', 'ZZPC;', 'ZZSP;', 'ZZKS;']);
+    expect(sink.sent, ['ZZVN;', 'ZZFA;', 'ZZMD;', 'ZZPC;', 'ZZSP;', 'ZZMO;', 'ZZTM;', 'ZZKS;']);
     session.feed('ZZVN2.10.3.9;');
     session.feed('ZZVN2.10.3.9;');
     expect(sink.diagnostics, ['Thetis 2.10.3.9'], reason: 'said once a connection');

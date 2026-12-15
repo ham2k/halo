@@ -59,6 +59,11 @@ class CivCommand {
   /// no matching "set".
   static const readMeter = 0x15;
 
+  /// Reads or sets a function's switch — a sub-command byte (see
+  /// [civFunctionMonitor]) selects which, and one data byte, 0x00 off or
+  /// 0x01 on, sets it or answers the read.
+  static const functionSwitch = 0x16;
+
   /// Keys the ASCII text that follows through the radio's keyer — up to 30
   /// characters, and a lone 0xFF instead of text aborts what is keying.
   /// The radio NAKs a second message while the first is still going out,
@@ -323,6 +328,52 @@ List<int> buildSetKeyerSpeedFrame({required int to, int from = civDefaultControl
 /// `frame.data` from a 0x14 reply already confirmed to be the keyer-speed
 /// sub-command — the same two BCD bytes as [parsePowerLevelData].
 int? parseKeyerSpeedLevelData(List<int> data) => parsePowerLevelData(data);
+
+/// The transmit monitor's level, a sub-command of [CivCommand.readSetLevel]
+/// set with [buildSetLevelFrame], 0-255 — the voice monitor's alone: "You can
+/// hear the CW sidetone regardless of the Monitor function setting" (the
+/// IC-7300's CI-V reference). Icom's IC-7300, IC-7300MK2, IC-9700 and IC-905
+/// CI-V references.
+const civLevelMonitor = 0x15;
+
+/// [CivCommand.functionSwitch]'s monitor switch — the voice monitor that
+/// [civLevelMonitor] sets the level of. The same references.
+const civFunctionMonitor = 0x45;
+
+List<int> buildReadMonitorLevelFrame({required int to, int from = civDefaultControllerAddress}) =>
+    buildCivFrame(to: to, from: from, command: CivCommand.readSetLevel, data: const [civLevelMonitor]);
+
+List<int> buildReadMonitorSwitchFrame({required int to, int from = civDefaultControllerAddress}) =>
+    buildCivFrame(to: to, from: from, command: CivCommand.functionSwitch, data: const [civFunctionMonitor]);
+
+List<int> buildSetMonitorSwitchFrame({required int to, int from = civDefaultControllerAddress, required bool on}) =>
+    buildCivFrame(to: to, from: from, command: CivCommand.functionSwitch, data: [civFunctionMonitor, on ? 0x01 : 0x00]);
+
+/// `frame.data` of a 0x16 reply: whether the monitor is on, or null for
+/// another function, a short reply, or a state byte other than 00/01.
+bool? parseMonitorSwitchData(List<int> data) {
+  if (data.length != 2 || data[0] != civFunctionMonitor) return null;
+  return switch (data[1]) {
+    0x00 => false,
+    0x01 => true,
+    _ => null,
+  };
+}
+
+/// A [civSettingMenu] item whose value is a 0x14-family level, 0000-0255 —
+/// [item] is its two BCD bytes, `[0x01, 0x58]` for item 0158.
+List<int> buildReadMenuFrame({required int to, int from = civDefaultControllerAddress, required List<int> item}) =>
+    buildCivFrame(to: to, from: from, command: CivCommand.settings, data: [civSettingMenu, ...item]);
+
+List<int> buildSetMenuLevelFrame({required int to, int from = civDefaultControllerAddress, required List<int> item, required int value}) =>
+    buildCivFrame(to: to, from: from, command: CivCommand.settings, data: [civSettingMenu, ...item, ...encodeCivLevel(value)]);
+
+/// `frame.data` of a 0x1A reply: the level [item] holds, or null for another
+/// sub-command or item, or a value that is not two BCD bytes.
+int? parseMenuLevelData(List<int> data, List<int> item) {
+  if (data.length != 5 || data[0] != civSettingMenu || data[1] != item[0] || data[2] != item[1]) return null;
+  return decodeCivLevel(data.sublist(3));
+}
 
 /// [text] must already be sanitized (cw_send_queue.dart) and at most
 /// [civCwMaxChars] long — the codec sends what it is given.

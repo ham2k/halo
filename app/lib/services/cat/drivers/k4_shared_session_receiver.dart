@@ -12,6 +12,7 @@ class _K4ReceiverSession
         SplitAudioSession,
         SpectrumSession,
         PassbandSession,
+        MonitorLevelSession,
         NetworkTransmitAudioSession,
         TalkPttSession,
         CwKeyerSession,
@@ -143,6 +144,14 @@ class _K4ReceiverSession
     // and read back its actual width.
     final width = (passband.widthHz / 10).round().clamp(0, 9999).toString().padLeft(4, '0');
     owner._send('BW${target.suffix}$width;BW${target.suffix};IS${target.suffix};');
+  }
+
+  /// The level for the mode this receiver is in: one transmitter, so the
+  /// other receiver's slider follows when its mode is in the same class.
+  @override
+  void setMonitorLevel(double level) {
+    if (!_usable) return;
+    if (owner._binding(receiver) case final binding?) owner._setMonitorLevel(binding, level);
   }
 
   @override

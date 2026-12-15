@@ -116,6 +116,11 @@ class KenwoodDriver extends EquipmentDriver {
   /// their own.
   static const receiveLevelsKey = 'receiveLevels';
 
+  /// Which `ML` transmit monitor the radio has ([KenwoodMonitorDialect] by
+  /// name), pinned per entry like the dialects above. Absent reads and sets
+  /// none: the range is the model's, and nothing in the answer says it.
+  static const monitorDialectKey = 'monitorDialect';
+
   /// Which `MD` table the radio speaks ([KenwoodModeDialect] by name), pinned
   /// per entry like the dialects above. Absent is Kenwood's own.
   static const modeDialectKey = 'modeDialect';
@@ -134,6 +139,9 @@ class KenwoodDriver extends EquipmentDriver {
 
   static KenwoodAntennaDialect? antennaDialectFrom(Map<String, dynamic> config) =>
       KenwoodAntennaDialect.values.where((d) => d.name == config[antennaDialectKey]).firstOrNull;
+
+  static KenwoodMonitorDialect? monitorDialectFrom(Map<String, dynamic> config) =>
+      KenwoodMonitorDialect.values.where((d) => d.name == config[monitorDialectKey]).firstOrNull;
 
   static KenwoodPassbandDialect? passbandDialectFrom(Map<String, dynamic> config) =>
       KenwoodPassbandDialect.values.where((d) => d.name == config[passbandDialectKey]).firstOrNull;
@@ -185,6 +193,7 @@ class KenwoodDriver extends EquipmentDriver {
     antennaDialectKey,
     modeDialectKey,
     receiveLevelsKey,
+    monitorDialectKey,
     meterInfoConfigKey,
     meterCaptureKey,
     k3Key,

@@ -589,6 +589,23 @@ abstract class PassbandSession implements EquipmentSession {
   void setPassband(Passband passband);
 }
 
+/// Where a session that reads its radio's transmit monitor reports its
+/// level — a sink of its own, as [PassbandSink] is.
+abstract class MonitorLevelSink {
+  /// The monitor level for the mode the radio is in now, 0…1 of the radio's
+  /// own range: the voice monitor in phone and data, the sidetone in CW. 0
+  /// while that monitor is switched off; null when it stops being knowable.
+  void reportMonitorLevel(double? level);
+}
+
+/// A transceiver whose CAT sets the level of its own transmit monitor — what
+/// the operator hears of their own signal through the radio's audio — for
+/// the mode it is in, as [MonitorLevelSink] reports it. A level above 0
+/// switches on a monitor that is off; 0 only turns it down.
+abstract class MonitorLevelSession implements EquipmentSession {
+  void setMonitorLevel(double level);
+}
+
 /// Which receive levels a [ReceiveLevelSession] takes.
 typedef ReceiveLevels = ({bool af, bool rf, bool mute});
 

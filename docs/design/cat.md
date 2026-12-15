@@ -286,6 +286,7 @@ for it need not grow a method:
 | `SpectrumSink` | `CatService.spectrumFrames`, `.spectrum`, `.spectrumProblem` | the scope's sweeps and settings (§ Spectrum) |
 | `TunerSink` | `.tuner` | the radio's antenna tuner: in line, bypassed, tuning, or failed; null for a radio that answered it has none |
 | `PassbandSink` | `.passband` | the receive filter's edges in Hz from the tuned frequency; null once it cannot be known (a mode the driver cannot read it in) |
+| `MonitorLevelSink` | `.monitorLevel` | the radio's own transmit monitor level for its mode, 0…1 — voice monitor in phone and data, sidetone in CW; 0 while it is switched off; null where the driver cannot read it for the mode (§ The transmit monitor) |
 | `RadioAntennaSink` | `.antennas` | the transceiver's own antenna ports and which it uses — not an antenna switch's, which are `reportSwitchState` |
 
 **A problem is not a connection error.** `EquipmentStatus.error` feeds the retry ladder, and the
@@ -4384,6 +4385,39 @@ and `.antennas`.
   submode's included. What a known model lacks is pinned instead of learned, and no answer reopens
   a pinned read: the G90 and X6100 have no filter-width command (`civFilterWidth: false`, hamlib's
   `x1ax03_supported`).
+
+### The transmit monitor
+
+`MonitorLevelSession.setMonitorLevel` and `MonitorLevelSink.reportMonitorLevel` carry the radio's
+own transmit monitor — what the operator hears of their own signal through the radio — as one
+level for the mode the radio is in, as SmartSDR's MON slider is: the voice monitor in phone and
+data, the sidetone in CW. A radio whose command does not reach its sidetone reports null while in
+CW, so the Monitor slider ([audio.md](audio.md) § 6) is gone rather than moving something nobody
+hears. A monitor switched off reads 0; a level above 0 switches it on, and 0 only turns it down.
+`CatService.setNodeMonitorLevel` addresses one node, and coalesces a slider's drag to one set per
+100 ms, the last always sent: sent per frame, a drag queues dozens of commands on a radio that takes
+one at a time. A driver reports a set at once, re-reads the level on a mode change and on its slow
+poll — every fifth for the Kenwood, Yaesu and rigctld drivers, each state poll's mode answer for CI-V,
+every poll for Thetis — or hears it pushed (FlexRadio, TCI), and stops asking a radio that refuses
+it (§ Tuner, passband and the radio's own antenna ports). The K4 over its network link reads it
+only when its mode moves to another of the three classes.
+
+| driver | level | switch | in CW |
+|---|---|---|---|
+| FlexRadio | `transmit set mon_gain_sb` / `mon_gain_cw`, 0–100, from the transmit object | `sb_monitor` (`transmit set mon=1`), `sidetone` (`cw sidetone 1`) | the sidetone |
+| Elecraft K3, KX2, KX3 | `ML`, 0–60, the current mode's | — | the sidetone |
+| Elecraft K4 | `MLm`, 0–100, m by mode: 0 CW and direct data, 1 AF data, 2 voice | — | the sidetone |
+| Kenwood TS-890S, TS-990S | `ML`, 0–20 (890S) or 0–255 (990S) | `MO0` | null |
+| Kenwood TS-590S, TS-590SG, TS-480, TS-2000 | `ML`, 0–20 (590SG) or 0–9 | `ML000` is off | null |
+| Yaesu (FT-891 driver) | `ML1`, 0–100, or 1–255 on the FT-2000 and FTDX5000; by `ID` | `ML0` | null |
+| Icom CI-V | `0x14 0x15`, 0–255, for a model that pins it | `0x16 0x45` | the sidetone menu item (`0x1A 0x05`) pinned per model, else null |
+| TCI | `MON_VOLUME`, −60…0 dB, pushed | `MON_ENABLE` | null |
+| rigctld | `MONITOR_GAIN` | `MON` | null |
+| Thetis | `ZZTM`, 0–100 | `ZZMO` | null |
+
+The TS-480, TS-2000, FT-710, FTDX1200, the FT-2000's and FTDX5000's switch, IC-705, IC-7610, IC-7760 and IC-785x rows come from hamlib and
+wfview, not a manufacturer's reference, and none of the table but the FlexRadio's reads has been
+seen on a radio.
 
 ## Software intermediaries
 

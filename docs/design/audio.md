@@ -281,7 +281,11 @@ turns red while the whole mix is muted — the mute is kept across launches,
 so a station that comes back silent says why. The Mute key (⌘M, Ctrl+M
 off a Mac; `app.toggleMute`) and the MUTE command mute the whole mix or
 bring it back, each radio's own level and mute kept; ⌘M is the app's on a
-Mac, whose Window menu's Minimize has no key. While a
+Mac, whose Window menu's Minimize has no key. Last come the radios' own
+transmit monitors (`A: Monitor`), each for a radio whose driver reads it for
+the mode it is in: the radio's level, set on the radio and followed when
+it changes there, with no mute or balance of the mix's
+([cat.md](cat.md) § The transmit monitor). While a
 radio heard in HaLo is split, the side it transmits on is a row of its own
 under it (`B: FLEX-6600 Slice D`, its letter the radio's VFO), mixed under
 `splitMixKey` and in the radio's ear: muted until the operator unmutes it,

@@ -23,8 +23,12 @@ import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import '../support/fake_clock.dart';
 
-class _FakeSink implements EquipmentSink {
+class _FakeSink implements EquipmentSink, MonitorLevelSink {
   final problems = <String?>[];
+  final monitorLevels = <double?>[];
+
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
   List<EquipmentChannel> channels = const [];
   final sent = <String>[];
   final readings = <VfoReading>[];
@@ -617,7 +621,7 @@ void main() {
         void run(Duration duration) {
           for (var t = Duration.zero; t < duration; t += const Duration(milliseconds: 200)) {
             async.elapse(const Duration(milliseconds: 200));
-            for (final command in sink.sent.skip(answered)) {
+            for (final command in sink.sent.skip(answered).toList()) {
               if (command == '+t\n') session.feed('get_ptt:\nPTT: 0\nRPRT 0\n');
               if (command == '+f\n') session.feed('get_freq:\nFrequency: 14074000\nRPRT 0\n');
               if (command == '+m\n') session.feed('get_mode:\nMode: USB\nPassband: 3000\nRPRT 0\n');
@@ -1128,6 +1132,106 @@ void main() {
         async.elapse(const Duration(seconds: 16));
         expect(sink.sent, contains('\\stop_voice_mem\n'));
         expect(sink.voiceActivity.last, isNull);
+        session.teardown();
+      });
+    });
+  });
+  group('the transmit monitor', () {
+    test('MONITOR_GAIN is the level, and 0 while MON is off', () {
+      // The gain alone would show a level the operator cannot hear while the
+      // monitor is switched off.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 1\n');
+        sink.sent.clear();
+        session.feed('get_mode: currVFO\nMode: USB\nPassband: 2400\nRPRT 0\n');
+        expect(sink.sent, ['+u currVFO MON\n', '+l currVFO MONITOR_GAIN\n'], reason: 'read once the mode is known');
+        session.feed('get_func: currVFO:MON\n1\nRPRT 0\nget_level: currVFO:MONITOR_GAIN\n0.400000\nRPRT 0\n');
+        expect(sink.monitorLevels.last, 0.4);
+        session.feed('get_func: currVFO:MON\n0\nRPRT 0\n');
+        expect(sink.monitorLevels.last, 0);
+        sink.sent.clear();
+        session.feed('get_mode: currVFO\nMode: USB\nPassband: 2400\nRPRT 0\n');
+        expect(sink.sent, isEmpty, reason: 'the same mode polled again is not a reason to ask');
+        session.teardown();
+      });
+    });
+
+    test('the monitor is read again on the poll, a fraction of as often as the frequency', () {
+      // Read only on a mode change, a MONI knob turned on the radio, or one
+      // failed read, would leave the slider wrong or gone all session.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nMode: USB\n');
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 30));
+        final frequencyPolls = sink.sent.where((line) => line == '+f\n').length;
+        final monitorReads = sink.sent.where((line) => line == '+l MONITOR_GAIN\n').length;
+        expect(monitorReads, greaterThan(0));
+        expect(monitorReads, lessThan(frequencyPolls), reason: 'nothing moves the monitor often enough to read it every poll');
+        session.teardown();
+      });
+    });
+
+    test('in CW there is no slider, and leaving CW reads the monitor again', () {
+      // Whether a backend's MONITOR_GAIN is the sidetone varies, so in CW the
+      // slider could move nothing heard.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nMode: USB\nget_func: MON\n1\nRPRT 0\nget_level: MONITOR_GAIN\n0.5\nRPRT 0\n');
+        sink.sent.clear();
+        session.feed('Mode: CW\n');
+        expect(sink.monitorLevels.last, isNull);
+        expect(sink.sent, isEmpty, reason: 'nothing asked for a slider that is hidden');
+        session.setMonitorLevel(0.8);
+        expect(sink.sent, isEmpty, reason: 'a set in CW reaches nothing the operator hears');
+        session.feed('Mode: PKTUSB\n');
+        expect(sink.monitorLevels.last, 0.5);
+        expect(sink.sent, ['+u MON\n', '+l MONITOR_GAIN\n']);
+        session.teardown();
+      });
+    });
+
+    test('a set switches on a monitor that is off, never off, and reads back', () {
+      // A level above 0 on a switched-off monitor moves a slider that stays
+      // silent; 0 must only turn it down.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nMode: LSB\nget_func: MON\n0\nRPRT 0\nget_level: MONITOR_GAIN\n0.2\nRPRT 0\n');
+        sink.sent.clear();
+        session.setMonitorLevel(0.6);
+        expect(sink.sent, ['L MONITOR_GAIN 0.600\n', 'U MON 1\n', '+l MONITOR_GAIN\n']);
+        expect(sink.monitorLevels.last, 0.6, reason: 'reported as set, before the read-back');
+        sink.sent.clear();
+        session.setMonitorLevel(0);
+        expect(sink.sent, ['L MONITOR_GAIN 0.000\n', '+l MONITOR_GAIN\n']);
+        session.teardown();
+      });
+    });
+
+    test('a backend that refuses the gain is not asked again and shows no slider', () {
+      // Asked on every mode change, a refused level is a refusal per change;
+      // and a backend with a gain but no MON switch still has a level to show.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nMode: USB\nget_func: MON\nRPRT -11\nget_level: MONITOR_GAIN\n0.3\nRPRT 0\n');
+        expect(sink.monitorLevels.last, 0.3, reason: 'no switch: the gain is the level');
+        session.feed('get_level: MONITOR_GAIN\nRPRT -11\n');
+        expect(sink.monitorLevels.last, isNull);
+        sink.sent.clear();
+        session.feed('Mode: CW\nMode: USB\n');
+        session.setMonitorLevel(0.5);
+        expect(sink.sent.where((c) => c.contains('MON')), isEmpty);
         session.teardown();
       });
     });

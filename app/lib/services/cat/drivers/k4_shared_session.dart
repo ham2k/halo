@@ -84,6 +84,14 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   /// The sub receiver was turned on for a split ([_splitWantsSub]), and goes off as it ends.
   bool _subOnForSplit = false;
   int? _cwPitchHz;
+
+  /// `ML`'s level for each monitor class ([k4MonitorClass]), 0…100: one
+  /// transmitter, so one of each for both receivers.
+  final _monitorLevels = <int, int>{};
+
+  /// The radio echoed an `ML` read back refused (`ML0?;`): not asked again on
+  /// this connection.
+  bool _monitorRefused = false;
   String? _problem;
   _K4ReceiverSession? _pttOwner;
   _K4ReceiverSession? _cwOwner, _voiceOwner;
@@ -303,9 +311,20 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
           state.dataCode = null;
           _send('DT${receiver.suffix};');
         }
+        _readMonitor(state);
       case 'DT':
         if (!RegExp(r'^[0-3]$').hasMatch(params)) return;
         state.dataCode = params;
+        _readMonitor(state);
+      case 'ML':
+        if (params.endsWith('?')) {
+          if (!_monitorRefused) reportDiagnostic('K4 refuses ML$params; no monitor level, not asked again');
+          _monitorRefused = true;
+        } else if (parseK4MonitorLevel(params) case final reading?) {
+          _monitorLevels[reading.monitorClass] = reading.level;
+        } else {
+          return;
+        }
       case 'DV':
         if (sub || (params != '0' && params != '1')) return;
         final changed = _diversity != null && _diversity != (params == '1');
@@ -402,9 +421,41 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
       if (facade.sink case final PassbandSink sink) {
         sink.reportPassband(k4ReceiverPassband(mode: state.mode, widthHz: state.widthHz, centerHz: state.centerHz, cwPitchHz: _cwPitchHz));
       }
+      if (_disposed || !facade._active) return;
+      // Nothing until the class's level is read: the slider keeps what it showed.
+      if (facade.sink case final MonitorLevelSink sink) {
+        if (_monitorRefused) {
+          sink.reportMonitorLevel(null);
+        } else if (_monitorLevels[state.monitorClass] case final level?) {
+          sink.reportMonitorLevel(level / 100);
+        }
+      }
     }
     if (!_disposed && facade._active) {
       facade.sink.reportProblem(facade.receiver == K4Receiver.sub && _subOn == false ? t.settings.station.k4SubReceiverOff : _problem);
+    }
+  }
+
+  /// Reads the level for the class a receiver's mode is now in, once each
+  /// time it moves to another class: the operator may have moved it on the
+  /// radio while another class was in use.
+  void _readMonitor(_ReceiverState state) {
+    final monitorClass = state.monitorClass;
+    if (_monitorRefused || monitorClass == null || monitorClass == state.monitorAsked) return;
+    state.monitorAsked = monitorClass;
+    _send('ML$monitorClass;');
+  }
+
+  /// The level for the class of [receiver]'s mode, reported at once to every
+  /// receiver in that class: AI4 leaves out this client's own changes.
+  void _setMonitorLevel(K4Receiver receiver, double level) {
+    final monitorClass = _receivers[receiver]!.monitorClass;
+    if (_monitorRefused || monitorClass == null) return;
+    final value = receiveLevelOn(level, 100);
+    _send(buildK4SetMonitorLevelCommand(monitorClass, value));
+    _monitorLevels[monitorClass] = value;
+    for (final facade in _facades.toList()) {
+      _publish(facade);
     }
   }
 
@@ -595,5 +646,9 @@ class _ReceiverState {
   double? freqKHz;
   String? modeCode, dataCode;
   int? band, widthHz, centerHz;
+
+  /// The monitor class last read for this receiver's mode ([K4SharedSession._readMonitor]).
+  int? monitorAsked;
   String? get mode => modeCode == null ? null : k4ModeForCodes(modeCode!, dataCode ?? '');
+  int? get monitorClass => modeCode == null ? null : k4MonitorClass(modeCode!, dataCode);
 }

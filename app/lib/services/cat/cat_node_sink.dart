@@ -14,6 +14,7 @@ class _NodeSink
         TunerSink,
         TuneCarrierSink,
         PassbandSink,
+        MonitorLevelSink,
         CwBreakInSink,
         RadioAntennaSink,
         RotatorSink,
@@ -55,6 +56,7 @@ class _NodeSink
   final void Function(TunerStatus?) onTuner;
   final void Function(bool) onTuneCarrier;
   final void Function(Passband?) onPassband;
+  final void Function(double?) onMonitorLevel;
   final void Function(RadioAntennas?) onAntennas;
   final void Function(RotatorPosition) onRotator;
   final void Function(GpsReading) onGps;
@@ -92,6 +94,7 @@ class _NodeSink
     required this.onTuner,
     required this.onTuneCarrier,
     required this.onPassband,
+    required this.onMonitorLevel,
     required this.onAntennas,
     required this.onRotator,
     required this.onGps,
@@ -203,6 +206,9 @@ class _NodeSink
 
   @override
   void reportPassband(Passband? passband) => onPassband(passband);
+
+  @override
+  void reportMonitorLevel(double? level) => onMonitorLevel(level);
 
   @override
   void reportAntennas(RadioAntennas? antennas) => onAntennas(antennas);

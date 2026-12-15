@@ -30,7 +30,11 @@ import '../support/fake_serial_ports.dart';
 /// Just long enough for the radio's silence to count as no answer.
 final _pastAnswerTimeout = civAnswerTimeout + const Duration(milliseconds: 10);
 
-class _FakeSink implements EquipmentSink, TunerSink, PassbandSink {
+class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, MonitorLevelSink {
+  final monitorLevels = <double?>[];
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
+
   final problems = <String?>[];
   List<EquipmentChannel> channels = const [];
   final sent = <List<int>>[];
@@ -1580,6 +1584,227 @@ void main() {
       expect(driver.settableModes(config), containsAll(['DATA-USB', 'DATA-LSB', 'RTTY']));
       expect(driver.canKeyCwWith(config), isFalse);
       expect(driver.voiceMemoryCountWith(config), 0);
+    });
+  });
+
+  // One slider whose meaning follows the mode: the voice monitor (0x14 0x15,
+  // switched by 0x16 0x45) in phone and data, the CW sidetone in CW — which
+  // the monitor does not carry, and which only a menu item numbered per model
+  // sets. Reading the wrong one moves a slider the operator hears nothing
+  // change on; writing the wrong item changes some other setting.
+  group('the transmit monitor', () {
+    const ic7300 = 0x94;
+    List<int> fromRadio(List<int> payload) => [0xFE, 0xFE, us, ic7300, ...payload, 0xFD];
+    List<int> toRadio(List<int> payload) => [0xFE, 0xFE, ic7300, us, ...payload, 0xFD];
+    final readLevel = toRadio([0x14, 0x15]);
+    final readSwitch = toRadio([0x16, 0x45]);
+    final readSidetone = toRadio([0x1A, 0x05, 0x01, 0x58]);
+    final usb = fromRadio([0x04, 0x01, 0x01]);
+    final cw = fromRadio([0x04, 0x03, 0x01]);
+    bool sent(List<int> frame) => sink.sent.any((f) => listEquals(f, frame));
+    bool sentAny(int command, int sub) => sink.sent.any((f) => f.length > 5 && f[4] == command && f[5] == sub);
+
+    IcomCivSession sessionFor(EquipmentModel model, {int address = ic7300}) =>
+        IcomCivSession(sink, radioAddress: address, controllerAddress: us, config: model.variants.first.overrides);
+
+    setUp(() {
+      session = sessionFor(ic7300Model);
+      sink.answer = session.handleData;
+    });
+
+    test('in phone, the level reads 0-255 as 0-1, and 0 while the monitor is switched off', () {
+      feed(usb);
+      expect(sent(readLevel) && sent(readSwitch), isTrue, reason: 'the mode answer asks for both');
+      feed(fromRadio([0x14, 0x15, 0x01, 0x28]));
+      expect(sink.monitorLevels.last, isNull, reason: 'a level the switch may silence is not yet a level heard');
+      feed(fromRadio([0x16, 0x45, 0x01]));
+      // BCD: 0x01 0x28 is 128, not 296.
+      expect(sink.monitorLevels.last, 128 / 255);
+      feed(fromRadio([0x16, 0x45, 0x00]));
+      expect(sink.monitorLevels.last, 0);
+    });
+
+    test('a level past 255 is the top of the slider, not beyond it', () {
+      // Two BCD bytes run to 9999, and a slider handed more than its maximum
+      // fails its assertion — an MK2 on the IC-7300 entry answers another
+      // setting's value for the sidetone item.
+      feed(usb);
+      feed(fromRadio([0x16, 0x45, 0x01]));
+      feed(fromRadio([0x14, 0x15, 0x03, 0x00]));
+      expect(sink.monitorLevels.last, 1);
+    });
+
+    test('each mode answer reads it again, and a restated level is not reported again', () {
+      // CI-V announces no level change, so the state poll's mode answer is how
+      // a turn of the radio's own knob is heard — and the sink must not be
+      // woken every poll for nothing.
+      feed(usb);
+      feed(fromRadio([0x14, 0x15, 0x01, 0x28]));
+      feed(fromRadio([0x16, 0x45, 0x01]));
+      final reports = sink.monitorLevels.length;
+      sink.sent.clear();
+      feed(usb);
+      expect(sent(readLevel) && sent(readSwitch), isTrue);
+      feed(fromRadio([0x14, 0x15, 0x01, 0x28]));
+      feed(fromRadio([0x16, 0x45, 0x01]));
+      expect(sink.monitorLevels, hasLength(reports));
+    });
+
+    test("in CW it is the IC-7300's sidetone, item 0158, and back in phone the monitor again", () {
+      feed(usb);
+      feed(fromRadio([0x14, 0x15, 0x01, 0x28]));
+      feed(fromRadio([0x16, 0x45, 0x00]));
+      sink.sent.clear();
+      feed(cw);
+      expect(sent(readSidetone), isTrue);
+      expect(sent(readLevel), isFalse, reason: 'the voice monitor is not what CW hears');
+      expect(sink.monitorLevels.last, isNull, reason: "the voice monitor's 0 is not the sidetone's");
+      feed(fromRadio([0x1A, 0x05, 0x01, 0x58, 0x02, 0x55]));
+      expect(sink.monitorLevels.last, 1);
+      // Another 0x1A answer still reaches the session: the width read in CW.
+      feed(fromRadio([0x1A, 0x03, 0x10]));
+      expect(sink.passbands.last, const Passband(-300, 300));
+      feed(usb);
+      expect(sink.monitorLevels.last, 0);
+    });
+
+    test('each verified model reads its own sidetone item, and the others none in CW', () {
+      // The numbering is each model's: the MK2's sidetone is 0218, and 0158
+      // written to it would change another setting. A model whose item is not
+      // known shows no slider in CW rather than one that moves nothing heard.
+      final items = <EquipmentModel, List<int>?>{
+        ic7300Model: [0x01, 0x58, 0x94],
+        ic7300mk2Model: [0x02, 0x18],
+        ic9700Model: [0x02, 0x21],
+        ic905Model: [0x02, 0x33],
+        ic705Model: null,
+        ic7610Model: null,
+        ic7760Model: null,
+        ic7850Model: null,
+        ic7851Model: null,
+      };
+      for (final MapEntry(key: model, value: item) in items.entries) {
+        for (final variant in model.variants.where((v) => v.driver is IcomCivDriver)) {
+          expect(variant.overrides[civMonitorConfigKey], isTrue, reason: variant.key);
+          expect(variant.overrides[civSidetoneConfigKey], item, reason: variant.key);
+        }
+        sink.sent.clear();
+        sink.monitorLevels.clear();
+        session = sessionFor(model);
+        sink.answer = session.handleData;
+        feed(cw);
+        final menuReads = sink.sent.where((f) => f.length > 5 && f[4] == 0x1A && f[5] == 0x05).toList();
+        expect(
+          menuReads,
+          item == null
+              ? isEmpty
+              : [
+                  toRadio([0x1A, 0x05, ...item.take(2)]),
+                ],
+          reason: model.key,
+        );
+        if (item == null) expect(sink.monitorLevels.single, isNull, reason: model.key);
+      }
+    });
+
+    test("the IC-7300 entry's sidetone item is only the IC-7300's, at its address", () {
+      // An MK2 on the IC-7300 entry answers at its own B6, and its 0158 is
+      // another setting: written, the slider would change it unseen.
+      session = sessionFor(ic7300Model, address: 0xB6);
+      sink.answer = session.handleData;
+      sink.sent.clear();
+      feed([0xFE, 0xFE, us, 0xB6, 0x04, 0x03, 0x01, 0xFD]);
+      expect(sentAny(0x1A, 0x05), isFalse);
+      session.setMonitorLevel(0.5);
+      expect(sentAny(0x1A, 0x05), isFalse);
+      expect(sink.monitorLevels.last, isNull);
+    });
+
+    test('an entry that pins no monitor never asks and never reports', () {
+      // The generic Icom, an IC-7100, a Xiegu: a read they may lack costs a
+      // timeout on every poll before it is given up.
+      session = sessionFor(icomGenericModel);
+      sink.answer = session.handleData;
+      feed(usb);
+      feed(cw);
+      session.setMonitorLevel(0.5);
+      expect(sentAny(0x14, 0x15) || sentAny(0x16, 0x45) || sentAny(0x1A, 0x05), isFalse);
+      expect(sink.monitorLevels, isEmpty);
+    });
+
+    test('a set in phone writes the level and switches on a monitor that is off, reported at once', () {
+      feed(usb);
+      feed(fromRadio([0x14, 0x15, 0x00, 0x50]));
+      feed(fromRadio([0x16, 0x45, 0x00]));
+      sink.sent.clear();
+      session.setMonitorLevel(0.5);
+      expect(sink.sent, [
+        toRadio([0x14, 0x15, 0x01, 0x28]),
+        toRadio([0x16, 0x45, 0x01]),
+      ]);
+      expect(sink.monitorLevels.last, 128 / 255, reason: 'a set is answered with a bare ACK');
+
+      sink.sent.clear();
+      session.setMonitorLevel(0.2);
+      expect(sink.sent, [
+        toRadio([0x14, 0x15, 0x00, 0x51]),
+      ], reason: 'already on');
+    });
+
+    test('0 turns the monitor down without switching it off', () {
+      // Switching it off would leave the next raise of the slider silent on a
+      // radio whose switch the operator set themselves.
+      feed(usb);
+      feed(fromRadio([0x14, 0x15, 0x01, 0x28]));
+      feed(fromRadio([0x16, 0x45, 0x01]));
+      sink.sent.clear();
+      session.setMonitorLevel(0);
+      expect(sink.sent, [
+        toRadio([0x14, 0x15, 0x00, 0x00]),
+      ]);
+      expect(sink.monitorLevels.last, 0);
+    });
+
+    test('a set in CW writes the sidetone item, and never the monitor', () {
+      feed(cw);
+      sink.sent.clear();
+      session.setMonitorLevel(0.5);
+      expect(sink.sent, [
+        toRadio([0x1A, 0x05, 0x01, 0x58, 0x01, 0x28]),
+      ]);
+      expect(sink.monitorLevels.last, 128 / 255);
+    });
+
+    test('a set in CW on a model with no known sidetone item sends nothing', () {
+      session = sessionFor(ic705Model, address: ic705);
+      sink.answer = session.handleData;
+      feed(_fromRadio([0x04, 0x03, 0x01]));
+      sink.sent.clear();
+      session.setMonitorLevel(0.5);
+      expect(sink.sent, isEmpty);
+    });
+
+    test('a radio that refuses the reads twice is not asked again, and the slider goes', () {
+      // Two NAKs, not one: a NAK names no command, so one landing late for
+      // something else must not cost a radio that has the monitor its slider.
+      session = sessionFor(ic7300Model);
+      sink.answer = null;
+      feed(usb);
+      feed(fromRadio([0x14, 0x15, 0x01, 0x28]));
+      feed(fromRadio([0x16, 0x45, 0x01]));
+      expect(sink.monitorLevels.last, 128 / 255);
+      for (var poll = 0; poll < 2; poll++) {
+        feed(usb);
+        // The level read, then the switch read, each refused.
+        feed(fromRadio([0xFA]));
+        feed(fromRadio([0xFA]));
+      }
+      expect(sink.diagnostics.where((d) => d!.contains('monitor')), isNotEmpty);
+      expect(sink.monitorLevels.last, isNull);
+      sink.sent.clear();
+      feed(usb);
+      session.setMonitorLevel(0.5);
+      expect(sentAny(0x14, 0x15) || sentAny(0x16, 0x45), isFalse);
     });
   });
 

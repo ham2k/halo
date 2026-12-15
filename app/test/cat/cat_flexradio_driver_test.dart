@@ -55,7 +55,11 @@ const _dvkStatusLines = [
   'S7C1A8533|dvk added id=12 name="Recording 12" duration=1952',
 ];
 
-class _FakeSink implements EquipmentSink, TunerSink, TuneCarrierSink, PassbandSink, RadioAntennaSink {
+class _FakeSink implements EquipmentSink, TunerSink, TuneCarrierSink, PassbandSink, RadioAntennaSink, MonitorLevelSink {
+  final monitorLevels = <double?>[];
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
+
   final antennas = <RadioAntennas?>[];
   @override
   void reportAntennas(RadioAntennas? report) => antennas.add(report);
@@ -1244,6 +1248,54 @@ void main() {
       expect(sink.powers, [60]);
       session.feed('S5AC2F980|transmit rfpower=45\n');
       expect(sink.powers, [60, 45]);
+    });
+  });
+
+  // SmartSDR's MON slider is one control whose meaning follows the mode: the
+  // voice monitor in phone and data, the sidetone in CW. Reading the wrong
+  // pair moves a slider the operator hears nothing change on.
+  group('the transmit monitor', () {
+    const monitors = 'S5AC2F980|transmit sb_monitor=1 mon_gain_sb=4 mon_pan_sb=50 sidetone=1 mon_gain_cw=80 mon_pan_cw=50';
+
+    test('reads the voice monitor in phone and the sidetone in CW, following the slice', () {
+      session.feed('S5AC2F980|slice 0 in_use=1 mode=USB\n$monitors\n');
+      expect(sink.monitorLevels.last, 0.04);
+      session.feed('S5AC2F980|slice 0 mode=CW\n');
+      expect(sink.monitorLevels.last, 0.8);
+    });
+
+    test('a monitor switched off reads 0, whatever its gain', () {
+      session.feed('S5AC2F980|slice 0 in_use=1 mode=USB\n$monitors\n');
+      session.feed('S5AC2F980|transmit sb_monitor=0\n');
+      expect(sink.monitorLevels.last, 0);
+    });
+
+    test('says nothing, and sets nothing, until the slice has a mode', () {
+      session.feed('$monitors\n');
+      session.setMonitorLevel(0.5);
+      expect(sink.monitorLevels, isEmpty);
+      expect(sentAny('mon_gain'), isFalse);
+    });
+
+    test('sets the gain for the mode, and switches on a monitor that is off', () {
+      session.feed('S5AC2F980|slice 0 in_use=1 mode=USB\n${monitors.replaceFirst('sb_monitor=1', 'sb_monitor=0')}\n');
+      session.setMonitorLevel(0.5);
+      expect(sentAny('transmit set mon_gain_sb=50'), isTrue);
+      expect(sentAny('transmit set mon=1'), isTrue);
+      expect(sink.monitorLevels.last, 0.5, reason: 'the radio tells the client that set it nothing');
+
+      session.feed('S5AC2F980|slice 0 mode=CW\n');
+      session.setMonitorLevel(0.3);
+      expect(sentAny('transmit set mon_gain_cw=30'), isTrue);
+      expect(sentAny('cw sidetone'), isFalse, reason: 'the sidetone is already on');
+    });
+
+    test('0 turns the monitor down without switching it off', () {
+      session.feed('S5AC2F980|slice 0 in_use=1 mode=USB\n$monitors\n');
+      session.setMonitorLevel(0);
+      expect(sentAny('transmit set mon_gain_sb=0'), isTrue);
+      expect(sentAny('mon=0'), isFalse);
+      expect(sink.monitorLevels.last, 0);
     });
   });
 

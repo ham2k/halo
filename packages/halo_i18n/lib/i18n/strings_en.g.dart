@@ -7747,6 +7747,11 @@ class Translations$settings$station$en {
 	/// en: '${set}: ${name}'
 	String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 
+	/// A slider in the audio mix for a radio's own transmit monitor: how loud the operator hears their own signal, voice or CW sidetone, as the radio's MON control sets it.
+	///
+	/// en: 'Monitor'
+	String get audioMonitor => 'Monitor';
+
 	/// A radio in the audio mix with the receiver it is heard on: 'FLEX-6600 Slice C', 'K4 Sub'.
 	///
 	/// en: '${name} ${channel}'
@@ -13554,6 +13559,15 @@ class Translations$settings$station$models$en {
 	/// en: 'Kenwood TS-2000'
 	String get ts2000 => 'Kenwood TS-2000';
 
+	/// en: 'Kenwood TS-590S'
+	String get ts590s => 'Kenwood TS-590S';
+
+	/// en: 'Kenwood TS-890S'
+	String get ts890s => 'Kenwood TS-890S';
+
+	/// en: 'Kenwood TS-990S'
+	String get ts990s => 'Kenwood TS-990S';
+
 	/// en: 'QRP Labs QMX'
 	String get qmx => 'QRP Labs QMX';
 
@@ -16563,6 +16577,7 @@ extension on Translations {
 			'settings.station.audioOnTheRadio' => 'On The Radio',
 			'settings.station.audioThroughCard' => ({required Object name}) => 'Through ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
+			'settings.station.audioMonitor' => 'Monitor',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
 			'settings.station.audioBalanceRightShort' => 'R',
@@ -16720,6 +16735,9 @@ extension on Translations {
 			'settings.station.models.ts480' => 'Kenwood TS-480SAT',
 			'settings.station.models.ts480hx' => 'Kenwood TS-480HX',
 			'settings.station.models.ts2000' => 'Kenwood TS-2000',
+			'settings.station.models.ts590s' => 'Kenwood TS-590S',
+			'settings.station.models.ts890s' => 'Kenwood TS-890S',
+			'settings.station.models.ts990s' => 'Kenwood TS-990S',
 			'settings.station.models.qmx' => 'QRP Labs QMX',
 			'settings.station.models.fx4cr' => 'BG2FX FX-4CR',
 			'settings.station.models.tx500' => 'Lab599 TX-500',
@@ -16916,12 +16934,12 @@ extension on Translations {
 			'settings.station.civAddressTroubleshooting' => '- **The CI-V address must match** the radio\'s menu. This entry prefills the address the model ships with, but a rig sharing a CI-V bus is exactly where that gets changed. A frame sent to the wrong address is ignored in silence, which looks exactly like a dead cable.\n- **Speed must match** the radio\'s CI-V BAUD RATE (on USB, CI-V USB Baud Rate). Set the radio to the same number shown here, **not Auto**. On Auto some radios, the IC-7300 among them, connect and then stop responding after a minute or so.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.civAddressFixedSpeedTroubleshooting' => ({required Object speed}) => '- **The CI-V address must match** the radio\'s menu. This entry prefills the address the model ships with, but a rig sharing a CI-V bus is exactly where that gets changed. A frame sent to the wrong address is ignored in silence, which looks exactly like a dead cable.\n${speed}\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.icomUsbSpeedFollows' => '- **There is no speed to set.** Over USB this radio talks at whatever speed the computer uses, and this entry always uses 115200, the speed the scope needs.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.ic7610UsbSpeed' => '- **Set CI-V USB Baud Rate to 115200**, the speed this entry always uses, since the scope needs it — **not Auto**. A radio set to any other speed answers with silence.',
 			'settings.station.civTransceiveTitle' => 'If the app is slow to follow the radio',
 			'settings.station.civTransceive' => 'If the app takes several seconds to show a frequency or mode change made on the radio, turn on the radio\'s **CI-V Transceive** setting (on most current models, under SET > Connectors > CI-V). With it on, the radio reports each change the moment it happens. With it off, the app only sees a change the next time it asks, every few seconds.',
 			'settings.station.ic7300Mk2Note' => '\n- The **IC-7300 MK2** ships on address `B6`, not the `94` prefilled here — pick the IC-7300 MK2 entry instead.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.ic705PortNote' => '\n- The **IC-705** presents two USB serial ports, both named after the radio. CI-V is on the **first** of them, which the picker points at wherever it can tell the two apart.',
 			'settings.station.ic7760PortNote' => '\n- The **IC-7760** speaks CI-V on **Port A** of the two USB serial ports it presents.',
 			'settings.station.x6100PortNote' => '\n- The **X6100** speaks CI-V on its **DEV** port — the second of the two serial ports it presents, and the one the picker points at.',
@@ -17430,12 +17448,12 @@ extension on Translations {
 			'commands.appUpdateCheckFailed' => 'Couldn’t check for app updates',
 			'commands.appUpdateNotOpened' => 'An update is available, but its store page didn’t open',
 			'commands.noCatalogExtensions' => 'No extensions installed from the catalog',
+			_ => null,
+		} ?? switch (path) {
 			'commands.extensionCheckFailed' => 'Couldn’t reach the extension catalog',
 			'commands.extensionCheckUnderWay' => 'Already checking the extension catalog — try again in a moment',
 			'commands.extensionsUpToDate' => 'Extensions are up to date',
 			'commands.extensionsReplaced' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'An installed extension has been replaced — see its notice', other: '${count} installed extensions have been replaced — see their notices', ), 
-			_ => null,
-		} ?? switch (path) {
 			'commands.extensionUpdatesFound' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} extension update found', other: '${count} extension updates found', ), 
 			'commands.unknownExperiment' => ({required Object token}) => 'Unknown experiment "${token}"',
 			'commands.experimentEnabled' => ({required Object name}) => '${name} enabled',
@@ -17944,12 +17962,12 @@ extension on Translations {
 			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
 			'adifImport.emptyValue' => '(empty)',
 			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} empty field filled in', other: '${formatted} empty fields filled in', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'and ${count} more contact', other: 'and ${formatted} more contacts', ), 
 			'adifImport.noReplacements' => 'Nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'References and confirmations could not be read for ${count} contact', other: 'References and confirmations could not be read for ${formatted} contacts', ), 
 			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'References or confirmations from ${programs} may be incomplete for ${count} contact', other: 'References or confirmations from ${programs} may be incomplete for ${formatted} contacts', ), 
 			'adifImport.stackingTypesUnknown' => 'Combined contacts may lose a reference — the activities could not say which types stack. Cancel and retry to avoid this.',

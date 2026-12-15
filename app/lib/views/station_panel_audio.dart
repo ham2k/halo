@@ -107,15 +107,21 @@ class AudioMixingRow extends StatelessWidget {
   static String _mixName(BuildContext context, HaLoServices services, EquipmentNode radio, {bool splitSide = false}) {
     final st = context.t.settings.station;
     final cat = services.cat;
-    final set = cat.setOfRadio(radio.uuid) ?? '';
-    final vfo = services.radio.vfo(cat.vfoKeyFor(radio.uuid));
-    final letter = cat.radio2 != null || vfo.txFreq == null ? set : (vfo.listensOnB != splitSide ? 'B' : 'A');
+    final letter = _mixLetter(services, radio, splitSide: splitSide);
     final channel = splitSide ? cat.splitSideChannel(radio.uuid) : cat.channelNameFor(radio);
     final name = cat.displayNameFor(radio);
     return st.audioMixRadioInSet(
       set: letter,
       name: channel == null ? name : st.audioMixRadioChannel(name: name, channel: channel),
     );
+  }
+
+  /// The letter [_mixName] gives [radio]'s row, or its split's transmit side's.
+  static String _mixLetter(HaLoServices services, EquipmentNode radio, {bool splitSide = false}) {
+    final cat = services.cat;
+    final set = cat.setOfRadio(radio.uuid) ?? '';
+    final vfo = services.radio.vfo(cat.vfoKeyFor(radio.uuid));
+    return cat.radio2 != null || vfo.txFreq == null ? set : (vfo.listensOnB != splitSide ? 'B' : 'A');
   }
 
   /// [key]'s balance in the mix, as [_MixSlider] moves it.
@@ -184,6 +190,19 @@ class AudioMixingRow extends StatelessWidget {
               roomForBalance: balances,
             ),
           ),
+      // Each radio's own transmit monitor, last, for a radio whose driver reads it: set on the
+      // radio, so it has no mute or balance of the mix's.
+      for (final radio in _bySet(cat))
+        if (cat.stateFor(radio.uuid).monitorLevel case final level?)
+          row(
+            _MixSlider(
+              label: context.t.settings.station.audioMixRadioInSet(set: _mixLetter(services, radio), name: context.t.settings.station.audioMonitor),
+              icon: MdiIcons.headphones,
+              value: level,
+              onChanged: (level) => cat.setNodeMonitorLevel(radio.uuid, level),
+              roomForBalance: balances,
+            ),
+          ),
       if (pickers)
         Padding(
           padding: EdgeInsets.fromLTRB(inset.left, Space.md, inset.right, Space.md),
@@ -213,11 +232,12 @@ const _balanceWidth = 112.0;
 class _MixSlider extends StatelessWidget {
   const _MixSlider({
     required this.label,
-    required this.muted,
-    required this.onMuted,
+    this.muted = false,
+    this.onMuted,
+    this.icon,
     required this.value,
     required this.onChanged,
-    required this.onChangeEnd,
+    this.onChangeEnd,
     this.strong = false,
     this.balance,
     this.roomForBalance = true,
@@ -236,10 +256,13 @@ class _MixSlider extends StatelessWidget {
   /// Muted, the slider keeps its value: what it comes back at, once the
   /// button or a move of the slider unmutes it.
   final bool muted;
-  final ValueChanged<bool> onMuted;
+
+  /// Null for a level with no mute, which shows [icon] in its place.
+  final ValueChanged<bool>? onMuted;
+  final IconData? icon;
   final double value;
   final ValueChanged<double> onChanged;
-  final ValueChanged<double> onChangeEnd;
+  final ValueChanged<double>? onChangeEnd;
 
   /// A row's height: the sliders sit close, as one group.
   static const _height = 36.0;
@@ -257,7 +280,7 @@ class _MixSlider extends StatelessWidget {
           child: Slider(
             value: value,
             onChanged: (level) {
-              if (muted) onMuted(false);
+              if (muted) onMuted?.call(false);
               onChanged(level);
             },
             onChangeEnd: onChangeEnd,
@@ -265,15 +288,19 @@ class _MixSlider extends StatelessWidget {
           ),
         ),
       ),
-      IconButton(
-        icon: Icon(
-          muted ? MdiIcons.volumeOff : MdiIcons.volumeHigh,
-          semanticLabel: muted ? context.t.settings.station.audioUnmute(name: label) : context.t.settings.station.audioMute(name: label),
-        ),
-        color: muted ? Theme.of(context).colorScheme.error : null,
-        visualDensity: VisualDensity.compact,
-        onPressed: () => onMuted(!muted),
-      ),
+      if (onMuted case final onMuted?)
+        IconButton(
+          icon: Icon(
+            muted ? MdiIcons.volumeOff : MdiIcons.volumeHigh,
+            semanticLabel: muted ? context.t.settings.station.audioUnmute(name: label) : context.t.settings.station.audioMute(name: label),
+          ),
+          color: muted ? Theme.of(context).colorScheme.error : null,
+          visualDensity: VisualDensity.compact,
+          onPressed: () => onMuted(!muted),
+        )
+      else
+        // A compact IconButton's width, so the names line up with the rows that have a mute.
+        SizedBox(width: 40, child: Icon(icon)),
       Expanded(
         child: Text(
           label,

@@ -161,6 +161,27 @@ String buildTciSetDriveCommand(int share) => 'DRIVE:$tciReceiver,${share.clamp(0
 
 String buildTciReadDriveCommand() => 'DRIVE:$tciReceiver;';
 
+/// The transmit monitor's volume, `MON_VOLUME` in dB from −60 (silent) to 0,
+/// and its switch, `MON_ENABLE` (TCI 2.1 §3.3). One of each per server, no
+/// receiver argument; the server pushes both as they change.
+const tciMonitorFloorDb = -60;
+
+String buildTciReadMonitorVolumeCommand() => 'MON_VOLUME;';
+
+/// [level] 0…1 of the dB range, linearly: 0 is −60 dB, silent.
+String buildTciSetMonitorVolumeCommand(double level) => 'MON_VOLUME:${(level.clamp(0, 1) * -tciMonitorFloorDb).round() + tciMonitorFloorDb};';
+
+/// `-30` → 0.5. Null for anything but a number, which is clamped to the range.
+double? parseTciMonitorVolume(String arg) {
+  final db = double.tryParse(arg);
+  if (db == null || !db.isFinite) return null;
+  return (db.clamp(tciMonitorFloorDb, 0) - tciMonitorFloorDb) / -tciMonitorFloorDb;
+}
+
+String buildTciReadMonitorEnableCommand() => 'MON_ENABLE;';
+
+String buildTciSetMonitorEnableCommand(bool on) => 'MON_ENABLE:$on;';
+
 /// What one `CW_MACROS` is given at a time. The server queues macros itself,
 /// so a message goes whole; the cap only keeps a pasted page from going as
 /// one command.

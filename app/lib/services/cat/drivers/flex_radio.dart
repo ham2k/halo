@@ -16,7 +16,7 @@ part of 'flexradio_driver.dart';
 /// keys, sends CW or plays a memory takes the transmit flag to itself
 /// first, and what those report reaches every slice, as the K4's do
 /// (k4_shared_session.dart).
-class FlexRadio with _FlexRadioPans implements SharedConnectionOwner {
+class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnectionOwner {
   final void Function(List<int> bytes) _sendBytes;
 
   /// The radio's address, where the meters' UDP socket reaches it. Null
@@ -1024,6 +1024,7 @@ class FlexRadio with _FlexRadioPans implements SharedConnectionOwner {
     }
     final speed = int.tryParse(fields['speed'] ?? '');
     if (speed != null) _reportKeyerSpeed(speed);
+    _monitorStatus(fields);
     final rfpower = fields['rfpower'];
     if (rfpower == null) return;
     final watts = num.tryParse(rfpower);
@@ -1032,9 +1033,14 @@ class FlexRadio with _FlexRadioPans implements SharedConnectionOwner {
 
   void _setPower(num watts) {
     _sendCommand('transmit set rfpower=${watts.round().clamp(0, 100)}');
-    // The radio sends the client that set the power no status for it, and
-    // re-subscribing to `tx`, unlike to a slice, is silent. Coalesce slider
-    // bursts.
+    _refreshTransmitSoon();
+  }
+
+  @override
+  void _refreshTransmitSoon() {
+    // The radio sends the client that set a transmit setting no status for
+    // it, and re-subscribing to `tx`, unlike to a slice, is silent. Coalesce
+    // slider bursts.
     if (!_wantUpdates || !_handshakeDone || _powerRefreshTimer != null) return;
     _powerRefreshTimer = Timer(const Duration(milliseconds: 100), () {
       _powerRefreshTimer = null;
@@ -1457,6 +1463,7 @@ class FlexRadio with _FlexRadioPans implements SharedConnectionOwner {
     }
     _sessions.clear();
     _remembered.clear();
+    _monitor.clear();
     _disposed = true;
     _sameRadio.remove(this);
     _reportOnAirEverywhere();

@@ -117,3 +117,38 @@ String? buildK4SetPowerCommand(num watts, {required bool transverter}) {
 }
 
 String buildK4SetKeyerSpeedCommand(int wpm) => 'KS${wpm.clamp(8, 100).toString().padLeft(3, '0')};';
+
+/// The `ML` monitor class for an `MD`/`DT` pair: 0 for CW and the direct
+/// DATA submodes (FSK D, PSK D), where the level is the sidetone; 1 for the
+/// audio ones (DATA A, AFSK A); 2 for voice. The A/D in the submode names is
+/// the reference's split between "AF data" and "direct-data". Null while a
+/// DATA mode's submode is not known.
+int? k4MonitorClass(String mode, String? data) => switch (mode) {
+  '3' || '7' => 0,
+  '6' || '9' => switch (data) {
+    '0' || '1' => 1,
+    '2' || '3' => 0,
+    _ => null,
+  },
+  _ => 2,
+};
+
+final _monitorLevel = RegExp(r'^([0-2])(\d{3})$');
+
+/// `MLmnnn`: the monitor class and its level, 0…100. The K3 form's bare
+/// `MLnnn` is not this, and is not read.
+({int monitorClass, int level})? parseK4MonitorLevel(String params) {
+  final match = _monitorLevel.firstMatch(params);
+  if (match == null) return null;
+  final level = int.parse(match[2]!);
+  return level > 100 ? null : (monitorClass: int.parse(match[1]!), level: level);
+}
+
+/// The monitor class ([k4MonitorClass]) of a K31 status, whose mode and DATA
+/// submode come in the same snapshot. Null for any other layout.
+int? k4InfoMonitorClass(String params) {
+  final match = _info.firstMatch(params);
+  return match == null ? null : k4MonitorClass(match[3]!, match[5]!);
+}
+
+String buildK4SetMonitorLevelCommand(int monitorClass, int level) => 'ML$monitorClass${level.clamp(0, 100).toString().padLeft(3, '0')};';

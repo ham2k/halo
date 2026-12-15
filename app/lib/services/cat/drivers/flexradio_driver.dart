@@ -43,6 +43,7 @@ import '../transports/shared_connection.dart';
 
 part 'flex_radio.dart';
 part 'flex_radio_pans.dart';
+part 'flex_radio_monitor.dart';
 part 'flex_split.dart';
 part 'flexradio_receive_audio.dart';
 part 'flexradio_talk.dart';
@@ -275,6 +276,7 @@ class FlexRadioSession
         So2rRadioAudioSession,
         RawCommandSession,
         ReceiveLevelSession,
+        MonitorLevelSession,
         TransmitGatedSession,
         TalkPttSession,
         TransmitTimingSession,
@@ -458,6 +460,7 @@ class FlexRadioSession
     final split = _splitChanged();
     final reading = VfoReading(freqKHz: whole ? status?.freqKHz : freqKHz, mode: whole ? status?.mode : mode, split: split?.$1, txFreqKHz: split?.$2);
     if (!reading.isEmpty) _sink.report(reading);
+    _reportMonitor();
     // `filter_lo=100 filter_hi=2800`, as RadioRoom (FLEX-6600, 4.2.20) states
     // them: already Hz from the slice frequency, the convention [Passband] uses.
     if (status case _SliceStatus(:final filterLo?, :final filterHi?) when filterLo < filterHi) {
@@ -637,6 +640,21 @@ class FlexRadioSession
     if (slice < 0) return;
     if (rx != null) _changeSlice('slice set $slice rxant=$rx', {'rxant': rx});
     if (tx != null) _changeSlice('slice set $slice txant=$tx', {'txant': tx});
+  }
+
+  /// Whether this slice is in CW, where its monitor is the sidetone; null
+  /// until the radio has said its mode.
+  bool? get _inCw => _radio._slices[slice]?.mode?.toUpperCase().startsWith('CW');
+
+  void _reportMonitor() {
+    final cw = _inCw;
+    if (cw == null) return;
+    if (_sink case final MonitorLevelSink sink) sink.reportMonitorLevel(_radio._monitorLevel(cw: cw));
+  }
+
+  @override
+  void setMonitorLevel(double level) {
+    if (_inCw case final cw?) _radio._setMonitorLevel(level, cw: cw);
   }
 
   /// SmartSDR's `filt`: the slice's edges, in Hz from its frequency. The

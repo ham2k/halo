@@ -26,6 +26,9 @@ const _ts590sgSerialKey = 'ts590sg-serial';
 const _ts480SerialKey = 'ts480-serial';
 const _ts480hxSerialKey = 'ts480hx-serial';
 const _ts2000SerialKey = 'ts2000-serial';
+const _ts590sSerialKey = 'ts590s-serial';
+const _ts890sSerialKey = 'ts890s-serial';
+const _ts990sSerialKey = 'ts990s-serial';
 const _elecraftSerialKey = 'elecraft-serial';
 const _kx2SerialKey = 'kx2-serial';
 const _kx3SerialKey = 'kx3-serial';
@@ -72,6 +75,7 @@ const ts590sgModel = EquipmentModel(
         KenwoodDriver.passbandDialectKey: 'ts590sg',
         KenwoodDriver.antennaDialectKey: 'ts590',
         KenwoodDriver.receiveLevelsKey: true,
+        KenwoodDriver.monitorDialectKey: 'ts590sg',
         meterInfoConfigKey: 'kenwood/ts-590s',
       },
       notes: _kenwoodSerialNotes,
@@ -127,6 +131,7 @@ const _ts480Overrides = {
   KenwoodDriver.voiceMemoriesKey: 0,
   KenwoodDriver.antennaDialectKey: 'twoPort',
   KenwoodDriver.receiveLevelsKey: true,
+  KenwoodDriver.monitorDialectKey: 'ts480',
 };
 
 String _ts480Name() => t.settings.station.models.ts480;
@@ -136,7 +141,8 @@ String _ts480hxName() => t.settings.station.models.ts480hx;
 /// Kenwood TS-2000 over its RS-232 CAT port, at the 9600 its menu ships on.
 /// Reads frequency, mode and transmit state like any Kenwood, its `IF`
 /// layout learned rather than declared — it is the TS-2000-era one the
-/// driver exists to tell apart — and its meters. Nothing else is pinned:
+/// driver exists to tell apart — its meters, and its `ML` monitor level on
+/// the range Hamlib gives it, unverified on a radio. Nothing else is pinned:
 /// no report has confirmed its `KY` takes the TS-590's padding, or which
 /// of its receive commands match the TS-480's.
 const ts2000Model = EquipmentModel(
@@ -150,13 +156,88 @@ const ts2000Model = EquipmentModel(
       driver: KenwoodDriver(),
       transport: SerialTransport(),
       defaultConfig: {..._kenwoodRtsHigh, 'baudRate': KenwoodDriver.defaultBaudRate},
-      overrides: {KenwoodDriver.cwDialectKey: '', KenwoodDriver.voiceDialectKey: '', KenwoodDriver.voiceMemoriesKey: 0, meterInfoConfigKey: 'kenwood/ts-2000'},
+      overrides: {
+        KenwoodDriver.cwDialectKey: '',
+        KenwoodDriver.voiceDialectKey: '',
+        KenwoodDriver.voiceMemoriesKey: 0,
+        KenwoodDriver.monitorDialectKey: 'ts480',
+        meterInfoConfigKey: 'kenwood/ts-2000',
+      },
       notes: _kenwoodSerialNotes,
     ),
   ],
 );
 
 String _ts2000Name() => t.settings.station.models.ts2000;
+
+/// Kenwood TS-590S, TS-890S and TS-990S over their USB ports, at 115200 —
+/// the rate the TS-590SG's USB menu ships on, taken for these until a
+/// report says otherwise. Written from Kenwood's PC control command
+/// references, not from a radio: frequency, mode and transmit state as any
+/// Kenwood, the `IF` layout learned, their meters, and their `ML` monitor
+/// (`MO0` the TS-890S's and TS-990S's switch). Nothing else is pinned, as
+/// on [ts2000Model]: no report has confirmed their keyer, receive levels,
+/// filters or antennas.
+const ts590sModel = EquipmentModel(
+  key: 'ts590s',
+  manufacturer: kenwoodBrand,
+  category: kCategoryTransceiver,
+  name: _ts590sName,
+  variants: [
+    EquipmentVariant(
+      key: _ts590sSerialKey,
+      driver: KenwoodDriver(),
+      transport: SerialTransport(),
+      defaultConfig: {..._kenwoodRtsHigh, 'baudRate': 115200},
+      overrides: {..._unreportedKenwoodOverrides, KenwoodDriver.monitorDialectKey: 'ts590s', meterInfoConfigKey: 'kenwood/ts-590s'},
+      notes: _kenwoodSerialNotes,
+    ),
+  ],
+);
+
+/// See [ts590sModel].
+const ts890sModel = EquipmentModel(
+  key: 'ts890s',
+  manufacturer: kenwoodBrand,
+  category: kCategoryTransceiver,
+  name: _ts890sName,
+  variants: [
+    EquipmentVariant(
+      key: _ts890sSerialKey,
+      driver: KenwoodDriver(),
+      transport: SerialTransport(),
+      defaultConfig: {..._kenwoodRtsHigh, 'baudRate': 115200},
+      overrides: {..._unreportedKenwoodOverrides, KenwoodDriver.monitorDialectKey: 'ts890', meterInfoConfigKey: 'kenwood/ts-890s'},
+      notes: _kenwoodSerialNotes,
+    ),
+  ],
+);
+
+/// See [ts590sModel]. 200 W, as the TS-480HX's.
+const ts990sModel = EquipmentModel(
+  key: 'ts990s',
+  manufacturer: kenwoodBrand,
+  category: kCategoryTransceiver,
+  name: _ts990sName,
+  variants: [
+    EquipmentVariant(
+      key: _ts990sSerialKey,
+      driver: KenwoodDriver(),
+      transport: SerialTransport(),
+      defaultConfig: {..._kenwoodRtsHigh, 'baudRate': 115200},
+      overrides: {..._unreportedKenwoodOverrides, KenwoodDriver.monitorDialectKey: 'ts990', meterInfoConfigKey: 'kenwood/ts-990s', 'maxWatts': 200},
+      notes: _kenwoodSerialNotes,
+    ),
+  ],
+);
+
+const _unreportedKenwoodOverrides = {KenwoodDriver.cwDialectKey: '', KenwoodDriver.voiceDialectKey: '', KenwoodDriver.voiceMemoriesKey: 0};
+
+String _ts590sName() => t.settings.station.models.ts590s;
+
+String _ts890sName() => t.settings.station.models.ts890s;
+
+String _ts990sName() => t.settings.station.models.ts990s;
 
 /// Any radio speaking Kenwood CAT over a serial port — the Kenwood line, and
 /// equally the SDR front-ends that implement the same protocol. Elecraft is
@@ -348,6 +429,7 @@ const kx2Model = EquipmentModel(
         KenwoodDriver.voiceDialectKey: 'kx',
         KenwoodDriver.voiceMemoriesKey: kxVoiceMemoryCount,
         KenwoodDriver.passbandDialectKey: 'elecraft',
+        KenwoodDriver.monitorDialectKey: 'elecraft',
         // Two fifteen-second messages, per the owner's manual.
         voiceCeilingConfigKey: 15,
       },
@@ -374,6 +456,7 @@ const kx3Model = EquipmentModel(
         KenwoodDriver.voiceDialectKey: 'kx',
         KenwoodDriver.voiceMemoriesKey: kxVoiceMemoryCount,
         KenwoodDriver.passbandDialectKey: 'elecraft',
+        KenwoodDriver.monitorDialectKey: 'elecraft',
         // Two fifteen-second messages, per the owner's manual.
         voiceCeilingConfigKey: 15,
       },
@@ -439,6 +522,7 @@ const _k3Overrides = {
   KenwoodDriver.voiceMemoriesKey: k3VoiceMemoryCount,
   KenwoodDriver.passbandDialectKey: 'elecraft',
   KenwoodDriver.antennaDialectKey: 'k3',
+  KenwoodDriver.monitorDialectKey: 'elecraft',
 };
 
 /// The rate every Elecraft CAT menu ships on, and the one all three field

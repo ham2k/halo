@@ -201,6 +201,11 @@ class _NodeRuntime {
   int? spectrumKeyedAt;
   Timer? spectrumQuiet;
 
+  /// A Monitor slider's sets, at most one per [_monitorSetEvery]: what is
+  /// asked while one is held waits for it, the latest replacing the rest.
+  Timer? monitorSetTimer;
+  double? monitorSetPending;
+
   void stopQuietSweeps() {
     spectrumQuiet?.cancel();
     spectrumQuiet = null;

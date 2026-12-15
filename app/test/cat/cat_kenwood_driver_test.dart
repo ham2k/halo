@@ -28,7 +28,11 @@ import 'package:ham2k_logger/services/cat/drivers/kenwood_cat_codec.dart';
 import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/meter_calibration.dart';
 
-class _FakeSink implements EquipmentSink, CwBreakInSink {
+class _FakeSink implements EquipmentSink, CwBreakInSink, MonitorLevelSink {
+  final monitorLevels = <double?>[];
+  @override
+  void reportMonitorLevel(double? level) => monitorLevels.add(level);
+
   final problems = <String?>[];
   List<EquipmentChannel> channels = const [];
   final sent = <String>[];
@@ -1423,6 +1427,276 @@ void main() {
 
       expect(sink.sent.where((c) => c.startsWith('KY ')), hasLength(2), reason: 'the rest of the CQ goes out');
       expect(sink.cwEvents, isNot(contains('break-in')));
+    });
+  });
+
+  // One Monitor slider whose meaning follows the mode, on a driver whose `ML`
+  // runs 0–9, 0–20, 0–60 or 0–255 by model, with the same three digits in
+  // every answer. Read on the wrong range, or as the sidetone on a radio
+  // whose `ML` is not, the slider moves while the operator hears nothing
+  // change.
+  group('the transmit monitor', () {
+    late _FakeSink sink;
+    setUp(() => sink = _FakeSink());
+
+    KenwoodSession entry(String key) {
+      final type = EquipmentRegistry().typeFor(key)!;
+      return type.driver.createSession(sink, type.driverConfig(const {})) as KenwoodSession;
+    }
+
+    void receive(KenwoodSession session, String text) => session.handleData(Uint8List.fromList(ascii.encode(text)));
+
+    test('each entry the references cover pins its own range, and no other is asked', () {
+      // A TS-590SG read on the TS-480's 0–9 shows a half-way level as full;
+      // a TX-500 or a generic Kenwood has no `ML` any reference vouches for.
+      final pinned = {
+        'ts590sg-serial': KenwoodMonitorDialect.ts590sg,
+        'ts480-serial': KenwoodMonitorDialect.ts480,
+        'ts480hx-serial': KenwoodMonitorDialect.ts480,
+        'ts2000-serial': KenwoodMonitorDialect.ts480,
+        'kx2-serial': KenwoodMonitorDialect.elecraft,
+        'kx3-serial': KenwoodMonitorDialect.elecraft,
+        'k3-serial': KenwoodMonitorDialect.elecraft,
+        'k3s-serial': KenwoodMonitorDialect.elecraft,
+        'kenwood-serial': null,
+        'elecraft-serial': null,
+        'tx500-serial': null,
+        'qmx-serial': null,
+      };
+      for (final MapEntry(:key, :value) in pinned.entries) {
+        expect(KenwoodDriver.monitorDialectFrom(EquipmentRegistry().typeFor(key)!.driverConfig(const {})), value, reason: key);
+      }
+    });
+
+    test('an unpinned radio is never asked, believed or written to', () {
+      // On a radio no reference covers, `ML` may be another setting
+      // altogether; an answer arriving by itself is not a monitor level.
+      fakeAsync((async) {
+        final session = KenwoodSession(sink)..startUpdates();
+        receive(session, 'MD2;ML010;');
+        async.elapse(const Duration(minutes: 1));
+        session.setMonitorLevel(0.5);
+        expect(sink.sent.where((c) => c.startsWith('ML') || c.startsWith('MO')), isEmpty);
+        expect(sink.monitorLevels, isEmpty);
+        session.stopUpdates();
+      });
+    });
+
+    test('an Elecraft reads ML on 0–60 in every mode, again at once on a mode change', () {
+      // Its `ML` is the current mode's own — the sidetone in CW — so the
+      // level read in SSB is not CW's, and must not stand after the switch.
+      fakeAsync((async) {
+        final session = entry('kx3-serial')..startUpdates();
+        expect(sink.sent, isNot(contains('ML;')), reason: 'asked only once the mode is known');
+        receive(session, 'MD2;');
+        expect(sink.sent, contains('ML;'));
+        receive(session, 'ML030;');
+        expect(sink.monitorLevels.last, 0.5);
+
+        sink.sent.clear();
+        receive(session, 'MD3;');
+        expect(sink.sent, contains('ML;'), reason: 'the sidetone is read without waiting for the poll');
+        receive(session, 'ML045;');
+        expect(sink.monitorLevels.last, 0.75);
+        session.stopUpdates();
+      });
+    });
+
+    test('reads at the passband\'s pace, not every poll', () {
+      // A level read on every state poll spends a 38400-baud link's time on
+      // an answer that is almost always the last one again.
+      fakeAsync((async) {
+        final session = entry('kx3-serial')..startUpdates();
+        receive(session, 'MD2;');
+        async.elapse(const Duration(minutes: 1));
+        final polls = sink.sent.where((c) => c == 'MD;').length;
+        final reads = sink.sent.where((c) => c == 'ML;').length;
+        expect(reads, sink.sent.where((c) => c == 'BW;').length);
+        expect(reads, lessThan(polls));
+        session.stopUpdates();
+      });
+    });
+
+    test('a Kenwood\'s monitor is hidden in CW and neither read nor set there', () {
+      // The TS-590SG's sidetone is a menu of its own: a slider in CW would
+      // move the voice monitor while the operator listens to the sidetone.
+      fakeAsync((async) {
+        final session = entry('ts590sg-serial')..startUpdates();
+        receive(session, 'MD2;ML010;');
+        expect(sink.monitorLevels.last, 0.5);
+
+        sink.sent.clear();
+        receive(session, 'MD3;');
+        expect(sink.monitorLevels.last, isNull);
+        session.setMonitorLevel(0.8);
+        async.elapse(const Duration(minutes: 1));
+        expect(sink.sent.where((c) => c.startsWith('ML')), isEmpty);
+
+        receive(session, 'MD2;');
+        expect(sink.monitorLevels.last, 0.5, reason: 'the level held through CW comes straight back');
+        expect(sink.sent, contains('ML;'), reason: 'and is read again');
+        session.stopUpdates();
+      });
+    });
+
+    test('a set sends the radio\'s own range and is shown at once', () {
+      // `ML` answers nothing to the client that set it; without the
+      // optimistic report the slider snaps back until the next poll.
+      fakeAsync((async) {
+        final session = entry('ts590sg-serial')..startUpdates();
+        receive(session, 'MD2;ML010;');
+        sink.sent.clear();
+        session.setMonitorLevel(0.25);
+        expect(sink.sent, ['ML005;']);
+        expect(sink.monitorLevels.last, 0.25);
+        session.stopUpdates();
+      });
+    });
+
+    test('a switched monitor reads 0 while off, and a level above 0 switches it on', () {
+      // The TS-890S's `MO0` switch: read without it, an off monitor shows its
+      // level and the slider moves silence; set without it, the level lands
+      // on a monitor nobody hears.
+      fakeAsync((async) {
+        final session = KenwoodSession(sink, config: const {KenwoodDriver.monitorDialectKey: 'ts890'})..startUpdates();
+        receive(session, 'MD2;');
+        expect(sink.sent, containsAll(['ML;', 'MO0;']));
+        receive(session, 'ML010;');
+        expect(sink.monitorLevels.whereType<double>(), isEmpty, reason: 'not until the switch is known');
+        receive(session, 'MO00;');
+        expect(sink.monitorLevels.last, 0);
+
+        sink.sent.clear();
+        session.setMonitorLevel(0);
+        expect(sink.sent, ['ML000;'], reason: '0 turns it down and never switches it');
+        session.setMonitorLevel(0.5);
+        expect(sink.sent, ['ML000;', 'ML010;', 'MO01;']);
+        expect(sink.monitorLevels.last, 0.5);
+        session.setMonitorLevel(0.25);
+        expect(sink.sent.last, 'ML005;', reason: 'already on');
+        session.setMonitorLevel(0);
+        expect(sink.sent.last, 'ML000;');
+        expect(sink.monitorLevels.last, 0);
+        session.stopUpdates();
+      });
+    });
+
+    group('a K4 on its own CAT link', () {
+      /// A K31 status: [mode] the `MD` code, [data] the DATA submode.
+      String info(String mode, {String data = '0'}) => 'IF00014074000     +000000 000${mode}0000${data}1 ;';
+
+      test('reads the level of the monitor class its status names, the sidetone in CW', () {
+        // `ML` without a class is the K3 form, whose answer the K4 does not
+        // document; and AFSK and FSK are both RTTY by name, but one is the
+        // AF-data class and the other the sidetone's, so the class must come
+        // from the status's codes, not from the mode's name.
+        fakeAsync((async) {
+          final session = KenwoodSession(sink, isK4: true)..startUpdates();
+          receive(session, info('2'));
+          expect(sink.sent, contains('ML2;'));
+          receive(session, 'ML2050;');
+          expect(sink.monitorLevels.last, 0.5);
+
+          sink.sent.clear();
+          receive(session, info('3'));
+          expect(sink.sent, contains('ML0;'));
+          expect(sink.monitorLevels.last, 0.5, reason: 'kept, not hidden, while the new class is read');
+          receive(session, 'ML0080;');
+          expect(sink.monitorLevels.last, 0.8);
+
+          receive(session, info('6', data: '1'));
+          receive(session, 'ML1020;');
+          expect(sink.monitorLevels.last, 0.2, reason: 'AFSK A is AF data');
+          receive(session, info('6', data: '2'));
+          expect(sink.monitorLevels.last, 0.8, reason: 'FSK D is the sidetone\'s class');
+          session.stopUpdates();
+        });
+      });
+
+      test('sets the level of the class now in use', () {
+        // Set without its class, the level lands on whichever class the K4
+        // takes the K3 form for.
+        fakeAsync((async) {
+          final session = KenwoodSession(sink, isK4: true)..startUpdates();
+          receive(session, '${info('3')}ML0040;');
+          sink.sent.clear();
+          session.setMonitorLevel(0.3);
+          expect(sink.sent, ['ML0030;']);
+          expect(sink.monitorLevels.last, 0.3);
+          session.stopUpdates();
+        });
+      });
+
+      test('a refused read hides the slider and is not asked again', () {
+        // `ML0?;` names the command it refuses; asked again on every class
+        // change, the K4 would answer each with another refusal.
+        fakeAsync((async) {
+          final session = KenwoodSession(sink, isK4: true)..startUpdates();
+          receive(session, '${info('2')}ML2?;');
+          expect(sink.monitorLevels.last, isNull);
+          expect(sink.diagnostics, contains('K4 refuses ML2?; transmit monitor not asked again'));
+          sink.sent.clear();
+          receive(session, info('3'));
+          async.elapse(const Duration(minutes: 1));
+          session.setMonitorLevel(0.5);
+          expect(sink.sent.where((c) => c.startsWith('ML')), isEmpty);
+          session.stopUpdates();
+        });
+      });
+
+      test('the remote K4\'s inner session asks nothing, whatever the config pins', () {
+        // K4SharedSession reads the monitor for both receivers over the same
+        // bytes; a second reader would double every query and take its
+        // answers for another class's.
+        fakeAsync((async) {
+          final session = KenwoodSession(sink, isK4: true, remote: true, config: const {KenwoodDriver.monitorDialectKey: 'elecraft'})..startUpdates();
+          receive(session, '${info('2')}ML2050;');
+          async.elapse(const Duration(minutes: 1));
+          session.setMonitorLevel(0.5);
+          expect(sink.sent.where((c) => c.startsWith('ML')), isEmpty);
+          expect(sink.monitorLevels, isEmpty);
+          session.stopUpdates();
+        });
+      });
+    });
+
+    test('a radio that answers ML but refuses MO0 is seen to refuse, not left waiting', () {
+      // `?;` names no command: counted as answered by the ML beside it, a
+      // refused switch would hide the slider all session with nothing said.
+      fakeAsync((async) {
+        final session = entry('ts890s-serial')..startUpdates();
+        receive(session, 'MD2;');
+        receive(session, 'ML010;');
+        receive(session, '?;');
+        async.elapse(const Duration(seconds: 20));
+        receive(session, 'ML010;');
+        receive(session, '?;');
+        async.elapse(const Duration(seconds: 20));
+        expect(sink.diagnostics, contains('radio refuses ML; transmit monitor not asked again'));
+        session.stopUpdates();
+      });
+    });
+
+    test('a radio that refuses ML is not asked again, and its slider goes', () {
+      // A TS-480 whose firmware lacks the command (its range is Hamlib's,
+      // unverified) would otherwise draw a `?;` every few seconds forever.
+      fakeAsync((async) {
+        final session = entry('ts480-serial')..startUpdates();
+        receive(session, 'MD2;');
+        receive(session, '?;');
+        async.elapse(const Duration(seconds: 20));
+        receive(session, '?;');
+        async.elapse(const Duration(seconds: 20));
+        expect(sink.diagnostics, contains('radio refuses ML; transmit monitor not asked again'));
+
+        sink.sent.clear();
+        async.elapse(const Duration(minutes: 1));
+        expect(sink.sent, isNot(contains('ML;')));
+        session.setMonitorLevel(0.5);
+        expect(sink.sent.where((c) => c.startsWith('ML')), isEmpty);
+        expect(sink.monitorLevels.whereType<double>(), isEmpty);
+        session.stopUpdates();
+      });
     });
   });
 }

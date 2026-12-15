@@ -1128,6 +1128,7 @@ class CatService extends ChangeNotifier
   /// change nothing on screen can render. Only the meter refresh below uses
   /// it, and it is the one place where a write that changes the state and a
   /// write worth a repaint genuinely differ.
+  @override
   void _setState(String uuid, EquipmentState state, {bool notify = true}) {
     if (_disposed) return;
     final runtime = _runtimeFor(uuid), before = runtime.state;

@@ -64,7 +64,7 @@ class TciDriver extends EquipmentDriver with AlwaysOffersScope {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => TciSession(sink, config: config);
 }
 
-class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession {
+class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession, MonitorLevelSession {
   final EquipmentSink _sink;
 
   /// What `DRIVE`'s 0–100 is a share of.
@@ -165,7 +165,18 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
       case 'modulation' when ours(1):
         // A mode with no app name (DSB, DRM) is reported as nothing, so the
         // mode last shown is not overwritten with a wrong one.
-        if (tciModeFor(args[1]) case final mode?) _sink.report(VfoReading(mode: mode));
+        final mode = tciModeFor(args[1]);
+        if (mode != null) _sink.report(VfoReading(mode: mode));
+        _inCw = mode == 'CW' || mode == 'CW-R';
+        _reportMonitor();
+      case 'mon_volume' when args.isNotEmpty:
+        if (parseTciMonitorVolume(args[0]) case final level?) {
+          _monitorVolume = level;
+          _reportMonitor();
+        }
+      case 'mon_enable' when args.isNotEmpty:
+        _monitorOn = tciBool(args[0]);
+        _reportMonitor();
       case 'trx' when ours(1):
         _trx = tciBool(args[1]);
         _reportOnAir();
@@ -213,6 +224,44 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
     if (onAir == _reportedOnAir) return;
     _reportedOnAir = onAir;
     _sink.reportTransmitting(onAir);
+  }
+
+  // ------------------------------------------------------------- monitor
+
+  /// Whether the receiver is in CW; null until the server has said its mode.
+  bool? _inCw;
+
+  /// `MON_VOLUME` as 0…1, and `MON_ENABLE`, as the server last said.
+  double? _monitorVolume;
+  bool? _monitorOn;
+
+  /// The voice monitor, or 0 while it is off. Null in CW: TCI has no
+  /// sidetone level, and a slider there would change nothing heard.
+  double? get _monitorLevel {
+    final volume = _monitorVolume;
+    final on = _monitorOn;
+    if (_inCw != false || volume == null || on == null) return null;
+    return on ? volume : 0;
+  }
+
+  void _reportMonitor() {
+    if (_sink case final MonitorLevelSink sink) sink.reportMonitorLevel(_monitorLevel);
+  }
+
+  /// Sets the volume and reads it back, as [setPower] does the drive: a set
+  /// inside another client's hold on the parameter is dropped.
+  @override
+  void setMonitorLevel(double level) {
+    if (_inCw != false) return;
+    final volume = level.clamp(0.0, 1.0);
+    _send(buildTciSetMonitorVolumeCommand(volume));
+    if (volume > 0 && _monitorOn != true) {
+      _send(buildTciSetMonitorEnableCommand(true));
+      _monitorOn = true;
+    }
+    _send(buildTciReadMonitorVolumeCommand());
+    _monitorVolume = volume;
+    _reportMonitor();
   }
 
   // ------------------------------------------------------------ commands
@@ -327,6 +376,8 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
       buildTciReadTuneCommand(),
       buildTciReadKeyerSpeedCommand(),
       buildTciReadDdsCommand(),
+      buildTciReadMonitorVolumeCommand(),
+      buildTciReadMonitorEnableCommand(),
     ]) {
       _send(read);
     }

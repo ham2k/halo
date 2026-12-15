@@ -147,3 +147,19 @@ int? parseThetisKeyerSpeedParams(String params) {
 
 /// `ZZVN;` reads the program's version, said once as a diagnostic.
 String buildThetisReadVersionCommand() => 'ZZVN;';
+
+/// `ZZTM` is the TX AF monitor gain, 000–100, and `ZZMO` the MON button,
+/// `0` or `1` (Thetis source, CATCommands.cs).
+String buildThetisReadMonitorGainCommand() => 'ZZTM;';
+
+String buildThetisSetMonitorGainCommand(int gain) => 'ZZTM${gain.clamp(0, 100).toString().padLeft(3, '0')};';
+
+String buildThetisReadMonitorCommand() => 'ZZMO;';
+
+String buildThetisSetMonitorCommand(bool on) => on ? 'ZZMO1;' : 'ZZMO0;';
+
+/// `040` → 40. Null unless exactly three digits, 100 or under.
+int? parseThetisMonitorGainParams(String params) => parseThetisDriveParams(params);
+
+/// What Thetis answers a command it does not know with — `?;`, naming none.
+const thetisRefusal = '?;';

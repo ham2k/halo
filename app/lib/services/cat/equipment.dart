@@ -968,6 +968,10 @@ class EquipmentState {
   /// [PassbandSink]. Null for a driver that cannot.
   final Passband? passband;
 
+  /// The radio's transmit monitor level for its current mode, 0…1, when its
+  /// driver reads one — see [MonitorLevelSink]. Null for a driver that cannot.
+  final double? monitorLevel;
+
   /// The radio's own antenna ports, when its driver reads them — see
   /// [RadioAntennaSink]. Not an antenna switch's: those are [switchAntennas].
   final RadioAntennas? antennas;
@@ -1067,6 +1071,7 @@ class EquipmentState {
     this.keyerSpeed,
     this.tuner,
     this.passband,
+    this.monitorLevel,
     this.antennas,
     this.stale = false,
     this.diagnostic,
@@ -1096,6 +1101,8 @@ class EquipmentState {
     bool clearTuner = false,
     Passband? passband,
     bool clearPassband = false,
+    double? monitorLevel,
+    bool clearMonitorLevel = false,
     RadioAntennas? antennas,
     bool clearAntennas = false,
     bool? stale,
@@ -1132,6 +1139,7 @@ class EquipmentState {
     keyerSpeed: keyerSpeed ?? this.keyerSpeed,
     tuner: clearTuner ? null : (tuner ?? this.tuner),
     passband: clearPassband ? null : (passband ?? this.passband),
+    monitorLevel: clearMonitorLevel ? null : (monitorLevel ?? this.monitorLevel),
     antennas: clearAntennas ? null : (antennas ?? this.antennas),
     stale: stale ?? this.stale,
     // Needs its own flag rather than a null argument: a driver saying

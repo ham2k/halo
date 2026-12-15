@@ -203,7 +203,16 @@ const rigctldKeyerSpeedMaxConfigKey = 'keyerSpeedMax';
 /// with fixed arguments refused for any of these is refused every time.
 const _retiringLevelErrors = {-1, -4, -11};
 
-class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSession, CwKeyerSession, VoiceKeyerSession, RawCommandSession, ReceiveLevelSession {
+class RigctldSession
+    implements
+        ReadBackSession,
+        SplitRefusingSession,
+        PttSession,
+        CwKeyerSession,
+        VoiceKeyerSession,
+        RawCommandSession,
+        ReceiveLevelSession,
+        MonitorLevelSession {
   final EquipmentSink _sink;
 
   RigctldSession(this._sink, [this._config = const {}]);
@@ -262,11 +271,12 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
   /// could only infer it from timing.
   Duration get pollInterval => _poller.interval;
 
-  /// The level whose `get_level:` header was the last line, so the bare
-  /// value after it can be read as that level. Null between answers.
+  /// The level — or function: `get_func:` is answered the same way — whose
+  /// header was the last line, so the bare value after it can be read as
+  /// that one's. Null between answers.
   String? _pendingLevel;
 
-  /// Levels this daemon refused on this connection — see
+  /// Levels and functions this daemon refused on this connection — see
   /// [_retiringLevelErrors]. Re-learned per connection, like [_vfoMode]: a
   /// reconnect may reach a different daemon or backend.
   final _refusedLevels = <String, int>{};
@@ -351,6 +361,11 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
     if (!_refusedLevels.containsKey(level)) _send('+l$_vfo $level');
   }
 
+  /// Asks for the function [func], unless this daemon has already refused it.
+  void _readFunc(String func) {
+    if (!_refusedLevels.containsKey(func)) _send('+u$_vfo $func');
+  }
+
   /// The VFO argument this daemon's parser requires, `currVFO` meaning
   /// "whatever the rig has selected" — the same addressing plain mode gets
   /// by leaving it off.
@@ -362,6 +377,7 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
   void _requestFrequencyAndMode() {
     _send('+f$_vfo');
     _send('+m$_vfo');
+    if (++_monitorPolls % _monitorReadEvery == 0) _readMonitor();
     if (_splitRefused) return;
     _send('+s$_vfo');
     // The transmit frequency only while split: some backends read it by swapping VFOs, which a
@@ -394,8 +410,11 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
   void handleData(Uint8List chunk) {
     for (final byte in chunk) {
       if (byte == _lineFeed) {
-        _handleLine(ascii.decode(_residual, allowInvalid: true));
+        // Cleared before it is handled: a line's handler may send, and an
+        // answer arriving within that send would otherwise land on its end.
+        final line = ascii.decode(_residual, allowInvalid: true);
         _residual.clear();
+        _handleLine(line);
       } else if (byte != _carriageReturn) {
         _residual.add(byte);
       }
@@ -439,6 +458,7 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
         if (code != null && _retiringLevelErrors.contains(code) && !_rawGrace.active) {
           _refusedLevels[pending] = code;
           _reportDiagnostic();
+          if (pending == _monitorGainLevel || pending == _monitorFunc) _reportMonitor();
         }
         return;
       }
@@ -473,8 +493,9 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
     // a `--vfo` daemon unaddressed (after an unanswered probe, or an
     // operator's set inside the probe's round trip), which it answers as
     // `get_level: None:+l` — and its refusal says nothing about the level.
-    if (line.startsWith('get_level:')) {
-      final args = line.substring('get_level:'.length).trim();
+    // `get_func: MON` is laid out the same (rigctld 4.7.2, captured).
+    if (line.startsWith('get_level:') || line.startsWith('get_func:')) {
+      final args = line.substring(line.indexOf(':') + 1).trim();
       final split = args.lastIndexOf(':');
       final vfo = split < 0 ? '' : args.substring(0, split).trim();
       final level = args.substring(split + 1).trim().toUpperCase();
@@ -520,7 +541,11 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
       }
     } else if (line.startsWith('Mode: ')) {
       final token = line.substring('Mode: '.length).trim();
-      if (token.isNotEmpty) _report(VfoReading(mode: appModeForHamlibMode(token)));
+      if (token.isNotEmpty) {
+        final mode = appModeForHamlibMode(token);
+        _report(VfoReading(mode: mode));
+        if (mode != _monitorMode) _monitorModeChanged(mode);
+      }
     } else if (line.startsWith('PTT: ')) {
       final ptt = int.tryParse(line.substring('PTT: '.length).trim());
       // Anything else is a backend that does not implement it, and is left
@@ -572,6 +597,12 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
         _sink.reportMeter(RadioMeter.alc, value.clamp(0.0, 1.0));
       case 'VD_METER':
         _sink.reportMeter(RadioMeter.supplyVolts, value);
+      case _monitorGainLevel:
+        _monitorGain = value.clamp(0.0, 1.0);
+        _reportMonitor();
+      case _monitorFunc:
+        _monitorOn = value != 0;
+        _reportMonitor();
       case 'KEYSPD':
         // Zero is a backend with no keyer speed to report, not a keyer
         // stopped: pacing keeps its default rather than computing at 0 WPM.
@@ -663,6 +694,77 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
 
   @override
   void setMute(bool muted) => _send('U$_vfo MUTE ${muted ? 1 : 0}');
+
+  /// Hamlib's transmit monitor: the `MONITOR_GAIN` level, 0…1, and the `MON`
+  /// function that switches it (Hamlib rig.h). What a backend maps them to
+  /// varies — on some the gain is the CW sidetone too, on others not — so
+  /// the slider is offered in phone and data only. A backend without either
+  /// answers `RPRT -11` and is not asked for it again ([_refusedLevels]).
+  static const _monitorGainLevel = 'MONITOR_GAIN';
+  static const _monitorFunc = 'MON';
+
+  double? _monitorGain;
+  bool? _monitorOn;
+
+  /// The mode the monitor was last read for on this connection.
+  String? _monitorMode;
+
+  /// Whether the rig is in CW; null until the daemon has said its mode.
+  bool? get _inCw => switch (_lastReported?.mode) {
+    null => null,
+    final mode => mode == 'CW' || mode == 'CW-R',
+  };
+
+  /// The gain, or 0 while `MON` is off. A backend that refuses `MON` has no
+  /// switch to read, and its gain is the level. Null in CW, and once the
+  /// gain is refused.
+  double? get _monitorLevel {
+    final gain = _monitorGain;
+    if (_inCw != false || gain == null || _refusedLevels.containsKey(_monitorGainLevel)) return null;
+    if (_refusedLevels.containsKey(_monitorFunc)) return gain;
+    final on = _monitorOn;
+    if (on == null) return null;
+    return on ? gain : 0;
+  }
+
+  void _reportMonitor() {
+    if (_sink case final MonitorLevelSink sink) sink.reportMonitorLevel(_monitorLevel);
+  }
+
+  /// Read once a mode is known and again on each change; in CW, hidden
+  /// without asking.
+  void _monitorModeChanged(String mode) {
+    _monitorMode = mode;
+    _reportMonitor();
+    _readMonitor();
+  }
+
+  /// Every this many polls the monitor is read again, as the Kenwood and
+  /// Yaesu drivers read theirs: a knob turned on the radio, or a read that
+  /// failed once, is not left until the next mode change.
+  static const _monitorReadEvery = 5;
+  int _monitorPolls = 0;
+
+  void _readMonitor() {
+    if (_inCw != false || _refusedLevels.containsKey(_monitorGainLevel)) return;
+    _readFunc(_monitorFunc);
+    _readLevel(_monitorGainLevel);
+  }
+
+  /// Sets the gain, then reads it back, as [setKeyerSpeed] does.
+  @override
+  void setMonitorLevel(double level) {
+    if (_inCw != false || _refusedLevels.containsKey(_monitorGainLevel)) return;
+    final gain = level.clamp(0.0, 1.0);
+    _send('L$_vfo $_monitorGainLevel ${gain.toStringAsFixed(3)}');
+    if (gain > 0 && _monitorOn != true && !_refusedLevels.containsKey(_monitorFunc)) {
+      _send('U$_vfo $_monitorFunc 1');
+      _monitorOn = true;
+    }
+    _monitorGain = gain;
+    _reportMonitor();
+    _readLevel(_monitorGainLevel);
+  }
 
   /// Whether the app keyed the radio, so [teardown] can unkey it.
   bool _keyedByUs = false;
@@ -762,6 +864,9 @@ class RigctldSession implements ReadBackSession, SplitRefusingSession, PttSessio
     _pendingLevel = null;
     _pendingCommand = null;
     _refusedLevels.clear();
+    _monitorGain = null;
+    _monitorOn = null;
+    _monitorMode = null;
     _probeOutcome = null;
     _refusedCommand = null;
     _ceilingNote = null;
