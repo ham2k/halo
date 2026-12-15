@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/equipment_brands.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/modem/modem_service.dart';
 
@@ -22,6 +23,9 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
 
   @override
   EquipmentState stateFor(String uuid) => EquipmentState(status: EquipmentStatus.connected, vfo: vfo);
+
+  @override
+  EquipmentNode? nodeFor(String uuid) => null;
 
   void changed() => notifyListeners();
 }
@@ -58,6 +62,35 @@ Float32List _cw(String text, {double hz = 700}) {
   return out;
 }
 
+/// [text], letters and spaces alone, as RTTY at 45.45 baud with its mark at [mark]
+/// and its space 170 Hz below it, as an upper sideband hears it, or above it
+/// as a lower one and a radio in RTTY do: a quarter second of mark first,
+/// half a second of silence each side.
+Float32List _rtty(String text, {double mark = 2125, bool upper = true}) {
+  const rate = AudioEngine.rate, bit = rate / 45.45;
+  const letters = ' E A SIU DRJNFCKTZLWHYPQOBG MXV';
+  final keying = <(bool, double)>[(true, 0.25 * rate)];
+  for (final code in [31, for (final c in text.split('')) c == ' ' ? 4 : letters.indexOf(c)]) {
+    keying.add((false, bit));
+    for (var b = 0; b < 5; b++) {
+      keying.add(((code >> b) & 1 == 1, bit));
+    }
+    keying.add((true, 1.5 * bit));
+  }
+  final silence = rate ~/ 2;
+  final out = Float32List(2 * silence + keying.fold(0.0, (sum, k) => sum + k.$2).round());
+  var phase = 0.0, at = 0.0;
+  for (final (isMark, length) in keying) {
+    final step = 2 * math.pi * (isMark ? mark : (upper ? mark - 170 : mark + 170)) / rate;
+    for (var i = at.round(); i < (at + length).round(); i++) {
+      out[silence + i] = 0.3 * math.sin(phase);
+      phase += step;
+    }
+    at += length;
+  }
+  return out;
+}
+
 /// Pushes [signal] in 10 ms packets at about five times real time: the tap
 /// holds seconds, not a whole recording.
 Future<void> _play(AudioEndpoint source, Float32List signal) async {
@@ -81,6 +114,43 @@ void main() {
     expect(rfHzFor(null, 'USB', 700), isNull);
   });
 
+  // In RTTY the dial shows the mark's frequency, heard at 2125 Hz; a tone
+  // higher is lower on the air in RTTY, as on a lower sideband, and higher
+  // in RTTY-R. Yaesu, Hamlib, flrig and HRD name the two RTTY-LSB and
+  // RTTY-USB: a mode read by one spelling alone reads every other radio as
+  // CW, its tones the wrong way round.
+  test('an RTTY stream sits on the dial at its mark, and off it as far as its tone is from 2125 Hz', () {
+    for (final (lower, upper) in [('RTTY', 'RTTY-R'), ('RTTY-LSB', 'RTTY-USB')]) {
+      expect(rfHzFor(14080, lower, 2125), 14080000, reason: lower);
+      expect(rfHzFor(14080, lower, 2225), 14079900, reason: lower);
+      expect(rfHzFor(14080, upper, 2225), 14080100, reason: upper);
+      expect(rttyReversedIn(lower), isFalse, reason: lower);
+      expect(rttyReversedIn(upper), isTrue, reason: upper);
+    }
+    expect(rttyReversedIn('USB'), isTrue);
+    expect(rttyReversedIn('LSB'), isFalse);
+  });
+
+  // An Elecraft hears the mark at its PITCH, 915 Hz from the factory: read
+  // at 2125 Hz it hears no station in its passband, and places one 1210 Hz
+  // off its dial.
+  test('an Elecraft\'s RTTY sits at its 915 Hz mark, every other make\'s at 2125 Hz', () {
+    expect(rttyMarkHzOf(elecraftBrand), 915);
+    expect(rttyMarkHzOf('Icom'), kRttyMarkHz);
+    expect(rttyMarkHzOf(null), kRttyMarkHz);
+    expect(rfHzFor(14080, 'RTTY', 915, markHz: 915), 14080000);
+    expect(rfHzFor(14080, 'RTTY', 1015, markHz: 915), 14079900);
+  });
+
+  test('a radio in RTTY or a data mode is read as RTTY, and in any other as CW', () {
+    for (final mode in ['RTTY', 'RTTY-R', 'RTTY-LSB', 'RTTY-USB', 'DATA-USB', 'DATA-LSB']) {
+      expect(decoderKindFor(mode), DecoderKind.rtty, reason: mode);
+    }
+    for (final mode in ['CW', 'CW-R', 'USB', 'LSB', 'FM', null]) {
+      expect(decoderKindFor(mode), DecoderKind.cw, reason: mode);
+    }
+  });
+
   group('a watch on a radio', () {
     late AudioEngine engine;
     late _Cat cat;
@@ -96,7 +166,7 @@ void main() {
     tearDown(() => engine.close());
 
     test('says the audio is missing until the radio is heard, then reads it', () async {
-      final watch = modems.watchCw('a');
+      final watch = modems.watch('a', DecoderKind.cw);
       addTearDown(watch.release);
       expect(watch.problem, ModemProblem.noAudio);
 
@@ -120,7 +190,7 @@ void main() {
     // The radio's audio closes with every reconnect: a watch that kept its
     // modem on the old endpoint would read silence from then on.
     test('reads the radio again when its audio comes back', () async {
-      final watch = modems.watchCw('a');
+      final watch = modems.watch('a', DecoderKind.cw);
       addTearDown(watch.release);
       heard = engine.addPushed();
       cat.changed();
@@ -138,7 +208,7 @@ void main() {
     // Each modem numbers its streams from 1: a line kept from the old one
     // would take the new one's text into the old station's copy.
     test('drops the old audio\'s stations when the radio comes in on new audio', () async {
-      final watch = modems.watchCw('a');
+      final watch = modems.watch('a', DecoderKind.cw);
       addTearDown(watch.release);
       final old = heard = engine.addPushed();
       cat.changed();
@@ -155,7 +225,7 @@ void main() {
     // and opens the new one with nothing the station reports: the modem's
     // stop is all the watch hears of it.
     test('finds the radio\'s new audio when its old audio stops', () async {
-      final watch = modems.watchCw('a');
+      final watch = modems.watch('a', DecoderKind.cw);
       addTearDown(watch.release);
       final old = heard = engine.addPushed();
       cat.changed();
@@ -169,7 +239,7 @@ void main() {
     });
 
     test('at a pitch, reads that pitch and not a louder station beside it', () async {
-      final watch = modems.watchCw('a');
+      final watch = modems.watch('a', DecoderKind.cw);
       addTearDown(watch.release);
       heard = engine.addPushed();
       cat.changed();
@@ -195,7 +265,7 @@ void main() {
       await withErrorHooks(backend: backend, () async {
         AudioEndpoint? audio = engine.addPushed()..close();
         final modems = ModemService(cat: cat, receiveAudio: (radio) => audio);
-        final watch = modems.watchCw('a');
+        final watch = modems.watch('a', DecoderKind.cw);
         expect(watch.problem, ModemProblem.failed);
         cat
           ..changed()
@@ -209,22 +279,98 @@ void main() {
       });
     });
 
+    // On an upper sideband RTTY's mark is the higher tone; read the lower
+    // way round, every bit inverts and nothing frames.
+    test('reads RTTY the way round the radio\'s mode hears it, and turns as the mode does', () async {
+      final watch = modems.watch('a', DecoderKind.rtty);
+      addTearDown(watch.release);
+      heard = engine.addPushed();
+      cat.changed();
+      expect(watch.modem!.kind, 'rtty');
+      expect(watch.pitchHz, kRttyMarkHz);
+
+      await _play(heard!, _rtty('CQ TEST DE NODEV NODEV'));
+      await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('NODEV NODEV')));
+      final stream = watch.streams.singleWhere((s) => s.text.contains('NODEV'));
+      expect(stream.audioHz, closeTo(2125, 15));
+      expect(stream.rfHz, closeTo(14072125, 15));
+
+      // A watch that kept the upper sideband's way round would read this
+      // one's bits inverted, and nothing would frame.
+      cat
+        ..vfo = const VfoReading(freqKHz: 14080, mode: 'RTTY')
+        ..changed();
+      await _play(heard!, _rtty('CQ TEST DE KILO KILO', upper: false));
+      await waitFor('the second call read', () => watch.streams.any((s) => s.text.contains('KILO KILO')));
+      expect(watch.streams.singleWhere((s) => s.text.contains('KILO')).rfHz, closeTo(14080000, 15));
+    });
+
+    test('reads RTTY on an Elecraft at its mark, and places its stations from there', () async {
+      final elecraft = ModemService(cat: cat, receiveAudio: (radio) => heard, manufacturer: (radio) => elecraftBrand);
+      final watch = elecraft.watch('a', DecoderKind.rtty);
+      addTearDown(watch.release);
+      expect(watch.pitchHz, 915);
+      heard = engine.addPushed();
+      cat
+        ..vfo = const VfoReading(freqKHz: 14080, mode: 'RTTY')
+        ..changed();
+      await _play(heard!, _rtty('CQ TEST DE NODEV NODEV', mark: 915, upper: false));
+      await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('NODEV NODEV')));
+      expect(watch.streams.singleWhere((s) => s.text.contains('NODEV')).rfHz, closeTo(14080000, 15));
+    });
+
+    // FT8's tones pair as RTTY's do, and a search opens a stream on them;
+    // shown before it reads, every FT8 signal in a data passband would sit
+    // in the pane as an empty station.
+    test('shows a station the search found only once it reads', () async {
+      final watch = modems.watch('a', DecoderKind.rtty);
+      addTearDown(watch.release);
+      heard = engine.addPushed();
+      cat.changed();
+      const rate = AudioEngine.rate;
+      final pair = Float32List(rate * 4);
+      for (var i = 0; i < pair.length; i++) {
+        pair[i] = 0.2 * (math.sin(2 * math.pi * 1500 * i / rate) + math.sin(2 * math.pi * 1330 * i / rate));
+      }
+      var found = false;
+      watch.modem!.events.listen((e) => found |= e is ModemStreamEvent && (e.audioHz - 2125).abs() > 100);
+      await _play(heard!, pair);
+      await waitFor('the pair found', () => found);
+      expect(watch.streams.where((s) => (s.audioHz - 2125).abs() > 100), isEmpty);
+
+      await _play(heard!, _rtty('CQ TEST DE NODEV NODEV', mark: 1500));
+      await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('NODEV NODEV')));
+    });
+
+    test('keeps one watch for each kind on a radio', () {
+      heard = engine.addPushed();
+      final cw = modems.watch('a', DecoderKind.cw);
+      final rtty = modems.watch('a', DecoderKind.rtty);
+      addTearDown(cw.release);
+      addTearDown(rtty.release);
+      expect(rtty, isNot(same(cw)));
+      expect(cw.modem!.kind, 'cw');
+      expect(rtty.modem!.kind, 'rtty');
+      expect(modems.watch('a', DecoderKind.rtty), same(rtty));
+      rtty.release();
+    });
+
     // Two panes on one radio share its modem; closing one must not stop the
     // other's copy, and the last one closing must not leave a thread reading.
     test('is shared by every lease on the radio and closes with the last', () {
       heard = engine.addPushed();
-      final first = modems.watchCw('a');
-      final second = modems.watchCw('a');
+      final first = modems.watch('a', DecoderKind.cw);
+      final second = modems.watch('a', DecoderKind.cw);
       expect(second, same(first));
       final modem = first.modem!;
       first.release();
       expect(modem.isClosed, isFalse);
-      expect(modems.watchCw('a'), same(first));
+      expect(modems.watch('a', DecoderKind.cw), same(first));
       first
         ..release()
         ..release();
       expect(modem.isClosed, isTrue);
-      final third = modems.watchCw('a');
+      final third = modems.watch('a', DecoderKind.cw);
       addTearDown(third.release);
       expect(third, isNot(same(first)));
     });

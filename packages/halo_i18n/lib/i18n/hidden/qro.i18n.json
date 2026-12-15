@@ -558,16 +558,19 @@
       "panelTitle": "POSITIONS",
       "panelDescription": "WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW."
     },
-    "cwDecoder": {
-      "panelTitle": "CW DECODER",
-      "panelDescription": "MORSE READ FROM THE LOGGING RADIO'S RECEIVE AUDIO, A LINE FOR EACH STATION.",
+    "decoder": {
+      "panelTitle": "DECODER",
+      "panelDescription": "CW OR RTTY READ FROM THE LOGGING RADIO'S RECEIVE AUDIO, A LINE FOR EACH STATION.",
+      "byMode": "BY MODE",
       "allStations": "ALL STATIONS",
       "atPitch": "AT PITCH",
+      "atMark": "AT MARK",
       "pitchHz": "PITCH (HZ)",
+      "markHz": "MARK (HZ)",
       "noRadio": "NO RADIO IS CONNECTED FOR LOGGING.",
       "noAudio": "THE RADIO'S RECEIVE AUDIO DOES NOT REACH THIS DEVICE. SET LISTEN TO AUDIO TO ON THIS COMPUTER FOR IT.",
       "failed": "THE DECODER COULD NOT START ON THIS RADIO'S AUDIO.",
-      "listening": "LISTENING FOR CW…",
+      "listening": "LISTENING FOR ${mode}…",
       "pitch": "${hz} HZ",
       "speed": "${wpm} WPM",
       "snr": "${db} DB"

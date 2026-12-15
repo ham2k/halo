@@ -60,9 +60,59 @@ static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, i
 // An id for a stream the kind found itself.
 static int64_t modem_new_stream_id(ModemEmit* emit);
 
-#include "halo_modem_cw.c"
+// --- What kinds share ------------------------------------------------------------
 
-static const ModemKind* const g_modem_kinds[] = {&g_modem_cw};
+#define MODEM_LOWPASS_MAX_STAGES 3
+
+// A Butterworth low-pass of twice [stages] poles, as biquads.
+typedef struct {
+  int stages;
+  double b0[MODEM_LOWPASS_MAX_STAGES], b1[MODEM_LOWPASS_MAX_STAGES], b2[MODEM_LOWPASS_MAX_STAGES];
+  double a1[MODEM_LOWPASS_MAX_STAGES], a2[MODEM_LOWPASS_MAX_STAGES];
+} ModemLowpass;
+
+static void modem_lowpass(ModemLowpass* f, int stages, double cutoff_hz, int rate) {
+  f->stages = stages;
+  double w0 = 2 * MODEM_PI * cutoff_hz / rate;
+  for (int s = 0; s < stages; s++) {
+    double q = 1 / (2 * cos(MODEM_PI * (2 * s + 1) / (4 * stages)));
+    double alpha = sin(w0) / (2 * q), a0 = 1 + alpha;
+    f->b0[s] = (1 - cos(w0)) / 2 / a0;
+    f->b1[s] = (1 - cos(w0)) / a0;
+    f->b2[s] = f->b0[s];
+    f->a1[s] = -2 * cos(w0) / a0;
+    f->a2[s] = (1 - alpha) / a0;
+  }
+}
+
+// One sample through [f], each stage's state in [z]: transposed direct form II.
+static double modem_lowpass_run(const ModemLowpass* f, double z[][2], double x) {
+  for (int s = 0; s < f->stages; s++) {
+    double y = f->b0[s] * x + z[s][0];
+    z[s][0] = f->b1[s] * x - f->a1[s] * y + z[s][1];
+    z[s][1] = f->b2[s] * x - f->a2[s] * y;
+    x = y;
+  }
+  return x;
+}
+
+// The power at [hz] in [window] samples of the ring [ring] ([ring_len]
+// long) from [start] on, through the window [shape]: Goertzel.
+static double modem_goertzel(const float* ring, int ring_len, int start, const float* shape, int window, double hz, int rate) {
+  double coeff = 2 * cos(2 * MODEM_PI * hz / rate);
+  double s1 = 0, s2 = 0;
+  for (int i = 0; i < window; i++) {
+    double s = ring[(start + i) % ring_len] * shape[i] + coeff * s1 - s2;
+    s2 = s1;
+    s1 = s;
+  }
+  return s1 * s1 + s2 * s2 - coeff * s1 * s2;
+}
+
+#include "halo_modem_cw.c"
+#include "halo_modem_rtty.c"
+
+static const ModemKind* const g_modem_kinds[] = {&g_modem_cw, &g_modem_rtty};
 
 static const ModemKind* modem_kind(const char* id) {
   if (id == NULL) return NULL;

@@ -26,7 +26,7 @@ extern "C" {
 
 typedef struct HaloModem HaloModem;
 
-/// A modem of [kind] ("cw") on a tap of the engine's [source]. Posts [token]
+/// A modem of [kind] ("cw", "rtty") on a tap of the engine's [source]. Posts [token]
 /// to [port] when it has events to take, at most every 200 ms, and when it
 /// stops by itself: its source closed. NULL, with the reason in [err], for a
 /// kind that does not exist or a source that is not one.

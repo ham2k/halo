@@ -946,7 +946,7 @@ class Translations$operation$en {
 
 	late final Translations$operation$tabs$en tabs = Translations$operation$tabs$en.internal(_root);
 	late final Translations$operation$positions$en positions = Translations$operation$positions$en.internal(_root);
-	late final Translations$operation$cwDecoder$en cwDecoder = Translations$operation$cwDecoder$en.internal(_root);
+	late final Translations$operation$decoder$en decoder = Translations$operation$decoder$en.internal(_root);
 
 	/// en: 'Delete operation'
 	String get deleteOperation => 'Delete operation';
@@ -4737,19 +4737,22 @@ class Translations$operation$positions$en {
 	String get panelDescription => 'What every operating position sharing this operation is logging right now.';
 }
 
-// Path: operation.cwDecoder
-class Translations$operation$cwDecoder$en {
-	Translations$operation$cwDecoder$en.internal(this._root);
+// Path: operation.decoder
+class Translations$operation$decoder$en {
+	Translations$operation$decoder$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
 
-	/// en: 'CW Decoder'
-	String get panelTitle => 'CW Decoder';
+	/// en: 'Decoder'
+	String get panelTitle => 'Decoder';
 
-	/// en: 'Morse read from the logging radio's receive audio, a line for each station.'
-	String get panelDescription => 'Morse read from the logging radio\'s receive audio, a line for each station.';
+	/// en: 'CW or RTTY read from the logging radio's receive audio, a line for each station.'
+	String get panelDescription => 'CW or RTTY read from the logging radio\'s receive audio, a line for each station.';
+
+	/// en: 'By Mode'
+	String get byMode => 'By Mode';
 
 	/// en: 'All Stations'
 	String get allStations => 'All Stations';
@@ -4757,8 +4760,14 @@ class Translations$operation$cwDecoder$en {
 	/// en: 'At Pitch'
 	String get atPitch => 'At Pitch';
 
+	/// en: 'At Mark'
+	String get atMark => 'At Mark';
+
 	/// en: 'Pitch (Hz)'
 	String get pitchHz => 'Pitch (Hz)';
+
+	/// en: 'Mark (Hz)'
+	String get markHz => 'Mark (Hz)';
 
 	/// en: 'No radio is connected for logging.'
 	String get noRadio => 'No radio is connected for logging.';
@@ -4769,8 +4778,8 @@ class Translations$operation$cwDecoder$en {
 	/// en: 'The decoder could not start on this radio's audio.'
 	String get failed => 'The decoder could not start on this radio\'s audio.';
 
-	/// en: 'Listening for CW…'
-	String get listening => 'Listening for CW…';
+	/// en: 'Listening for ${mode}…'
+	String listening({required Object mode}) => 'Listening for ${mode}…';
 
 	/// en: '${hz} Hz'
 	String pitch({required Object hz}) => '${hz} Hz';
@@ -14749,18 +14758,21 @@ extension on Translations {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'Positions',
 			'operation.positions.panelDescription' => 'What every operating position sharing this operation is logging right now.',
-			'operation.cwDecoder.panelTitle' => 'CW Decoder',
-			'operation.cwDecoder.panelDescription' => 'Morse read from the logging radio\'s receive audio, a line for each station.',
-			'operation.cwDecoder.allStations' => 'All Stations',
-			'operation.cwDecoder.atPitch' => 'At Pitch',
-			'operation.cwDecoder.pitchHz' => 'Pitch (Hz)',
-			'operation.cwDecoder.noRadio' => 'No radio is connected for logging.',
-			'operation.cwDecoder.noAudio' => 'The radio\'s receive audio does not reach this device. Set Listen to Audio to On This Computer for it.',
-			'operation.cwDecoder.failed' => 'The decoder could not start on this radio\'s audio.',
-			'operation.cwDecoder.listening' => 'Listening for CW…',
-			'operation.cwDecoder.pitch' => ({required Object hz}) => '${hz} Hz',
-			'operation.cwDecoder.speed' => ({required Object wpm}) => '${wpm} WPM',
-			'operation.cwDecoder.snr' => ({required Object db}) => '${db} dB',
+			'operation.decoder.panelTitle' => 'Decoder',
+			'operation.decoder.panelDescription' => 'CW or RTTY read from the logging radio\'s receive audio, a line for each station.',
+			'operation.decoder.byMode' => 'By Mode',
+			'operation.decoder.allStations' => 'All Stations',
+			'operation.decoder.atPitch' => 'At Pitch',
+			'operation.decoder.atMark' => 'At Mark',
+			'operation.decoder.pitchHz' => 'Pitch (Hz)',
+			'operation.decoder.markHz' => 'Mark (Hz)',
+			'operation.decoder.noRadio' => 'No radio is connected for logging.',
+			'operation.decoder.noAudio' => 'The radio\'s receive audio does not reach this device. Set Listen to Audio to On This Computer for it.',
+			'operation.decoder.failed' => 'The decoder could not start on this radio\'s audio.',
+			'operation.decoder.listening' => ({required Object mode}) => 'Listening for ${mode}…',
+			'operation.decoder.pitch' => ({required Object hz}) => '${hz} Hz',
+			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} WPM',
+			'operation.decoder.snr' => ({required Object db}) => '${db} dB',
 			'operation.deleteOperation' => 'Delete operation',
 			'operation.loggingControlsStale' => 'Activity fields may be out of date — reopen the operation to refresh them',
 			'operation.scoringQsos' => 'Scoring QSOs',
@@ -14798,11 +14810,11 @@ extension on Translations {
 			'operation.testOperationSuffix' => 'Testing',
 			'operation.menu.showRstFields' => 'Show RST fields',
 			'operation.menu.showStateField' => 'Show State field',
+			_ => null,
+		} ?? switch (path) {
 			'operation.menu.showGridField' => 'Show Grid field',
 			'operation.menu.showOptionalFields' => 'Show optional logging fields',
 			'operation.menu.includeOurExchange' => 'Include our exchange in logging fields',
-			_ => null,
-		} ?? switch (path) {
 			'operation.menu.showDeletedQsos' => 'Show deleted QSOs',
 			'operation.menu.showDeletedOps' => 'Show deleted operations',
 			'operation.menu.showQsoNumbers' => 'Show QSO Numbers',
@@ -15312,11 +15324,11 @@ extension on Translations {
 			'map.zoomIn' => 'Zoom in',
 			'map.zoomOut' => 'Zoom out',
 			'map.resetNorth' => 'Reset to north up',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.button' => 'Operation Postcard',
 			'map.postcard.title' => ({required Object title}) => 'Postcard for ${title}',
 			'map.postcard.portrait' => 'Portrait',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.landscape' => 'Landscape',
 			'map.postcard.square' => 'Square',
 			'map.postcard.save' => 'Save…',
@@ -15826,11 +15838,11 @@ extension on Translations {
 			'settings.cluster.connectOff' => 'Nothing connects to the cluster',
 			'settings.cluster.nodeFilters' => 'Set filters on the cluster',
 			'settings.cluster.nodeFiltersOn' => 'Extensions narrow what the cluster sends you, for your other cluster programs too',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.nodeFiltersOff' => 'The cluster sends whatever its filters for your call let through',
 			'settings.cluster.console' => 'Show Console',
 			'settings.cluster.consoleDescription' => 'What the cluster sends, and a place to type commands',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.consoleTitle' => 'Cluster Console',
 			'settings.cluster.consoleConnect' => 'Connect',
 			'settings.cluster.consoleDisconnect' => 'Disconnect',
@@ -16340,11 +16352,11 @@ extension on Translations {
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'The password does not open ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} holds no private key, so it cannot sign. Save the certificate again, with its key',
 			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} is not a certificate file (.p12)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} holds a certificate this app cannot sign with',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'This device holds no key for ${name}. Choose the file again to sign from here',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'Save failed: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts are unavailable right now — try again in a moment',
 			'settings.accounts.browserLoginTitle' => 'Finish signing in with your web browser',
@@ -16854,11 +16866,11 @@ extension on Translations {
 			'settings.station.ic7300Mk2Note' => '\n- The **IC-7300 MK2** ships on address `B6`, not the `94` prefilled here — pick the IC-7300 MK2 entry instead.',
 			'settings.station.ic705PortNote' => '\n- The **IC-705** presents two USB serial ports, both named after the radio. CI-V is on the **first** of them, which the picker points at wherever it can tell the two apart.',
 			'settings.station.ic7760PortNote' => '\n- The **IC-7760** speaks CI-V on **Port A** of the two USB serial ports it presents.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.x6100PortNote' => '\n- The **X6100** speaks CI-V on its **DEV** port — the second of the two serial ports it presents, and the one the picker points at.',
 			'settings.station.rigctldTroubleshootingTitle' => 'If the app cannot connect',
 			'settings.station.rigctldTroubleshooting' => 'This connects to a **rigctld daemon you run yourself**, not to the radio directly — Hamlib\'s backend talks to the radio and supports hundreds of models.\n\n- **The daemon must already be running**, e.g. `rigctld -m 1035 -r /dev/ttyUSB0`. Find your radio\'s model number with `rigctl -l`.\n- **From another machine**, start it with `-T 0.0.0.0`: by default rigctld only accepts connections from the machine it runs on.\n- **Port** is 4532 unless you started the daemon with `-t`.\n- Once connected, a missing frequency usually means the daemon itself cannot reach the radio. Test it with `rigctl -m 2 f` on the daemon\'s machine.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flrigTroubleshootingTitle' => 'If the app cannot connect',
 			'settings.station.flrigTroubleshooting' => 'This connects to an **flrig program you run yourself**, not to the radio directly — flrig talks to the radio and supports most makes and models.\n\n- **flrig must already be running**, with its transceiver configured and connected.\n- **Port** is 12345 unless you changed it in flrig\'s configuration (Config → Setup → Server).\n- **From another machine**, make sure flrig\'s server is reachable. It listens on all interfaces, but your firewall may not agree.\n- Once connected, a missing frequency usually means flrig itself cannot reach the radio. Check that flrig\'s display is following the dial.',
 			'settings.station.hrdTroubleshootingTitle' => 'If the app cannot connect',
@@ -17368,11 +17380,11 @@ extension on Translations {
 			'commands.goUnavailable' => ({required Object place}) => '${place} isn\'t turned on in this app',
 			'commands.goUnknown' => ({required Object to}) => 'Don\'t know how to go to \'${to}\'',
 			'commands.goBlocked' => 'Close the open dialog first',
+			_ => null,
+		} ?? switch (path) {
 			'commands.operationAlreadyStarted' => 'This operation already has a start marker',
 			'commands.couldNotOpenLocation' => 'Added the break, but could not open the location screen',
 			'commands.noTestOperations' => 'No Test Operations to purge',
-			_ => null,
-		} ?? switch (path) {
 			'commands.purgeTestsUnavailable' => 'PURGETESTS needs to show a confirmation dialog, which isn\'t available here',
 			'commands.syncAllUnavailable' => 'SYNCALL needs to show a confirmation dialog, which isn\'t available here',
 			'commands.testOperationsPurged' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Purged ${count} Test Operation', other: 'Purged ${count} Test Operations', ), 
@@ -17882,11 +17894,11 @@ extension on Translations {
 			'adifImport.activationFound' => ({required Object refs}) => 'This file records an activation of ${refs}.',
 			'adifImport.addActivation' => 'Add it to this operation',
 			'adifImport.recordFailed' => ({required Object filename}) => 'The record of importing ${filename} could not be saved, so importing it again will not say it was imported before.',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Only ${written} of ${planned} could be applied — the log changed while you were deciding.',
 			'adifImport.busy' => 'An import is already running. Wait for it to finish before starting another.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} QSOs, the most an operation can import at a time.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} QSOs. Importing an ADIF into an operation is meant to add a few QSOs, not to bring in a large log — use the Logs view for that. Developer mode lets you import it anyway, if you are sure.',
 			'adifImport.importAnyway' => 'Import anyway',
 			'offline.statusOffline' => 'Internet: OFFLINE',

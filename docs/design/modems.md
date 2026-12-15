@@ -6,8 +6,8 @@ made into audio for the transmitter. The app runs its modems natively, on
 threads of their own; the app's views and its extensions drive them and read
 what they find.
 
-Status: phase 1 (§ 9) implemented behind **EXP MODEM**: the host, the tap, a
-CW decoder, the app's `ModemService` and the CW Decoder pane. The rest is
+Status: the host, the tap, CW and RTTY decoders, the app's `ModemService`
+and the Decoder pane implemented behind **EXP MODEM** (§ 10). The rest is
 design. Neither tester notes nor release notes mention modems before the
 experiment ships.
 
@@ -116,7 +116,7 @@ close the modem from inside its handler.
 ## 4. CW
 
 `halo_modem_cw.c`, written for the app rather than taken from a library
-(§ 8). It runs at 8 kHz. Each stream:
+(§ 9). It runs at 8 kHz. Each stream:
 
 - **Filters.** A mixer to baseband, then a 6th-order Butterworth low-pass
   (three biquads) at half the stream's width, so a neighbour's key clicks
@@ -148,35 +148,91 @@ stream that has its own. A found stream closes after 15 s without a mark.
 Turned on again, the search starts its window afresh. The first character
 of an over can be gone before the spectrum sees the station.
 
-## 5. The app
+## 5. RTTY
+
+`halo_modem_rtty.c`, the app's own like the CW decoder. Amateur RTTY alone:
+45.45 baud, a 170 Hz shift, ITA2 with the US figures (a bell at S, an
+apostrophe at J); other speeds and shifts are not read. It runs at 8 kHz.
+A stream's frequency is its **mark**, the one a log or a spot gives.
+
+- **Tones.** The mark and the space each mixed to baseband and low-passed
+  (a 4th-order Butterworth at 40 Hz, the other tone 50 dB down), the space
+  170 Hz above the mark, or below it once `set("reverse", 1)`: an upper
+  sideband hears the mark, RTTY's higher frequency, as the higher tone.
+- **Mark or space**, every sample, from each tone's envelope over its own
+  peak, never over less than a quarter of the stronger's: a tone that fades
+  is not read as the other, and the idle tone's noise is not keying.
+- **Framing.** A character starts at a space after half a bit of mark; each
+  bit is read over its middle half; the stop bit must be a mark, and every
+  bit's keyed tone must stand at 0.4 of its peak, or the station has gone
+  and noise is framing. Unshift-on-space: a space shifts back to letters.
+  Carriage returns say nothing, and line feeds in a row say one.
+- **Figures.** SNR is the keyed tone's power over the other's, in its own
+  filter, over the last few characters. A character's confidence is its
+  least clear bit, weighed by the SNR.
+- **Locks** once three characters in a row frame at 8 dB or more, each bit
+  of them with its tones 2.3 to 1 apart, and says them then: noise that
+  frames as a station keys up, its last bits the station's mark, would
+  otherwise be a character before the first. Locked, it says each that
+  frames, and goes back to `acquiring` after four that do not, or 5 s with
+  none.
+- **A loss in the tap** ends the character being read and what was held to
+  lock on; the shift, levels and lock stay.
+
+**Search** (`set("search", n)`): the spectrum from 300 to 2900 Hz in the
+CW search's way. A station is two peaks a shift apart (within 20 Hz), each
+12 dB over the median and 6 dB over the point between them: noise filling a
+radio's narrow RTTY filter stands over the median everywhere, but has no
+valley. Two marks nearer than 50 Hz are one station, the stronger: each
+stream's filters pass the other's tones, so two there read the same keying
+twice or garble both. Streams claim and follow stations as CW's do, within
+50 Hz of the mark; a found stream closes after 15 s without a character.
+
+## 6. The app
 
 `ModemService` (`app/lib/services/modem/`), one per app in
 `HaLoServices.modems`.
 
-- `watchCw(radio)` leases the CW watch on a station node; `release()` ends
-  the lease, and the last closes the modem.
+- `watch(radio, kind)` leases the CW or RTTY watch on a station node;
+  `release()` ends the lease, and the last closes the modem.
 - A watch follows the station: its modem opens on the radio's receive
   endpoint (`RadioAudio.loopEndpoints`, role `receive`) while one exists,
   opens again on the new one after a reconnect, and says `noAudio` in
-  between. In phase 1 a radio is read only while its receive audio reaches
+  between. For now a radio is read only while its receive audio reaches
   the engine, which is while its set's Listen to Audio is On This Computer.
 - It keeps each stream's figures and its last 600 characters, and either
-  searches (four streams) or reads one stream at a pitch.
+  searches (four streams) or reads one stream at a pitch. A stream the
+  search found shows once it has locked: in a data passband the search
+  opens streams on FT8 and its like, whose tones pair as RTTY's do, and
+  they never read.
 - **A stream's frequency** is the dial plus its pitch on an upper sideband
   and minus it on a lower one (`rfHzFor`), restamped as the dial moves. In
-  CW the dial is where the radio hears its own CW pitch, which the app does
-  not know, so a CW-mode stream shows its pitch instead.
+  RTTY (`RTTY` or `RTTY-LSB`, as drivers name it after the radio, and
+  `RTTY-R` or `RTTY-USB` reversed) the dial shows the mark, taken to be
+  heard at the make's default (`rttyMarkHzOf`): 915 Hz on an Elecraft,
+  its PITCH, and 2125 Hz on every other. A tone higher than the mark is
+  lower on the air, and higher in RTTY-R. A watch reads its one stream
+  at that mark until the operator types another. In CW the dial
+  is where the radio hears its own CW pitch, which the app does not know,
+  so a CW-mode stream shows its pitch instead.
+- **An RTTY watch** tells its modem the tones are reversed while the
+  radio's mode is USB, DATA-USB, RTTY-R or RTTY-USB, and turns them as the
+  mode does.
 
 `modemsAvailable(settings)` is the gate: the `modem` experiment, on a device
 with the engine.
 
-**The CW Decoder pane** (`operation/cw_decoder_panel.dart`) is a dock panel
-in the operation view, registered while the experiment is on
-([layouts.md](layouts.md)). It reads the logging radio, all stations or one
-at a pitch, a line for each: its frequency or pitch, speed and SNR, and the
-last three lines of its text.
+**The Decoder pane** (`operation/decoder_panel.dart`) is a dock panel in
+the operation view, registered while the experiment is on
+([layouts.md](layouts.md)); saved layouts know it as `cwDecoder`, an id
+that stays whatever it reads. It reads the logging radio with the kind its
+mode calls for (`decoderKindFor`: RTTY in the RTTY and data modes, CW in
+every other) unless the operator picks one, all stations or one at a pitch
+(a mark, in RTTY), a line for each: its frequency or pitch, speed and SNR,
+and the last three lines of its text. While the mode is not known, as
+through a reconnect, it keeps the kind it reads.
 
-## 6. Extensions: `host.modems`
+## 7. Extensions: `host.modems`
 
 ```ts
 const cw = await host.modems.open("cw", { radio: "A" })
@@ -194,13 +250,13 @@ await cw.set({ search: 4 })
   bundle holds a capped number of handles, and on the web every open ends in
   `onerror` then `onclose`.
 - A capability for receive (`requiresModemReceive`, implying radio read) and
-  one for transmit (§ 7).
+  one for transmit (§ 8).
 - FT8 decodes carry WSJT-X's `decode` field names (`snr`, `deltaTime`,
   `deltaFrequency`, `mode`, `message`), so an extension that reads WSJT-X over
   UDP reads the built-in decoder with the same code.
 - It lands in the open API level, with its page in `docs/extensions/`.
 
-## 7. Transmit
+## 8. Transmit
 
 A modulator's audio enters the engine as a pushed source routed to the
 radio's transmit sink through the transmit gate; keying is
@@ -211,7 +267,7 @@ transmission off the air's 15-second schedule ([time.md](time.md)).
 only on the operator's action and stops with `stopRadioTransmit` or Escape,
 as a tune does. CW stays on the radio's keyer (`sendRadioCw`).
 
-## 8. Licensing
+## 9. Licensing
 
 Permissive code only: the app is MPL-2.0.
 
@@ -222,23 +278,28 @@ Permissive code only: the app is MPL-2.0.
 
 The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 
-## 9. Phases
+## 10. Phases
 
 1. **The host and CW receive.** The tap, the host, the CW kind, the tests,
-   `ModemService` and the CW Decoder pane. Done.
-2. **FT8/FT4 receive**, on slot boundaries timed from the tap's stamps;
+   `ModemService` and the pane. Done.
+2. **RTTY receive** (§ 5), and the pane reading CW or RTTY. Done.
+3. **FT8/FT4 receive**, on slot boundaries timed from the tap's stamps;
    decodes into spots and band annotations.
-3. **`host.modems`** (§ 6).
-4. **FT8 transmit** (§ 7).
-5. **IQ input and a CW skimmer**: the host mixes each stream down from an
+4. **`host.modems`** (§ 7).
+5. **FT8 transmit** (§ 8).
+6. **IQ input and a CW skimmer**: the host mixes each stream down from an
    SDR's IQ ring, so the same CW kind reads a band.
 
-## 10. Open
+## 11. Open
 
 - **The dial at the frame.** A stream's frequency is stamped from the dial
   as the event arrives; a decode heard just before a retune takes the new
   one. The design is for the host to hold the dial and sideband in force
   from a frame on, and stamp each piece of text from the frame it began.
+- **The RTTY mark.** A radio set to another mark than its make's default
+  (1275 or 1615 Hz, say) has its stations placed off the dial by the
+  difference, and its one stream read where no station is. The mark
+  belongs in the radio's state, read over CAT where the radio says it.
 - **The CW pitch.** Drivers fold CW-R into CW and the app has no radio's CW
   pitch, so a CW-mode stream has no frequency. Both belong in the radio's
   state.

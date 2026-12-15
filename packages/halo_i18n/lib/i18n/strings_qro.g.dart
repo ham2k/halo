@@ -442,7 +442,7 @@ class _Translations$operation$qro extends Translations$operation$en {
 	@override String get deletedReadOnly => 'THIS OPERATION IS DELETED. UNDELETE IT TO LOG OR MAKE CHANGES.';
 	@override late final _Translations$operation$tabs$qro tabs = _Translations$operation$tabs$qro._(_root);
 	@override late final _Translations$operation$positions$qro positions = _Translations$operation$positions$qro._(_root);
-	@override late final _Translations$operation$cwDecoder$qro cwDecoder = _Translations$operation$cwDecoder$qro._(_root);
+	@override late final _Translations$operation$decoder$qro decoder = _Translations$operation$decoder$qro._(_root);
 	@override String get deleteOperation => 'DELETE OPERATION';
 	@override String get loggingControlsStale => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM';
 	@override String get scoringQsos => 'SCORING QSOS';
@@ -2173,22 +2173,25 @@ class _Translations$operation$positions$qro extends Translations$operation$posit
 	@override String get panelDescription => 'WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW.';
 }
 
-// Path: operation.cwDecoder
-class _Translations$operation$cwDecoder$qro extends Translations$operation$cwDecoder$en {
-	_Translations$operation$cwDecoder$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+// Path: operation.decoder
+class _Translations$operation$decoder$qro extends Translations$operation$decoder$en {
+	_Translations$operation$decoder$qro._(TranslationsQro root) : this._root = root, super.internal(root);
 
 	final TranslationsQro _root; // ignore: unused_field
 
 	// Translations
-	@override String get panelTitle => 'CW DECODER';
-	@override String get panelDescription => 'MORSE READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO, A LINE FOR EACH STATION.';
+	@override String get panelTitle => 'DECODER';
+	@override String get panelDescription => 'CW OR RTTY READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO, A LINE FOR EACH STATION.';
+	@override String get byMode => 'BY MODE';
 	@override String get allStations => 'ALL STATIONS';
 	@override String get atPitch => 'AT PITCH';
+	@override String get atMark => 'AT MARK';
 	@override String get pitchHz => 'PITCH (HZ)';
+	@override String get markHz => 'MARK (HZ)';
 	@override String get noRadio => 'NO RADIO IS CONNECTED FOR LOGGING.';
 	@override String get noAudio => 'THE RADIO\'S RECEIVE AUDIO DOES NOT REACH THIS DEVICE. SET LISTEN TO AUDIO TO ON THIS COMPUTER FOR IT.';
 	@override String get failed => 'THE DECODER COULD NOT START ON THIS RADIO\'S AUDIO.';
-	@override String get listening => 'LISTENING FOR CW…';
+	@override String listening({required Object mode}) => 'LISTENING FOR ${mode}…';
 	@override String pitch({required Object hz}) => '${hz} HZ';
 	@override String speed({required Object wpm}) => '${wpm} WPM';
 	@override String snr({required Object db}) => '${db} DB';
@@ -7007,18 +7010,21 @@ extension on TranslationsQro {
 			'operation.positions.nameIn' => ' IN ',
 			'operation.positions.panelTitle' => 'POSITIONS',
 			'operation.positions.panelDescription' => 'WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW.',
-			'operation.cwDecoder.panelTitle' => 'CW DECODER',
-			'operation.cwDecoder.panelDescription' => 'MORSE READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO, A LINE FOR EACH STATION.',
-			'operation.cwDecoder.allStations' => 'ALL STATIONS',
-			'operation.cwDecoder.atPitch' => 'AT PITCH',
-			'operation.cwDecoder.pitchHz' => 'PITCH (HZ)',
-			'operation.cwDecoder.noRadio' => 'NO RADIO IS CONNECTED FOR LOGGING.',
-			'operation.cwDecoder.noAudio' => 'THE RADIO\'S RECEIVE AUDIO DOES NOT REACH THIS DEVICE. SET LISTEN TO AUDIO TO ON THIS COMPUTER FOR IT.',
-			'operation.cwDecoder.failed' => 'THE DECODER COULD NOT START ON THIS RADIO\'S AUDIO.',
-			'operation.cwDecoder.listening' => 'LISTENING FOR CW…',
-			'operation.cwDecoder.pitch' => ({required Object hz}) => '${hz} HZ',
-			'operation.cwDecoder.speed' => ({required Object wpm}) => '${wpm} WPM',
-			'operation.cwDecoder.snr' => ({required Object db}) => '${db} DB',
+			'operation.decoder.panelTitle' => 'DECODER',
+			'operation.decoder.panelDescription' => 'CW OR RTTY READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO, A LINE FOR EACH STATION.',
+			'operation.decoder.byMode' => 'BY MODE',
+			'operation.decoder.allStations' => 'ALL STATIONS',
+			'operation.decoder.atPitch' => 'AT PITCH',
+			'operation.decoder.atMark' => 'AT MARK',
+			'operation.decoder.pitchHz' => 'PITCH (HZ)',
+			'operation.decoder.markHz' => 'MARK (HZ)',
+			'operation.decoder.noRadio' => 'NO RADIO IS CONNECTED FOR LOGGING.',
+			'operation.decoder.noAudio' => 'THE RADIO\'S RECEIVE AUDIO DOES NOT REACH THIS DEVICE. SET LISTEN TO AUDIO TO ON THIS COMPUTER FOR IT.',
+			'operation.decoder.failed' => 'THE DECODER COULD NOT START ON THIS RADIO\'S AUDIO.',
+			'operation.decoder.listening' => ({required Object mode}) => 'LISTENING FOR ${mode}…',
+			'operation.decoder.pitch' => ({required Object hz}) => '${hz} HZ',
+			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} WPM',
+			'operation.decoder.snr' => ({required Object db}) => '${db} DB',
 			'operation.deleteOperation' => 'DELETE OPERATION',
 			'operation.loggingControlsStale' => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM',
 			'operation.scoringQsos' => 'SCORING QSOS',
@@ -7056,11 +7062,11 @@ extension on TranslationsQro {
 			'operation.testOperationSuffix' => 'TESTING',
 			'operation.menu.showRstFields' => 'SHOW RST FIELDS',
 			'operation.menu.showStateField' => 'SHOW STATE FIELD',
+			_ => null,
+		} ?? switch (path) {
 			'operation.menu.showGridField' => 'SHOW GRID FIELD',
 			'operation.menu.showOptionalFields' => 'SHOW OPTIONAL LOGGING FIELDS',
 			'operation.menu.includeOurExchange' => 'INCLUDE OUR EXCHANGE IN LOGGING FIELDS',
-			_ => null,
-		} ?? switch (path) {
 			'operation.menu.showDeletedQsos' => 'SHOW DELETED QSOS',
 			'operation.menu.showDeletedOps' => 'SHOW DELETED OPERATIONS',
 			'operation.menu.showQsoNumbers' => 'SHOW QSO NUMBERS',
@@ -7570,11 +7576,11 @@ extension on TranslationsQro {
 			'map.zoomIn' => 'ZOOM IN',
 			'map.zoomOut' => 'ZOOM OUT',
 			'map.resetNorth' => 'RESET TO NORTH UP',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.button' => 'OPERATION POSTCARD',
 			'map.postcard.title' => ({required Object title}) => 'POSTCARD FOR ${title}',
 			'map.postcard.portrait' => 'PORTRAIT',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.landscape' => 'LANDSCAPE',
 			'map.postcard.square' => 'SQUARE',
 			'map.postcard.save' => 'SAVE…',
@@ -8084,11 +8090,11 @@ extension on TranslationsQro {
 			'settings.cluster.connectOff' => 'NOTHING CONNECTS TO THE CLUSTER',
 			'settings.cluster.nodeFilters' => 'SET FILTERS ON THE CLUSTER',
 			'settings.cluster.nodeFiltersOn' => 'EXTENSIONS NARROW WHAT THE CLUSTER SENDS YOU, FOR YOUR OTHER CLUSTER PROGRAMS TOO',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.nodeFiltersOff' => 'THE CLUSTER SENDS WHATEVER ITS FILTERS FOR YOUR CALL LET THROUGH',
 			'settings.cluster.console' => 'SHOW CONSOLE',
 			'settings.cluster.consoleDescription' => 'WHAT THE CLUSTER SENDS, AND A PLACE TO TYPE COMMANDS',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.consoleTitle' => 'CLUSTER CONSOLE',
 			'settings.cluster.consoleConnect' => 'CONNECT',
 			'settings.cluster.consoleDisconnect' => 'DISCONNECT',
@@ -8598,11 +8604,11 @@ extension on TranslationsQro {
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'THE PASSWORD DOES NOT OPEN ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} HOLDS NO PRIVATE KEY, SO IT CANNOT SIGN. SAVE THE CERTIFICATE AGAIN, WITH ITS KEY',
 			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} IS NOT A CERTIFICATE FILE (.P12)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} HOLDS A CERTIFICATE THIS APP CANNOT SIGN WITH',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'THIS DEVICE HOLDS NO KEY FOR ${name}. CHOOSE THE FILE AGAIN TO SIGN FROM HERE',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'SAVE FAILED: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'LOGIN FAILED: ${error}',
 			'settings.accounts.lookupFailed' => 'ACCOUNTS ARE UNAVAILABLE RIGHT NOW — TRY AGAIN IN A MOMENT',
 			'settings.accounts.browserLoginTitle' => 'FINISH SIGNING IN WITH YOUR WEB BROWSER',
@@ -9112,11 +9118,11 @@ extension on TranslationsQro {
 			'settings.station.ic7300Mk2Note' => '\n- THE **IC-7300 MK2** SHIPS ON ADDRESS `B6`, NOT THE `94` PREFILLED HERE — PICK THE IC-7300 MK2 ENTRY INSTEAD.',
 			'settings.station.ic705PortNote' => '\n- THE **IC-705** PRESENTS TWO USB SERIAL PORTS, BOTH NAMED AFTER THE RADIO. CI-V IS ON THE **FIRST** OF THEM, WHICH THE PICKER POINTS AT WHEREVER IT CAN TELL THE TWO APART.',
 			'settings.station.ic7760PortNote' => '\n- THE **IC-7760** SPEAKS CI-V ON **PORT A** OF THE TWO USB SERIAL PORTS IT PRESENTS.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.x6100PortNote' => '\n- THE **X6100** SPEAKS CI-V ON ITS **DEV** PORT — THE SECOND OF THE TWO SERIAL PORTS IT PRESENTS, AND THE ONE THE PICKER POINTS AT.',
 			'settings.station.rigctldTroubleshootingTitle' => 'IF THE APP CANNOT CONNECT',
 			'settings.station.rigctldTroubleshooting' => 'THIS CONNECTS TO A **RIGCTLD DAEMON YOU RUN YOURSELF**, NOT TO THE RADIO DIRECTLY — HAMLIB\'S BACKEND TALKS TO THE RADIO AND SUPPORTS HUNDREDS OF MODELS.\n\n- **THE DAEMON MUST ALREADY BE RUNNING**, E.G. `rigctld -m 1035 -r /dev/ttyUSB0`. FIND YOUR RADIO\'S MODEL NUMBER WITH `rigctl -l`.\n- **FROM ANOTHER MACHINE**, START IT WITH `-T 0.0.0.0`: BY DEFAULT RIGCTLD ONLY ACCEPTS CONNECTIONS FROM THE MACHINE IT RUNS ON.\n- **PORT** IS 4532 UNLESS YOU STARTED THE DAEMON WITH `-t`.\n- ONCE CONNECTED, A MISSING FREQUENCY USUALLY MEANS THE DAEMON ITSELF CANNOT REACH THE RADIO. TEST IT WITH `rigctl -m 2 f` ON THE DAEMON\'S MACHINE.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.flrigTroubleshootingTitle' => 'IF THE APP CANNOT CONNECT',
 			'settings.station.flrigTroubleshooting' => 'THIS CONNECTS TO AN **FLRIG PROGRAM YOU RUN YOURSELF**, NOT TO THE RADIO DIRECTLY — FLRIG TALKS TO THE RADIO AND SUPPORTS MOST MAKES AND MODELS.\n\n- **FLRIG MUST ALREADY BE RUNNING**, WITH ITS TRANSCEIVER CONFIGURED AND CONNECTED.\n- **PORT** IS 12345 UNLESS YOU CHANGED IT IN FLRIG\'S CONFIGURATION (CONFIG → SETUP → SERVER).\n- **FROM ANOTHER MACHINE**, MAKE SURE FLRIG\'S SERVER IS REACHABLE. IT LISTENS ON ALL INTERFACES, BUT YOUR FIREWALL MAY NOT AGREE.\n- ONCE CONNECTED, A MISSING FREQUENCY USUALLY MEANS FLRIG ITSELF CANNOT REACH THE RADIO. CHECK THAT FLRIG\'S DISPLAY IS FOLLOWING THE DIAL.',
 			'settings.station.hrdTroubleshootingTitle' => 'IF THE APP CANNOT CONNECT',
@@ -9626,11 +9632,11 @@ extension on TranslationsQro {
 			'commands.goUnavailable' => ({required Object place}) => '${place} ISN\'T TURNED ON IN THIS APP',
 			'commands.goUnknown' => ({required Object to}) => 'DON\'T KNOW HOW TO GO TO \'${to}\'',
 			'commands.goBlocked' => 'CLOSE THE OPEN DIALOG FIRST',
+			_ => null,
+		} ?? switch (path) {
 			'commands.operationAlreadyStarted' => 'THIS OPERATION ALREADY HAS A START MARKER',
 			'commands.couldNotOpenLocation' => 'ADDED THE BREAK, BUT COULD NOT OPEN THE LOCATION SCREEN',
 			'commands.noTestOperations' => 'NO TEST OPERATIONS TO PURGE',
-			_ => null,
-		} ?? switch (path) {
 			'commands.purgeTestsUnavailable' => 'PURGETESTS NEEDS TO SHOW A CONFIRMATION DIALOG, WHICH ISN\'T AVAILABLE HERE',
 			'commands.syncAllUnavailable' => 'SYNCALL NEEDS TO SHOW A CONFIRMATION DIALOG, WHICH ISN\'T AVAILABLE HERE',
 			'commands.testOperationsPurged' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'PURGED ${count} TEST OPERATION', other: 'PURGED ${count} TEST OPERATIONS', ), 
@@ -10140,11 +10146,11 @@ extension on TranslationsQro {
 			'adifImport.activationFound' => ({required Object refs}) => 'THIS FILE RECORDS AN ACTIVATION OF ${refs}.',
 			'adifImport.addActivation' => 'ADD IT TO THIS OPERATION',
 			'adifImport.recordFailed' => ({required Object filename}) => 'THE RECORD OF IMPORTING ${filename} COULD NOT BE SAVED, SO IMPORTING IT AGAIN WILL NOT SAY IT WAS IMPORTED BEFORE.',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'ONLY ${written} OF ${planned} COULD BE APPLIED — THE LOG CHANGED WHILE YOU WERE DECIDING.',
 			'adifImport.busy' => 'AN IMPORT IS ALREADY RUNNING. WAIT FOR IT TO FINISH BEFORE STARTING ANOTHER.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} HAS MORE THAN ${limit} QSOS, THE MOST AN OPERATION CAN IMPORT AT A TIME.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} HAS MORE THAN ${limit} QSOS. IMPORTING AN ADIF INTO AN OPERATION IS MEANT TO ADD A FEW QSOS, NOT TO BRING IN A LARGE LOG — USE THE LOGS VIEW FOR THAT. DEVELOPER MODE LETS YOU IMPORT IT ANYWAY, IF YOU ARE SURE.',
 			'adifImport.importAnyway' => 'IMPORT ANYWAY',
 			'offline.statusOffline' => 'INTERNET: OFFLINE',

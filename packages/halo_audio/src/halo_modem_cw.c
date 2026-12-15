@@ -58,8 +58,7 @@ typedef struct {
   double width;
   double phase;
   double step;
-  double b0[CW_FILTER_STAGES], b1[CW_FILTER_STAGES], b2[CW_FILTER_STAGES];
-  double a1[CW_FILTER_STAGES], a2[CW_FILTER_STAGES];
+  ModemLowpass filter;
   double zi[CW_FILTER_STAGES][2];  // each stage's state, in-phase and quadrature
   double zq[CW_FILTER_STAGES][2];
   int block_at;
@@ -152,16 +151,7 @@ static void cw_open(Cw* cw, CwStream* st, int64_t id, double hz, double width, i
   st->width = width > 0 ? cw_clamp(width, 20.0, 1000.0) : CW_DEFAULT_WIDTH_HZ;
   cw_tune(st, hz);
   // A low-pass at the half width, on the baseband either side of the pitch.
-  static const double q[CW_FILTER_STAGES] = {0.51763809, 0.70710678, 1.93185165};
-  double w0 = 2 * CW_PI * (st->width / 2) / CW_RATE;
-  for (int f = 0; f < CW_FILTER_STAGES; f++) {
-    double alpha = sin(w0) / (2 * q[f]), a0 = 1 + alpha;
-    st->b0[f] = (1 - cos(w0)) / 2 / a0;
-    st->b1[f] = (1 - cos(w0)) / a0;
-    st->b2[f] = st->b0[f];
-    st->a1[f] = -2 * cos(w0) / a0;
-    st->a2[f] = (1 - alpha) / a0;
-  }
+  modem_lowpass(&st->filter, CW_FILTER_STAGES, st->width / 2, CW_RATE);
   st->dot_ms = 1200.0 / cw->initial_wpm;
   st->state = MODEM_STREAM_ACQUIRING;
 }
@@ -444,18 +434,10 @@ static void cw_block(Cw* cw, CwStream* st, double power, int64_t frame, ModemEmi
 static void cw_spectrum(Cw* cw, double* power) {
   for (int b = 0; b < CW_SEARCH_BINS; b++) {
     double hz = CW_SEARCH_LOW_HZ + b * CW_SEARCH_STEP_HZ;
-    double coeff = 2 * cos(2 * CW_PI * hz / CW_RATE);
     double sum = 0;
     for (int w = 0; w < CW_SEARCH_WINDOWS; w++) {
-      double s1 = 0, s2 = 0;
-      int start = cw->window_at + w * CW_SEARCH_WINDOW;
-      for (int i = 0; i < CW_SEARCH_WINDOW; i++) {
-        double x = cw->window[(start + i) % (CW_SEARCH_WINDOWS * CW_SEARCH_WINDOW)] * cw->hann[i];
-        double s = x + coeff * s1 - s2;
-        s2 = s1;
-        s1 = s;
-      }
-      sum += s1 * s1 + s2 * s2 - coeff * s1 * s2;
+      sum += modem_goertzel(cw->window, CW_SEARCH_WINDOWS * CW_SEARCH_WINDOW, cw->window_at + w * CW_SEARCH_WINDOW, cw->hann, CW_SEARCH_WINDOW, hz,
+                            CW_RATE);
     }
     power[b] = sum / CW_SEARCH_WINDOWS;
   }
@@ -565,17 +547,8 @@ static void cw_process(void* self, const float* x, int n, int64_t first, ModemEm
       double in_i = s * cos(st->phase), in_q = -s * sin(st->phase);
       st->phase += st->step;
       if (st->phase > 2 * CW_PI) st->phase -= 2 * CW_PI;
-      for (int f = 0; f < CW_FILTER_STAGES; f++) {
-        // Transposed direct form II.
-        double out_i = st->b0[f] * in_i + st->zi[f][0];
-        st->zi[f][0] = st->b1[f] * in_i - st->a1[f] * out_i + st->zi[f][1];
-        st->zi[f][1] = st->b2[f] * in_i - st->a2[f] * out_i;
-        double out_q = st->b0[f] * in_q + st->zq[f][0];
-        st->zq[f][0] = st->b1[f] * in_q - st->a1[f] * out_q + st->zq[f][1];
-        st->zq[f][1] = st->b2[f] * in_q - st->a2[f] * out_q;
-        in_i = out_i;
-        in_q = out_q;
-      }
+      in_i = modem_lowpass_run(&st->filter, st->zi, in_i);
+      in_q = modem_lowpass_run(&st->filter, st->zq, in_q);
       // Twice the baseband's mean square: a tone's own mean square.
       st->block_power += 2 * (in_i * in_i + in_q * in_q);
       if (++st->block_at == CW_BLOCK) {

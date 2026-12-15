@@ -1,8 +1,9 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The CW Decoder pane (docs/design/modems.md § The app): the
-// logging radio's CW modem, a line for each station it reads.
+// The Decoder pane (docs/design/modems.md § The app): the logging radio's
+// CW or RTTY modem, the kind its mode calls for unless the operator picks
+// one, a line for each station it reads.
 
 import 'package:halo_audio/halo_audio.dart' show ModemStreamState;
 import 'package:halo_core/halo_core.dart' show fmtFreqToTheHz;
@@ -13,21 +14,29 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/cat/cat_service.dart';
 import '../../services/modem/modem_service.dart';
 
-const String cwDecoderPanelId = 'cwDecoder';
+/// Stored in saved layouts, so it stays as it is whatever the pane reads: a
+/// new id leaves every saved placement of the pane missing.
+const String decoderPanelId = 'cwDecoder';
 
-class CwDecoderPanel extends StatefulWidget {
-  const CwDecoderPanel({super.key, required this.modems});
+/// The modes' own names, the same in every language.
+const _kindLabels = {DecoderKind.cw: 'CW', DecoderKind.rtty: 'RTTY'};
+
+class DecoderPanel extends StatefulWidget {
+  const DecoderPanel({super.key, required this.modems});
 
   final ModemService modems;
 
   @override
-  State<CwDecoderPanel> createState() => _CwDecoderPanelState();
+  State<DecoderPanel> createState() => _DecoderPanelState();
 }
 
-class _CwDecoderPanelState extends State<CwDecoderPanel> {
+class _DecoderPanelState extends State<DecoderPanel> {
   CatService get _cat => widget.modems.cat;
   ModemWatch? _watch;
   final _pitch = TextEditingController();
+
+  /// The kind the operator picked; null reads what the radio's mode calls for.
+  DecoderKind? _chosen;
 
   @override
   void initState() {
@@ -45,15 +54,26 @@ class _CwDecoderPanelState extends State<CwDecoderPanel> {
     super.dispose();
   }
 
-  /// The watch follows the logging radio as it changes.
+  /// The watch follows the logging radio, and its mode, as they change. A
+  /// mode not known — the radio connecting, or not yet polled — keeps the
+  /// kind being read: the station clears it on every reconnect, and a swap
+  /// would drop the copy and the operator's tone.
   void _follow() {
     final radio = _cat.localRadio1;
-    if (radio == _watch?.radio) return;
+    if (radio == null && _watch == null) return;
+    final mode = radio == null ? null : _cat.stateFor(radio).vfo.mode;
+    final kind = _chosen ?? (mode == null ? (_watch?.kind ?? DecoderKind.cw) : decoderKindFor(mode));
+    if (radio == _watch?.radio && kind == _watch?.kind) return;
     _watch?.removeListener(_changed);
     _watch?.release();
-    _watch = radio == null ? null : (widget.modems.watchCw(radio)..addListener(_changed));
+    _watch = radio == null ? null : (widget.modems.watch(radio, kind)..addListener(_changed));
     if (_watch case final watch?) _pitch.text = watch.pitchHz.round().toString();
     if (mounted) setState(() {});
+  }
+
+  void _choose(DecoderKind? kind) {
+    setState(() => _chosen = kind);
+    _follow();
   }
 
   void _changed() {
@@ -62,7 +82,7 @@ class _CwDecoderPanelState extends State<CwDecoderPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.t.operation.cwDecoder;
+    final t = context.t.operation.decoder;
     final theme = Theme.of(context);
     final watch = _watch;
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6));
@@ -71,34 +91,47 @@ class _CwDecoderPanelState extends State<CwDecoderPanel> {
       child: Text(text, style: muted),
     );
     if (watch == null) return note(t.noRadio);
+    final rtty = watch.kind == DecoderKind.rtty;
     return Padding(
       padding: EdgeInsets.all(Space.md).add(PaneSafeArea.paddingOf(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: Space.md,
+            runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              // A set of one, so the operator's pick reads apart from the
+              // mode's: null is "By Mode".
+              SegmentedButton<DecoderKind?>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: null, label: Text(t.byMode)),
+                  for (final kind in DecoderKind.values) ButtonSegment(value: kind, label: Text(_kindLabels[kind]!)),
+                ],
+                selected: {_chosen},
+                onSelectionChanged: (selection) => _choose(selection.first),
+              ),
               SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
                   ButtonSegment(value: true, label: Text(t.allStations)),
-                  ButtonSegment(value: false, label: Text(t.atPitch)),
+                  ButtonSegment(value: false, label: Text(rtty ? t.atMark : t.atPitch)),
                 ],
                 selected: {watch.searching},
                 onSelectionChanged: (selection) => selection.first ? watch.search() : watch.listenAt(_pitchValue(watch)),
               ),
-              if (!watch.searching) ...[
-                const SizedBox(width: Space.md),
+              if (!watch.searching)
                 SizedBox(
                   width: 110,
                   child: TextField(
                     controller: _pitch,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: t.pitchHz, isDense: true),
+                    decoration: InputDecoration(labelText: rtty ? t.markHz : t.pitchHz, isDense: true),
                     onSubmitted: (_) => watch.listenAt(_pitchValue(watch)),
                   ),
                 ),
-              ],
             ],
           ),
           const SizedBox(height: Space.md),
@@ -106,7 +139,7 @@ class _CwDecoderPanelState extends State<CwDecoderPanel> {
             child: switch (watch.problem) {
               ModemProblem.noAudio => note(t.noAudio),
               ModemProblem.failed => note(t.failed),
-              null when watch.streams.isEmpty => note(t.listening),
+              null when watch.streams.isEmpty => note(t.listening(mode: _kindLabels[watch.kind]!)),
               null => ListView(children: [for (final stream in watch.streams) _StreamLine(stream: stream)]),
             },
           ),
@@ -115,11 +148,13 @@ class _CwDecoderPanelState extends State<CwDecoderPanel> {
     );
   }
 
-  /// The pitch typed, within what a CW note is heard at; the last one kept
-  /// when what is typed is none.
+  /// The tone typed, within the 200 to 3000 Hz a receiver passes, and in
+  /// RTTY with the space, 170 Hz either side, inside it too; the last one
+  /// kept when what is typed is none.
   double _pitchValue(ModemWatch watch) {
     final typed = double.tryParse(_pitch.text.trim());
-    if (typed == null || typed < 200 || typed > 3000) {
+    final (low, high) = watch.kind == DecoderKind.rtty ? (370.0, 2830.0) : (200.0, 3000.0);
+    if (typed == null || typed < low || typed > high) {
       _pitch.text = watch.pitchHz.round().toString();
       return watch.pitchHz;
     }
@@ -136,7 +171,7 @@ class _StreamLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.t.operation.cwDecoder;
+    final t = context.t.operation.decoder;
     final theme = Theme.of(context);
     final locked = stream.state == ModemStreamState.locked;
     final figures = [

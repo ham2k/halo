@@ -45,7 +45,7 @@ import 'file_open/file_kind.dart';
 import 'file_open/file_router.dart';
 import 'operation/activities_view.dart';
 import 'operation/call_info_panel.dart';
-import 'operation/cw_decoder_panel.dart';
+import 'operation/decoder_panel.dart';
 import 'operation/information_panel.dart';
 import 'operation/join_code_dialog.dart';
 import 'operation/share_menu_entry.dart';

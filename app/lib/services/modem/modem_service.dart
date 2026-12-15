@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 
 import '../audio/radio_audio.dart';
 import '../cat/cat_service.dart';
+import '../cat/equipment_brands.dart';
 import '../error_reporting_service.dart';
 import '../settings_service.dart';
 
@@ -46,32 +47,87 @@ class ModemStreamView {
   /// how audio maps to it ([rfHzFor]).
   double? rfHz;
   String text = '';
+
+  /// Whether it has ever locked: a search opens streams on what only looks
+  /// like a station, as FT8's signals do to RTTY's, and shows them once
+  /// they read.
+  bool locked = false;
 }
+
+/// The audio tone a radio in RTTY mode hears the mark on, its dial showing
+/// the mark's frequency: most makers' default.
+const kRttyMarkHz = 2125.0;
+
+/// The mark tone a radio by [manufacturer] hears in RTTY mode out of the
+/// box: Elecraft's is its PITCH, 915 Hz from the factory. The operator can
+/// set either otherwise, and the app does not read it from the radio.
+double rttyMarkHzOf(String? manufacturer) => manufacturer == elecraftBrand ? 915 : kRttyMarkHz;
 
 /// The radio frequency [audioHz] of audio sits at, with the radio's dial at
 /// [dialKHz] in [mode]: above the dial on an upper sideband, below it on a
-/// lower one. Null in every other mode: in CW the dial is the carrier the
-/// radio's CW pitch is heard at, which the app does not know.
-double? rfHzFor(double? dialKHz, String? mode, double audioHz) {
+/// lower one, and in RTTY from the mark heard at [markHz] the way the
+/// mode's sideband runs. Drivers name RTTY's two ways `RTTY`/`RTTY-R` or
+/// `RTTY-LSB`/`RTTY-USB`, after the radio's own. Null in every other mode:
+/// in CW the dial is the carrier the radio's CW pitch is heard at, which
+/// the app does not know.
+double? rfHzFor(double? dialKHz, String? mode, double audioHz, {double markHz = kRttyMarkHz}) {
   if (dialKHz == null || dialKHz <= 0) return null;
   final dialHz = dialKHz * 1000;
   return switch (mode) {
     'USB' || 'DATA-USB' => dialHz + audioHz,
     'LSB' || 'DATA-LSB' => dialHz - audioHz,
+    'RTTY' || 'RTTY-LSB' => dialHz - (audioHz - markHz),
+    'RTTY-R' || 'RTTY-USB' => dialHz + (audioHz - markHz),
     _ => null,
   };
 }
 
+/// Whether a radio in [mode] hears RTTY's mark above its space: an upper
+/// sideband turns the higher radio frequency, the mark, into the higher
+/// tone.
+bool rttyReversedIn(String? mode) => mode == 'USB' || mode == 'DATA-USB' || mode == 'RTTY-R' || mode == 'RTTY-USB';
+
+/// What a modem reads.
+enum DecoderKind {
+  cw('cw'),
+  rtty('rtty');
+
+  const DecoderKind(this.id);
+
+  /// The native modem's kind.
+  final String id;
+}
+
+/// The kind a radio in [mode] is read with: RTTY in RTTY and the data
+/// modes, CW in every other.
+DecoderKind decoderKindFor(String? mode) => switch (mode) {
+  'RTTY' || 'RTTY-R' || 'RTTY-LSB' || 'RTTY-USB' || 'DATA-LSB' || 'DATA-USB' => DecoderKind.rtty,
+  _ => DecoderKind.cw,
+};
+
 /// The most of a stream's text a watch keeps.
 const kModemTextKept = 600;
 
-/// How many streams a CW search opens at most.
-const kCwSearchStreams = 4;
+/// Where a CW stream is read at until the operator says.
+const kCwPitchHz = 600.0;
+
+/// How many streams a search opens at most.
+const kModemSearchStreams = 4;
 
 class ModemService {
-  ModemService({required this.cat, AudioEndpoint? Function(String radio)? receiveAudio}) : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio));
+  ModemService({required this.cat, AudioEndpoint? Function(String radio)? receiveAudio, String? Function(String radio)? manufacturer})
+    : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
+      _manufacturer = manufacturer ?? ((radio) => _madeBy(cat, radio));
 
   final CatService cat;
+
+  /// Who made [radio], when the station knows.
+  final String? Function(String radio) _manufacturer;
+
+  static String? _madeBy(CatService cat, String radio) {
+    final node = cat.nodeFor(radio);
+    return node == null ? null : cat.typeFor(node)?.manufacturer;
+  }
 
   /// The endpoint [radio]'s receive audio reaches the engine through, or
   /// null while it reaches none.
@@ -88,30 +144,36 @@ class ModemService {
 
   final _watches = <String, ModemWatch>{};
 
-  /// A lease on the CW modem on [radio] (a station node's uuid). Release it
-  /// when done; the modem closes with the last.
-  ModemWatch watchCw(String radio) {
-    final watch = _watches.putIfAbsent(radio, () => ModemWatch._(this, radio, 'cw'));
+  /// A lease on the [kind] modem on [radio] (a station node's uuid).
+  /// Release it when done; the modem closes with the last.
+  ModemWatch watch(String radio, DecoderKind kind) {
+    final watch = _watches.putIfAbsent('$radio ${kind.id}', () => ModemWatch._(this, radio, kind));
     watch._leases++;
     return watch;
   }
 
   void _drop(ModemWatch watch) {
-    if (_watches[watch.radio] == watch) _watches.remove(watch.radio);
+    final key = '${watch.radio} ${watch.kind.id}';
+    if (_watches[key] == watch) _watches.remove(key);
   }
 }
 
 /// What a modem on one radio reads, kept for whoever shows it. Shared by
-/// every [ModemService.watchCw] on that radio.
+/// every [ModemService.watch] of its kind on that radio.
 class ModemWatch extends ChangeNotifier {
-  ModemWatch._(this._service, this.radio, this.kind) {
+  ModemWatch._(this._service, this.radio, this.kind) : markHz = rttyMarkHzOf(_service._manufacturer(radio)) {
+    _pitchHz = kind == DecoderKind.rtty ? markHz : kCwPitchHz;
     _service.cat.addListener(_onCat);
     _onCat();
   }
 
   final ModemService _service;
   final String radio;
-  final String kind;
+  final DecoderKind kind;
+
+  /// The tone the radio hears RTTY's mark on in RTTY mode ([rttyMarkHzOf]).
+  final double markHz;
+
   int _leases = 0;
   Modem? _modem;
   StreamSubscription<ModemEvent>? _events;
@@ -129,12 +191,17 @@ class ModemWatch extends ChangeNotifier {
 
   final _streams = <int, ModemStreamView>{};
 
-  /// The streams, lowest pitch first; lost ones are gone.
-  List<ModemStreamView> get streams => _streams.values.toList()..sort((a, b) => a.audioHz.compareTo(b.audioHz));
+  /// The streams, lowest pitch first: the one read at the pitch, and each
+  /// the search found once it has locked. Lost ones are gone.
+  List<ModemStreamView> get streams => _streams.values.where((s) => s.locked || s.id == _tracked).toList()..sort((a, b) => a.audioHz.compareTo(b.audioHz));
 
   bool _searching = true;
-  double _pitchHz = 600;
+  late double _pitchHz;
   int? _tracked;
+
+  /// Whether the modem was last told the radio's sideband reverses RTTY's
+  /// tones.
+  bool? _reversed;
 
   /// Whether the modem finds its own streams, or reads one at [pitchHz].
   bool get searching => _searching;
@@ -168,6 +235,7 @@ class ModemWatch extends ChangeNotifier {
     final source = _service._receiveAudio(radio);
     if (source != null && identical(source, _source) && _modem != null && !_modem!.isClosed) {
       _restamp();
+      _reverse();
       return;
     }
     if (source != null && identical(source, _failedOn)) return;
@@ -178,7 +246,7 @@ class ModemWatch extends ChangeNotifier {
       return;
     }
     try {
-      final modem = source.engine.openModem(source, kind);
+      final modem = source.engine.openModem(source, kind.id);
       _modem = modem;
       _source = source;
       _events = modem.events.listen(_onEvent, onDone: _onModemDone);
@@ -198,10 +266,23 @@ class ModemWatch extends ChangeNotifier {
   void _apply() {
     final modem = _modem;
     if (modem == null || modem.isClosed) return;
+    _reversed = null;
+    _reverse();
     if (_tracked case final id?) modem.untrack(id);
     _tracked = null;
-    modem.set('search', _searching ? kCwSearchStreams.toDouble() : 0);
+    modem.set('search', _searching ? kModemSearchStreams.toDouble() : 0);
     if (!_searching) _tracked = modem.track(_pitchHz);
+  }
+
+  /// RTTY's tones the way round the radio's mode hears them, as the mode
+  /// changes.
+  void _reverse() {
+    final modem = _modem;
+    if (kind != DecoderKind.rtty || modem == null || modem.isClosed) return;
+    final reversed = rttyReversedIn(_service.cat.stateFor(radio).vfo.mode);
+    if (reversed == _reversed) return;
+    modem.set('reverse', reversed ? 1 : 0);
+    _reversed = reversed;
   }
 
   void _onEvent(ModemEvent event) {
@@ -214,6 +295,7 @@ class ModemWatch extends ChangeNotifier {
             ..state = event.state
             ..audioHz = event.audioHz
             ..widthHz = event.widthHz;
+          if (event.state == ModemStreamState.locked) view.locked = true;
           if (event.snrDb != null) view.snrDb = event.snrDb;
           if (event.wpm != null) view.wpm = event.wpm;
           view.rfHz = _rfHz(event.audioHz);
@@ -239,7 +321,7 @@ class ModemWatch extends ChangeNotifier {
       case ModemLostEvent():
         // Its events backed up past what it holds: the copy has a hole, a
         // defect of the app's draining, not of the signal.
-        debugPrint('[modem] $kind on $radio lost ${event.count} events');
+        debugPrint('[modem] ${kind.id} on $radio lost ${event.count} events');
     }
     notifyListeners();
   }
@@ -254,7 +336,7 @@ class ModemWatch extends ChangeNotifier {
 
   double? _rfHz(double audioHz) {
     final vfo = _service.cat.stateFor(radio).vfo;
-    return rfHzFor(vfo.freqKHz, vfo.mode, audioHz);
+    return rfHzFor(vfo.freqKHz, vfo.mode, audioHz, markHz: markHz);
   }
 
   /// A retune moves every stream's frequency with it.
@@ -286,5 +368,6 @@ class ModemWatch extends ChangeNotifier {
     _modem = null;
     _source = null;
     _tracked = null;
+    _reversed = null;
   }
 }
