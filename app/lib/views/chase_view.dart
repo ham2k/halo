@@ -730,6 +730,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     final loggingPanel = LoggingPanel(
       operation: operation,
       services: widget.services,
+      commandContext: _commandContext,
       qsos: qsos,
       loggingControls: loggingControls,
       onCommandAction: _handleCommandAction,

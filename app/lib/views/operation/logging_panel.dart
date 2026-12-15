@@ -56,6 +56,7 @@ part 'logging_panel_drafts.dart';
 class LoggingPanel extends StatefulWidget {
   final Operation operation;
   final HaLoServices services;
+  final OperationCommandContext? commandContext;
   final List<Qso> qsos;
   final List<Map<String, dynamic>> loggingControls;
   final CommandActionHandler onCommandAction;
@@ -208,6 +209,7 @@ class LoggingPanel extends StatefulWidget {
     super.key,
     required this.operation,
     required this.services,
+    this.commandContext,
     required this.qsos,
     required this.loggingControls,
     required this.onCommandAction,
@@ -899,7 +901,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
     final so2r = s.experimentEnabled('so2r') /* stored key, see experiments.yaml */;
     if (so2r != _so2r) {
       setState(() => _so2r = so2r);
-      widget.services.noteOperatorSetFor(widget.operation.uuid, so2r ? _so2rLink.active : 'A');
+      widget.services.noteOperatorSetFor(widget.operation.uuid, so2r ? _so2rLink.active : 'A', entry: widget.commandContext);
     }
     final trackingPower = _computeTrackingPower();
     if (trackingPower != _trackingPower) setState(() => _trackingPower = trackingPower);
@@ -1230,10 +1232,8 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           if (_so2rLink.active == radio) widget.onCommandMessageChanged?.call(message);
         },
         onCommandAction: _withSwap(_onCommandAction),
-        // Lets the ⌘K dialog apply a command to this panel — see
-        // HaLoServices.currentCommandDispatch. Attached to this
-        // operation's own stack entry, so a disposing panel can't detach a
-        // still-live one's dispatcher.
+        // Lets the ⌘K dialog apply a command to this panel (HaLoServices.currentCommandDispatch), attached to its view's own stack entry
+        // ([LoggingPanel.commandContext]), so a disposing panel can't detach a still-live one's dispatcher.
         onDispatcherChanged: (dispatch) {
           _dispatchers[radio] = dispatch;
           _publishDispatch();

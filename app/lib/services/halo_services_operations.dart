@@ -29,6 +29,11 @@ mixin _OperationStack {
   /// same operation opened twice is two independent entries.
   final List<OperationCommandContext> _operationStack = [];
 
+  /// Views whose route is popped, still animating out: off the stack, so
+  /// never in front, but their operations still open ([openOperationUuids])
+  /// until they are disposed.
+  final List<OperationCommandContext> _leavingOperations = [];
+
   /// The front-most open operation, as the `{...operation.data, 'uuid': …}`
   /// map command hooks expect (the uuid is what lets them reach
   /// `ctx.getOperation` / `ctx.getQsos`; see `logging_controls_fields.dart`'s
@@ -66,10 +71,11 @@ mixin _OperationStack {
   /// stack, same reasoning as [currentCommandDispatch].
   OperationCommandContext? get frontOperationContext => _operationStack.isEmpty ? null : _operationStack.last;
 
-  /// The uuids of the operations open in a view, the front one last. Not
-  /// Chasing's stand-in: no operation has its uuid.
+  /// The uuids of the operations open in a view, the front one last — one
+  /// whose view is still animating out first. Not Chasing's stand-in: no
+  /// operation has its uuid.
   List<String> get openOperationUuids => [
-    for (final entry in _operationStack)
+    for (final entry in [..._leavingOperations, ..._operationStack])
       if (!entry.chasing) entry.uuid,
   ];
 
@@ -151,16 +157,17 @@ mixin _OperationStack {
   /// [uuid]'s logging panel is now in SO2R set [set]: the operator's radio
   /// while its view is in front, and once it comes back there. A panel behind
   /// another view moves nothing on the air.
-  void noteOperatorSetFor(String uuid, String set) {
-    for (final entry in [..._operationStack.reversed, ?_chasingContext]) {
-      if (entry.uuid != uuid) continue;
-      entry.operatorSet = set;
-      if (identical(entry, _operationStack.lastOrNull)) cat.noteOperatorRadio(set);
-      return;
-    }
+  ///
+  /// A panel hosted by a view passes that view's own [entry]: once the view
+  /// has left the stack, still animating out, the same operation may be open
+  /// in another view, which a lookup by [uuid] would find instead.
+  void noteOperatorSetFor(String uuid, String set, {OperationCommandContext? entry}) {
+    entry ??= [..._operationStack.reversed, ?_chasingContext].where((open) => open.uuid == uuid).firstOrNull;
     // A panel no view registered — a bare panel in a test — is alone on
     // screen, so it is the one in front.
-    cat.noteOperatorRadio(set);
+    if (entry == null) return cat.noteOperatorRadio(set);
+    entry.operatorSet = set;
+    if (identical(entry, _operationStack.lastOrNull)) cat.noteOperatorRadio(set);
   }
 
   /// An operation-only command (OPER, POSITION, START…) that found no
@@ -174,8 +181,9 @@ mixin _OperationStack {
   }
 
   /// Registers a newly opened Operation View and returns its entry, which the
-  /// caller fills in as its operation loads and must pass back to
-  /// [closeOperationContext] on dispose.
+  /// caller fills in as its operation loads, passes to [leaveOperationContext]
+  /// once its route is popped, and must pass back to [closeOperationContext]
+  /// on dispose.
   OperationCommandContext openOperationContext(String uuid) {
     final entry = OperationCommandContext(uuid);
     _operationStack.add(entry);
@@ -184,12 +192,24 @@ mixin _OperationStack {
     return entry;
   }
 
+  /// Takes [entry] out of front as its route is popped: the view underneath
+  /// is current from then on, and until its entry is in front its keys act
+  /// on the leaving view's SO2R set. Its operation stays open — to peers,
+  /// extensions and sync — until [closeOperationContext], when the view is
+  /// gone: a shared operation's purge waits on that, and would otherwise run
+  /// under a view still mounted.
+  void leaveOperationContext(OperationCommandContext entry) {
+    if (!_operationStack.remove(entry)) return;
+    _leavingOperations.add(entry);
+    _noteFrontOperation();
+  }
+
   /// Removes [entry] by identity, so a disposing view can never take a
   /// still-live one's place with it.
   void closeOperationContext(OperationCommandContext entry) {
-    _operationStack.remove(entry);
-    _noteFrontOperation();
+    _leavingOperations.remove(entry);
+    if (_operationStack.remove(entry)) _noteFrontOperation();
     updatePeerSharing();
-    if (!_operationStack.any((open) => open.uuid == entry.uuid)) sharedSync.notifyClosed(entry.uuid);
+    if (!openOperationUuids.contains(entry.uuid)) sharedSync.notifyClosed(entry.uuid);
   }
 }

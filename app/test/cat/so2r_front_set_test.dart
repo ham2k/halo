@@ -95,4 +95,117 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
+
+  // The view underneath is current from the pop on. The trap: the operation
+  // leaving the stack only as it is disposed, once its exit animation ends,
+  // so for that moment Escape then F1 keys the radio of the set it was in.
+  testWidgets("an operation's set stops keying as its route is popped, not once it has slid away", (tester) async {
+    await harness.settings.setProfileOperatorCall(SettingsService.defaultProfileId, 'KI2D');
+    await harness.settings.recordOnboardingShown(OnboardingFlows.operationSheet);
+    final operation = await services.operations.create(stationCall: 'KI2D');
+    await pumpHaLo(
+      tester,
+      (services) => ChaseView(services: services),
+      harness: harness,
+      size: const Size(1400, 900),
+    );
+    await settleFrames(tester);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => OperationView(services: services, operationUuid: operation.uuid),
+        ),
+      ),
+    );
+    await settleFrames(tester);
+    services.noteOperatorSetFor(operation.uuid, 'B');
+    expect(services.cat.operatorRadio, 'B');
+
+    navigator.pop();
+    await tester.pump();
+    expect(find.byType(OperationView), findsOneWidget, reason: 'still animating out');
+    expect(services.cat.operatorRadio, 'A');
+    expect(services.frontOperationContext?.chasing, isTrue);
+
+    await settleFrames(tester);
+    expect(services.cat.operatorRadio, 'A');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  // Out of front is not closed. The trap: the operation no longer open from
+  // the pop, so a shared operation's purge, which waits only while the
+  // operation is open, runs under the view still sliding away.
+  testWidgets('an operation popped stays open until its view is gone', (tester) async {
+    await harness.settings.recordOnboardingShown(OnboardingFlows.operationSheet);
+    final operation = await services.operations.create(stationCall: 'KI2D');
+    await pumpHaLo(
+      tester,
+      (services) => ChaseView(services: services),
+      harness: harness,
+      size: const Size(1400, 900),
+    );
+    await settleFrames(tester);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => OperationView(services: services, operationUuid: operation.uuid),
+        ),
+      ),
+    );
+    await settleFrames(tester);
+
+    navigator.pop();
+    await tester.pump();
+    expect(find.byType(OperationView), findsOneWidget, reason: 'still animating out');
+    expect(services.openOperationUuids, [operation.uuid]);
+
+    await settleFrames(tester);
+    expect(find.byType(OperationView), findsNothing);
+    expect(services.openOperationUuids, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  // The same operation open twice (⌘K offers the one already open) is two
+  // entries with one uuid. The trap: the leaving view's panel reaching its
+  // entry by uuid once that entry is off the stack, so the null it publishes
+  // as it disposes detaches the dispatcher of the copy still on screen — and
+  // ⌘K's "20M" interprets, then does nothing.
+  testWidgets('closing a second copy of the same operation leaves the first its command dispatcher', (tester) async {
+    await harness.settings.recordOnboardingShown(OnboardingFlows.operationSheet);
+    final operation = await services.operations.create(stationCall: 'KI2D');
+    await pumpHaLo(
+      tester,
+      (services) => ChaseView(services: services),
+      harness: harness,
+      size: const Size(1400, 900),
+    );
+    await settleFrames(tester);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    for (var copy = 0; copy < 2; copy++) {
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => OperationView(services: services, operationUuid: operation.uuid),
+          ),
+        ),
+      );
+      await settleFrames(tester);
+    }
+    expect(services.currentCommandDispatch, isNotNull);
+
+    navigator.pop();
+    await settleFrames(tester);
+    expect(find.byType(OperationView), findsOneWidget);
+    expect(services.frontOperationContext?.uuid, operation.uuid);
+    expect(services.currentCommandDispatch, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

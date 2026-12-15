@@ -53,7 +53,11 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
   /// for the ⌘K dialog.
   final _dispatchers = <String, CommandActionsDispatcher?>{};
 
-  void _publishDispatch() => widget.services.setCommandDispatchFor(widget.operation.uuid, _dispatchers[_so2r ? _so2rLink.active : 'A'] ?? _dispatchers['A']);
+  void _publishDispatch() => widget.services.setCommandDispatchFor(
+    widget.operation.uuid,
+    _dispatchers[_so2r ? _so2rLink.active : 'A'] ?? _dispatchers['A'],
+    entry: widget.commandContext,
+  );
 
   /// What the sets' pills read beyond the set itself: each radio's Run /
   /// S&P, which radio is on the air, and which the operator hears.
@@ -83,7 +87,7 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
 
   void _onSo2rLinkChanged() {
     if (!mounted) return;
-    widget.services.noteOperatorSetFor(widget.operation.uuid, _so2r ? _so2rLink.active : 'A');
+    widget.services.noteOperatorSetFor(widget.operation.uuid, _so2r ? _so2rLink.active : 'A', entry: widget.commandContext);
     _publishDispatch();
     setState(() {});
   }

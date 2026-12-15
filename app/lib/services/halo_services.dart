@@ -948,16 +948,15 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   bool _peerSyncTouched = false;
   bool _peerScreensTouched = false;
 
-  /// Attaches (or detaches) a logging panel's dispatcher to the innermost open
-  /// entry for [uuid]. Looked up rather than passed down so the logging panel
-  /// needs nothing new beyond the services and operation it already has.
-  void setCommandDispatchFor(String uuid, CommandActionsDispatcher? dispatch) {
-    for (final entry in [..._operationStack.reversed, ?_chasingContext]) {
-      if (entry.uuid == uuid) {
-        entry.dispatch = dispatch;
-        return;
-      }
-    }
+  /// Attaches (or detaches) a logging panel's dispatcher to its view's
+  /// [entry], or without one — a bare panel in a test — to the innermost open
+  /// entry for [uuid]. A view's panel passes its entry: once the view has
+  /// left the stack, still animating out, a lookup by [uuid] would detach the
+  /// dispatcher of another open view of the same operation as the panel
+  /// disposes.
+  void setCommandDispatchFor(String uuid, CommandActionsDispatcher? dispatch, {OperationCommandContext? entry}) {
+    entry ??= [..._operationStack.reversed, ?_chasingContext].where((open) => open.uuid == uuid).firstOrNull;
+    entry?.dispatch = dispatch;
   }
 
   /// Fires on DEVSPLASH (`handleCommandAction`'s `devSplash` case) —

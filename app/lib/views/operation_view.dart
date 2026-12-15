@@ -401,6 +401,19 @@ class _OperationViewState extends State<OperationView>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _registerNativePanels();
+    _leaveStackOnPop();
+  }
+
+  ModalRoute<Object?>? _route;
+
+  /// Takes this operation out of front as its route is popped, not when it is
+  /// disposed once the exit animation ends ([HaLoServices.leaveOperationContext]).
+  /// [dispose] still closes it, for a route removed without a pop too.
+  void _leaveStackOnPop() {
+    final route = ModalRoute.of(context);
+    if (route == null || identical(route, _route)) return;
+    _route = route;
+    unawaited(route.popped.then((_) => widget.services.leaveOperationContext(_commandContext)));
   }
 
   void _onSettingsChanged() {
@@ -1014,6 +1027,7 @@ class _OperationViewState extends State<OperationView>
               child: LoggingPanel(
                 operation: operation,
                 services: widget.services,
+                commandContext: _commandContext,
                 onSendCwMessage: sendCwMessageFromArea,
                 onEnterSends: sendEsmMessages,
                 cwTemplateContext: panelRenderContext,
