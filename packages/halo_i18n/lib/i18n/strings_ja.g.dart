@@ -3787,8 +3787,6 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => '現在の状態';
 	@override String get switchCurrentStateDescription => '各無線機ポートが今どのアンテナにつながっているかです。変更はすぐに反映されます。';
 	@override String get switchWiringHeader => '配線';
-	@override String get switchWiringDescription => '各アンテナポートに分かりやすい名前を付け、そこにつないでいるアンテナを選択してください。';
-	@override String get switchPortNamePlaceholder => '自分で付ける名前';
 	@override String get switchPortAntenna => 'アンテナ';
 	@override String get switchPortInhibitedHint => '送信禁止';
 	@override String get rotatorAxes => '軸';
@@ -9114,8 +9112,6 @@ extension on TranslationsJa {
 			'settings.station.switchCurrentStateHeader' => '現在の状態',
 			'settings.station.switchCurrentStateDescription' => '各無線機ポートが今どのアンテナにつながっているかです。変更はすぐに反映されます。',
 			'settings.station.switchWiringHeader' => '配線',
-			'settings.station.switchWiringDescription' => '各アンテナポートに分かりやすい名前を付け、そこにつないでいるアンテナを選択してください。',
-			'settings.station.switchPortNamePlaceholder' => '自分で付ける名前',
 			'settings.station.switchPortAntenna' => 'アンテナ',
 			'settings.station.switchPortInhibitedHint' => '送信禁止',
 			'settings.station.rotatorAxes' => '軸',
@@ -9436,10 +9432,10 @@ extension on TranslationsJa {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(count, other: '${count}件のテストオペレーションが別のデバイスで削除されました', ), 
 			'commands.receivedPurgesReview' => '確認',
 			'commands.settingOn' => 'オン',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'オフ',
 			'commands.settingEmpty' => '（空）',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '（設定済み）',
 			'commands.settingSecretUnset' => '（未設定）',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count}件選択中',
@@ -9950,10 +9946,10 @@ extension on TranslationsJa {
 			'offline.retry' => '今すぐ再試行',
 			'offline.retrying' => '試行中…',
 			'offline.retryReached' => 'オンラインに復帰しました。',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'まだ応答がありません。',
 			'offline.retryNotAttempted' => '現在送信するものはありません。',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => '試行したばかりです。少しお待ちください。',
 			'offline.retryDisabled' => '同期がオフのため、確認に使えるものがありません。',
 			'offline.syncService' => 'Ham2K LoFi 同期',

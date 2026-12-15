@@ -1,0 +1,674 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// The station's wiring at work (docs/design/station-model.md § 7): an antenna picked is one the
+// switches and the radio's jacks are set to, and one the operator chose by hand on the switch is
+// the one a contact credits.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ham2k_logger/services/cat/antenna_route_watch.dart';
+import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/driver.dart';
+import 'package:ham2k_logger/services/cat/equipment.dart';
+import 'package:ham2k_logger/services/cat/equipment_registry.dart';
+import 'package:ham2k_logger/services/cat/station_positions.dart' show kSlotReceiveAntenna;
+import 'package:ham2k_logger/services/cat/transport.dart';
+import 'package:ham2k_logger/services/radio_service.dart';
+import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/status_bar_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_clock.dart';
+import '../support/fake_secure_storage.dart';
+
+class _FakeConnection implements EquipmentConnection {
+  final _data = StreamController<Uint8List>();
+  final _closed = Completer<void>();
+
+  @override
+  Stream<Uint8List> get data => _data.stream;
+  @override
+  Future<void> get closed => _closed.future;
+  @override
+  void send(List<int> bytes) {}
+  @override
+  Future<void> close() async {
+    if (!_closed.isCompleted) _closed.complete();
+    unawaited(_data.close());
+  }
+}
+
+class _FakeTransport extends EquipmentTransport {
+  @override
+  String get key => 'fake';
+  @override
+  Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) async => _FakeConnection();
+}
+
+mixin _Quiet implements EquipmentSession {
+  @override
+  void handleData(Uint8List chunk) {}
+  @override
+  void stopUpdates() {}
+  @override
+  Duration? get expectedUpdateInterval => null;
+  @override
+  void teardown() {}
+}
+
+/// A radio with two jacks for both directions, which says where it is and moves when asked; with
+/// [separate], a Flex's kind, it picks its receive antenna on its own, among those and a
+/// receive-only RX_A.
+class _RadioSession with _Quiet implements TransceiverSession, PttSession, RadioAntennaSession {
+  final EquipmentSink sink;
+  final bool separate;
+  _RadioSession(this.sink, {this.separate = false});
+
+  String on = 'ANT2';
+  String? rxOn;
+  final asked = <String>[], askedRx = <String>[];
+
+  void report() => (sink as RadioAntennaSink).reportAntennas(
+    separate
+        ? RadioAntennas(rxPorts: const ['ANT1', 'ANT2', 'RX_A'], txPorts: const ['ANT1', 'ANT2'], rx: rxOn ?? on, tx: on, separate: true)
+        : RadioAntennas(rxPorts: const ['ANT1', 'ANT2'], txPorts: const ['ANT1', 'ANT2'], rx: on, tx: on),
+  );
+
+  @override
+  void startUpdates() => report();
+  @override
+  void setAntenna({String? rx, String? tx}) {
+    if (tx != null) asked.add(tx);
+    if (rx != null) askedRx.add(rx);
+    on = tx ?? on;
+    if (separate) rxOn = rx ?? rxOn;
+    report();
+  }
+
+  @override
+  void setPtt(bool on) {}
+  @override
+  void setFrequency(double freqKHz) {}
+  @override
+  void setMode(String mode) {}
+  @override
+  void setPower(num watts) {}
+}
+
+class _RadioDriver extends EquipmentDriver {
+  final sessions = <_RadioSession>[];
+  bool separate = false;
+  @override
+  String get key => 'wired-radio';
+  @override
+  String get name => 'Wired Radio';
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _RadioSession(sink, separate: separate)..let(sessions.add);
+}
+
+/// A four-antenna, one-radio switch, which says where its port is and moves when asked; [echo]
+/// off, it moves without saying so, as a route still on its way; [stuck], it does not move at
+/// all, as a busy or locked port.
+class _SwitchSession with _Quiet implements AntennaSwitchSession {
+  final EquipmentSink sink;
+  _SwitchSession(this.sink);
+
+  String on = '1';
+  bool echo = true, stuck = false;
+  final asked = <String>[];
+
+  void report() => sink.reportSwitchState(
+    [for (var i = 1; i <= 4; i++) SwitchAntenna(key: '$i', name: 'Antenna $i')],
+    [SwitchPort(key: '1', label: 'A', selectedAntennaKey: on)],
+  );
+
+  @override
+  void startUpdates() => report();
+  @override
+  void selectAntenna(String portKey, String antennaKey) {
+    asked.add('$portKey->$antennaKey');
+    if (stuck) return;
+    on = antennaKey;
+    if (echo) report();
+  }
+}
+
+class _SwitchDriver extends EquipmentDriver {
+  final sessions = <_SwitchSession>[];
+  @override
+  String get key => 'wired-switch';
+  @override
+  String get name => 'Wired Switch';
+  @override
+  int get antennaPortCount => 4;
+  @override
+  int get devicePortCount => 1;
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _SwitchSession(sink)..let(sessions.add);
+}
+
+class _AntennaDriver extends EquipmentDriver {
+  @override
+  String get key => 'wired-antenna';
+  @override
+  String get name => 'Antenna';
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => throw UnsupportedError('an antenna has no session');
+}
+
+extension<T> on T {
+  void let(void Function(T) use) => use(this);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late RadioService radio;
+  late CatService cat;
+  late _RadioDriver radioDriver;
+  late _SwitchDriver switchDriver;
+
+  Future<CatService> load([Map<String, dynamic>? blob]) async {
+    SharedPreferences.setMockInitialValues({if (blob != null) 'stationEquipment': jsonEncode(blob)});
+    final prefs = await SharedPreferences.getInstance();
+    radio = RadioService(prefs, writeDelay: Duration.zero);
+    radioDriver = _RadioDriver();
+    switchDriver = _SwitchDriver();
+    final transport = _FakeTransport();
+    EquipmentModel model(String key, String category, EquipmentDriver driver) => EquipmentModel(
+      key: key,
+      category: category,
+      name: () => key,
+      variants: [EquipmentVariant(key: '$key-type', driver: driver, transport: transport)],
+    );
+    cat = CatService(
+      SettingsService(prefs, secureStorage: FakeSecureStorage()),
+      radio: radio,
+      registry: EquipmentRegistry(
+        models: [
+          model('wired-radio', kCategoryTransceiver, radioDriver),
+          model('wired-switch', kCategoryAntennaSwitch, switchDriver),
+          model('wired-antenna', kCategoryAntenna, _AntennaDriver()),
+        ],
+        transports: {'fake': transport},
+      ),
+    );
+    // Each load's own: a test that loads twice tears both down.
+    final (loaded, radioLoaded) = (cat, radio);
+    addTearDown(() {
+      loaded.dispose();
+      radioLoaded.dispose();
+    });
+    return cat;
+  }
+
+  /// A radio whose ANT1 takes the switch's port, with a yagi and a dipole on the switch, a
+  /// vertical straight on ANT2, and a loop wired to nothing.
+  Future<({String radio, String switcher, String yagi, String dipole, String vertical, String loop})> shack({bool separate = false}) async {
+    await load();
+    radioDriver.separate = separate;
+    Future<String> antenna(String name) async => (await cat.addNode(typeKey: 'wired-antenna-type', name: name)).uuid;
+    final yagi = await antenna('Yagi'), dipole = await antenna('Dipole'), vertical = await antenna('Vertical'), loop = await antenna('Loop');
+    final radioNode = await cat.addNode(typeKey: 'wired-radio-type', config: {'host': 'radio.local'});
+    final switchNode = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
+    await cat.setRadio1(LocalRadio(radioNode.uuid));
+    await cat.setDesignated(kCategoryAntenna, vertical);
+    // As the editor saves them: what feeds each port, and where the switch's radio port goes.
+    await cat.updateNode(
+      switchNode.copyWith(
+        config: {...switchNode.config, 'antennaNode_1': yagi, 'antennaNode_2': dipole, 'portFeeds_1': '${radioNode.uuid}/switch:ant/in:ANT1'},
+      ),
+    );
+    await cat.updateNode(radioNode.copyWith(config: {...radioNode.config, 'antennaNode_ANT2': vertical}));
+    await cat.connect(radioNode.uuid);
+    await cat.connect(switchNode.uuid);
+    await pumpEventQueue();
+    return (radio: radioNode.uuid, switcher: switchNode.uuid, yagi: yagi, dipole: dipole, vertical: vertical, loop: loop);
+  }
+
+  test('picking an antenna sets the switch and the radio jack that reach it', () async {
+    final at = await shack();
+    expect(cat.antennaInUse(), at.vertical);
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(radioDriver.sessions.last.asked, ['ANT1']);
+    expect(switchDriver.sessions.last.asked, ['1->2']);
+    expect(cat.antennaInUse(), at.dipole);
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    expect(radioDriver.sessions.last.asked, ['ANT1', 'ANT2'], reason: 'the switch stays where it is: only the jack moves');
+    expect(switchDriver.sessions.last.asked, ['1->2']);
+  });
+
+  // A route held while transmitting is one the operator asked for, and gone with the over it
+  // would be a pick the switches never took.
+  test('a route asked for while transmitting waits for the transmission to end', () async {
+    final at = await shack();
+    radioDriver.sessions.last.sink.reportTransmitting(true);
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(switchDriver.sessions.last.asked, isEmpty, reason: 'nothing throws a relay under RF');
+    expect(radioDriver.sessions.last.asked, isEmpty);
+    radioDriver.sessions.last.sink.reportTransmitting(false);
+    expect(radioDriver.sessions.last.asked, ['ANT1']);
+    expect(switchDriver.sessions.last.asked, ['1->2']);
+  });
+
+  // Read as a mistake to undo, the operator's turn of the switch would be fought by the app; read
+  // as nothing, contacts would credit an antenna nobody was on.
+  test('a switch moved by hand is the antenna the set is on, its pick included', () async {
+    final at = await shack();
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    final switcher = switchDriver.sessions.last..on = '1';
+    switcher.report();
+    expect(cat.antennaInUse(), at.yagi);
+    expect(cat.designatedFor(kCategoryAntenna), at.yagi);
+    expect(switcher.asked, ['1->2'], reason: 'never moved back');
+  });
+
+  // The old position a switch reports right after a route is sent is the route on its way, not a
+  // choice: read as one, the pick would snap back to where the switch was.
+  test("a route on its way is not taken for the operator's choice", () async {
+    final at = await shack();
+    final switcher = switchDriver.sessions.last..echo = false;
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    switcher
+      ..on = '1'
+      ..report();
+    expect(cat.designatedFor(kCategoryAntenna), at.dipole);
+  });
+
+  test('only the antennas the wiring reaches are offered', () async {
+    final at = await shack();
+    expect(cat.antennasReachable(), {at.yagi, at.dipole, at.vertical});
+  });
+
+  // Connected after the pick, the switch is wherever it was left: that is no choice of the
+  // operator's, and the set's pick is where it goes.
+  test('a switch connecting is put where the pick is', () async {
+    final at = await shack();
+    await cat.disconnect(at.switcher);
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(switchDriver.sessions.last.asked, isEmpty);
+    await cat.connect(at.switcher);
+    await pumpEventQueue();
+    expect(switchDriver.sessions.last.asked, ['1->2']);
+    expect(cat.designatedFor(kCategoryAntenna), at.dipole);
+  });
+
+  // Left in a switch's config, the wiring an operator described is invisible to the router and
+  // the picker, and dropped by the next save.
+  test("a switch's antenna links stored as its settings are read as wiring, and stored as such", () async {
+    await load({
+      'version': 4,
+      'nodes': {
+        'yagi': {'typeKey': 'wired-antenna-type', 'name': 'Yagi', 'config': <String, dynamic>{}},
+        'sw': {
+          'typeKey': 'wired-switch-type',
+          'name': 'Switch',
+          'config': {'host': 'switch.local', 'antennaNode_3': 'yagi', 'portName_3': 'Tower'},
+        },
+      },
+    });
+    expect(cat.nodeFor('sw')!.config, {'host': 'switch.local', 'portName_3': 'Tower'});
+    expect(cat.wiringFormValues(cat.nodeFor('sw')!), {'antennaNode_3': 'yagi'});
+    await cat.setDesignated(kCategoryAntenna, 'yagi');
+    final saved = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+    expect(saved['wiring'], [
+      {'port': 'sw/switch:main/in:3', 'fedBy': 'yagi'},
+    ]);
+  });
+
+  // Waited on forever, a refusal would leave the set credited with an antenna it is not on; read
+  // as a hand move without a word, the operator's pick would seem ignored.
+  test('a route the switch does not take leaves the set on what is connected, and says so', () async {
+    final at = await shack();
+    final statusBar = StatusBarService(await SharedPreferences.getInstance());
+    runOnFakeClock((async) async {
+      final refused = <AntennaRouteRefused>[];
+      cat.antennaRoutesRefused.listen(refused.add);
+      final watch = AntennaRouteWatch(cat: cat, statusBar: statusBar)..start();
+      addTearDown(watch.dispose);
+      final switcher = switchDriver.sessions.last..stuck = true;
+      await cat.setDesignated(kCategoryAntenna, at.dipole);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(cat.designatedFor(kCategoryAntenna), at.dipole, reason: 'within the wait, the old position is the route on its way');
+      // The switch says nothing new: the wait running out is all that settles it.
+      await Future<void>.delayed(const Duration(seconds: 4));
+      expect(cat.designatedFor(kCategoryAntenna), at.yagi);
+      expect(refused, [(wanted: at.dipole, connected: at.yagi)]);
+      final message = statusBar.itemForKey(AntennaRouteWatch.messageKey);
+      expect(message?.text, allOf(contains('Dipole'), contains('Yagi')), reason: 'what was asked for, and what is in use instead');
+      expect(statusBar.activeNotices, isEmpty, reason: 'a moment at the switch, not a notice kept for later');
+      expect(switcher.asked, ['1->2'], reason: 'asked once, never fought');
+    });
+  });
+
+  // Left behind, a removed antenna is read back as the one in use and logged as a name nothing
+  // has; a removed switch stands on routes nothing can set.
+  test('equipment removed takes its wiring with it', () async {
+    final at = await shack();
+    await cat.removeNode(at.yagi);
+    expect(cat.wiringFormValues(cat.nodeFor(at.switcher)!).containsKey('antennaNode_1'), isFalse);
+    await cat.removeNode(at.switcher);
+    expect(cat.antennasReachable(), {at.vertical}, reason: 'nothing behind a switch the station no longer has');
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(radioDriver.sessions.last.asked, isEmpty, reason: 'no half a route: the jack stays where it is');
+  });
+
+  // The radio-port picker offers radio jacks only: a switch-to-switch edge put in it is dropped
+  // by the form, and saved as dropped it deletes wiring the other switch's editor shows.
+  test("saving a switch keeps the edge to the switch it feeds, which is that switch's to edit", () async {
+    final at = await shack();
+    final upstream = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'upstream.local'});
+    final into = cat.nodeFor(at.switcher)!;
+    final feed = cat.wiringFeeds(into).firstWhere((feed) => feed.value.startsWith('${upstream.uuid}/')).value;
+    await cat.updateNode(into.copyWith(config: {...into.config, 'antennaNode_3': feed}));
+    final saved = cat.nodeFor(upstream.uuid)!;
+    expect(cat.wiringFormValues(saved), isEmpty, reason: 'its radio port feeds a switch, not a radio jack');
+    await cat.updateNode(saved.copyWith(name: 'Renamed', config: {...saved.config, 'portFeeds_1': null}));
+    expect(cat.wiringFormValues(cat.nodeFor(at.switcher)!)['antennaNode_3'], feed);
+  });
+
+  // What a switch says as it comes up is where it was left, whatever is on the air: read after
+  // the over as a hand move, the pick would become wherever the switch was last.
+  test('a switch that comes up during a transmission is put on the pick once it ends', () async {
+    final at = await shack();
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    await cat.disconnect(at.switcher);
+    radioDriver.sessions.last.sink.reportTransmitting(true);
+    await cat.connect(at.switcher);
+    await pumpEventQueue();
+    expect(switchDriver.sessions.last.asked, isEmpty, reason: 'nothing throws a relay under RF');
+    radioDriver.sessions.last.sink.reportTransmitting(false);
+    expect(switchDriver.sessions.last.asked, ['1->2']);
+    expect(cat.designatedFor(kCategoryAntenna), at.dipole);
+  });
+
+  // Most radios say nothing of their TX state: the app's own PTT letting go is all that ends the
+  // transmission, and no equipment report follows it.
+  test("a route held for the app's own PTT goes when the PTT lets go", () async {
+    final at = await shack();
+    cat.togglePtt(at.radio);
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(switchDriver.sessions.last.asked, isEmpty);
+    cat.togglePtt(at.radio);
+    expect(switchDriver.sessions.last.asked, ['1->2']);
+  });
+
+  // A pick routes through the switches, so a switch left unconnected is a pick that goes nowhere,
+  // with nothing on screen saying why. Only the switches the radio is wired through: connecting
+  // every switch in the station would be traffic nobody asked for.
+  test('picking a radio connects the switches it is wired through, and only those', () async {
+    await load();
+    final yagi = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Yagi')).uuid;
+    final radioNode = await cat.addNode(typeKey: 'wired-radio-type', config: {'host': 'radio.local'});
+    await cat.setRadio1(null);
+    final wired = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
+    final spare = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'spare.local'});
+    await cat.updateNode(wired.copyWith(config: {...wired.config, 'antennaNode_1': yagi, 'portFeeds_1': '${radioNode.uuid}/switch:ant/in:ANT'}));
+    await pumpEventQueue();
+    expect(cat.antennaSwitchesInUse, isEmpty, reason: 'no radio, no switch in use');
+    expect(cat.stateFor(wired.uuid).status, isNot(EquipmentStatus.connected));
+
+    await cat.setRadio1(LocalRadio(radioNode.uuid));
+    await pumpEventQueue();
+    expect(cat.antennaSwitchesInUse, {wired.uuid});
+    expect(cat.stateFor(wired.uuid).status, EquipmentStatus.connected);
+    expect(cat.stateFor(spare.uuid).status, isNot(EquipmentStatus.connected));
+  });
+
+  // A switch no set uses any more holds a connection for nothing, and an Antenna Genius has client
+  // slots another station may need. A switch the operator connected by hand is theirs to keep.
+  test('a switch the sets stop using is disconnected, and one connected by hand is left alone', () async {
+    await load();
+    final yagi = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Yagi')).uuid;
+    final radioNode = await cat.addNode(typeKey: 'wired-radio-type', config: {'host': 'radio.local'});
+    final wired = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
+    final spare = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'spare.local'});
+    await cat.updateNode(wired.copyWith(config: {...wired.config, 'antennaNode_1': yagi, 'portFeeds_1': '${radioNode.uuid}/switch:ant/in:ANT'}));
+    await cat.connect(spare.uuid);
+    await pumpEventQueue();
+    expect(cat.stateFor(wired.uuid).status, EquipmentStatus.connected);
+
+    await cat.setRadio1(null);
+    await pumpEventQueue();
+    expect(cat.stateFor(wired.uuid).status, EquipmentStatus.disconnected);
+    expect(cat.stateFor(spare.uuid).status, EquipmentStatus.connected, reason: 'never in use: not the app to let go of');
+
+    await cat.setRadio1(LocalRadio(radioNode.uuid));
+    await pumpEventQueue();
+    expect(cat.stateFor(wired.uuid).status, EquipmentStatus.connected, reason: 'let go by the app, not switched off: back with the radio');
+  });
+
+  // Wiring a switch to the radio in use is bringing it into use, as picking the radio is.
+  test('a switch wired to the radio in use is connected', () async {
+    await load();
+    await cat.addNode(typeKey: 'wired-antenna-type', name: 'Yagi');
+    final radioNode = await cat.addNode(typeKey: 'wired-radio-type', config: {'host': 'radio.local'});
+    await cat.setRadio1(LocalRadio(radioNode.uuid));
+    final switchNode = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
+    await pumpEventQueue();
+    expect(cat.stateFor(switchNode.uuid).status, isNot(EquipmentStatus.connected), reason: 'not wired to anything yet');
+
+    final radio = cat.nodeFor(radioNode.uuid)!;
+    await cat.updateNode(radio.copyWith(config: {...radio.config, 'antennaNode_ANT': '${switchNode.uuid}/switch:main/out:1'}));
+    await pumpEventQueue();
+    expect(cat.stateFor(switchNode.uuid).status, EquipmentStatus.connected);
+  });
+
+  // A Flex on an owned slice is listed as a receiver of the radio, and it is the receiver that
+  // connects and names the jacks. Asked of the radio's own entry alone, the wiring editor offers
+  // only ANT, and an antenna wired there is one the radio's named jacks never reach.
+  test("a radio's jacks are the ones its connected receiver names", () async {
+    await load({
+      'version': 1,
+      'radio1': 'flex/rx:own',
+      'nodes': {
+        'flex': {
+          'typeKey': 'wired-radio-type',
+          'name': 'Flex',
+          'config': {'host': 'radio.local'},
+        },
+        'flex/rx:own': {
+          'typeKey': 'wired-radio-type',
+          'name': 'Flex',
+          'config': {'host': 'radio.local'},
+        },
+        'yagi': {'typeKey': 'wired-antenna-type', 'name': 'Yagi', 'config': <String, dynamic>{}},
+      },
+    });
+    expect(cat.jackNames('flex'), ['ANT'], reason: 'nothing connected has named any yet');
+    await cat.connect('flex/rx:own');
+    await pumpEventQueue();
+    expect(cat.jackNames('flex'), ['ANT1', 'ANT2']);
+    final flex = cat.nodeFor('flex')!;
+    await cat.updateNode(flex.copyWith(config: {...flex.config, 'antennaNode_ANT2': 'yagi'}));
+    expect(cat.antennasReachable(), {'yagi'});
+  });
+
+  // The one jack a radio offers before it has named any: left there once it does, the wiring
+  // describes a jack the radio does not have, and hides every antenna behind it.
+  test('wiring made before the radio named its jacks moves to the first it names', () async {
+    await load();
+    final yagi = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Yagi')).uuid;
+    final radioNode = await cat.addNode(typeKey: 'wired-radio-type', config: {'host': 'radio.local'});
+    expect(cat.jackNames(radioNode.uuid), ['ANT']);
+    await cat.updateNode(radioNode.copyWith(config: {...radioNode.config, 'antennaNode_ANT': yagi}));
+    await cat.setRadio1(LocalRadio(radioNode.uuid));
+    await cat.connect(radioNode.uuid);
+    await pumpEventQueue();
+    expect(cat.wiringFormValues(cat.nodeFor(radioNode.uuid)!), {'antennaNode_ANT1': yagi});
+    expect(cat.antennasReachable(), {yagi});
+  });
+
+  // A Beverage on RX_A is the point of a radio that receives apart: picking the transmit antenna
+  // must not pull receive off it, and picking it must not move transmit.
+  test('a receive antenna is routed apart from the transmit one, on a radio that receives apart', () async {
+    final at = await shack(separate: true);
+    final beverage = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Beverage')).uuid;
+    final node = cat.nodeFor(at.radio)!;
+    await cat.updateNode(node.copyWith(config: {...node.config, 'antennaNode_RX_A': beverage}));
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    expect(cat.receiveAntennasReachable(), containsAll([beverage, at.vertical, at.yagi]));
+    expect(cat.receiveAntennaInUse(), isNull, reason: 'receiving on the transmit antenna');
+
+    final radioSession = radioDriver.sessions.last;
+    await cat.setDesignated(kSlotReceiveAntenna, beverage);
+    expect(radioSession.askedRx, ['RX_A']);
+    expect(radioSession.asked, isEmpty, reason: 'transmit stays where it is');
+    expect(cat.receiveAntennaInUse(), beverage);
+
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(radioSession.asked, ['ANT1']);
+    expect(radioSession.askedRx, ['RX_A'], reason: 'receive stays on the Beverage');
+    expect(cat.antennaInUse(), at.dipole);
+    expect(cat.receiveAntennaInUse(), beverage);
+
+    // Receive turned back onto the transmit antenna at the radio is the operator's choice too.
+    radioSession
+      ..rxOn = 'ANT1'
+      ..report();
+    expect(cat.designatedFor(kSlotReceiveAntenna), isNull);
+  });
+
+  // The route is what the operator checks a pick against: the switch's port as they labelled it,
+  // and the route a pick would actually take, not some other path to the same antenna.
+  test("an antenna's route names the radio jack, then each switch port as labelled", () async {
+    final at = await shack(separate: true);
+    expect(cat.antennaRoute(at.dipole), [(port: 'ANT1', label: 'ANT1'), (port: '2', label: null)]);
+    expect(cat.antennaRoute(at.vertical), [(port: 'ANT2', label: 'ANT2')]);
+    final switcher = cat.nodeFor(at.switcher)!;
+    await cat.updateNode(switcher.copyWith(config: {...switcher.config, 'portName_2': ' 40m '}));
+    expect(cat.antennaRoute(at.dipole), [(port: 'ANT1', label: 'ANT1'), (port: '2', label: '40m')]);
+    expect(cat.antennaRoute(at.loop), isNull, reason: 'wired to nothing');
+    final beverage = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Beverage')).uuid;
+    final radio = cat.nodeFor(at.radio)!;
+    await cat.updateNode(radio.copyWith(config: {...radio.config, 'antennaNode_RX_A': beverage}));
+    expect(cat.antennaRoute(beverage, receive: true), [(port: 'RX_A', label: 'RX_A')]);
+    expect(cat.antennaRoute(beverage), isNull, reason: 'RX_A is receive-only: no transmit route');
+  });
+
+  test('a radio that receives on its transmit jack has no receive antenna of its own', () async {
+    await shack();
+    expect(cat.receiveAntennasReachable(), isNull);
+    expect(cat.receiveAntennaInUse(), isNull);
+  });
+
+  // The transmit antenna is the one a contact credits: a receive pick that moved the switch it
+  // runs through would log the next contact on an antenna nobody chose to transmit on.
+  test('a receive pick never moves the transmit route, and is not offered where it would', () async {
+    final at = await shack(separate: true);
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    final switcher = switchDriver.sessions.last;
+    expect(switcher.asked, ['1->2']);
+    expect(cat.receiveAntennasReachable(), isNot(contains(at.yagi)), reason: 'the yagi is behind the switch transmit holds on the dipole');
+    expect(cat.receiveAntennasReachable(), containsAll([at.dipole, at.vertical]));
+    await cat.setDesignated(kSlotReceiveAntenna, at.yagi);
+    expect(switcher.asked, ['1->2'], reason: 'transmit stays on the dipole');
+    expect(cat.antennaInUse(), at.dipole);
+  });
+
+  // "Same as transmit" left unrouted keeps the receiver on the antenna it had: the operator
+  // hears the Beverage while the picker says they hear the transmit antenna.
+  test('a receive antenna set back to the transmit one moves the receiver there', () async {
+    final at = await shack(separate: true);
+    final beverage = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Beverage')).uuid;
+    final node = cat.nodeFor(at.radio)!;
+    await cat.updateNode(node.copyWith(config: {...node.config, 'antennaNode_RX_A': beverage}));
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    await cat.setDesignated(kSlotReceiveAntenna, beverage);
+    final radioSession = radioDriver.sessions.last;
+    expect(radioSession.askedRx, ['RX_A']);
+    await cat.setDesignated(kSlotReceiveAntenna, null);
+    expect(radioSession.askedRx, ['RX_A', 'ANT2'], reason: 'back on the vertical, the transmit antenna');
+    expect(radioSession.asked, isEmpty, reason: 'transmit was never asked to move');
+    expect(cat.receiveAntennaInUse(), isNull);
+  });
+
+  // Named after the side that was in place all along, a refusal sends the operator looking at the
+  // transmit antenna that is fine, while the receive one they asked for never came.
+  test('a receive route the switch does not take is the one announced', () async {
+    final at = await shack(separate: true);
+    runOnFakeClock((async) async {
+      final refused = <AntennaRouteRefused>[];
+      cat.antennaRoutesRefused.listen(refused.add);
+      switchDriver.sessions.last.stuck = true;
+      await cat.setDesignated(kSlotReceiveAntenna, at.dipole);
+      await Future<void>.delayed(const Duration(seconds: 6));
+      expect(refused, [(wanted: at.dipole, connected: at.yagi)]);
+    });
+  });
+
+  // An antenna removed while its route waited is no route the operator still wants: announcing it
+  // names an antenna the station no longer has.
+  test('a route to an antenna removed while it waits is not announced', () async {
+    final at = await shack();
+    runOnFakeClock((async) async {
+      final refused = <AntennaRouteRefused>[];
+      cat.antennaRoutesRefused.listen(refused.add);
+      switchDriver.sessions.last.stuck = true;
+      await cat.setDesignated(kCategoryAntenna, at.dipole);
+      await cat.removeNode(at.dipole);
+      await Future<void>.delayed(const Duration(seconds: 6));
+      expect(refused, isEmpty);
+    });
+  });
+
+  // Ignored as "no change", picking the antenna again is the operator's only way to send a route
+  // the switch dropped, and wiring an antenna in leaves it unrouted until something else moves.
+  test('picking the same antenna again routes it again, and so does wiring the pick in', () async {
+    final at = await shack();
+    runOnFakeClock((async) async {
+      final switcher = switchDriver.sessions.last..stuck = true;
+      await cat.setDesignated(kCategoryAntenna, at.dipole);
+      switcher.stuck = false;
+      await cat.setDesignated(kCategoryAntenna, at.dipole);
+      expect(switcher.asked, ['1->2', '1->2']);
+      await Future<void>.delayed(const Duration(seconds: 6));
+    });
+    await cat.setDesignated(kCategoryAntenna, at.loop);
+    final switcher = switchDriver.sessions.last;
+    expect(switcher.asked, ['1->2', '1->2'], reason: 'the loop is wired to nothing yet');
+    final node = cat.nodeFor(at.switcher)!;
+    await cat.updateNode(node.copyWith(config: {...node.config, 'antennaNode_3': at.loop}));
+    expect(switcher.asked, ['1->2', '1->2', '1->3']);
+  });
+
+  // Forgotten on disconnect, a radio's jacks fall back to the one it offers before naming any,
+  // and its wiring on the others has no field to show it in.
+  test('the jacks a radio named are kept for when it is not connected', () async {
+    await load({
+      'version': 1,
+      'radio1': 'flex/rx:own',
+      'nodes': {
+        'flex': {
+          'typeKey': 'wired-radio-type',
+          'name': 'Flex',
+          'config': {'host': 'radio.local'},
+        },
+        'flex/rx:own': {
+          'typeKey': 'wired-radio-type',
+          'name': 'Flex',
+          'config': {'host': 'radio.local'},
+        },
+      },
+    });
+    await cat.connect('flex/rx:own');
+    await pumpEventQueue();
+    final saved = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+    await load(saved);
+    expect(cat.jackNames('flex'), ['ANT1', 'ANT2']);
+    await cat.removeNode('flex');
+    final after = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+    expect(after['radioJacks'], isNull, reason: 'a radio removed takes its jacks with it');
+  });
+
+  // A wiring value no option lists shows as a blank field, which reads as nothing wired.
+  test('a wiring value nothing offers any more is still named', () async {
+    final at = await shack();
+    expect(cat.wiringFeedLabel(at.yagi), 'Yagi');
+    expect(cat.wiringFeedLabel('${at.radio}/switch:ant/in:ANT9'), '${cat.displayNameFor(cat.nodeFor(at.radio)!)} · ANT9');
+  });
+}

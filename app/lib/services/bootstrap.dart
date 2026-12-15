@@ -28,6 +28,7 @@ import '../views/wrapped/wrapped_entry.dart' show maybeShowWrappedNotice;
 import 'app_storage.dart';
 import 'auto_update_service.dart';
 import 'ble/ble_queues.dart';
+import 'cat/antenna_route_watch.dart';
 import 'database_snapshot_service.dart';
 import 'edition_keychain.dart';
 
@@ -329,6 +330,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   services.swrWatch.start();
   services.styleWatch.start();
   services.so2rSplitWatch.start();
+  AntennaRouteWatch(cat: services.cat, statusBar: services.statusBar).start();
   services.spottedWatch.start();
   // Before the reconnect too, so the receiver's first fix reaches the
   // location service as the receiver connects.

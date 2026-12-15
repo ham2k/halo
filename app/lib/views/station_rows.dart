@@ -958,6 +958,14 @@ class DesignationDropdown extends StatelessWidget {
   /// On a dialog's band, where a field takes the surface as its fill.
   final bool filled;
 
+  /// A short word or two after a node's name in the open list, null for none: an antenna's route.
+  /// The closed field shows the name alone.
+  final String? Function(EquipmentNode node)? tag;
+
+  /// Whether None is offered: not where something is always connected, as a switch always
+  /// puts its radio port on some antenna.
+  final bool allowNone;
+
   const DesignationDropdown({
     super.key,
     required this.label,
@@ -968,7 +976,26 @@ class DesignationDropdown extends StatelessWidget {
     required this.onChanged,
     this.extras = const [],
     this.filled = false,
+    this.tag,
+    this.allowNone = true,
   });
+
+  /// The name, and the tag at the row's end, in grey: it says something about the row, and
+  /// read at the name's weight it would compete with it.
+  Widget _nodeItem(BuildContext context, EquipmentNode node) {
+    final name = Text(displayName(node), overflow: TextOverflow.ellipsis);
+    final scheme = Theme.of(context).colorScheme;
+    return switch (tag?.call(node)) {
+      final tag? => Row(
+        spacing: Space.sm,
+        children: [
+          Expanded(child: name),
+          StationPill(label: tag, background: scheme.surfaceContainerHighest, foreground: scheme.onSurfaceVariant),
+        ],
+      ),
+      null => name,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -981,18 +1008,21 @@ class DesignationDropdown extends StatelessWidget {
       decoration: filled ? haloFilledDecoration(decoration, Theme.of(context).colorScheme.surface) : decoration,
       menuMaxHeight: dropdownMenuMaxHeight(context),
       items: [
-        DropdownMenuItem<String?>(value: null, child: Text(noneLabel)),
-        for (final node in nodes)
-          DropdownMenuItem<String?>(
-            value: node.uuid,
-            child: Text(displayName(node), overflow: TextOverflow.ellipsis),
-          ),
+        if (allowNone) DropdownMenuItem<String?>(value: null, child: Text(noneLabel)),
+        for (final node in nodes) DropdownMenuItem<String?>(value: node.uuid, child: _nodeItem(context, node)),
         for (final extra in extras)
           DropdownMenuItem<String?>(
             value: extra.value,
             child: Text(extra.label, overflow: TextOverflow.ellipsis),
           ),
       ],
+      selectedItemBuilder: tag == null
+          ? null
+          : (context) => [
+              if (allowNone) Text(noneLabel),
+              for (final node in nodes) Text(displayName(node), overflow: TextOverflow.ellipsis),
+              for (final extra in extras) Text(extra.label, overflow: TextOverflow.ellipsis),
+            ],
       onChanged: onChanged,
     );
   }

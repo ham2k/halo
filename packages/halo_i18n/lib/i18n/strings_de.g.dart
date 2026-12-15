@@ -3867,8 +3867,6 @@ class _Translations$settings$station$de extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Aktueller Zustand';
 	@override String get switchCurrentStateDescription => 'An welcher Antenne jeder Funkgeräte-Port gerade hängt. Änderungen wirken sofort.';
 	@override String get switchWiringHeader => 'Verkabelung';
-	@override String get switchWiringDescription => 'Benenne jeden Antennen-Port so, wie du ihn kennst, und wähle, welche deiner Antennen daran hängt.';
-	@override String get switchPortNamePlaceholder => 'Dein Name dafür';
 	@override String get switchPortAntenna => 'Antenne';
 	@override String get switchPortInhibitedHint => 'Senden gesperrt';
 	@override String get rotatorAxes => 'Achsen';
@@ -9257,8 +9255,6 @@ extension on TranslationsDe {
 			'settings.station.switchCurrentStateHeader' => 'Aktueller Zustand',
 			'settings.station.switchCurrentStateDescription' => 'An welcher Antenne jeder Funkgeräte-Port gerade hängt. Änderungen wirken sofort.',
 			'settings.station.switchWiringHeader' => 'Verkabelung',
-			'settings.station.switchWiringDescription' => 'Benenne jeden Antennen-Port so, wie du ihn kennst, und wähle, welche deiner Antennen daran hängt.',
-			'settings.station.switchPortNamePlaceholder' => 'Dein Name dafür',
 			'settings.station.switchPortAntenna' => 'Antenne',
 			'settings.station.switchPortInhibitedHint' => 'Senden gesperrt',
 			'settings.station.rotatorAxes' => 'Achsen',
@@ -9579,10 +9575,10 @@ extension on TranslationsDe {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('de'))(count, one: '${count} Testbetrieb wurde auf einem anderen Gerät entfernt', other: '${count} Testbetriebe wurden auf einem anderen Gerät entfernt', ), 
 			'commands.receivedPurgesReview' => 'Prüfen',
 			'commands.settingOn' => 'Ein',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Aus',
 			'commands.settingEmpty' => '(leer)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(gesetzt)',
 			'commands.settingSecretUnset' => '(nicht gesetzt)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} ausgewählt',
@@ -10093,10 +10089,10 @@ extension on TranslationsDe {
 			'offline.retry' => 'Jetzt erneut versuchen',
 			'offline.retrying' => 'Versuche…',
 			'offline.retryReached' => 'Wieder online.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Immer noch keine Antwort.',
 			'offline.retryNotAttempted' => 'Gerade nichts zu senden.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Gerade erst versucht – einen Moment Geduld.',
 			'offline.retryDisabled' => 'Sync ist ausgeschaltet, daher gibt es nichts, womit geprüft werden kann.',
 			'offline.syncService' => 'Ham2K LoFi Sync',

@@ -3867,8 +3867,6 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Huidige status';
 	@override String get switchCurrentStateDescription => 'Op welke antenne elke radiopoort nu staat. Wijzigingen gaan meteen in.';
 	@override String get switchWiringHeader => 'Bedrading';
-	@override String get switchWiringDescription => 'Geef elke antennepoort de naam die jij ervoor gebruikt, en kies welke van je antennes erop zit.';
-	@override String get switchPortNamePlaceholder => 'Jouw naam ervoor';
 	@override String get switchPortAntenna => 'Antenne';
 	@override String get switchPortInhibitedHint => 'zenden geblokkeerd';
 	@override String get rotatorAxes => 'Assen';
@@ -9257,8 +9255,6 @@ extension on TranslationsNl {
 			'settings.station.switchCurrentStateHeader' => 'Huidige status',
 			'settings.station.switchCurrentStateDescription' => 'Op welke antenne elke radiopoort nu staat. Wijzigingen gaan meteen in.',
 			'settings.station.switchWiringHeader' => 'Bedrading',
-			'settings.station.switchWiringDescription' => 'Geef elke antennepoort de naam die jij ervoor gebruikt, en kies welke van je antennes erop zit.',
-			'settings.station.switchPortNamePlaceholder' => 'Jouw naam ervoor',
 			'settings.station.switchPortAntenna' => 'Antenne',
 			'settings.station.switchPortInhibitedHint' => 'zenden geblokkeerd',
 			'settings.station.rotatorAxes' => 'Assen',
@@ -9579,10 +9575,10 @@ extension on TranslationsNl {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(count, one: '${count} testactivatie is op een ander apparaat verwijderd', other: '${count} testactivaties zijn op een ander apparaat verwijderd', ), 
 			'commands.receivedPurgesReview' => 'Bekijken',
 			'commands.settingOn' => 'Aan',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Uit',
 			'commands.settingEmpty' => '(leeg)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(ingesteld)',
 			'commands.settingSecretUnset' => '(niet ingesteld)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} geselecteerd',
@@ -10093,10 +10089,10 @@ extension on TranslationsNl {
 			'offline.retry' => 'Nu opnieuw proberen',
 			'offline.retrying' => 'Proberen…',
 			'offline.retryReached' => 'Weer online.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Nog steeds geen reactie.',
 			'offline.retryNotAttempted' => 'Nu niets te verzenden.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Net geprobeerd — even geduld.',
 			'offline.retryDisabled' => 'Synchronisatie staat uit, dus er is niets om mee te testen.',
 			'offline.syncService' => 'Ham2K LoFi-synchronisatie',

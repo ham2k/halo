@@ -360,7 +360,7 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
       power = radioB == null ? cat.displayedPower : cat.stateFor(radioB).power ?? widget.services.radio.vfo('vfoB').power;
     }
     if (tracked.contains('antenna')) {
-      final name = nameFor(cat.designatedFor(kCategoryAntenna, radio: radioB));
+      final name = nameFor(cat.antennaInUse(radio: radioB));
       if (name != null) our['antenna'] = name;
     }
     if (tracked.contains('key')) {

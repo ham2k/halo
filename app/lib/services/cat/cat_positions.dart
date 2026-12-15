@@ -127,7 +127,11 @@ mixin _Positions on _So2rAudio {
     // over later — a peer radio whose operator said None keys nothing, and
     // one whose operator said nothing keys through that peer.
     final answered = _positions.slotsOf(owner)?.containsKey(category) ?? false;
-    if (answered && previousUuid == uuid) return;
+    if (answered && previousUuid == uuid) {
+      // A pick the switches are not on, after a refusal or with a switch disconnected, is sent again.
+      if (category == kCategoryAntenna || category == kSlotReceiveAntenna) _radioPicked(null);
+      return;
+    }
     // One key, and one SDR scope, per SO2R radio, but a keyer the box
     // routes: Radio B is refused radio1's, and radio1 taking Radio B's
     // leaves Radio B with None.

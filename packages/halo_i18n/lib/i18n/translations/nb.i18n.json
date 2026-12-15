@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "Gjeldende tilstand",
       "switchCurrentStateDescription": "Hvilken antenne hver radioport er på akkurat nå. Endringer trer i kraft umiddelbart.",
       "switchWiringHeader": "Kabling",
-      "switchWiringDescription": "Gi hver antenneport navnet du kjenner den under, og velg hvilken av antennene dine som er koblet til den.",
-      "switchPortNamePlaceholder": "Ditt navn på den",
       "switchPortAntenna": "Antenne",
       "switchPortInhibitedHint": "sending sperret",
       "rotatorAxes": "Akser",

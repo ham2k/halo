@@ -449,6 +449,80 @@ void main() {
       expect(find.text('Agree Field'), findsOneWidget);
     });
 
+    // An antenna that covers every band is the common case, and ticking a dozen boxes one at a
+    // time is what this saves. Selected in the options' order, as a box-by-box pick would be.
+    testWidgets("a checkbox group's Select all checks every option, then has nothing left to do", (tester) async {
+      Object? committed;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FormRenderer(
+              formDefinition: const {
+                'elements': [
+                  {
+                    'type': 'field',
+                    'fieldType': 'checkboxGroup',
+                    'key': 'bands',
+                    'label': 'Bands',
+                    'selectAll': true,
+                    'options': [
+                      {'value': '40m', 'label': '40m'},
+                      {'value': '20m', 'label': '20m'},
+                      {'value': '10m', 'label': '10m'},
+                    ],
+                  },
+                ],
+              },
+              initialState: const {
+                'bands': ['20m'],
+              },
+              onChange: (key, value, state) async {
+                committed = value;
+                return null;
+              },
+              onSubmit: (_) {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+
+      final selectAll = find.widgetWithText(TextButton, t.formChrome.selectAll);
+      await tester.tap(selectAll);
+      await tester.pump();
+      expect(committed, ['40m', '20m', '10m']);
+      expect(tester.widgetList<Checkbox>(find.byType(Checkbox)).every((box) => box.value == true), isTrue);
+      expect(tester.widget<TextButton>(selectAll).onPressed, isNull);
+    });
+
+    testWidgets('a checkbox group has no Select all unless it asks for one', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FormRenderer(
+              formDefinition: const {
+                'elements': [
+                  {
+                    'type': 'field',
+                    'fieldType': 'checkboxGroup',
+                    'key': 'boxes',
+                    'label': 'Boxes',
+                    'options': [
+                      {'value': 'a', 'label': 'A'},
+                    ],
+                  },
+                ],
+              },
+              initialState: const {},
+              onSubmit: (_) {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text(t.formChrome.selectAll), findsNothing);
+    });
+
     // `disabled` renders a control greyed rather than hidden, so a choice
     // that cannot be made right now says so where it is. A select that
     // accepted the tap anyway would put the form's value out of step with

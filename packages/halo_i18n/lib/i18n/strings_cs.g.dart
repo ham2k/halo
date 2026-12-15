@@ -3947,8 +3947,6 @@ class _Translations$settings$station$cs extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Aktuální stav';
 	@override String get switchCurrentStateDescription => 'Na které anténě je právě teď každý port pro rádio. Změny se projeví okamžitě.';
 	@override String get switchWiringHeader => 'Zapojení';
-	@override String get switchWiringDescription => 'Pojmenujte každý anténní port tak, jak ho znáte, a vyberte, která z vašich antén je na něm připojená.';
-	@override String get switchPortNamePlaceholder => 'Vaše pojmenování';
 	@override String get switchPortAntenna => 'Anténa';
 	@override String get switchPortInhibitedHint => 'vysílání zablokováno';
 	@override String get rotatorAxes => 'Osy';
@@ -9400,8 +9398,6 @@ extension on TranslationsCs {
 			'settings.station.switchCurrentStateHeader' => 'Aktuální stav',
 			'settings.station.switchCurrentStateDescription' => 'Na které anténě je právě teď každý port pro rádio. Změny se projeví okamžitě.',
 			'settings.station.switchWiringHeader' => 'Zapojení',
-			'settings.station.switchWiringDescription' => 'Pojmenujte každý anténní port tak, jak ho znáte, a vyberte, která z vašich antén je na něm připojená.',
-			'settings.station.switchPortNamePlaceholder' => 'Vaše pojmenování',
 			'settings.station.switchPortAntenna' => 'Anténa',
 			'settings.station.switchPortInhibitedHint' => 'vysílání zablokováno',
 			'settings.station.rotatorAxes' => 'Osy',
@@ -9722,10 +9718,10 @@ extension on TranslationsCs {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cs'))(count, one: '${count} testovací operace byla odstraněna na jiném zařízení', few: '${count} testovací operace byly odstraněny na jiném zařízení', other: '${count} testovacích operací bylo odstraněno na jiném zařízení', ), 
 			'commands.receivedPurgesReview' => 'Zkontrolovat',
 			'commands.settingOn' => 'Zapnuto',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Vypnuto',
 			'commands.settingEmpty' => '(prázdné)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(nastaveno)',
 			'commands.settingSecretUnset' => '(nenastaveno)',
 			'commands.settingSelectedCount' => ({required Object count}) => 'Vybráno: ${count}',
@@ -10236,10 +10232,10 @@ extension on TranslationsCs {
 			'offline.retry' => 'Zkusit hned',
 			'offline.retrying' => 'Zkouší se…',
 			'offline.retryReached' => 'Opět online.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Stále bez odpovědi.',
 			'offline.retryNotAttempted' => 'Teď není co odeslat.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Právě jsme to zkusili — chvíli počkejte.',
 			'offline.retryDisabled' => 'Synchronizace je vypnutá, takže není čím spojení vyzkoušet.',
 			'offline.syncService' => 'Synchronizace Ham2K LoFi',

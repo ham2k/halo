@@ -27,6 +27,11 @@ const kSlotTransmitAudio = 'txAudio';
 /// node, heard beside the position's own and never logged from.
 const kSlotSecondReceiver = 'rx2';
 
+/// A position's receive antenna, where its radio picks one apart from the transmit one: an
+/// antenna node, routed through the radio's receive output. None, the default, receives on the
+/// transmit antenna.
+const kSlotReceiveAntenna = 'rxAntenna';
+
 /// What [kSlotSecondReceiver] stays tuned to: [kFollowsNone] (where the
 /// operator puts it, as dual watch), [kFollowsRx] (the position's receive
 /// frequency, two antennas in two ears) or [kFollowsTx] (where it transmits,

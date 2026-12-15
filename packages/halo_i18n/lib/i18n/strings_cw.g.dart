@@ -739,6 +739,7 @@ class _Translations$formChrome$cw extends Translations$formChrome$en {
 	@override String get untitled => '—·——· ··— —· — ·· — ·—·· · —·· —·——·—';
 	@override String get showMore => '··· ···· ——— ·—— / —— ——— ·—· ·';
 	@override String get showAll => '··· ···· ——— ·—— / ·— ·—·· ·—··';
+	@override String get selectAll => '··· · ·—·· · —·—· — / ·— ·—·· ·—··';
 	@override String get showFewer => '··· ···· ——— ·—— / ··—· · ·—— · ·—·';
 	@override String get defaults => '—·· · ··—· ·— ··— ·—·· — ···';
 	@override String get search => '··· · ·— ·—· —·—· ····';
@@ -1432,6 +1433,8 @@ class _Translations$notices$cw extends Translations$notices$en {
 	@override String get syncAccountReplacedTitle => '— ···· ·· ··· / —— ·— —·—· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· —';
 	@override String so2rSplit({required Object radio}) => '·—· ·— —·· ·· ——— / ${radio} / ·· ··· / ·—— ——— ·—· —·— ·· —· ——· / ··· ·——· ·—·· ·· — / ··— —· —·· · ·—· / ··· ——— ··——— ·—· ·—·—·—';
 	@override String get so2rSplitEnd => '· —· —·· / ··· ·——· ·—·· ·· —';
+	@override String antennaRouteRefused({required Object wanted, required Object connected}) => '··—· ·— ·· ·—·· · —·· / — ——— / ··· ·—— ·· — —·—· ···· / — ——— / ·————· ${wanted} ·————· ——··—— / ··· ——— / ·————· ${connected} ·————· / ·· ··· / ·· —· / ··— ··· ·';
+	@override String antennaRouteRefusedNone({required Object wanted}) => '··—· ·— ·· ·—·· · —·· / — ——— / ··· ·—— ·· — —·—· ···· / — ——— / ·————· ${wanted} ·————·';
 	@override String syncAccountReplaced({required Object account, required Object previous}) => '— ···· · / ·— ·——· ·——· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· ·—· ·· —· ——· / — ···· ·· ··· / —— ·— —·—· ·————· ··· / ··· —·—— —· —·—· / ·· —·· · —· — ·· — —·—— / ·— ·—·· ——— —· ——· / ·—— ···· · —· / ·· — / —— ——— ···— · —·· / ·· — ··· / ·——· ·— ··· ··· ·—— ——— ·—· —·· ··· / ·· —· / — ···· · / —·— · —·—— —·—· ···· ·— ·· —· ——··—— / ··· ——— / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·——· ··— — / ·· — / ——— —· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· — / —·——· # ${account} —·——·— / ·— —· —·· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / — ···· · ·—· · / —· ——— ·—— ·—·—·— / — ——— / ··· —·—— —· —·—· / ·—— ·· — ···· / —·—— ——— ··— ·—· / ·——· ·—· · ···— ·· ——— ··— ··· / ·— —·—· —·—· ——— ··— —· — / —·——· # ${previous} —·——·— / ·· —· ··· — · ·— —·· ——··—— / ·—·· ·· —· —·— / — ···· ·· ··· / —— ·— —·—· / — ——— / ·· — / ·— ——· ·— ·· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—';
 }
 
@@ -3722,6 +3725,10 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 		one: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·',
 		other: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···',
 	);
+	@override String sectionStationControl({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· ·',
+		other: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· · ···',
+	);
 	@override String sectionAntennas({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
 		one: '${count} / ·— —· — · —· —· ·—',
 		other: '${count} / ·— —· — · —· —· ·— ···',
@@ -3737,7 +3744,7 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String peerRadioOnDevice({required Object device}) => '——— —· / ${device}';
 	@override String peerRadioElsewhereTitle({required Object radio}) => '${radio} / ·· ··· / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· ·';
 	@override String peerRadioElsewhereMessage({required Object device}) => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / — ——— / ${device} ·—·—·— / ·· — ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·— —· —·· / ··· · — — ·· —· ——· ··· / ·— ·—· · / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ——— —· / — ···· ·— — / —·· · ···— ·· —·—· · ·—·—·—';
-	@override String get antennaInUse => '·— —· — · —· —· ·— / ·· —· / ··— ··· ·';
+	@override String get antennaInUse => '·— —· — · —· —· ·—';
 	@override String get loggedKey => '—·— · —·—— / ·· —· / ··— ··· ·';
 	@override String get chooseLocationSource => '—·—· ···· ——— ——— ··· · / ·—— ···· · ·—· · / — ···· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ——— —— · ··· / ··—· ·—· ——— ——';
 	@override String locationFromThis({required Object name}) => '— ·— —·— · / — ···· · / ·—·· ——— —·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ${name}';
@@ -3911,9 +3918,21 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => '—·—· ··— ·—· ·—· · —· — / ··· — ·— — ·';
 	@override String get switchCurrentStateDescription => '·—— ···· ·· —·—· ···· / ·— —· — · —· —· ·— / · ·— —·—· ···· / ·—· ·— —·· ·· ——— / ·——· ——— ·—· — / ·· ··· / ——— —· / ·—· ·· ——· ···· — / —· ——— ·—— ·—·—·— / —·—· ···· ·— —· ——· · ··· / — ·— —·— · / · ··—· ··—· · —·—· — / ·· —— —— · —·· ·· ·— — · ·—·· —·—— ·—·—·—';
 	@override String get switchWiringHeader => '·—— ·· ·—· ·· —· ——·';
-	@override String get switchWiringDescription => '—· ·— —— · / · ·— —·—· ···· / ·— —· — · —· —· ·— / ·——· ——— ·—· — / ·— ··· / —·—— ——— ··— / —·— —· ——— ·—— / ·· — ——··—— / ·— —· —·· / ·——· ·· —·—· —·— / ·—— ···· ·· —·—· ···· / ——— ··—· / —·—— ——— ··— ·—· / ·— —· — · —· —· ·— ··· / ·· ··· / ——— —· / ·· — ·—·—·—';
-	@override String get switchPortNamePlaceholder => '—·—— ——— ··— ·—· / —· ·— —— · / ··—· ——— ·—· / ·· —';
-	@override String get switchPortAntenna => '·— —· — · —· —· ·—';
+	@override String get switchPortFeedsNone => '—· ——— — ···· ·· —· ——·';
+	@override String switchRadioPortLabel({required Object port}) => '·—· ·— —·· ·· ——— / ·——· ——— ·—· — / ${port}';
+	@override String get radioJacksHeader => '·— —· — · —· —· ·— / ·——· ——— ·—· — ···';
+	@override String get receiveAntenna => '·—· —··— / ·— —· — · —· —· ·—';
+	@override String get transmitAntenna => '— —··— / ·— —· — · —· —· ·—';
+	@override String get radioBAntenna => '·—· ·— —·· ·· ——— / —··· / ·— —· — · —· —· ·—';
+	@override String get radioBReceiveAntenna => '·—· ·— —·· ·· ——— / —··· / ·—· —··— / ·— —· — · —· —· ·—';
+	@override String get radioBTransmitAntenna => '·—· ·— —·· ·· ——— / —··· / — —··— / ·— —· — · —· —· ·—';
+	@override String get receiveAntennaSameAsTransmit => '··· ·— —— · / ·— ··· / — ·—· ·— —· ··· —— ·· —';
+	@override String switchPortNumber({required Object port}) => '·——· ——— ·—· — / ${port}';
+	@override String get switchPortShortLabel => '··· ···· ——— ·—· — / ·—·· ·— —··· · ·—··';
+	@override String get switchPortShortLabelPlaceholder => '——— ·——· — ·· ——— —· ·— ·—··';
+	@override String get switchNewAntenna => '—· · ·—— / ·— —· — · —· —· ·— …';
+	@override String get newAntennaFailed => '— ···· · / ·— —· — · —· —· ·— / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—';
+	@override String get switchPortAntenna => '—·—· ——— —· —· · —·—· — · —·· / — ———';
 	@override String get switchPortInhibitedHint => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··';
 	@override String get rotatorAxes => '·— —··— · ···';
 	@override String get rotatorAxesDescription => '·—— ···· · — ···· · ·—· / — ···· · / ·—· ——— — ·— — ——— ·—· / — ··— ·—· —· ··· / ·· —· / ·— ——·· ·· —— ··— — ···· / ——— —· ·—·· —·—— ——··—— / ——— ·—· / ·· —· / · ·—·· · ···— ·— — ·· ——— —· / — ——— ——— / —·——· ·— / ——· —····— ····· ····· ————— ————— / ——— ·—· / ··· ·· —— ·· ·—·· ·— ·—· —·——·— ·—·—·—';
@@ -6309,6 +6328,7 @@ class _Translations$settings$station$antennaTypes$cw extends Translations$settin
 	@override String get yagiBeam => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——';
 	@override String get loop => '·—·· ——— ——— ·——·';
 	@override String get longWire => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——';
+	@override String get dummyLoad => '—·· ··— —— —— —·—— / ·—·· ——— ·— —··';
 	@override String get otherType => '——— — ···· · ·—·';
 }
 
@@ -7872,6 +7892,7 @@ extension on TranslationsCw {
 			'formChrome.untitled' => '—·——· ··— —· — ·· — ·—·· · —·· —·——·—',
 			'formChrome.showMore' => '··· ···· ——— ·—— / —— ——— ·—· ·',
 			'formChrome.showAll' => '··· ···· ——— ·—— / ·— ·—·· ·—··',
+			'formChrome.selectAll' => '··· · ·—·· · —·—· — / ·— ·—·· ·—··',
 			'formChrome.showFewer' => '··· ···· ——— ·—— / ··—· · ·—— · ·—·',
 			'formChrome.defaults' => '—·· · ··—· ·— ··— ·—·· — ···',
 			'formChrome.search' => '··· · ·— ·—· —·—· ····',
@@ -8089,9 +8110,9 @@ extension on TranslationsCw {
 			'settings.cluster.connectOn' => '· —··— — · —· ··· ·· ——— —· ··· / —·—· ——— —· —· · —·—· — / — ——— / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ·—— ···· · —· / — ···· · —·—— / —· · · —·· / ·· —',
 			'settings.cluster.connectOff' => '—· ——— — ···· ·· —· ——· / —·—· ——— —· —· · —·—· — ··· / — ——— / — ···· · / —·—· ·—·· ··— ··· — · ·—·',
 			'settings.cluster.nodeFilters' => '··· · — / ··—· ·· ·—·· — · ·—· ··· / ——— —· / — ···· · / —·—· ·—·· ··— ··· — · ·—·',
-			'settings.cluster.nodeFiltersOn' => '· —··— — · —· ··· ·· ——— —· ··· / —· ·— ·—· ·—· ——— ·—— / ·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / —·—— ——— ··— ——··—— / ··—· ——— ·—· / —·—— ——— ··— ·—· / ——— — ···· · ·—· / —·—· ·—·· ··— ··· — · ·—· / ·——· ·—· ——— ——· ·—· ·— —— ··· / — ——— ———',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.nodeFiltersOn' => '· —··— — · —· ··· ·· ——— —· ··· / —· ·— ·—· ·—· ——— ·—— / ·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / —·—— ——— ··— ——··—— / ··—· ——— ·—· / —·—— ——— ··— ·—· / ——— — ···· · ·—· / —·—· ·—·· ··— ··· — · ·—· / ·——· ·—· ——— ——· ·—· ·— —— ··· / — ——— ———',
 			'settings.cluster.nodeFiltersOff' => '— ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· / ·—— ···· ·— — · ···— · ·—· / ·· — ··· / ··—· ·· ·—·· — · ·—· ··· / ··—· ——— ·—· / —·—— ——— ··— ·—· / —·—· ·— ·—·· ·—·· / ·—·· · — / — ···· ·—· ——— ··— ——· ····',
 			'settings.cluster.console' => '··· ···· ——— ·—— / —·—· ——— —· ··· ——— ·—·· ·',
 			'settings.cluster.consoleDescription' => '·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· ——··—— / ·— —· —·· / ·— / ·——· ·—·· ·— —·—· · / — ——— / — —·—— ·——· · / —·—· ——— —— —— ·— —· —·· ···',
@@ -8603,9 +8624,9 @@ extension on TranslationsCw {
 			'settings.accounts.certificatePassword' => '·——· ·— ··· ··· ·—— ——— ·—· —·· / ··—· ——— ·—· / — ···· ·· ··· / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· ·',
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => '— ···· · / ·——· ·— ··· ··· ·—— ——— ·—· —·· / —·· ——— · ··· / —· ——— — / ——— ·——· · —· / ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} / ···· ——— ·—·· —·· ··· / —· ——— / ·——· ·—· ·· ···— ·— — · / —·— · —·—— ——··—— / ··· ——— / ·· — / —·—· ·— —· —· ——— — / ··· ·· ——· —· ·—·—·— / ··· ·— ···— · / — ···· · / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ·— ——· ·— ·· —· ——··—— / ·—— ·· — ···· / ·· — ··· / —·— · —·——',
-			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} / ·· ··· / —· ——— — / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· · / —·——· ·—·—·— ·——· ·———— ··——— —·——·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} / ·· ··· / —· ——— — / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / ··—· ·· ·—·· · / —·——· ·—·—·— ·——· ·———— ··——— —·——·—',
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} / ···· ——— ·—·· —·· ··· / ·— / —·—· · ·—· — ·· ··—· ·· —·—· ·— — · / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· —· ——— — / ··· ·· ——· —· / ·—— ·· — ····',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ···· ——— ·—·· —·· ··· / —· ——— / —·— · —·—— / ··—· ——— ·—· / ${name} ·—·—·— / —·—· ···· ——— ——— ··· · / — ···· · / ··—· ·· ·—·· · / ·— ——· ·— ·· —· / — ——— / ··· ·· ——· —· / ··—· ·—· ——— —— / ···· · ·—· ·',
 			'settings.accounts.saveFailed' => ({required Object error}) => '··· ·— ···— · / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
@@ -9062,6 +9083,7 @@ extension on TranslationsCw {
 			'settings.station.noTransceiverSelected' => '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· / ··· · ·—·· · —·—· — · —··',
 			'settings.station.makeMainVfo' => ({required Object name}) => '··— ··· · / ${name} / ··—· ——— ·—· / — ···· · / —— ·— ·· —· / ···— ··—· ———',
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, zero: '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', one: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·', other: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· ·', other: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·', other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.equipmentInventory' => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——',
@@ -9071,7 +9093,7 @@ extension on TranslationsCw {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => '——— —· / ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} / ·· ··· / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· ·',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / — ——— / ${device} ·—·—·— / ·· — ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·— —· —·· / ··· · — — ·· —· ——· ··· / ·— ·—· · / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ——— —· / — ···· ·— — / —·· · ···— ·· —·—· · ·—·—·—',
-			'settings.station.antennaInUse' => '·— —· — · —· —· ·— / ·· —· / ··— ··· ·',
+			'settings.station.antennaInUse' => '·— —· — · —· —· ·—',
 			'settings.station.loggedKey' => '—·— · —·—— / ·· —· / ··— ··· ·',
 			'settings.station.chooseLocationSource' => '—·—· ···· ——— ——— ··· · / ·—— ···· · ·—· · / — ···· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ——— —— · ··· / ··—· ·—· ——— ——',
 			'settings.station.locationFromThis' => ({required Object name}) => '— ·— —·— · / — ···· · / ·—·· ——— —·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ${name}',
@@ -9116,10 +9138,10 @@ extension on TranslationsCw {
 			'settings.station.civTransceiveTitle' => '·· ··—· / — ···· · / ·— ·——· ·——· / ·· ··· / ··· ·—·· ——— ·—— / — ——— / ··—· ——— ·—·· ·—·· ——— ·—— / — ···· · / ·—· ·— —·· ·· ———',
 			'settings.station.civTransceive' => '·· ··—· / — ···· · / ·— ·——· ·——· / — ·— —·— · ··· / ··· · ···— · ·—· ·— ·—·· / ··· · —·—· ——— —· —·· ··· / — ——— / ··· ···· ——— ·—— / ·— / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ——— ·—· / —— ——— —·· · / —·—· ···· ·— —· ——· · / —— ·— —·· · / ——— —· / — ···· · / ·—· ·— —·· ·· ——— ——··—— / — ··— ·—· —· / ——— —· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ** —·—· ·· —····— ···— / — ·—· ·— —· ··· —·—· · ·· ···— · ** / ··· · — — ·· —· ——· / —·——· ——— —· / —— ——— ··· — / —·—· ··— ·—· ·—· · —· — / —— ——— —·· · ·—·· ··· ——··—— / ··— —· —·· · ·—· / ··· · — / > / —·—· ——— —· —· · —·—· — ——— ·—· ··· / > / —·—· ·· —····— ···— —·——·— ·—·—·— / ·—— ·· — ···· / ·· — / ——— —· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ·—· · ·——· ——— ·—· — ··· / · ·— —·—· ···· / —·—· ···· ·— —· ——· · / — ···· · / —— ——— —— · —· — / ·· — / ···· ·— ·——· ·——· · —· ··· ·—·—·— / ·—— ·· — ···· / ·· — / ——— ··—· ··—· ——··—— / — ···· · / ·— ·——· ·——· / ——— —· ·—·· —·—— / ··· · · ··· / ·— / —·—· ···· ·— —· ——· · / — ···· · / —· · —··— — / — ·· —— · / ·· — / ·— ··· —·— ··· ——··—— / · ···— · ·—· —·—— / ··—· · ·—— / ··· · —·—· ——— —· —·· ··· ·—·—·—',
 			'settings.station.ic7300Mk2Note' => '\n—····— / — ···· · / ** ·· —·—· —····— ——··· ···—— ————— ————— / —— —·— ··——— ** / ··· ···· ·· ·——· ··· / ——— —· / ·— —·· —·· ·—· · ··· ··· / `B6` ——··—— / —· ——— — / — ···· · / `94` / ·——· ·—· · ··—· ·· ·—·· ·—·· · —·· / ···· · ·—· · / — / ·——· ·· —·—· —·— / — ···· · / ·· —·—· —····— ——··· ···—— ————— ————— / —— —·— ··——— / · —· — ·—· —·—— / ·· —· ··· — · ·— —·· ·—·—·—',
-			'settings.station.ic705PortNote' => '\n—····— / — ···· · / ** ·· —·—· —····— ——··· ————— ····· ** / ·——· ·—· · ··· · —· — ··· / — ·—— ——— / ··— ··· —··· / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· ——··—— / —··· ——— — ···· / —· ·— —— · —·· / ·— ··—· — · ·—· / — ···· · / ·—· ·— —·· ·· ——— ·—·—·— / —·—· ·· —····— ···— / ·· ··· / ——— —· / — ···· · / ** ··—· ·· ·—· ··· — ** / ——— ··—· / — ···· · —— ——··—— / ·—— ···· ·· —·—· ···· / — ···· · / ·——· ·· —·—· —·— · ·—· / ·——· ——— ·· —· — ··· / ·— — / ·—— ···· · ·—· · ···— · ·—· / ·· — / —·—· ·— —· / — · ·—·· ·—·· / — ···· · / — ·—— ——— / ·— ·——· ·— ·—· — ·—·—·—',
-			'settings.station.ic7760PortNote' => '\n—····— / — ···· · / ** ·· —·—· —····— ——··· ——··· —···· ————— ** / ··· ·——· · ·— —·— ··· / —·—· ·· —····— ···— / ——— —· / ** ·——· ——— ·—· — / ·— ** / ——— ··—· / — ···· · / — ·—— ——— / ··— ··· —··· / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·· — / ·——· ·—· · ··· · —· — ··· ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.ic705PortNote' => '\n—····— / — ···· · / ** ·· —·—· —····— ——··· ————— ····· ** / ·——· ·—· · ··· · —· — ··· / — ·—— ——— / ··— ··· —··· / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· ——··—— / —··· ——— — ···· / —· ·— —— · —·· / ·— ··—· — · ·—· / — ···· · / ·—· ·— —·· ·· ——— ·—·—·— / —·—· ·· —····— ···— / ·· ··· / ——— —· / — ···· · / ** ··—· ·· ·—· ··· — ** / ——— ··—· / — ···· · —— ——··—— / ·—— ···· ·· —·—· ···· / — ···· · / ·——· ·· —·—· —·— · ·—· / ·——· ——— ·· —· — ··· / ·— — / ·—— ···· · ·—· · ···— · ·—· / ·· — / —·—· ·— —· / — · ·—·· ·—·· / — ···· · / — ·—— ——— / ·— ·——· ·— ·—· — ·—·—·—',
+			'settings.station.ic7760PortNote' => '\n—····— / — ···· · / ** ·· —·—· —····— ——··· ——··· —···· ————— ** / ··· ·——· · ·— —·— ··· / —·—· ·· —····— ···— / ——— —· / ** ·——· ——— ·—· — / ·— ** / ——— ··—· / — ···· · / — ·—— ——— / ··— ··· —··· / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·· — / ·——· ·—· · ··· · —· — ··· ·—·—·—',
 			'settings.station.x6100PortNote' => '\n—····— / — ···· · / ** —··— —···· ·———— ————— ————— ** / ··· ·——· · ·— —·— ··· / —·—· ·· —····— ···— / ——— —· / ·· — ··· / ** —·· · ···— ** / ·——· ——— ·—· — / — / — ···· · / ··· · —·—· ——— —· —·· / ——— ··—· / — ···· · / — ·—— ——— / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·· — / ·——· ·—· · ··· · —· — ··· ——··—— / ·— —· —·· / — ···· · / ——— —· · / — ···· · / ·——· ·· —·—· —·— · ·—· / ·——· ——— ·· —· — ··· / ·— — ·—·—·—',
 			'settings.station.rigctldTroubleshootingTitle' => '·· ··—· / — ···· · / ·— ·——· ·——· / —·—· ·— —· —· ——— — / —·—· ——— —· —· · —·—· —',
 			'settings.station.rigctldTroubleshooting' => '— ···· ·· ··· / —·—· ——— —· —· · —·—· — ··· / — ——— / ·— / ** ·—· ·· ——· —·—· — ·—·· —·· / —·· ·— · —— ——— —· / —·—— ——— ··— / ·—· ··— —· / —·—— ——— ··— ·—· ··· · ·—·· ··—· ** ——··—— / —· ——— — / — ——— / — ···· · / ·—· ·— —·· ·· ——— / —·· ·· ·—· · —·—· — ·—·· —·—— / — / ···· ·— —— ·—·· ·· —··· ·————· ··· / —··· ·— —·—· —·— · —· —·· / — ·— ·—·· —·— ··· / — ——— / — ···· · / ·—· ·— —·· ·· ——— / ·— —· —·· / ··· ··— ·——· ·——· ——— ·—· — ··· / ···· ··— —· —·· ·—· · —·· ··· / ——— ··—· / —— ——— —·· · ·—·· ··· ·—·—·—\n\n—····— / ** — ···· · / —·· ·— · —— ——— —· / —— ··— ··· — / ·— ·—·· ·—· · ·— —·· —·—— / —··· · / ·—· ··— —· —· ·· —· ——· ** ——··—— / · ·—·—·— ——· ·—·—·— / `rigctld -m 1035 -r /dev/ttyUSB0` ·—·—·— / ··—· ·· —· —·· / —·—— ——— ··— ·—· / ·—· ·— —·· ·· ——— ·————· ··· / —— ——— —·· · ·—·· / —· ··— —— —··· · ·—· / ·—— ·· — ···· / `rigctl -l` ·—·—·—\n—····— / ** ··—· ·—· ——— —— / ·— —· ——— — ···· · ·—· / —— ·— —·—· ···· ·· —· · ** ——··—— / ··· — ·— ·—· — / ·· — / ·—— ·· — ···· / `-T 0.0.0.0` ———··· / —··· —·—— / —·· · ··—· ·— ··— ·—·· — / ·—· ·· ——· —·—· — ·—·· —·· / ——— —· ·—·· —·—— / ·— —·—· —·—· · ·——· — ··· / —·—· ——— —· —· · —·—· — ·· ——— —· ··· / ··—· ·—· ——— —— / — ···· · / —— ·— —·—· ···· ·· —· · / ·· — / ·—· ··— —· ··· / ——— —· ·—·—·—\n—····— / ** ·——· ——— ·—· — ** / ·· ··· / ····— ····· ···—— ··——— / ··— —· ·—·· · ··· ··· / —·—— ——— ··— / ··· — ·— ·—· — · —·· / — ···· · / —·· ·— · —— ——— —· / ·—— ·· — ···· / `-t` ·—·—·—\n—····— / ——— —· —·—· · / —·—· ——— —· —· · —·—· — · —·· ——··—— / ·— / —— ·· ··· ··· ·· —· ——· / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ··— ··· ··— ·— ·—·· ·—·· —·—— / —— · ·— —· ··· / — ···· · / —·· ·— · —— ——— —· / ·· — ··· · ·—·· ··—· / —·—· ·— —· —· ——— — / ·—· · ·— —·—· ···· / — ···· · / ·—· ·— —·· ·· ——— ·—·—·— / — · ··· — / ·· — / ·—— ·· — ···· / `rigctl -m 2 f` / ——— —· / — ···· · / —·· ·— · —— ——— —· ·————· ··· / —— ·— —·—· ···· ·· —· · ·—·—·—',
@@ -9148,6 +9170,7 @@ extension on TranslationsCw {
 			'settings.station.antennaTypes.yagiBeam' => '—·—— ·— ——· ·· / —··—· / —··· · ·— ——',
 			'settings.station.antennaTypes.loop' => '·—·· ——— ——— ·——·',
 			'settings.station.antennaTypes.longWire' => '·—·· ——— —· ——· / ·—— ·· ·—· · / —··—· / · ··—· ···· ·——',
+			'settings.station.antennaTypes.dummyLoad' => '—·· ··— —— —— —·—— / ·—·· ——— ·— —··',
 			'settings.station.antennaTypes.otherType' => '——— — ···· · ·—·',
 			'settings.station.keyType' => '—·— · —·—— / — —·—— ·——· ·',
 			'settings.station.keyTypeRequired' => '—·—· ···· ——— ——— ··· · / ·— / —·— · —·—— / — —·—— ·——· ·',
@@ -9325,9 +9348,21 @@ extension on TranslationsCw {
 			'settings.station.switchCurrentStateHeader' => '—·—· ··— ·—· ·—· · —· — / ··· — ·— — ·',
 			'settings.station.switchCurrentStateDescription' => '·—— ···· ·· —·—· ···· / ·— —· — · —· —· ·— / · ·— —·—· ···· / ·—· ·— —·· ·· ——— / ·——· ——— ·—· — / ·· ··· / ——— —· / ·—· ·· ——· ···· — / —· ——— ·—— ·—·—·— / —·—· ···· ·— —· ——· · ··· / — ·— —·— · / · ··—· ··—· · —·—· — / ·· —— —— · —·· ·· ·— — · ·—·· —·—— ·—·—·—',
 			'settings.station.switchWiringHeader' => '·—— ·· ·—· ·· —· ——·',
-			'settings.station.switchWiringDescription' => '—· ·— —— · / · ·— —·—· ···· / ·— —· — · —· —· ·— / ·——· ——— ·—· — / ·— ··· / —·—— ——— ··— / —·— —· ——— ·—— / ·· — ——··—— / ·— —· —·· / ·——· ·· —·—· —·— / ·—— ···· ·· —·—· ···· / ——— ··—· / —·—— ——— ··— ·—· / ·— —· — · —· —· ·— ··· / ·· ··· / ——— —· / ·· — ·—·—·—',
-			'settings.station.switchPortNamePlaceholder' => '—·—— ——— ··— ·—· / —· ·— —— · / ··—· ——— ·—· / ·· —',
-			'settings.station.switchPortAntenna' => '·— —· — · —· —· ·—',
+			'settings.station.switchPortFeedsNone' => '—· ——— — ···· ·· —· ——·',
+			'settings.station.switchRadioPortLabel' => ({required Object port}) => '·—· ·— —·· ·· ——— / ·——· ——— ·—· — / ${port}',
+			'settings.station.radioJacksHeader' => '·— —· — · —· —· ·— / ·——· ——— ·—· — ···',
+			'settings.station.receiveAntenna' => '·—· —··— / ·— —· — · —· —· ·—',
+			'settings.station.transmitAntenna' => '— —··— / ·— —· — · —· —· ·—',
+			'settings.station.radioBAntenna' => '·—· ·— —·· ·· ——— / —··· / ·— —· — · —· —· ·—',
+			'settings.station.radioBReceiveAntenna' => '·—· ·— —·· ·· ——— / —··· / ·—· —··— / ·— —· — · —· —· ·—',
+			'settings.station.radioBTransmitAntenna' => '·—· ·— —·· ·· ——— / —··· / — —··— / ·— —· — · —· —· ·—',
+			'settings.station.receiveAntennaSameAsTransmit' => '··· ·— —— · / ·— ··· / — ·—· ·— —· ··· —— ·· —',
+			'settings.station.switchPortNumber' => ({required Object port}) => '·——· ——— ·—· — / ${port}',
+			'settings.station.switchPortShortLabel' => '··· ···· ——— ·—· — / ·—·· ·— —··· · ·—··',
+			'settings.station.switchPortShortLabelPlaceholder' => '——— ·——· — ·· ——— —· ·— ·—··',
+			'settings.station.switchNewAntenna' => '—· · ·—— / ·— —· — · —· —· ·— …',
+			'settings.station.newAntennaFailed' => '— ···· · / ·— —· — · —· —· ·— / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—',
+			'settings.station.switchPortAntenna' => '—·—· ——— —· —· · —·—· — · —·· / — ———',
 			'settings.station.switchPortInhibitedHint' => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··',
 			'settings.station.rotatorAxes' => '·— —··— · ···',
 			'settings.station.rotatorAxesDescription' => '·—— ···· · — ···· · ·—· / — ···· · / ·—· ——— — ·— — ——— ·—· / — ··— ·—· —· ··· / ·· —· / ·— ——·· ·· —— ··— — ···· / ——— —· ·—·· —·—— ——··—— / ——— ·—· / ·· —· / · ·—·· · ···— ·— — ·· ——— —· / — ——— ——— / —·——· ·— / ——· —····— ····· ····· ————— ————— / ——— ·—· / ··· ·· —— ·· ·—·· ·— ·—· —·——·— ·—·—·—',
@@ -9617,6 +9652,8 @@ extension on TranslationsCw {
 			'commands.extensionCheckUnderWay' => '·— ·—·· ·—· · ·— —·· —·—— / —·—· ···· · —·—· —·— ·· —· ——· / — ···· · / · —··— — · —· ··· ·· ——— —· / —·—· ·— — ·— ·—·· ——— ——· / — / — ·—· —·—— / ·— ——· ·— ·· —· / ·· —· / ·— / —— ——— —— · —· —',
 			'commands.extensionsUpToDate' => '· —··— — · —· ··· ·· ——— —· ··· / ·— ·—· · / ··— ·——· / — ——— / —·· ·— — ·',
 			'commands.extensionsReplaced' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·— —· / ·· —· ··· — ·— ·—·· ·—·· · —·· / · —··— — · —· ··· ·· ——— —· / ···· ·— ··· / —··· · · —· / ·—· · ·——· ·—·· ·— —·—· · —·· / — / ··· · · / ·· — ··· / —· ——— — ·· —·—· ·', other: '${count} / ·· —· ··· — ·— ·—·· ·—·· · —·· / · —··— — · —· ··· ·· ——— —· ··· / ···· ·— ···— · / —··· · · —· / ·—· · ·——· ·—·· ·— —·—· · —·· / — / ··· · · / — ···· · ·· ·—· / —· ——— — ·· —·—· · ···', ), 
+			_ => null,
+		} ?? switch (path) {
 			'commands.extensionUpdatesFound' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / · —··— — · —· ··· ·· ——— —· / ··— ·——· —·· ·— — · / ··—· ——— ··— —· —··', other: '${count} / · —··— — · —· ··· ·· ——— —· / ··— ·——· —·· ·— — · ··· / ··—· ——— ··— —· —··', ), 
 			'commands.unknownExperiment' => ({required Object token}) => '··— —· —·— —· ——— ·—— —· / · —··— ·——· · ·—· ·· —— · —· — / ·—··—· ${token} ·—··—·',
 			'commands.experimentEnabled' => ({required Object name}) => '${name} / · —· ·— —··· ·—·· · —··',
@@ -9632,8 +9669,6 @@ extension on TranslationsCw {
 			'commands.goUnavailable' => ({required Object place}) => '${place} / ·· ··· —· ·————· — / — ··— ·—· —· · —·· / ——— —· / ·· —· / — ···· ·· ··· / ·— ·——· ·——·',
 			'commands.goUnknown' => ({required Object to}) => '—·· ——— —· ·————· — / —·— —· ——— ·—— / ···· ——— ·—— / — ——— / ——· ——— / — ——— / ·————· ${to} ·————·',
 			'commands.goBlocked' => '—·—· ·—·· ——— ··· · / — ···· · / ——— ·——· · —· / —·· ·· ·— ·—·· ——— ——· / ··—· ·· ·—· ··· —',
-			_ => null,
-		} ?? switch (path) {
 			'commands.operationAlreadyStarted' => '— ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ··· / ·— / ··· — ·— ·—· — / —— ·— ·—· —·— · ·—·',
 			'commands.couldNotOpenLocation' => '·— —·· —·· · —·· / — ···· · / —··· ·—· · ·— —·— ——··—— / —··· ··— — / —·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / — ···· · / ·—·· ——— —·—· ·— — ·· ——— —· / ··· —·—· ·—· · · —·',
 			'commands.noTestOperations' => '—· ——— / — · ··· — / ——— ·——· · ·—· ·— — ·· ——— —· ··· / — ——— / ·——· ··— ·—· ——· ·',
@@ -10021,6 +10056,8 @@ extension on TranslationsCw {
 			'notices.syncAccountReplacedTitle' => '— ···· ·· ··· / —— ·— —·—· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· —',
 			'notices.so2rSplit' => ({required Object radio}) => '·—· ·— —·· ·· ——— / ${radio} / ·· ··· / ·—— ——— ·—· —·— ·· —· ——· / ··· ·——· ·—·· ·· — / ··— —· —·· · ·—· / ··· ——— ··——— ·—· ·—·—·—',
 			'notices.so2rSplitEnd' => '· —· —·· / ··· ·——· ·—·· ·· —',
+			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => '··—· ·— ·· ·—·· · —·· / — ——— / ··· ·—— ·· — —·—· ···· / — ——— / ·————· ${wanted} ·————· ——··—— / ··· ——— / ·————· ${connected} ·————· / ·· ··· / ·· —· / ··— ··· ·',
+			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => '··—· ·— ·· ·—·· · —·· / — ——— / ··· ·—— ·· — —·—· ···· / — ——— / ·————· ${wanted} ·————·',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => '— ···· · / ·— ·——· ·——· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· ·—· ·· —· ——· / — ···· ·· ··· / —— ·— —·—· ·————· ··· / ··· —·—— —· —·—· / ·· —·· · —· — ·· — —·—— / ·— ·—·· ——— —· ——· / ·—— ···· · —· / ·· — / —— ——— ···— · —·· / ·· — ··· / ·——· ·— ··· ··· ·—— ——— ·—· —·· ··· / ·· —· / — ···· · / —·— · —·—— —·—· ···· ·— ·· —· ——··—— / ··· ——— / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·——· ··— — / ·· — / ——— —· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· — / —·——· # ${account} —·——·— / ·— —· —·· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / — ···· · ·—· · / —· ——— ·—— ·—·—·— / — ——— / ··· —·—— —· —·—· / ·—— ·· — ···· / —·—— ——— ··— ·—· / ·——· ·—· · ···— ·· ——— ··— ··· / ·— —·—· —·—· ——— ··— —· — / —·——· # ${previous} —·——·— / ·· —· ··· — · ·— —·· ——··—— / ·—·· ·· —· —·— / — ···· ·· ··· / —— ·— —·—· / — ——— / ·· — / ·— ——· ·— ·· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—',
 			'syncAccount.anonymous' => ({required Object id}) => '·— —· ——— —· —·—— —— ——— ··— ··· / ·— —·—· —·—· ——— ··— —· — / —·——· # ${id} —·——·—',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} / —·——· ·——· · —· —·· ·· —· ——· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· —·——·—',
@@ -10129,6 +10166,8 @@ extension on TranslationsCw {
 			'adifImport.noReplacements' => '—· ——— — ···· ·· —· ——· / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ·—· · ·——· ·—·· ·— —·—· · —··',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—', other: '${formatted} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —· · · —·· ··· / ·— / —·—· ·—·· ——— ··· · ·—· / ·—·· ——— ——— —·—', other: '${formatted} / —· · · —·· / ·— / —·—· ·—·· ——— ··· · ·—· / ·—·· ——— ——— —·—', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · ··—· · ·—· · —· —·—· · ··· / ·— —· —·· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· / ··—· ——— ·—· / ${count} / —·—· ——— —· — ·— —·—· —', other: '·—· · ··—· · ·—· · —· —·—· · ··· / ·— —· —·· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· / ··—· ——— ·—· / ${formatted} / —·—· ——— —· — ·— —·—· — ···', ), 
 			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · ··—· · ·—· · —· —·—· · ··· / ——— ·—· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· ··· / ··—· ·—· ——— —— / ${programs} / —— ·— —·—— / —··· · / ·· —· —·—· ——— —— ·——· ·—·· · — · / ··—· ——— ·—· / ${count} / —·—· ——— —· — ·— —·—· —', other: '·—· · ··—· · ·—· · —· —·—· · ··· / ——— ·—· / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· ··· / ··—· ·—· ——— —— / ${programs} / —— ·— —·—— / —··· · / ·· —· —·—· ——— —— ·——· ·—·· · — · / ··—· ——— ·—· / ${formatted} / —·—· ——— —· — ·— —·—· — ···', ), 
 			'adifImport.stackingTypesUnknown' => '—·—· ——— —— —··· ·· —· · —·· / —·—· ——— —· — ·— —·—· — ··· / —— ·— —·—— / ·—·· ——— ··· · / ·— / ·—· · ··—· · ·—· · —· —·—· · / — / — ···· · / ·— —·—· — ·· ···— ·· — ·· · ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / — —·—— ·——· · ··· / ··· — ·— —·—· —·— ·—·—·— / —·—· ·— —· —·—· · ·—·· / ·— —· —·· / ·—· · — ·—· —·—— / — ——— / ·— ···— ——— ·· —·· / — ···· ·· ··· ·—·—·—',
@@ -10146,8 +10185,6 @@ extension on TranslationsCw {
 			'adifImport.activationFound' => ({required Object refs}) => '— ···· ·· ··· / ··—· ·· ·—·· · / ·—· · —·—· ——— ·—· —·· ··· / ·— —· / ·— —·—· — ·· ···— ·— — ·· ——— —· / ——— ··—· / ${refs} ·—·—·—',
 			'adifImport.addActivation' => '·— —·· —·· / ·· — / — ——— / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'adifImport.recordFailed' => ({required Object filename}) => '— ···· · / ·—· · —·—· ——— ·—· —·· / ——— ··—· / ·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ··· ·— ···— · —·· ——··—— / ··· ——— / ·· —— ·——· ——— ·—· — ·· —· ——· / ·· — / ·— ——· ·— ·· —· / ·—— ·· ·—·· ·—·· / —· ——— — / ··· ·— —·—— / ·· — / ·—— ·— ··· / ·· —— ·——· ——— ·—· — · —·· / —··· · ··—· ——— ·—· · ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => '——— —· ·—·· —·—— / ${written} / ——— ··—· / ${planned} / —·—· ——— ··— ·—·· —·· / —··· · / ·— ·——· ·——· ·—·· ·· · —·· / — / — ···· · / ·—·· ——— ——· / —·—· ···· ·— —· ——· · —·· / ·—— ···· ·· ·—·· · / —·—— ——— ··— / ·—— · ·—· · / —·· · —·—· ·· —·· ·· —· ——· ·—·—·—',
 			'adifImport.busy' => '·— —· / ·· —— ·——· ——— ·—· — / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—· ··— —· —· ·· —· ——· ·—·—·— / ·—— ·— ·· — / ··—· ——— ·—· / ·· — / — ——— / ··—· ·· —· ·· ··· ···· / —··· · ··—· ——— ·—· · / ··· — ·— ·—· — ·· —· ——· / ·— —· ——— — ···· · ·—· ·—·—·—',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} / ···· ·— ··· / —— ——— ·—· · / — ···· ·— —· / ${limit} / ——·— ··· ——— ··· ——··—— / — ···· · / —— ——— ··· — / ·— —· / ——— ·——· · ·—· ·— — ·· ——— —· / —·—· ·— —· / ·· —— ·——· ——— ·—· — / ·— — / ·— / — ·· —— · ·—·—·—',

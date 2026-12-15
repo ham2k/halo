@@ -68,6 +68,111 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Add'), findsNothing);
   });
 
+  // Changed while logging, the antenna belongs with the rig's other controls; above them, under
+  // the rig, it is one more thing to scroll past to reach Power.
+  testWidgets('lists the antenna under Radio Controls', (tester) async {
+    await services.cat.addNode(typeKey: 'kenwood-serial', name: 'Main Radio');
+    await services.cat.addNode(typeKey: 'antenna-none', name: 'Dipole');
+    await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+    await tester.pumpAndSettle();
+
+    final antenna = find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna');
+    expect(antenna, findsOneWidget);
+    expect(tester.getTopLeft(antenna).dy, greaterThan(tester.getTopLeft(find.text('Radio Controls')).dy));
+  });
+
+  // The route is how the operator checks a pick before making it, and the gear is often not
+  // connected yet: a route shown only for a switch the app can set now would show for none.
+  testWidgets("each antenna in the list shows its route, the switch unconnected", (tester) async {
+    final radio = await services.cat.addNode(typeKey: 'kenwood-serial', name: 'Main Radio');
+    final dipole = await services.cat.addNode(typeKey: 'antenna-none', name: 'Dipole');
+    final yagi = await services.cat.addNode(typeKey: 'antenna-none', name: 'Yagi');
+    final relay = await services.cat.addNode(typeKey: 'sierra-coax-serial', name: 'Coax relay');
+    await services.cat.updateNode(
+      relay.copyWith(
+        config: {
+          ...relay.config,
+          'antennaNode_1': dipole.uuid,
+          'antennaNode_2': yagi.uuid,
+          'portName_2': 'Hex',
+          'portFeeds_C': '${radio.uuid}/switch:ant/in:ANT',
+        },
+      ),
+    );
+    await services.cat.setDesignated(kCategoryAntenna, dipole.uuid);
+    await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(StationPill, 'ANT → Port 1'), findsWidgets);
+    expect(find.widgetWithText(StationPill, 'ANT → Hex'), findsWidgets, reason: "the port by the operator's label");
+    expect(find.text('None'), findsNothing, reason: 'a switch always has its radio port on some antenna');
+  });
+
+  // Under SO2R both sets' antennas change while logging, so both sit with the rig's controls, Radio
+  // B's named for it: two fields reading "Antenna" would leave the operator guessing which is which.
+  testWidgets("Radio B's antenna sits under Radio Controls too, named for it", (tester) async {
+    await services.settings.setExperimentEnabled('so2r', true);
+    final cat = services.cat;
+    final left = await cat.addNode(typeKey: 'placeholder-radio', name: 'Left Rig', config: placeholderRadioModel.variants.single.defaultConfig);
+    final right = await cat.addNode(typeKey: 'placeholder-radio', name: 'Right Rig', config: placeholderRadioModel.variants.single.defaultConfig);
+    await cat.addNode(typeKey: 'antenna-none', name: 'Dipole');
+    // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
+    await tester.runAsync(() async {
+      await cat.setRadio1(LocalRadio(left.uuid));
+      await cat.setRadio2(right.uuid);
+      await pumpEventQueue();
+      await cat.disconnect(left.uuid);
+      await cat.disconnect(right.uuid);
+    });
+    await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+    await tester.pumpAndSettle();
+
+    final controls = tester.getTopLeft(find.text('Radio Controls')).dy;
+    for (final label in ['Antenna', 'Radio B Antenna']) {
+      final field = find.widgetWithText(DropdownButtonFormField<String?>, label);
+      expect(field, findsOneWidget, reason: label);
+      expect(tester.getTopLeft(field).dy, greaterThan(controls), reason: label);
+    }
+  });
+
+  // A switch whose radio port is linked to nothing is the shack half wired: each antenna still
+  // says which port it is on, and the missing jack in front shows the operator what is unlinked.
+  testWidgets('with the switch linked to no radio, each antenna still shows its port', (tester) async {
+    await services.cat.addNode(typeKey: 'kenwood-serial', name: 'Main Radio');
+    final dipole = await services.cat.addNode(typeKey: 'antenna-none', name: 'Dipole');
+    final yagi = await services.cat.addNode(typeKey: 'antenna-none', name: 'Yagi');
+    final relay = await services.cat.addNode(typeKey: 'sierra-coax-serial', name: 'Coax relay');
+    await services.cat.updateNode(relay.copyWith(config: {...relay.config, 'antennaNode_1': dipole.uuid, 'antennaNode_2': yagi.uuid, 'portName_2': 'Hex'}));
+    await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(StationPill, 'Port 1'), findsWidgets);
+    expect(find.widgetWithText(StationPill, 'Hex'), findsWidgets);
+    expect(find.text('None'), findsWidgets, reason: 'nothing says which antenna the radio is on, so None is an answer');
+  });
+
+  // The switch is part of the radio in use: a pick that goes nowhere because it is unconnected
+  // has to be visible where the radio is, not only deep in the inventory.
+  testWidgets('the switch the radio is wired through is listed under Current Configuration', (tester) async {
+    final radio = await services.cat.addNode(typeKey: 'kenwood-serial', name: 'Main Radio');
+    final dipole = await services.cat.addNode(typeKey: 'antenna-none', name: 'Dipole');
+    final relay = await services.cat.addNode(typeKey: 'sierra-coax-serial', name: 'Coax relay');
+    final spare = await services.cat.addNode(typeKey: 'sierra-coax-serial', name: 'Spare relay');
+    await services.cat.updateNode(relay.copyWith(config: {...relay.config, 'antennaNode_1': dipole.uuid, 'portFeeds_C': '${radio.uuid}/switch:ant/in:ANT'}));
+    expect(spare, isNotNull);
+    await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+    await tester.pumpAndSettle();
+
+    final row = find.text('Coax relay');
+    expect(row, findsOneWidget);
+    expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(find.text('Radio Controls')).dy));
+    expect(find.text('Spare relay'), findsNothing, reason: 'wired to nothing the radio uses');
+  });
+
   testWidgets('hides Other Options entirely', (tester) async {
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();

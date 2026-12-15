@@ -110,13 +110,31 @@ String switchPortRoutingFormKey(String portKey) => 'switchRouting_$portKey';
 /// out of the saved config.
 bool isSwitchPortRoutingFormKey(String key) => key.startsWith('switchRouting_');
 
-/// The config key holding which of the operator's own antenna nodes is wired
-/// to one of the switch's antenna ports.
+/// The editor's field for what feeds one of the switch's antenna ports: one
+/// of the operator's own antenna nodes, or another switch's radio port.
+///
+/// A form key, as [switchPortRoutingFormKey] is, and never stored: the
+/// station keeps it as an edge of its wiring (docs/design/station-model.md
+/// § 7), and a record still holding one is read into the wiring once.
 ///
 /// Keyed by the switch's own [SwitchAntenna.key] rather than by position, so
 /// re-mapping one port cannot shift every link after it — and so a link
 /// survives the operator renaming an antenna on the switch itself.
 String switchAntennaNodeConfigKey(String antennaKey) => 'antennaNode_$antennaKey';
+
+bool isSwitchAntennaNodeConfigKey(String key) => key.startsWith('antennaNode_');
+
+/// The antenna port a [switchAntennaNodeConfigKey] names; null for any other key.
+String? switchAntennaNodePort(String key) => isSwitchAntennaNodeConfigKey(key) ? key.substring('antennaNode_'.length) : null;
+
+/// The editor's field for which radio jack one of the switch's radio ports
+/// feeds, as [switchAntennaNodeConfigKey] is for its antenna ports.
+String switchPortFeedsConfigKey(String portKey) => 'portFeeds_$portKey';
+
+bool isSwitchPortFeedsConfigKey(String key) => key.startsWith('portFeeds_');
+
+/// The radio port a [switchPortFeedsConfigKey] names; null for any other key.
+String? switchPortFeedsPort(String key) => isSwitchPortFeedsConfigKey(key) ? key.substring('portFeeds_'.length) : null;
 
 /// The config key holding the operator's own name for one of the switch's
 /// antenna ports, keyed as [switchAntennaNodeConfigKey] is. Blank leaves the

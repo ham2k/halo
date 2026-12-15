@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "Huidige status",
       "switchCurrentStateDescription": "Op welke antenne elke radiopoort nu staat. Wijzigingen gaan meteen in.",
       "switchWiringHeader": "Bedrading",
-      "switchWiringDescription": "Geef elke antennepoort de naam die jij ervoor gebruikt, en kies welke van je antennes erop zit.",
-      "switchPortNamePlaceholder": "Jouw naam ervoor",
       "switchPortAntenna": "Antenne",
       "switchPortInhibitedHint": "zenden geblokkeerd",
       "rotatorAxes": "Assen",

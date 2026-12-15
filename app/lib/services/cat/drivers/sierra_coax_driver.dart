@@ -98,6 +98,12 @@ class SierraCoaxDriver extends EquipmentDriver {
   @override
   int get devicePortCount => 1;
 
+  /// As [SierraCoaxSession] reports them: the common port, or reversed, the numbered ones.
+  @override
+  List<({String key, String label})> devicePorts(Map<String, dynamic> config) => config[switchLayoutConfigKey] == switchLayoutAntennaPorts
+      ? [for (var port = 1; port <= cx1PortCount; port++) (key: '$port', label: '$port')]
+      : [(key: sierraCommonPortKey, label: t.settings.station.switchCommonPort)];
+
   @override
   List<Map<String, dynamic>> configElements({Map<String, dynamic> overrides = const {}, Map<String, dynamic> restrictions = const {}}) {
     final st = t.settings.station;

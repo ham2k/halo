@@ -1,0 +1,655 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// The station's wiring, and the antenna each set is on through it (docs/design/station-model.md
+// § 7, docs/design/cat.md § The antenna graph): the "fed by" edges as stored, the switches and a
+// radio's own jacks as they say they are now, the route to a picked antenna set, and the antenna
+// read back from the switches.
+
+part of 'cat_service.dart';
+
+/// The station blob's key for its wiring.
+const _wiringKey = 'wiring';
+
+/// The station blob's key for the jacks each radio last named, by its device entry.
+const _jacksKey = 'radioJacks';
+
+/// How long a route sent waits for the switches to say they moved before what they say is read as
+/// the operator's: until then, the old position they report is the route still on its way.
+const _antennaRouteWait = Duration(seconds: 5);
+
+/// A route asked of the switches: the antennas wanted for transmit and for receive (null for one
+/// not routed), and until when the switches may still be on their way, in [realNowMillis]; null
+/// while held for a transmission to end.
+typedef _AntennaRoute = ({String? tx, String? rx, int? until});
+
+/// A route the switches did not take: the antenna asked for, and the one still connected.
+typedef AntennaRouteRefused = ({String wanted, String? connected});
+
+extension CatAntennas on CatService {
+  static final _wiringOf = Expando<List<WiringEdge>>();
+  static final _routingOf = Expando<Map<String, _AntennaRoute>>();
+  static final _refusedOf = Expando<StreamController<AntennaRouteRefused>>();
+  static final _routeWaitOf = Expando<Timer>();
+  static final _switchesInUseOf = Expando<Set<String>>();
+  static final _wiringRoutedOf = Expando<List<WiringEdge>>();
+  static final _jacksNamedOf = Expando<Map<String, List<String>>>();
+
+  List<WiringEdge> get _wiring => _wiringOf[this] ??= [];
+
+  /// The jacks each radio named when last connected, by device entry: what its Wiring fields and
+  /// the other switches' "goes to" lists offer while it is not.
+  Map<String, List<String>> get _jacksNamed => _jacksNamedOf[this] ??= {};
+
+  /// Routes sent or waiting, by radio.
+  Map<String, _AntennaRoute> get _antennaRouting => _routingOf[this] ??= {};
+
+  /// Ends what routing leaves running, with the service.
+  void _disposeAntennaRouting() {
+    _routeWaitOf[this]?.cancel();
+    unawaited(_refused.close());
+  }
+
+  StreamController<AntennaRouteRefused> get _refused => _refusedOf[this] ??= StreamController.broadcast();
+
+  /// Each route the switches did not take once its wait was over. What they stayed on is the
+  /// set's antenna then, as a hand move would make it; this is how the operator hears the switch
+  /// did not do what they asked.
+  Stream<AntennaRouteRefused> get antennaRoutesRefused => _refused.stream;
+
+  void _loadWiring(Map<String, dynamic> stored) {
+    _wiring
+      ..clear()
+      ..addAll([
+        if (stored[_wiringKey] case final List<dynamic> list)
+          for (final json in list) ?WiringEdge.fromJson(json),
+      ]);
+    _jacksNamed
+      ..clear()
+      ..addAll({
+        if (stored[_jacksKey] case final Map<dynamic, dynamic> named)
+          for (final MapEntry(:key, :value) in named.entries)
+            if (value is List) '$key': [for (final jack in value) '$jack'],
+      });
+    // Wiring fields stored as a switch's own config are edges, read in here and gone from it.
+    for (final node in [..._nodes.values]) {
+      if (_inputsOf(node) == null || !node.config.keys.any(_isWiringFormKey)) continue;
+      _nodes[node.uuid] = _takeWiring(node);
+    }
+  }
+
+  /// Puts back the wiring an edit that failed to save had changed.
+  void _restoreWiring(List<WiringEdge> saved) => _wiring
+    ..clear()
+    ..addAll(saved);
+
+  /// The station blob's wiring entries, none while there is nothing to keep.
+  Map<String, Object> _wiringBlob() => {
+    if (_wiring.isNotEmpty) _wiringKey: [for (final edge in _wiring) edge.toJson()],
+    if (_jacksNamed.isNotEmpty) _jacksKey: _jacksNamed,
+  };
+
+  /// Forgets the edges at [node], which is leaving the station: left, an antenna removed would be
+  /// read back as the one in use, and a switch removed would stand on routes nothing can set.
+  void _forgetWiringOf(EquipmentNode node) {
+    _jacksNamed.remove(node.uuid);
+    final inputs = _inputsOf(node);
+    _wiring.removeWhere(
+      (edge) =>
+          (edge.fedBy.isDevice && edge.fedBy.device == node.uuid) || (inputs != null && (edge.port.capability == inputs || edge.fedBy.capability == inputs)),
+    );
+  }
+
+  /// `<device>/switch:<key>` for an antenna switch, the address its ports' edges are stored
+  /// against; null for anything else.
+  CapabilityAddress? _switchAddressOf(EquipmentNode node) {
+    final type = typeFor(node);
+    if (type == null || type.category != kCategoryAntennaSwitch) return null;
+    if (CapabilityAddress.parse(_capabilityIdOf(node) ?? '') case final address? when address.kind == kCapabilitySwitch) return address;
+    return CapabilityAddress(node.uuid, kCapabilitySwitch, key: type.driver.offerKeyWith(type.driverConfig(node.config)));
+  }
+
+  /// A radio's own jacks, which every receiver of the radio shares: a Flex's slices pick among
+  /// one radio's ANT1 and ANT2.
+  CapabilityAddress _jacksOf(String radio) => CapabilityAddress(deviceEntryFor(radio), kCapabilitySwitch, key: radioSwitchKey);
+
+  bool _isRadio(EquipmentNode node) => typeFor(node)?.category == kCategoryTransceiver;
+
+  /// [radio]'s jacks as the graph reads them, where [radio] says it is now. One that names no
+  /// jacks has the one the operator wired, for good.
+  SwitchView _jackView(String radio) {
+    final address = _jacksOf(radio);
+    final antennas = _jacksReported(radio);
+    if (antennas == null) {
+      final wired = {
+        for (final edge in _wiring)
+          if (edge.port.capability == address) edge.port.port!,
+      };
+      final only = wired.length == 1 ? wired.single : null;
+      return SwitchView(address, routes: {kCapabilityTransmitter: only, kCapabilityReceiver: only}, settable: false);
+    }
+    final tx = antennas.txPorts.isEmpty ? antennas.rxPorts : antennas.txPorts;
+    return SwitchView(
+      address,
+      routes: {kCapabilityTransmitter: antennas.tx ?? antennas.rx, kCapabilityReceiver: antennas.rx ?? antennas.tx},
+      reach: {kCapabilityTransmitter: tx.toSet(), kCapabilityReceiver: antennas.rxPorts.toSet()},
+      settable: connectedSession(radio) is RadioAntennaSession,
+    );
+  }
+
+  AntennaGraph _graphFor(String radio) => AntennaGraph(_wiring, [
+    _jackView(radio),
+    for (final node in _nodes.values)
+      if (_switchAddressOf(node) case final address?)
+        SwitchView(
+          address,
+          routes: {for (final port in stateFor(node.uuid).switchPorts) port.key: port.selectedAntennaKey},
+          settable: connectedSession(node.uuid) is AntennaSwitchSession,
+        ),
+  ]);
+
+  /// The antenna the set whose radio is [radio] (radio1's for null, as [designatedFor] reads it)
+  /// is on: read through the wiring from the switches and the radio's jacks as they are now,
+  /// where the wiring reaches that radio and they say; the set's pick otherwise.
+  String? antennaInUse({String? radio}) {
+    final uuid = radio ?? _localRadio1;
+    final pick = designatedFor(kCategoryAntenna, radio: radio);
+    if (uuid == null) return pick;
+    final graph = _graphFor(uuid);
+    final jacks = _jacksOf(uuid);
+    if (!graph.describes(jacks)) return pick;
+    return graph.antennaAt(jacks, kCapabilityTransmitter) ?? pick;
+  }
+
+  /// The antennas the wiring connects [radio] to, or null while it says nothing of that radio.
+  Set<String>? antennasReachable({String? radio}) {
+    final uuid = radio ?? _localRadio1;
+    if (uuid == null) return null;
+    final graph = _graphFor(uuid);
+    final jacks = _jacksOf(uuid);
+    return graph.describes(jacks) ? graph.reachable(jacks, kCapabilityTransmitter) : null;
+  }
+
+  /// Whether [uuid] picks its receive antenna apart from its transmit one ([RadioAntennas.separate]):
+  /// only there is a receive antenna routed on its own. On any other radio one jack serves both,
+  /// and a receive route would move transmit with it.
+  bool _receivesApart(String uuid) => _jacksReported(uuid)?.separate ?? false;
+
+  /// What [radio]'s device says of its jacks, on whichever of its entries says it: a Flex reports
+  /// them on the receiver connected, not on the radio's listed entry. Asked of the entry alone, a
+  /// radio connected through a receiver would seem to have only [radioSingleJack].
+  RadioAntennas? _jacksReported(String radio) {
+    if (stateFor(radio).antennas case final antennas?) return antennas;
+    final device = deviceEntryFor(radio);
+    for (final MapEntry(:key, value: runtime) in _runtimes.entries) {
+      if (runtime.state.antennas case final antennas? when deviceEntryFor(key) == device) return antennas;
+    }
+    return null;
+  }
+
+  /// The antenna the set whose radio is [radio] receives on, where that is not the one it
+  /// transmits on; null where it receives on that one, or the radio cannot receive apart, or the
+  /// wiring says nothing of it.
+  String? receiveAntennaInUse({String? radio}) {
+    final uuid = radio ?? _localRadio1;
+    if (uuid == null || !_receivesApart(uuid)) return null;
+    final graph = _graphFor(uuid);
+    final jacks = _jacksOf(uuid);
+    if (!graph.describes(jacks)) return null;
+    final rx = graph.antennaAt(jacks, kCapabilityReceiver) ?? designatedFor(kSlotReceiveAntenna, radio: radio);
+    return rx == antennaInUse(radio: radio) ? null : rx;
+  }
+
+  /// The antennas the wiring connects [radio]'s receiver to without moving the transmit route,
+  /// or null where it cannot receive apart from transmit or the wiring says nothing of it. An
+  /// antenna only reachable through a switch the transmit route holds elsewhere is left out: a
+  /// receive pick never moves the antenna a contact is logged on.
+  Set<String>? receiveAntennasReachable({String? radio}) {
+    final uuid = radio ?? _localRadio1;
+    if (uuid == null || !_receivesApart(uuid)) return null;
+    final graph = _graphFor(uuid);
+    final jacks = _jacksOf(uuid);
+    if (!graph.describes(jacks)) return null;
+    final tx = antennaInUse(radio: radio);
+    final held = AntennaGraph.holding(tx == null ? const [] : graph.pathTo(jacks, kCapabilityTransmitter, tx) ?? const []);
+    return {
+      for (final antenna in graph.reachable(jacks, kCapabilityReceiver))
+        if (held.isEmpty || graph.routeTo(jacks, kCapabilityReceiver, antenna, held: held) != null) antenna,
+    };
+  }
+
+  /// The way from the radio of the set whose radio is [radio] to [antenna], for the transmitter
+  /// or with [receive] the receiver: the radio's jack, then each switch's antenna port with the
+  /// short label the operator gave it, or null for none. Where the wiring does not reach that
+  /// radio at all, the way from wherever [antenna] is plugged in, downstream as far as the wiring
+  /// goes: a switch whose radio port is linked to nothing still says which port the antenna is on,
+  /// and the missing jack says what is unlinked. Null where neither reaches it.
+  List<({String port, String? label})>? antennaRoute(String antenna, {String? radio, bool receive = false}) {
+    final uuid = radio ?? _localRadio1;
+    final graph = uuid == null ? null : _graphFor(uuid);
+    final List<({CapabilityAddress address, String input})>? hops;
+    if (graph != null && graph.describes(_jacksOf(uuid!))) {
+      hops = [
+        for (final step in graph.pathTo(_jacksOf(uuid), receive ? kCapabilityReceiver : kCapabilityTransmitter, antenna) ?? const <RouteStep>[])
+          (address: step.address, input: step.input),
+      ];
+    } else {
+      hops = _wiredWayFrom(antenna);
+    }
+    if (hops.isEmpty) return null;
+    return [
+      for (final hop in hops)
+        (
+          port: hop.input,
+          // An Everyware switch's node is not its device's: the server is.
+          label: switch ((_switchNodeAt(hop.address) ?? _nodes[hop.address.device])?.config[switchPortNameConfigKey(hop.input)]) {
+            final String name when name.trim().isNotEmpty => name.trim(),
+            _ => hop.address.key == radioSwitchKey ? hop.input : null,
+          },
+        ),
+    ];
+  }
+
+  /// The inputs [antenna] reaches following the wiring downstream, first edge at each step, in
+  /// route order: the farthest (a radio's jack, where it gets there) first.
+  List<({CapabilityAddress address, String input})> _wiredWayFrom(String antenna) {
+    final way = <({CapabilityAddress address, String input})>[];
+    var at = _wiring.firstWhereOrNull((edge) => edge.fedBy.isDevice && edge.fedBy.device == antenna);
+    while (at != null && !way.any((hop) => hop.address == at!.port.capability)) {
+      final port = at.port;
+      way.insert(0, (address: port.capability, input: port.port!));
+      at = _wiring.firstWhereOrNull((edge) => !edge.fedBy.isDevice && edge.fedBy.capability == port.capability);
+    }
+    return way;
+  }
+
+  /// The antenna switches the wiring runs through from each set's radio: what the sets' antennas
+  /// depend on, so shown with the radio in use and kept connected as it is.
+  Set<String> get antennaSwitchesInUse {
+    final byAddress = {for (final node in _nodes.values) ?_switchAddressOf(node): node.uuid};
+    final found = <String>{};
+    final seen = <CapabilityAddress>{};
+    final queue = [
+      for (final radio in _setRadios)
+        if (radio ?? _localRadio1 case final uuid?) _jacksOf(uuid),
+    ];
+    while (queue.isNotEmpty) {
+      final at = queue.removeLast();
+      if (!seen.add(at)) continue;
+      for (final edge in _wiring) {
+        if (edge.port.capability != at || edge.fedBy.isDevice) continue;
+        if (byAddress[edge.fedBy.capability] case final uuid?) {
+          found.add(uuid);
+          queue.add(edge.fedBy.capability);
+        }
+      }
+    }
+    return found;
+  }
+
+  /// Run on every change the service announces: a switch a radio picked, or wiring saved, brings
+  /// into use is connected then, as picking the radio connects it, and one it takes out of use is
+  /// let go, as nothing the sets use any more. Only on the change: the reconnect loop is what
+  /// keeps trying one that did not answer, and a switch the operator connects by hand stays so.
+  /// Wiring saved also routes each set's picks again: a new way to the antenna picked is one the
+  /// switches are not on yet.
+  void _antennaChangesHeard() {
+    final routed = _wiringRoutedOf[this];
+    if (routed == null || !listEquals(routed, _wiring)) {
+      _wiringRoutedOf[this] = [..._wiring];
+      if (routed != null) _routeAntennas();
+    }
+    _releaseHeldAntennaRoutes();
+    final now = antennaSwitchesInUse;
+    final before = _switchesInUseOf[this] ?? const <String>{};
+    _switchesInUseOf[this] = now;
+    for (final uuid in now.difference(before)) {
+      unawaited(Future<void>.microtask(() => _reconnectWithRetries(uuid)));
+    }
+    for (final uuid in before.difference(now)) {
+      if (!_stillWanted(uuid, now)) unawaited(Future<void>.microtask(() => disconnect(uuid, byUser: false)));
+    }
+  }
+
+  /// Whether a switch out of the sets' wiring is left as it is: gone or not connected, something
+  /// else the app keeps connected, or a switch of an Everyware server another switch in use
+  /// shares, whose connection is theirs too.
+  bool _stillWanted(String uuid, Set<String> inUse) {
+    if (!_nodes.containsKey(uuid) || _autoConnectTargets.contains(uuid)) return true;
+    final status = stateFor(uuid).status;
+    if (status == EquipmentStatus.disconnected || status == EquipmentStatus.disconnecting) return true;
+    final server = _everywareServerOf(uuid);
+    return server != null && inUse.any((other) => _everywareServerOf(other) == server);
+  }
+
+  /// The radios a set works, radio1's as null.
+  List<String?> get _setRadios => [null, ?radio2];
+
+  bool get _onAir => radio1IsTransmitting || _nodeTransmitting(radio2);
+
+  /// Sets the switches and the radio's jacks to each set's picked antennas. Held while a radio
+  /// transmits, since nothing throws a relay under RF, and sent as soon as it stops.
+  void _routeAntennas() {
+    for (final radio in _setRadios) {
+      _routeAntenna(radio);
+    }
+  }
+
+  /// Sends the routes held for a transmission, once none is on the air. Run on every change the
+  /// service announces: a radio that says nothing of its TX state stops transmitting when the
+  /// app's own PTT or keyer lets go, which no equipment report says.
+  void _releaseHeldAntennaRoutes() {
+    if (!_antennaRouting.values.any((route) => route.until == null) || _onAir) return;
+    for (final radio in _setRadios) {
+      final route = _antennaRouting[radio ?? _localRadio1];
+      if (route != null && route.until == null) _routeAntenna(radio);
+    }
+  }
+
+  void _routeAntenna(String? radio) {
+    final uuid = radio ?? _localRadio1;
+    if (uuid == null) return;
+    _antennaRouting.remove(uuid);
+    final graph = _graphFor(uuid);
+    final jacks = _jacksOf(uuid);
+    if (!graph.describes(jacks)) {
+      _armRouteWait();
+      return;
+    }
+    final apart = _receivesApart(uuid);
+    final tx = designatedFor(kCategoryAntenna, radio: radio);
+    final rxPick = apart ? designatedFor(kSlotReceiveAntenna, radio: radio) : null;
+    final rx = rxPick == tx ? null : rxPick;
+    // Transmit goes around the receive route where it can, and through it where it cannot: the
+    // transmit antenna is the one a contact credits. Receive never moves the transmit route.
+    final rxWay = rx == null ? null : graph.plan(jacks, kCapabilityReceiver, rx)?.steps;
+    final txPlan = tx == null
+        ? null
+        : (rxWay == null ? null : graph.plan(jacks, kCapabilityTransmitter, tx, held: AntennaGraph.holding(rxWay))) ??
+              graph.plan(jacks, kCapabilityTransmitter, tx);
+    // Receiving on the transmit antenna is no receive antenna of its own: on a radio that
+    // receives apart it is the receive output routed to the antenna transmit is on, and left
+    // unrouted it would stay on the receive antenna it had.
+    final rxTarget = rx ?? (apart ? (txPlan != null ? tx : antennaInUse(radio: radio)) : null);
+    final txSteps = txPlan?.changes;
+    final rxSteps = rxTarget == null ? null : graph.routeTo(jacks, kCapabilityReceiver, rxTarget, held: AntennaGraph.holding(txPlan?.steps ?? const []));
+    if ((txSteps ?? const []).isEmpty && (rxSteps ?? const []).isEmpty) {
+      _armRouteWait();
+      return;
+    }
+    if (_onAir) {
+      _antennaRouting[uuid] = (tx: tx, rx: rxTarget, until: null);
+      _armRouteWait();
+      return;
+    }
+    // Only what is sent is waited on: a side already in place is no route the switches can refuse.
+    _antennaRouting[uuid] = (
+      tx: (txSteps ?? const []).isEmpty ? null : tx,
+      rx: (rxSteps ?? const []).isEmpty ? null : rxTarget,
+      until: realNowMillis() + _antennaRouteWait.inMilliseconds,
+    );
+    _armRouteWait();
+    final receives = _jacksReported(uuid)?.rxPorts ?? const [];
+    final sent = <(CapabilityAddress, String)>{};
+    void send(RouteStep step, {required bool transmit}) {
+      if (!sent.add((step.address, step.output))) return;
+      if (step.address == jacks) {
+        // On a radio with one jack for both, receive follows transmit.
+        final rxJack = transmit ? (rxTarget == null && receives.contains(step.input) ? step.input : null) : step.input;
+        setNodeAntenna(uuid, rx: rxJack, tx: transmit ? step.input : null);
+      } else if (_switchNodeAt(step.address) case final node?) {
+        selectAntenna(node.uuid, step.output, step.input);
+      }
+    }
+
+    for (final step in txSteps ?? const <RouteStep>[]) {
+      send(step, transmit: true);
+    }
+    for (final step in rxSteps ?? const <RouteStep>[]) {
+      send(step, transmit: false);
+    }
+  }
+
+  EquipmentNode? _switchNodeAt(CapabilityAddress address) => _nodes.values.firstWhereOrNull((node) => _switchAddressOf(node) == address);
+
+  /// Wakes the settle at the end of the earliest wait still running: a switch that refuses says
+  /// nothing new, and nothing else would notice the wait is over. One timer for every set's
+  /// route, so a later route on one set does not push back the end of another's.
+  void _armRouteWait() {
+    _routeWaitOf[this]?.cancel();
+    final ends = [for (final route in _antennaRouting.values) ?route.until];
+    if (ends.isEmpty) return;
+    final first = ends.reduce((a, b) => a < b ? a : b);
+    final wait = Duration(milliseconds: first - realNowMillis()) + const Duration(milliseconds: 50);
+    _routeWaitOf[this] = Timer(wait.isNegative ? Duration.zero : wait, () {
+      if (!_disposed && _antennaRouting.isNotEmpty) _settleAntennas();
+    });
+  }
+
+  /// A switch or a radio said where it is, or that it transmits: see [_settleAntennas]. One that
+  /// has just started saying is put where the set's pick is: what it says then is where it was
+  /// left, not a choice.
+  void _antennasHeard(String uuid, EquipmentState before, EquipmentState after) {
+    final started = (before.switchPorts.isEmpty && after.switchPorts.isNotEmpty) || (before.antennas == null && after.antennas != null);
+    final moved = !listEquals(before.switchPorts, after.switchPorts) || before.antennas != after.antennas;
+    if (!started && !moved && before.telemetry.transmitting == after.telemetry.transmitting) return;
+    if (after.antennas case final antennas? when before.antennas != antennas) _rememberJacks(uuid, antennas);
+    if (_wiring.isEmpty) return;
+    if (after.antennas case final antennas? when before.antennas != antennas) _moveSingleJackWiring(uuid, antennas);
+    _settleAntennas(started: started);
+  }
+
+  /// Each set's antennas against what the switches say: a route held for a transmission goes
+  /// once none is on the air, one the switches have not taken yet waits, one they did not take
+  /// in time is announced, and a position the operator chose by hand is the set's antenna now.
+  void _settleAntennas({bool started = false}) {
+    for (final radio in _setRadios) {
+      final setUuid = radio ?? _localRadio1;
+      if (setUuid == null) continue;
+      final routing = _antennaRouting[setUuid];
+      if (started || (routing != null && routing.until == null)) {
+        _routeAntenna(radio);
+        continue;
+      }
+      final graph = _graphFor(setUuid);
+      if (!graph.describes(_jacksOf(setUuid))) continue;
+      final live = antennaInUse(radio: radio);
+      final liveRx = receiveAntennaInUse(radio: radio);
+      if (routing != null) {
+        final txMissed = routing.tx != null && live != routing.tx;
+        final rxMissed = routing.rx != null && (liveRx ?? live) != routing.rx;
+        if ((txMissed || rxMissed) && realNowMillis() < routing.until!) continue;
+        _antennaRouting.remove(setUuid);
+        // The side that missed is the one named.
+        final (wanted, connected) = txMissed ? (routing.tx, live) : (rxMissed ? routing.rx : null, liveRx ?? live);
+        if (wanted != null) _refused.add((wanted: wanted, connected: connected));
+      }
+      final slots = _positions.slotsFor(_ownerOf(radio));
+      var changed = false;
+      if (live != null && live != designatedFor(kCategoryAntenna, radio: radio)) {
+        slots[kCategoryAntenna] = live;
+        changed = true;
+      }
+      if (_receivesApart(setUuid) && liveRx != designatedFor(kSlotReceiveAntenna, radio: radio)) {
+        slots[kSlotReceiveAntenna] = liveRx;
+        changed = true;
+      }
+      if (changed) unawaited(_save());
+    }
+  }
+
+  /// Keeps the jacks [uuid]'s radio names: disconnected, it would otherwise offer [radioSingleJack]
+  /// alone, and its wiring on the other jacks would have no field to show it in.
+  void _rememberJacks(String uuid, RadioAntennas antennas) {
+    final named = {...antennas.txPorts, ...antennas.rxPorts}.toList();
+    final entry = deviceEntryFor(uuid);
+    if (named.isEmpty || !_nodes.containsKey(entry) || listEquals(_jacksNamed[entry], named)) return;
+    _jacksNamed[entry] = named;
+    unawaited(_save());
+  }
+
+  /// Wiring stored against [radioSingleJack], from before [uuid] named its jacks, moved to the
+  /// first it names: left on a jack the radio does not have, it would hide every antenna behind it.
+  void _moveSingleJackWiring(String uuid, RadioAntennas antennas) {
+    final named = [...antennas.txPorts, ...antennas.rxPorts];
+    if (named.isEmpty || named.contains(radioSingleJack)) return;
+    final jacks = _jacksOf(uuid);
+    if (_wiring.any((edge) => edge.port.capability == jacks && edge.port.port != radioSingleJack)) return;
+    final single = CapabilityAddress.input(jacks.device, kCapabilitySwitch, jacks.key!, radioSingleJack);
+    final first = CapabilityAddress.input(jacks.device, kCapabilitySwitch, jacks.key!, named.first);
+    var moved = false;
+    for (final (index, edge) in _wiring.indexed.toList()) {
+      if (edge.port != single) continue;
+      _wiring[index] = WiringEdge(port: first, fedBy: edge.fedBy);
+      moved = true;
+    }
+    if (moved) unawaited(_save());
+  }
+
+  /// The address of [node]'s inputs, the ports a "fed by" edge is stored against: an antenna
+  /// switch's, or a radio's own jacks, edited on the radio's listed entry.
+  CapabilityAddress? _inputsOf(EquipmentNode node) =>
+      _switchAddressOf(node) ?? (_isRadio(node) && deviceEntryFor(node.uuid) == node.uuid ? _jacksOf(node.uuid) : null);
+
+  /// The editor's Wiring fields of [node], from the edges: what feeds each of its inputs, an
+  /// antenna or a switch's radio port ([switchAntennaNodeConfigKey]), and on a switch, which radio
+  /// jack each of its radio ports feeds ([switchPortFeedsConfigKey]).
+  Map<String, String> wiringFormValues(EquipmentNode node) {
+    final address = _inputsOf(node);
+    if (address == null) return const {};
+    return {
+      for (final edge in _wiring)
+        if (edge.port.capability == address)
+          switchAntennaNodeConfigKey(edge.port.port!): edge.fedBy.isDevice ? edge.fedBy.device : '${edge.fedBy}'
+        else if (edge.fedBy.capability == address && !edge.fedBy.isDevice && edge.port.key == radioSwitchKey)
+          switchPortFeedsConfigKey(edge.fedBy.port!): '${edge.port}',
+    };
+  }
+
+  static bool _isWiringFormKey(String key) => isSwitchAntennaNodeConfigKey(key) || isSwitchPortFeedsConfigKey(key);
+
+  /// [node] with its Wiring fields taken out of its config and into the edges: an edge is no
+  /// setting of either end. A field left empty removes its edge.
+  EquipmentNode _takeWiring(EquipmentNode node) {
+    final address = _inputsOf(node);
+    if (address == null || !node.config.keys.any(_isWiringFormKey)) return node;
+    for (final MapEntry(:key, :value) in node.config.entries) {
+      final text = value is String ? value : '';
+      if (switchAntennaNodePort(key) case final port?) {
+        final input = CapabilityAddress.input(address.device, kCapabilitySwitch, address.key!, port);
+        _wiring.removeWhere((edge) => edge.port == input);
+        final fedBy = text.isEmpty ? null : (CapabilityAddress.parse(text) ?? CapabilityAddress.device(text));
+        if (fedBy != null && (fedBy.isDevice || fedBy.portIsInput == false)) _wiring.add(WiringEdge(port: input, fedBy: fedBy));
+      } else if (switchPortFeedsPort(key) case final port?) {
+        final output = CapabilityAddress.output(address.device, kCapabilitySwitch, address.key!, port);
+        // Only the radio jack it goes to: a switch it feeds is that switch's edge, edited there.
+        _wiring.removeWhere((edge) => edge.fedBy == output && edge.port.key == radioSwitchKey);
+        final jack = CapabilityAddress.parse(text);
+        if (jack != null && jack.portIsInput == true && jack.key == radioSwitchKey) {
+          _wiring
+            ..removeWhere((edge) => edge.port == jack)
+            ..add(WiringEdge(port: jack, fedBy: output));
+        }
+      }
+    }
+    return node.copyWith(config: {...node.config}..removeWhere((key, _) => _isWiringFormKey(key)));
+  }
+
+  /// Every radio's jacks a switch's radio port can feed, each with what to call it.
+  List<({String value, String label})> get radioJacks => [
+    for (final node in _nodes.values)
+      if (_isRadio(node) && deviceEntryFor(node.uuid) == node.uuid)
+        for (final jack in jackNames(node.uuid))
+          (value: '${CapabilityAddress.input(node.uuid, kCapabilitySwitch, radioSwitchKey, jack)}', label: '${displayNameFor(node)} · $jack'),
+  ];
+
+  /// [radio]'s jacks, as it names them, as it last did while it is not connected, or as its wiring
+  /// does while it never has; the one called [radioSingleJack] on a radio that names none.
+  List<String> jackNames(String radio) {
+    final antennas = _jacksReported(radio);
+    if (antennas != null) return {...antennas.txPorts, ...antennas.rxPorts}.toList();
+    if (_jacksNamed[deviceEntryFor(radio)] case final named? when named.isNotEmpty) return named;
+    final address = _jacksOf(radio);
+    final wired = [
+      for (final edge in _wiring)
+        if (edge.port.capability == address) edge.port.port!,
+    ];
+    return wired.isEmpty ? const [radioSingleJack] : wired;
+  }
+
+  /// What can feed one of [node]'s inputs, each with what to call it: the operator's antennas, and
+  /// every other switch's radio ports. Null [node] for one being added.
+  List<({String value, String label})> wiringFeeds(EquipmentNode? node) {
+    final self = node == null ? null : _switchAddressOf(node);
+    return [
+      for (final antenna in _nodes.values)
+        if (typeFor(antenna)?.category == kCategoryAntenna) (value: antenna.uuid, label: displayNameFor(antenna)),
+      for (final other in _nodes.values)
+        if (_switchAddressOf(other) case final address? when address != self)
+          for (final port in _switchOutputs(other))
+            (
+              value: '${CapabilityAddress.output(address.device, kCapabilitySwitch, address.key!, port.key)}',
+              label: '${displayNameFor(other)} · ${port.label}',
+            ),
+    ];
+  }
+
+  /// What to call a stored wiring value no list offers any more (a port the switch stopped
+  /// reporting, a jack the radio renamed): its device's name and the port, so the field still
+  /// shows what is wired rather than a blank the operator might take for nothing.
+  String wiringFeedLabel(String value) {
+    final address = CapabilityAddress.parse(value);
+    final device = _nodes[address?.device ?? value];
+    final name = device == null ? (address?.device ?? value) : displayNameFor(device);
+    return address?.port == null ? name : '$name · ${address!.port}';
+  }
+
+  /// A switch's radio ports, as it reports them or as its driver has them while it has not.
+  List<({String key, String label})> _switchOutputs(EquipmentNode node) {
+    final reported = stateFor(node.uuid).switchPorts;
+    if (reported.isNotEmpty) return [for (final port in reported) (key: port.key, label: port.label)];
+    return typeFor(node)?.driver.devicePorts(node.config) ?? const [(key: '1', label: '1')];
+  }
+
+  /// Routes an antenna switch's device port to one of its antenna ports.
+  ///
+  /// Addressed by node uuid rather than through a designation, unlike
+  /// [setPower]: a station can run several switches and the operator is
+  /// acting on the row in front of them, not on a designated one.
+  ///
+  /// Answers null once sent, else why not: `disconnected` (a race — the panel
+  /// offers this only on a connected switch), `transmitting`, or `failed`.
+  String? selectAntenna(String uuid, String portKey, String antennaKey) {
+    final session = _runtimes[uuid]?.session;
+    if (session is! AntennaSwitchSession) return 'disconnected';
+    // Nothing throws a relay under RF: that is what destroys one. A switch
+    // that senses its own ports refuses this in its driver and this changes
+    // nothing for it — but a switch with no RF sensing at all (the Sierra
+    // CX-1 has no PTT input) has only what the RADIO says.
+    //
+    // Asked of the designated radio, whose antenna this switch is routing
+    // (docs/design/cat.md § The picks belong to the radio) — and under SO2R
+    // of Radio B too: nothing says which radio a two-radio switch's port
+    // feeds, so neither may be transmitting. A radio that cannot say — every
+    // driver reporting no TX state, which is most of them — leaves
+    // `transmitting` null and the selection goes through: a switch an
+    // operator could never work would be worse than the switch they have
+    // today.
+    if (radio1IsTransmitting || _nodeTransmitting(radio2)) {
+      // Said out loud, in the one place a developer will look. The refusal
+      // is right, but a tap that does nothing at all is indistinguishable
+      // from a switch that has stopped working — and the operator has no
+      // other way to tell those apart.
+      final keyed = radio1IsTransmitting ? _localRadio1 : radio2;
+      debugPrint('[cat] antenna selection refused: ${keyed == null ? 'a radio' : displayNameFor(nodeFor(keyed)!)} is transmitting');
+      return 'transmitting';
+    }
+    try {
+      session.selectAntenna(portKey, antennaKey);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:select-antenna');
+      return 'failed';
+    }
+    return null;
+  }
+}

@@ -3320,8 +3320,6 @@
       "switchCurrentStateHeader": "Starea Curentă",
       "switchCurrentStateDescription": "Pe ce antenă este acum fiecare port radio. Modificările se aplică imediat.",
       "switchWiringHeader": "Cablare",
-      "switchWiringDescription": "Denumește fiecare port de antenă așa cum îl știi și alege care dintre antenele tale este conectată la el.",
-      "switchPortNamePlaceholder": "Numele dat de tine",
       "switchPortAntenna": "Antenă",
       "switchPortInhibitedHint": "emisie blocată",
       "rotatorAxes": "Axe",

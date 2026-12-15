@@ -44,7 +44,8 @@ import '../services/cat/drivers/everyware_devices.dart'
 import '../services/cat/drivers/everyware_server.dart';
 import '../services/cat/equipment_registry.dart';
 import '../services/cat/cat_service.dart';
-import '../services/cat/station_positions.dart' show kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
+import '../services/error_reporting_service.dart' show ErrorReportingService;
+import '../services/cat/station_positions.dart' show kSlotReceiveAntenna, kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
 import '../services/peer/peer_remote_radios.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/settings_service.dart';
@@ -222,9 +223,10 @@ class StationPanel extends StatelessWidget {
 
   /// The inventory cut into its sections, in the order they are listed.
   ///
-  /// Everything that is not a radio or an antenna shares the last one:
-  /// keys, keyers and antenna switches are each one or two nodes in a shack,
-  /// and a heading apiece would be more heading than list.
+  /// Antenna switches, rotators and station controllers share Station Control,
+  /// before the antennas they move; everything else that is not a radio or an
+  /// antenna shares the last one: keys and keyers are each one or two nodes in
+  /// a shack, and a heading apiece would be more heading than list.
   List<({String title, String category, List<EquipmentNode> nodes})> _inventorySections(BuildContext context, List<EquipmentNode> nodes) {
     final st = context.t.settings.station;
     // A device is one row, however many receivers it has.
@@ -233,14 +235,20 @@ class StationPanel extends StatelessWidget {
         if (matches(_cat.typeFor(node)?.category) && _cat.deviceEntryFor(node.uuid) == node.uuid) node,
     ];
 
+    // Station control is what moves the antennas: switches and rotators, and an Everyware server,
+    // whose switches and rotors are listed under it.
+    const control = {kCategoryAntennaSwitch, kCategoryRotator, kCategoryStationController};
     final transceivers = inCategory((category) => category == kCategoryTransceiver);
+    final stationControl = _devicesUnderServers(inCategory(control.contains));
     final antennas = inCategory((category) => category == kCategoryAntenna);
-    final other = _devicesUnderServers(inCategory((category) => category != kCategoryTransceiver && category != kCategoryAntenna));
+    final other = inCategory((category) => category != kCategoryTransceiver && category != kCategoryAntenna && !control.contains(category));
     // Peers' radios count as Transceivers rows. That section always shows;
     // the others only when they have something in them.
     final radios = transceivers.length + services.peerRemoteRadios.all.length;
     return [
       (title: st.sectionTransceivers(count: radios), category: kCategoryTransceiver, nodes: transceivers),
+      if (stationControl.isNotEmpty)
+        (title: st.sectionStationControl(count: stationControl.length), category: kCategoryStationController, nodes: stationControl),
       if (antennas.isNotEmpty) (title: st.sectionAntennas(count: antennas.length), category: kCategoryAntenna, nodes: antennas),
       if (other.isNotEmpty) (title: st.sectionOtherEquipment(count: other.length), category: '', nodes: other),
     ];
@@ -409,6 +417,8 @@ class StationPanel extends StatelessWidget {
       List<Map<String, dynamic>> addressRows(List<Map<String, dynamic>> rows) => _addressRows(rows, rotator: model.category == kCategoryRotator);
       return [
         {'type': 'field', 'fieldType': 'text', 'key': 'name', 'label': st.name, 'description': st.nameDescription},
+        // What the device is to the rest of the station, right under what it is called.
+        if (node != null) ..._offersElements(context, node),
         // What the category itself asks first — an antenna's bands, a
         // receiver's radio — right under the name, ahead of Connection: an
         // antenna has no connection, and its bands are its main question.
@@ -423,6 +433,7 @@ class StationPanel extends StatelessWidget {
             'fieldType': 'checkboxGroup',
             'key': 'bands',
             'label': st.antennaBands,
+            'selectAll': true,
             'options': [
               for (final band in services.settings.enabledBands) {'value': band, 'label': band},
             ],
@@ -474,10 +485,10 @@ class StationPanel extends StatelessWidget {
         // Both bring their own bands, so they stand between Connection and
         // More rather than inside either.
         if (model.category == kCategoryAntennaSwitch) ...[..._switchCurrentState(context, node), ..._switchWiring(context, type, node)],
+        if (model.category == kCategoryTransceiver) ..._radioJackWiring(context, node),
         if (model.category == kCategoryRotator) ..._rotatorCurrentState(context, node),
         if (model.category == kCategoryAmplifier) ..._amplifierCurrentState(context, node),
         ..._everywareElements(context, model, node),
-        if (node != null) ..._offersElements(context, node),
         // Everything else, last: the driver's rarely-touched fields — the
         // poll and meter cadences — and the pairing's troubleshooting
         // notes. Gone when the chosen pairing leaves nothing under it.
@@ -529,6 +540,8 @@ class StationPanel extends StatelessWidget {
         // switch just said.
         if (node != null)
           for (final port in _cat.stateFor(node.uuid).switchPorts) switchPortRoutingFormKey(port.key): ?port.selectedAntennaKey,
+        // The wiring is the station's, not the node's: its fields open on the edges.
+        if (node != null) ..._cat.wiringFormValues(node),
       },
       // Runs per field on submit, so a bad address blocks the save and says
       // so on the address field rather than failing later at connect time.
@@ -559,6 +572,8 @@ class StationPanel extends StatelessWidget {
       onAction: (actionKey, method, state) async {
         if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
         if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
+        if (!context.mounted) return null;
+        if (await _runNewAntennaAction(context, actionKey, buildElements) case final added?) return added;
         final actionResult = await typeForState(state).runAction(actionKey, method, state);
         if (actionResult == null) return null;
         return FormActionResult(
@@ -686,24 +701,6 @@ class StationPanel extends StatelessWidget {
   }
 
   String _displayName(EquipmentNode node) => _cat.displayNameFor(node);
-
-  /// What to call one of a switch's antenna ports.
-  ///
-  /// The operator's own name for the port wins, typed in Wiring for exactly
-  /// this. Then their own antenna node, where they linked one: the switch
-  /// calls it what somebody typed into the switch's own web page, possibly
-  /// years ago and on a different antenna. Falls back to the switch's name
-  /// when there is neither, or when the link points at a node that has since
-  /// been removed — a stale uuid must not render as a blank row.
-  String _switchAntennaLabel(EquipmentNode node, SwitchAntenna antenna) {
-    final named = node.config[switchPortNameConfigKey(antenna.key)];
-    if (named is String && named.trim().isNotEmpty) return named.trim();
-    final uuid = node.config[switchAntennaNodeConfigKey(antenna.key)];
-    if (uuid is String && uuid.isNotEmpty) {
-      if (_cat.nodeFor(uuid) case final linked?) return _displayName(linked);
-    }
-    return _switchPortName(antenna);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1063,11 +1060,13 @@ class StationPanel extends StatelessWidget {
                   child: _currentTransceiverRow(context, localRadio1: localRadio1, selection: selection, absentSelection: absentSelection),
                 ),
               ),
-              // Which antenna and key a QSO's captured station info should
-              // credit, on the rig's ground under it, out of the fold: the
-              // antenna always, the logged key when the operator tracks it,
-              // since then it changes as often as the antenna does.
-              if (antennas.isNotEmpty || (keyOutside && loggedKeys.isNotEmpty))
+              ..._antennaSwitchRows(context, ground: rigGround),
+              // Which key a QSO's captured station info should credit, on the
+              // rig's ground under it, out of the fold, when the operator
+              // tracks it, since then it changes as often as the antenna does.
+              // The sets' antennas are picked under Radio Controls, in the
+              // compact dialog, and nowhere on this page.
+              if (keyOutside && loggedKeys.isNotEmpty)
                 ColoredBox(
                   color: rigGround,
                   child: Padding(
@@ -1075,16 +1074,6 @@ class StationPanel extends StatelessWidget {
                     child: Column(
                       spacing: Space.md,
                       children: [
-                        if (antennas.isNotEmpty)
-                          DesignationDropdown(
-                            key: ValueKey(_cat.designatedFor(kCategoryAntenna)),
-                            label: st.antennaInUse,
-                            nodes: antennas,
-                            selected: _cat.designatedFor(kCategoryAntenna),
-                            displayName: _displayName,
-                            noneLabel: st.noneSelected,
-                            onChanged: (uuid) => unawaited(_cat.setDesignated(kCategoryAntenna, uuid)),
-                          ),
                         if (keyOutside && loggedKeys.isNotEmpty)
                           DesignationDropdown(
                             key: ValueKey('loggedKey:${_cat.designatedFor(kDesignationLoggedKey)}'),
@@ -1126,16 +1115,10 @@ class StationPanel extends StatelessWidget {
                           children: [
                             const SizedBox(height: Space.lg),
                             _radio2Row(context),
-                            if (radio2 != null && (antennas.isNotEmpty || (keyOutside && loggedKeys.isNotEmpty)))
+                            if (radio2 != null && keyOutside && loggedKeys.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: Space.md),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (antennas.isNotEmpty) _radio2PickRow(context, kCategoryAntenna, antennas, inset: detailsInset),
-                                    if (keyOutside && loggedKeys.isNotEmpty) _radio2PickRow(context, kDesignationLoggedKey, loggedKeys, inset: detailsInset),
-                                  ],
-                                ),
+                                child: _radio2PickRow(context, kDesignationLoggedKey, loggedKeys, inset: detailsInset),
                               ),
                           ],
                         ),
@@ -1314,6 +1297,11 @@ class StationPanel extends StatelessWidget {
                     ?absentPeerRow,
                   ],
                 ],
+              ],
+              // The antennas each set is on, where the operator changes them while logging.
+              if (compact && antennas.isNotEmpty) ...[
+                Padding(padding: EdgeInsets.fromLTRB(rowInset.left, Space.md, rowInset.right, Space.md), child: _antennaPickers(context, antennas)),
+                if (radio2 != null) _antennaPickers(context, antennas, radio: radio2, inset: rowInset),
               ],
               // The mix's levels first, as Audio Mixing has them without its devices; then power and
               // mode, then split, a gap between each.

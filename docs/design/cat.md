@@ -3626,6 +3626,15 @@ antenna's name, which is ahead of the switch's own. An operator naming a
 port has said what they call it; the antenna linked to it is a guess at
 that, and the switch's name a guess made by someone else, maybe years ago.
 
+**The link is a wiring edge, not a setting of the switch.** The editor's
+`antennaNode_<key>` and `portFeeds_<key>` fields are form keys only: on save,
+`CatService` takes them out of the node's config and into the station's
+`wiring` list (§ The antenna graph), and opens the editor from the edges. What
+feeds a port is an antenna or another switch's radio port, and each radio port
+says which radio jack it goes to, so a chain of switches is wired from the
+switches' own rows. A radio's entry has an Antenna Ports section of the same
+shape, for an antenna plugged straight into the radio.
+
 ### 4O3A Antenna Genius
 
 Verified against an 8x2 on firmware 4.1.16. 4O3A does not publish the
@@ -3698,13 +3707,105 @@ the datagram's sender: the switch is stating where to connect, which is
 something the packet's envelope does not know. A datagram that does not open
 with `AG ` is ignored — 9007 is a port number, not a protocol.
 
-**Not wired to anything yet.** The switch knows which antenna is live and the
-app knows which of its antenna nodes that is, but nothing reads it —
-`designatedFor(kCategoryAntenna)` is still the operator's own pick, per radio
-(§ The picks belong to the radio). That
-join, and a transceiver's own antenna ports (a Flex has two, most rigs one),
-are the next step and are what § Where this is going means by "ports,
-port-to-port connections".
+### The antenna graph
+
+The station's wiring, read live (station-model.md § 7; `antenna_graph.dart`,
+`cat_antennas.dart`). Edges are `{port, fedBy}` records in the station blob's
+`wiring` list: `port` is a switch input, `<switch>/switch:<key>/in:<port>`,
+and `fedBy` an antenna node or another switch's output. A radio's own jacks are
+a switch too, `<radio>/switch:ant`, with `tx` and `rx` as its outputs, so a
+receive-only jack reaches the receiver and never the transmitter. A radio that
+names no jacks has one, `ANT`; wiring made against it moves to the first jack
+the radio names once it connects, or it would describe a jack the radio does
+not have. The jacks a radio names are kept in the blob's `radioJacks`, by its
+device entry, so its editor offers them while it is disconnected. Switch settings older than the graph load as edges, and the keys
+leave the switch's config, so a build older than the graph reading the blob
+loses the switches' antenna links. Removing equipment removes its edges.
+
+The switches the wiring runs through from each set's radio are in use with it
+(`antennaSwitchesInUse`): listed under Current Configuration, beside the radio,
+and among the nodes the app keeps connected. Picking the radio, or saving wiring
+that brings a switch into use, connects it then, as picking the radio connects
+the radio; a switch the operator disconnected by hand stays disconnected, and
+one that did not answer is the reconnect loop's. A switch wired to no set's
+radio is left alone: connecting every switch in the station would be traffic
+nobody asked for. One the sets stop using (another radio picked, wiring
+changed) is disconnected, as the app letting go rather than the operator
+switching it off, so it comes back with the radio that uses it, unless another
+switch in use shares its Everyware server's connection or the app keeps it
+connected for something else. A switch the operator connected by hand while
+no set used it is theirs, and stays connected.
+
+A switch's editor holds what feeds each of its inputs and which radio jack
+each of its radio ports goes to. A radio port that feeds another switch is
+that switch's edge, edited there and left alone by a save of this one: the
+radio-port picker offers radio jacks only, and a value it cannot show would
+otherwise save as "nothing". A stored value no list offers any more (a port
+the switch stopped reporting, a jack renamed) is offered too, named by its
+device and port, so the field never shows a blank where wiring is. Before a
+switch reports its radio ports they are its driver's (`devicePorts`): a
+CX-1's common port is `C`, as its session will report it, not `1`. An antenna added from a wiring row ("New
+Antenna…") is wired, never picked, unlike one from the Add dialog: picked,
+routing would throw the switch onto an antenna the operator was only
+describing.
+
+**One resolver.** `antennaInUse` walks the wiring from the radio's transmit
+output through each switch as it says it is now; where the wiring says nothing
+of that radio, or a switch on the way says nothing, it is the set's pick. The
+antenna a contact credits and the Station panel's antenna row both ask it, and
+the row offers only what the wiring reaches (`antennasReachable`) once the
+wiring describes the radio, and then no None: a switch always has its radio
+port on some antenna.
+
+**A pick is routed.** Picking an antenna, picking it again, a radio becoming a
+set's, or wiring saved sets the switches and the radio's jack on the path with
+the fewest changes. A
+switch that cannot be set (a radio that names no jacks) may lie on the path
+only where it is already right. Under RF nothing moves: the route is held and
+sent as soon as no set's radio transmits, as `selectAntenna`'s own refusal
+requires. Nothing reports that a radio's TX state is over when the app's own
+PTT or keyer lets go of a radio that says nothing of it, so a held route is
+also sent from the service's own change notifications. Contention between sets
+for one antenna is the switch's to settle: an Antenna Genius refuses a port
+the other radio is on, and the app routes nothing around it.
+
+**A receive antenna of its own.** On a radio that picks its receive antenna
+apart from its transmit one (`RadioAntennas.separate`, a Flex), a set has a
+second pick, `rxAntenna` (station-model.md § 5.4): an antenna routed through
+the radio's receive output, its RX_A or another jack. The set's antenna row
+then reads RX Antenna, then TX Antenna; elsewhere it is one Antenna field. Each
+antenna in those lists shows its route, the radio's jack then each switch's
+port by the short label the operator gave it ("ANT1 → Port 2"), and each
+set's row is in the Radio Controls dialog, among the rig's controls (Radio
+B's labelled for it), and not on the Station Configuration page. "Same as
+transmit", the default, routes the receive output to the antenna transmit is
+on: routing the transmit antenna then moves receive with it, and with an RX
+antenna picked it moves transmit alone, so a Beverage stays on receive. A
+receive route never moves a switch the transmit route runs through, since the
+transmit antenna is the one a contact credits: an antenna only reachable that
+way is not offered for receive. A transmit route goes around the receive route
+where it can, and through it where it cannot. On any
+other radio one jack serves both, a receive route would move transmit too, and
+there is no RX Antenna row.
+
+**Live wins, and the pick follows.** A switch turned by hand, from its own
+panel or web page, is the antenna the set is on: the pick takes its value, so
+the next contact credits what was actually used and nothing turns it back.
+Two moments are not the operator's choice and are kept apart from one:
+
+- a switch or radio that has just started reporting is wherever it was left,
+  so it is routed to the pick instead;
+- for 5 s after a route is sent, the old position a switch still reports is
+  the route on its way, and is not read as a hand move.
+
+A route the switches have not taken when those 5 s are up was refused: a busy
+or locked port, a command a switch dropped. What they stayed on becomes the
+pick, as a hand move would, and a status-bar message says the switches did not
+move (`AntennaRouteWatch`), since otherwise the picker would only seem to
+ignore the operator. Only a side the route changed is waited on, and the
+message names the side that did not move. The wait has its own timer, one for
+every set's route, set for the earliest still running: a switch that refuses
+says nothing new to set it off.
 
 ## Rotators
 

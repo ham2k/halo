@@ -739,6 +739,7 @@ class _Translations$formChrome$qro extends Translations$formChrome$en {
 	@override String get untitled => '(UNTITLED)';
 	@override String get showMore => 'SHOW MORE';
 	@override String get showAll => 'SHOW ALL';
+	@override String get selectAll => 'SELECT ALL';
 	@override String get showFewer => 'SHOW FEWER';
 	@override String get defaults => 'DEFAULTS';
 	@override String get search => 'SEARCH';
@@ -1432,6 +1433,8 @@ class _Translations$notices$qro extends Translations$notices$en {
 	@override String get syncAccountReplacedTitle => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT';
 	@override String so2rSplit({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.';
 	@override String get so2rSplitEnd => 'END SPLIT';
+	@override String antennaRouteRefused({required Object wanted, required Object connected}) => 'FAILED TO SWITCH TO \'${wanted}\', SO \'${connected}\' IS IN USE';
+	@override String antennaRouteRefusedNone({required Object wanted}) => 'FAILED TO SWITCH TO \'${wanted}\'';
 	@override String syncAccountReplaced({required Object account, required Object previous}) => 'THE APP COULD NOT BRING THIS MAC\'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS.';
 }
 
@@ -3722,6 +3725,10 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 		one: '${count} TRANSCEIVER',
 		other: '${count} TRANSCEIVERS',
 	);
+	@override String sectionStationControl({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
+		one: '${count} STATION CONTROL DEVICE',
+		other: '${count} STATION CONTROL DEVICES',
+	);
 	@override String sectionAntennas({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count,
 		one: '${count} ANTENNA',
 		other: '${count} ANTENNAS',
@@ -3737,7 +3744,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String peerRadioOnDevice({required Object device}) => 'ON ${device}';
 	@override String peerRadioElsewhereTitle({required Object radio}) => '${radio} IS ON ANOTHER DEVICE';
 	@override String peerRadioElsewhereMessage({required Object device}) => 'THIS RADIO IS CONNECTED TO ${device}. ITS CONNECTION AND SETTINGS ARE CONFIGURED ON THAT DEVICE.';
-	@override String get antennaInUse => 'ANTENNA IN USE';
+	@override String get antennaInUse => 'ANTENNA';
 	@override String get loggedKey => 'KEY IN USE';
 	@override String get chooseLocationSource => 'CHOOSE WHERE THE LOCATION COMES FROM';
 	@override String locationFromThis({required Object name}) => 'TAKE THE LOCATION FROM ${name}';
@@ -3911,9 +3918,21 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get switchCurrentStateHeader => 'CURRENT STATE';
 	@override String get switchCurrentStateDescription => 'WHICH ANTENNA EACH RADIO PORT IS ON RIGHT NOW. CHANGES TAKE EFFECT IMMEDIATELY.';
 	@override String get switchWiringHeader => 'WIRING';
-	@override String get switchWiringDescription => 'NAME EACH ANTENNA PORT AS YOU KNOW IT, AND PICK WHICH OF YOUR ANTENNAS IS ON IT.';
-	@override String get switchPortNamePlaceholder => 'YOUR NAME FOR IT';
-	@override String get switchPortAntenna => 'ANTENNA';
+	@override String get switchPortFeedsNone => 'NOTHING';
+	@override String switchRadioPortLabel({required Object port}) => 'RADIO PORT ${port}';
+	@override String get radioJacksHeader => 'ANTENNA PORTS';
+	@override String get receiveAntenna => 'RX ANTENNA';
+	@override String get transmitAntenna => 'TX ANTENNA';
+	@override String get radioBAntenna => 'RADIO B ANTENNA';
+	@override String get radioBReceiveAntenna => 'RADIO B RX ANTENNA';
+	@override String get radioBTransmitAntenna => 'RADIO B TX ANTENNA';
+	@override String get receiveAntennaSameAsTransmit => 'SAME AS TRANSMIT';
+	@override String switchPortNumber({required Object port}) => 'PORT ${port}';
+	@override String get switchPortShortLabel => 'SHORT LABEL';
+	@override String get switchPortShortLabelPlaceholder => 'OPTIONAL';
+	@override String get switchNewAntenna => 'NEW ANTENNA…';
+	@override String get newAntennaFailed => 'THE ANTENNA COULD NOT BE ADDED.';
+	@override String get switchPortAntenna => 'CONNECTED TO';
 	@override String get switchPortInhibitedHint => 'TRANSMIT INHIBITED';
 	@override String get rotatorAxes => 'AXES';
 	@override String get rotatorAxesDescription => 'WHETHER THE ROTATOR TURNS IN AZIMUTH ONLY, OR IN ELEVATION TOO (A G-5500 OR SIMILAR).';
@@ -6309,6 +6328,7 @@ class _Translations$settings$station$antennaTypes$qro extends Translations$setti
 	@override String get yagiBeam => 'YAGI / BEAM';
 	@override String get loop => 'LOOP';
 	@override String get longWire => 'LONG WIRE / EFHW';
+	@override String get dummyLoad => 'DUMMY LOAD';
 	@override String get otherType => 'OTHER';
 }
 
@@ -7872,6 +7892,7 @@ extension on TranslationsQro {
 			'formChrome.untitled' => '(UNTITLED)',
 			'formChrome.showMore' => 'SHOW MORE',
 			'formChrome.showAll' => 'SHOW ALL',
+			'formChrome.selectAll' => 'SELECT ALL',
 			'formChrome.showFewer' => 'SHOW FEWER',
 			'formChrome.defaults' => 'DEFAULTS',
 			'formChrome.search' => 'SEARCH',
@@ -8089,9 +8110,9 @@ extension on TranslationsQro {
 			'settings.cluster.connectOn' => 'EXTENSIONS CONNECT TO THE CLUSTER WHEN THEY NEED IT',
 			'settings.cluster.connectOff' => 'NOTHING CONNECTS TO THE CLUSTER',
 			'settings.cluster.nodeFilters' => 'SET FILTERS ON THE CLUSTER',
-			'settings.cluster.nodeFiltersOn' => 'EXTENSIONS NARROW WHAT THE CLUSTER SENDS YOU, FOR YOUR OTHER CLUSTER PROGRAMS TOO',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.nodeFiltersOn' => 'EXTENSIONS NARROW WHAT THE CLUSTER SENDS YOU, FOR YOUR OTHER CLUSTER PROGRAMS TOO',
 			'settings.cluster.nodeFiltersOff' => 'THE CLUSTER SENDS WHATEVER ITS FILTERS FOR YOUR CALL LET THROUGH',
 			'settings.cluster.console' => 'SHOW CONSOLE',
 			'settings.cluster.consoleDescription' => 'WHAT THE CLUSTER SENDS, AND A PLACE TO TYPE COMMANDS',
@@ -8603,9 +8624,9 @@ extension on TranslationsQro {
 			'settings.accounts.certificatePassword' => 'PASSWORD FOR THIS CERTIFICATE FILE',
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'THE PASSWORD DOES NOT OPEN ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} HOLDS NO PRIVATE KEY, SO IT CANNOT SIGN. SAVE THE CERTIFICATE AGAIN, WITH ITS KEY',
-			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} IS NOT A CERTIFICATE FILE (.P12)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} IS NOT A CERTIFICATE FILE (.P12)',
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} HOLDS A CERTIFICATE THIS APP CANNOT SIGN WITH',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'THIS DEVICE HOLDS NO KEY FOR ${name}. CHOOSE THE FILE AGAIN TO SIGN FROM HERE',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'SAVE FAILED: ${error}',
@@ -9062,6 +9083,7 @@ extension on TranslationsQro {
 			'settings.station.noTransceiverSelected' => 'NO TRANSCEIVER SELECTED',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'USE ${name} FOR THE MAIN VFO',
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, zero: 'NO TRANSCEIVERS', one: '${count} TRANSCEIVER', other: '${count} TRANSCEIVERS', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} STATION CONTROL DEVICE', other: '${count} STATION CONTROL DEVICES', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ANTENNA', other: '${count} ANTENNAS', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OTHER DEVICE', other: '${count} OTHER DEVICES', ), 
 			'settings.station.equipmentInventory' => 'EQUIPMENT INVENTORY',
@@ -9071,7 +9093,7 @@ extension on TranslationsQro {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => 'ON ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} IS ON ANOTHER DEVICE',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => 'THIS RADIO IS CONNECTED TO ${device}. ITS CONNECTION AND SETTINGS ARE CONFIGURED ON THAT DEVICE.',
-			'settings.station.antennaInUse' => 'ANTENNA IN USE',
+			'settings.station.antennaInUse' => 'ANTENNA',
 			'settings.station.loggedKey' => 'KEY IN USE',
 			'settings.station.chooseLocationSource' => 'CHOOSE WHERE THE LOCATION COMES FROM',
 			'settings.station.locationFromThis' => ({required Object name}) => 'TAKE THE LOCATION FROM ${name}',
@@ -9116,10 +9138,10 @@ extension on TranslationsQro {
 			'settings.station.civTransceiveTitle' => 'IF THE APP IS SLOW TO FOLLOW THE RADIO',
 			'settings.station.civTransceive' => 'IF THE APP TAKES SEVERAL SECONDS TO SHOW A FREQUENCY OR MODE CHANGE MADE ON THE RADIO, TURN ON THE RADIO\'S **CI-V TRANSCEIVE** SETTING (ON MOST CURRENT MODELS, UNDER SET > CONNECTORS > CI-V). WITH IT ON, THE RADIO REPORTS EACH CHANGE THE MOMENT IT HAPPENS. WITH IT OFF, THE APP ONLY SEES A CHANGE THE NEXT TIME IT ASKS, EVERY FEW SECONDS.',
 			'settings.station.ic7300Mk2Note' => '\n- THE **IC-7300 MK2** SHIPS ON ADDRESS `B6`, NOT THE `94` PREFILLED HERE — PICK THE IC-7300 MK2 ENTRY INSTEAD.',
-			'settings.station.ic705PortNote' => '\n- THE **IC-705** PRESENTS TWO USB SERIAL PORTS, BOTH NAMED AFTER THE RADIO. CI-V IS ON THE **FIRST** OF THEM, WHICH THE PICKER POINTS AT WHEREVER IT CAN TELL THE TWO APART.',
-			'settings.station.ic7760PortNote' => '\n- THE **IC-7760** SPEAKS CI-V ON **PORT A** OF THE TWO USB SERIAL PORTS IT PRESENTS.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.ic705PortNote' => '\n- THE **IC-705** PRESENTS TWO USB SERIAL PORTS, BOTH NAMED AFTER THE RADIO. CI-V IS ON THE **FIRST** OF THEM, WHICH THE PICKER POINTS AT WHEREVER IT CAN TELL THE TWO APART.',
+			'settings.station.ic7760PortNote' => '\n- THE **IC-7760** SPEAKS CI-V ON **PORT A** OF THE TWO USB SERIAL PORTS IT PRESENTS.',
 			'settings.station.x6100PortNote' => '\n- THE **X6100** SPEAKS CI-V ON ITS **DEV** PORT — THE SECOND OF THE TWO SERIAL PORTS IT PRESENTS, AND THE ONE THE PICKER POINTS AT.',
 			'settings.station.rigctldTroubleshootingTitle' => 'IF THE APP CANNOT CONNECT',
 			'settings.station.rigctldTroubleshooting' => 'THIS CONNECTS TO A **RIGCTLD DAEMON YOU RUN YOURSELF**, NOT TO THE RADIO DIRECTLY — HAMLIB\'S BACKEND TALKS TO THE RADIO AND SUPPORTS HUNDREDS OF MODELS.\n\n- **THE DAEMON MUST ALREADY BE RUNNING**, E.G. `rigctld -m 1035 -r /dev/ttyUSB0`. FIND YOUR RADIO\'S MODEL NUMBER WITH `rigctl -l`.\n- **FROM ANOTHER MACHINE**, START IT WITH `-T 0.0.0.0`: BY DEFAULT RIGCTLD ONLY ACCEPTS CONNECTIONS FROM THE MACHINE IT RUNS ON.\n- **PORT** IS 4532 UNLESS YOU STARTED THE DAEMON WITH `-t`.\n- ONCE CONNECTED, A MISSING FREQUENCY USUALLY MEANS THE DAEMON ITSELF CANNOT REACH THE RADIO. TEST IT WITH `rigctl -m 2 f` ON THE DAEMON\'S MACHINE.',
@@ -9148,6 +9170,7 @@ extension on TranslationsQro {
 			'settings.station.antennaTypes.yagiBeam' => 'YAGI / BEAM',
 			'settings.station.antennaTypes.loop' => 'LOOP',
 			'settings.station.antennaTypes.longWire' => 'LONG WIRE / EFHW',
+			'settings.station.antennaTypes.dummyLoad' => 'DUMMY LOAD',
 			'settings.station.antennaTypes.otherType' => 'OTHER',
 			'settings.station.keyType' => 'KEY TYPE',
 			'settings.station.keyTypeRequired' => 'CHOOSE A KEY TYPE',
@@ -9325,9 +9348,21 @@ extension on TranslationsQro {
 			'settings.station.switchCurrentStateHeader' => 'CURRENT STATE',
 			'settings.station.switchCurrentStateDescription' => 'WHICH ANTENNA EACH RADIO PORT IS ON RIGHT NOW. CHANGES TAKE EFFECT IMMEDIATELY.',
 			'settings.station.switchWiringHeader' => 'WIRING',
-			'settings.station.switchWiringDescription' => 'NAME EACH ANTENNA PORT AS YOU KNOW IT, AND PICK WHICH OF YOUR ANTENNAS IS ON IT.',
-			'settings.station.switchPortNamePlaceholder' => 'YOUR NAME FOR IT',
-			'settings.station.switchPortAntenna' => 'ANTENNA',
+			'settings.station.switchPortFeedsNone' => 'NOTHING',
+			'settings.station.switchRadioPortLabel' => ({required Object port}) => 'RADIO PORT ${port}',
+			'settings.station.radioJacksHeader' => 'ANTENNA PORTS',
+			'settings.station.receiveAntenna' => 'RX ANTENNA',
+			'settings.station.transmitAntenna' => 'TX ANTENNA',
+			'settings.station.radioBAntenna' => 'RADIO B ANTENNA',
+			'settings.station.radioBReceiveAntenna' => 'RADIO B RX ANTENNA',
+			'settings.station.radioBTransmitAntenna' => 'RADIO B TX ANTENNA',
+			'settings.station.receiveAntennaSameAsTransmit' => 'SAME AS TRANSMIT',
+			'settings.station.switchPortNumber' => ({required Object port}) => 'PORT ${port}',
+			'settings.station.switchPortShortLabel' => 'SHORT LABEL',
+			'settings.station.switchPortShortLabelPlaceholder' => 'OPTIONAL',
+			'settings.station.switchNewAntenna' => 'NEW ANTENNA…',
+			'settings.station.newAntennaFailed' => 'THE ANTENNA COULD NOT BE ADDED.',
+			'settings.station.switchPortAntenna' => 'CONNECTED TO',
 			'settings.station.switchPortInhibitedHint' => 'TRANSMIT INHIBITED',
 			'settings.station.rotatorAxes' => 'AXES',
 			'settings.station.rotatorAxesDescription' => 'WHETHER THE ROTATOR TURNS IN AZIMUTH ONLY, OR IN ELEVATION TOO (A G-5500 OR SIMILAR).',
@@ -9617,6 +9652,8 @@ extension on TranslationsQro {
 			'commands.extensionCheckUnderWay' => 'ALREADY CHECKING THE EXTENSION CATALOG — TRY AGAIN IN A MOMENT',
 			'commands.extensionsUpToDate' => 'EXTENSIONS ARE UP TO DATE',
 			'commands.extensionsReplaced' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'AN INSTALLED EXTENSION HAS BEEN REPLACED — SEE ITS NOTICE', other: '${count} INSTALLED EXTENSIONS HAVE BEEN REPLACED — SEE THEIR NOTICES', ), 
+			_ => null,
+		} ?? switch (path) {
 			'commands.extensionUpdatesFound' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} EXTENSION UPDATE FOUND', other: '${count} EXTENSION UPDATES FOUND', ), 
 			'commands.unknownExperiment' => ({required Object token}) => 'UNKNOWN EXPERIMENT "${token}"',
 			'commands.experimentEnabled' => ({required Object name}) => '${name} ENABLED',
@@ -9632,8 +9669,6 @@ extension on TranslationsQro {
 			'commands.goUnavailable' => ({required Object place}) => '${place} ISN\'T TURNED ON IN THIS APP',
 			'commands.goUnknown' => ({required Object to}) => 'DON\'T KNOW HOW TO GO TO \'${to}\'',
 			'commands.goBlocked' => 'CLOSE THE OPEN DIALOG FIRST',
-			_ => null,
-		} ?? switch (path) {
 			'commands.operationAlreadyStarted' => 'THIS OPERATION ALREADY HAS A START MARKER',
 			'commands.couldNotOpenLocation' => 'ADDED THE BREAK, BUT COULD NOT OPEN THE LOCATION SCREEN',
 			'commands.noTestOperations' => 'NO TEST OPERATIONS TO PURGE',
@@ -10021,6 +10056,8 @@ extension on TranslationsQro {
 			'notices.syncAccountReplacedTitle' => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT',
 			'notices.so2rSplit' => ({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.',
 			'notices.so2rSplitEnd' => 'END SPLIT',
+			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'FAILED TO SWITCH TO \'${wanted}\', SO \'${connected}\' IS IN USE',
+			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'FAILED TO SWITCH TO \'${wanted}\'',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'THE APP COULD NOT BRING THIS MAC\'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS.',
 			'syncAccount.anonymous' => ({required Object id}) => 'ANONYMOUS ACCOUNT (#${id})',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} (PENDING CONFIRMATION)',
@@ -10129,6 +10166,8 @@ extension on TranslationsQro {
 			'adifImport.noReplacements' => 'NOTHING IN YOUR LOG IS REPLACED',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} CANNOT BE IMPORTED (NO CALLSIGN)', other: '${formatted} CANNOT BE IMPORTED (NO CALLSIGN)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} NEEDS A CLOSER LOOK', other: '${formatted} NEED A CLOSER LOOK', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'REFERENCES AND CONFIRMATIONS COULD NOT BE READ FOR ${count} CONTACT', other: 'REFERENCES AND CONFIRMATIONS COULD NOT BE READ FOR ${formatted} CONTACTS', ), 
 			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'REFERENCES OR CONFIRMATIONS FROM ${programs} MAY BE INCOMPLETE FOR ${count} CONTACT', other: 'REFERENCES OR CONFIRMATIONS FROM ${programs} MAY BE INCOMPLETE FOR ${formatted} CONTACTS', ), 
 			'adifImport.stackingTypesUnknown' => 'COMBINED CONTACTS MAY LOSE A REFERENCE — THE ACTIVITIES COULD NOT SAY WHICH TYPES STACK. CANCEL AND RETRY TO AVOID THIS.',
@@ -10146,8 +10185,6 @@ extension on TranslationsQro {
 			'adifImport.activationFound' => ({required Object refs}) => 'THIS FILE RECORDS AN ACTIVATION OF ${refs}.',
 			'adifImport.addActivation' => 'ADD IT TO THIS OPERATION',
 			'adifImport.recordFailed' => ({required Object filename}) => 'THE RECORD OF IMPORTING ${filename} COULD NOT BE SAVED, SO IMPORTING IT AGAIN WILL NOT SAY IT WAS IMPORTED BEFORE.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'ONLY ${written} OF ${planned} COULD BE APPLIED — THE LOG CHANGED WHILE YOU WERE DECIDING.',
 			'adifImport.busy' => 'AN IMPORT IS ALREADY RUNNING. WAIT FOR IT TO FINISH BEFORE STARTING ANOTHER.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} HAS MORE THAN ${limit} QSOS, THE MOST AN OPERATION CAN IMPORT AT A TIME.',

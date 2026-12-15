@@ -3186,8 +3186,6 @@
       "switchCurrentStateHeader": "현재 상태",
       "switchCurrentStateDescription": "지금 각 무전기 포트에 연결되어 있는 안테나입니다. 변경 사항은 즉시 적용됩니다.",
       "switchWiringHeader": "배선",
-      "switchWiringDescription": "각 안테나 포트에 평소 부르는 이름을 붙이고, 그 포트에 연결된 안테나를 선택하세요.",
-      "switchPortNamePlaceholder": "직접 붙이는 이름",
       "switchPortAntenna": "안테나",
       "switchPortInhibitedHint": "송신 금지됨",
       "rotatorAxes": "축",

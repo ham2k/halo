@@ -3867,8 +3867,6 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Estat actual';
 	@override String get switchCurrentStateDescription => 'A quina antena està connectat ara mateix cada port de ràdio. Els canvis s\'apliquen immediatament.';
 	@override String get switchWiringHeader => 'Cablejat';
-	@override String get switchWiringDescription => 'Posa a cada port d\'antena el nom amb què el coneixes i tria quina de les teves antenes hi ha connectada.';
-	@override String get switchPortNamePlaceholder => 'El nom que li dones';
 	@override String get switchPortAntenna => 'Antena';
 	@override String get switchPortInhibitedHint => 'transmissió inhibida';
 	@override String get rotatorAxes => 'Eixos';
@@ -9257,8 +9255,6 @@ extension on TranslationsCa {
 			'settings.station.switchCurrentStateHeader' => 'Estat actual',
 			'settings.station.switchCurrentStateDescription' => 'A quina antena està connectat ara mateix cada port de ràdio. Els canvis s\'apliquen immediatament.',
 			'settings.station.switchWiringHeader' => 'Cablejat',
-			'settings.station.switchWiringDescription' => 'Posa a cada port d\'antena el nom amb què el coneixes i tria quina de les teves antenes hi ha connectada.',
-			'settings.station.switchPortNamePlaceholder' => 'El nom que li dones',
 			'settings.station.switchPortAntenna' => 'Antena',
 			'settings.station.switchPortInhibitedHint' => 'transmissió inhibida',
 			'settings.station.rotatorAxes' => 'Eixos',
@@ -9579,10 +9575,10 @@ extension on TranslationsCa {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(count, one: 'S\'ha eliminat ${count} operació de prova en un altre dispositiu', other: 'S\'han eliminat ${count} operacions de prova en un altre dispositiu', ), 
 			'commands.receivedPurgesReview' => 'Revisa',
 			'commands.settingOn' => 'Activat',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Desactivat',
 			'commands.settingEmpty' => '(buit)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(establert)',
 			'commands.settingSecretUnset' => '(sense establir)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} seleccionats',
@@ -10093,10 +10089,10 @@ extension on TranslationsCa {
 			'offline.retry' => 'Torna-ho a intentar ara',
 			'offline.retrying' => 'Intentant-ho…',
 			'offline.retryReached' => 'Torna a haver-hi connexió.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Encara sense resposta.',
 			'offline.retryNotAttempted' => 'Ara mateix no hi ha res per enviar.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'S\'acaba d\'intentar: espera un moment.',
 			'offline.retryDisabled' => 'La sincronització està desactivada, així que no hi ha res amb què comprovar-ho.',
 			'offline.syncService' => 'Sincronització de Ham2K LoFi',

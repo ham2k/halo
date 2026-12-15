@@ -45,6 +45,7 @@ extension _EquipmentStore on CatService {
     }
     _moveLoggedKeys();
     _moveAudioChoices();
+    _loadWiring(stored);
     if (stored['so2rSwitch'] case final String pick when pick == so2rSwitchRadios || pick == so2rSwitchComputer || _nodes.containsKey(pick)) {
       _so2rSwitch = pick;
     }

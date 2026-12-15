@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/main.dart';
-import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show switchPortNameConfigKey;
+import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show switchAntennaNodeConfigKey, switchPortNameConfigKey;
+import 'package:ham2k_logger/services/cat/cat_service.dart' show CatAntennas;
 import 'package:ham2k_logger/services/cat/drivers/everyware_server.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_models_green_heron.dart';
@@ -111,13 +112,13 @@ void main() {
     expect(user.width, closeTo(password.width, 1));
   });
 
-  /// The editor of equipment saved as [typeKey], under "other" equipment.
+  /// The editor of equipment saved as [typeKey], under station control.
   Future<EquipmentNode> editSaved(WidgetTester tester, String typeKey, String name, Map<String, dynamic> config) async {
     final node = await services.cat.addNode(typeKey: typeKey, name: name, config: config);
     await showPanel(tester);
     if (find.text(name).evaluate().isEmpty) {
-      // The server, and any device it already made: every node here is "other".
-      await tester.tap(find.text(t.settings.station.sectionOtherEquipment(count: services.cat.nodes.length)));
+      // A switch, or a server and any device it already made: every node here is station control.
+      await tester.tap(find.text(t.settings.station.sectionStationControl(count: services.cat.nodes.length)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }
@@ -131,23 +132,66 @@ void main() {
   Future<EquipmentNode> editServer(WidgetTester tester, Map<String, dynamic> config) =>
       editSaved(tester, everywareServerTypeKey, 'Shack server', {'host': '10.0.0.9', 'port': 17220, ...config});
 
-  testWidgets('a switch port is named and wired on one line, and both are kept', (tester) async {
+  testWidgets('a switch port reads as its number, what is on it, then its short label, on one line, and the label is kept', (tester) async {
     final node = await editSaved(tester, 'sierra-coax-serial', 'Coax relay', const {});
     final st = t.settings.station;
     // Never connected, the CX-1's four ports are offered by number.
-    final name = find.ancestor(of: find.text('1'), matching: find.byType(InputDecorator)).first;
+    final port = find.text(st.switchPortNumber(port: '1'));
     final antenna = find.ancestor(of: find.text(st.switchPortAntenna).first, matching: find.byType(InputDecorator)).first;
-    // One line, aligned on the text: a select and a text box are laid out
-    // differently above their baselines, so their tops do not quite agree.
-    expect(tester.getRect(antenna).center.dy, closeTo(tester.getRect(name).center.dy, 12), reason: 'the antenna on the port sits beside the name');
-    expect(tester.getRect(antenna).left, greaterThan(tester.getRect(name).right));
+    final label = find.ancestor(of: find.text(st.switchPortShortLabel).first, matching: find.byType(InputDecorator)).first;
+    // One line: a select and a text box are laid out differently above their baselines, so their
+    // centres do not quite agree.
+    expect(tester.getRect(antenna).center.dy, closeTo(tester.getCenter(port).dy, 12), reason: 'what is on the port sits beside its number');
+    expect(tester.getRect(label).center.dy, closeTo(tester.getRect(antenna).center.dy, 12));
+    expect(tester.getRect(antenna).left, greaterThan(tester.getRect(port).right));
+    expect(tester.getRect(label).left, greaterThan(tester.getRect(antenna).right));
 
-    await tester.enterText(find.descendant(of: name, matching: find.byType(EditableText)), 'Hex');
+    await tester.enterText(find.descendant(of: label, matching: find.byType(EditableText)), 'Hex');
     await tester.tap(find.text(t.common.save));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(services.cat.nodeFor(node.uuid)!.config[switchPortNameConfigKey('1')], 'Hex');
   });
+
+  // Without it, an operator wiring a switch before adding their antennas has to cancel the editor,
+  // losing what they typed, and come back. Both editors: a switch being added has no node yet, and
+  // a list built from the node offers it nothing.
+  for (final adding in [false, true]) {
+    testWidgets('an antenna added from a port\'s list is picked there and offered on every port${adding ? ', on a switch being added' : ''}', (tester) async {
+      final st = t.settings.station;
+      if (adding) {
+        await pick(tester, 'CX-1', st.models.sierraCoax);
+      } else {
+        await editSaved(tester, 'sierra-coax-serial', 'Coax relay', const {});
+      }
+      await tester.tap(find.text(st.switchPortAntenna).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.switchNewAntenna).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, st.name).last, 'Hex Beam');
+      await tester.tap(find.text(st.antennaType).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.antennaTypes.yagiBeam).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.common.save).last);
+      await tester.pumpAndSettle();
+
+      final added = services.cat.nodes.singleWhere((n) => n.name == 'Hex Beam').uuid;
+      expect(services.cat.designatedFor(kCategoryAntenna), isNot(added), reason: 'wired, not picked: routing would throw the switch onto it');
+      final ports = [
+        for (final picker in tester.widgetList<DropdownButton<dynamic>>(find.byType(DropdownButton<dynamic>)))
+          if (picker.items!.any((item) => '${item.value}'.startsWith('newAntenna:'))) picker,
+      ];
+      expect(ports, hasLength(4));
+      expect(ports.first.value, added, reason: 'picked for the port it was added from, while the editor is still open');
+      expect(ports.every((picker) => picker.items!.any((item) => item.value == added)), isTrue, reason: 'offered to every port, without reopening');
+
+      await tester.tap(find.text(t.common.save));
+      await tester.pumpAndSettle();
+      final switcher = services.cat.nodes.singleWhere((n) => n.typeKey == 'sierra-coax-serial');
+      expect(services.cat.wiringFormValues(switcher), {switchAntennaNodeConfigKey('1'): added});
+    });
+  }
 
   testWidgets('Connection ends in Connect, and beside it what the connection says', (tester) async {
     await editServer(tester, const {});
@@ -301,6 +345,11 @@ void main() {
     }
     expect(find.byType(TagPill), findsNWidgets(4), reason: 'and nothing else: no receiver, no transmitter');
     expect(find.textContaining(node.uuid, findRichText: true), findsNothing);
+    // Right under the name, ahead of how it connects: what the device is to the station is read
+    // before anything about reaching it.
+    final y = tester.getTopLeft(provides).dy;
+    expect(y, greaterThan(tester.getTopLeft(find.text(t.settings.station.name).first).dy));
+    expect(y, lessThan(tester.getTopLeft(find.text(t.settings.station.transport).first).dy));
   });
 
   testWidgets('the troubleshooting notes close the form, under More', (tester) async {

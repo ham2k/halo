@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "Mevcut Durum",
       "switchCurrentStateDescription": "Her telsiz portunun şu anda hangi antende olduğu. Değişiklikler hemen geçerli olur.",
       "switchWiringHeader": "Kablolama",
-      "switchWiringDescription": "Her anten portuna bildiğiniz bir ad verin ve hangi anteninizin ona bağlı olduğunu seçin.",
-      "switchPortNamePlaceholder": "Verdiğiniz ad",
       "switchPortAntenna": "Anten",
       "switchPortInhibitedHint": "gönderim engellendi",
       "rotatorAxes": "Eksenler",

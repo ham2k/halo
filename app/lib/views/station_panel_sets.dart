@@ -241,7 +241,106 @@ extension _SetRows on StationPanel {
     );
   }
 
-  /// Set B's own antenna, logged key or CW keying, from [nodes]: the picks
+  /// The antennas of [antennas] the wiring connects [radio] to (radio1 for null), once it says
+  /// anything of that radio, and the one the set is on, which the picker shows whatever it is.
+  List<EquipmentNode> _reachableAntennas(List<EquipmentNode> antennas, {String? radio}) {
+    final reachable = _cat.antennasReachable(radio: radio);
+    final current = _cat.antennaInUse(radio: radio);
+    return [
+      for (final node in antennas)
+        if (reachable == null || reachable.contains(node.uuid) || node.uuid == current) node,
+    ];
+  }
+
+  /// The antennas the set whose radio is [radio] (set A's for null) is on, as one row. A radio that
+  /// picks its receive antenna apart, where the wiring reaches it, has two: RX first, then TX; None
+  /// on RX is receiving on the transmit antenna. Each antenna in the lists carries its route, the
+  /// radio's jack then each switch's port, so the operator sees what a pick will move. Radio B's
+  /// fields say so: they sit under set A's, in the same Radio Controls.
+  Widget _antennaPickers(BuildContext context, List<EquipmentNode> antennas, {String? radio, EdgeInsets? inset}) {
+    final st = context.t.settings.station;
+    String? route(EquipmentNode node, {bool receive = false}) => switch (_cat.antennaRoute(node.uuid, radio: radio, receive: receive)) {
+      final hops? when hops.isNotEmpty => [for (final hop in hops) hop.label ?? st.switchPortNumber(port: hop.port)].join(' → '),
+      _ => null,
+    };
+    final receiving = _cat.receiveAntennasReachable(radio: radio);
+    final current = _cat.antennaInUse(radio: radio);
+    final reachable = _cat.antennasReachable(radio: radio);
+    // Keyed by the pick as well as the live antenna: a pick the switches refused leaves the live
+    // one as it was, and the field must go back to showing it.
+    final transmit = DesignationDropdown(
+      key: ValueKey('antenna:$radio:$current:${_cat.designatedFor(kCategoryAntenna, radio: radio)}'),
+      label: switch ((receiving == null, radio == null)) {
+        (true, true) => st.antennaInUse,
+        (true, false) => st.radioBAntenna,
+        (false, true) => st.transmitAntenna,
+        (false, false) => st.radioBTransmitAntenna,
+      },
+      nodes: _reachableAntennas(antennas, radio: radio),
+      selected: current,
+      displayName: _displayName,
+      noneLabel: st.noneSelected,
+      tag: route,
+      allowNone: !(reachable?.contains(current) ?? false),
+      onChanged: (uuid) => unawaited(_cat.setDesignated(kCategoryAntenna, uuid, radio: radio)),
+    );
+    final Widget row;
+    if (receiving == null) {
+      row = transmit;
+    } else {
+      final currentRx = _cat.receiveAntennaInUse(radio: radio);
+      row = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.md,
+        children: [
+          Expanded(
+            child: DesignationDropdown(
+              key: ValueKey('rxAntenna:$radio:$currentRx:${_cat.designatedFor(kSlotReceiveAntenna, radio: radio)}'),
+              label: radio == null ? st.receiveAntenna : st.radioBReceiveAntenna,
+              nodes: [
+                for (final node in antennas)
+                  if (receiving.contains(node.uuid) || node.uuid == currentRx) node,
+              ],
+              selected: currentRx,
+              displayName: _displayName,
+              noneLabel: st.receiveAntennaSameAsTransmit,
+              tag: (node) => route(node, receive: true),
+              onChanged: (uuid) => unawaited(_cat.setDesignated(kSlotReceiveAntenna, uuid, radio: radio)),
+            ),
+          ),
+          Expanded(child: transmit),
+        ],
+      );
+    }
+    return inset == null ? row : Padding(padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md), child: row);
+  }
+
+  /// The antenna switches the sets' radios are wired through, under the radio in use: what the
+  /// antennas depend on, connected with the radio, and where it is seen when one is not.
+  List<Widget> _antennaSwitchRows(BuildContext context, {required Color ground}) {
+    final inUse = _cat.antennaSwitchesInUse;
+    return [
+      for (final node in _cat.nodes)
+        if (inUse.contains(node.uuid))
+          Material(
+            color: ground,
+            child: EquipmentTile(
+              node: node,
+              type: _cat.typeFor(node),
+              state: _cat.stateFor(node.uuid),
+              developerMode: services.settings.developerMode,
+              displayName: _displayName(node),
+              isMainVfo: false,
+              onEdit: () => _editEquipment(context, node),
+              onRemoveUnknown: () => _removeEquipment(context, node),
+              onConnect: () => _cat.connect(node.uuid),
+              onDisconnect: () => _cat.disconnect(node.uuid),
+            ),
+          ),
+    ];
+  }
+
+  /// Set B's own logged key or CW keying, from [nodes]: the picks
   /// are per radio, and a contact logged on Radio B, or a message keyed from
   /// its set, uses these.
   Widget _radio2PickRow(BuildContext context, String category, List<EquipmentNode> nodes, {required EdgeInsets inset}) {
@@ -254,8 +353,7 @@ extension _SetRows on StationPanel {
         key: ValueKey('radio2:$category:${_cat.designatedFor(category, radio: radio2)}'),
         label: switch (category) {
           kCategoryKey => st.keyInUse,
-          kDesignationLoggedKey => st.loggedKey,
-          _ => st.antennaInUse,
+          _ => st.loggedKey,
         },
         nodes: isKey
             // Never set A's key, but one the SO2R box sends to either

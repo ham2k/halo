@@ -3787,8 +3787,6 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => '当前状态';
 	@override String get switchCurrentStateDescription => '每个电台端口当前接的是哪副天线。更改立即生效。';
 	@override String get switchWiringHeader => '接线';
-	@override String get switchWiringDescription => '按您熟悉的叫法为每个天线端口命名，并选择接在上面的是哪副天线。';
-	@override String get switchPortNamePlaceholder => '您给它起的名字';
 	@override String get switchPortAntenna => '天线';
 	@override String get switchPortInhibitedHint => '禁止发射';
 	@override String get rotatorAxes => '轴';
@@ -9114,8 +9112,6 @@ extension on TranslationsZh {
 			'settings.station.switchCurrentStateHeader' => '当前状态',
 			'settings.station.switchCurrentStateDescription' => '每个电台端口当前接的是哪副天线。更改立即生效。',
 			'settings.station.switchWiringHeader' => '接线',
-			'settings.station.switchWiringDescription' => '按您熟悉的叫法为每个天线端口命名，并选择接在上面的是哪副天线。',
-			'settings.station.switchPortNamePlaceholder' => '您给它起的名字',
 			'settings.station.switchPortAntenna' => '天线',
 			'settings.station.switchPortInhibitedHint' => '禁止发射',
 			'settings.station.rotatorAxes' => '轴',
@@ -9436,10 +9432,10 @@ extension on TranslationsZh {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(count, other: '${count} 个测试操作已在另一台设备上移除', ), 
 			'commands.receivedPurgesReview' => '查看',
 			'commands.settingOn' => '已开启',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => '已关闭',
 			'commands.settingEmpty' => '（空）',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '（已设置）',
 			'commands.settingSecretUnset' => '（未设置）',
 			'commands.settingSelectedCount' => ({required Object count}) => '已选择 ${count} 个',
@@ -9950,10 +9946,10 @@ extension on TranslationsZh {
 			'offline.retry' => '立即重试',
 			'offline.retrying' => '正在尝试…',
 			'offline.retryReached' => '已恢复在线。',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => '仍然没有响应。',
 			'offline.retryNotAttempted' => '目前没有需要发送的内容。',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => '刚刚尝试过——请稍等片刻。',
 			'offline.retryDisabled' => '同步已关闭，因此没有可用于探测的服务。',
 			'offline.syncService' => 'Ham2K LoFi 同步',

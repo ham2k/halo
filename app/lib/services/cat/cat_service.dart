@@ -47,6 +47,15 @@ import 'transports/k4_shared_connection.dart';
 import 'transports/shared_connection.dart';
 import 'transports/everyware_transport.dart';
 import 'drivers/everyware_devices.dart' show BearingFollower, EverywareDirectionalSession, FrequencyFollower;
+import 'drivers/antenna_genius_driver.dart'
+    show
+        isSwitchAntennaNodeConfigKey,
+        isSwitchPortFeedsConfigKey,
+        switchAntennaNodeConfigKey,
+        switchAntennaNodePort,
+        switchPortFeedsConfigKey,
+        switchPortFeedsPort,
+        switchPortNameConfigKey;
 import 'drivers/everyware_codec.dart' show EverywareSwitchKind;
 import 'drivers/everyware_server.dart';
 import 'transports/k4_remote_transport.dart';
@@ -81,6 +90,7 @@ import 'main_vfo.dart';
 import 'operating_style.dart';
 import 'peer_keying.dart';
 import 'equipment_registry.dart';
+import 'antenna_graph.dart';
 import 'transport.dart';
 import 'vfo_snap.dart';
 import 'voiced_words.dart';
@@ -119,6 +129,7 @@ part 'cat_devices.dart';
 part 'cat_gps.dart';
 part 'cat_flex_follow.dart';
 part 'cat_split.dart';
+part 'cat_antennas.dart';
 
 /// Bump when the stored shape changes in a way a reader has to know about.
 ///
@@ -428,6 +439,7 @@ class CatService extends ChangeNotifier
     _radio?.addListener(_onVfoChanged);
     _startSo2r();
     addListener(_scheduleFlexFollows);
+    addListener(_antennaChangesHeard);
     _ptt.held.addListener(_restartSilentDrops);
     // The computer's voice keyer, where this device can run one.
     if (voiceAudio != null && voiceAudio.isSupported && voiceMessagesDirectory != null) _wireComputerVoice(voiceAudio, voiceMessagesDirectory);
@@ -473,9 +485,9 @@ class CatService extends ChangeNotifier
       if (_autoConnectTargets.contains(uuid)) ?_nodes[uuid],
   ];
 
-  /// The nodes an automatic reconnect aims at: radio1 and radio2, the key in
-  /// use when it is a device of its own, the GPS receiver. All the app needs,
-  /// and none should wait for a button. A K4 also restores the logical
+  /// The nodes an automatic reconnect aims at: radio1 and radio2, the key in use when it is a
+  /// device of its own, the GPS receiver, the antenna switches the sets' radios are wired through.
+  /// All the app needs, and none should wait for a button. A K4 also restores the logical
   /// receivers sharing either radio's physical connection.
   Set<String> get _autoConnectTargets {
     return {
@@ -483,6 +495,7 @@ class CatService extends ChangeNotifier
       ?radio2,
       ?_so2rSwitchNode,
       ?gpsReceiver,
+      ...antennaSwitchesInUse,
       ..._k4SiblingIds(_localRadio1),
       ..._k4SiblingIds(radio2),
       for (final keyer in {designatedFor(kCategoryKey), if (radio2 != null) designatedFor(kCategoryKey, radio: radio2)})
@@ -765,48 +778,6 @@ class CatService extends ChangeNotifier
     runtime!.lastSent = VfoReading(freqKHz: runtime.lastSent?.freqKHz, mode: mode);
   }
 
-  /// Routes an antenna switch's device port to one of its antenna ports.
-  ///
-  /// Addressed by node uuid rather than through a designation, unlike
-  /// [setPower]: a station can run several switches and the operator is
-  /// acting on the row in front of them, not on a designated one.
-  ///
-  /// Answers null once sent, else why not: `disconnected` (a race — the panel
-  /// offers this only on a connected switch), `transmitting`, or `failed`.
-  String? selectAntenna(String uuid, String portKey, String antennaKey) {
-    final session = _runtimes[uuid]?.session;
-    if (session is! AntennaSwitchSession) return 'disconnected';
-    // Nothing throws a relay under RF: that is what destroys one. A switch
-    // that senses its own ports refuses this in its driver and this changes
-    // nothing for it — but a switch with no RF sensing at all (the Sierra
-    // CX-1 has no PTT input) has only what the RADIO says.
-    //
-    // Asked of the designated radio, whose antenna this switch is routing
-    // (docs/design/cat.md § The picks belong to the radio) — and under SO2R
-    // of Radio B too: nothing says which radio a two-radio switch's port
-    // feeds, so neither may be transmitting. A radio that cannot say — every
-    // driver reporting no TX state, which is most of them — leaves
-    // `transmitting` null and the selection goes through: a switch an
-    // operator could never work would be worse than the switch they have
-    // today.
-    if (radio1IsTransmitting || _nodeTransmitting(radio2)) {
-      // Said out loud, in the one place a developer will look. The refusal
-      // is right, but a tap that does nothing at all is indistinguishable
-      // from a switch that has stopped working — and the operator has no
-      // other way to tell those apart.
-      final keyed = radio1IsTransmitting ? _localRadio1 : radio2;
-      debugPrint('[cat] antenna selection refused: ${keyed == null ? 'a radio' : displayNameFor(nodeFor(keyed)!)} is transmitting');
-      return 'transmitting';
-    }
-    try {
-      session.selectAntenna(portKey, antennaKey);
-    } catch (e, st) {
-      ErrorReportingService.report(e, st, context: 'cat:select-antenna');
-      return 'failed';
-    }
-    return null;
-  }
-
   /// Turns a rotator to [azimuth], and to [elevation] on one that has it.
   ///
   /// Addressed by node uuid, for [selectAntenna]'s reason: the operator is
@@ -907,6 +878,7 @@ class CatService extends ChangeNotifier
     'gpsSource': _gpsSource,
     'nodes': {for (final node in _nodes.values) node.uuid: _storedNode(node)},
     if (_forwarded.isNotEmpty) 'forwarded': _forwarded,
+    ..._wiringBlob(),
   });
 
   /// What to call a new node of [typeKey] — the radio's own name, numbered
@@ -933,6 +905,10 @@ class CatService extends ChangeNotifier
     /// these and radio_connected is what says a pairing is configurable but
     /// not usable.
     String via = 'manual',
+
+    /// Whether a new antenna, keyer or key becomes the radio in use's pick, as one added from
+    /// the Add dialog does. One added to wire into a switch is not one the operator reached for.
+    bool designate = true,
   }) async {
     final made = EquipmentNode(
       uuid: uuidGenerator.v4(),
@@ -949,7 +925,14 @@ class CatService extends ChangeNotifier
       final id? when !_nodes.containsKey(id) => EquipmentNode(uuid: id, typeKey: prepared.typeKey, name: prepared.name, config: prepared.config),
       _ => prepared,
     };
-    final stored = await _stashSecrets(node);
+    final wiring = [..._wiring];
+    final EquipmentNode stored;
+    try {
+      stored = await _stashSecrets(_takeWiring(node));
+    } catch (_) {
+      _restoreWiring(wiring);
+      rethrow;
+    }
     final category = registry.typeFor(stored.typeKey)?.category;
     // Taking the VFO moves the key in use with it, so the whole block is
     // wrapped: a rig added mid-message would otherwise leave the outgoing
@@ -970,13 +953,13 @@ class CatService extends ChangeNotifier
       // separate picker visit. Only this rig's, since the picks are per
       // radio — another radio's antenna is not decided by what was plugged
       // into this one.
-      if (category == kCategoryAntenna) _designateNow(kCategoryAntenna, stored.uuid);
+      if (designate && category == kCategoryAntenna) _designateNow(kCategoryAntenna, stored.uuid);
       // The newest keyer keys, and the newest paddle is the one logged — two
       // picks, so recording a Bencher never stops the radio's keying.
       // Nothing to do for a transceiver that keys: a radio is its own
       // default keyer ([_defaultDesignation]), computed rather than written.
-      if (category == kCategoryKeyer) _designateNow(kCategoryKey, stored.uuid);
-      if (category == kCategoryKey) _designateNow(kDesignationLoggedKey, stored.uuid);
+      if (designate && category == kCategoryKeyer) _designateNow(kCategoryKey, stored.uuid);
+      if (designate && category == kCategoryKey) _designateNow(kDesignationLoggedKey, stored.uuid);
       // And the newest SDR is the scope of the radio in use, for the
       // antenna's reason: only a radio of this station's, since neither a
       // peer's nor "no radio" has a spectrum here for it to stand in for.
@@ -996,9 +979,21 @@ class CatService extends ChangeNotifier
   Future<EquipmentNode> addDiscovered(DiscoveredEquipment found) => addNode(typeKey: found.typeKey, name: found.name, config: found.config, via: 'discovery');
 
   @override
-  Future<void> updateNode(EquipmentNode node) async {
-    final previous = _nodes[node.uuid];
-    if (previous == null) return;
+  Future<void> updateNode(EquipmentNode edited) async {
+    if (!_nodes.containsKey(edited.uuid)) return;
+    // The edges an edit makes are live only once the edit is saved: one the keychain refuses
+    // leaves the wiring as it was, as it leaves the node.
+    final wiring = [..._wiring];
+    try {
+      await _updateNode(_takeWiring(edited));
+    } catch (_) {
+      _restoreWiring(wiring);
+      rethrow;
+    }
+  }
+
+  Future<void> _updateNode(EquipmentNode node) async {
+    final previous = _nodes[node.uuid]!;
     if (_isK4Remote(node)) {
       await _updateK4Node(previous, node);
       // Back on the secure link, which is the one that reaches the Sub.
@@ -1103,6 +1098,7 @@ class CatService extends ChangeNotifier
     // being removed goes on sending regardless.
     _withKeyInUseTidied(() {
       _gpsReceiverRemoving(uuid);
+      if (node != null) _forgetWiringOf(node);
       _nodes.remove(uuid);
       final removed = _runtimes.remove(uuid);
       removed?.cancelSdrTimers();
@@ -1134,9 +1130,11 @@ class CatService extends ChangeNotifier
   /// write worth a repaint genuinely differ.
   void _setState(String uuid, EquipmentState state, {bool notify = true}) {
     if (_disposed) return;
-    _runtimeFor(uuid).state = state;
+    final runtime = _runtimeFor(uuid), before = runtime.state;
+    runtime.state = state;
     if (isRadio1(uuid)) _updateEquipmentTag();
     _cardHeardFollows(uuid);
+    _antennasHeard(uuid, before, state);
     if (notify) notifyListeners();
   }
 
@@ -1482,6 +1480,7 @@ class CatService extends ChangeNotifier
     _ptt.dispose();
     _meterReadings.dispose();
     _runtimes.clear();
+    _disposeAntennaRouting();
     super.dispose();
   }
 }

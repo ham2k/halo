@@ -3867,8 +3867,6 @@ class Translations$settings$station$pt extends Translations$settings$station$en 
 	@override String get switchCurrentStateHeader => 'Estado Atual';
 	@override String get switchCurrentStateDescription => 'Em que antena está cada porta de rádio neste momento. As alterações têm efeito imediato.';
 	@override String get switchWiringHeader => 'Cablagem';
-	@override String get switchWiringDescription => 'Dê a cada porta de antena o nome pelo qual a conhece e escolha qual das suas antenas está ligada a ela.';
-	@override String get switchPortNamePlaceholder => 'O nome que lhe dá';
 	@override String get switchPortAntenna => 'Antena';
 	@override String get switchPortInhibitedHint => 'transmissão inibida';
 	@override String get rotatorAxes => 'Eixos';
@@ -9257,8 +9255,6 @@ extension on TranslationsPt {
 			'settings.station.switchCurrentStateHeader' => 'Estado Atual',
 			'settings.station.switchCurrentStateDescription' => 'Em que antena está cada porta de rádio neste momento. As alterações têm efeito imediato.',
 			'settings.station.switchWiringHeader' => 'Cablagem',
-			'settings.station.switchWiringDescription' => 'Dê a cada porta de antena o nome pelo qual a conhece e escolha qual das suas antenas está ligada a ela.',
-			'settings.station.switchPortNamePlaceholder' => 'O nome que lhe dá',
 			'settings.station.switchPortAntenna' => 'Antena',
 			'settings.station.switchPortInhibitedHint' => 'transmissão inibida',
 			'settings.station.rotatorAxes' => 'Eixos',
@@ -9579,10 +9575,10 @@ extension on TranslationsPt {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pt'))(count, one: '${count} Operação de Teste foi removida noutro dispositivo', other: '${count} Operações de Teste foram removidas noutro dispositivo', ), 
 			'commands.receivedPurgesReview' => 'Rever',
 			'commands.settingOn' => 'Ativado',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Desativado',
 			'commands.settingEmpty' => '(vazio)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(definido)',
 			'commands.settingSecretUnset' => '(não definido)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selecionados',
@@ -10093,10 +10089,10 @@ extension on TranslationsPt {
 			'offline.retry' => 'Tentar agora',
 			'offline.retrying' => 'A tentar…',
 			'offline.retryReached' => 'Novamente online.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Continua sem resposta.',
 			'offline.retryNotAttempted' => 'Nada para enviar neste momento.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Tentativa feita agora mesmo — aguarde um momento.',
 			'offline.retryDisabled' => 'A sincronização está desativada, por isso não há nada com que testar a ligação.',
 			'offline.syncService' => 'Sincronização Ham2K LoFi',

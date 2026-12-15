@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "Estado Atual",
       "switchCurrentStateDescription": "Em qual antena cada porta de rádio está agora. As alterações têm efeito imediato.",
       "switchWiringHeader": "Ligações",
-      "switchWiringDescription": "Dê a cada porta de antena o nome pelo qual você a conhece e escolha qual das suas antenas está nela.",
-      "switchPortNamePlaceholder": "O nome que você dá a ela",
       "switchPortAntenna": "Antena",
       "switchPortInhibitedHint": "transmissão inibida",
       "rotatorAxes": "Eixos",

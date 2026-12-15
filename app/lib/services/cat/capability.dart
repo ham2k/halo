@@ -63,6 +63,9 @@ const kComputerDevice = 'computer';
 const radioSwitchKey = 'ant';
 const radioSwitchOutputs = [kCapabilityReceiver, kCapabilityTransmitter];
 
+/// The one jack of a radio that names none, as its wiring names it.
+const radioSingleJack = 'ANT';
+
 /// One thing a device offers.
 ///
 /// [key] is the equipment's own name for it — a Flex slice's index, a rotor

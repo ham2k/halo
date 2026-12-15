@@ -3947,8 +3947,6 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Starea Curentă';
 	@override String get switchCurrentStateDescription => 'Pe ce antenă este acum fiecare port radio. Modificările se aplică imediat.';
 	@override String get switchWiringHeader => 'Cablare';
-	@override String get switchWiringDescription => 'Denumește fiecare port de antenă așa cum îl știi și alege care dintre antenele tale este conectată la el.';
-	@override String get switchPortNamePlaceholder => 'Numele dat de tine';
 	@override String get switchPortAntenna => 'Antenă';
 	@override String get switchPortInhibitedHint => 'emisie blocată';
 	@override String get rotatorAxes => 'Axe';
@@ -9400,8 +9398,6 @@ extension on TranslationsRo {
 			'settings.station.switchCurrentStateHeader' => 'Starea Curentă',
 			'settings.station.switchCurrentStateDescription' => 'Pe ce antenă este acum fiecare port radio. Modificările se aplică imediat.',
 			'settings.station.switchWiringHeader' => 'Cablare',
-			'settings.station.switchWiringDescription' => 'Denumește fiecare port de antenă așa cum îl știi și alege care dintre antenele tale este conectată la el.',
-			'settings.station.switchPortNamePlaceholder' => 'Numele dat de tine',
 			'settings.station.switchPortAntenna' => 'Antenă',
 			'settings.station.switchPortInhibitedHint' => 'emisie blocată',
 			'settings.station.rotatorAxes' => 'Axe',
@@ -9722,10 +9718,10 @@ extension on TranslationsRo {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(count, one: '${count} operațiune de test a fost eliminată pe alt dispozitiv', few: '${count} operațiuni de test au fost eliminate pe alt dispozitiv', other: '${count} de operațiuni de test au fost eliminate pe alt dispozitiv', ), 
 			'commands.receivedPurgesReview' => 'Revizuiește',
 			'commands.settingOn' => 'Pornit',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Oprit',
 			'commands.settingEmpty' => '(gol)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(setat)',
 			'commands.settingSecretUnset' => '(nesetat)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selectate',
@@ -10236,10 +10232,10 @@ extension on TranslationsRo {
 			'offline.retry' => 'Reîncearcă acum',
 			'offline.retrying' => 'Se încearcă…',
 			'offline.retryReached' => 'Din nou online.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Încă niciun răspuns.',
 			'offline.retryNotAttempted' => 'Nimic de trimis acum.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Tocmai s-a încercat — mai așteaptă puțin.',
 			'offline.retryDisabled' => 'Sincronizarea este dezactivată, așa că nu există nimic cu care să se testeze conexiunea.',
 			'offline.syncService' => 'Sincronizare Ham2K LoFi',

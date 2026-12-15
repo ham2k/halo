@@ -3320,8 +3320,6 @@
       "switchCurrentStateHeader": "Aktuálny stav",
       "switchCurrentStateDescription": "Na ktorej anténe je práve teraz každý port pre rádio. Zmeny sa prejavia okamžite.",
       "switchWiringHeader": "Zapojenie",
-      "switchWiringDescription": "Pomenujte každý anténny port tak, ako ho poznáte, a vyberte, ktorá z vašich antén je naň pripojená.",
-      "switchPortNamePlaceholder": "Váš názov preň",
       "switchPortAntenna": "Anténa",
       "switchPortInhibitedHint": "vysielanie zablokované",
       "rotatorAxes": "Osi",

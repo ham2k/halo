@@ -1621,6 +1621,7 @@
     "untitled": "(untitled)",
     "showMore": "show more",
     "showAll": "show all",
+    "selectAll": "select all",
     "showFewer": "show fewer",
     "defaults": "defaults",
     "search": "search",
@@ -2990,6 +2991,10 @@
         "one": "${count} transceiver",
         "other": "${count} transceivers"
       },
+      "sectionStationControl": {
+        "one": "${count} station control device",
+        "other": "${count} station control devices"
+      },
       "sectionAntennas": {
         "one": "${count} antenna",
         "other": "${count} antennas"
@@ -3005,7 +3010,7 @@
       "peerRadioOnDevice": "on ${device}",
       "peerRadioElsewhereTitle": "${radio} is on another device",
       "peerRadioElsewhereMessage": "this radio is connected to ${device}. its connection and settings are configured on that device.",
-      "antennaInUse": "antenna in use",
+      "antennaInUse": "antenna",
       "loggedKey": "key in use",
       "chooseLocationSource": "choose where the location comes from",
       "locationFromThis": "take the location from ${name}",
@@ -3083,6 +3088,7 @@
         "yagiBeam": "yagi / beam",
         "loop": "loop",
         "longWire": "long wire / efhw",
+        "dummyLoad": "dummy load",
         "otherType": "other"
       },
       "keyType": "key type",
@@ -3273,9 +3279,21 @@
       "switchCurrentStateHeader": "current state",
       "switchCurrentStateDescription": "which antenna each radio port is on right now. changes take effect immediately.",
       "switchWiringHeader": "wiring",
-      "switchWiringDescription": "name each antenna port as you know it, and pick which of your antennas is on it.",
-      "switchPortNamePlaceholder": "your name for it",
-      "switchPortAntenna": "antenna",
+      "switchPortFeedsNone": "nothing",
+      "switchRadioPortLabel": "radio port $port",
+      "radioJacksHeader": "antenna ports",
+      "receiveAntenna": "rx antenna",
+      "transmitAntenna": "tx antenna",
+      "radioBAntenna": "radio b antenna",
+      "radioBReceiveAntenna": "radio b rx antenna",
+      "radioBTransmitAntenna": "radio b tx antenna",
+      "receiveAntennaSameAsTransmit": "same as transmit",
+      "switchPortNumber": "port $port",
+      "switchPortShortLabel": "short label",
+      "switchPortShortLabelPlaceholder": "optional",
+      "switchNewAntenna": "new antenna…",
+      "newAntennaFailed": "the antenna could not be added.",
+      "switchPortAntenna": "connected to",
       "switchPortInhibitedHint": "transmit inhibited",
       "rotatorAxes": "axes",
       "rotatorAxesDescription": "whether the rotator turns in azimuth only, or in elevation too (a g-5500 or similar).",
@@ -4083,6 +4101,8 @@
     "syncAccountReplacedTitle": "this mac is syncing with a new account",
     "so2rSplit": "radio ${radio} is working split under so2r.",
     "so2rSplitEnd": "end split",
+    "antennaRouteRefused": "failed to switch to '${wanted}', so '${connected}' is in use",
+    "antennaRouteRefusedNone": "failed to switch to '${wanted}'",
     "syncAccountReplaced": "the app could not bring this mac's sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings."
   },
   "syncAccount": {

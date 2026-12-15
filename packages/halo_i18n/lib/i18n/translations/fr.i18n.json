@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "État actuel",
       "switchCurrentStateDescription": "L'antenne sur laquelle se trouve chaque port radio en ce moment. Les changements prennent effet immédiatement.",
       "switchWiringHeader": "Câblage",
-      "switchWiringDescription": "Nommez chaque port d'antenne comme vous l'appelez, et choisissez laquelle de vos antennes y est branchée.",
-      "switchPortNamePlaceholder": "Le nom que vous lui donnez",
       "switchPortAntenna": "Antenne",
       "switchPortInhibitedHint": "émission inhibée",
       "rotatorAxes": "Axes",

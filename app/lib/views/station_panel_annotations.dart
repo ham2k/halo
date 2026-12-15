@@ -10,6 +10,22 @@
 part of 'station_panel.dart';
 
 extension _EditorAnnotations on StationPanel {
+  /// The operator's own name for the port wins, typed in Wiring for exactly
+  /// this. Then their own antenna node, where they linked one: the switch
+  /// calls it what somebody typed into the switch's own web page, possibly
+  /// years ago and on a different antenna. Falls back to the switch's name
+  /// when there is neither, or when the link points at a node that has since
+  /// been removed — a stale uuid must not render as a blank row.
+  String _switchAntennaLabel(EquipmentNode node, SwitchAntenna antenna) {
+    final named = node.config[switchPortNameConfigKey(antenna.key)];
+    if (named is String && named.trim().isNotEmpty) return named.trim();
+    final uuid = _cat.wiringFormValues(node)[switchAntennaNodeConfigKey(antenna.key)];
+    if (uuid is String && uuid.isNotEmpty) {
+      if (_cat.nodeFor(uuid) case final linked?) return _displayName(linked);
+    }
+    return _switchPortName(antenna);
+  }
+
   /// What [node] provides, as the operator knows the things: the app's own
   /// reading of the entry and of what the equipment has said, which is what
   /// a position can pick from it.
@@ -166,7 +182,7 @@ extension _EditorAnnotations on StationPanel {
         if (element['key'] == switchLayoutConfigKey) element,
     ];
     return [
-      {'type': 'header', 'style': 'category', 'title': st.switchWiringHeader, 'subtitle': st.switchWiringDescription},
+      {'type': 'header', 'style': 'category', 'title': st.switchWiringHeader},
       ...layout,
       ..._switchAntennaLinks(context, type, node),
     ];
@@ -241,39 +257,117 @@ extension _EditorAnnotations on StationPanel {
             for (var i = 1; i <= type.driver.antennaPortCount; i++) SwitchAntenna(key: '$i', name: ''),
           ];
 
-    final antennas = [
-      for (final candidate in _cat.nodes)
-        if (_cat.typeFor(candidate)?.category == kCategoryAntenna) candidate,
-    ];
+    final feeds = _cat.wiringFeeds(node);
+    final wired = node == null ? const <String, String>{} : _cat.wiringFormValues(node);
 
-    // A row per port: the operator's name for it, then the antenna on it.
-    // The box is labelled with the port as the switch names it, which is what
-    // is printed on the box or typed into its own setup.
+    // A row per port: its number, what is plugged into it, then the operator's short label for it.
     return [
       for (final port in _routableAntennas(ports))
         {
           'type': 'row',
+          'label': st.switchPortNumber(port: port.key),
+          'labelFlex': 1,
           'elements': [
-            {
-              'type': 'field',
-              'fieldType': 'text',
-              'key': switchPortNameConfigKey(port.key),
-              'label': _switchPortName(port),
-              'placeholder': st.switchPortNamePlaceholder,
-              'flex': 1,
-            },
             {
               'type': 'field',
               'fieldType': 'select',
               'key': switchAntennaNodeConfigKey(port.key),
               'label': st.switchPortAntenna,
-              'flex': 1,
-              'options': [
-                {'value': '', 'label': st.switchNoAntenna},
-                for (final antenna in antennas) {'value': antenna.uuid, 'label': _displayName(antenna)},
-              ],
+              'flex': 3,
+              'options': _feedOptions(st, feeds, switchAntennaNodeConfigKey(port.key), wired: wired),
+            },
+            {
+              'type': 'field',
+              'fieldType': 'text',
+              'key': switchPortNameConfigKey(port.key),
+              'label': st.switchPortShortLabel,
+              'placeholder': st.switchPortShortLabelPlaceholder,
+              'flex': 2,
             },
           ],
+        },
+      // Then where each radio port goes: a radio's jack, which makes the switch part of the route
+      // an antenna pick sets (docs/design/station-model.md § 7).
+      for (final port in _switchRadioPorts(type, node))
+        {
+          'type': 'field',
+          'fieldType': 'select',
+          'key': switchPortFeedsConfigKey(port.key),
+          'label': st.switchRadioPortLabel(port: port.label),
+          'options': [
+            {'value': '', 'label': st.switchPortFeedsNone},
+            for (final jack in _withWired(_cat.radioJacks, wired[switchPortFeedsConfigKey(port.key)])) {'value': jack.value, 'label': jack.label},
+          ],
+        },
+    ];
+  }
+
+  /// What a "Connected to" field offers: nothing, what [feeds] lists, and a new antenna, added on
+  /// the spot and picked for the field keyed [key] ([_newAntennaAction]). What [wired] has for
+  /// [key] is offered too where [feeds] no longer lists it ([_withWired]).
+  List<Map<String, dynamic>> _feedOptions(
+    Translations$settings$station$en st,
+    List<({String value, String label})> feeds,
+    String key, {
+    Map<String, String> wired = const {},
+  }) => [
+    {'value': '', 'label': st.switchNoAntenna},
+    for (final feed in _withWired(feeds, wired[key])) {'value': feed.value, 'label': feed.label},
+    {'value': '$_newAntennaAction$key', 'label': st.switchNewAntenna, 'isAction': true},
+  ];
+
+  /// Runs a "New Antenna…" option: the antenna's own editor over this one, and the antenna it
+  /// adds picked for the field the option sits in, with [elements] offering it. Null for any other
+  /// action; no update when the operator cancels, which leaves the field as it was.
+  ///
+  /// Added as wiring only, never as the set's antenna: picked, routing would throw the switch onto
+  /// an antenna the operator was only describing.
+  Future<FormActionResult?> _runNewAntennaAction(BuildContext context, String actionKey, List<Map<String, dynamic>> Function() elements) async {
+    if (!actionKey.startsWith(_newAntennaAction)) return null;
+    final st = context.t.settings.station;
+    final type = _supportedVariants(antennaModel).first;
+    final values = await _editValues(context, model: antennaModel, type: type, name: _cat.suggestedNameFor(type.key), config: const {});
+    if (values == null) return const FormActionResult();
+    try {
+      final added = await _cat.addNode(typeKey: values.typeKey, name: values.name, config: values.config, designate: false);
+      return FormActionResult(fieldUpdates: {actionKey.substring(_newAntennaAction.length): added.uuid}, elements: elements());
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'station:new-antenna', told: true);
+      return FormActionResult(message: st.newAntennaFailed);
+    }
+  }
+
+  /// [options] with [stored] added where it is not among them: a select whose value is none of
+  /// its options has nothing to show, and the operator would read the wiring as gone.
+  List<({String value, String label})> _withWired(List<({String value, String label})> options, String? stored) => [
+    ...options,
+    if (stored != null && stored.isNotEmpty && !options.any((option) => option.value == stored)) (value: stored, label: _cat.wiringFeedLabel(stored)),
+  ];
+
+  /// A switch's radio ports, as it reports them, or as its driver has them while it has not.
+  List<({String key, String label})> _switchRadioPorts(EquipmentType type, EquipmentNode? node) {
+    final reported = node == null ? const <SwitchPort>[] : _cat.stateFor(node.uuid).switchPorts;
+    if (reported.isNotEmpty) return [for (final port in reported) (key: port.key, label: port.label)];
+    return type.driver.devicePorts(node?.config ?? const {});
+  }
+
+  /// What is plugged into each of a radio's antenna jacks: one of the operator's antennas, or a
+  /// switch's radio port. Edited on the radio's listed entry, since every receiver of a radio
+  /// shares its jacks.
+  List<Map<String, dynamic>> _radioJackWiring(BuildContext context, EquipmentNode? node) {
+    if (node == null || _cat.deviceEntryFor(node.uuid) != node.uuid) return const [];
+    final st = context.t.settings.station;
+    final feeds = _cat.wiringFeeds(node);
+    final wired = _cat.wiringFormValues(node);
+    return [
+      {'type': 'header', 'style': 'category', 'title': st.radioJacksHeader},
+      for (final jack in _cat.jackNames(node.uuid))
+        {
+          'type': 'field',
+          'fieldType': 'select',
+          'key': switchAntennaNodeConfigKey(jack),
+          'label': jack,
+          'options': _feedOptions(st, feeds, switchAntennaNodeConfigKey(jack), wired: wired),
         },
     ];
   }
@@ -520,6 +614,7 @@ String _rotatorReading(Translations$settings$station$en st, RotatorPosition posi
 
 const _rotatorTargetAzimuthKey = 'rotatorTargetAzimuth';
 const _rotatorTargetElevationKey = 'rotatorTargetElevation';
+const _newAntennaAction = 'newAntenna:';
 const _rotatorTurnAction = 'rotatorTurn';
 const _rotatorStopAction = 'rotatorStop';
 const _connectAction = 'equipmentConnect';

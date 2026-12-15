@@ -1321,6 +1321,12 @@ abstract class EquipmentDriver {
   /// wins, and this is only what a first-time setup is offered.
   int get devicePortCount => 0;
 
+  /// The device ports a switch configured as [config] reports, before it has: the keys its
+  /// wiring is stored against. Numbered from 1 unless the driver says otherwise.
+  List<({String key, String label})> devicePorts(Map<String, dynamic> config) => [
+    for (var i = 1; i <= (devicePortCount < 1 ? 1 : devicePortCount); i++) (key: '$i', label: '$i'),
+  ];
+
   /// An optional trailing fragment for the equipment list's one-line
   /// summary — e.g. ` · CI-V A4`. Null for a driver with nothing to add.
   ///

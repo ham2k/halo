@@ -3787,8 +3787,6 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => '현재 상태';
 	@override String get switchCurrentStateDescription => '지금 각 무전기 포트에 연결되어 있는 안테나입니다. 변경 사항은 즉시 적용됩니다.';
 	@override String get switchWiringHeader => '배선';
-	@override String get switchWiringDescription => '각 안테나 포트에 평소 부르는 이름을 붙이고, 그 포트에 연결된 안테나를 선택하세요.';
-	@override String get switchPortNamePlaceholder => '직접 붙이는 이름';
 	@override String get switchPortAntenna => '안테나';
 	@override String get switchPortInhibitedHint => '송신 금지됨';
 	@override String get rotatorAxes => '축';
@@ -9114,8 +9112,6 @@ extension on TranslationsKo {
 			'settings.station.switchCurrentStateHeader' => '현재 상태',
 			'settings.station.switchCurrentStateDescription' => '지금 각 무전기 포트에 연결되어 있는 안테나입니다. 변경 사항은 즉시 적용됩니다.',
 			'settings.station.switchWiringHeader' => '배선',
-			'settings.station.switchWiringDescription' => '각 안테나 포트에 평소 부르는 이름을 붙이고, 그 포트에 연결된 안테나를 선택하세요.',
-			'settings.station.switchPortNamePlaceholder' => '직접 붙이는 이름',
 			'settings.station.switchPortAntenna' => '안테나',
 			'settings.station.switchPortInhibitedHint' => '송신 금지됨',
 			'settings.station.rotatorAxes' => '축',
@@ -9436,10 +9432,10 @@ extension on TranslationsKo {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(count, other: '다른 기기에서 테스트 운용 ${count}개가 제거되었습니다', ), 
 			'commands.receivedPurgesReview' => '검토',
 			'commands.settingOn' => '켜짐',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => '꺼짐',
 			'commands.settingEmpty' => '(비어 있음)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(설정됨)',
 			'commands.settingSecretUnset' => '(설정되지 않음)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count}개 선택됨',
@@ -9950,10 +9946,10 @@ extension on TranslationsKo {
 			'offline.retry' => '지금 다시 시도',
 			'offline.retrying' => '시도 중…',
 			'offline.retryReached' => '다시 온라인 상태입니다.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => '여전히 응답이 없습니다.',
 			'offline.retryNotAttempted' => '지금은 보낼 것이 없습니다.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => '방금 시도했습니다. 잠시만 기다리세요.',
 			'offline.retryDisabled' => '동기화가 꺼져 있어 연결을 확인할 방법이 없습니다.',
 			'offline.syncService' => 'Ham2K LoFi 동기화',

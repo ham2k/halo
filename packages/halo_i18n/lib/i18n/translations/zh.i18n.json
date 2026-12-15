@@ -3186,8 +3186,6 @@
       "switchCurrentStateHeader": "当前状态",
       "switchCurrentStateDescription": "每个电台端口当前接的是哪副天线。更改立即生效。",
       "switchWiringHeader": "接线",
-      "switchWiringDescription": "按您熟悉的叫法为每个天线端口命名，并选择接在上面的是哪副天线。",
-      "switchPortNamePlaceholder": "您给它起的名字",
       "switchPortAntenna": "天线",
       "switchPortInhibitedHint": "禁止发射",
       "rotatorAxes": "轴",

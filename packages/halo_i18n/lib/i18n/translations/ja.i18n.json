@@ -3186,8 +3186,6 @@
       "switchCurrentStateHeader": "現在の状態",
       "switchCurrentStateDescription": "各無線機ポートが今どのアンテナにつながっているかです。変更はすぐに反映されます。",
       "switchWiringHeader": "配線",
-      "switchWiringDescription": "各アンテナポートに分かりやすい名前を付け、そこにつないでいるアンテナを選択してください。",
-      "switchPortNamePlaceholder": "自分で付ける名前",
       "switchPortAntenna": "アンテナ",
       "switchPortInhibitedHint": "送信禁止",
       "rotatorAxes": "軸",

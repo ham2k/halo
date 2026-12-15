@@ -3867,8 +3867,6 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Mevcut Durum';
 	@override String get switchCurrentStateDescription => 'Her telsiz portunun şu anda hangi antende olduğu. Değişiklikler hemen geçerli olur.';
 	@override String get switchWiringHeader => 'Kablolama';
-	@override String get switchWiringDescription => 'Her anten portuna bildiğiniz bir ad verin ve hangi anteninizin ona bağlı olduğunu seçin.';
-	@override String get switchPortNamePlaceholder => 'Verdiğiniz ad';
 	@override String get switchPortAntenna => 'Anten';
 	@override String get switchPortInhibitedHint => 'gönderim engellendi';
 	@override String get rotatorAxes => 'Eksenler';
@@ -9257,8 +9255,6 @@ extension on TranslationsTr {
 			'settings.station.switchCurrentStateHeader' => 'Mevcut Durum',
 			'settings.station.switchCurrentStateDescription' => 'Her telsiz portunun şu anda hangi antende olduğu. Değişiklikler hemen geçerli olur.',
 			'settings.station.switchWiringHeader' => 'Kablolama',
-			'settings.station.switchWiringDescription' => 'Her anten portuna bildiğiniz bir ad verin ve hangi anteninizin ona bağlı olduğunu seçin.',
-			'settings.station.switchPortNamePlaceholder' => 'Verdiğiniz ad',
 			'settings.station.switchPortAntenna' => 'Anten',
 			'settings.station.switchPortInhibitedHint' => 'gönderim engellendi',
 			'settings.station.rotatorAxes' => 'Eksenler',
@@ -9579,10 +9575,10 @@ extension on TranslationsTr {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(count, one: '${count} Test Operasyonu başka bir cihazda kaldırıldı', other: '${count} Test Operasyonu başka bir cihazda kaldırıldı', ), 
 			'commands.receivedPurgesReview' => 'İncele',
 			'commands.settingOn' => 'Açık',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Kapalı',
 			'commands.settingEmpty' => '(boş)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(ayarlı)',
 			'commands.settingSecretUnset' => '(ayarlanmadı)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} seçili',
@@ -10093,10 +10089,10 @@ extension on TranslationsTr {
 			'offline.retry' => 'Şimdi tekrar dene',
 			'offline.retrying' => 'Deneniyor…',
 			'offline.retryReached' => 'Yeniden çevrimiçi.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Hâlâ yanıt yok.',
 			'offline.retryNotAttempted' => 'Şu anda gönderilecek bir şey yok.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Az önce denendi — biraz bekleyin.',
 			'offline.retryDisabled' => 'Senkronizasyon kapalı, bu yüzden yoklama yapılacak bir şey yok.',
 			'offline.syncService' => 'Ham2K LoFi senkronizasyonu',

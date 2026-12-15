@@ -87,6 +87,7 @@ extension _Devices on CatService {
     final status = uuid == null ? null : stateFor(uuid).status;
     if (uuid != null && status != EquipmentStatus.connected && status != EquipmentStatus.connecting) unawaited(connect(uuid));
     _flexTidySoon();
+    _routeAntennas();
   }
 
   /// The id [node] has as a capability of its device, or null when its own

@@ -739,6 +739,7 @@ class _Translations$formChrome$qrp extends Translations$formChrome$en {
 	@override String get untitled => '(untitled)';
 	@override String get showMore => 'show more';
 	@override String get showAll => 'show all';
+	@override String get selectAll => 'select all';
 	@override String get showFewer => 'show fewer';
 	@override String get defaults => 'defaults';
 	@override String get search => 'search';
@@ -1432,6 +1433,8 @@ class _Translations$notices$qrp extends Translations$notices$en {
 	@override String get syncAccountReplacedTitle => 'this mac is syncing with a new account';
 	@override String so2rSplit({required Object radio}) => 'radio ${radio} is working split under so2r.';
 	@override String get so2rSplitEnd => 'end split';
+	@override String antennaRouteRefused({required Object wanted, required Object connected}) => 'failed to switch to \'${wanted}\', so \'${connected}\' is in use';
+	@override String antennaRouteRefusedNone({required Object wanted}) => 'failed to switch to \'${wanted}\'';
 	@override String syncAccountReplaced({required Object account, required Object previous}) => 'the app could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.';
 }
 
@@ -3722,6 +3725,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 		one: '${count} transceiver',
 		other: '${count} transceivers',
 	);
+	@override String sectionStationControl({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: '${count} station control device',
+		other: '${count} station control devices',
+	);
 	@override String sectionAntennas({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
 		one: '${count} antenna',
 		other: '${count} antennas',
@@ -3737,7 +3744,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String peerRadioOnDevice({required Object device}) => 'on ${device}';
 	@override String peerRadioElsewhereTitle({required Object radio}) => '${radio} is on another device';
 	@override String peerRadioElsewhereMessage({required Object device}) => 'this radio is connected to ${device}. its connection and settings are configured on that device.';
-	@override String get antennaInUse => 'antenna in use';
+	@override String get antennaInUse => 'antenna';
 	@override String get loggedKey => 'key in use';
 	@override String get chooseLocationSource => 'choose where the location comes from';
 	@override String locationFromThis({required Object name}) => 'take the location from ${name}';
@@ -3911,9 +3918,21 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get switchCurrentStateHeader => 'current state';
 	@override String get switchCurrentStateDescription => 'which antenna each radio port is on right now. changes take effect immediately.';
 	@override String get switchWiringHeader => 'wiring';
-	@override String get switchWiringDescription => 'name each antenna port as you know it, and pick which of your antennas is on it.';
-	@override String get switchPortNamePlaceholder => 'your name for it';
-	@override String get switchPortAntenna => 'antenna';
+	@override String get switchPortFeedsNone => 'nothing';
+	@override String switchRadioPortLabel({required Object port}) => 'radio port ${port}';
+	@override String get radioJacksHeader => 'antenna ports';
+	@override String get receiveAntenna => 'rx antenna';
+	@override String get transmitAntenna => 'tx antenna';
+	@override String get radioBAntenna => 'radio b antenna';
+	@override String get radioBReceiveAntenna => 'radio b rx antenna';
+	@override String get radioBTransmitAntenna => 'radio b tx antenna';
+	@override String get receiveAntennaSameAsTransmit => 'same as transmit';
+	@override String switchPortNumber({required Object port}) => 'port ${port}';
+	@override String get switchPortShortLabel => 'short label';
+	@override String get switchPortShortLabelPlaceholder => 'optional';
+	@override String get switchNewAntenna => 'new antenna…';
+	@override String get newAntennaFailed => 'the antenna could not be added.';
+	@override String get switchPortAntenna => 'connected to';
 	@override String get switchPortInhibitedHint => 'transmit inhibited';
 	@override String get rotatorAxes => 'axes';
 	@override String get rotatorAxesDescription => 'whether the rotator turns in azimuth only, or in elevation too (a g-5500 or similar).';
@@ -6309,6 +6328,7 @@ class _Translations$settings$station$antennaTypes$qrp extends Translations$setti
 	@override String get yagiBeam => 'yagi / beam';
 	@override String get loop => 'loop';
 	@override String get longWire => 'long wire / efhw';
+	@override String get dummyLoad => 'dummy load';
 	@override String get otherType => 'other';
 }
 
@@ -7872,6 +7892,7 @@ extension on TranslationsQrp {
 			'formChrome.untitled' => '(untitled)',
 			'formChrome.showMore' => 'show more',
 			'formChrome.showAll' => 'show all',
+			'formChrome.selectAll' => 'select all',
 			'formChrome.showFewer' => 'show fewer',
 			'formChrome.defaults' => 'defaults',
 			'formChrome.search' => 'search',
@@ -8089,9 +8110,9 @@ extension on TranslationsQrp {
 			'settings.cluster.connectOn' => 'extensions connect to the cluster when they need it',
 			'settings.cluster.connectOff' => 'nothing connects to the cluster',
 			'settings.cluster.nodeFilters' => 'set filters on the cluster',
-			'settings.cluster.nodeFiltersOn' => 'extensions narrow what the cluster sends you, for your other cluster programs too',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.nodeFiltersOn' => 'extensions narrow what the cluster sends you, for your other cluster programs too',
 			'settings.cluster.nodeFiltersOff' => 'the cluster sends whatever its filters for your call let through',
 			'settings.cluster.console' => 'show console',
 			'settings.cluster.consoleDescription' => 'what the cluster sends, and a place to type commands',
@@ -8603,9 +8624,9 @@ extension on TranslationsQrp {
 			'settings.accounts.certificatePassword' => 'password for this certificate file',
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'the password does not open ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} holds no private key, so it cannot sign. save the certificate again, with its key',
-			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} is not a certificate file (.p12)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} is not a certificate file (.p12)',
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} holds a certificate this app cannot sign with',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'this device holds no key for ${name}. choose the file again to sign from here',
 			'settings.accounts.saveFailed' => ({required Object error}) => 'save failed: ${error}',
@@ -9062,6 +9083,7 @@ extension on TranslationsQrp {
 			'settings.station.noTransceiverSelected' => 'no transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'use ${name} for the main vfo',
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, zero: 'no transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'equipment inventory',
@@ -9071,7 +9093,7 @@ extension on TranslationsQrp {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => 'on ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} is on another device',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => 'this radio is connected to ${device}. its connection and settings are configured on that device.',
-			'settings.station.antennaInUse' => 'antenna in use',
+			'settings.station.antennaInUse' => 'antenna',
 			'settings.station.loggedKey' => 'key in use',
 			'settings.station.chooseLocationSource' => 'choose where the location comes from',
 			'settings.station.locationFromThis' => ({required Object name}) => 'take the location from ${name}',
@@ -9116,10 +9138,10 @@ extension on TranslationsQrp {
 			'settings.station.civTransceiveTitle' => 'if the app is slow to follow the radio',
 			'settings.station.civTransceive' => 'if the app takes several seconds to show a frequency or mode change made on the radio, turn on the radio\'s **ci-v transceive** setting (on most current models, under set > connectors > ci-v). with it on, the radio reports each change the moment it happens. with it off, the app only sees a change the next time it asks, every few seconds.',
 			'settings.station.ic7300Mk2Note' => '\n- the **ic-7300 mk2** ships on address `B6`, not the `94` prefilled here — pick the ic-7300 mk2 entry instead.',
-			'settings.station.ic705PortNote' => '\n- the **ic-705** presents two usb serial ports, both named after the radio. ci-v is on the **first** of them, which the picker points at wherever it can tell the two apart.',
-			'settings.station.ic7760PortNote' => '\n- the **ic-7760** speaks ci-v on **port a** of the two usb serial ports it presents.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.ic705PortNote' => '\n- the **ic-705** presents two usb serial ports, both named after the radio. ci-v is on the **first** of them, which the picker points at wherever it can tell the two apart.',
+			'settings.station.ic7760PortNote' => '\n- the **ic-7760** speaks ci-v on **port a** of the two usb serial ports it presents.',
 			'settings.station.x6100PortNote' => '\n- the **x6100** speaks ci-v on its **dev** port — the second of the two serial ports it presents, and the one the picker points at.',
 			'settings.station.rigctldTroubleshootingTitle' => 'if the app cannot connect',
 			'settings.station.rigctldTroubleshooting' => 'this connects to a **rigctld daemon you run yourself**, not to the radio directly — hamlib\'s backend talks to the radio and supports hundreds of models.\n\n- **the daemon must already be running**, e.g. `rigctld -m 1035 -r /dev/ttyUSB0`. find your radio\'s model number with `rigctl -l`.\n- **from another machine**, start it with `-T 0.0.0.0`: by default rigctld only accepts connections from the machine it runs on.\n- **port** is 4532 unless you started the daemon with `-t`.\n- once connected, a missing frequency usually means the daemon itself cannot reach the radio. test it with `rigctl -m 2 f` on the daemon\'s machine.',
@@ -9148,6 +9170,7 @@ extension on TranslationsQrp {
 			'settings.station.antennaTypes.yagiBeam' => 'yagi / beam',
 			'settings.station.antennaTypes.loop' => 'loop',
 			'settings.station.antennaTypes.longWire' => 'long wire / efhw',
+			'settings.station.antennaTypes.dummyLoad' => 'dummy load',
 			'settings.station.antennaTypes.otherType' => 'other',
 			'settings.station.keyType' => 'key type',
 			'settings.station.keyTypeRequired' => 'choose a key type',
@@ -9325,9 +9348,21 @@ extension on TranslationsQrp {
 			'settings.station.switchCurrentStateHeader' => 'current state',
 			'settings.station.switchCurrentStateDescription' => 'which antenna each radio port is on right now. changes take effect immediately.',
 			'settings.station.switchWiringHeader' => 'wiring',
-			'settings.station.switchWiringDescription' => 'name each antenna port as you know it, and pick which of your antennas is on it.',
-			'settings.station.switchPortNamePlaceholder' => 'your name for it',
-			'settings.station.switchPortAntenna' => 'antenna',
+			'settings.station.switchPortFeedsNone' => 'nothing',
+			'settings.station.switchRadioPortLabel' => ({required Object port}) => 'radio port ${port}',
+			'settings.station.radioJacksHeader' => 'antenna ports',
+			'settings.station.receiveAntenna' => 'rx antenna',
+			'settings.station.transmitAntenna' => 'tx antenna',
+			'settings.station.radioBAntenna' => 'radio b antenna',
+			'settings.station.radioBReceiveAntenna' => 'radio b rx antenna',
+			'settings.station.radioBTransmitAntenna' => 'radio b tx antenna',
+			'settings.station.receiveAntennaSameAsTransmit' => 'same as transmit',
+			'settings.station.switchPortNumber' => ({required Object port}) => 'port ${port}',
+			'settings.station.switchPortShortLabel' => 'short label',
+			'settings.station.switchPortShortLabelPlaceholder' => 'optional',
+			'settings.station.switchNewAntenna' => 'new antenna…',
+			'settings.station.newAntennaFailed' => 'the antenna could not be added.',
+			'settings.station.switchPortAntenna' => 'connected to',
 			'settings.station.switchPortInhibitedHint' => 'transmit inhibited',
 			'settings.station.rotatorAxes' => 'axes',
 			'settings.station.rotatorAxesDescription' => 'whether the rotator turns in azimuth only, or in elevation too (a g-5500 or similar).',
@@ -9617,6 +9652,8 @@ extension on TranslationsQrp {
 			'commands.extensionCheckUnderWay' => 'already checking the extension catalog — try again in a moment',
 			'commands.extensionsUpToDate' => 'extensions are up to date',
 			'commands.extensionsReplaced' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'an installed extension has been replaced — see its notice', other: '${count} installed extensions have been replaced — see their notices', ), 
+			_ => null,
+		} ?? switch (path) {
 			'commands.extensionUpdatesFound' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} extension update found', other: '${count} extension updates found', ), 
 			'commands.unknownExperiment' => ({required Object token}) => 'unknown experiment "${token}"',
 			'commands.experimentEnabled' => ({required Object name}) => '${name} enabled',
@@ -9632,8 +9669,6 @@ extension on TranslationsQrp {
 			'commands.goUnavailable' => ({required Object place}) => '${place} isn\'t turned on in this app',
 			'commands.goUnknown' => ({required Object to}) => 'don\'t know how to go to \'${to}\'',
 			'commands.goBlocked' => 'close the open dialog first',
-			_ => null,
-		} ?? switch (path) {
 			'commands.operationAlreadyStarted' => 'this operation already has a start marker',
 			'commands.couldNotOpenLocation' => 'added the break, but could not open the location screen',
 			'commands.noTestOperations' => 'no test operations to purge',
@@ -10021,6 +10056,8 @@ extension on TranslationsQrp {
 			'notices.syncAccountReplacedTitle' => 'this mac is syncing with a new account',
 			'notices.so2rSplit' => ({required Object radio}) => 'radio ${radio} is working split under so2r.',
 			'notices.so2rSplitEnd' => 'end split',
+			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'failed to switch to \'${wanted}\', so \'${connected}\' is in use',
+			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'failed to switch to \'${wanted}\'',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'the app could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.',
 			'syncAccount.anonymous' => ({required Object id}) => 'anonymous account (#${id})',
 			'syncAccount.pendingConfirmation' => ({required Object email}) => '${email} (pending confirmation)',
@@ -10129,6 +10166,8 @@ extension on TranslationsQrp {
 			'adifImport.noReplacements' => 'nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 
 			'adifImport.flagged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} needs a closer look', other: '${formatted} need a closer look', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.missingRefs' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references and confirmations could not be read for ${count} contact', other: 'references and confirmations could not be read for ${formatted} contacts', ), 
 			'adifImport.partialRefs' => ({required num count, required Object programs, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'references or confirmations from ${programs} may be incomplete for ${count} contact', other: 'references or confirmations from ${programs} may be incomplete for ${formatted} contacts', ), 
 			'adifImport.stackingTypesUnknown' => 'combined contacts may lose a reference — the activities could not say which types stack. cancel and retry to avoid this.',
@@ -10146,8 +10185,6 @@ extension on TranslationsQrp {
 			'adifImport.activationFound' => ({required Object refs}) => 'this file records an activation of ${refs}.',
 			'adifImport.addActivation' => 'add it to this operation',
 			'adifImport.recordFailed' => ({required Object filename}) => 'the record of importing ${filename} could not be saved, so importing it again will not say it was imported before.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'only ${written} of ${planned} could be applied — the log changed while you were deciding.',
 			'adifImport.busy' => 'an import is already running. wait for it to finish before starting another.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} qsos, the most an operation can import at a time.',

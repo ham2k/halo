@@ -1621,6 +1621,7 @@
     "untitled": "(UNTITLED)",
     "showMore": "SHOW MORE",
     "showAll": "SHOW ALL",
+    "selectAll": "SELECT ALL",
     "showFewer": "SHOW FEWER",
     "defaults": "DEFAULTS",
     "search": "SEARCH",
@@ -2990,6 +2991,10 @@
         "one": "${count} TRANSCEIVER",
         "other": "${count} TRANSCEIVERS"
       },
+      "sectionStationControl": {
+        "one": "${count} STATION CONTROL DEVICE",
+        "other": "${count} STATION CONTROL DEVICES"
+      },
       "sectionAntennas": {
         "one": "${count} ANTENNA",
         "other": "${count} ANTENNAS"
@@ -3005,7 +3010,7 @@
       "peerRadioOnDevice": "ON ${device}",
       "peerRadioElsewhereTitle": "${radio} IS ON ANOTHER DEVICE",
       "peerRadioElsewhereMessage": "THIS RADIO IS CONNECTED TO ${device}. ITS CONNECTION AND SETTINGS ARE CONFIGURED ON THAT DEVICE.",
-      "antennaInUse": "ANTENNA IN USE",
+      "antennaInUse": "ANTENNA",
       "loggedKey": "KEY IN USE",
       "chooseLocationSource": "CHOOSE WHERE THE LOCATION COMES FROM",
       "locationFromThis": "TAKE THE LOCATION FROM ${name}",
@@ -3083,6 +3088,7 @@
         "yagiBeam": "YAGI / BEAM",
         "loop": "LOOP",
         "longWire": "LONG WIRE / EFHW",
+        "dummyLoad": "DUMMY LOAD",
         "otherType": "OTHER"
       },
       "keyType": "KEY TYPE",
@@ -3273,9 +3279,21 @@
       "switchCurrentStateHeader": "CURRENT STATE",
       "switchCurrentStateDescription": "WHICH ANTENNA EACH RADIO PORT IS ON RIGHT NOW. CHANGES TAKE EFFECT IMMEDIATELY.",
       "switchWiringHeader": "WIRING",
-      "switchWiringDescription": "NAME EACH ANTENNA PORT AS YOU KNOW IT, AND PICK WHICH OF YOUR ANTENNAS IS ON IT.",
-      "switchPortNamePlaceholder": "YOUR NAME FOR IT",
-      "switchPortAntenna": "ANTENNA",
+      "switchPortFeedsNone": "NOTHING",
+      "switchRadioPortLabel": "RADIO PORT $port",
+      "radioJacksHeader": "ANTENNA PORTS",
+      "receiveAntenna": "RX ANTENNA",
+      "transmitAntenna": "TX ANTENNA",
+      "radioBAntenna": "RADIO B ANTENNA",
+      "radioBReceiveAntenna": "RADIO B RX ANTENNA",
+      "radioBTransmitAntenna": "RADIO B TX ANTENNA",
+      "receiveAntennaSameAsTransmit": "SAME AS TRANSMIT",
+      "switchPortNumber": "PORT $port",
+      "switchPortShortLabel": "SHORT LABEL",
+      "switchPortShortLabelPlaceholder": "OPTIONAL",
+      "switchNewAntenna": "NEW ANTENNA…",
+      "newAntennaFailed": "THE ANTENNA COULD NOT BE ADDED.",
+      "switchPortAntenna": "CONNECTED TO",
       "switchPortInhibitedHint": "TRANSMIT INHIBITED",
       "rotatorAxes": "AXES",
       "rotatorAxesDescription": "WHETHER THE ROTATOR TURNS IN AZIMUTH ONLY, OR IN ELEVATION TOO (A G-5500 OR SIMILAR).",
@@ -4083,6 +4101,8 @@
     "syncAccountReplacedTitle": "THIS MAC IS SYNCING WITH A NEW ACCOUNT",
     "so2rSplit": "RADIO ${radio} IS WORKING SPLIT UNDER SO2R.",
     "so2rSplitEnd": "END SPLIT",
+    "antennaRouteRefused": "FAILED TO SWITCH TO '${wanted}', SO '${connected}' IS IN USE",
+    "antennaRouteRefusedNone": "FAILED TO SWITCH TO '${wanted}'",
     "syncAccountReplaced": "THE APP COULD NOT BRING THIS MAC'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS."
   },
   "syncAccount": {

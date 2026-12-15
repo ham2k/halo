@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "Aktueller Zustand",
       "switchCurrentStateDescription": "An welcher Antenne jeder Funkgeräte-Port gerade hängt. Änderungen wirken sofort.",
       "switchWiringHeader": "Verkabelung",
-      "switchWiringDescription": "Benenne jeden Antennen-Port so, wie du ihn kennst, und wähle, welche deiner Antennen daran hängt.",
-      "switchPortNamePlaceholder": "Dein Name dafür",
       "switchPortAntenna": "Antenne",
       "switchPortInhibitedHint": "Senden gesperrt",
       "rotatorAxes": "Achsen",

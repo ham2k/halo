@@ -3867,8 +3867,6 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'Gjeldende tilstand';
 	@override String get switchCurrentStateDescription => 'Hvilken antenne hver radioport er på akkurat nå. Endringer trer i kraft umiddelbart.';
 	@override String get switchWiringHeader => 'Kabling';
-	@override String get switchWiringDescription => 'Gi hver antenneport navnet du kjenner den under, og velg hvilken av antennene dine som er koblet til den.';
-	@override String get switchPortNamePlaceholder => 'Ditt navn på den';
 	@override String get switchPortAntenna => 'Antenne';
 	@override String get switchPortInhibitedHint => 'sending sperret';
 	@override String get rotatorAxes => 'Akser';
@@ -9257,8 +9255,6 @@ extension on TranslationsNb {
 			'settings.station.switchCurrentStateHeader' => 'Gjeldende tilstand',
 			'settings.station.switchCurrentStateDescription' => 'Hvilken antenne hver radioport er på akkurat nå. Endringer trer i kraft umiddelbart.',
 			'settings.station.switchWiringHeader' => 'Kabling',
-			'settings.station.switchWiringDescription' => 'Gi hver antenneport navnet du kjenner den under, og velg hvilken av antennene dine som er koblet til den.',
-			'settings.station.switchPortNamePlaceholder' => 'Ditt navn på den',
 			'settings.station.switchPortAntenna' => 'Antenne',
 			'settings.station.switchPortInhibitedHint' => 'sending sperret',
 			'settings.station.rotatorAxes' => 'Akser',
@@ -9579,10 +9575,10 @@ extension on TranslationsNb {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(count, one: '${count} testoperasjon ble fjernet på en annen enhet', other: '${count} testoperasjoner ble fjernet på en annen enhet', ), 
 			'commands.receivedPurgesReview' => 'Gå gjennom',
 			'commands.settingOn' => 'På',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Av',
 			'commands.settingEmpty' => '(tom)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(angitt)',
 			'commands.settingSecretUnset' => '(ikke angitt)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} valgt',
@@ -10093,10 +10089,10 @@ extension on TranslationsNb {
 			'offline.retry' => 'Prøv igjen nå',
 			'offline.retrying' => 'Prøver…',
 			'offline.retryReached' => 'Tilkoblet igjen.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Fortsatt ikke noe svar.',
 			'offline.retryNotAttempted' => 'Ingenting å sende akkurat nå.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Prøvde nettopp — vent litt.',
 			'offline.retryDisabled' => 'Synkronisering er slått av, så det finnes ingenting å teste med.',
 			'offline.syncService' => 'Ham2K LoFi-synkronisering',

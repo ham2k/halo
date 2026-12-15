@@ -3253,8 +3253,6 @@
       "switchCurrentStateHeader": "Estat actual",
       "switchCurrentStateDescription": "A quina antena està connectat ara mateix cada port de ràdio. Els canvis s'apliquen immediatament.",
       "switchWiringHeader": "Cablejat",
-      "switchWiringDescription": "Posa a cada port d'antena el nom amb què el coneixes i tria quina de les teves antenes hi ha connectada.",
-      "switchPortNamePlaceholder": "El nom que li dones",
       "switchPortAntenna": "Antena",
       "switchPortInhibitedHint": "transmissió inhibida",
       "rotatorAxes": "Eixos",

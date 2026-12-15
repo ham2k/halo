@@ -133,9 +133,48 @@ void main() {
     // inset that rides the ambient ListTileTheme. A hand-built row that names
     // a spacing rung instead spans the whole pane, and the fields sit a
     // couple of hundred pixels left of every row around them.
-    await pumpSettings(
+    final services = await pumpSettings(
       tester,
       viewSize: const Size(1600, 1200),
+      equipment: {
+        'version': 1,
+        'radio1': 'radio-1',
+        'nodes': {
+          'radio-1': {
+            'typeKey': 'flexradio-tcp',
+            'name': 'Left Radio',
+            'config': {'host': 'flex.local', 'port': 4992},
+          },
+          'paddle': {'typeKey': 'key-none', 'name': 'Paddle', 'config': <String, dynamic>{}},
+        },
+      },
+    );
+    final settings = services.settings;
+    await settings.setTrackStationInfo(true);
+    await settings.setStationInfoTrackedFields({'key'});
+    await tester.tap(find.text('Station Configuration'));
+    await tester.pumpAndSettle();
+
+    final field = tester.getRect(find.widgetWithText(DropdownButtonFormField<String?>, 'Key in Use'));
+    // The current transceiver's glyph is where its row's contents start, and
+    // the fields under it are the rig's: a step in from there.
+    final rowFinder = find.widgetWithText(ListTile, 'Left Radio');
+    final row = tester.getRect(rowFinder.first);
+    final glyph = find.descendant(of: find.byType(CurrentRowFrame), matching: find.byIcon(iconForCategory(kCategoryTransceiver)));
+    final rowContentLeft = tester.getRect(glyph).left;
+
+    expect(field.left, rowContentLeft + Space.xxl);
+    // And that both of them are where a WIDE pane puts them. Comparing the
+    // field to a sibling row alone would stay green with the panel's centring
+    // gone altogether — the row moves with it.
+    expect(field.left - row.left, greaterThan(settingsRowInset + settingsRowCentering(row.width) / 2));
+  });
+
+  // Set A's antenna is changed while logging, in the Radio Controls dialog; a second picker here
+  // is one more control for the same pick, on a page about what the station is made of.
+  testWidgets('the page offers no antenna picker for the current radio', (tester) async {
+    await pumpSettings(
+      tester,
       equipment: {
         'version': 1,
         'radio1': 'radio-1',
@@ -152,19 +191,8 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
-    final field = tester.getRect(find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna in Use'));
-    // The current transceiver's glyph is where its row's contents start, and
-    // the fields under it are the rig's: a step in from there.
-    final rowFinder = find.widgetWithText(ListTile, 'Left Radio');
-    final row = tester.getRect(rowFinder.first);
-    final glyph = find.descendant(of: find.byType(CurrentRowFrame), matching: find.byIcon(iconForCategory(kCategoryTransceiver)));
-    final rowContentLeft = tester.getRect(glyph).left;
-
-    expect(field.left, rowContentLeft + Space.xxl);
-    // And that both of them are where a WIDE pane puts them. Comparing the
-    // field to a sibling row alone would stay green with the panel's centring
-    // gone altogether — the row moves with it.
-    expect(field.left - row.left, greaterThan(settingsRowInset + settingsRowCentering(row.width) / 2));
+    expect(find.text('1 antenna'), findsOneWidget, reason: 'the antenna is in the inventory, under its own heading');
+    expect(find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna'), findsNothing);
   });
 
   testWidgets('the current transceiver heads the panel with its address and state, and the inventory lists it again', (tester) async {
@@ -232,6 +260,36 @@ void main() {
 
     final gap = tester.getTopLeft(find.text(t.settings.station.catControlPreferences)).dy - tester.getBottomLeft(find.text('1 transceiver')).dy;
     expect(gap, greaterThanOrEqualTo(Space.xl * 2));
+  });
+
+  // What moves the antennas is read with the antennas it moves, ahead of them; under "other
+  // devices" a switch sits beside a keyer, as if it were as incidental to the antenna picked.
+  testWidgets('switches and rotators are station control, listed before the antennas; a keyer stays other', (tester) async {
+    await pumpSettings(
+      tester,
+      viewSize: const Size(1200, 1600),
+      equipment: {
+        'version': 1,
+        'radio1': 'radio-1',
+        'nodes': {
+          'radio-1': {
+            'typeKey': 'flexradio-tcp',
+            'name': 'Left Radio',
+            'config': {'host': 'flex.local', 'port': 4992},
+          },
+          'ant-1': {'typeKey': 'antenna-none', 'name': 'Dipole', 'config': <String, dynamic>{}},
+          'relay': {'typeKey': 'sierra-coax-serial', 'name': 'Coax relay', 'config': <String, dynamic>{}},
+          'rotor': {'typeKey': 'simulated-rotator', 'name': 'Rotor', 'config': <String, dynamic>{}},
+          'keyer': {'typeKey': 'winkeyer-serial', 'name': 'WinKeyer', 'config': <String, dynamic>{}},
+        },
+      },
+    );
+    await tester.tap(find.text('Station Configuration'));
+    await tester.pumpAndSettle();
+
+    double top(String title) => tester.getTopLeft(find.widgetWithText(SectionHeader, title)).dy;
+    expect(top('2 station control devices'), lessThan(top('1 antenna')));
+    expect(top('1 antenna'), lessThan(top('1 other device')), reason: 'the keyer, and only it');
   });
 
   testWidgets('the panel is categories over sections, and both pin', (tester) async {
@@ -761,7 +819,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Station Configuration'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1 other device'));
+      await tester.tap(find.text('1 station control device'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tower').first);
       await tester.pumpAndSettle();
@@ -850,7 +908,7 @@ void main() {
       expect(built.stateFor('tower').status, EquipmentStatus.connected);
       await tester.tap(find.text('Station Configuration'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1 other device'));
+      await tester.tap(find.text('1 station control device'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tower').first);
       await tester.pumpAndSettle();

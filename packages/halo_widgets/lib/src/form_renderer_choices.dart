@@ -114,7 +114,8 @@ mixin _ChoiceFields on State<FormRenderer> {
   /// enabled bands, say) is short enough to show whole. The dialect: `value`
   /// is a plain string list; `options` is `[{label, value}]`. Selection
   /// order always follows the canonical `options` order, same as
-  /// `multiselect`.
+  /// `multiselect`. With `selectAll: true`, a text button at the end of the
+  /// list checks every option, and is greyed while every one is.
   Widget _buildCheckboxGroupField(Map<String, dynamic> el, ThemeData theme) {
     final key = el['key'] as String;
     final label = el['label'] as String? ?? '';
@@ -124,13 +125,7 @@ mixin _ChoiceFields on State<FormRenderer> {
     final devModeColor = _devModeColor(el);
     final selected = ((_values[key] as List?) ?? const []).toSet();
 
-    void toggle(dynamic value, bool on) {
-      final newSelected = {...selected};
-      if (on) {
-        newSelected.add(value);
-      } else {
-        newSelected.remove(value);
-      }
+    void commit(Set<dynamic> newSelected) {
       // Canonical order, same as multiselect's commit — the selection never
       // depends on the order options happened to be tapped in.
       final newValue = [
@@ -144,6 +139,9 @@ mixin _ChoiceFields on State<FormRenderer> {
       _handleFieldBlurOrInteraction(key, newValue);
     }
 
+    void toggle(dynamic value, bool on) => commit(on ? {...selected, value} : ({...selected}..remove(value)));
+    final everySelected = options.every((opt) => selected.contains(opt['value']));
+
     return Focus(
       focusNode: _focusNodes[key],
       child: Column(
@@ -156,6 +154,7 @@ mixin _ChoiceFields on State<FormRenderer> {
               child: Text(description, style: theme.textTheme.bodySmall?.copyWith(color: devModeColor)),
             ),
           Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final opt in options)
                 // Each option is its own tap target — a Checkbox alone
@@ -173,6 +172,11 @@ mixin _ChoiceFields on State<FormRenderer> {
                       ],
                     ),
                   ),
+                ),
+              if (el['selectAll'] == true)
+                TextButton(
+                  onPressed: _isSubmitting || everySelected ? null : () => commit({for (final opt in options) opt['value']}),
+                  child: Text(t.formChrome.selectAll),
                 ),
             ],
           ),

@@ -22,6 +22,7 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
+import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show switchLayoutAntennaPorts, switchLayoutConfigKey;
 import 'package:ham2k_logger/services/cat/drivers/cw_send_queue.dart';
 import 'package:ham2k_logger/services/cat/drivers/line_framer.dart';
 import 'package:ham2k_logger/services/cat/drivers/sierra_coax_driver.dart';
@@ -513,6 +514,13 @@ void main() {
 
   group('driver', () {
     const driver = SierraCoaxDriver();
+
+    // Wiring is stored against the keys the session reports: numbered while the module has not
+    // answered, a "goes to" saved against port 1 is lost the moment it reports the common port.
+    test('its radio ports before it answers are the keys it will report', () {
+      expect(driver.devicePorts(const {}).map((port) => port.key), [sierraCommonPortKey]);
+      expect(driver.devicePorts(const {switchLayoutConfigKey: switchLayoutAntennaPorts}).map((port) => port.key), ['1', '2', '3', '4']);
+    });
 
     test('a device address outside 1-99 is refused', () {
       // 0 is the master — ours. A node addressed there talks to itself and

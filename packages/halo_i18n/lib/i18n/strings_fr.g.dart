@@ -3867,8 +3867,6 @@ class _Translations$settings$station$fr extends Translations$settings$station$en
 	@override String get switchCurrentStateHeader => 'État actuel';
 	@override String get switchCurrentStateDescription => 'L\'antenne sur laquelle se trouve chaque port radio en ce moment. Les changements prennent effet immédiatement.';
 	@override String get switchWiringHeader => 'Câblage';
-	@override String get switchWiringDescription => 'Nommez chaque port d\'antenne comme vous l\'appelez, et choisissez laquelle de vos antennes y est branchée.';
-	@override String get switchPortNamePlaceholder => 'Le nom que vous lui donnez';
 	@override String get switchPortAntenna => 'Antenne';
 	@override String get switchPortInhibitedHint => 'émission inhibée';
 	@override String get rotatorAxes => 'Axes';
@@ -9257,8 +9255,6 @@ extension on TranslationsFr {
 			'settings.station.switchCurrentStateHeader' => 'État actuel',
 			'settings.station.switchCurrentStateDescription' => 'L\'antenne sur laquelle se trouve chaque port radio en ce moment. Les changements prennent effet immédiatement.',
 			'settings.station.switchWiringHeader' => 'Câblage',
-			'settings.station.switchWiringDescription' => 'Nommez chaque port d\'antenne comme vous l\'appelez, et choisissez laquelle de vos antennes y est branchée.',
-			'settings.station.switchPortNamePlaceholder' => 'Le nom que vous lui donnez',
 			'settings.station.switchPortAntenna' => 'Antenne',
 			'settings.station.switchPortInhibitedHint' => 'émission inhibée',
 			'settings.station.rotatorAxes' => 'Axes',
@@ -9579,10 +9575,10 @@ extension on TranslationsFr {
 			'commands.receivedPurgesPending' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(count, one: '${count} opération de test a été supprimée sur un autre appareil', other: '${count} opérations de test ont été supprimées sur un autre appareil', ), 
 			'commands.receivedPurgesReview' => 'Examiner',
 			'commands.settingOn' => 'Activé',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingOff' => 'Désactivé',
 			'commands.settingEmpty' => '(vide)',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingSecretSet' => '(défini)',
 			'commands.settingSecretUnset' => '(non défini)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} sélectionné(s)',
@@ -10093,10 +10089,10 @@ extension on TranslationsFr {
 			'offline.retry' => 'Réessayer maintenant',
 			'offline.retrying' => 'Tentative…',
 			'offline.retryReached' => 'De nouveau en ligne.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryUnreachable' => 'Toujours aucune réponse.',
 			'offline.retryNotAttempted' => 'Rien à envoyer pour le moment.',
+			_ => null,
+		} ?? switch (path) {
 			'offline.retryThrottled' => 'Tentative effectuée à l\'instant — patientez un peu.',
 			'offline.retryDisabled' => 'La synchronisation est désactivée, il n\'y a donc rien pour tester la connexion.',
 			'offline.syncService' => 'Synchronisation Ham2K LoFi',
