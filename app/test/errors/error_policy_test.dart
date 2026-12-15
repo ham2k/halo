@@ -56,6 +56,7 @@ import 'package:ham2k_logger/services/extensions/oauth_clients.dart' show OAuthL
 import 'package:halo_widgets/halo_widgets.dart' show FormFieldCommitFailed;
 import 'package:ham2k_logger/services/extensions/extension_catalog_migration.dart' show CatalogNotWired, UpgradeLeftNoRuntime;
 import 'package:ham2k_logger/services/file_pick.dart' show PickedCopyLeftBehind;
+import 'package:ham2k_logger/services/protocols/hdxip_mdns.dart' show HdxipMdnsFailure;
 
 ErrorDisposition dispositionFor(Object error, {FlutterErrorDetails? details}) => ErrorPolicy.decide(error, details: details).disposition;
 
@@ -1222,6 +1223,16 @@ void main() {
       // nothing to act on; but on a phone the console reaches no one, and
       // unreported, every copy of a credential staying looks like nothing.
       expect(dispositionFor(const PickedCopyLeftBehind('it could not be deleted')), ErrorDisposition.report);
+    });
+  });
+
+  group('an HDXIP browse or withdrawal that failed', () {
+    test('reports without a notice', () {
+      // Discovery runs behind the Exports pane and each logged contact: a
+      // generic notice there names nothing to act on. Left unclassified it
+      // would wear one; dropped at the catch site, a browse failing on every
+      // device would look like an empty network.
+      expect(dispositionFor(HdxipMdnsFailure('browse for _hdxip._tcp', Exception('refused'))), ErrorDisposition.report);
     });
   });
 

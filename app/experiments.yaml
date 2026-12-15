@@ -266,3 +266,11 @@ experiments:
   - key: themes
     name: Themes
     description: Pick a color theme in Settings, and import or export one as a file.
+  # HDXIP (extensions/core/hdxip): contacts exchanged with EpicLog,
+  # GridTracker and other logging programs on the local network, through the
+  # built-in HDXIP extension. Gates that extension only; the protocol itself
+  # answers only extensions that declare it. Its transfer destinations also
+  # need `push`. Gated while it is tried against real peers.
+  - key: hdxip
+    name: HDXIP
+    description: Exchange contacts with EpicLog, GridTracker and other logging programs on your network.

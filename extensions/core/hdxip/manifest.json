@@ -1,0 +1,22 @@
+{
+  "key": "hdxip",
+  "name": "HDXIP",
+  "version": "0.1.0",
+  "api": 35,
+  "description": "Exchange contacts with EpicLog, GridTracker and other programs on your network that speak HDXIP",
+  "category": "integration",
+  "experiments": ["hdxip"],
+  "icon": "lan-connect",
+  "keywords": ["hdxip", "epiclog", "gridtracker", "network", "udp", "tcp"],
+  "hooks": ["integration", "transfer"],
+  "protocols": { "hdxip": ["listen", "transmit"] },
+  "requiresCapture": true,
+  "domains": ["*"],
+  "translations": {
+    "es": {
+      "name": "HDXIP",
+      "description": "Intercambia contactos con EpicLog, GridTracker y otros programas de tu red que hablan HDXIP",
+      "keywords": ["hdxip", "epiclog", "gridtracker", "red", "udp", "tcp"]
+    }
+  }
+}

@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:halo_core/halo_core.dart';
 
 import '../cat/drivers/pstrotator_codec.dart';
+import 'hdxip_protocol.dart';
 
 /// One protocol: the directions an extension may be granted, and how its
 /// datagrams read and are written.
@@ -38,7 +39,12 @@ abstract class NetworkProtocol {
 }
 
 /// Every protocol, by the name a manifest and `host.protocols` use.
-const networkProtocols = <String, NetworkProtocol>{'n1mm': N1mmProtocol(), 'wsjtx': WsjtxProtocol(), 'pstrotator': PstRotatorProtocol()};
+const networkProtocols = <String, NetworkProtocol>{
+  'n1mm': N1mmProtocol(),
+  'wsjtx': WsjtxProtocol(),
+  'pstrotator': PstRotatorProtocol(),
+  'hdxip': HdxipProtocol(),
+};
 
 /// N1MM Logger+'s XML messages, and only N1MM's: what it broadcasts, and
 /// the commands it takes. A contact message arrives with its fields as N1MM

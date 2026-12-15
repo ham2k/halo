@@ -102,7 +102,7 @@ import yazl from "yazl"
 /// descriptor's `chasing`, the shared-operation calls on the
 /// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
 /// program's `settings`; 34 `opStyle`'s `split`, and the `themes` hook
-/// category; 35 a command's `setAudioMuted`.
+/// category; 35 a command's `setAudioMuted`, and the `hdxip` protocol.
 export const H2KEXT_API_VERSION = 35
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
@@ -122,7 +122,12 @@ export const PROTOCOLS = Object.freeze({
   n1mm: Object.freeze(["listen", "transmit"]),
   wsjtx: Object.freeze(["listen", "transmit"]),
   pstrotator: Object.freeze(["listen", "transmit"]),
+  hdxip: Object.freeze(["listen", "transmit"]),
 })
+
+/// The first API each protocol is spoken at, past `PROTOCOLS_API_VERSION`:
+/// an older app refuses a protocol it does not know.
+export const PROTOCOL_API_VERSIONS = Object.freeze({ hdxip: 35 })
 
 /// The first API that calls `chasing` hooks. A manifest promising one under an
 /// older api is refused: an older app would install it and ignore the
@@ -602,6 +607,8 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
           say(`'protocols' names '${name}', which the app does not speak — it speaks ${Object.keys(PROTOCOLS).join(", ")}`)
         } else if (!Array.isArray(directions) || directions.length === 0 || directions.some((direction) => !known.includes(direction))) {
           say(`'protocols.${name}' must list ${known.map((direction) => `"${direction}"`).join(" or ")}`)
+        } else if (Object.hasOwn(PROTOCOL_API_VERSIONS, name) && Number.isInteger(manifest.api) && manifest.api < PROTOCOL_API_VERSIONS[name]) {
+          say(`'protocols.${name}' needs 'api' ${PROTOCOL_API_VERSIONS[name]} or later — an app older than that does not speak it`)
         }
       }
       if (Object.keys(protocols).length && Number.isInteger(manifest.api) && manifest.api < PROTOCOLS_API_VERSION) {

@@ -68,6 +68,7 @@ import 'extensions/extension_service.dart'
 import 'update_check_service.dart' show UpdateServerUnreachable;
 import 'windows_webview.dart' show WindowsWebViewUnavailable;
 import 'map_error_reporter.dart' show MapError;
+import 'protocols/hdxip_mdns.dart' show HdxipMdnsFailure;
 import 'midi/midi_backend.dart' show MidiUnavailable;
 import 'app_storage.dart' show PreferencesFileUnreadable;
 import 'unclean_quit.dart' show UncleanDatabaseQuit;
@@ -246,6 +247,16 @@ class ErrorPolicy {
           'every copy behind',
       disposition: ErrorDisposition.report,
       matches: (error, _) => error is PickedCopyLeftBehind,
+    ),
+    ErrorRule(
+      id: 'hdxip-mdns',
+      reason:
+          'an HDXIP browse or the withdrawal of an advertisement failed. A failed browse already '
+          'shows as no programs found, and an advertisement the platform kept goes with the app, so '
+          'a notice would tell the operator nothing to act on; uploaded, because a browse that fails '
+          'everywhere looks to the operator exactly like an empty network',
+      disposition: ErrorDisposition.report,
+      matches: (error, _) => error is HdxipMdnsFailure,
     ),
     ErrorRule(
       id: 'extensions-not-wired',

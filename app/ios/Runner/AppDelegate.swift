@@ -51,7 +51,10 @@ import UIKit
   // multicast on iOS without a restricted entitlement; NetServiceBrowser
   // can, for any type Info.plist lists under NSBonjourServices.
   private var bonjourChannel: FlutterMethodChannel?
-  private var bonjourBrowser: BonjourBrowser?
+  // One browser per browse, by the id mdns_io.dart gives it: two browses
+  // at once must not stop each other.
+  private var bonjourBrowsers: [Int: BonjourBrowser] = [:]
+  private let bonjourPublisher = BonjourPublisher()
 
   // Documents opened from Files, a share sheet, or a browser download
   // (HALO-422). `app_links` handles custom URL schemes; an opened document
@@ -335,18 +338,37 @@ import UIKit
       guard let self else { return result(nil) }
       switch call.method {
       case "start":
-        guard let type = (call.arguments as? [String: Any])?["type"] as? String else {
-          result(FlutterError(code: "bad-args", message: "start needs a type", details: nil))
+        guard let args = call.arguments as? [String: Any],
+          let id = args["id"] as? Int,
+          let type = args["type"] as? String
+        else {
+          result(FlutterError(code: "bad-args", message: "start needs an id and a type", details: nil))
           return
         }
-        self.bonjourBrowser?.stop()
-        self.bonjourBrowser = BonjourBrowser(type: type) { [weak self] found in
-          self?.bonjourChannel?.invokeMethod("found", arguments: found)
+        self.bonjourBrowsers[id]?.stop()
+        self.bonjourBrowsers[id] = BonjourBrowser(type: type) { [weak self] found in
+          var tagged = found
+          tagged["id"] = id
+          self?.bonjourChannel?.invokeMethod("found", arguments: tagged)
         }
         result(nil)
       case "stop":
-        self.bonjourBrowser?.stop()
-        self.bonjourBrowser = nil
+        if let id = (call.arguments as? [String: Any])?["id"] as? Int {
+          self.bonjourBrowsers.removeValue(forKey: id)?.stop()
+        }
+        result(nil)
+      case "publish":
+        guard let args = call.arguments as? [String: Any],
+          let type = args["type"] as? String,
+          let name = args["name"] as? String,
+          let port = args["port"] as? Int
+        else {
+          result(FlutterError(code: "bad-args", message: "publish needs a type, a name and a port", details: nil))
+          return
+        }
+        result(self.bonjourPublisher.publish(type: type, name: name, port: port, txt: args["txt"] as? [String: String] ?? [:]))
+      case "unpublish":
+        if let id = (call.arguments as? [String: Any])?["id"] as? Int { self.bonjourPublisher.unpublish(id: id) }
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -603,5 +625,41 @@ private final class BonjourBrowser: NSObject, NetServiceBrowserDelegate, NetServ
       pairs[key] = equals.map { String(decoding: entry[($0 + 1)...], as: UTF8.self) } ?? ""
     }
     return pairs
+  }
+}
+
+/// Advertises the service instances the app publishes (`publish` and
+/// `unpublish` on `ham2k/bonjour`; hdxip_mdns_io.dart), each held by its id
+/// until withdrawn: a NetService nothing retains stops advertising. The
+/// same class is in the other Apple runner, which has no file of its own to
+/// share it from.
+final class BonjourPublisher: NSObject, NetServiceDelegate {
+  private var services: [Int: NetService] = [:]
+  private var nextId = 1
+
+  /// [type] is `_hdxip._tcp.`; NetService renames [name] itself when
+  /// another instance on the network already holds it.
+  func publish(type: String, name: String, port: Int, txt: [String: String]) -> Int {
+    let service = NetService(domain: "local.", type: type, name: name, port: Int32(port))
+    service.delegate = self
+    service.setTXTRecord(NetService.data(fromTXTRecord: txt.mapValues { Data($0.utf8) }))
+    service.publish()
+    let id = nextId
+    nextId += 1
+    services[id] = service
+    return id
+  }
+
+  func unpublish(id: Int) {
+    guard let service = services.removeValue(forKey: id) else { return }
+    service.delegate = nil
+    service.stop()
+  }
+
+  // Refused — Local Network access declined, or the type missing from
+  // NSBonjourServices. Peers then find nothing, as on a network without
+  // mDNS; they can still be pointed at this device's address.
+  func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
+    NSLog("[bonjour] publish of %@ refused: %@", sender.name, String(describing: errorDict))
   }
 }

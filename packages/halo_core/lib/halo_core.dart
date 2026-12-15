@@ -6,6 +6,7 @@ library;
 export 'src/adif/adif_parser.dart';
 export 'src/adif/adif_records.dart';
 export 'src/adif/adif_to_qson.dart';
+export 'src/hdxip/hdxip_codec.dart';
 export 'src/app_clock.dart';
 export 'src/data_file_parsing.dart';
 export 'src/ham2k_data_file.dart';

@@ -50,6 +50,8 @@ import type {
   ProtocolMessages,
   ProtocolName,
   ProtocolTransmits,
+  ProtocolTransmitResults,
+  HdxipPeer,
   ClusterLine,
   ClusterMatch,
   Spot,
@@ -379,7 +381,13 @@ function openProtocolListener<P extends ProtocolName>(
         return listener.onclose?.()
     }
   })
-  call("protocolListen", { socketId, protocol, port: options.port, ...(options.group !== undefined ? { group: options.group } : {}) }).catch(failed("listen"))
+  call("protocolListen", {
+    socketId,
+    protocol,
+    port: options.port,
+    ...(options.group !== undefined ? { group: options.group } : {}),
+    ...(options.advertise !== undefined ? { advertise: options.advertise } : {}),
+  }).catch(failed("listen"))
   return listener
 }
 
@@ -637,10 +645,25 @@ export const host = {
     listen<P extends ProtocolName>(protocol: P, options: ProtocolListenOptions): ProtocolListener<ProtocolMessages[P]> {
       return openProtocolListener(hostCallFn(), protocol, options)
     },
-    /// Resolves once the datagram is sent; rejects for a message the
-    /// protocol cannot say, or an address off the local network.
-    async transmit<P extends keyof ProtocolTransmits>(protocol: P, message: ProtocolTransmits[P], to: ProtocolDestination): Promise<void> {
-      await hostCallFn()("protocolTransmit", { protocol, message, address: to.address, port: to.port })
+    /// Resolves once the datagram is sent, or for `hdxip` once the peer
+    /// has answered, with its answer; rejects for a message the protocol
+    /// cannot say, or an address off the local network.
+    async transmit<P extends keyof ProtocolTransmits>(
+      protocol: P,
+      message: ProtocolTransmits[P],
+      to: ProtocolDestination,
+    ): Promise<ProtocolTransmitResults[P]> {
+      const where =
+        "url" in to
+          ? { url: to.url, ...(to.authorization !== undefined ? { authorization: to.authorization } : {}) }
+          : { address: to.address, port: to.port, ...(to.transport !== undefined ? { transport: to.transport } : {}) }
+      return (await hostCallFn()("protocolTransmit", { protocol, message, ...where })) as ProtocolTransmitResults[P]
+    },
+    /// The programs advertising `hdxip` on the local network, after a
+    /// couple of seconds of looking: none on the web. Under the manifest's
+    /// `protocols.hdxip` "transmit". Extension API 35.
+    async discover(protocol: "hdxip"): Promise<HdxipPeer[]> {
+      return ((await hostCallFn()("protocolDiscover", { protocol })) as HdxipPeer[] | null) ?? []
     },
   },
 

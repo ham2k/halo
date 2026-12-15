@@ -3791,6 +3791,8 @@ export interface ProtocolMessages {
   n1mm: N1mmMessage
   wsjtx: WsjtxMessage
   pstrotator: PstRotatorMessage
+  /// Extension API 35.
+  hdxip: HdxipMessage
 }
 
 /// The protocols the app can transmit, and what each takes.
@@ -3798,6 +3800,76 @@ export interface ProtocolTransmits {
   n1mm: N1mmTransmit
   wsjtx: WsjtxCommand
   pstrotator: PstRotatorMessage
+  /// Extension API 35.
+  hdxip: HdxipTransmit
+}
+
+/// What `host.protocols.transmit` resolves with, by protocol: nothing for
+/// a datagram, the peer's answer for an HDXIP exchange.
+export interface ProtocolTransmitResults {
+  n1mm: void
+  wsjtx: void
+  pstrotator: void
+  hdxip: HdxipRecordsResult | HdxipQueryAnswer
+}
+
+/// A batch of records an HDXIP peer sent: each record's ADIF fields by
+/// their upper-case names, as ADIF text, and the contact the app reads
+/// from them where they make one. Extension API 35.
+export interface HdxipMessage {
+  type: "records"
+  /// `udp` or `tcp`, as it arrived.
+  transport: "udp" | "tcp"
+  /// The sending program's header: its PROGRAMID and PROGRAMVERSION.
+  program: { id: string; version: string }
+  adifVersion: string
+  records: { fields: Record<string, string>; qso?: Record<string, JSONValue> }[]
+}
+
+/// What a peer answered a `query` with: its records as one ADIF file, as a
+/// `transfer` pull returns them, how many there are, and the latest
+/// `QSO_DATE` among them. Extension API 35.
+export interface HdxipQueryAnswer {
+  type: "answer"
+  program: { id: string; version: string }
+  adifVersion: string
+  count: number
+  adif: string
+  /// `YYYYMMDD`; absent when no record carries one.
+  lastQsoDate?: string
+}
+
+/// What the app sends as HDXIP: contacts as ADIF text, one entry per
+/// contact, as the ADIF exporter writes them; or a query for a peer's
+/// records (over TCP), each filter an ADIF field: a range field
+/// (`QSO_DATE`, `TIME_ON`, `QSO_DATE_OFF`, `TIME_OFF`) as `[start, end]`,
+/// either end `null` for open, any other as a list of values to match.
+export type HdxipTransmit = { type: "records"; adif: string[] } | { type: "query"; filters?: Record<string, (string | number | null)[]> }
+
+/// What a peer took of a `records` transmit. `rejected` names each `adif`
+/// entry, by its index, that the peer refused, with the `reason` it gave,
+/// or never acknowledged, with none. `confirmed` is false when the peer
+/// said nothing back, as a TCP peer need not: `received` is then what was
+/// sent.
+export interface HdxipRecordsResult {
+  expected: number
+  received: number
+  confirmed: boolean
+  rejected: { index: number; reason?: string }[]
+}
+
+/// A program `host.protocols.discover` found advertising HDXIP on the local
+/// network: its instance name, its address and port, the transports it
+/// takes, and what its advertisement says of it. Extension API 35.
+export interface HdxipPeer {
+  name: string
+  address: string
+  port: number
+  transports: ("tcp" | "udp")[]
+  program?: string
+  programVersion?: string
+  call?: string
+  adifVersion?: string
 }
 
 export type ProtocolName = keyof ProtocolMessages
@@ -3987,19 +4059,22 @@ export type PstRotatorMessage =
   | { type: "position"; azimuth?: number; elevation?: number }
 
 export interface ProtocolListenOptions {
-  /// The UDP port to listen on.
+  /// The UDP port to listen on; for `hdxip`, the UDP and TCP port.
   port: number
   /// A multicast group to join, such as the one WSJT-X is set to send to,
   /// or the address on this device a program sends to.
   group?: string
+  /// `hdxip` only: announce the port over mDNS while it is open, under
+  /// `name` (`NR0Q-Ham2K`), with the operator's `call`. Extension API 35.
+  advertise?: { name: string; call?: string }
 }
 
 /// Where a transmit goes: an address on this device or the local network, a
-/// broadcast or a multicast group, and a port.
-export interface ProtocolDestination {
-  address: string
-  port: number
-}
+/// broadcast or a multicast group, and a port. `hdxip` takes a `transport`,
+/// `tcp` unless `udp`, or instead a `url` to POST to: one on the local
+/// network, or an https one on a host the manifest's `domains` lists, with
+/// an `authorization` header if it needs one.
+export type ProtocolDestination = { address: string; port: number; transport?: "tcp" | "udp" } | { url: string; authorization?: string }
 
 /// A listener `host.protocols.listen` opened. Messages reach `onmessage`
 /// outside any hook call, as a WebSocket's frames do; `onclose` comes once,

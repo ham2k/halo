@@ -605,6 +605,7 @@ for (const method of [
   "protocolListen",
   "protocolClose",
   "protocolTransmit",
+  "protocolDiscover",
   "suggestQso",
   "updateScene",
 ]) {

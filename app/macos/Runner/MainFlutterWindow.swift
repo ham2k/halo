@@ -26,6 +26,8 @@ class MainFlutterWindow: NSWindow {
   // capture from one of Sparkle's XPC services would ask the operator for a
   // permission that lands on the wrong app.
   private var screenCaptureChannel: ScreenCaptureChannel?
+  private var bonjourChannel: FlutterMethodChannel?
+  private let bonjourPublisher = BonjourPublisher()
 
   private var imageClipboardChannel: FlutterMethodChannel?
 
@@ -78,6 +80,33 @@ class MainFlutterWindow: NSWindow {
 
     screenCaptureChannel = ScreenCaptureChannel(
       messenger: flutterViewController.engine.binaryMessenger)
+
+    // Advertising what the app publishes over mDNS (hdxip_mdns_io.dart).
+    // Browsing is the app's own here: macOS lets an app send the one-shot
+    // queries, which iOS does not.
+    bonjourChannel = FlutterMethodChannel(
+      name: "ham2k/bonjour",
+      binaryMessenger: flutterViewController.engine.binaryMessenger)
+    bonjourChannel?.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(nil) }
+      switch call.method {
+      case "publish":
+        guard let args = call.arguments as? [String: Any],
+          let type = args["type"] as? String,
+          let name = args["name"] as? String,
+          let port = args["port"] as? Int
+        else {
+          result(FlutterError(code: "bad-args", message: "publish needs a type, a name and a port", details: nil))
+          return
+        }
+        result(self.bonjourPublisher.publish(type: type, name: name, port: port, txt: args["txt"] as? [String: String] ?? [:]))
+      case "unpublish":
+        if let id = (call.arguments as? [String: Any])?["id"] as? Int { self.bonjourPublisher.unpublish(id: id) }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
 
     // An image on the clipboard (image_clipboard_io.dart), which Flutter's
     // own Clipboard cannot do. TIFF beside the PNG: it is NSImage's own
@@ -365,5 +394,41 @@ extension Bundle {
       return NSNumber(value: UserDefaults.standard.bool(forKey: key))
     }
     return halo_object(forInfoDictionaryKey: key)
+  }
+}
+
+/// Advertises the service instances the app publishes (`publish` and
+/// `unpublish` on `ham2k/bonjour`; hdxip_mdns_io.dart), each held by its id
+/// until withdrawn: a NetService nothing retains stops advertising. The
+/// same class is in the other Apple runner, which has no file of its own to
+/// share it from.
+final class BonjourPublisher: NSObject, NetServiceDelegate {
+  private var services: [Int: NetService] = [:]
+  private var nextId = 1
+
+  /// [type] is `_hdxip._tcp.`; NetService renames [name] itself when
+  /// another instance on the network already holds it.
+  func publish(type: String, name: String, port: Int, txt: [String: String]) -> Int {
+    let service = NetService(domain: "local.", type: type, name: name, port: Int32(port))
+    service.delegate = self
+    service.setTXTRecord(NetService.data(fromTXTRecord: txt.mapValues { Data($0.utf8) }))
+    service.publish()
+    let id = nextId
+    nextId += 1
+    services[id] = service
+    return id
+  }
+
+  func unpublish(id: Int) {
+    guard let service = services.removeValue(forKey: id) else { return }
+    service.delegate = nil
+    service.stop()
+  }
+
+  // Refused — Local Network access declined, or the type missing from
+  // NSBonjourServices. Peers then find nothing, as on a network without
+  // mDNS; they can still be pointed at this device's address.
+  func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
+    NSLog("[bonjour] publish of %@ refused: %@", sender.name, String(describing: errorDict))
   }
 }

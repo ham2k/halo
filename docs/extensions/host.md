@@ -119,6 +119,7 @@ n1mm.onerror = (e) => host.log(`N1MM: ${e.message}`)
 | `n1mm` | N1MM Logger+ | its messages, and only its: `contactinfo`, `contactreplace`, `contactdelete`, `lookupinfo`, `RadioInfo`, `spot`, `AppInfo`, `dynamicresults`, and the `radio_setfrequency` and `Spectrum` it takes | all but `dynamicresults` | a contact message as `{ type, fields, qso? }`, its fields as N1MM sent them and the contact as a QSO; every other as `{ type, …fields }`, by N1MM's names with the first letter lowercased: numbers, true or false, times in milliseconds, frequencies in kHz |
 | `wsjtx` | WSJT-X | every message | the commands it takes: `reply`, `haltTx`, `freeText`, `highlightCallsign`, `configure`, … | `{ type, id, …fields }`: `heartbeat`, `status`, `decode`, `qsoLogged` with its `qso`, …, the program's `id`, and the message's fields as WSJT-X names them |
 | `pstrotator` | PstRotator's UDP Control | commands and answers | the same | `{ type: "command", azimuth?, elevation?, stop?, query? }`, `{ type: "position", azimuth? or elevation? }`, in whole degrees |
+| `hdxip` | HDXIP: EpicLog, GridTracker and other logging programs (extension API 35) | batches of contacts, over UDP and TCP on the same port | contacts as ADIF, and a query for a program's contacts | `{ type: "records", transport, program: { id, version }, adifVersion, records }`, each record `{ fields, qso? }`: its ADIF fields by their upper-case names, as text, and the contact the app reads from them |
 
 - **The manifest's `protocols` is the grant**: each protocol with
   `"listen"`, `"transmit"` or both. The install screen names the program and
@@ -137,6 +138,18 @@ n1mm.onerror = (e) => host.log(`N1MM: ${e.message}`)
   `onerror` alone.
 - **A runtime restart closes your listeners without an `onclose`.** Listen
   again from `onActivation`.
+- **HDXIP is an exchange, not a datagram.** `hdxip` listens on the port
+  over UDP and TCP at once, and the app holds the whole exchange: it
+  acknowledges each record, waits for the ones missing, and hands you one
+  message per batch once the batch is complete, or once its sender has
+  been quiet for 15 seconds, with what arrived. A program asking for
+  contacts is not answered. `group` does nothing for it.
+- **`advertise: { name, call? }`** announces an `hdxip` port over mDNS,
+  as `_hdxip._udp` and `_hdxip._tcp`, for as long as the listener is open:
+  under `name` (`NR0Q-Ham2K`), with the operator's `call`, and the app's
+  own program name and version. Another program on the network may already
+  hold `name`; the platform then renames yours. An advertisement that fails
+  gives `onerror`, and the listener goes on listening. Extension API 35.
 - **The web build has no UDP**: every listen ends in `onerror` and
   `onclose`.
 
@@ -172,8 +185,52 @@ await host.protocols.transmit("n1mm", { type: "contactinfo", qso, fields: { cont
   `position` answers for one axis. The ports are yours to set, to match
   PstRotator's: it listens on one, and answers the address that asked on
   the next.
-- **At most 600 datagrams a minute per bundle.** The web build rejects
-  every transmit.
+- **HDXIP** sends `{ type: "records", adif }`, one entry of ADIF text per
+  contact, as the `adif` exporter writes it, and resolves once the program
+  has answered, with `{ expected, received, confirmed, rejected }`:
+  `rejected` names each `adif` entry, by its index, that the program
+  refused, with the `reason` it gave, or never acknowledged, with none. `to` takes a
+  `transport`, `"tcp"` unless `"udp"`; over UDP the app sends 100 records
+  at a time. A TCP program need not say what it took: `confirmed` is then
+  false, and `received` is what was sent. Or `to` is `{ url,
+  authorization? }`, POSTed to as one batch: a URL on the local network,
+  or an https one on a host your manifest's `domains` lists, with
+  `authorization` as the request's `Authorization` header. At most 10,000
+  records at a time. A program that never answers rejects the transmit
+  after about three seconds over UDP, and five to connect over TCP.
+- **An HDXIP query**, `{ type: "query", filters? }`, goes to a program over
+  TCP and resolves with `{ type: "answer", program, adifVersion, count,
+  adif, lastQsoDate? }`: its contacts as one ADIF file, the shape a
+  `transfer` hook's `pull` returns, how many there are, and the latest
+  `QSO_DATE` among them. A filter names an ADIF field: `QSO_DATE`,
+  `QSO_DATE_OFF`, `TIME_ON` and `TIME_OFF` take `[start, end]`, either end
+  `null` for open; any other field takes a list of values, any of which
+  matches. Every filter must match. An answer may hold a whole log, up to
+  500,000 contacts. The transmit rejects when the program goes quiet for
+  30 seconds, or stops before sending every contact it said it would.
+- **At most 600 datagrams a minute per bundle**, an HDXIP transmit counting
+  as one. The web build rejects every transmit but an HDXIP one to a `url`.
+
+### `host.protocols.discover(protocol)`
+
+Extension API 35, under the manifest's `protocols.hdxip` with
+`"transmit"`. Resolves, after about two seconds of looking on each mDNS
+type, with the programs advertising `hdxip` on the local network, this
+app's own advertisements left out. Each is `{ name, address, port,
+transports, program?, programVersion?, call?, adifVersion? }`: its instance
+name, the IPv4 address its host name resolves to, its port, the transports
+it advertises (`tcp`, `udp`), and what its advertisement says of it. The
+web build answers none.
+
+```ts
+const peers = await host.protocols.discover("hdxip")
+const epicLog = peers.find((peer) => peer.program === "EpicLog")
+if (epicLog) await host.protocols.transmit("hdxip", { type: "records", adif }, { address: epicLog.address, port: epicLog.port, transport: "tcp" })
+```
+
+- `protocol` is `"hdxip"`; any other rejects.
+- On iOS and macOS the operator answers the Local Network prompt the first
+  time; until then, and after a refusal, nothing is found.
 
 ### `host.captures`
 

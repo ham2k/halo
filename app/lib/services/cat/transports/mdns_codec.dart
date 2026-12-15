@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The few Multicast DNS (RFC 6762) packets the app sends and reads: one-shot
-// queries for an address or a service, and the records that answer them.
-// Pure bytes, no sockets — the I/O is mdns_io.dart.
+// queries for an address or a service, and the records that answer them;
+// and, for a service the app advertises where the platform has no
+// responder of its own to ask (mdns_responder_io.dart), the questions it
+// hears and the answers it gives. Pure bytes, no sockets — the I/O is
+// mdns_io.dart.
 //
-// Only what a one-shot querier needs. No probing, no announcing, no known-
-// answer suppression: the app never claims a name, and it never holds a
-// cache long enough for suppression to matter.
+// No known-answer suppression: the app's querier never holds a cache long
+// enough for it to matter. Its responder probes for each instance name it
+// publishes before claiming it, and its host name carries the app's own
+// suffix.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -241,4 +245,117 @@ List<({String name, int type})> mdnsFollowUpQuestions(Iterable<MdnsRecord> recor
       for (final wanted in const [mdnsTypeSrv, mdnsTypeTxt])
         if (!known.contains((name, wanted))) (name: name, type: wanted),
   ];
+}
+
+/// One question of a query: the name asked about, its type, and whether
+/// the asker wants the answer by unicast (the QU bit, RFC 6762 §5.4).
+typedef MdnsQuestion = ({String name, int type, bool unicast});
+
+/// The questions of a query, or empty for a response or a packet that does
+/// not parse. The packet's id comes too: a one-shot querier's answer echoes
+/// it (§6.7).
+({int id, List<MdnsQuestion> questions}) parseMdnsQuery(Uint8List packet) {
+  try {
+    final data = ByteData.sublistView(packet);
+    if ((data.getUint16(2) & 0x8000) != 0) return (id: 0, questions: const []);
+    final count = data.getUint16(4);
+    final questions = <MdnsQuestion>[];
+    var offset = 12;
+    for (var i = 0; i < count; i++) {
+      final name = _readName(packet, offset);
+      final type = data.getUint16(name.end);
+      final klass = data.getUint16(name.end + 2);
+      offset = name.end + 4;
+      questions.add((name: normalizeMdnsName(name.value), type: type, unicast: klass & 0x8000 != 0));
+    }
+    return (id: data.getUint16(0), questions: questions);
+  } on RangeError {
+    return (id: 0, questions: const []);
+  } on FormatException {
+    return (id: 0, questions: const []);
+  }
+}
+
+/// The ANY question type: every record of the name.
+const mdnsTypeAny = 255;
+
+/// One record of a response the app gives: exactly one of [address] (A),
+/// [target] (PTR), [target] with [port] (SRV), or [txt] (TXT).
+class MdnsAnswer {
+  final String name;
+  final int type;
+  final int ttl;
+  final String? address;
+  final String? target;
+  final int? port;
+  final Map<String, String>? txt;
+
+  const MdnsAnswer({required this.name, required this.type, required this.ttl, this.address, this.target, this.port, this.txt});
+
+  /// This record with [ttl] instead: zero says goodbye (§10.1).
+  MdnsAnswer withTtl(int ttl) => MdnsAnswer(name: name, type: type, ttl: ttl, address: address, target: target, port: port, txt: txt);
+}
+
+/// A response carrying [answers], and [additional] after them. [id] and
+/// [questions] are echoed for a one-shot querier, which matches its answer
+/// by them (§6.7); a multicast response carries neither.
+Uint8List buildMdnsResponse(List<MdnsAnswer> answers, {List<MdnsAnswer> additional = const [], int id = 0, List<MdnsQuestion> questions = const []}) {
+  final bytes = BytesBuilder();
+  void u16(int value) => bytes.add([value >> 8 & 0xff, value & 0xff]);
+  void name(String value) => bytes.add(_nameBytes(value));
+
+  u16(id);
+  u16(0x8400);
+  u16(questions.length);
+  u16(answers.length);
+  u16(0);
+  u16(additional.length);
+  for (final question in questions) {
+    name(question.name);
+    u16(question.type);
+    u16(1);
+  }
+  for (final answer in [...answers, ...additional]) {
+    name(answer.name);
+    u16(answer.type);
+    // The cache-flush bit on records only this responder owns (§10.2): a
+    // PTR is shared, every instance of the type answering it.
+    u16(answer.type == mdnsTypePtr ? 1 : 0x8001);
+    bytes.add([answer.ttl >> 24 & 0xff, answer.ttl >> 16 & 0xff, answer.ttl >> 8 & 0xff, answer.ttl & 0xff]);
+    final data = BytesBuilder();
+    switch (answer.type) {
+      case mdnsTypeA:
+        data.add(Uri.parseIPv4Address(answer.address!));
+      case mdnsTypePtr:
+        data.add(_nameBytes(answer.target!));
+      case mdnsTypeSrv:
+        data.add([0, 0, 0, 0, answer.port! >> 8 & 0xff, answer.port! & 0xff]);
+        data.add(_nameBytes(answer.target!));
+      case mdnsTypeTxt:
+        final entries = answer.txt!.entries;
+        if (entries.isEmpty) data.addByte(0);
+        for (final MapEntry(:key, :value) in entries) {
+          final entry = utf8.encode('$key=$value');
+          data.addByte(entry.length > 255 ? 255 : entry.length);
+          data.add(entry.length > 255 ? entry.sublist(0, 255) : entry);
+        }
+    }
+    final rdata = data.toBytes();
+    u16(rdata.length);
+    bytes.add(rdata);
+  }
+  return bytes.toBytes();
+}
+
+/// [value] as DNS labels, in the case it is published in: an instance's
+/// name is what a browser shows.
+Uint8List _nameBytes(String value) {
+  final bytes = BytesBuilder();
+  for (final label in (value.endsWith('.') ? value.substring(0, value.length - 1) : value).split('.')) {
+    final encoded = utf8.encode(label);
+    bytes.addByte(encoded.length);
+    bytes.add(encoded);
+  }
+  bytes.addByte(0);
+  return bytes.toBytes();
 }

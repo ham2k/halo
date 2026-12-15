@@ -42,6 +42,7 @@ class MainActivity : FlutterActivity() {
   // The other Ham2K loggers on this device, for the link-across offer
   // (SiblingAppsChannel).
   private var siblingAppsChannel: SiblingAppsChannel? = null
+  private var bonjourChannel: BonjourChannel? = null
 
   // An image on the clipboard (ImageClipboardChannel), for the Operation
   // Postcard.
@@ -84,6 +85,7 @@ class MainActivity : FlutterActivity() {
     usbInterfacesChannel = UsbInterfacesChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     usbSerialChannel = UsbSerialChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     siblingAppsChannel = SiblingAppsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+    bonjourChannel = BonjourChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     imageClipboardChannel = ImageClipboardChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     photosChannel = PhotosChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     openFileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ham2k/open_file")
@@ -123,6 +125,8 @@ class MainActivity : FlutterActivity() {
     usbSerialChannel = null
     siblingAppsChannel?.dispose()
     siblingAppsChannel = null
+    bonjourChannel?.dispose()
+    bonjourChannel = null
     imageClipboardChannel?.dispose()
     imageClipboardChannel = null
     photosChannel?.dispose()

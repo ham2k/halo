@@ -279,44 +279,62 @@ class _MdnsQuerier {
 
 const _bonjourChannel = MethodChannel('ham2k/bonjour');
 
-/// [mdnsBrowse] on iOS, through NetServiceBrowser (AppDelegate.swift).
-/// One browse at a time: the channel carries no browse id, and only the
-/// Add dialog browses.
+/// The browses under way, by the id the channel carries: the equipment
+/// dialog's and HDXIP's discovery may run at once, each with a
+/// NetServiceBrowser of its own.
+final Map<int, StreamController<MdnsService>> _bonjourBrowses = {};
+var _nextBonjourBrowse = 1;
+var _bonjourHandlerSet = false;
+
+/// One handler for every browse: a handler per browse would replace the
+/// last one's, and its cancel would silence the browse after it.
+void _setBonjourHandler() {
+  if (_bonjourHandlerSet) return;
+  _bonjourHandlerSet = true;
+  _bonjourChannel.setMethodCallHandler((call) async {
+    if (call.method != 'found') return;
+    final found = Map<String, dynamic>.from(call.arguments as Map);
+    final controller = _bonjourBrowses[found['id']];
+    if (controller == null || controller.isClosed) return;
+    // Swift's invokeMethod has no result callback, so a throw here would
+    // vanish into the channel's error envelope; on the stream it reaches
+    // the dialog's discoveryError and the error report.
+    try {
+      controller.add(
+        MdnsService(
+          instance: found['name'] as String,
+          host: normalizeMdnsName(found['host'] as String),
+          port: found['port'] as int,
+          txt: {for (final entry in (found['txt'] as Map).entries) (entry.key as String).toLowerCase(): entry.value as String},
+        ),
+      );
+    } catch (e, st) {
+      controller.addError(e, st);
+    }
+  });
+}
+
+/// [mdnsBrowse] on iOS, through NetServiceBrowser (AppDelegate.swift),
+/// one per browse.
 Stream<MdnsService> _bonjourBrowse(String serviceType) {
+  final id = _nextBonjourBrowse++;
   late final StreamController<MdnsService> controller;
   controller = StreamController<MdnsService>(
     onListen: () async {
-      _bonjourChannel.setMethodCallHandler((call) async {
-        if (call.method != 'found' || controller.isClosed) return;
-        // Swift's invokeMethod has no result callback, so a throw here would
-        // vanish into the channel's error envelope; on the stream it
-        // reaches the dialog's discoveryError and the error report.
-        try {
-          final found = Map<String, dynamic>.from(call.arguments as Map);
-          controller.add(
-            MdnsService(
-              instance: found['name'] as String,
-              host: normalizeMdnsName(found['host'] as String),
-              port: found['port'] as int,
-              txt: {for (final entry in (found['txt'] as Map).entries) (entry.key as String).toLowerCase(): entry.value as String},
-            ),
-          );
-        } catch (e, st) {
-          controller.addError(e, st);
-        }
-      });
+      _setBonjourHandler();
+      _bonjourBrowses[id] = controller;
       try {
         // NetServiceBrowser wants the type without the domain, and the
         // domain on its own.
         final type = normalizeMdnsName(serviceType).replaceFirst(RegExp(r'\.local$'), '');
-        await _bonjourChannel.invokeMethod<void>('start', {'type': '$type.'});
+        await _bonjourChannel.invokeMethod<void>('start', {'id': id, 'type': '$type.'});
       } on PlatformException catch (e, st) {
         controller.addError(e, st);
       }
     },
     onCancel: () async {
-      _bonjourChannel.setMethodCallHandler(null);
-      await _bonjourChannel.invokeMethod<void>('stop');
+      _bonjourBrowses.remove(id);
+      await _bonjourChannel.invokeMethod<void>('stop', {'id': id});
     },
   );
   return controller.stream;
