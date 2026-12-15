@@ -3404,6 +3404,10 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get edit => 'EDIT EQUIPMENT';
 	@override String get name => 'NAME';
 	@override String get nameDescription => 'WHAT YOU CALL IT — "LEFT RADIO". OPTIONAL.';
+	@override String get tags => 'TAGS';
+	@override String get tagsDescription => 'NAMES EXTENSIONS FIND THIS BY, LIKE "TOWER" OR "ROTA". OPTIONAL.';
+	@override String get tag => 'TAG';
+	@override String get tagInvalid => 'A TAG STARTS WITH A LETTER AND HAS ONLY LETTERS, DIGITS AND _, UP TO 32';
 	@override String get transport => 'CONNECTION';
 	@override String get transportOther => 'OTHER…';
 	@override String get speExpertNotes => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.';
@@ -8685,6 +8689,10 @@ extension on TranslationsQro {
 			'settings.station.edit' => 'EDIT EQUIPMENT',
 			'settings.station.name' => 'NAME',
 			'settings.station.nameDescription' => 'WHAT YOU CALL IT — "LEFT RADIO". OPTIONAL.',
+			'settings.station.tags' => 'TAGS',
+			'settings.station.tagsDescription' => 'NAMES EXTENSIONS FIND THIS BY, LIKE "TOWER" OR "ROTA". OPTIONAL.',
+			'settings.station.tag' => 'TAG',
+			'settings.station.tagInvalid' => 'A TAG STARTS WITH A LETTER AND HAS ONLY LETTERS, DIGITS AND _, UP TO 32',
 			'settings.station.transport' => 'CONNECTION',
 			'settings.station.transportOther' => 'OTHER…',
 			'settings.station.speExpertNotes' => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.',
@@ -9157,12 +9165,12 @@ extension on TranslationsQro {
 			'settings.station.phoneKeyingComputer' => 'AUDIO IN THIS COMPUTER',
 			'settings.station.phoneKeyingComputerWords' => 'AUDIO AND WORDS IN THIS COMPUTER',
 			'settings.station.phoneKeyingOff' => 'PHONE KEYING IS OFF',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.computerVoiceSettings' => 'COMPUTER AUDIO',
 			'settings.station.cwKeyingOptions' => 'CW KEYING OPTIONS',
 			'settings.station.noneSelected' => 'NONE',
 			'settings.station.moreSettings' => 'MORE SETTINGS',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.icomCivTroubleshootingTitle' => 'IF TWO SERIAL PORTS SHOW UP FOR THE SAME RADIO',
 			'settings.station.icomCivTroubleshooting' => 'SEVERAL ICOM RADIOS, THE IC-705 AMONG THEM, PRESENT **TWO** USB SERIAL PORTS AT ONCE (ICOM CALLS THEM PORT A AND PORT B), BOTH SET TO CI-V BY DEFAULT. NEITHER THIS APP NOR YOUR OS CAN TELL THEM APART BEYOND THAT: THE SAME USB VENDOR/PRODUCT ID JUST SHOWS UP TWICE, SOMETIMES MARKED WITH A `#2` SUFFIX HERE. **PORT A IS USUALLY THE RIGHT ONE** — NORMALLY THE FIRST ONE YOUR OS OR BROWSER LISTS, AND WHERE THIS APP CAN TELL THE TWO PORTS APART IT MARKS THAT ONE AS SUGGESTED. IF COMMANDS GO OUT AND THE RADIO NEVER RESPONDS, TRY THE OTHER PORT NEXT.',
 			'settings.station.civAddressTroubleshootingTitle' => 'IF THE RADIO NEVER RESPONDS',
@@ -9671,12 +9679,12 @@ extension on TranslationsQro {
 			'commands.fullResyncStarted' => 'FULL RESYNC STARTED — LOCAL DATA WAS BACKED UP FIRST.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'NO DATA FILES MATCHED "${target}".',
 			'commands.reloadFailed' => ({required Object error}) => 'RELOAD FAILED: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'commands.reloadingAll' => 'RELOADING ALL DATA FILES…',
 			'commands.reloadingTarget' => ({required Object target}) => 'RELOADING ${target} DATA FILES…',
 			'commands.updatingAllDataFiles' => 'CHECKING EVERY DATA FILE FOR UPDATES…',
 			'commands.updatingDataFiles' => ({required Object names}) => 'CHECKING ${names} FOR UPDATES…',
-			_ => null,
-		} ?? switch (path) {
 			'commands.updateDataFilesFailed' => ({required Object error}) => 'UPDATE FAILED: ${error}',
 			'commands.appUpdatesNotChecked' => 'THIS BUILD DOESN’T CHECK FOR UPDATES',
 			'commands.appUpToDate' => 'THE APP IS UP TO DATE',
@@ -10185,12 +10193,12 @@ extension on TranslationsQro {
 			'adifImport.title' => 'IMPORT QSOS FROM ADIF',
 			'adifImport.reading' => ({required Object filename}) => 'READING ${filename}…',
 			'adifImport.comparing' => ({required Object filename}) => 'COMPARING ${filename} WITH EARLIER IMPORTS…',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} RECORD', other: '${formatted} RECORDS', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${total} RECORDS, ${unique} UNIQUE QSO', other: '${total} RECORDS, ${unique} UNIQUE QSOS', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ALREADY IN YOUR LOG', other: '${formatted} ALREADY IN YOUR LOG', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'THIS FILE WAS ALREADY IMPORTED ON ${date}',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.downloadCopy' => 'DOWNLOAD IT',
 			'adifImport.copyUnavailable' => ({required Object filename}) => 'THE COPY OF ${filename} COULD NOT BE DOWNLOADED.',
 			'adifImport.noCopyKept' => ({required Object filename}) => 'NO COPY OF ${filename} IS KEPT.',

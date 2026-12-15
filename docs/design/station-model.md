@@ -432,6 +432,14 @@ out when it is used:
 One resolver answers all five, and a physical address passes through it unchanged, so anything
 that takes one takes the other. A panel pinned to one particular device still can be.
 
+*Status: built — `CatService.resolveAddresses` (`cat_addresses.dart`), for every id an extension
+host call takes, a read's `scope`, and a scene's radio, rotator and antenna switch (extension API
+35). Positions are in the order they are stored; the operator's forms are `microphone`,
+`headphones`, `controller` and `mixer`; a kind in `kind#n` is an entry's category, with `radio`,
+`switch` and `scope` for a transceiver, an antenna switch and an SDR: a radio offers a switch and a
+keyer of its own, and is never the first of either. Nothing else in the app asks by role yet: panels,
+layouts and commands still hold physical ids. A scene's `scope` is an SDR's id only.*
+
 `set:A/rx` is the receiver set A logs from, which is its position's `rx2` under SO2V: an address
 by set never has to know the arrangement. That is the address behind "a view acts on a set" (§ 6).
 
@@ -452,8 +460,9 @@ sets apart from it is not built.*
 
 ### 8.2 Tags
 
-*Status: not built. Tags come with the by-tag addresses that read them, in the extension
-surface (§ 11, phase 10).*
+*Status: built. Tags are stored per entry, as `tags` in its settings (so an Everyware server's
+rotors and a K4's Sub each have their own), edited as chips in its Station Configuration editor,
+and listed with each entry by `listRadios` and `listEquipment`.*
 
 An order says first and second. A tag says **which**, where the role matters more than the place:
 the tower's rotator, the receive loop's switch.
@@ -632,7 +641,7 @@ Each is a full task. Nothing is visible to the operator before phase 3.
    Reserved items in § 7 stay unbuilt.*
 10. **Extension surface** for capabilities, positions and sets, and logical addresses wherever an
     id is taken today (§ 8.4), with tags (§ 8.2).
-    *Status: the first piece is built: a scene band scope draws its radio through a `scope`, an
+    *Status: built (§ 8, § 8.2), extension API 35. The first piece: a scene band scope draws its radio through a `scope`, an
     SDR from `$core.scopes`, with `scope` in `readRadio` and `setRadioSpectrum` (extension API 31;
     cat.md § SDR receivers). A Flex is a scope for another radio too, `<flex>/scope:follow`, in a
     position's scope slot and the same list, drawn with a slice of HaLo's own station that follows

@@ -4967,6 +4967,8 @@ export interface PanelRadioState {
   deviceId?: string
   /** Receiver identity within the device. Keys are opaque; labels are for display. */
   channel?: { key: string; label: string }
+  /** The tags the operator gave this radio, which `tag:` addresses name it by (extension API 35). */
+  tags?: string[]
   /**
    * Which logging set works this radio: `A` for the logging radio, `B` for SO2R's Radio B, null
    * for any other (extension API 19).
@@ -5177,6 +5179,8 @@ export interface StationEquipment {
   kind: "antennaSwitch" | "rotator" | "amplifier"
   /** The operator's name for it, else its model's. */
   name: string
+  /** The tags the operator gave it, which `tag:` addresses name it by (extension API 35). */
+  tags?: string[]
   connected: boolean
   /** A switch's antennas, by the switch's own keys. Absent for a rotator. */
   antennas?: { key: string; name: string }[]

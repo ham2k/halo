@@ -200,6 +200,7 @@ mixin _ChoiceFields on State<FormRenderer> {
   /// selection always keeps the canonical order of `options` (`orderable`
   /// is reserved for a future manual-ordering variant).
   Widget _buildMultiselectField(Map<String, dynamic> el, ThemeData theme) {
+    if (el['freeform'] == true) return _buildFreeformField(el, theme);
     final key = el['key'] as String;
     final label = el['label'] as String? ?? '';
     final description = el['description'] as String?;
@@ -472,6 +473,149 @@ mixin _ChoiceFields on State<FormRenderer> {
     );
     searchController?.dispose();
   }
+
+  /// A `multiselect` with `freeform: true`: values the operator types rather than picks, each a
+  /// chip with its own delete, and an Add chip asking for one more. `pattern` (a regex) is what a
+  /// value must match, `patternError` what is said when one does not; a value already there is
+  /// not added twice. App-only: the extension pages do not offer it.
+  Widget _buildFreeformField(Map<String, dynamic> el, ThemeData theme) {
+    final key = el['key'] as String;
+    final label = el['label'] as String? ?? '';
+    final description = el['description'] as String?;
+    final devModeColor = _devModeColor(el);
+    // As stored, which an import or a hand edit can leave with a duplicate or a non-string.
+    final values = [
+      ...{...((_values[key] as List?) ?? const []).whereType<String>()},
+    ];
+    final errorText = _errors[key];
+    final enabled = !_isSubmitting && el['disabled'] != true;
+
+    void commit(List<String> next) {
+      setState(() {
+        _values[key] = next;
+        _errors.remove(key);
+      });
+      _handleFieldBlurOrInteraction(key, next);
+    }
+
+    return Padding(
+      padding: _rowContentPadding,
+      child: Focus(
+        focusNode: _focusNodes[key],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.textTheme.labelMedium?.copyWith(color: devModeColor ?? theme.colorScheme.onSurfaceVariant)),
+            if (description != null && description.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.xxs),
+                child: Text(description, style: theme.textTheme.bodySmall?.copyWith(color: devModeColor)),
+              ),
+            const SizedBox(height: Space.xs),
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xs,
+              children: [
+                for (final value in values)
+                  InputChip(
+                    key: ValueKey('freeform-$key-$value'),
+                    label: Text(value),
+                    deleteIcon: const Icon(MdiIcons.close, size: 18),
+                    onDeleted: enabled ? () => commit([...values]..remove(value)) : null,
+                  ),
+                ActionChip(
+                  key: ValueKey('freeform-$key-add'),
+                  avatar: const Icon(MdiIcons.plus, size: 18),
+                  label: Text(t.formChrome.addItem(label: el['itemLabel'] as String? ?? label)),
+                  onPressed: enabled
+                      ? () async {
+                          final added = await _askFreeformValue(el, values);
+                          if (added != null && mounted) commit([...values, added]);
+                        }
+                      : null,
+                ),
+              ],
+            ),
+            if (errorText != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.xxs),
+                child: Text(errorText, style: TextStyle(color: theme.colorScheme.error, fontSize: 11)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One more value for [el]'s freeform field, or null when the operator cancels or types one
+  /// already there.
+  Future<String?> _askFreeformValue(Map<String, dynamic> el, List<String> values) => showHaloDialog<String>(
+    context: context,
+    builder: (_) => _FreeformValueDialog(
+      fieldKey: el['key'] as String,
+      title: t.formChrome.addItem(label: el['itemLabel'] as String? ?? el['label'] as String? ?? ''),
+      pattern: _freeformPattern(el['pattern']),
+      patternError: el['patternError'] as String? ?? '',
+      taken: values,
+    ),
+  );
+
+  /// A freeform field's `pattern`; one that does not compile accepts nothing, rather than letting
+  /// in what the form's author meant to keep out.
+  static RegExp? _freeformPattern(Object? pattern) {
+    if (pattern is! String) return null;
+    try {
+      return RegExp(pattern);
+    } on FormatException {
+      return RegExp(r'(?!)');
+    }
+  }
+}
+
+/// Asks for one value of a freeform field, said wrong under the box until it matches [pattern].
+class _FreeformValueDialog extends StatefulWidget {
+  final String fieldKey, title, patternError;
+  final RegExp? pattern;
+  final List<String> taken;
+
+  const _FreeformValueDialog({required this.fieldKey, required this.title, required this.pattern, required this.patternError, required this.taken});
+
+  @override
+  State<_FreeformValueDialog> createState() => _FreeformValueDialogState();
+}
+
+class _FreeformValueDialogState extends State<_FreeformValueDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isEmpty) return;
+    if (widget.pattern case final pattern? when !pattern.hasMatch(value)) return setState(() => _error = widget.patternError);
+    Navigator.of(context).pop(widget.taken.contains(value) ? null : value);
+  }
+
+  @override
+  Widget build(BuildContext context) => HaloDialog(
+    title: Text(widget.title),
+    content: TextField(
+      key: ValueKey('freeform-${widget.fieldKey}-input'),
+      controller: _controller,
+      autofocus: true,
+      autocorrect: false,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _submit(),
+      decoration: InputDecoration(errorText: _error),
+    ),
+    cancel: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.common.cancel)),
+    actions: [FilledButton(onPressed: _submit, child: Text(t.common.ok))],
+  );
 }
 
 /// The `segmented` field's menu segment's value: never an option's, so a

@@ -29,6 +29,10 @@ const flexClosedSlicesConfigKey = 'flexClosedSlices';
 /// position and in version 3's `mainVfo`, `remoteRadio1` in version 2.
 const _peerKeys = {'peer', 'remoteRadio1'};
 
+/// [config] for an entry made from another's: tags name that one entry, and a copy would have a
+/// `tag:` address name two.
+Map<String, dynamic> _untagged(Map<String, dynamic> config) => {...config}..remove(equipmentTagsConfigKey);
+
 extension _Devices on CatService {
   static final _flexAddingOf = Expando<Map<String, int>>();
   static final _flexTidyOf = Expando<Timer>();
@@ -603,7 +607,7 @@ extension _Devices on CatService {
         uuid: uuidGenerator.v5(_flexNamespace, address),
         typeKey: node.typeKey,
         name: node.name,
-        config: {...node.config, FlexRadioDriver.sliceConfigKey: '0'},
+        config: {..._untagged(node.config), FlexRadioDriver.sliceConfigKey: '0'},
       );
       _nodes[device.uuid] = device;
     }
@@ -613,7 +617,7 @@ extension _Devices on CatService {
         uuid: uuidGenerator.v5(_k4MainNamespace, _k4Identity(node)),
         typeKey: node.typeKey,
         name: node.name,
-        config: {...node.config, k4ReceiverConfigKey: K4Receiver.main.name, _k4ConnectionId: _k4Identity(node)},
+        config: {..._untagged(node.config), k4ReceiverConfigKey: K4Receiver.main.name, _k4ConnectionId: _k4Identity(node)},
       );
       _nodes[main.uuid] = main;
     }
@@ -637,7 +641,7 @@ extension _Devices on CatService {
           uuid: sub,
           typeKey: node.typeKey,
           name: node.name,
-          config: {...node.config, k4ReceiverConfigKey: K4Receiver.sub.name, _k4ConnectionId: _k4Identity(node)},
+          config: {..._untagged(node.config), k4ReceiverConfigKey: K4Receiver.sub.name, _k4ConnectionId: _k4Identity(node)},
         );
       }
     }

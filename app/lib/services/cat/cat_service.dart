@@ -130,6 +130,7 @@ part 'cat_gps.dart';
 part 'cat_flex_follow.dart';
 part 'cat_split.dart';
 part 'cat_antennas.dart';
+part 'cat_addresses.dart';
 
 /// Bump when the stored shape changes in a way a reader has to know about.
 ///

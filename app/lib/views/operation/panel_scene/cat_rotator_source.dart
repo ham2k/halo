@@ -36,7 +36,7 @@ class CatRotatorSource implements SceneRotatorSource {
       }
       return null;
     }
-    final node = cat.nodeFor(rotator);
+    final node = cat.nodeFor(cat.resolveAddress(rotator, category: kCategoryRotator) ?? '');
     return node != null && cat.typeFor(node)?.category == kCategoryRotator ? node.uuid : null;
   }
 

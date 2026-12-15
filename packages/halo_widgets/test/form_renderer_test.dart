@@ -449,6 +449,105 @@ void main() {
       expect(find.text('Agree Field'), findsOneWidget);
     });
 
+    // An equipment entry's tags: words the operator types, never picked from a list. One that
+    // breaks the pattern stays out of the value, where a `tag:` address could never match it, and
+    // one typed twice is there once.
+    testWidgets('a freeform multiselect adds typed values as chips, refuses a bad one and deletes one', (tester) async {
+      Object? committed;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FormRenderer(
+              formDefinition: const {
+                'elements': [
+                  {
+                    'type': 'field',
+                    'fieldType': 'multiselect',
+                    'freeform': true,
+                    'key': 'tags',
+                    'label': 'Tags',
+                    'itemLabel': 'Tag',
+                    'pattern': r'^[A-Za-z][A-Za-z0-9_]{0,31}$',
+                    'patternError': 'Not a tag',
+                  },
+                ],
+              },
+              initialState: const {
+                'tags': ['tower'],
+              },
+              onChange: (key, value, state) async {
+                committed = value;
+                return null;
+              },
+              onSubmit: (_) {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+      expect(find.widgetWithText(InputChip, 'tower'), findsOneWidget);
+
+      Future<void> add(String text) async {
+        await tester.tap(find.byKey(const ValueKey('freeform-tags-add')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const ValueKey('freeform-tags-input')), text);
+        await tester.tap(find.widgetWithText(FilledButton, t.common.ok));
+        await tester.pumpAndSettle();
+      }
+
+      await add('2 rotors');
+      expect(find.text('Not a tag'), findsOneWidget);
+      expect(committed, isNull);
+      await tester.tap(find.descendant(of: find.byType(HaloDialog), matching: find.widgetWithText(TextButton, t.common.cancel)));
+      await tester.pumpAndSettle();
+
+      await add('rotA');
+      expect(committed, ['tower', 'rotA']);
+      await add('rotA');
+      expect(committed, ['tower', 'rotA']);
+
+      await tester.tap(find.descendant(of: find.widgetWithText(InputChip, 'tower'), matching: find.byIcon(MdiIcons.close)));
+      await tester.pumpAndSettle();
+      expect(committed, ['rotA']);
+    });
+
+    // A stored list is whatever an import or a hand edit left; it must still open, and a pattern
+    // that does not compile must not let in everything the author meant to keep out.
+    testWidgets('a freeform multiselect opens on a messy stored list, and a broken pattern accepts nothing', (tester) async {
+      Object? committed;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FormRenderer(
+              formDefinition: const {
+                'elements': [
+                  {'type': 'field', 'fieldType': 'multiselect', 'freeform': true, 'key': 'tags', 'label': 'Tags', 'pattern': '([', 'patternError': 'Not a tag'},
+                ],
+              },
+              initialState: const {
+                'tags': ['tower', 'tower', 1],
+              },
+              onChange: (key, value, state) async {
+                committed = value;
+                return null;
+              },
+              onSubmit: (_) {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.widgetWithText(InputChip, 'tower'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('freeform-tags-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('freeform-tags-input')), 'rotA');
+      await tester.tap(find.widgetWithText(FilledButton, t.common.ok));
+      await tester.pumpAndSettle();
+      expect(find.text('Not a tag'), findsOneWidget);
+      expect(committed, isNull);
+    });
+
     // An antenna that covers every band is the common case, and ticking a dozen boxes one at a
     // time is what this saves. Selected in the options' order, as a box-by-box pick would be.
     testWidgets("a checkbox group's Select all checks every option, then has nothing left to do", (tester) async {

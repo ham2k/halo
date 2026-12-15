@@ -97,6 +97,7 @@ class PanelRadioService {
     return {
       'id': node?.uuid,
       'name': node == null ? null : cat.displayNameFor(node),
+      'tags': node == null ? const <String>[] : cat.tagsOf(node.uuid),
       'set': set,
       'opStyle': set == null ? null : cat.trackedStyleOf(set)?.value,
       'operating': set != null && set == cat.operatorRadio,

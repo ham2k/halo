@@ -1086,6 +1086,28 @@ void main() {
     });
   }
 
+  // Tags are a label on one receiver: shared like the connection, a tag typed on the Main would
+  // drop CAT mid-QSO and put the Main's tag on the Sub, where `tag:` would name both.
+  test("a K4 receiver's tags are its own, and an edit of them reconnects nothing", () async {
+    final f = await _connectedRemote();
+    final sub = f.cat.nodeFor('${f.uuid}/rx:sub')!;
+    await f.cat.setTags(sub.uuid, ['rxB']);
+    final main = f.cat.nodeFor(f.uuid)!;
+    await f.cat.updateNode(
+      main.copyWith(
+        config: {
+          ...main.config,
+          'tags': ['tower'],
+        },
+      ),
+    );
+    expect(f.transport.targets, hasLength(1), reason: 'no new connection');
+    expect(f.cat.stateFor(f.uuid).status, EquipmentStatus.connected);
+    expect(f.cat.tagsOf(f.uuid), ['tower']);
+    expect(f.cat.tagsOf(sub.uuid), ['rxB']);
+    await f.cat.disconnect(f.uuid);
+  });
+
   for (final passwordOnly in [false, true]) {
     test(
       'off the secure link a K4 has no Sub, and back on it the Sub returns under its id with what was edited meanwhile (password only: $passwordOnly)',

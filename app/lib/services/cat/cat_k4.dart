@@ -50,7 +50,9 @@ extension _K4Nodes on CatService {
 
   Map<String, dynamic> _k4SharedConfig(Map<String, dynamic> config) => {
     for (final entry in config.entries)
-      if (entry.key != 'receiver' && entry.key != _k4ConnectionId && !registry.allSecretFields.contains(entry.key)) entry.key: entry.value,
+      // Tags are each receiver's own: a Sub tagged apart from its Main is no change to share.
+      if (entry.key != 'receiver' && entry.key != _k4ConnectionId && entry.key != equipmentTagsConfigKey && !registry.allSecretFields.contains(entry.key))
+        entry.key: entry.value,
   };
 
   /// A remote K4 added is a device of its own, made as its Main
@@ -83,7 +85,9 @@ extension _K4Nodes on CatService {
     if (sharedChanged || secretChanged) {
       for (final other in group) {
         if (other.uuid == node.uuid) continue;
-        _nodes[other.uuid] = other.copyWith(config: {...stored.config, 'receiver': _k4Receiver(other)});
+        _nodes[other.uuid] = other.copyWith(
+          config: {..._untagged(stored.config), 'receiver': _k4Receiver(other), equipmentTagsConfigKey: ?other.config[equipmentTagsConfigKey]},
+        );
       }
     }
     await _save();

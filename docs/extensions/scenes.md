@@ -39,6 +39,7 @@ that must reach an app older than API 5 keeps that name and the lower level.
 | 26 | the map's `globe` projection, its `depth` and `atmosphere` |
 | 28 | the map's `dwell`, and its `dwell` and `dwellEnd` gestures; the band scope's `secondary` |
 | 31 | an event answer's `openUrl`, a page opened in the browser, and an event's `modifiers`; a band scope's `scope` |
+| 35 | an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id |
 
 A bundle declares the highest level it uses; an app speaking less refuses it
 at install rather than showing the panel as an unknown kind.
@@ -56,7 +57,7 @@ at install rather than showing the panel as an unknown kind.
 | `layout` | Optional. Where rect-less native controls, cells and the artwork go; omitted, the artwork fills the pane |
 | `cells` | Optional, `[{ id, width, height }]` (API 23): pieces drawn at their own size, below. At most 256. Each needs a `layout` to place it |
 | `scroll` | Optional, `{ axis?, value, event? }` (API 12): a scene longer than its pane along `axis` (`y` by default), scrolled natively by wheel, trackpad and drag (a drag begun on a button included) with no call to the extension. It fills the pane across and runs on past it. The position in scene units is written to the scene value `value`; a render that changes that value moves the view, one that leaves it alone leaves the operator's scroll alone. `event` is sent as a `commit`, the position as `value`, once a scroll comes to rest. Layers and controls with `fixed: true` stay put over the pane, in pane coordinates; a drag along the scroll on a slider or knob that scrolls with the content is the scroll's, so make one that must be dragged `fixed`. Not with `layout` |
-| `radio` | Optional, `{ node? }` (API 7): the app feeds that radio's live readings into the reserved `radio.*` values. `node` is an id from `listRadios`; omitted, the logging radio |
+| `radio` | Optional, `{ node? }` (API 7): the app feeds that radio's live readings into the reserved `radio.*` values. `node` is an id from `listRadios`, or from API 35 an [address by role](radio.md#addressing-by-role); omitted, the logging radio |
 | `sources` | Optional (API 23): radios, rotators and antenna switches fed live under names of the scene's own; [Named sources](#named-sources) |
 
 Every rule here is checked when the scene arrives, and a scene that breaks
@@ -558,8 +559,9 @@ API 17 its kind is `spectrum` and its spectrum `pan`, names it still reads the
 same. It needs `requiresRadioRead`; without it, or on a host or radio without
 a scope, the control says why instead. Placed like a native control, it takes:
 
-- `radio` (an id from `listRadios`, or the name of one of the scene's radio
-  [sources](#named-sources); omitted, the designated radio),
+- `radio` (an id from `listRadios`, from API 35 an
+  [address by role](radio.md#addressing-by-role) such as `set:B`, or the name of
+  one of the scene's radio [sources](#named-sources); omitted, the designated radio),
   `scope` (API 31: an SDR's id, or a FlexRadio's scope, as the `$core.scopes`
   system list gives them, to draw the radio through instead of the scope it
   has; the SDR, or a muted slice of the Flex's, follows the radio's dial while
@@ -909,8 +911,9 @@ so instead. Turning the rotator from the map needs `requiresRadioWrite`;
 without it a click or a drag is the scene's event, where the control has
 one. Placed like a native control, it takes:
 
-- `rotator`, a rotator's id from `listEquipment`, or the name of a rotator
-  in the scene's `sources`; omitted, the station's first.
+- `rotator`, a rotator's id from `listEquipment`, from API 35 an
+  [address by role](radio.md#addressing-by-role) such as `tag:tower`, or the
+  name of a rotator in the scene's `sources`; omitted, the station's first.
 - `home`, `{ lat, lon }`, the map's center; omitted, the operation's
   location. With neither, the map says it has no place to center on and
   draws a bare compass, still true and still clickable.

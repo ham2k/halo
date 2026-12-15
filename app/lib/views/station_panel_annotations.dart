@@ -5,11 +5,27 @@
 // which channel another client already holds, an antenna switch's current
 // routing, wiring and antenna links, and where a rotator points. Labels,
 // read-only rows and commands only — every value the form saves is still the
-// driver's.
+// driver's, but for the tags the station knows the entry by.
 
 part of 'station_panel.dart';
 
 extension _EditorAnnotations on StationPanel {
+  /// The entry's tags, which `tag:` addresses find it by (station-model.md § 8.2).
+  Map<String, dynamic> _tagsElement(BuildContext context) {
+    final st = context.t.settings.station;
+    return {
+      'type': 'field',
+      'fieldType': 'multiselect',
+      'freeform': true,
+      'key': equipmentTagsConfigKey,
+      'label': st.tags,
+      'itemLabel': st.tag,
+      'description': st.tagsDescription,
+      'pattern': equipmentTagPattern.pattern,
+      'patternError': st.tagInvalid,
+    };
+  }
+
   /// The operator's own name for the port wins, typed in Wiring for exactly
   /// this. Then their own antenna node, where they linked one: the switch
   /// calls it what somebody typed into the switch's own web page, possibly

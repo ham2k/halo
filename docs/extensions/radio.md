@@ -113,6 +113,46 @@ two receivers, the label localized); use them to group receiver choices.
 Commands and spectrum controls still address the receiver's `id`, never
 `deviceId`.
 
+## Addressing by role
+
+Extension API 35. Every call that takes an `id`, and a command's `selection`
+and a read's `scope`, also takes an address that names a piece of equipment by
+its role in the station.
+The host works the address out at each call, so an extension written for
+"the second rotator" or "set B's radio" follows the operator's setup as it
+changes and works on another station:
+
+| Address | Names |
+| --- | --- |
+| `set:A`, `set:B`, `set` | The radio a logging set works; a bare `set` is the set the operator is in |
+| `set:A/key`, `set:B/antenna` | What that set's position picked: `rx`, `tx` (its radio), `rx2`, `scope`, `key`, `antenna` (also `tx/antenna`), `rx/antenna` |
+| `position:1`, `position:2/key` | The same, for the operator's positions in their order |
+| `operator/controller` | What belongs to the operator: `controller` (the SO2R switcher), `microphone`, `headphones`, `mixer` |
+| `rotator#1`, `radio#2`, `switch#1` | The nth piece of equipment of a kind, in the order the operator lists it: `radio`, `rotator`, `switch` (an antenna switch), `amplifier`, `keyer`, `scope` (an SDR) |
+| `tag:tower`, `tag:rotA` | The equipment the operator gave that tag |
+
+A radio command whose `id` is an address and that has no `selection` goes to
+the radio the address names now, so `host.setRadio({ id: "set:B", frequencyHz })`
+tunes Radio B without a read first.
+
+An address that names nothing on this station is answered as a device that
+is not there: a read with every field empty, a radio command `changed`, an
+equipment command `invalid`. It never reaches another device. `rotator#3` on
+a station with two rotators is not the second, and `set:B` while SO2R is off
+keys nothing. A tag on several pieces of equipment names, in a call that
+takes one id, the first of the kind that call takes: `tag:tower` on a radio
+and a rotator is the rotator to `setRotator` and the radio to `readRadio`. A
+`scope` that names a radio's own scope, `set/scope` with no SDR picked, is the
+radio's own, as an omitted one is.
+
+A tag is an identifier: a letter, then letters, digits or `_`, up to 32,
+matched exactly. The operator gives them in Station Configuration. Say on
+your extension's page which tags it looks for ("tag your rotators `rotA`
+and `rotB`"); two extensions that mean the same thing by a tag share it.
+`listRadios()` and `listEquipment()` answer each one's `tags`.
+
+`A` and `B` alone stay what they are to a read: the radio of that set.
+
 ## Setting a radio
 
 `host.setRadio({ id, selection?, ...settings })` sets any of these through

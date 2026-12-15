@@ -91,7 +91,8 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
       LocalRadio(:final uuid) => uuid,
       _ => null,
     },
-    final id => switch (cat.nodeFor(id)) {
+    // A logical address (station-model.md § 8) as the radio it names now.
+    final id => switch (cat.nodeFor(cat.resolveAddress(id, category: kCategoryTransceiver) ?? '')) {
       final node? when cat.typeFor(node)?.category == kCategoryTransceiver => node.uuid,
       _ => null,
     },
@@ -211,9 +212,9 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
   /// As `listEquipment` describes a device, so a scene and a render never disagree about one.
   @override
   ({Map<String, num> numbers, Map<String, String> words}) equipment(String id, String kind) {
-    final node = cat.nodeFor(id);
-    final category = node == null ? null : cat.typeFor(node)?.category;
     final wanted = kind == 'rotator' ? kCategoryRotator : kCategoryAntennaSwitch;
+    final node = cat.nodeFor(cat.resolveAddress(id, category: wanted) ?? '');
+    final category = node == null ? null : cat.typeFor(node)?.category;
     if (category != wanted) return (numbers: const {}, words: const {});
     final state = cat.stateFor(node!.uuid);
     final connected = state.status == EquipmentStatus.connected ? 1 : 0;

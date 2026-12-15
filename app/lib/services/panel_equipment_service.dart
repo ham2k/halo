@@ -64,6 +64,7 @@ class PanelEquipmentService {
       'id': node.uuid,
       'kind': kind,
       'name': cat.displayNameFor(node),
+      'tags': cat.tagsOf(node.uuid),
       'connected': state.status == EquipmentStatus.connected,
       if (kind == kCategoryAntennaSwitch) ...{
         'antennas': [

@@ -36,6 +36,7 @@ String probe(String key) =>
 
 class FakeRadio extends Fake implements PanelRadioService {
   final commands = <String>[];
+  final connected = <Object?>[];
   @override
   List<Map<String, dynamic>> list() => [
     {'id': 'a'},
@@ -48,6 +49,7 @@ class FakeRadio extends Fake implements PanelRadioService {
   @override
   Map<String, dynamic> setConnection(Map<String, dynamic> args) {
     commands.add('connection');
+    connected.add((args['id'], args['selection']));
     return {'accepted': true, 'state': null};
   }
 
@@ -190,6 +192,39 @@ void main() {
   // levels and spans of a scope it does not draw.
   test("a read names the scope it is drawn through", () async {
     expect((await call('reader', 'readRadio', {'id': 'b', 'scope': 'sdr-1'}) as Map)['scope'], 'sdr-1');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A logical address resolved anywhere past the host would reach the radio it named when the
+  // extension asked, or, unresolved, a device the call does not know; one naming nothing here
+  // must not fall through to whatever answers an id the radio service does not recognize.
+  test('a logical address reaches the radio it names now, and one naming nothing reaches none', () async {
+    final radio = extensions.radioCalls.radio! as FakeRadio;
+    final asked = <(String, String?)>[];
+    extensions.radioCalls.resolve = (address, {category}) {
+      asked.add((address, category));
+      return switch (address) {
+        'tag:left' || 'set:A' => 'a',
+        'set:B' => 'b',
+        _ when address.contains(':') || address.contains('#') => null,
+        _ => address,
+      };
+    };
+    expect((await call('reader', 'readRadio', {'id': 'tag:left'}) as Map)['id'], 'a');
+    expect((await call('reader', 'readRadio', {'id': 'rotator#9'}) as Map)['id'], '');
+    expect((await call('reader', 'readRadio', {'id': 'b', 'scope': 'tag:nothing'}) as Map)['scope'], '');
+    // The letters stay a set's, as reads have always taken them.
+    expect((await call('reader', 'readRadio', {'id': 'B'}) as Map)['id'], 'B');
+    // A command by role goes to the radio the role names, not the logging radio its id would then
+    // fail to match; a selection by role is that radio too.
+    await call('writer', 'setRadioConnection', {'id': 'set:B', 'connected': true});
+    await call('writer', 'setRadioConnection', {'id': 'b', 'selection': 'set:B', 'connected': true});
+    await call('writer', 'setRadioConnection', {'id': 'tag:gone', 'connected': true});
+    expect(radio.connected, [('b', 'b'), ('b', 'b'), ('', '')]);
+    // Each asks for the kind it takes: a tag on a radio and its rotator turns the rotator.
+    asked.clear();
+    await call('writer', 'setRotator', {'id': 'tag:tower', 'azimuth': 90});
+    await call('reader', 'readRadio', {'id': 'tag:left', 'scope': 'tag:sdr'});
+    expect(asked, [('tag:tower', 'rotator'), ('tag:left', 'transceiver'), ('tag:sdr', 'sdr')]);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('read does not grant write', () async {

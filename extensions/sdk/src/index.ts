@@ -442,6 +442,8 @@ export const host = {
   /**
    * `id` is a radio's id, or `"A"` / `"B"` for a logging set's radio; omitted, the logging radio.
    * `scope` (API 31), an SDR's id: the radio as drawn through that SDR, its `spectrum` the SDR's.
+   * From API 35 either may be an address by role (`set:B`, `tag:left`, `radio#2`); every call
+   * that takes an `id` takes one.
    */
   async readRadio(id?: string, options?: { scope?: string }): Promise<PanelRadioState | null> {
     return (await hostCallFn()("readRadio", { ...(id ? { id } : {}), ...(options?.scope ? { scope: options.scope } : {}) })) as PanelRadioState | null

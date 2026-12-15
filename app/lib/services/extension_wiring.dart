@@ -15,7 +15,7 @@ import '../settings/spotting_settings_group.dart';
 import '../views/dock_host.dart' show DockLayoutControl;
 import '../views/settings/accounts_panel.dart';
 import 'cat/equipment.dart';
-import 'cat/cat_service.dart' show CatDevices, CatService, CatServiceFlexFollow;
+import 'cat/cat_service.dart' show CatAddresses, CatDevices, CatService, CatServiceFlexFollow;
 import 'cluster/cluster_service.dart';
 import 'cluster/cluster_settings.dart';
 import 'extensions/extension_catalog_migration.dart';
@@ -43,6 +43,7 @@ void wireExtensions(HaLoServices services) {
   extensions.location = services.location;
   extensions.radioCalls.radio = services.panelRadio;
   extensions.radioCalls.equipment = PanelEquipmentService(services.cat);
+  extensions.radioCalls.resolve = services.cat.resolveAddress;
   services.systemLists.equipment = (kind) =>
       equipmentChoices(services.cat, kind, sdrs: services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */);
   services.systemLists.so2r = () => services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */;

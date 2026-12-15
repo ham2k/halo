@@ -7402,6 +7402,18 @@ class Translations$settings$station$en {
 	/// en: 'What you call it — "Left Radio". Optional.'
 	String get nameDescription => 'What you call it — "Left Radio". Optional.';
 
+	/// en: 'Tags'
+	String get tags => 'Tags';
+
+	/// en: 'Names extensions find this by, like "tower" or "rotA". Optional.'
+	String get tagsDescription => 'Names extensions find this by, like "tower" or "rotA". Optional.';
+
+	/// en: 'Tag'
+	String get tag => 'Tag';
+
+	/// en: 'A tag starts with a letter and has only letters, digits and _, up to 32'
+	String get tagInvalid => 'A tag starts with a letter and has only letters, digits and _, up to 32';
+
 	/// en: 'Connection'
 	String get transport => 'Connection';
 
@@ -16509,6 +16521,10 @@ extension on Translations {
 			'settings.station.edit' => 'Edit equipment',
 			'settings.station.name' => 'Name',
 			'settings.station.nameDescription' => 'What you call it — "Left Radio". Optional.',
+			'settings.station.tags' => 'Tags',
+			'settings.station.tagsDescription' => 'Names extensions find this by, like "tower" or "rotA". Optional.',
+			'settings.station.tag' => 'Tag',
+			'settings.station.tagInvalid' => 'A tag starts with a letter and has only letters, digits and _, up to 32',
 			'settings.station.transport' => 'Connection',
 			'settings.station.transportOther' => 'Other…',
 			'settings.station.speExpertNotes' => '- **Close SPE\'s Term program first.** The amplifier\'s port takes one program at a time, and its USB and RS-232 ports cannot be used at once.\n- **Power On holds the amplifier on.** It raises the port\'s DTR line and keeps it up, as SPE\'s own program does, and this amplifier remembers it, so every connect raises it again. While it is up, the amplifier\'s own power switch cannot turn it off. Power Off lowers it and switches the amplifier off. Quitting the app or unplugging the cable may switch it off too.\n- **The amplifier picks its own band** from the radio\'s CAT or band data, as it does without the app. Band Down and Band Up only step it by hand.',
@@ -16981,12 +16997,12 @@ extension on Translations {
 			'settings.station.phoneKeyingComputer' => 'Audio in this computer',
 			'settings.station.phoneKeyingComputerWords' => 'Audio and words in this computer',
 			'settings.station.phoneKeyingOff' => 'Phone keying is off',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.computerVoiceSettings' => 'Computer Audio',
 			'settings.station.cwKeyingOptions' => 'CW Keying Options',
 			'settings.station.noneSelected' => 'None',
 			'settings.station.moreSettings' => 'More Settings',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.icomCivTroubleshootingTitle' => 'If two serial ports show up for the same radio',
 			'settings.station.icomCivTroubleshooting' => 'Several Icom radios, the IC-705 among them, present **two** USB serial ports at once (Icom calls them Port A and Port B), both set to CI-V by default. Neither this app nor your OS can tell them apart beyond that: the same USB vendor/product ID just shows up twice, sometimes marked with a `#2` suffix here. **Port A is usually the right one** — normally the first one your OS or browser lists, and where this app can tell the two ports apart it marks that one as suggested. If commands go out and the radio never responds, try the other port next.',
 			'settings.station.civAddressTroubleshootingTitle' => 'If the radio never responds',
@@ -17495,12 +17511,12 @@ extension on Translations {
 			'commands.fullResyncStarted' => 'Full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'No data files matched "${target}".',
 			'commands.reloadFailed' => ({required Object error}) => 'Reload failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'commands.reloadingAll' => 'Reloading all data files…',
 			'commands.reloadingTarget' => ({required Object target}) => 'Reloading ${target} data files…',
 			'commands.updatingAllDataFiles' => 'Checking every data file for updates…',
 			'commands.updatingDataFiles' => ({required Object names}) => 'Checking ${names} for updates…',
-			_ => null,
-		} ?? switch (path) {
 			'commands.updateDataFilesFailed' => ({required Object error}) => 'Update failed: ${error}',
 			'commands.appUpdatesNotChecked' => 'This build doesn’t check for updates',
 			'commands.appUpToDate' => 'The app is up to date',
@@ -18009,12 +18025,12 @@ extension on Translations {
 			'adifImport.title' => 'Import QSOs from ADIF',
 			'adifImport.reading' => ({required Object filename}) => 'Reading ${filename}…',
 			'adifImport.comparing' => ({required Object filename}) => 'Comparing ${filename} with earlier imports…',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} record', other: '${formatted} records', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${total} records, ${unique} unique QSO', other: '${total} records, ${unique} unique QSOs', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'This file was already imported on ${date}',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.downloadCopy' => 'Download it',
 			'adifImport.copyUnavailable' => ({required Object filename}) => 'The copy of ${filename} could not be downloaded.',
 			'adifImport.noCopyKept' => ({required Object filename}) => 'No copy of ${filename} is kept.',

@@ -525,12 +525,16 @@ void main() {
     expect(radioSession.askedRx, ['RX_A'], reason: 'receive stays on the Beverage');
     expect(cat.antennaInUse(), at.dipole);
     expect(cat.receiveAntennaInUse(), beverage);
+    // What an extension names by role is the antenna the set is on, for each side.
+    expect(cat.resolveAddress('set:A/antenna'), at.dipole);
+    expect(cat.resolveAddress('set:A/rx/antenna'), beverage);
 
     // Receive turned back onto the transmit antenna at the radio is the operator's choice too.
     radioSession
       ..rxOn = 'ANT1'
       ..report();
     expect(cat.designatedFor(kSlotReceiveAntenna), isNull);
+    expect(cat.resolveAddress('set:A/rx/antenna'), at.dipole);
   });
 
   // The route is what the operator checks a pick against: the switch's port as they labelled it,

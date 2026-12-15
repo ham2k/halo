@@ -3,6 +3,8 @@
 
 import 'package:halo_extension_host/halo_extension_host.dart';
 
+import '../cat/equipment.dart' show kCategoryAmplifier, kCategoryAntennaSwitch, kCategoryRotator, kCategorySdr, kCategoryTransceiver;
+import '../cat/station_positions.dart' show kSetA, kSetB;
 import 'extension_info.dart';
 import '../panel_equipment_service.dart';
 import '../panel_radio_service.dart';
@@ -53,6 +55,20 @@ class RadioHostCalls {
   /// answered as for [radio].
   PanelEquipmentService? equipment;
 
+  /// The one entry a logical address names, the first of [category] where it names several
+  /// (`CatService.resolveAddress`); null on a host with no CAT service, which takes every id as it
+  /// is.
+  String? Function(String address, {String? category})? resolve;
+
+  /// What each equipment command's `id` names; a radio call's is a radio, and a connection any.
+  static const _equipmentKinds = {
+    'setAntenna': kCategoryAntennaSwitch,
+    'setRotator': kCategoryRotator,
+    'stopRotator': kCategoryRotator,
+    'setAmplifier': kCategoryAmplifier,
+    'setEquipmentConnection': null,
+  };
+
   /// The first extension API whose `readRadio` answers `opStyle: 'split'`; an
   /// extension built for an older one, which knows `run` and `normal` alone,
   /// is answered `normal`, the side of the pileup a split contact is on.
@@ -96,34 +112,53 @@ class RadioHostCalls {
       throw ExtensionHostException("$method blocked: extension '${extensionKey ?? 'unknown'}' does not declare $name");
     }
     const unavailable = {'accepted': false, 'reason': 'disconnected', 'state': null};
+    final args = _physical(method, params);
     return switch (method) {
       'listRadios' => [for (final answer in radio?.list() ?? const <Map<String, dynamic>>[]) _forApi(extensionKey, answer)],
       'listEquipment' => equipment?.list() ?? [],
-      'setAntenna' => equipment?.setAntenna(params) ?? unavailable,
-      'setRotator' => equipment?.setRotator(params) ?? unavailable,
-      'stopRotator' => equipment?.stopRotator(params) ?? unavailable,
-      'setEquipmentConnection' => equipment?.setConnection(params) ?? unavailable,
-      'setAmplifier' => equipment?.setAmplifier(params) ?? unavailable,
+      'setAntenna' => equipment?.setAntenna(args) ?? unavailable,
+      'setRotator' => equipment?.setRotator(args) ?? unavailable,
+      'stopRotator' => equipment?.stopRotator(args) ?? unavailable,
+      'setEquipmentConnection' => equipment?.setConnection(args) ?? unavailable,
+      'setAmplifier' => equipment?.setAmplifier(args) ?? unavailable,
       'readRadio' => _forApi(
         extensionKey,
         radio?.readFor(
-          params['id'] as String?,
+          args['id'] as String?,
           // Anything but an SDR's id names no scope the app draws, and is answered with none.
-          scope: switch (params['scope']) {
+          scope: switch (args['scope']) {
             null => null,
             final scope => '$scope',
           },
         ),
       ),
-      'setRadioConnection' => radio?.setConnection(params) ?? unavailable,
-      'setRadioSpectrum' => radio?.setSpectrum(params) ?? unavailable,
-      'sendRadioCw' => radio?.sendCw(params) ?? unavailable,
-      'playRadioVoice' => radio?.playVoice(params) ?? unavailable,
-      'setRadioPtt' => radio?.setPtt(params) ?? unavailable,
-      'stopRadioTransmit' => radio?.stopTransmit(params) ?? unavailable,
-      _raw => await radio?.sendRaw(params) ?? unavailable,
-      _ => await radio?.set(params) ?? unavailable,
+      'setRadioConnection' => radio?.setConnection(args) ?? unavailable,
+      'setRadioSpectrum' => radio?.setSpectrum(args) ?? unavailable,
+      'sendRadioCw' => radio?.sendCw(args) ?? unavailable,
+      'playRadioVoice' => radio?.playVoice(args) ?? unavailable,
+      'setRadioPtt' => radio?.setPtt(args) ?? unavailable,
+      'stopRadioTransmit' => radio?.stopTransmit(args) ?? unavailable,
+      _raw => await radio?.sendRaw(args) ?? unavailable,
+      _ => await radio?.set(args) ?? unavailable,
     };
+  }
+
+  /// [params] with its `id`, `selection` and `scope` physical: a logical address
+  /// (station-model.md § 8) resolved to the first entry of the kind the call takes, and one naming
+  /// nothing here made an id no entry has, so the call answers as for a device that is not there
+  /// rather than reaching another. A radio command addressed by role with no `selection` goes to
+  /// the radio the role names, not the logging radio its `id` would then fail to match. `A` and
+  /// `B` stay `readRadio`'s letters for a set, and an empty `scope` a form's None.
+  Map<String, dynamic> _physical(String method, Map<String, dynamic> params) {
+    final resolve = this.resolve;
+    if (resolve == null) return params;
+    String? physical(Object? id, String? category) => id is! String || id.isEmpty || id == kSetA || id == kSetB ? null : resolve(id, category: category) ?? '';
+    final equipment = _equipmentKinds.containsKey(method);
+    final id = physical(params['id'], equipment ? _equipmentKinds[method] : kCategoryTransceiver);
+    final selection = physical(params['selection'], kCategoryTransceiver);
+    final scope = physical(params['scope'], kCategorySdr);
+    final byRole = !equipment && id != null && id != params['id'] && params['selection'] == null;
+    return {...params, 'id': ?id ?? params['id'], 'selection': ?selection ?? (byRole ? id : params['selection']), 'scope': ?scope ?? params['scope']};
   }
 
   /// [answer] as [extensionKey]'s API level knows it ([splitStyleApi]).

@@ -296,7 +296,7 @@ export type PanelSceneSpectrumNumber = number | string
  * (`PanelEnvironment.colors`). Defaults follow the app's theme.
  */
 export interface PanelSceneSpectrum {
-  /** A radio's id from `listRadios`, or the name of the scene's radio source (API 23). Omitted, the designated radio. */
+  /** A radio's id from `listRadios`, an address by role (API 35), or the name of the scene's radio source (API 23). Omitted, the designated radio. */
   radio?: string
   /**
    * An SDR's id from the `$core.scopes` system list: the scope to draw the radio through instead of
@@ -989,7 +989,7 @@ export interface PanelSceneRotatorRimMarks {
 
 /** A `rotatorMap` control (extension API 23). */
 export interface PanelSceneRotatorMap {
-  /** A rotator's id from `listEquipment`, or the name of a rotator in the scene's `sources`; omitted, the station's first. */
+  /** A rotator's id from `listEquipment`, an address by role (API 35), or the name of a rotator in the scene's `sources`; omitted, the station's first. */
   rotator?: string
   /** The map's centre; omitted, the operation's location. On a `map` (extension API 25), the place in the view's middle until the operator pans. */
   home?: { lat: number; lon: number }

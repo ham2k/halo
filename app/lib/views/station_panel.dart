@@ -270,12 +270,18 @@ class StationPanel extends StatelessWidget {
     if (type == null) return;
     if (type.category == kCategoryMidi) return _editMidiController(context, node);
 
-    final values = await _editValues(context, model: type.model, type: type, name: node.name, config: node.config, node: node);
+    // Except its tags, which are the row's own: a Sub or a slice is a receiver to name by role.
+    final config = {...node.config, equipmentTagsConfigKey: _cat.tagsOf(entry.uuid)};
+    final values = await _editValues(context, model: type.model, type: type, name: node.name, config: config, node: node);
     // Null also means the editor removed the node, or was cancelled — either
     // way there is nothing left to write back.
     if (values == null) return;
 
-    await _cat.updateNode(node.copyWith(typeKey: values.typeKey, name: values.name, config: values.config));
+    final tags = values.config.remove(equipmentTagsConfigKey);
+    await _cat.updateNode(
+      node.copyWith(typeKey: values.typeKey, name: values.name, config: {...values.config, equipmentTagsConfigKey: ?node.config[equipmentTagsConfigKey]}),
+    );
+    await _cat.setTags(entry.uuid, [if (tags is List) ...tags.whereType<String>()]);
   }
 
   /// The name field, how the radio is connected, and whatever that choice
@@ -418,6 +424,7 @@ class StationPanel extends StatelessWidget {
       List<Map<String, dynamic>> addressRows(List<Map<String, dynamic>> rows) => _addressRows(rows, rotator: model.category == kCategoryRotator);
       return [
         {'type': 'field', 'fieldType': 'text', 'key': 'name', 'label': st.name, 'description': st.nameDescription},
+        _tagsElement(context),
         // What the device is to the rest of the station, right under what it is called.
         if (node != null) ..._offersElements(context, node),
         // What the category itself asks first — an antenna's bands, a

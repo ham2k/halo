@@ -3404,6 +3404,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get edit => 'edit equipment';
 	@override String get name => 'name';
 	@override String get nameDescription => 'what you call it — "left radio". optional.';
+	@override String get tags => 'tags';
+	@override String get tagsDescription => 'names extensions find this by, like "tower" or "rota". optional.';
+	@override String get tag => 'tag';
+	@override String get tagInvalid => 'a tag starts with a letter and has only letters, digits and _, up to 32';
 	@override String get transport => 'connection';
 	@override String get transportOther => 'other…';
 	@override String get speExpertNotes => '- **close spe\'s term program first.** the amplifier\'s port takes one program at a time, and its usb and rs-232 ports cannot be used at once.\n- **power on holds the amplifier on.** it raises the port\'s dtr line and keeps it up, as spe\'s own program does, and this amplifier remembers it, so every connect raises it again. while it is up, the amplifier\'s own power switch cannot turn it off. power off lowers it and switches the amplifier off. quitting the app or unplugging the cable may switch it off too.\n- **the amplifier picks its own band** from the radio\'s cat or band data, as it does without the app. band down and band up only step it by hand.';
@@ -8685,6 +8689,10 @@ extension on TranslationsQrp {
 			'settings.station.edit' => 'edit equipment',
 			'settings.station.name' => 'name',
 			'settings.station.nameDescription' => 'what you call it — "left radio". optional.',
+			'settings.station.tags' => 'tags',
+			'settings.station.tagsDescription' => 'names extensions find this by, like "tower" or "rota". optional.',
+			'settings.station.tag' => 'tag',
+			'settings.station.tagInvalid' => 'a tag starts with a letter and has only letters, digits and _, up to 32',
 			'settings.station.transport' => 'connection',
 			'settings.station.transportOther' => 'other…',
 			'settings.station.speExpertNotes' => '- **close spe\'s term program first.** the amplifier\'s port takes one program at a time, and its usb and rs-232 ports cannot be used at once.\n- **power on holds the amplifier on.** it raises the port\'s dtr line and keeps it up, as spe\'s own program does, and this amplifier remembers it, so every connect raises it again. while it is up, the amplifier\'s own power switch cannot turn it off. power off lowers it and switches the amplifier off. quitting the app or unplugging the cable may switch it off too.\n- **the amplifier picks its own band** from the radio\'s cat or band data, as it does without the app. band down and band up only step it by hand.',
@@ -9157,12 +9165,12 @@ extension on TranslationsQrp {
 			'settings.station.phoneKeyingComputer' => 'audio in this computer',
 			'settings.station.phoneKeyingComputerWords' => 'audio and words in this computer',
 			'settings.station.phoneKeyingOff' => 'phone keying is off',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.computerVoiceSettings' => 'computer audio',
 			'settings.station.cwKeyingOptions' => 'cw keying options',
 			'settings.station.noneSelected' => 'none',
 			'settings.station.moreSettings' => 'more settings',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.icomCivTroubleshootingTitle' => 'if two serial ports show up for the same radio',
 			'settings.station.icomCivTroubleshooting' => 'several icom radios, the ic-705 among them, present **two** usb serial ports at once (icom calls them port a and port b), both set to ci-v by default. neither this app nor your os can tell them apart beyond that: the same usb vendor/product id just shows up twice, sometimes marked with a `#2` suffix here. **port a is usually the right one** — normally the first one your os or browser lists, and where this app can tell the two ports apart it marks that one as suggested. if commands go out and the radio never responds, try the other port next.',
 			'settings.station.civAddressTroubleshootingTitle' => 'if the radio never responds',
@@ -9671,12 +9679,12 @@ extension on TranslationsQrp {
 			'commands.fullResyncStarted' => 'full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'no data files matched "${target}".',
 			'commands.reloadFailed' => ({required Object error}) => 'reload failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'commands.reloadingAll' => 'reloading all data files…',
 			'commands.reloadingTarget' => ({required Object target}) => 'reloading ${target} data files…',
 			'commands.updatingAllDataFiles' => 'checking every data file for updates…',
 			'commands.updatingDataFiles' => ({required Object names}) => 'checking ${names} for updates…',
-			_ => null,
-		} ?? switch (path) {
 			'commands.updateDataFilesFailed' => ({required Object error}) => 'update failed: ${error}',
 			'commands.appUpdatesNotChecked' => 'this build doesn’t check for updates',
 			'commands.appUpToDate' => 'the app is up to date',
@@ -10185,12 +10193,12 @@ extension on TranslationsQrp {
 			'adifImport.title' => 'import qsos from adif',
 			'adifImport.reading' => ({required Object filename}) => 'reading ${filename}…',
 			'adifImport.comparing' => ({required Object filename}) => 'comparing ${filename} with earlier imports…',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} record', other: '${formatted} records', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${total} records, ${unique} unique qso', other: '${total} records, ${unique} unique qsos', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'this file was already imported on ${date}',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.downloadCopy' => 'download it',
 			'adifImport.copyUnavailable' => ({required Object filename}) => 'the copy of ${filename} could not be downloaded.',
 			'adifImport.noCopyKept' => ({required Object filename}) => 'no copy of ${filename} is kept.',
