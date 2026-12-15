@@ -9,6 +9,9 @@ part of 'audio_stub.dart';
 class Modem {
   factory Modem.offline(String kind) => throw UnsupportedError('halo_audio: no audio on this platform');
 
+  static Float32List synthesize(String kind, String message, {required double audioHz, int rate = AudioEngine.rate}) =>
+      throw UnsupportedError('halo_audio: no audio on this platform');
+
   String get kind => throw UnsupportedError('halo_audio: no audio on this platform');
 
   Stream<ModemEvent> get events => throw UnsupportedError('halo_audio: no audio on this platform');

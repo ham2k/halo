@@ -57,7 +57,7 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
   /// Whether the Positions panel exists in this build at all.
   bool get _peerPositionsPanel => widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */;
 
-  /// Whether the Decoder pane exists in this build at all.
+  /// Whether the Signals pane exists in this build at all.
   bool get _decoderPanel => modemsAvailable(widget.services.settings);
 
   @override

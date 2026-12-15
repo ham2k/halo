@@ -488,7 +488,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         };
 
   /// Decoders on the radios' receive audio (docs/design/modems.md).
-  late final ModemService modems = ModemService(cat: cat);
+  late final ModemService modems = ModemService(cat: cat, spots: spots);
 
   /// DEVLOGCAT's recorder. Injectable so a test can record into memory
   /// instead of the data folder.

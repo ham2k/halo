@@ -21,7 +21,7 @@
 #define MODEM_READ_FRAMES 4800        // 100 ms at the engine's rate
 #define MODEM_IDLE_MS 20              // the thread's sleep when the tap is empty
 #define MODEM_POST_INTERVAL_NS 200000000ull
-#define MODEM_TAP_SECONDS 4
+#define MODEM_TAP_SECONDS 10  // the most a tap holds: a busy FT8 slot's decode holds the thread for seconds on a slow machine
 #define MODEM_EVENTS_MAX (256 * 1024) // bytes waiting before new events are lost
 #define MODEM_CONTROLS_MAX 64
 #define MODEM_DECIMATOR_TAPS_PER_STEP 8
@@ -59,6 +59,13 @@ static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, i
                             double wpm);
 // An id for a stream the kind found itself.
 static int64_t modem_new_stream_id(ModemEmit* emit);
+// A message a framed mode decoded whole: its slot's start in UTC
+// milliseconds, its time from the slot's nominal start, its audio frequency,
+// its SNR in 2500 Hz.
+static void modem_emit_decode(ModemEmit* emit, const char* mode, int64_t slot_ms, double dt, double hz, double snr_db, const char* text);
+// When [frame] on the kind's timeline was heard, in seconds of UTC; NAN
+// before the tap has stamped. Fed offline, frame 0 is UTC's epoch.
+static double modem_utc_s(ModemEmit* emit, int64_t frame);
 
 // --- What kinds share ------------------------------------------------------------
 
@@ -111,8 +118,9 @@ static double modem_goertzel(const float* ring, int ring_len, int start, const f
 
 #include "halo_modem_cw.c"
 #include "halo_modem_rtty.c"
+#include "halo_modem_ftx.c"
 
-static const ModemKind* const g_modem_kinds[] = {&g_modem_cw, &g_modem_rtty};
+static const ModemKind* const g_modem_kinds[] = {&g_modem_cw, &g_modem_rtty, &g_modem_ft8, &g_modem_ft4};
 
 static const ModemKind* modem_kind(const char* id) {
   if (id == NULL) return NULL;
@@ -178,6 +186,8 @@ struct HaloModem {
   int64_t kind_frames;  // output frames handed to the kind
   int64_t stamp_frame;  // the tap's latest stamp: a frame on its timeline
   double stamp_us;      // and when it was written; -1 frame for none
+  double utc0_us;       // UTC at the tap's frame 0, on the system's clock, as the stamps settle on it
+  int has_utc;
   ModemEmit emit;
 };
 
@@ -354,6 +364,60 @@ static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, i
   modem_append(m, l.text, l.len);
 }
 
+static void modem_emit_decode(ModemEmit* emit, const char* mode, int64_t slot_ms, double dt, double hz, double snr_db, const char* text) {
+  ModemLine l = {{0}, 0};
+  line_add(&l, "{\"t\":\"decode\"");
+  line_string(&l, "mode", mode);
+  line_add(&l, ",\"slot\":%lld", (long long)slot_ms);
+  line_number(&l, "dt", dt);
+  line_number(&l, "hz", hz);
+  line_number(&l, "snr", snr_db);
+  line_string(&l, "text", text);
+  line_add(&l, "}");
+  modem_append(emit->modem, l.text, l.len);
+}
+
+// The system's clock, in microseconds since 1970. FT8's slots are UTC's,
+// whatever the app's clock is told.
+static double real_us(void) {
+#if defined(_WIN32)
+  FILETIME ft;
+  GetSystemTimePreciseAsFileTime(&ft);
+  uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;  // 100 ns since 1601
+  return (double)(ticks - 116444736000000000ull) / 10.0;
+#else
+  struct timespec ts;
+  clock_gettime(CLOCK_REALTIME, &ts);
+  return (double)ts.tv_sec * 1e6 + (double)ts.tv_nsec / 1000.0;
+#endif
+}
+
+// Each stamp is when audio arrived, late by however long the network or the
+// driver held it: audio from a LAN radio over Wi-Fi comes tens of
+// milliseconds late, by a different amount each time. Taken whole, each
+// stamp would move FT8's slot under the audio already gathered in it. So a
+// stamp moves the clock a little, and only one off by a jump — the system's
+// clock stepped — resets it.
+#define MODEM_UTC_SETTLING 32
+#define MODEM_UTC_JUMP_US 500000.0
+
+static void modem_settle_utc(HaloModem* m, double utc0_us) {
+  if (!m->has_utc || fabs(utc0_us - m->utc0_us) > MODEM_UTC_JUMP_US) {
+    m->utc0_us = utc0_us;
+    m->has_utc = 1;
+    return;
+  }
+  m->utc0_us += (utc0_us - m->utc0_us) / MODEM_UTC_SETTLING;
+}
+
+static double modem_utc_s(ModemEmit* emit, int64_t frame) {
+  HaloModem* m = emit->modem;
+  if (m->engine == NULL) return (double)frame / m->kind->rate;
+  if (!m->has_utc) return NAN;
+  int64_t engine_frame = frame * m->decimation;
+  return (m->utc0_us + (double)engine_frame * 1e6 / HALO_AUDIO_ENGINE_RATE) / 1e6;
+}
+
 static int64_t modem_new_stream_id(ModemEmit* emit) {
   HaloModem* m = emit->modem;
   ma_mutex_lock(&m->lock);
@@ -436,6 +500,7 @@ static ma_thread_result MA_THREADCALL modem_thread(void* data) {
     if (stamp_frame >= 0) {
       m->stamp_frame = stamp_frame;
       m->stamp_us = stamp_us;
+      modem_settle_utc(m, real_us() - ((double)mono_ns() / 1000 - stamp_us) - (double)stamp_frame * 1e6 / HALO_AUDIO_ENGINE_RATE);
     }
     if (n == 0) {
       modem_apply_controls(m);

@@ -4769,14 +4769,14 @@ class Translations$operation$decoder$en {
 
 	// Translations
 
-	/// en: 'Decoder'
-	String get panelTitle => 'Decoder';
+	/// en: 'Signals'
+	String get panelTitle => 'Signals';
 
-	/// en: 'CW or RTTY read from the logging radio's receive audio, a line for each station.'
-	String get panelDescription => 'CW or RTTY read from the logging radio\'s receive audio, a line for each station.';
+	/// en: 'CW, RTTY, FT8 or FT4 read from the logging radio's receive audio: a line for each station, or for each message decoded.'
+	String get panelDescription => 'CW, RTTY, FT8 or FT4 read from the logging radio\'s receive audio: a line for each station, or for each message decoded.';
 
-	/// en: 'By Mode'
-	String get byMode => 'By Mode';
+	/// en: 'Auto'
+	String get byMode => 'Auto';
 
 	/// en: 'All Stations'
 	String get allStations => 'All Stations';
@@ -4813,6 +4813,21 @@ class Translations$operation$decoder$en {
 
 	/// en: '${db} dB'
 	String snr({required Object db}) => '${db} dB';
+
+	/// en: 'UTC'
+	String get utc => 'UTC';
+
+	/// en: 'dB'
+	String get decibels => 'dB';
+
+	/// en: 'DT'
+	String get deltaTime => 'DT';
+
+	/// en: 'Hz'
+	String get audioHz => 'Hz';
+
+	/// en: 'Message'
+	String get message => 'Message';
 }
 
 // Path: operation.lifecycle
@@ -12178,6 +12193,9 @@ class Translations$operation$spots$filters$en {
 
 	/// en: 'Entered here'
 	String get sourceLocal => 'Entered here';
+
+	/// en: 'Signals'
+	String get sourceSignals => 'Signals';
 }
 
 // Path: operation.spots.logConflict
@@ -14859,9 +14877,9 @@ extension on Translations {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'Positions',
 			'operation.positions.panelDescription' => 'What every operating position sharing this operation is logging right now.',
-			'operation.decoder.panelTitle' => 'Decoder',
-			'operation.decoder.panelDescription' => 'CW or RTTY read from the logging radio\'s receive audio, a line for each station.',
-			'operation.decoder.byMode' => 'By Mode',
+			'operation.decoder.panelTitle' => 'Signals',
+			'operation.decoder.panelDescription' => 'CW, RTTY, FT8 or FT4 read from the logging radio\'s receive audio: a line for each station, or for each message decoded.',
+			'operation.decoder.byMode' => 'Auto',
 			'operation.decoder.allStations' => 'All Stations',
 			'operation.decoder.atPitch' => 'At Pitch',
 			'operation.decoder.atMark' => 'At Mark',
@@ -14874,6 +14892,11 @@ extension on Translations {
 			'operation.decoder.pitch' => ({required Object hz}) => '${hz} Hz',
 			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} WPM',
 			'operation.decoder.snr' => ({required Object db}) => '${db} dB',
+			'operation.decoder.utc' => 'UTC',
+			'operation.decoder.decibels' => 'dB',
+			'operation.decoder.deltaTime' => 'DT',
+			'operation.decoder.audioHz' => 'Hz',
+			'operation.decoder.message' => 'Message',
 			'operation.deleteOperation' => 'Delete operation',
 			'operation.loggingControlsStale' => 'Activity fields may be out of date — reopen the operation to refresh them',
 			'operation.scoringQsos' => 'Scoring QSOs',
@@ -14906,13 +14929,13 @@ extension on Translations {
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.titleAt' => ({required Object value}) => 'at ${value}',
 			'operation.segmentNow' => ({required Object description}) => 'Now ${description}',
 			'operation.testOperationSuffix' => 'Testing',
 			'operation.menu.showRstFields' => 'Show RST fields',
 			'operation.menu.showStateField' => 'Show State field',
-			_ => null,
-		} ?? switch (path) {
 			'operation.menu.showGridField' => 'Show Grid field',
 			'operation.menu.showOptionalFields' => 'Show optional logging fields',
 			'operation.menu.includeOurExchange' => 'Include our exchange in logging fields',
@@ -15350,6 +15373,7 @@ extension on Translations {
 			'operation.spots.filters.sourceNoReply' => 'No reply',
 			'operation.spots.filters.sourceError' => 'Error',
 			'operation.spots.filters.sourceLocal' => 'Entered here',
+			'operation.spots.filters.sourceSignals' => 'Signals',
 			'operation.spots.unavailableTitle' => 'Spots unavailable',
 			'operation.spots.unavailableText' => ({required Object sources}) => '${sources} did not respond.',
 			'operation.spots.failedTitle' => 'Spot source error',
@@ -15419,14 +15443,14 @@ extension on Translations {
 			'map.unavailable' => 'The map isn\'t available right now.',
 			'map.qthPopupTitle' => ({required Object grid}) => 'QTH: ${grid}',
 			'map.distanceKm' => ({required Object distance}) => '${distance} km',
+			_ => null,
+		} ?? switch (path) {
 			'map.distanceMiles' => ({required Object distance}) => '${distance} mi',
 			'map.flat' => 'Flat',
 			'map.globe' => 'Globe',
 			'map.zoomIn' => 'Zoom in',
 			'map.zoomOut' => 'Zoom out',
 			'map.resetNorth' => 'Reset to north up',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.button' => 'Operation Postcard',
 			'map.postcard.title' => ({required Object title}) => 'Postcard for ${title}',
 			'map.postcard.portrait' => 'Portrait',
@@ -15933,14 +15957,14 @@ extension on Translations {
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: another program is using it, often ${protocol} itself. Close that program or choose another port.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: this computer does not allow it. Choose a port above 1024.',
 			'settings.catServer.stopped' => ({required Object protocol, required Object port}) => '${protocol} stopped listening on port ${port}. Trying again…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.title' => 'DX Cluster',
 			'settings.cluster.description' => 'The server extensions post spots to and read spots from, logged in as the operator.',
 			'settings.cluster.connect' => 'Connect to cluster',
 			'settings.cluster.connectOn' => 'Extensions connect to the cluster when they need it',
 			'settings.cluster.connectOff' => 'Nothing connects to the cluster',
 			'settings.cluster.nodeFilters' => 'Set filters on the cluster',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.nodeFiltersOn' => 'Extensions narrow what the cluster sends you, for your other cluster programs too',
 			'settings.cluster.nodeFiltersOff' => 'The cluster sends whatever its filters for your call let through',
 			'settings.cluster.console' => 'Show Console',
@@ -16447,14 +16471,14 @@ extension on Translations {
 			'settings.accounts.noFileChosen' => 'No file chosen',
 			'settings.accounts.fileChosen' => 'File chosen',
 			'settings.accounts.fileTooLarge' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} KB',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'Couldn\'t read that file: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} is empty',
 			'settings.accounts.certificatePassword' => 'Password for this certificate file',
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'The password does not open ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} holds no private key, so it cannot sign. Save the certificate again, with its key',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} is not a certificate file (.p12)',
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} holds a certificate this app cannot sign with',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'This device holds no key for ${name}. Choose the file again to sign from here',
@@ -16961,14 +16985,14 @@ extension on Translations {
 			'settings.station.cwKeyingOptions' => 'CW Keying Options',
 			'settings.station.noneSelected' => 'None',
 			'settings.station.moreSettings' => 'More Settings',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.icomCivTroubleshootingTitle' => 'If two serial ports show up for the same radio',
 			'settings.station.icomCivTroubleshooting' => 'Several Icom radios, the IC-705 among them, present **two** USB serial ports at once (Icom calls them Port A and Port B), both set to CI-V by default. Neither this app nor your OS can tell them apart beyond that: the same USB vendor/product ID just shows up twice, sometimes marked with a `#2` suffix here. **Port A is usually the right one** — normally the first one your OS or browser lists, and where this app can tell the two ports apart it marks that one as suggested. If commands go out and the radio never responds, try the other port next.',
 			'settings.station.civAddressTroubleshootingTitle' => 'If the radio never responds',
 			'settings.station.civAddressTroubleshooting' => '- **The CI-V address must match** the radio\'s menu. This entry prefills the address the model ships with, but a rig sharing a CI-V bus is exactly where that gets changed. A frame sent to the wrong address is ignored in silence, which looks exactly like a dead cable.\n- **Speed must match** the radio\'s CI-V BAUD RATE (on USB, CI-V USB Baud Rate). Set the radio to the same number shown here, **not Auto**. On Auto some radios, the IC-7300 among them, connect and then stop responding after a minute or so.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.civAddressFixedSpeedTroubleshooting' => ({required Object speed}) => '- **The CI-V address must match** the radio\'s menu. This entry prefills the address the model ships with, but a rig sharing a CI-V bus is exactly where that gets changed. A frame sent to the wrong address is ignored in silence, which looks exactly like a dead cable.\n${speed}\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.icomUsbSpeedFollows' => '- **There is no speed to set.** Over USB this radio talks at whatever speed the computer uses, and this entry always uses 115200, the speed the scope needs.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.ic7610UsbSpeed' => '- **Set CI-V USB Baud Rate to 115200**, the speed this entry always uses, since the scope needs it — **not Auto**. A radio set to any other speed answers with silence.',
 			'settings.station.civTransceiveTitle' => 'If the app is slow to follow the radio',
 			'settings.station.civTransceive' => 'If the app takes several seconds to show a frequency or mode change made on the radio, turn on the radio\'s **CI-V Transceive** setting (on most current models, under SET > Connectors > CI-V). With it on, the radio reports each change the moment it happens. With it off, the app only sees a change the next time it asks, every few seconds.',
@@ -17475,14 +17499,14 @@ extension on Translations {
 			'commands.reloadingTarget' => ({required Object target}) => 'Reloading ${target} data files…',
 			'commands.updatingAllDataFiles' => 'Checking every data file for updates…',
 			'commands.updatingDataFiles' => ({required Object names}) => 'Checking ${names} for updates…',
+			_ => null,
+		} ?? switch (path) {
 			'commands.updateDataFilesFailed' => ({required Object error}) => 'Update failed: ${error}',
 			'commands.appUpdatesNotChecked' => 'This build doesn’t check for updates',
 			'commands.appUpToDate' => 'The app is up to date',
 			'commands.appUpdateCheckFailed' => 'Couldn’t check for app updates',
 			'commands.appUpdateNotOpened' => 'An update is available, but its store page didn’t open',
 			'commands.noCatalogExtensions' => 'No extensions installed from the catalog',
-			_ => null,
-		} ?? switch (path) {
 			'commands.extensionCheckFailed' => 'Couldn’t reach the extension catalog',
 			'commands.extensionCheckUnderWay' => 'Already checking the extension catalog — try again in a moment',
 			'commands.extensionsUpToDate' => 'Extensions are up to date',
@@ -17989,14 +18013,14 @@ extension on Translations {
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${total} records, ${unique} unique QSO', other: '${total} records, ${unique} unique QSOs', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'This file was already imported on ${date}',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.downloadCopy' => 'Download it',
 			'adifImport.copyUnavailable' => ({required Object filename}) => 'The copy of ${filename} could not be downloaded.',
 			'adifImport.noCopyKept' => ({required Object filename}) => 'No copy of ${filename} is kept.',
 			'adifImport.copySaved' => ({required Object location}) => 'Saved to ${location}',
 			'adifImport.copySavedNamed' => ({required Object names}) => 'Saved ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO does not say which call it was made with', other: '${formatted} QSOs do not say which call they were made with', ), 
 			'adifImport.stationCallLabel' => 'Import them as',
 			'adifImport.stationCallConfirm' => 'Continue',

@@ -46,7 +46,6 @@ import 'extension_scoring.dart';
 import 'installed_extensions.dart';
 import 'preloaded_extensions.dart';
 import 'retired_listeners.dart';
-import '../local_spots.dart' show localSpotSource;
 import '../location_service.dart';
 import '../assistant_service.dart';
 import '../integration_service.dart';

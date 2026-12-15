@@ -8,6 +8,16 @@ import 'band_annotations_service.dart';
 import 'local_spots.dart';
 import 'spots_board_store.dart';
 
+/// The spot source the app's own decoders put the stations they hear calling
+/// CQ under (docs/design/modems.md § The app). Kept for as long as a decoder
+/// hears them, so never saved with the board: restored, they would stand for
+/// hours with nothing hearing whether they still call.
+const decoderSpotSource = 'decoder';
+
+/// The sources that are the app's own: never an extension's to push to or
+/// answer a fetch under.
+const builtInSpotSources = {localSpotSource, decoderSpotSource};
+
 /// One fan-out across every spot source: the spots that came back, the hook
 /// keys of the sources that answered at all, the keys of the sources nothing
 /// came back from, and the keys of those that answered with an error. Four
@@ -466,6 +476,7 @@ class SpotsService extends ChangeNotifier {
       final guesses = <double, String?>{};
       for (final spot in spots) {
         final source = spot['hookKey'] as String? ?? 'unknown';
+        if (builtInSpotSources.contains(source)) continue;
         answered.putIfAbsent(source, () => []).add(withSpotId(source, withBandPlanMode(spot, guesses)));
       }
       // A source that pushed while the fan-out waited on the others (a slow
@@ -509,7 +520,10 @@ class SpotsService extends ChangeNotifier {
       final retained = {
         for (final entry in _bySource.entries)
           if (!answered.containsKey(entry.key) &&
-              (askedNothing || outOfTouch.contains(entry.key) || (!consulted.contains(entry.key) && (_pushers.contains(entry.key) || _ownerLoaded(entry.key)))))
+              (askedNothing ||
+                  builtInSpotSources.contains(entry.key) ||
+                  outOfTouch.contains(entry.key) ||
+                  (!consulted.contains(entry.key) && (_pushers.contains(entry.key) || _ownerLoaded(entry.key)))))
             entry.key: entry.value,
       };
       // Nothing older than [maxSpotAge] is kept, whoever offered it. Spots
@@ -577,7 +591,7 @@ class SpotsService extends ChangeNotifier {
     }
     var restored = false;
     for (final MapEntry(key: source, value: spots) in saved.sources.entries) {
-      if (_bySource.containsKey(source)) continue;
+      if (_bySource.containsKey(source) || source == decoderSpotSource) continue;
       final fresh = _fresh(spots);
       if (fresh.isEmpty) continue;
       _bySource[source] = fresh;
@@ -590,13 +604,17 @@ class SpotsService extends ChangeNotifier {
   }
 
   /// Writes what [_bySource] holds now to [savedBoard], with the extension
-  /// behind each source. The local spots are this session's drafts and are
-  /// left out.
+  /// behind each source. The local spots are this session's drafts, and the
+  /// decoders' last only while they hear them ([decoderSpotSource]): both
+  /// are left out.
   void _save() {
     final file = savedBoard;
     if (file == null) return;
     final SavedSpotsBoard board = (
-      sources: {for (final MapEntry(:key, :value) in _bySource.entries) key: List.of(value)},
+      sources: {
+        for (final MapEntry(:key, :value) in _bySource.entries)
+          if (key != decoderSpotSource) key: List.of(value),
+      },
       owners: {for (final source in _bySource.keys) source: ?_owners[source]},
     );
     _saving = _saving.then((_) => file.save(board)).catchError((Object e) => debugPrint('[spots] saving the board failed: $e'));

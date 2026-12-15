@@ -6,8 +6,8 @@ made into audio for the transmitter. The app runs its modems natively, on
 threads of their own; the app's views and its extensions drive them and read
 what they find.
 
-Status: the host, the tap, CW and RTTY decoders, the app's `ModemService`
-and the Decoder pane implemented behind **EXP MODEM** (§ 10). The rest is
+Status: the host, the tap, CW, RTTY, FT8 and FT4 decoders, the app's
+`ModemService` and the Signals pane implemented behind **EXP MODEM** (§ 11). The rest is
 design. Neither tester notes nor release notes mention modems before the
 experiment ships.
 
@@ -30,10 +30,12 @@ experiment ships.
   kind runs at (CW: 8 kHz; FT8: 12 kHz). A kind is a plain function of
   samples to events, so it is tested offline on recordings made in the
   test, with text the test names.
-- **Everything a modem reads is text on a stream.** A stream is one signal:
-  a centre, a width, a state and its figures (SNR, speed). Its text arrives in
-  pieces. That one shape carries continuous text (CW, RTTY, PSK) and framed
-  messages (an FT8 decode is a single final piece).
+- **Continuous text is read on a stream; a framed message is a decode.** A
+  stream is one signal: a centre, a width, a state and its figures (SNR,
+  speed), its text arriving in pieces (CW, RTTY, PSK). An FT8 or FT4 message
+  is said whole once its slot is read, with the slot it was heard in, and
+  belongs to no stream: a station is heard again in the next slot as a new
+  message, perhaps at another tone.
 - **One modem per radio and kind, shared.** The app's pane and two
   extensions reading CW on one radio read one decoder: leases on an
   instance, closed with the last.
@@ -63,8 +65,10 @@ holding up to 10 s; `halo_audio_engine_tap_read` copies what it holds.
 holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 `destroy`, `set`, `track`, `untrack`, `process`, `gap`).
 
-- **One worker thread per modem.** It reads the tap up to 100 ms at a
-  time, sleeping 20 ms when it is empty, and decimates with a
+- **One worker thread per modem.** Its tap holds 10 s, the most a tap
+  holds: a busy FT8 slot's decode holds the thread for a second or more on
+  a slow machine, and what arrives meanwhile waits there. It reads the tap
+  up to 100 ms at a time, sleeping 20 ms when it is empty, and decimates with a
   Blackman-windowed FIR (`8·d + 1` taps, cut at 0.45 of the kind's rate).
   It keeps the tap's endpoint itself rather than look it up by id each
   read: the endpoint table's other slots are the control side's to free.
@@ -94,6 +98,7 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 ```json
 {"t":"stream","id":3,"state":"locked","hz":702.5,"width":100,"snr":24.1,"wpm":22.0}
 {"t":"text","stream":3,"final":true,"frame":1234560,"us":81234567890,"text":"CQ ","snr":24.1,"conf":0.9,"wpm":22.0}
+{"t":"decode","mode":"FT8","slot":1765800000000,"dt":0.3,"hz":1234.0,"snr":-12.0,"text":"CQ K1ABC FN42"}
 {"t":"stopped","why":"source"}
 {"t":"lost","events":12}
 ```
@@ -102,6 +107,9 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 - `frame` counts 48 kHz frames on the tap's timeline; `us` is when that
   frame arrived on the engine's monotonic clock (`AudioEngine.nowMicros`),
   absent when the tap had not yet stamped.
+- A decode's `slot` is its slot's start in UTC milliseconds since 1970, and
+  `dt` its start in seconds from half a second past it, where a station on
+  time starts (§ 6).
 - Figures absent from an event are not known yet, never zero.
 - Numbers are written as integers and a three-digit fraction, never
   through `printf`'s `%f` or `%g`: those follow the process's locale, which
@@ -109,14 +117,16 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 
 In Dart, `AudioEngine.openModem(source, kind)` opens one on a source, and
 `Modem.offline(kind)` one to feed; both give a `Modem` with an `events`
-stream of `ModemStreamEvent`, `ModemTextEvent`, `ModemStoppedEvent` and
-`ModemLostEvent`. The stream delivers asynchronously, so a listener may
+stream of `ModemStreamEvent`, `ModemTextEvent`, `ModemDecodeEvent`,
+`ModemStoppedEvent` and `ModemLostEvent`. `Modem.synthesize(kind, message)`
+makes an FT8 or FT4 message into the audio a station sends, for the tests
+now and for transmit (§ 9) later. The stream delivers asynchronously, so a listener may
 close the modem from inside its handler.
 
 ## 4. CW
 
 `halo_modem_cw.c`, written for the app rather than taken from a library
-(§ 9). It runs at 8 kHz. Each stream:
+(§ 10). It runs at 8 kHz. Each stream:
 
 - **Filters.** A mixer to baseband, then a 6th-order Butterworth low-pass
   (three biquads) at half the stream's width, so a neighbour's key clicks
@@ -188,12 +198,55 @@ stream's filters pass the other's tones, so two there read the same keying
 twice or garble both. Streams claim and follow stations as CW's do, within
 50 Hz of the mark; a found stream closes after 15 s without a character.
 
-## 6. The app
+## 6. FT8 and FT4
+
+`halo_modem_ftx.c`, on Karlis Goba's `ft8_lib` (§ 10), vendored in
+`src/ft8_lib/` with its patches listed in `PATCH.md`. Both kinds run at
+12 kHz and read 100 to 3200 Hz.
+
+- **Slots are UTC's.** Each time the tap stamps, the host takes the system
+  clock's UTC at that frame — the real clock, never the app's: developer
+  time travel must not move a slot off the air's schedule
+  ([time.md](time.md)). From there frames count forward. A stamp is when
+  audio arrived, late by however long a network or a driver held it, by a
+  different amount each time: each moves the host's clock a thirty-second
+  of the way, and only one off by half a second (the system's clock
+  stepped) resets it. The kind places every block on its slot by that
+  clock, and takes its place again when the frame index jumps (a loss) or
+  the clock and the count part by more than 20 ms. What was lost stays
+  silent in the slot.
+- **A slot is decoded** once its waterfall is full (FT8: 93 blocks of a
+  symbol, 14.9 s; FT4: 7.5 s), or, cut short, at the next slot; either way
+  only if at least half of it was heard. Before the tap first stamps there
+  is no UTC, and nothing is gathered.
+- **Decoding.** `ft8_lib`'s candidate search (200 at most) and LDPC
+  decoder, then **subtraction**: each message decoded is made again as the
+  signal it was (its tones through the same Gaussian filter), its time
+  refined within a quarter symbol and its tone within half a bin by the
+  phase-coherent fit, and the fitted signal taken out of the audio. The fit
+  works its frequencies a symbol's worth of trigonometry at a time, never a
+  whole message's per trial: a hundred stations take about 0.6 s. The
+  waterfall is made again from what is left and searched again, three
+  passes at most, so a weak station under a strong one is read on the
+  next pass.
+- **Figures.** `dt` is where the candidate starts, less the half second; `hz`
+  its lowest tone. SNR is the fitted signal's power over the noise in
+  2500 Hz, as WSJT-X gives it, the noise read from the median of what is
+  left once every decode is taken out.
+- **Hashed calls.** A call too long for its message's field is sent as a
+  hash. Each modem keeps the calls it has heard in full, 256 at most, for
+  40 slots since each was last heard, and a hash it knows reads as
+  `<CALL>`; one it does not, as `<...>`.
+- **Sensitivity.** In the tests, FT8 reads to about −18 dB in 2500 Hz and FT4
+  to about −13, some 3 dB short of WSJT-X: that is `ft8_lib`'s demodulator,
+  and more passes or a lower candidate score gain nothing over it.
+
+## 7. The app
 
 `ModemService` (`app/lib/services/modem/`), one per app in
 `HaLoServices.modems`.
 
-- `watch(radio, kind)` leases the CW or RTTY watch on a station node;
+- `watch(radio, kind)` leases the watch of that kind on a station node;
   `release()` ends the lease, and the last closes the modem.
 - A watch follows the station: its modem opens on the radio's receive
   endpoint (`RadioAudio.loopEndpoints`, role `receive`) while one exists,
@@ -218,21 +271,43 @@ twice or garble both. Streams claim and follow stations as CW's do, within
 - **An RTTY watch** tells its modem the tones are reversed while the
   radio's mode is USB, DATA-USB, RTTY-R or RTTY-USB, and turns them as the
   mode does.
+- **An FT8 or FT4 watch** keeps the last 600 decodes, each placed on the
+  dial as it was while its slot was heard: decodes arrive seconds after the
+  slot ends, when an operator hopping bands has moved on. The watch keeps a
+  minute of the dial's changes, on the system's clock, for that. A station calling CQ (`cqOf`: `CQ`, perhaps a word
+  such as `DX` or `POTA`, the call, perhaps a grid) goes on the spot board
+  under the built-in source `decoder`, one spot per call, band and mode,
+  renewed each time it calls. The spot is on the dial, as any FT8 spot is:
+  every station in the passband is worked from there. Its grid, SNR and
+  tone in the passband are the spot's label, and an ear its icon; its time
+  is the slot's, on the app's clock, as the board ages spots. A spot comes
+  off once its station has not called for ten minutes, checked every slot
+  whether or not anything is decoded, and all of them when the watch
+  closes or its audio stops: nothing hears then whether they still call.
+  The source is the app's own: never saved with the board, and refused to
+  an extension pushing or answering under its key. The spots panel names their source "Signals", and shows them in an
+  operation without assistance too, as it does local spots: the station's
+  own radio heard them.
 
 `modemsAvailable(settings)` is the gate: the `modem` experiment, on a device
 with the engine.
 
-**The Decoder pane** (`operation/decoder_panel.dart`) is a dock panel in
+**The Signals pane** (`operation/decoder_panel.dart`) is a dock panel in
 the operation view, registered while the experiment is on
 ([layouts.md](layouts.md)); saved layouts know it as `cwDecoder`, an id
 that stays whatever it reads. It reads the logging radio with the kind its
-mode calls for (`decoderKindFor`: RTTY in the RTTY and data modes, CW in
-every other) unless the operator picks one, all stations or one at a pitch
-(a mark, in RTTY), a line for each: its frequency or pitch, speed and SNR,
-and the last three lines of its text. While the mode is not known, as
-through a reconnect, it keeps the kind it reads.
+mode and dial call for (Auto, `decoderKindFor`) unless the operator picks one:
+FT8 or FT4 in USB or a data mode where the band plan keeps their window
+(`modeForFrequency`), since radios put FT8, FT4 and RTTY all in the same
+mode; RTTY in the RTTY and the other data modes; CW in every other. In CW
+or RTTY it reads all stations or one at a pitch (a mark, in RTTY), a line
+for each: its frequency or pitch, speed and SNR, and the last three lines
+of its text. In FT8 or FT4 it lists each decode as WSJT-X's band activity
+does — UTC, dB, DT, tone and message, the newest at the bottom, a rule
+between slots, CQs marked out. While the mode is not known, as through a
+reconnect, it keeps the kind it reads.
 
-## 7. Extensions: `host.modems`
+## 8. Extensions: `host.modems`
 
 ```ts
 const cw = await host.modems.open("cw", { radio: "A" })
@@ -250,13 +325,13 @@ await cw.set({ search: 4 })
   bundle holds a capped number of handles, and on the web every open ends in
   `onerror` then `onclose`.
 - A capability for receive (`requiresModemReceive`, implying radio read) and
-  one for transmit (§ 8).
+  one for transmit (§ 9).
 - FT8 decodes carry WSJT-X's `decode` field names (`snr`, `deltaTime`,
   `deltaFrequency`, `mode`, `message`), so an extension that reads WSJT-X over
   UDP reads the built-in decoder with the same code.
 - It lands in the open API level, with its page in `docs/extensions/`.
 
-## 8. Transmit
+## 9. Transmit
 
 A modulator's audio enters the engine as a pushed source routed to the
 radio's transmit sink through the transmit gate; keying is
@@ -267,30 +342,31 @@ transmission off the air's 15-second schedule ([time.md](time.md)).
 only on the operator's action and stops with `stopRadioTransmit` or Escape,
 as a tune does. CW stays on the radio's keyer (`sendRadioCw`).
 
-## 9. Licensing
+## 10. Licensing
 
 Permissive code only: the app is MPL-2.0.
 
-- FT8/FT4: Karlis Goba's `ft8_lib` (MIT).
+- FT8/FT4: Karlis Goba's `ft8_lib` (MIT), vendored with the KISS FFT it
+  carries (BSD-3-Clause).
 - Filters and mixing, past what a kind writes for itself: `liquid-dsp`
   (MIT).
 - Not WSJT-X, JTDX or fldigi, which are GPL.
 
 The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 
-## 10. Phases
+## 11. Phases
 
 1. **The host and CW receive.** The tap, the host, the CW kind, the tests,
    `ModemService` and the pane. Done.
 2. **RTTY receive** (§ 5), and the pane reading CW or RTTY. Done.
-3. **FT8/FT4 receive**, on slot boundaries timed from the tap's stamps;
-   decodes into spots and band annotations.
-4. **`host.modems`** (§ 7).
-5. **FT8 transmit** (§ 8).
+3. **FT8/FT4 receive** (§ 6), the pane listing decodes, and CQs as spots.
+   Done.
+4. **`host.modems`** (§ 8).
+5. **FT8 transmit** (§ 9).
 6. **IQ input and a CW skimmer**: the host mixes each stream down from an
    SDR's IQ ring, so the same CW kind reads a band.
 
-## 11. Open
+## 12. Open
 
 - **The dial at the frame.** A stream's frequency is stamped from the dial
   as the event arrives; a decode heard just before a retune takes the new
@@ -303,6 +379,11 @@ The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 - **The CW pitch.** Drivers fold CW-R into CW and the app has no radio's CW
   pitch, so a CW-mode stream has no frequency. Both belong in the radio's
   state.
+- **Decodes as band annotations.** The stations heard, marked on the band
+  scope at their frequencies, as spots are; left for a later stage.
+- **Band plan gaps.** `modeForFrequency` has no FT4 window at 3575 or
+  24919 kHz, FT4's calling frequencies there: Auto reads FT8 on the
+  first and CW or RTTY on the second until the band plan has them.
 - **Audio for a modem alone.** A modem should keep a radio's receive audio
   open while it reads, whether or not the operator listens in the app; on a
   Flex that costs a DAX channel per slice, as listening does.

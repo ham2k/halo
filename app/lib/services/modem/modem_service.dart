@@ -9,6 +9,8 @@
 import 'dart:async';
 
 import 'package:halo_audio/halo_audio.dart';
+import 'package:halo_core/halo_core.dart' show bandForFrequency, looksLikeCallsign, modeForFrequency, nowMillis, realNowMillis;
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:flutter/foundation.dart';
 
 import '../audio/radio_audio.dart';
@@ -16,6 +18,7 @@ import '../cat/cat_service.dart';
 import '../cat/equipment_brands.dart';
 import '../error_reporting_service.dart';
 import '../settings_service.dart';
+import '../spots_service.dart';
 
 /// Whether modems exist in this build: the experiment on, and an audio
 /// engine on this device to tap.
@@ -90,20 +93,84 @@ bool rttyReversedIn(String? mode) => mode == 'USB' || mode == 'DATA-USB' || mode
 /// What a modem reads.
 enum DecoderKind {
   cw('cw'),
-  rtty('rtty');
+  rtty('rtty'),
+  ft8('ft8'),
+  ft4('ft4');
 
   const DecoderKind(this.id);
 
   /// The native modem's kind.
   final String id;
+
+  /// Whether it reads whole messages in timed slots, rather than streams of
+  /// text at a pitch.
+  bool get framed => this == ft8 || this == ft4;
+
+  /// A framed kind's slot.
+  Duration get slot => this == ft4 ? const Duration(milliseconds: 7500) : const Duration(seconds: 15);
 }
 
-/// The kind a radio in [mode] is read with: RTTY in RTTY and the data
-/// modes, CW in every other.
-DecoderKind decoderKindFor(String? mode) => switch (mode) {
-  'RTTY' || 'RTTY-R' || 'RTTY-LSB' || 'RTTY-USB' || 'DATA-LSB' || 'DATA-USB' => DecoderKind.rtty,
-  _ => DecoderKind.cw,
-};
+/// The kind a radio in [mode] with its dial at [dialKHz] is read with: FT8
+/// or FT4 on an upper sideband or a data mode where the band plan keeps
+/// their window, RTTY in RTTY and the other data modes, CW in every other.
+/// Radios put FT8, FT4 and RTTY all in DATA-USB, or plain USB: the dial is
+/// what tells them apart.
+DecoderKind decoderKindFor(String? mode, {double? dialKHz}) {
+  if (dialKHz != null && (mode == 'USB' || mode == 'DATA-USB' || mode == 'DATA-LSB')) {
+    switch (modeForFrequency(dialKHz)) {
+      case 'FT8':
+        return DecoderKind.ft8;
+      case 'FT4':
+        return DecoderKind.ft4;
+    }
+  }
+  return switch (mode) {
+    'RTTY' || 'RTTY-R' || 'RTTY-LSB' || 'RTTY-USB' || 'DATA-LSB' || 'DATA-USB' => DecoderKind.rtty,
+    _ => DecoderKind.cw,
+  };
+}
+
+/// One message an FT8 or FT4 modem decoded, as a watch shows it.
+class ModemDecodeView {
+  ModemDecodeView(this.decode, {this.dialKHz, this.rfHz});
+
+  final ModemDecodeEvent decode;
+
+  /// The dial while its slot was heard, not where it went in the seconds
+  /// the decode took to arrive. Every station in the passband shares it.
+  final double? dialKHz;
+
+  /// Where it was on the air, from [dialKHz] and its tone.
+  final double? rfHz;
+
+  /// The station calling CQ, when it is one ([cqOf]).
+  late final ({String call, String? grid})? cq = cqOf(decode.message);
+}
+
+/// The station a decoded [message] calls CQ from, and its grid when it says
+/// one: `CQ K1ABC FN42`, `CQ DX K1ABC`, `CQ POTA K1ABC FN42`. Null for any
+/// other message, and for a call sent only as its hash.
+({String call, String? grid})? cqOf(String message) {
+  final words = message.trim().split(RegExp(r'\s+'));
+  if (words.length < 2 || words.length > 4 || words.first != 'CQ') return null;
+  final grid = RegExp(r'^[A-R]{2}[0-9]{2}$');
+  final hasGrid = words.length > 2 && grid.hasMatch(words.last);
+  final call = words[hasGrid ? words.length - 2 : words.length - 1];
+  if (words.length - (hasGrid ? 1 : 0) > 3) return null;
+  if (!looksLikeCallsign(call)) return null;
+  return (call: call, grid: hasGrid ? words.last : null);
+}
+
+/// How long a station's CQ stays on the board after it was last heard
+/// calling.
+const kDecodedCqKept = Duration(minutes: 10);
+
+/// The most decodes a watch keeps: a busy band's last ten minutes or so.
+const kModemDecodesKept = 600;
+
+/// How long a watch remembers where the dial was: past a decode's slot and
+/// the seconds it takes to arrive.
+const kDialHistoryKept = Duration(minutes: 1);
 
 /// The most of a stream's text a watch keeps.
 const kModemTextKept = 600;
@@ -115,11 +182,15 @@ const kCwPitchHz = 600.0;
 const kModemSearchStreams = 4;
 
 class ModemService {
-  ModemService({required this.cat, AudioEndpoint? Function(String radio)? receiveAudio, String? Function(String radio)? manufacturer})
+  ModemService({required this.cat, this.spots, AudioEndpoint? Function(String radio)? receiveAudio, String? Function(String radio)? manufacturer})
     : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
       _manufacturer = manufacturer ?? ((radio) => _madeBy(cat, radio));
 
   final CatService cat;
+
+  /// Where an FT8 or FT4 watch puts the stations it hears calling CQ
+  /// ([decoderSpotSource]); none without it.
+  final SpotsService? spots;
 
   /// Who made [radio], when the station knows.
   final String? Function(String radio) _manufacturer;
@@ -165,6 +236,7 @@ class ModemWatch extends ChangeNotifier {
     _pitchHz = kind == DecoderKind.rtty ? markHz : kCwPitchHz;
     _service.cat.addListener(_onCat);
     _onCat();
+    if (kind.framed) _expiry = Timer.periodic(kind.slot, (_) => _expire(realNowMillis()));
   }
 
   final ModemService _service;
@@ -190,6 +262,24 @@ class ModemWatch extends ChangeNotifier {
   Modem? get modem => _modem;
 
   final _streams = <int, ModemStreamView>{};
+
+  final _decodes = <ModemDecodeView>[];
+
+  /// What an FT8 or FT4 modem decoded, oldest first.
+  List<ModemDecodeView> get decodes => List.unmodifiable(_decodes);
+
+  /// The spots this watch put on the board, by key, and when each station
+  /// was last heard calling, in real UTC.
+  final _spotted = <String, int>{};
+
+  /// Takes stations off the board once they stop calling, whether or not
+  /// anything else is decoded.
+  Timer? _expiry;
+
+  /// Where the dial has been, oldest first, from when on the system's clock:
+  /// a slot's decodes arrive seconds after it ends, and belong to the dial
+  /// as it was while the slot was heard.
+  final _dials = <({int atMillis, double? kHz, String? mode})>[];
 
   /// The streams, lowest pitch first: the one read at the pitch, and each
   /// the search found once it has locked. Lost ones are gone.
@@ -222,16 +312,20 @@ class ModemWatch extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ends this lease; the last closes the modem.
+  /// Ends this lease; the last closes the modem, and takes the stations it
+  /// spotted off the board: nothing hears whether they still call.
   void release() {
     if (--_leases > 0) return;
     _service._drop(this);
     _service.cat.removeListener(_onCat);
+    _expiry?.cancel();
     _close();
+    _unspot();
     dispose();
   }
 
   void _onCat() {
+    _noteDial();
     final source = _service._receiveAudio(radio);
     if (source != null && identical(source, _source) && _modem != null && !_modem!.isClosed) {
       _restamp();
@@ -265,7 +359,7 @@ class ModemWatch extends ChangeNotifier {
   /// stream at the pitch.
   void _apply() {
     final modem = _modem;
-    if (modem == null || modem.isClosed) return;
+    if (modem == null || modem.isClosed || kind.framed) return;
     _reversed = null;
     _reverse();
     if (_tracked case final id?) modem.untrack(id);
@@ -306,6 +400,12 @@ class ModemWatch extends ChangeNotifier {
         final text = view.text + event.text;
         view.text = text.length > kModemTextKept ? text.substring(text.length - kModemTextKept) : text;
         if (event.wpm != null) view.wpm = event.wpm;
+      case ModemDecodeEvent():
+        final dial = _dialOver(event.slotMillis + kind.slot.inMilliseconds ~/ 2);
+        final view = ModemDecodeView(event, dialKHz: dial.kHz, rfHz: rfHzFor(dial.kHz, dial.mode, event.audioHz));
+        _decodes.add(view);
+        if (_decodes.length > kModemDecodesKept) _decodes.removeRange(0, _decodes.length - kModemDecodesKept);
+        _spot(view);
       case ModemStoppedEvent():
         // Its source closed. The radio's audio may already come in through
         // another, as when the operator picks another sound card to hear it
@@ -334,6 +434,78 @@ class ModemWatch extends ChangeNotifier {
     }
   }
 
+  /// A station calling CQ, as a spot: one per call, band and mode, renewed
+  /// each time it calls, and taken off once it has not for [kDecodedCqKept].
+  ///
+  /// The spot is on the dial, where every station in the passband is worked
+  /// from, as any FT8 spot is; its tone in the passband goes on its label.
+  void _spot(ModemDecodeView view) {
+    final spots = _service.spots;
+    final cq = view.cq;
+    final dialKHz = view.dialKHz;
+    final band = dialKHz == null ? null : bandForFrequency(dialKHz);
+    if (spots == null || cq == null || dialKHz == null || band == null) return;
+    final decode = view.decode;
+    final key = '${cq.call} $band ${decode.mode}';
+    _spotted[key] = decode.slotMillis;
+    final snr = decode.snrDb;
+    final strings = t.operation.decoder;
+    spots.putSpots(decoderSpotSource, [
+      {
+        'key': key,
+        'their': {'call': cq.call},
+        'icon': 'ear-hearing',
+        'freq': dialKHz,
+        'band': band,
+        'mode': decode.mode,
+        'spot': {
+          // The board ages spots on the app's clock, the slot is on the
+          // system's: under developer time travel, a slot's own time would
+          // read as hours old, or not yet come.
+          'timeInMillis': decode.slotMillis + nowMillis() - realNowMillis(),
+          'source': decoderSpotSource,
+          'label': [?cq.grid, if (snr != null) strings.snr(db: snr.round()), strings.pitch(hz: decode.audioHz.round())].join(' · '),
+        },
+      },
+    ]);
+  }
+
+  /// Takes off the board the stations not heard calling since [kDecodedCqKept]
+  /// before [nowUtcMillis].
+  void _expire(int nowUtcMillis) {
+    final stale = [
+      for (final MapEntry(:key, :value) in _spotted.entries)
+        if (nowUtcMillis - value > kDecodedCqKept.inMilliseconds) key,
+    ];
+    if (stale.isEmpty) return;
+    for (final key in stale) {
+      _spotted.remove(key);
+    }
+    _service.spots?.removeSpots(decoderSpotSource, keys: stale);
+  }
+
+  /// Takes every station this watch spotted off the board: nothing hears
+  /// any more whether they still call.
+  void _unspot() {
+    if (_spotted.isNotEmpty) _service.spots?.removeSpots(decoderSpotSource, keys: _spotted.keys.toList());
+    _spotted.clear();
+  }
+
+  void _noteDial() {
+    final vfo = _service.cat.stateFor(radio).vfo;
+    if (_dials.isNotEmpty && _dials.last.kHz == vfo.freqKHz && _dials.last.mode == vfo.mode) return;
+    final now = realNowMillis();
+    _dials.add((atMillis: now, kHz: vfo.freqKHz, mode: vfo.mode));
+    // The last change before the oldest moment still asked about stays: it
+    // says where the dial was then.
+    final keep = _dials.lastIndexWhere((dial) => dial.atMillis <= now - kDialHistoryKept.inMilliseconds);
+    if (keep > 0) _dials.removeRange(0, keep);
+  }
+
+  /// The dial at [utcMillis]: the last change before it, else the oldest
+  /// known.
+  ({int atMillis, double? kHz, String? mode}) _dialOver(int utcMillis) => _dials.lastWhere((dial) => dial.atMillis <= utcMillis, orElse: () => _dials.first);
+
   double? _rfHz(double audioHz) {
     final vfo = _service.cat.stateFor(radio).vfo;
     return rfHzFor(vfo.freqKHz, vfo.mode, audioHz, markHz: markHz);
@@ -355,6 +527,7 @@ class ModemWatch extends ChangeNotifier {
   void _setProblem(ModemProblem? problem) {
     if (_problem == problem) return;
     _problem = problem;
+    if (problem != null) _unspot();
     notifyListeners();
   }
 

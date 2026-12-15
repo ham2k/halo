@@ -26,7 +26,7 @@ extern "C" {
 
 typedef struct HaloModem HaloModem;
 
-/// A modem of [kind] ("cw", "rtty") on a tap of the engine's [source]. Posts [token]
+/// A modem of [kind] ("cw", "rtty", "ft8", "ft4") on a tap of the engine's [source]. Posts [token]
 /// to [port] when it has events to take, at most every 200 ms, and when it
 /// stops by itself: its source closed. NULL, with the reason in [err], for a
 /// kind that does not exist or a source that is not one.
@@ -63,6 +63,13 @@ HALO_AUDIO_API int halo_modem_take(HaloModem* modem, char* out, int out_len);
 
 /// Stops the modem's thread, closes its tap and frees it.
 HALO_AUDIO_API void halo_modem_close(HaloModem* modem);
+
+/// The audio of [text] sent in [kind] ("ft8", "ft4") with its lowest tone at
+/// [audio_hz], at [rate] samples a second, into [out]: the number of samples,
+/// or -1 with [err] set when the mode is unknown, [max] is short, or [text]
+/// is not a message the mode can send. A null [out] returns the number alone.
+HALO_AUDIO_API int halo_modem_ftx_synth(const char* kind, const char* text, double audio_hz, int rate, float* out, int max, char* err,
+                                        int err_len);
 
 #ifdef __cplusplus
 }

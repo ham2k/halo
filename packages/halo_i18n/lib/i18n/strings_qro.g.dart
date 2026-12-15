@@ -2188,9 +2188,9 @@ class _Translations$operation$decoder$qro extends Translations$operation$decoder
 	final TranslationsQro _root; // ignore: unused_field
 
 	// Translations
-	@override String get panelTitle => 'DECODER';
-	@override String get panelDescription => 'CW OR RTTY READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO, A LINE FOR EACH STATION.';
-	@override String get byMode => 'BY MODE';
+	@override String get panelTitle => 'SIGNALS';
+	@override String get panelDescription => 'CW, RTTY, FT8 OR FT4 READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO: A LINE FOR EACH STATION, OR FOR EACH MESSAGE DECODED.';
+	@override String get byMode => 'AUTO';
 	@override String get allStations => 'ALL STATIONS';
 	@override String get atPitch => 'AT PITCH';
 	@override String get atMark => 'AT MARK';
@@ -2203,6 +2203,11 @@ class _Translations$operation$decoder$qro extends Translations$operation$decoder
 	@override String pitch({required Object hz}) => '${hz} HZ';
 	@override String speed({required Object wpm}) => '${wpm} WPM';
 	@override String snr({required Object db}) => '${db} DB';
+	@override String get utc => 'UTC';
+	@override String get decibels => 'DB';
+	@override String get deltaTime => 'DT';
+	@override String get audioHz => 'HZ';
+	@override String get message => 'MESSAGE';
 }
 
 // Path: operation.lifecycle
@@ -5483,6 +5488,7 @@ class _Translations$operation$spots$filters$qro extends Translations$operation$s
 	@override String get sourceNoReply => 'NO REPLY';
 	@override String get sourceError => 'ERROR';
 	@override String get sourceLocal => 'ENTERED HERE';
+	@override String get sourceSignals => 'SIGNALS';
 }
 
 // Path: operation.spots.logConflict
@@ -7047,9 +7053,9 @@ extension on TranslationsQro {
 			'operation.positions.nameIn' => ' IN ',
 			'operation.positions.panelTitle' => 'POSITIONS',
 			'operation.positions.panelDescription' => 'WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW.',
-			'operation.decoder.panelTitle' => 'DECODER',
-			'operation.decoder.panelDescription' => 'CW OR RTTY READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO, A LINE FOR EACH STATION.',
-			'operation.decoder.byMode' => 'BY MODE',
+			'operation.decoder.panelTitle' => 'SIGNALS',
+			'operation.decoder.panelDescription' => 'CW, RTTY, FT8 OR FT4 READ FROM THE LOGGING RADIO\'S RECEIVE AUDIO: A LINE FOR EACH STATION, OR FOR EACH MESSAGE DECODED.',
+			'operation.decoder.byMode' => 'AUTO',
 			'operation.decoder.allStations' => 'ALL STATIONS',
 			'operation.decoder.atPitch' => 'AT PITCH',
 			'operation.decoder.atMark' => 'AT MARK',
@@ -7062,6 +7068,11 @@ extension on TranslationsQro {
 			'operation.decoder.pitch' => ({required Object hz}) => '${hz} HZ',
 			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} WPM',
 			'operation.decoder.snr' => ({required Object db}) => '${db} DB',
+			'operation.decoder.utc' => 'UTC',
+			'operation.decoder.decibels' => 'DB',
+			'operation.decoder.deltaTime' => 'DT',
+			'operation.decoder.audioHz' => 'HZ',
+			'operation.decoder.message' => 'MESSAGE',
 			'operation.deleteOperation' => 'DELETE OPERATION',
 			'operation.loggingControlsStale' => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM',
 			'operation.scoringQsos' => 'SCORING QSOS',
@@ -7094,13 +7105,13 @@ extension on TranslationsQro {
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} MINUTE AGO', other: '${count} MINUTES AGO', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} HOUR AGO', other: '${count} HOURS AGO', ), 
 			'operation.titleFor' => ({required Object value}) => 'FOR ${value}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.titleAt' => ({required Object value}) => 'AT ${value}',
 			'operation.segmentNow' => ({required Object description}) => 'NOW ${description}',
 			'operation.testOperationSuffix' => 'TESTING',
 			'operation.menu.showRstFields' => 'SHOW RST FIELDS',
 			'operation.menu.showStateField' => 'SHOW STATE FIELD',
-			_ => null,
-		} ?? switch (path) {
 			'operation.menu.showGridField' => 'SHOW GRID FIELD',
 			'operation.menu.showOptionalFields' => 'SHOW OPTIONAL LOGGING FIELDS',
 			'operation.menu.includeOurExchange' => 'INCLUDE OUR EXCHANGE IN LOGGING FIELDS',
@@ -7538,6 +7549,7 @@ extension on TranslationsQro {
 			'operation.spots.filters.sourceNoReply' => 'NO REPLY',
 			'operation.spots.filters.sourceError' => 'ERROR',
 			'operation.spots.filters.sourceLocal' => 'ENTERED HERE',
+			'operation.spots.filters.sourceSignals' => 'SIGNALS',
 			'operation.spots.unavailableTitle' => 'SPOTS UNAVAILABLE',
 			'operation.spots.unavailableText' => ({required Object sources}) => '${sources} DID NOT RESPOND.',
 			'operation.spots.failedTitle' => 'SPOT SOURCE ERROR',
@@ -7607,14 +7619,14 @@ extension on TranslationsQro {
 			'map.unavailable' => 'THE MAP ISN\'T AVAILABLE RIGHT NOW.',
 			'map.qthPopupTitle' => ({required Object grid}) => 'QTH: ${grid}',
 			'map.distanceKm' => ({required Object distance}) => '${distance} KM',
+			_ => null,
+		} ?? switch (path) {
 			'map.distanceMiles' => ({required Object distance}) => '${distance} MI',
 			'map.flat' => 'FLAT',
 			'map.globe' => 'GLOBE',
 			'map.zoomIn' => 'ZOOM IN',
 			'map.zoomOut' => 'ZOOM OUT',
 			'map.resetNorth' => 'RESET TO NORTH UP',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.button' => 'OPERATION POSTCARD',
 			'map.postcard.title' => ({required Object title}) => 'POSTCARD FOR ${title}',
 			'map.postcard.portrait' => 'PORTRAIT',
@@ -8121,14 +8133,14 @@ extension on TranslationsQro {
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} CANNOT LISTEN ON PORT ${port}: ANOTHER PROGRAM IS USING IT, OFTEN ${protocol} ITSELF. CLOSE THAT PROGRAM OR CHOOSE ANOTHER PORT.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} CANNOT LISTEN ON PORT ${port}: THIS COMPUTER DOES NOT ALLOW IT. CHOOSE A PORT ABOVE 1024.',
 			'settings.catServer.stopped' => ({required Object protocol, required Object port}) => '${protocol} STOPPED LISTENING ON PORT ${port}. TRYING AGAIN…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.title' => 'DX CLUSTER',
 			'settings.cluster.description' => 'THE SERVER EXTENSIONS POST SPOTS TO AND READ SPOTS FROM, LOGGED IN AS THE OPERATOR.',
 			'settings.cluster.connect' => 'CONNECT TO CLUSTER',
 			'settings.cluster.connectOn' => 'EXTENSIONS CONNECT TO THE CLUSTER WHEN THEY NEED IT',
 			'settings.cluster.connectOff' => 'NOTHING CONNECTS TO THE CLUSTER',
 			'settings.cluster.nodeFilters' => 'SET FILTERS ON THE CLUSTER',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.nodeFiltersOn' => 'EXTENSIONS NARROW WHAT THE CLUSTER SENDS YOU, FOR YOUR OTHER CLUSTER PROGRAMS TOO',
 			'settings.cluster.nodeFiltersOff' => 'THE CLUSTER SENDS WHATEVER ITS FILTERS FOR YOUR CALL LET THROUGH',
 			'settings.cluster.console' => 'SHOW CONSOLE',
@@ -8635,14 +8647,14 @@ extension on TranslationsQro {
 			'settings.accounts.noFileChosen' => 'NO FILE CHOSEN',
 			'settings.accounts.fileChosen' => 'FILE CHOSEN',
 			'settings.accounts.fileTooLarge' => ({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} KB',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} IS TOO LARGE: THIS ACCOUNT TAKES A FILE OF UP TO ${size} BYTES',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'COULDN\'T READ THAT FILE: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} IS EMPTY',
 			'settings.accounts.certificatePassword' => 'PASSWORD FOR THIS CERTIFICATE FILE',
 			'settings.accounts.certificateWrongPassword' => ({required Object name}) => 'THE PASSWORD DOES NOT OPEN ${name}',
 			'settings.accounts.certificateNoKey' => ({required Object name}) => '${name} HOLDS NO PRIVATE KEY, SO IT CANNOT SIGN. SAVE THE CERTIFICATE AGAIN, WITH ITS KEY',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.certificateNotPkcs12' => ({required Object name}) => '${name} IS NOT A CERTIFICATE FILE (.P12)',
 			'settings.accounts.certificateUnsupported' => ({required Object name}) => '${name} HOLDS A CERTIFICATE THIS APP CANNOT SIGN WITH',
 			'settings.accounts.certificateNotOnDevice' => ({required Object name}) => 'THIS DEVICE HOLDS NO KEY FOR ${name}. CHOOSE THE FILE AGAIN TO SIGN FROM HERE',
@@ -9149,14 +9161,14 @@ extension on TranslationsQro {
 			'settings.station.cwKeyingOptions' => 'CW KEYING OPTIONS',
 			'settings.station.noneSelected' => 'NONE',
 			'settings.station.moreSettings' => 'MORE SETTINGS',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.icomCivTroubleshootingTitle' => 'IF TWO SERIAL PORTS SHOW UP FOR THE SAME RADIO',
 			'settings.station.icomCivTroubleshooting' => 'SEVERAL ICOM RADIOS, THE IC-705 AMONG THEM, PRESENT **TWO** USB SERIAL PORTS AT ONCE (ICOM CALLS THEM PORT A AND PORT B), BOTH SET TO CI-V BY DEFAULT. NEITHER THIS APP NOR YOUR OS CAN TELL THEM APART BEYOND THAT: THE SAME USB VENDOR/PRODUCT ID JUST SHOWS UP TWICE, SOMETIMES MARKED WITH A `#2` SUFFIX HERE. **PORT A IS USUALLY THE RIGHT ONE** — NORMALLY THE FIRST ONE YOUR OS OR BROWSER LISTS, AND WHERE THIS APP CAN TELL THE TWO PORTS APART IT MARKS THAT ONE AS SUGGESTED. IF COMMANDS GO OUT AND THE RADIO NEVER RESPONDS, TRY THE OTHER PORT NEXT.',
 			'settings.station.civAddressTroubleshootingTitle' => 'IF THE RADIO NEVER RESPONDS',
 			'settings.station.civAddressTroubleshooting' => '- **THE CI-V ADDRESS MUST MATCH** THE RADIO\'S MENU. THIS ENTRY PREFILLS THE ADDRESS THE MODEL SHIPS WITH, BUT A RIG SHARING A CI-V BUS IS EXACTLY WHERE THAT GETS CHANGED. A FRAME SENT TO THE WRONG ADDRESS IS IGNORED IN SILENCE, WHICH LOOKS EXACTLY LIKE A DEAD CABLE.\n- **SPEED MUST MATCH** THE RADIO\'S CI-V BAUD RATE (ON USB, CI-V USB BAUD RATE). SET THE RADIO TO THE SAME NUMBER SHOWN HERE, **NOT AUTO**. ON AUTO SOME RADIOS, THE IC-7300 AMONG THEM, CONNECT AND THEN STOP RESPONDING AFTER A MINUTE OR SO.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.civAddressFixedSpeedTroubleshooting' => ({required Object speed}) => '- **THE CI-V ADDRESS MUST MATCH** THE RADIO\'S MENU. THIS ENTRY PREFILLS THE ADDRESS THE MODEL SHIPS WITH, BUT A RIG SHARING A CI-V BUS IS EXACTLY WHERE THAT GETS CHANGED. A FRAME SENT TO THE WRONG ADDRESS IS IGNORED IN SILENCE, WHICH LOOKS EXACTLY LIKE A DEAD CABLE.\n${speed}\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.icomUsbSpeedFollows' => '- **THERE IS NO SPEED TO SET.** OVER USB THIS RADIO TALKS AT WHATEVER SPEED THE COMPUTER USES, AND THIS ENTRY ALWAYS USES 115200, THE SPEED THE SCOPE NEEDS.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.ic7610UsbSpeed' => '- **SET CI-V USB BAUD RATE TO 115200**, THE SPEED THIS ENTRY ALWAYS USES, SINCE THE SCOPE NEEDS IT — **NOT AUTO**. A RADIO SET TO ANY OTHER SPEED ANSWERS WITH SILENCE.',
 			'settings.station.civTransceiveTitle' => 'IF THE APP IS SLOW TO FOLLOW THE RADIO',
 			'settings.station.civTransceive' => 'IF THE APP TAKES SEVERAL SECONDS TO SHOW A FREQUENCY OR MODE CHANGE MADE ON THE RADIO, TURN ON THE RADIO\'S **CI-V TRANSCEIVE** SETTING (ON MOST CURRENT MODELS, UNDER SET > CONNECTORS > CI-V). WITH IT ON, THE RADIO REPORTS EACH CHANGE THE MOMENT IT HAPPENS. WITH IT OFF, THE APP ONLY SEES A CHANGE THE NEXT TIME IT ASKS, EVERY FEW SECONDS.',
@@ -9663,14 +9675,14 @@ extension on TranslationsQro {
 			'commands.reloadingTarget' => ({required Object target}) => 'RELOADING ${target} DATA FILES…',
 			'commands.updatingAllDataFiles' => 'CHECKING EVERY DATA FILE FOR UPDATES…',
 			'commands.updatingDataFiles' => ({required Object names}) => 'CHECKING ${names} FOR UPDATES…',
+			_ => null,
+		} ?? switch (path) {
 			'commands.updateDataFilesFailed' => ({required Object error}) => 'UPDATE FAILED: ${error}',
 			'commands.appUpdatesNotChecked' => 'THIS BUILD DOESN’T CHECK FOR UPDATES',
 			'commands.appUpToDate' => 'THE APP IS UP TO DATE',
 			'commands.appUpdateCheckFailed' => 'COULDN’T CHECK FOR APP UPDATES',
 			'commands.appUpdateNotOpened' => 'AN UPDATE IS AVAILABLE, BUT ITS STORE PAGE DIDN’T OPEN',
 			'commands.noCatalogExtensions' => 'NO EXTENSIONS INSTALLED FROM THE CATALOG',
-			_ => null,
-		} ?? switch (path) {
 			'commands.extensionCheckFailed' => 'COULDN’T REACH THE EXTENSION CATALOG',
 			'commands.extensionCheckUnderWay' => 'ALREADY CHECKING THE EXTENSION CATALOG — TRY AGAIN IN A MOMENT',
 			'commands.extensionsUpToDate' => 'EXTENSIONS ARE UP TO DATE',
@@ -10177,14 +10189,14 @@ extension on TranslationsQro {
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${total} RECORDS, ${unique} UNIQUE QSO', other: '${total} RECORDS, ${unique} UNIQUE QSOS', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ALREADY IN YOUR LOG', other: '${formatted} ALREADY IN YOUR LOG', ), 
 			'adifImport.importedBefore' => ({required Object date}) => 'THIS FILE WAS ALREADY IMPORTED ON ${date}',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.downloadCopy' => 'DOWNLOAD IT',
 			'adifImport.copyUnavailable' => ({required Object filename}) => 'THE COPY OF ${filename} COULD NOT BE DOWNLOADED.',
 			'adifImport.noCopyKept' => ({required Object filename}) => 'NO COPY OF ${filename} IS KEPT.',
 			'adifImport.copySaved' => ({required Object location}) => 'SAVED TO ${location}',
 			'adifImport.copySavedNamed' => ({required Object names}) => 'SAVED ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN', other: '${formatted} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO DOES NOT SAY WHICH CALL IT WAS MADE WITH', other: '${formatted} QSOS DO NOT SAY WHICH CALL THEY WERE MADE WITH', ), 
 			'adifImport.stationCallLabel' => 'IMPORT THEM AS',
 			'adifImport.stationCallConfirm' => 'CONTINUE',

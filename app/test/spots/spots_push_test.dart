@@ -106,6 +106,31 @@ void main() {
     expect(calls(spots, 'pota_hunters'), ['KI2D']);
   });
 
+  // The app's decoders spot what the station's own radio hears. An
+  // extension keyed `decoder` pushing or answering under that source would
+  // put a feed's spots in an operation without assistance as heard here, and
+  // take the decoder's own off the board.
+  test("an extension keyed like the app's decoder can neither push nor answer under its source", () async {
+    final (extensions, spots) = harness();
+    spots.putSpots(decoderSpotSource, [spot('N0DEV', key: 'N0DEV 20m FT8')]);
+    await expectLater(
+      call(extensions, 'putSpots', 'decoder', {
+        'spots': [spot('KI2D')],
+      }),
+      throwsA(isA<ExtensionHostException>()),
+    );
+    answer = (
+      items: [
+        {...spot('VP8XYZ'), 'hookKey': decoderSpotSource},
+      ],
+      succeeded: [decoderSpotSource],
+      unreachable: const [],
+      failed: const [],
+    );
+    await spots.refresh();
+    expect(calls(spots, decoderSpotSource), ['N0DEV']);
+  });
+
   test('a push before there is a board is refused, not lost', () async {
     final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost({}));
     addTearDown(extensions.bandAnnotations.dispose);

@@ -559,9 +559,9 @@
       "panelDescription": "WHAT EVERY OPERATING POSITION SHARING THIS OPERATION IS LOGGING RIGHT NOW."
     },
     "decoder": {
-      "panelTitle": "DECODER",
-      "panelDescription": "CW OR RTTY READ FROM THE LOGGING RADIO'S RECEIVE AUDIO, A LINE FOR EACH STATION.",
-      "byMode": "BY MODE",
+      "panelTitle": "SIGNALS",
+      "panelDescription": "CW, RTTY, FT8 OR FT4 READ FROM THE LOGGING RADIO'S RECEIVE AUDIO: A LINE FOR EACH STATION, OR FOR EACH MESSAGE DECODED.",
+      "byMode": "AUTO",
       "allStations": "ALL STATIONS",
       "atPitch": "AT PITCH",
       "atMark": "AT MARK",
@@ -573,7 +573,12 @@
       "listening": "LISTENING FOR ${mode}…",
       "pitch": "${hz} HZ",
       "speed": "${wpm} WPM",
-      "snr": "${db} DB"
+      "snr": "${db} DB",
+      "utc": "UTC",
+      "decibels": "DB",
+      "deltaTime": "DT",
+      "audioHz": "HZ",
+      "message": "MESSAGE"
     },
     "deleteOperation": "DELETE OPERATION",
     "loggingControlsStale": "ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM",
@@ -1200,7 +1205,8 @@
         "alertingOnly": "ONLY SPOTS WITH ALERTS",
         "sourceNoReply": "NO REPLY",
         "sourceError": "ERROR",
-        "sourceLocal": "ENTERED HERE"
+        "sourceLocal": "ENTERED HERE",
+        "sourceSignals": "SIGNALS"
       },
       "unavailableTitle": "SPOTS UNAVAILABLE",
       "unavailableText": "${sources} DID NOT RESPOND.",

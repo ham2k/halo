@@ -25,6 +25,11 @@ final _modemTrack = _lib.lookupFunction<Int64 Function(Pointer<Void>, Double, Do
 final _modemUntrack = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int64), int Function(Pointer<Void>, int)>('halo_modem_untrack');
 final _modemTake = _lib.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Utf8>, Int32), int Function(Pointer<Void>, Pointer<Utf8>, int)>('halo_modem_take');
 final _modemClose = _lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>('halo_modem_close');
+final _modemFtxSynth = _lib
+    .lookupFunction<
+      Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Double, Int32, Pointer<Float>, Int32, Pointer<Utf8>, Int32),
+      int Function(Pointer<Utf8>, Pointer<Utf8>, double, int, Pointer<Float>, int, Pointer<Utf8>, int)
+    >('halo_modem_ftx_synth');
 
 const _modemTakeBytes = 64 * 1024;
 
@@ -50,6 +55,30 @@ class Modem {
     } finally {
       malloc.free(k);
       malloc.free(err);
+    }
+  }
+
+  /// [message] as [kind] ("ft8", "ft4") sends it, its lowest tone at
+  /// [audioHz], at [rate] samples a second: from its first symbol to its
+  /// last, with no silence either side. Throws [HaloAudioException] for a
+  /// mode there is none of, or a message the mode cannot carry.
+  static Float32List synthesize(String kind, String message, {required double audioHz, int rate = AudioEngine.rate}) {
+    final k = kind.toNativeUtf8();
+    final text = message.toNativeUtf8();
+    final err = malloc<Uint8>(_errLen);
+    err[0] = 0;
+    Pointer<Float> out = nullptr;
+    try {
+      final n = _modemFtxSynth(k, text, audioHz, rate, nullptr, 0, err.cast(), _errLen);
+      if (n < 0) throw HaloAudioException(err.cast<Utf8>().toDartString());
+      out = malloc<Float>(n);
+      if (_modemFtxSynth(k, text, audioHz, rate, out, n, err.cast(), _errLen) != n) throw HaloAudioException(err.cast<Utf8>().toDartString());
+      return Float32List.fromList(out.asTypedList(n));
+    } finally {
+      malloc.free(k);
+      malloc.free(text);
+      malloc.free(err);
+      if (out != nullptr) malloc.free(out);
     }
   }
 

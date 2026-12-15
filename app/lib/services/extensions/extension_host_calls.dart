@@ -757,7 +757,7 @@ class _ExtensionHostCalls {
     final ns = params['ns'] as String;
     final source = params['source'] ?? ns;
     if (source is! String || source.isEmpty) throw FormatException('$method: `source` must be a spots hook key');
-    if ((source != ns && !source.startsWith('${ns}_')) || source == localSpotSource) {
+    if ((source != ns && !source.startsWith('${ns}_')) || builtInSpotSources.contains(source)) {
       throw ExtensionHostException("$method refused: '$source' is not a spots source of '$ns'");
     }
     _service.spots?.noteSourceOwners({source: ns});

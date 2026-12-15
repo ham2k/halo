@@ -3,19 +3,23 @@
 //
 // The app's modems (docs/design/modems.md § The app): a watch on a radio
 // reads its receive audio through the engine, follows that audio as it goes
-// and comes back, and places each stream on the radio's dial.
+// and comes back, places each stream on the radio's dial, and spots the FT8
+// and FT4 stations it hears calling CQ.
 
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
+import 'package:halo_core/halo_core.dart' show AppClock;
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/equipment_brands.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/modem/modem_service.dart';
+import 'package:ham2k_logger/services/spots_service.dart';
 
 import '../support/error_reporting_fakes.dart';
+import '../support/ft4_on_air.dart';
 import '../support/wait_for.dart';
 
 class _Cat extends Fake with ChangeNotifier implements CatService {
@@ -149,6 +153,35 @@ void main() {
     for (final mode in ['CW', 'CW-R', 'USB', 'LSB', 'FM', null]) {
       expect(decoderKindFor(mode), DecoderKind.cw, reason: mode);
     }
+  });
+
+  // Radios put FT8, FT4 and RTTY all in DATA-USB, or in USB: read by the
+  // mode alone, an FT8 calling frequency reads as RTTY and decodes nothing.
+  test('a radio on an FT8 or FT4 frequency in a data mode or USB is read as FT8 or FT4, and anywhere else as before', () {
+    for (final mode in ['USB', 'DATA-USB', 'DATA-LSB']) {
+      expect(decoderKindFor(mode, dialKHz: 14074), DecoderKind.ft8, reason: mode);
+      expect(decoderKindFor(mode, dialKHz: 7074), DecoderKind.ft8, reason: mode);
+      expect(decoderKindFor(mode, dialKHz: 14080), DecoderKind.ft4, reason: mode);
+    }
+    expect(decoderKindFor('DATA-USB', dialKHz: 14090), DecoderKind.rtty);
+    expect(decoderKindFor('USB', dialKHz: 14250), DecoderKind.cw);
+    // In CW or RTTY the operator is reading CW or RTTY, wherever the dial is.
+    expect(decoderKindFor('CW', dialKHz: 14074), DecoderKind.cw);
+    expect(decoderKindFor('RTTY', dialKHz: 14080), DecoderKind.rtty);
+  });
+
+  // Only a station's own CQ is a spot: one answering a CQ names the caller
+  // first, and spotting that would put the wrong station on the board.
+  test('a CQ names the station calling, and its grid when it gives one', () {
+    expect(cqOf('CQ K1ABC FN42'), (call: 'K1ABC', grid: 'FN42'));
+    expect(cqOf('CQ K1ABC'), (call: 'K1ABC', grid: null));
+    expect(cqOf('CQ DX K1ABC FN42'), (call: 'K1ABC', grid: 'FN42'));
+    expect(cqOf('CQ POTA PJ4/K1ABC'), (call: 'PJ4/K1ABC', grid: null));
+    expect(cqOf('W9XYZ K1ABC FN42'), isNull);
+    expect(cqOf('K1ABC W9XYZ -10'), isNull);
+    expect(cqOf('CQ <...> FN42'), isNull);
+    expect(cqOf('CQ <PJ4/K1ABC>'), isNull);
+    expect(cqOf('CQ'), isNull);
   });
 
   group('a watch on a radio', () {
@@ -341,6 +374,56 @@ void main() {
       await _play(heard!, _rtty('CQ TEST DE NODEV NODEV', mark: 1500));
       await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('NODEV NODEV')));
     });
+
+    // The modem reads FT4's slots off the system clock: a decode placed in
+    // the wrong slot, or a DT off by the push's lag, is a station the
+    // operator answers out of turn. Its decodes arrive after the slot ends,
+    // and an operator hopping bands at the boundary has moved the dial by
+    // then: placed on the new dial, every station heard is spotted on a band
+    // it is not on.
+    test('reads FT4 in its slot, on the dial it was heard on, spots a CQ, and takes the spot off when the audio stops', () async {
+      final spots = SpotsService(
+        fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
+      );
+      addTearDown(spots.dispose);
+      final ft4 = ModemService(cat: cat, spots: spots, receiveAudio: (radio) => heard);
+      cat.vfo = const VfoReading(freqKHz: 14080, mode: 'DATA-USB');
+      heard = engine.addPushed();
+      final watch = ft4.watch('a', DecoderKind.ft4);
+      addTearDown(watch.release);
+      expect(watch.modem!.kind, 'ft4');
+      // The board ages spots on the app's clock, the slot is the air's.
+      AppClock.instance.travel(delta: const Duration(hours: 5));
+      addTearDown(AppClock.instance.reset);
+
+      final slot = await playFt4Slot(
+        heard!,
+        'CQ N0DEV FN42',
+        nearSlotEnd: () => cat
+          ..vfo = const VfoReading(freqKHz: 7047.5, mode: 'DATA-USB')
+          ..changed(),
+      );
+      await waitFor('the CQ decoded', () => watch.decodes.isNotEmpty);
+      final decode = watch.decodes.single;
+      expect(decode.decode.message, 'CQ N0DEV FN42');
+      expect(decode.decode.slotMillis, slot);
+      expect(decode.decode.deltaTime, closeTo(0, 0.1));
+      expect(decode.dialKHz, 14080);
+      expect(decode.rfHz, closeTo(14081200, 5));
+
+      final spot = spots.spotsBySource[decoderSpotSource]!.single;
+      expect(spot['their'], {'call': 'N0DEV'});
+      expect(spot['mode'], 'FT4');
+      expect(spot['freq'], 14080);
+      expect(spot['band'], '20m');
+      expect(spot['icon'], 'ear-hearing');
+      expect((spot['spot'] as Map)['label'], matches(RegExp(r'^FN42 · -?\d+ dB · 1200 Hz$')));
+      expect((spot['spot'] as Map)['timeInMillis'], closeTo(slot + const Duration(hours: 5).inMilliseconds, 2000));
+
+      heard!.close();
+      await waitFor('the audio missed', () => watch.problem == ModemProblem.noAudio);
+      expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: 'nothing hears whether they still call');
+    }, timeout: const Timeout(Duration(seconds: 40)));
 
     test('keeps one watch for each kind on a radio', () {
       heard = engine.addPushed();

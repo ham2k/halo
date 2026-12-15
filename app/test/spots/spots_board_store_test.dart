@@ -183,6 +183,34 @@ void main() {
     expect(service.error, isNull);
     expect(service.spotsBySource['pota'], hasLength(1));
   });
+
+  // The decoder's spots last only while it hears them: restored after a
+  // restart, nothing would take them off, and an operation without
+  // assistance would list stations long gone for hours.
+  test("the app's decoder's spots are not kept past the session", () async {
+    final first = SpotsService(
+      savedBoard: boardFile(),
+      fetchSpots: () async =>
+          (items: [spot('KI2D', ageMinutes: 5, source: 'pota')], succeeded: const ['pota'], unreachable: const <String>[], failed: const <String>[]),
+    );
+    final unsubscribe = first.subscribe();
+    first.putSpots(decoderSpotSource, [
+      {...spot('N0DEV', ageMinutes: 1, source: decoderSpotSource), 'key': 'N0DEV 20m FT8'},
+    ]);
+    await first.refresh();
+    unsubscribe();
+    await first.saving;
+    first.dispose();
+
+    final second = SpotsService(
+      savedBoard: boardFile(),
+      fetchSpots: () async => (items: <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
+    );
+    addTearDown(second.dispose);
+    await second.restoring;
+    expect(second.spotsForCall('KI2D', maxAge: const Duration(hours: 1)), hasLength(1));
+    expect(second.spotsForCall('N0DEV', maxAge: const Duration(hours: 1)), isEmpty);
+  });
 }
 
 class _ThrowingStore implements SpotsBoardStore {

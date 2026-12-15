@@ -61,6 +61,30 @@ class ModemTextEvent extends ModemEvent {
   final double? wpm;
 }
 
+/// A message a framed mode (FT8, FT4) decoded whole, once its slot was read:
+/// WSJT-X's decode, field for field.
+class ModemDecodeEvent extends ModemEvent {
+  const ModemDecodeEvent({required this.mode, required this.slotMillis, required this.deltaTime, required this.audioHz, required this.message, this.snrDb});
+
+  /// "FT8" or "FT4".
+  final String mode;
+
+  /// The start of the slot it was heard in, in UTC milliseconds since 1970;
+  /// counted from the first sample for a modem fed by hand.
+  final int slotMillis;
+
+  /// Seconds from the slot's start plus half a second, where a transmission
+  /// starts on time.
+  final double deltaTime;
+
+  /// Its lowest tone.
+  final double audioHz;
+  final String message;
+
+  /// Signal over the noise in 2500 Hz, in dB.
+  final double? snrDb;
+}
+
 /// The modem stopped by itself: its source closed ("source").
 class ModemStoppedEvent extends ModemEvent {
   const ModemStoppedEvent(this.reason);
@@ -122,6 +146,18 @@ ModemEvent? _event(Map<String, Object?> json) {
         snrDb: _number(json['snr']),
         confidence: _number(json['conf']),
         wpm: _number(json['wpm']),
+      );
+    case 'decode':
+      final text = json['text'];
+      final slot = json['slot'];
+      if (text is! String || slot is! num) return null;
+      return ModemDecodeEvent(
+        mode: json['mode'] as String? ?? '',
+        slotMillis: slot.toInt(),
+        deltaTime: _number(json['dt']) ?? 0,
+        audioHz: _number(json['hz']) ?? 0,
+        message: text,
+        snrDb: _number(json['snr']),
       );
     case 'stopped':
       return ModemStoppedEvent(json['why'] as String? ?? 'source');

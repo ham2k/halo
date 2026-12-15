@@ -559,9 +559,9 @@
       "panelDescription": "what every operating position sharing this operation is logging right now."
     },
     "decoder": {
-      "panelTitle": "decoder",
-      "panelDescription": "cw or rtty read from the logging radio's receive audio, a line for each station.",
-      "byMode": "by mode",
+      "panelTitle": "signals",
+      "panelDescription": "cw, rtty, ft8 or ft4 read from the logging radio's receive audio: a line for each station, or for each message decoded.",
+      "byMode": "auto",
       "allStations": "all stations",
       "atPitch": "at pitch",
       "atMark": "at mark",
@@ -573,7 +573,12 @@
       "listening": "listening for ${mode}…",
       "pitch": "${hz} hz",
       "speed": "${wpm} wpm",
-      "snr": "${db} db"
+      "snr": "${db} db",
+      "utc": "utc",
+      "decibels": "db",
+      "deltaTime": "dt",
+      "audioHz": "hz",
+      "message": "message"
     },
     "deleteOperation": "delete operation",
     "loggingControlsStale": "activity fields may be out of date — reopen the operation to refresh them",
@@ -1200,7 +1205,8 @@
         "alertingOnly": "only spots with alerts",
         "sourceNoReply": "no reply",
         "sourceError": "error",
-        "sourceLocal": "entered here"
+        "sourceLocal": "entered here",
+        "sourceSignals": "signals"
       },
       "unavailableTitle": "spots unavailable",
       "unavailableText": "${sources} did not respond.",

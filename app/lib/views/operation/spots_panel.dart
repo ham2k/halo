@@ -567,13 +567,15 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
   /// Where the station the operator is working stands, by its local spots.
   List<String> get _localKeys => [for (final spot in _spots.spotsBySource[localSpotSource] ?? const <Map<String, dynamic>>[]) _rowKeyOf(spot)];
 
-  /// The board the list shows. Only the local spots for an operation without
-  /// assistance: it asks no spot source (see `SpotBoardService.spotsAllowed`),
-  /// and what the sources' board still holds came from another operation.
+  /// The board the list shows. Only the local spots, and the stations the
+  /// decoder heard calling CQ on this station's own radio, for an operation
+  /// without assistance: it asks no spot source (see
+  /// `SpotBoardService.spotsAllowed`), and what the sources' board still
+  /// holds came from another operation.
   Map<String, List<Map<String, dynamic>>> get _spotsBySource {
     final live = _spots.spotsBySource;
     if (widget.operation.assistance) return live;
-    return {localSpotSource: ?live[localSpotSource]};
+    return {localSpotSource: ?live[localSpotSource], decoderSpotSource: ?live[decoderSpotSource]};
   }
 
   /// Whether the Local Spots setting is on, kept to rebuild when it turns:
@@ -1055,7 +1057,7 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
                 failed: _spots.failedSources,
               )
             : const [],
-        sourceNames: {..._sourceNames, localSpotSource: t.operation.spots.filters.sourceLocal},
+        sourceNames: {..._sourceNames, localSpotSource: t.operation.spots.filters.sourceLocal, decoderSpotSource: t.operation.spots.filters.sourceSignals},
         sourceSpotCounts: _spotsBySource.map((key, spots) => MapEntry(key, spots.length)),
         unavailableSources: _spots.unavailableSources.toSet(),
         failedSources: _spots.failedSources.toSet(),

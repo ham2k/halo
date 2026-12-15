@@ -21,7 +21,7 @@ mkdir -p build/host
 # halo_audio.c includes the engine's source: one translation unit, every
 # file of it named here.
 fresh=1
-for source in src/halo_audio.c src/halo_audio.h src/halo_audio_engine.c src/halo_audio_engine.h src/halo_audio_net.c src/halo_modem.c src/halo_modem.h src/halo_modem_cw.c src/halo_modem_rtty.c src/miniaudio/miniaudio.h; do
+for source in src/halo_audio.c src/halo_audio.h src/halo_audio_engine.c src/halo_audio_engine.h src/halo_audio_net.c src/halo_modem.c src/halo_modem.h src/halo_modem_cw.c src/halo_modem_rtty.c src/halo_modem_ftx.c src/ft8_lib/*/*.[ch] src/miniaudio/miniaudio.h; do
   [[ -f "$OUT" && "$OUT" -nt "$source" ]] || fresh=0
 done
 if [[ "$fresh" == 1 ]]; then
