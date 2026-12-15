@@ -637,15 +637,21 @@ String _externalIdRowsOf(String row) =>
 
 /// Keep `external_ids` written from every contact write ([ExternalIds]).
 /// Only ever adding: a row is never removed.
+///
+/// `ON CONFLICT DO NOTHING`, never `OR REPLACE` or `OR IGNORE`: SQLite runs a
+/// trigger's statements under the conflict policy of the statement that
+/// fired it, so under a merge's upsert an `OR` clause becomes ABORT, and a
+/// row the contact already has fails the whole page. An upsert clause in the
+/// trigger body is kept.
 final kExternalIdTriggers = [
   Trigger(
     'CREATE TRIGGER qsos_external_ids_insert AFTER INSERT ON qsos BEGIN '
-        'INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('NEW')}; END',
+        'INSERT INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('NEW')} ON CONFLICT DO NOTHING; END',
     'qsos_external_ids_insert',
   ),
   Trigger(
     'CREATE TRIGGER qsos_external_ids_update AFTER UPDATE OF data ON qsos BEGIN '
-        'INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('NEW')}; END',
+        'INSERT INTO external_ids (service, external_id, qso, record_key) ${_externalIdRowsOf('NEW')} ON CONFLICT DO NOTHING; END',
     'qsos_external_ids_update',
   ),
 ];
@@ -682,7 +688,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 31;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
@@ -843,6 +849,14 @@ class HaLoDatabase extends _$HaLoDatabase {
         }
         if (from < 30) {
           await m.createTable(drafts);
+        }
+        // From v22 the triggers exist in their `OR REPLACE` shape; below it
+        // they were created above in this one.
+        if (from >= 22 && from < 31) {
+          for (final trigger in kExternalIdTriggers) {
+            await m.database.customStatement('DROP TRIGGER IF EXISTS ${trigger.entityName}');
+            await m.createTrigger(trigger);
+          }
         }
       });
     },

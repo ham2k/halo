@@ -169,6 +169,39 @@ void main() {
     expect(await db.select(db.externalIds).get(), isEmpty);
   });
 
+  // A merge writes with an upsert, and SQLite runs a trigger under the
+  // conflict policy of the statement that fired it, not the trigger's own
+  // `OR REPLACE`. Rewriting a row the contact already has then aborts the
+  // whole page, and sync retries that page forever.
+  group('a contact already holding an id takes an update', () {
+    Map<String, dynamic> synced(int at) => {
+      'uuid': 'held',
+      'operation': '',
+      'their': {'call': 'W1AW'},
+      'startAtMillis': 1704110400000,
+      'updatedAtMillis': at,
+      'transfer': {
+        'qrz:ki2d': {'id': '42'},
+      },
+    };
+
+    test('pulled from LoFi', () async {
+      await qsos.mergeFromSync([synced(1000)]);
+      await qsos.mergeFromSync([synced(2000)]);
+
+      expect((await qsos.get('held'))?.data['updatedAtMillis'], 2000);
+      expect((await qsos.withExternalIds('qrz:ki2d', ['42']))['42']?.uuid, 'held');
+    });
+
+    test('from a peer', () async {
+      await qsos.mergeFromPeer([synced(1000)]);
+      await qsos.mergeFromPeer([synced(2000)]);
+
+      expect((await qsos.get('held'))?.data['updatedAtMillis'], 2000);
+      expect((await qsos.withExternalIds('qrz:ki2d', ['42']))['42']?.uuid, 'held');
+    });
+  });
+
   group('an id an import learned', () {
     test('counts as sent as of the write that stored it', () async {
       // The id came from the service's own file: the contact is there

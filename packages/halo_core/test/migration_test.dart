@@ -45,6 +45,14 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  // Undoing a REWRITTEN trigger means putting v30's `OR REPLACE` shape back,
+  // not dropping it: v30 had both triggers.
+  31: [
+    'DROP TRIGGER qsos_external_ids_insert',
+    'DROP TRIGGER qsos_external_ids_update',
+    'CREATE TRIGGER qsos_external_ids_insert AFTER INSERT ON qsos BEGIN INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) SELECT CASE WHEN instr(t.key, \':\') > 0 THEN substr(t.key, 1, instr(t.key, \':\') - 1) ELSE t.key END, CAST(json_extract(t.value, \'\$.id\') AS TEXT), NEW.uuid, t.key FROM json_each(CASE WHEN json_valid(NEW.data) THEN NEW.data ELSE \'{}\' END, \'\$.transfer\') AS t WHERE t.type = \'object\' AND json_type(t.value, \'\$.id\') IN (\'text\', \'integer\') AND CAST(json_extract(t.value, \'\$.id\') AS TEXT) <> \'\'; END',
+    'CREATE TRIGGER qsos_external_ids_update AFTER UPDATE OF data ON qsos BEGIN INSERT OR REPLACE INTO external_ids (service, external_id, qso, record_key) SELECT CASE WHEN instr(t.key, \':\') > 0 THEN substr(t.key, 1, instr(t.key, \':\') - 1) ELSE t.key END, CAST(json_extract(t.value, \'\$.id\') AS TEXT), NEW.uuid, t.key FROM json_each(CASE WHEN json_valid(NEW.data) THEN NEW.data ELSE \'{}\' END, \'\$.transfer\') AS t WHERE t.type = \'object\' AND json_type(t.value, \'\$.id\') IN (\'text\', \'integer\') AND CAST(json_extract(t.value, \'\$.id\') AS TEXT) <> \'\'; END',
+  ],
   30: ['DROP TABLE drafts'],
   29: ['DROP TABLE shared_recoveries'],
   28: ['DROP TABLE pending_import_copies'],
@@ -110,7 +118,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 29;
+const _highestUpgradeFrom = 30;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask
