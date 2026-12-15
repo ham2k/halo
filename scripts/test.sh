@@ -14,9 +14,10 @@
 #   test.sh                  full gate — the ONLY run that counts before a
 #                            merge. Everything below is an inner-loop
 #                            convenience, not a gate.
-#   test.sh --quick          basic checks only — extension typecheck + Dart
-#                            analyze, no tests (and therefore no bundle build,
-#                            which only the tests consume). The Checks workflow
+#   test.sh --quick          basic checks only — the convention guards,
+#                            extension typecheck + Dart analyze, no other
+#                            tests (and therefore no host-library build).
+#                            The Checks workflow
 #                            (.github/workflows/checks.yml) runs exactly this
 #                            on a push to `main` and nothing more; the full
 #                            gate above runs only here, before the merge.
@@ -31,9 +32,9 @@
 #   test.sh --guards        the source-scanning guards alone: the clock grep,
 #                            and the convention tests under app/test that read
 #                            source rather than pump widgets (Flutter, no
-#                            bundle build; ~40s). Folded into --quick and
-#                            --changed, so the Checks workflow and every
-#                            inner-loop run get them without naming them.
+#                            bundle build; ~40s). The full gate and --quick
+#                            run them first, and --changed folds them in, so
+#                            every run gets them without naming them.
 #   test.sh --browser        the browser-platform tests alone, fatal rather
 #                            than skipped when no Chrome is present. Part of
 #                            the full gate; nothing on GitHub runs it.
@@ -163,7 +164,7 @@ list_groups() {
   for g in $APP_GROUP_NAMES; do
     n=$(app_group_files "$g" | wc -l | tr -d ' ')
     case "$g" in
-      guards) echo "  $(printf '%-15s' "$g") — $n files (the convention guards; also run by --quick and --changed)" ;;
+      guards) echo "  $(printf '%-15s' "$g") — $n files (the convention guards; run first by the full gate and --quick, and by --changed)" ;;
       *) echo "  $(printf '%-15s' "$g") — $n files" ;;
     esac
   done
@@ -179,8 +180,9 @@ list_groups() {
 # which is what lets --quick and --changed afford them on every run. A guard
 # that needs the bundles or a real host belongs in its feature's directory
 # instead. Needs the app resolved and a secrets file, never the bundles.
-# Called from --quick (so the Checks workflow runs them on every push to
-# main) and from --guards; --changed reaches them through the `guards` group.
+# Called first by the full gate and --quick (so the Checks workflow runs them
+# on every push to main), and by --guards; --changed reaches them through
+# the `guards` group.
 run_guard_tests() {
   local files
   files=$(app_group_files guards | sed 's|^|test/|' | tr '\n' ' ')
@@ -191,6 +193,10 @@ run_guard_tests() {
     exit 2
   fi
   echo "▶ app: convention guards ($(echo "$files" | wc -w | tr -d ' ') files)"
+  # The bundles' directory is a declared asset directory, gitignored, and
+  # `flutter test` names it an error when it is missing, as it is before the
+  # first bundle build. Empty, it still reads as stale to ensure_bundles.
+  mkdir -p "$ROOT_DIR/app/assets/extensions"
   # shellcheck disable=SC2086
   (cd "$ROOT_DIR/app" && flutter test $files)
 }
@@ -939,10 +945,19 @@ esac
 # without anyone editing a workflow.
 # ---------------------------------------------------------------------------
 
-# First, because it costs a fraction of a second and its failure is a one-line
-# fix — nobody should wait out npm ci and a full analyze to be told about it.
+# First, because they cost seconds and their failures are a few lines' fix —
+# a file past its size budget, a bare showDialog — nobody should wait out npm
+# ci, a full analyze and the suites to be told about them. The app lane below
+# leaves the guards out rather than run them twice. The strings check goes
+# before them: a guard compiles the generated strings, and one behind its
+# sources would fail it as a compile error that no rerun clears, where the
+# check regenerates them and says what needs committing.
 check_clock_discipline
 check_app_test_layout
+ensure_secrets
+ensure_pub app
+check_i18n_fresh
+run_guard_tests
 
 if [[ "$QUICK" -eq 1 ]]; then
   echo "▶ extensions: install, typecheck, format check (quick mode: no tests)"
@@ -979,8 +994,6 @@ fi
 # the app package fails to analyze. The blank template is a supported
 # configuration — every consumer degrades rather than failing.
 ensure_secrets
-
-check_i18n_fresh
 
 PACKAGES=(packages/halo_core packages/halo_build_tools packages/halo_mcp packages/halo_i18n packages/halo_extension_host packages/halo_quickjs packages/halo_audio packages/halo_sdr_usb packages/halo_tls_psk packages/halo_windows_tls packages/halo_widgets packages/halo_cli app)
 # The private distribution layer, present only in the halo-dist checkout — a
@@ -1070,7 +1083,10 @@ run_test_lanes() {
   echo "▶ app: test, then the browser-platform step (the other packages' suites run beside it; their output follows)"
   (
     cd "$ROOT_DIR/app"
-    flutter test --no-pub
+    # Every test file but the guards', found as the layout check finds them,
+    # so the gate runs whatever is on disk rather than what the groups name.
+    # shellcheck disable=SC2046
+    flutter test --no-pub $(find test -name '*_test.dart' -not -path 'test/guards/*' | sort)
     run_browser_tests --no-pub
     # A variable set in this subshell never reaches the verdict below.
     if [[ "${BROWSER_SKIPPED:-0}" -eq 1 ]]; then touch "$LANE_SIDE_LOG.browser-skipped"; fi
@@ -1116,11 +1132,6 @@ run_test_lanes() {
 
 if [[ "$QUICK" -eq 0 ]]; then
   run_test_lanes
-else
-  # The one set of tests quick mode runs: the conventions the analyzer has no
-  # lint for, in seconds. Without this a guard violation reaches `main` and
-  # nothing on GitHub reddens.
-  run_guard_tests
 fi
 
 if [[ "$QUICK" -eq 1 ]]; then

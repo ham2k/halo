@@ -152,8 +152,9 @@ wires all of this up. The public version number lives in
 ## Tests & checks
 
 The single source of truth is **`./scripts/test.sh`** (or `mise run test`): it
-typechecks + tests the extensions, **rebuilds the bundles** (Dart integration
-tests load them), copies the blank secrets template if missing, then runs
+runs the source-scanning guards first (seconds, so a file past its size
+budget fails the run before anything slow starts), typechecks + tests the
+extensions, **rebuilds the bundles** (Dart integration tests load them), copies the blank secrets template if missing, then runs
 `flutter analyze` and the tests for every package and the app — `dart test`
 for a package whose pubspec never names the Flutter SDK (`halo_core`,
 `halo_build_tools`, `halo_cli`), `flutter test` for the rest. The pure-Dart
@@ -161,7 +162,8 @@ ones run on the plain Dart VM, where `dart:ui` does not exist, and
 `flutter test` would supply it and hide a Flutter import that breaks them
 (docs/extensions/in-repo.md#halo-ext-the-extensions-on-the-command-line).
 
-Every Dart package is analyzed and format-checked before any Dart test runs.
+Every Dart package is analyzed and format-checked before any Dart test runs
+but the guards, which go first.
 The app suite and then the browser-platform step run beside a second lane
 holding every other package's suite, one after another. The first lane to
 fail stops the other and fails the gate; the side lane's output is printed
