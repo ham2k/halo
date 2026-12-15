@@ -222,10 +222,12 @@ class KeyBindingsService extends ChangeNotifier {
 /// The ⌘ chords of the commands the app-wide handler runs — the `app.*`
 /// commands and bound command text — as UIKeyCommand inputs: a chord whose
 /// key types a character, which is all UIKeyCommand's `input` can name here.
+/// Not Mute: iOS carries no radio audio (docs/design/audio.md § 1), and a
+/// registered chord is taken from whatever else would hear it.
 @visibleForTesting
 List<Map<String, dynamic>> iosKeyCommands(KeyBindings bindings) => [
   for (final entry in bindings.chords.entries)
-    if (entry.key.startsWith('app.') || entry.key.startsWith(textCommandPrefix))
+    if ((entry.key.startsWith('app.') && entry.key != muteCommandId) || entry.key.startsWith(textCommandPrefix))
       for (final chord in entry.value)
         if (chord.modifiers.contains(KeyModifier.cmd) || chord.modifiers.contains(KeyModifier.meta))
           if (chord.character case final character?)

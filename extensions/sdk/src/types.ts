@@ -2492,6 +2492,11 @@ export interface CommandAction {
   /// `readRadio`'s `opStyle` reports and each new contact records. Needs no
   /// radio connected; refused while the operator never tracks styles.
   setOpStyle?: { opStyle: "run" | "normal" }
+  /// MUTE: every radio heard through this computer muted, or back on; each
+  /// radio's own level and mute are kept. Absent, `muted` turns it the other
+  /// way. The app answers with what it did, or with an error where no radio
+  /// audio plays through it. Extension API 35.
+  setAudioMuted?: { muted?: boolean }
   /// SWAP, under SO2R: Radio A and Radio B trade frequency, band, mode, the
   /// rigs' own antenna ports, and Run or S&P, and each set of the logging
   /// panel hands its entry to the other with the frequency it was on. Only

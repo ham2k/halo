@@ -2373,6 +2373,18 @@ class Translations$commands$en {
 	/// en: 'Nothing to swap: split is off'
 	String get swapNothing => 'Nothing to swap: split is off';
 
+	/// en: 'All radio audio muted'
+	String get audioMuted => 'All radio audio muted';
+
+	/// en: 'Radio audio back on'
+	String get audioUnmuted => 'Radio audio back on';
+
+	/// en: 'Radio audio doesn't play through this app on this device'
+	String get audioUnavailable => 'Radio audio doesn\'t play through this app on this device';
+
+	/// en: 'Mute takes true or false, not ${muted}'
+	String audioMutedUnknown({required Object muted}) => 'Mute takes true or false, not ${muted}';
+
 	/// en: '“${label}” did not accept that value'
 	String settingNotStored({required Object label}) => '“${label}” did not accept that value';
 }
@@ -9831,6 +9843,9 @@ class Translations$keyboardShortcuts$command$en {
 
 	/// en: 'SO2R: listen to both radios, or only the focused one'
 	String get so2rStereo => 'SO2R: listen to both radios, or only the focused one';
+
+	/// en: 'Mute or unmute all radio audio'
+	String get mute => 'Mute or unmute all radio audio';
 
 	/// en: 'Clear the contact being logged'
 	String get wipe => 'Clear the contact being logged';
@@ -17406,6 +17421,10 @@ extension on Translations {
 			'commands.swapSplitDone' => 'A and B swapped',
 			'commands.swapSplitOnAir' => 'Nothing swapped: the radio is on the air',
 			'commands.swapNothing' => 'Nothing to swap: split is off',
+			'commands.audioMuted' => 'All radio audio muted',
+			'commands.audioUnmuted' => 'Radio audio back on',
+			'commands.audioUnavailable' => 'Radio audio doesn\'t play through this app on this device',
+			'commands.audioMutedUnknown' => ({required Object muted}) => 'Mute takes true or false, not ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
 			'commandDialog.hint' => 'Search callsigns or type a command',
 			'commandDialog.noResults' => ({required Object text}) => 'Nothing matches “${text}”',
@@ -17523,6 +17542,7 @@ extension on Translations {
 			'keyboardShortcuts.command.toggleStyle' => 'Switch between Run and S&P',
 			'keyboardShortcuts.command.ptt' => 'Push to talk',
 			'keyboardShortcuts.command.so2rStereo' => 'SO2R: listen to both radios, or only the focused one',
+			'keyboardShortcuts.command.mute' => 'Mute or unmute all radio audio',
 			'keyboardShortcuts.command.wipe' => 'Clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'Next suggested call',
 			'keyboardShortcuts.command.previousSuggestion' => 'Previous suggested call',
@@ -17865,13 +17885,13 @@ extension on Translations {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'Only ${written} of ${planned} could be applied — the log changed while you were deciding.',
 			'adifImport.busy' => 'An import is already running. Wait for it to finish before starting another.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} QSOs, the most an operation can import at a time.',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} QSOs. Importing an ADIF into an operation is meant to add a few QSOs, not to bring in a large log — use the Logs view for that. Developer mode lets you import it anyway, if you are sure.',
 			'adifImport.importAnyway' => 'Import anyway',
 			'offline.statusOffline' => 'Internet: OFFLINE',
 			'offline.statusOnline' => 'Internet: connected',
 			'offline.noRoute' => 'No network connection at all.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.unreachable' => 'The network is up, but no server is responding — often a sign-in page waiting in a browser.',
 			'offline.reachable' => 'All services responding as expected.',
 			'offline.whatStops' => 'Lookups, spots and data files are paused. Logging and nearby sync are not.',

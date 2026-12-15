@@ -361,10 +361,16 @@ extension CatRadioAudioChoices on CatService {
         _ => false,
       };
 
+  /// Heard, and shown, whether or not the setting is saved: the setting
+  /// reads [muted] from before its save is awaited, so a mix left unchanged
+  /// by a failed save would play on while it read muted.
   Future<void> setMixVolumeMuted(bool muted) async {
-    await _settings.setStationVolumeMuted(muted);
-    _radioAudio?.applyGains();
-    _changed();
+    try {
+      await _settings.setStationVolumeMuted(muted);
+    } finally {
+      _radioAudio?.applyGains();
+      _changed();
+    }
   }
 
   Future<void> setMixMuted(String radio, bool muted) async {

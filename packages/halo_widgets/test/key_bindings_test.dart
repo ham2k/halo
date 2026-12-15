@@ -196,6 +196,11 @@ void main() {
       });
     }
 
+    test('mute on ⌘M, or Ctrl+M off a Mac', () {
+      expect(KeyBindings.resolve(platform: TargetPlatform.macOS).chordsFor(muteCommandId), [chord('cmd+M')]);
+      expect(KeyBindings.resolve(platform: TargetPlatform.windows).chordsFor(muteCommandId), [chord('ctrl+M')]);
+    });
+
     test("use the platform's own command key, never both", () {
       expect(KeyBindings.resolve(platform: TargetPlatform.macOS).chordsFor('app.commandDialog'), contains(chord('cmd+K')));
       expect(KeyBindings.resolve(platform: TargetPlatform.macOS).chordsFor('app.commandDialog'), isNot(contains(chord('ctrl+K'))));
@@ -437,6 +442,9 @@ void main() {
       expect(isReservedKeyChord(chord('cmd+Q'), TargetPlatform.macOS), isTrue);
       expect(isReservedKeyChord(chord('alt+F4'), TargetPlatform.windows), isTrue);
       expect(isReservedKeyChord(chord('cmd+J'), TargetPlatform.macOS), isFalse);
+      // The app's Window menu leaves ⌘M to Mute: warned of there, the default
+      // would read as a key the system takes first.
+      expect(isReservedKeyChord(chord('cmd+M'), TargetPlatform.macOS), isFalse);
     });
 
     // Judged by what the press typed, never by the chord's name: ⇧= is `+`

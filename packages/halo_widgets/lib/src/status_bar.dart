@@ -110,6 +110,10 @@ class StatusBarPermaData extends StatusBarPerma {
   /// device does not do that at all", which is a different claim.
   final bool muted;
 
+  /// Draws the icon and its badge in `statusBar.critical`, for a status
+  /// that is the reason something is not working — the whole audio mix muted.
+  final bool alert;
+
   /// What the menu ENTRY does when chosen — a detail sheet, a settings screen.
   /// The icon itself never runs this: its tap opens the menu, so that one
   /// deliberate gesture (open it, read, then choose) never turns into a dialog
@@ -120,7 +124,16 @@ class StatusBarPermaData extends StatusBarPerma {
   /// sliders: a status the operator adjusts from the bar, not only reads.
   final WidgetBuilder? panel;
 
-  const StatusBarPermaData({required this.key, required this.icon, required this.text, this.badge, this.muted = false, this.onTap, this.panel});
+  const StatusBarPermaData({
+    required this.key,
+    required this.icon,
+    required this.text,
+    this.badge,
+    this.muted = false,
+    this.alert = false,
+    this.onTap,
+    this.panel,
+  });
 }
 
 /// A permanent status that follows [changes]: the footer resolves it under a
@@ -811,8 +824,13 @@ class _PermaIconsState extends State<_PermaIcons> {
   }
 
   /// A muted status's glyph and badge, held back from the bar's own colour
-  /// without being lost against it.
-  Color _permaColor(StatusBarPermaData status) => status.muted ? widget.color.withValues(alpha: 0.5) : widget.color;
+  /// without being lost against it; an alerting one's in the red that reads
+  /// on the bar, where the theme's error red sinks into its fill.
+  Color _permaColor(StatusBarPermaData status) => status.alert
+      ? HaloTokens.of(context)['statusBar.critical']
+      : status.muted
+      ? widget.color.withValues(alpha: 0.5)
+      : widget.color;
 
   /// [build]s one status — under a builder of its own when it is a
   /// [StatusBarPermaSource], so that what the source follows rebuilds this

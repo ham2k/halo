@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import '../../services/audio/radio_audio.dart' show radioAudioAvailable;
 import '../../services/halo_services.dart';
 import '../../services/key_bindings_file.dart';
 import '../../services/key_bindings_service.dart';
@@ -47,6 +48,7 @@ String keyCommandTitle(Translations t, String id) {
     styleToggleCommandId => c.toggleStyle,
     pttCommandId => c.ptt,
     so2rStereoCommandId => c.so2rStereo,
+    muteCommandId => c.mute,
     'logging.wipe' => c.wipe,
     'logging.nextSuggestion' => c.nextSuggestion,
     'logging.previousSuggestion' => c.previousSuggestion,
@@ -260,7 +262,11 @@ class _KeyboardShortcutsPanelState extends State<KeyboardShortcutsPanel> {
         final theme = Theme.of(context);
         final overrides = _service.overrides;
         final bindings = overrides.resolve();
-        final so2r = widget.services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */;
+        // Commands whose experiment is off: their keys key nothing.
+        final unlisted = {
+          if (!widget.services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */ ) so2rStereoCommandId,
+          if (!radioAudioAvailable(widget.services.settings)) muteCommandId,
+        };
         // The search bar isn't a row, so it takes the rows' own content inset
         // explicitly, as Application Preferences' does.
         final rowInset = ListTileTheme.of(context).contentPadding ?? EdgeInsets.zero;
@@ -272,11 +278,10 @@ class _KeyboardShortcutsPanelState extends State<KeyboardShortcutsPanel> {
           final conflicts = [
             for (final chord in chords)
               // Not with a command the panel does not list: a conflict that
-              // cannot be seen cannot be cleared, and with SO2R off its key
-              // keys nothing.
+              // cannot be seen cannot be cleared, and its key keys nothing.
               if ([
                     for (final other in bindings.othersOn(chord, id: id))
-                      if (so2r || other != so2rStereoCommandId) other,
+                      if (!unlisted.contains(other)) other,
                   ]
                   case final others when others.isNotEmpty)
                 t.conflict(keys: chord.label(), commands: others.map((o) => keyCommandTitle(context.t, o)).join(', ')),
@@ -314,7 +319,7 @@ class _KeyboardShortcutsPanelState extends State<KeyboardShortcutsPanel> {
 
         List<Widget?> specRows(KeyCommandContext where) => [
           for (final spec in keyCommandSpecs)
-            if (spec.context == where && (so2r || spec.id != so2rStereoCommandId))
+            if (spec.context == where && !unlisted.contains(spec.id))
               row(spec.id, keyCommandTitle(context.t, spec.id), detail: _contextLabel(context.t, spec.context)),
         ];
 

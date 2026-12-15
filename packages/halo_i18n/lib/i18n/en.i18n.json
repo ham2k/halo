@@ -3685,6 +3685,10 @@
     "swapSplitDone": "A and B swapped",
     "swapSplitOnAir": "Nothing swapped: the radio is on the air",
     "swapNothing": "Nothing to swap: split is off",
+    "audioMuted": "All radio audio muted",
+    "audioUnmuted": "Radio audio back on",
+    "audioUnavailable": "Radio audio doesn't play through this app on this device",
+    "audioMutedUnknown": "Mute takes true or false, not ${muted}",
     "settingNotStored": "“${label}” did not accept that value"
   },
   "commandDialog": {
@@ -3821,6 +3825,7 @@
       "toggleStyle": "Switch between Run and S&P",
       "ptt": "Push to talk",
       "so2rStereo": "SO2R: listen to both radios, or only the focused one",
+      "mute": "Mute or unmute all radio audio",
       "wipe": "Clear the contact being logged",
       "nextSuggestion": "Next suggested call",
       "previousSuggestion": "Previous suggested call",

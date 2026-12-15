@@ -152,6 +152,11 @@ text:
     expect(sent.where((c) => c['id'] == 'text:20M'), hasLength(1), reason: 'F10 is no ⌘ chord, and reaches Flutter on its own');
     expect(sent.where((c) => c['id'] == 'logView.find'), isEmpty, reason: 'the views run Find from their own handlers, which a native command never reaches');
     expect(
+      iosKeyCommands(KeyBindings.resolve(platform: TargetPlatform.iOS)).where((c) => c['id'] == muteCommandId),
+      isEmpty,
+      reason: 'iOS plays no radio audio, and a registered ⌘M would be taken from whatever else hears it',
+    );
+    expect(
       sent,
       anyElement(
         equals({

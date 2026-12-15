@@ -66,6 +66,7 @@ import 'opened_files_service.dart';
 import 'geoshape_service.dart';
 import 'outline_grid_service.dart';
 import 'cat/equipment.dart' show EquipmentNode, EquipmentStatus, kCategoryTransceiver;
+import 'audio/radio_audio.dart' show radioAudioAvailable;
 import 'cat/cat_service.dart';
 import 'cat/operating_style.dart';
 import 'cat/so2r_split_watch.dart';
@@ -1730,6 +1731,24 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         return null;
       case 'setKeyerSpeed' || 'showKeyer' || 'setEnterSends':
         return keyerCommandAction(this, action, params);
+      case 'setAudioMuted':
+        // MUTE, and the Mute key: the whole mix, each radio's own level and
+        // mute kept for the unmute. Answered either way — the key has no
+        // hook `confirm`, and the mute is kept across launches.
+        if (!radioAudioAvailable(settings)) return (text: t.commands.audioUnavailable, failed: true);
+        final bool muted;
+        switch (params?['muted']) {
+          case final bool asked:
+            muted = asked;
+          case null:
+            muted = !cat.mixVolumeMuted;
+          // Refused rather than taken as a toggle, which could bring back
+          // audio the command meant to keep off.
+          case final other:
+            return (text: t.commands.audioMutedUnknown(muted: '$other'), failed: true);
+        }
+        await cat.setMixVolumeMuted(muted);
+        return (text: muted ? t.commands.audioMuted : t.commands.audioUnmuted, failed: false);
       case 'setOpStyle':
         // RUN / SNP: the set the operator is in. Written with or without a
         // radio — it is how they are working, and what the next contact

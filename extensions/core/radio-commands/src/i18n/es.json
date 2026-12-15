@@ -32,5 +32,9 @@
   "catalogSp": "S&P: buscando y respondiendo a otras estaciones",
   "swapDescribe": "¿Intercambiar la **Radio A** y la **Radio B**?",
   "swapSplitDescribe": "¿Intercambiar **A** y **B**?",
-  "catalogSwap": "Intercambiar la Radio A y la Radio B: frecuencia, modo, antena y contacto en curso"
+  "catalogSwap": "Intercambiar la Radio A y la Radio B: frecuencia, modo, antena y contacto en curso",
+  "muteDescribe": "¿Silenciar o reactivar **todo el audio de las radios**?",
+  "muteOnDescribe": "¿Silenciar **todo el audio de las radios**?",
+  "muteOffDescribe": "¿Reactivar el **audio de las radios**?",
+  "catalogMute": "Silenciar o reactivar todo el audio de las radios que se escucha en la app"
 }

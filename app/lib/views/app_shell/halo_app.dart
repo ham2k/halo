@@ -20,6 +20,7 @@ import '../home_view.dart';
 import '../tester_overlay.dart';
 import '../../config/dev_bridge.dart';
 
+import '../../services/audio/radio_audio.dart' show radioAudioAvailable;
 import '../../services/command_actions.dart';
 import '../../services/settings_service.dart';
 import '../../services/status_bar_service.dart';
@@ -227,6 +228,16 @@ class _HaLoAppState extends State<HaLoApp> {
     }
   }
 
+  /// How long the Mute key's answer stays on the status bar: a word on the
+  /// press, where the red speaker is the lasting one.
+  static const _muteAnswerShownFor = Duration(seconds: 5);
+
+  Future<void> _toggleMute() async {
+    final outcome = await widget.services.handleCommandAction('setAudioMuted');
+    if (outcome == null) return;
+    widget.services.statusBar.setMessage(key: 'commandAction', text: outcome.text, warning: outcome.failed, dismissAfter: _muteAnswerShownFor);
+  }
+
   void _toggleTheme() {
     final settings = widget.services.settings;
     settings.setThemeMode(toggledThemeMode(settings.themeMode, WidgetsBinding.instance.platformDispatcher.platformBrightness));
@@ -250,7 +261,10 @@ class _HaLoAppState extends State<HaLoApp> {
     if (event is! KeyDownEvent) return false;
 
     final bindings = keyBindings.value;
+    final mute = radioAudioAvailable(widget.services.settings);
     for (final id in _appCommands) {
+      // With no radio audio, Mute's key is free for command text bound to it.
+      if (id == muteCommandId && !mute) continue;
       if (bindings.match(id, event) case final chord?) return !bindings.yieldsToField(id, chord, event) && _runAppCommand(id);
     }
     if (bindings.textCommandFor(event) case (:final text, :final chord)) {
@@ -294,6 +308,11 @@ class _HaLoAppState extends State<HaLoApp> {
         unawaited(settings.decreaseFontScale());
       case 'app.fontScaleReset':
         unawaited(settings.setFontScale(FontScale.normal));
+      // Left to the platform while no radio audio comes through the app: a
+      // browser's Minimize on a Mac.
+      case muteCommandId:
+        if (!radioAudioAvailable(settings)) return false;
+        unawaited(_toggleMute());
       default:
         return false;
     }

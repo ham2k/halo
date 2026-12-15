@@ -17,6 +17,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/config/release_notes.dart';
 import 'package:ham2k_logger/config/tester_notes.dart';
 import 'package:ham2k_logger/main.dart';
+import 'package:ham2k_logger/services/cat/cat_service.dart' show CatRadioAudioChoices;
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/key_bindings_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -123,6 +124,71 @@ void main() {
     expect(find.byType(CommandDialog), findsNothing);
     await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyK);
     expect(find.byType(CommandDialog), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  // With Keyboard Shortcuts off as well as on: most operators never turn the
+  // experiment on, and the key must not need it.
+  for (final shortcuts in [false, true]) {
+    testWidgets(
+      'on a Mac, ⌘M mutes all radio audio and brings it back${shortcuts ? ' (Keyboard Shortcuts on)' : ''}',
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      (tester) async {
+        final (:services, commands: _) = await _boot(tester, shortcuts: shortcuts, before: (services) => services.settings.setExperimentEnabled('audio', true));
+
+        await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyM);
+        expect(services.cat.mixVolumeMuted, isTrue);
+        expect(services.statusBar.items.map((i) => i.text), contains(t.commands.audioMuted));
+
+        await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyM);
+        expect(services.cat.mixVolumeMuted, isFalse);
+        expect(services.statusBar.items.map((i) => i.text), contains(t.commands.audioUnmuted));
+        // The word on a press goes: the red speaker is what stays.
+        await tester.pump(const Duration(seconds: 5));
+        expect(services.statusBar.items.map((i) => i.text), isNot(contains(t.commands.audioUnmuted)));
+        await _unmount(tester);
+      },
+    );
+  }
+
+  // Taken with no radio audio to mute, the key would only hide a browser's
+  // Minimize, and leave a mute waiting for the audio to come on silent.
+  testWidgets('with no radio audio through the app, ⌘M is not the app\'s', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
+    final (:services, commands: _) = await _boot(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    final taken = await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    expect(taken, isFalse);
+    expect(services.cat.mixVolumeMuted, isFalse);
+    await _unmount(tester);
+  });
+
+  // Mute's default stays bound when a key is given to command text too: with
+  // no radio audio, matched first and declined, it would swallow that key.
+  testWidgets('with no radio audio, command text bound to Ctrl+M runs', (tester) async {
+    final (:services, :commands) = await _boot(tester);
+    await services.keyBindingsService.setOverrides(const KeyBindingOverrides().withText('DEVMODE', [KeyChord.parse('ctrl+M')!]));
+
+    await _press(tester, [LogicalKeyboardKey.controlLeft], LogicalKeyboardKey.keyM);
+
+    expect(commands.executed, ['DEVMODE']);
+    await _unmount(tester);
+  });
+
+  // MUTE ON typed over a mix already muted must leave it muted: a toggle
+  // there would bring back audio the operator asked to keep off.
+  testWidgets('MUTE ON and MUTE OFF say which, whatever the mix was', (tester) async {
+    final (:services, commands: _) = await _boot(tester, before: (services) => services.settings.setExperimentEnabled('audio', true));
+    for (final muted in [true, true, false, false]) {
+      await services.handleCommandAction('setAudioMuted', {'muted': muted});
+      expect(services.cat.mixVolumeMuted, muted);
+    }
+    // Taken as a toggle, a value the app cannot read would unmute a mix the
+    // command meant to keep off.
+    await services.handleCommandAction('setAudioMuted', {'muted': true});
+    final refused = await services.handleCommandAction('setAudioMuted', {'muted': 'on'});
+    expect(refused?.failed, isTrue);
+    expect(services.cat.mixVolumeMuted, isTrue);
     await _unmount(tester);
   });
 

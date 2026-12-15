@@ -414,6 +414,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
             key: 'audio',
             icon: cat.mixVolumeMuted ? MdiIcons.volumeOff : MdiIcons.volumeHigh,
             text: cat.mixVolumeMuted ? st.audioMixAllMuted : st.audioMixing,
+            alert: cat.mixVolumeMuted,
             onTap: () {
               final navigatorContext = navigatorKey.currentContext;
               if (navigatorContext == null) {

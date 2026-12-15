@@ -1092,7 +1092,7 @@ function stationOf(args: unknown): string | undefined {
 /// than a field of the fetched settings: a failed fetch would leave it out, and
 /// a hook would read the app as older and offer what this app no longer shows.
 /// `api-level.mjs` keeps it in step with `API_VERSION`.
-const KERNEL_API_VERSION = 34
+const KERNEL_API_VERSION = 35
 
 async function callHookMethod(record: HookRecord, method: string, args: unknown, online = true): Promise<unknown> {
   const member = record.hook[method]

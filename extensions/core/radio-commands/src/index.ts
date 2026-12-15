@@ -27,6 +27,7 @@ import { parseStyleCommand } from "./parseStyleCommand.ts"
 import { parseGigBandCommand } from "./parseGigBandCommand.ts"
 import { parseBandCommand } from "./parseBandCommand.ts"
 import { parseSwapCommand } from "./parseSwapCommand.ts"
+import { parseMuteCommand } from "./parseMuteCommand.ts"
 
 import manifest from "../manifest.json" with { type: "json" }
 
@@ -40,6 +41,10 @@ const so2rEnabled = (ctx: HookContext) => !!ctx.enabledExperiments?.includes(SO2
 // Enter Sends Messages (app/experiments.yaml).
 const ESM_EXPERIMENT = "esm"
 const esmEnabled = (ctx: HookContext) => !!ctx.enabledExperiments?.includes(ESM_EXPERIMENT)
+
+// Radio audio through the app (app/experiments.yaml).
+const AUDIO_EXPERIMENT = "audio"
+const audioEnabled = (ctx: HookContext) => !!ctx.enabledExperiments?.includes(AUDIO_EXPERIMENT)
 
 const MODE_MATCH = /^(CW|SSB|USB|LSB|FM|AM|FT8|FT4|FT2|RTTY)$/i
 const FREQUENCY_MATCH = /^[\d.,]+$/
@@ -359,6 +364,37 @@ const SwapCommand = {
   },
 }
 
+// MUTE: every radio heard through this computer muted, or back on — what the
+// Mute key (⌘M) does. No `confirm`: only the app knows which way a bare MUTE
+// went, and it says so.
+const MuteCommand = {
+  async interpret({ input }: { input: string }, ctx: HookContext): Promise<CommandInterpretation | null> {
+    if (!audioEnabled(ctx)) return null
+    const ask = parseMuteCommand(input)
+    if (!ask) return null
+    const t = tFor(ctx)
+    return {
+      describe: t(ask.muted === undefined ? "muteDescribe" : ask.muted ? "muteOnDescribe" : "muteOffDescribe"),
+      commands: [{ setAudioMuted: ask }],
+    }
+  },
+
+  async catalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {
+    if (!audioEnabled(ctx)) return []
+    const t = tFor(ctx)
+    return [
+      {
+        command: "MUTE",
+        keywords: ["UNMUTE", "AUDIO", "SOUND", "VOLUME", "SILENCE"],
+        params: "(ON, OFF)",
+        describe: t("catalogMute"),
+        category: t("catalogCategory"),
+        suggest: true,
+      },
+    ]
+  },
+}
+
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
@@ -372,5 +408,6 @@ defineExtension({
     registerHook("command", { key: "radio-commands-enter-sends", hook: EnterSendsCommand, priority: 100 })
     registerHook("command", { key: "radio-commands-style", hook: StyleCommand, priority: 100 })
     registerHook("command", { key: "radio-commands-swap", hook: SwapCommand, priority: 100 })
+    registerHook("command", { key: "radio-commands-mute", hook: MuteCommand, priority: 100 })
   },
 })

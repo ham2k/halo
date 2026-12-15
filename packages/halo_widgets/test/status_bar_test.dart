@@ -540,6 +540,34 @@ void main() {
     expect(tester.widget<Text>(find.text('2')).style!.color!.a, live.a);
   });
 
+  // The audio mix muted is kept across launches: drawn in the bar's own
+  // colour, a station that comes back silent would not say why — and in the
+  // theme's error red, which nearly vanishes into the bar's fill in light mode.
+  testWidgets("an alerting status is drawn in the bar's own red", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            const Expanded(child: SizedBox.shrink()),
+            StatusBarFooter(
+              items: const [],
+              onDismiss: _noop,
+              perma: const [
+                StatusBarPermaData(key: 'audio', icon: Icons.volume_off, text: 'Muted', alert: true),
+                StatusBarPermaData(key: 'net', icon: Icons.cloud, text: 'Online'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final red = HaloTokens.of(tester.element(find.byType(StatusBarFooter)))['statusBar.critical'];
+    expect(tester.widget<Icon>(find.byIcon(Icons.volume_off)).color, red);
+    expect(tester.widget<Icon>(find.byIcon(Icons.cloud)).color, isNot(red));
+  });
+
   testWidgets('a status that follows a listenable re-reads itself under its own builder, and the bar stays put', (tester) async {
     // The chrome around the footer is the window's bottom budget and the rail,
     // and a radio reports a reading several times a second while it is tuned.

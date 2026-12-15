@@ -276,7 +276,12 @@ moves and stored as its drag ends), a mute beside each slider that keeps
 the level to come back at (dragging a muted slider unmutes it), a balance
 beside it that turns the far ear down (snapping to the centre from 40
 to 60%), and the operator's headphones and microphone. The status
-bar's speaker opens the same sliders, without balances or devices. While a
+bar's speaker opens the same sliders, without balances or devices, and
+turns red while the whole mix is muted — the mute is kept across launches,
+so a station that comes back silent says why. The Mute key (⌘M, Ctrl+M
+off a Mac; `app.toggleMute`) and the MUTE command mute the whole mix or
+bring it back, each radio's own level and mute kept; ⌘M is the app's on a
+Mac, whose Window menu's Minimize has no key. While a
 radio heard in HaLo is split, the side it transmits on is a row of its own
 under it (`B: FLEX-6600 Slice D`, its letter the radio's VFO), mixed under
 `splitMixKey` and in the radio's ear: muted until the operator unmutes it,

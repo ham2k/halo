@@ -61,6 +61,7 @@ A chord is one key and the modifiers held for it, stored as text:
 | `app.toggleTheme`, `app.toggleLanguage` | ⌘⇧D, ⌘⇧L | anywhere |
 | `app.fontScaleUp` / `Down` / `Reset` | ⌘= ⌘+ / ⌘- / ⌘0 (and numpad) | anywhere |
 | `app.densityLooser` / `Denser` / `Auto` | the Font Scale keys with ⇧ | anywhere |
+| `app.toggleMute` | ⌘M | anywhere, with radio audio through the app (`EXP AUDIO`, a desktop), and listed only then: the whole mix muted or back on ([audio.md § 6](audio.md#6-radio-endpoints)) |
 | `logView.find` | ⌘F | Operation, Chasing, Logs |
 | `keyer.message1`…`8` | F1…F8, ⌥1…⌥8 | Operation, Chasing; keying a CAT radio |
 | `keyer.keyboardMode` | ⌥K | Operation, Chasing; keying a CAT radio |

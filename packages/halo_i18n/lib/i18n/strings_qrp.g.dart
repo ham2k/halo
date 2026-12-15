@@ -1035,6 +1035,10 @@ class _Translations$commands$qrp extends Translations$commands$en {
 	@override String get swapSplitDone => 'a and b swapped';
 	@override String get swapSplitOnAir => 'nothing swapped: the radio is on the air';
 	@override String get swapNothing => 'nothing to swap: split is off';
+	@override String get audioMuted => 'all radio audio muted';
+	@override String get audioUnmuted => 'radio audio back on';
+	@override String get audioUnavailable => 'radio audio doesn\'t play through this app on this device';
+	@override String audioMutedUnknown({required Object muted}) => 'mute takes true or false, not ${muted}';
 	@override String settingNotStored({required Object label}) => '“${label}” did not accept that value';
 }
 
@@ -4317,6 +4321,7 @@ class _Translations$keyboardShortcuts$command$qrp extends Translations$keyboardS
 	@override String get toggleStyle => 'switch between run and s&p';
 	@override String get ptt => 'push to talk';
 	@override String get so2rStereo => 'so2r: listen to both radios, or only the focused one';
+	@override String get mute => 'mute or unmute all radio audio';
 	@override String get wipe => 'clear the contact being logged';
 	@override String get nextSuggestion => 'next suggested call';
 	@override String get previousSuggestion => 'previous suggested call';
@@ -9674,6 +9679,10 @@ extension on TranslationsQrp {
 			'commands.swapSplitDone' => 'a and b swapped',
 			'commands.swapSplitOnAir' => 'nothing swapped: the radio is on the air',
 			'commands.swapNothing' => 'nothing to swap: split is off',
+			'commands.audioMuted' => 'all radio audio muted',
+			'commands.audioUnmuted' => 'radio audio back on',
+			'commands.audioUnavailable' => 'radio audio doesn\'t play through this app on this device',
+			'commands.audioMutedUnknown' => ({required Object muted}) => 'mute takes true or false, not ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
 			'commandDialog.hint' => 'search callsigns or type a command',
 			'commandDialog.noResults' => ({required Object text}) => 'nothing matches “${text}”',
@@ -9791,6 +9800,7 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.command.toggleStyle' => 'switch between run and s&p',
 			'keyboardShortcuts.command.ptt' => 'push to talk',
 			'keyboardShortcuts.command.so2rStereo' => 'so2r: listen to both radios, or only the focused one',
+			'keyboardShortcuts.command.mute' => 'mute or unmute all radio audio',
 			'keyboardShortcuts.command.wipe' => 'clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'next suggested call',
 			'keyboardShortcuts.command.previousSuggestion' => 'previous suggested call',
@@ -10133,13 +10143,13 @@ extension on TranslationsQrp {
 			'adifImport.shortfall' => ({required Object written, required Object planned}) => 'only ${written} of ${planned} could be applied — the log changed while you were deciding.',
 			'adifImport.busy' => 'an import is already running. wait for it to finish before starting another.',
 			'adifImport.tooMany' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} qsos, the most an operation can import at a time.',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.tooManyDeveloper' => ({required Object filename, required Object limit}) => '${filename} has more than ${limit} qsos. importing an adif into an operation is meant to add a few qsos, not to bring in a large log — use the logs view for that. developer mode lets you import it anyway, if you are sure.',
 			'adifImport.importAnyway' => 'import anyway',
 			'offline.statusOffline' => 'internet: offline',
 			'offline.statusOnline' => 'internet: connected',
 			'offline.noRoute' => 'no network connection at all.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.unreachable' => 'the network is up, but no server is responding — often a sign-in page waiting in a browser.',
 			'offline.reachable' => 'all services responding as expected.',
 			'offline.whatStops' => 'lookups, spots and data files are paused. logging and nearby sync are not.',

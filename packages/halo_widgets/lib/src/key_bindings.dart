@@ -405,6 +405,7 @@ final List<KeyCommandSpec> keyCommandSpecs = [
   const KeyCommandSpec('app.densityLooser', KeyCommandContext.app, ['mod+shift+=', 'mod+shift+Plus', 'mod+shift+NumpadAdd']),
   const KeyCommandSpec('app.densityDenser', KeyCommandContext.app, ['mod+shift+-', 'mod+shift+_', 'mod+shift+NumpadSubtract']),
   const KeyCommandSpec('app.densityAuto', KeyCommandContext.app, ['mod+shift+0', 'mod+shift+Numpad0']),
+  const KeyCommandSpec(muteCommandId, KeyCommandContext.app, ['mod+M']),
   const KeyCommandSpec('logView.find', KeyCommandContext.logView, ['mod+F']),
   for (var n = 1; n <= keyerMessageKeyCount; n++) KeyCommandSpec('keyer.message$n', KeyCommandContext.operation, ['F$n', 'alt+$n']),
   const KeyCommandSpec('keyer.keyboardMode', KeyCommandContext.operation, ['alt+K']),
@@ -460,6 +461,10 @@ const pttCommandId = 'radio.ptt';
 
 /// SO2R's switcher: both radios in the headphones, or only the one in focus.
 const so2rStereoCommandId = 'so2r.stereo';
+
+/// The whole of the radio audio heard through this computer, muted or
+/// unmuted (docs/design/audio.md).
+const muteCommandId = 'app.toggleMute';
 
 /// Run or S&P, for the set the operator is in — N1MM's ⌥U.
 const styleToggleCommandId = 'style.toggle';
@@ -798,6 +803,8 @@ class LegacyKeyBindings extends KeyBindings {
         return command && !shift && any(minus);
       case 'app.fontScaleReset':
         return command && !shift && any(zero);
+      case muteCommandId:
+        return command && !shift && !alt && key == LogicalKeyboardKey.keyM;
       case 'logView.find':
         return command && !shift && !alt && key == LogicalKeyboardKey.keyF;
       case 'keyer.keyboardMode':
@@ -1025,10 +1032,12 @@ KeyChordRefusal? keyChordRefusal(KeyChord chord, String id, {TargetPlatform? pla
 bool isReservedKeyChord(KeyChord chord, [TargetPlatform? platform]) {
   final apple = isApplePlatform(platform);
   final reserved = [
-    if (apple) ...['cmd+Q', 'cmd+H', 'cmd+alt+H', 'cmd+M', 'cmd+W', 'cmd+C', 'cmd+V', 'cmd+X', 'cmd+A', 'cmd+,', 'cmd+Tab', 'cmd+Space', 'cmd+ctrl+F'],
+    if (apple) ...['cmd+Q', 'cmd+H', 'cmd+alt+H', 'cmd+W', 'cmd+C', 'cmd+V', 'cmd+X', 'cmd+A', 'cmd+,', 'cmd+Tab', 'cmd+Space', 'cmd+ctrl+F'],
     if (!apple) ...['ctrl+C', 'ctrl+V', 'ctrl+X', 'ctrl+A', 'alt+F4', 'alt+Tab'],
     if (kIsWeb) ...[
       for (final k in ['W', 'T', 'N']) '${apple ? 'cmd' : 'ctrl'}+$k',
+      // A browser's Minimize; the app's own Window menu leaves ⌘M to Mute.
+      if (apple) 'cmd+M',
     ],
   ];
   return reserved.any((text) => KeyChord.parse(text)!.samePressAs(chord));

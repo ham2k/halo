@@ -283,7 +283,7 @@ Each row gives the definition for light mode, and for dark where it differs.
 | `statusBar.background` | `header.background` | | |
 | `statusBar.text` | `header.text` | | |
 | `statusBar.warning` | `warningLight` | | Engine headroom low |
-| `statusBar.critical` | `dangerLighter` | | Engine headroom critical |
+| `statusBar.critical` | `dangerLighter` | | Engine headroom critical; a status that alerts, as the audio mix muted |
 | `statusBar.menu.background` | `statusBar.background` and `#FFFFFF`, mixed 10% | | The menu the bar opens: its own fill lifted, so it reads as the same chrome held off the band |
 | `rail.background` | `surfaceContainer` | | Navigation rail |
 | `rail.icon` | `onSurfaceVariant` | | |

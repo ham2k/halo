@@ -238,7 +238,7 @@ refused at the call where it is missing. Declare the least you need.
 | `requiresClusterRead` | `host.clusterStatus()`, `host.clusterLines()`, `host.clusterSubscribe()` and the `cluster` hook's `onLines` | | 10 |
 | `requiresClusterSpot` | `host.clusterPostSpot()`: spots in the operator's name | cluster read | 10 |
 | `requiresClusterCommand` | `host.clusterSend()`: any command in the operator's name | cluster spot | 10 |
-| `requiresSettingsWrite` | A `command` hook's `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed` and `showKeyer` actions; `host.updateSetting()` (API 23): any setting Settings shows, unasked | | |
+| `requiresSettingsWrite` | A `command` hook's `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed`, `showKeyer` and `setAudioMuted` actions; `host.updateSetting()` (API 23): any setting Settings shows, unasked | | |
 | `requiresDraftWrite` | `host.updateDraft()`: any field of the QSO the operator is composing, the call included; `freq`, `band` and `mode` also need `requiresRadioWrite`. `host.draftSuggestions` (API 25): contacts offered for the operator to pick | | 22 |
 | `requiresLayoutControl` | `host.layouts`: switching the layout a view draws, bringing a panel to the front; reading layouts and writing the extension's own | | 23 |
 | `requiresThemeControl` | `host.themes`: colors laid over the operator's theme in a view, a layout or a pane, while the extension runs; a `themeOverride` kept in a layout `host.layouts.apply` writes | | 34 |

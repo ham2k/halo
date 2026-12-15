@@ -32,5 +32,9 @@
   "catalogSp": "Search & pounce: answering other stations",
   "swapDescribe": "Swap **Radio A** and **Radio B**?",
   "swapSplitDescribe": "Swap **A** and **B**?",
-  "catalogSwap": "Swap Radio A and Radio B: frequency, mode, antenna and entry"
+  "catalogSwap": "Swap Radio A and Radio B: frequency, mode, antenna and entry",
+  "muteDescribe": "Mute or unmute **all radio audio**?",
+  "muteOnDescribe": "Mute **all radio audio**?",
+  "muteOffDescribe": "Turn **radio audio** back on?",
+  "catalogMute": "Mute or unmute all radio audio heard through the app"
 }
