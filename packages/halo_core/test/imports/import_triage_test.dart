@@ -196,7 +196,6 @@ void main() {
       final live = await triage(undatedRow);
       expect(live.toPlan, hasLength(1));
       expect(live.pinned, isEmpty);
-      expect(live.draft!.counts['changed'], 0);
 
       await qsos.softDelete((await qsos.get(made.values.single))!);
       final deleted = await triage(undatedRow);

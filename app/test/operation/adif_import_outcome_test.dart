@@ -100,4 +100,64 @@ void main() {
     await recordAdifOutcome(services, triage, planAdifImport(filename: 'log.adi', records: triage.toPlan, existing: const []), imported: 2);
     expect(await services.db.select(services.db.importFiles).get(), isEmpty);
   });
+
+  // Triage counts every row whose logger key names a contact. A pin the plan
+  // refuses (another station's contact) makes the row a new contact, and a
+  // row already logged as it reads leaves its contact alone; counted as
+  // changed, the file would say it changed contacts it never touched.
+  test('a row counts as changed only when it merged something new into the contact its key named', () async {
+    final HaLoHarness(:services, :settings) = await makeHaLoServices();
+    await settings.setExperimentEnabled(kImportVaultExperiment, true);
+    Uint8List file(String station, {String extra = '', String more = ''}) => Uint8List.fromList(
+      utf8.encode(
+        '<EOH>\n<CALL:4>W1AW<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW'
+        '<STATION_CALLSIGN:${station.length}>$station<APP_QRZLOG_LOGID:3>111$extra<EOR>\n$more',
+      ),
+    );
+    Future<Object?> changed(Uint8List bytes) async {
+      final triage = await triageAdifFile(services, bytes: bytes, log: parseAdifLogBytes(bytes), filename: 'log.adi');
+      final plan = planAdifImport(
+        filename: 'log.adi',
+        records: triage.toPlan,
+        existing: await services.qsos.forOperation(''),
+        pinned: loggerKeyPins(triage, triage.toPlan),
+      );
+      await services.qsos.writeBatch(operationUuid: '', inserts: plan.additions, updates: plan.merges);
+      await recordAdifOutcome(services, triage, plan, imported: plan.importCount);
+      final db = services.imports.db;
+      final row = await (db.select(db.importFiles)..where((f) => f.uuid.equals(triage.draft!.uuid))).getSingle();
+      return (jsonDecode(row.counts) as Map<String, dynamic>)['changed'];
+    }
+
+    // The contact QRZ's record 111 became, as a pull or an earlier import
+    // leaves it (transfer.md §2).
+    await services.qsos.add('', {
+      'their': {'call': 'W1AW'},
+      'our': {'call': 'N0DEV'},
+      'band': '20m',
+      'mode': 'CW',
+      'startAtMillis': DateTime.utc(2026, 9, 1, 12).millisecondsSinceEpoch,
+      'transfer': {
+        'qrz:n0dev': {'id': '111'},
+      },
+    });
+    expect(await changed(file('N0DEV', extra: '<RST_SENT:3>599')), 1);
+    expect(await changed(file('N0DEV', extra: '<RST_SENT:3>599')), 0, reason: 'the same row again is already logged');
+    expect(await changed(file('W9XX', extra: '<RST_RCVD:3>579')), 0, reason: "another station's contact is not merged into");
+    // The contact changes, but by a row its key does not name: the refused
+    // pin is still no change of the keyed contact's.
+    expect(
+      await changed(
+        file(
+          'W9XX',
+          extra: '<RST_RCVD:3>559',
+          more: '<CALL:4>W1AW<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<STATION_CALLSIGN:5>N0DEV<NAME:5>HIRAM<EOR>\n',
+        ),
+      ),
+      0,
+    );
+    // Two rows naming one contact change one contact.
+    final twice = '<CALL:4>W1AW<QSO_DATE:8>20260901<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<STATION_CALLSIGN:5>N0DEV<APP_QRZLOG_LOGID:3>111<QTH:6>BOSTON<EOR>\n';
+    expect(await changed(file('N0DEV', extra: '<COMMENT:2>hi', more: twice)), 1);
+  });
 }

@@ -347,4 +347,41 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     await tester.runAsync(() async => expect(await harness.services.qsos.forOperation(operation.uuid), isEmpty));
   });
+
+  // Every imported contact carries a station call (imports.md §6). An empty
+  // answer would end the import without a word, and two calls typed into the
+  // field would be written onto every row.
+  testWidgets('the station-call question takes only a callsign', (tester) async {
+    final harness = await makeHaLoServices();
+    String? answer;
+    await pumpHaLo(
+      tester,
+      harness: harness,
+      (services) => Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => answer = await askAdifStationCall(context, count: 3, proposal: ''),
+            child: const Text('ask'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('ask'));
+    await tester.pumpAndSettle();
+    FilledButton save() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.adifImport.stationCallConfirm));
+
+    expect(save().onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'n0dev w1aw');
+    await tester.pump();
+    expect(save().onPressed, isNull);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.byType(Dialog), findsOneWidget, reason: 'submitting from the keyboard is held to the same rule');
+
+    await tester.enterText(find.byType(TextField), 'n0dev');
+    await tester.pump();
+    await tester.tap(find.text(t.adifImport.stationCallConfirm));
+    await tester.pumpAndSettle();
+    expect(answer, 'N0DEV');
+  });
 }

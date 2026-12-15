@@ -835,6 +835,22 @@ void main() {
     expect(plan.merges.single.data['endAtMillis'], _at('2024-07-23T13:02:00Z'));
   });
 
+  // A hook's answer crosses the extension host, which can hand back a whole
+  // number as a double; written as it came, an end read as `int` throws.
+  test("a pinned record's end is read as its start is", () {
+    final plan = planAdifImport(
+      filename: 'f.adi',
+      records: [
+        _record(_data(at: '2024-07-23T13:00:00Z', extra: {'endAtMillis': _at('2024-07-23T13:02:00Z').toDouble()}), number: 7),
+      ],
+      existing: const [],
+      pinned: {7: _logged(_data(), uuid: 'w1aw')},
+    );
+
+    expect(plan.merges.single.data['endAtMillis'], isA<int>());
+    expect(plan.merges.single.data['endAtMillis'], _at('2024-07-23T13:02:00Z'));
+  });
+
   test('a pinned record with no end drops the end that went with the old time', () {
     // Corrected two hours earlier, with no end of its own: kept, the old end
     // would stretch the contact from 12:00 to 14:02.

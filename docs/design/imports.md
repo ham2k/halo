@@ -25,8 +25,10 @@ import_files               synced through LoFi (§5)
   headers             JSON: the header fields, names lowercased
   device              the importing device's peer id (`peerDeviceId`)
   imported_at_millis  app clock — a date the operator reads (time.md §1)
-  counts              JSON: rows, deleted, changed; imported and deleted
-                      once the operator goes through with it
+  counts              JSON: rows, deleted; imported, deleted and
+                      changed once the operator goes through with it,
+                      changed the contacts a logger key named that it
+                      merged something new into, as planned
   deleted, synced, updated_at_millis
   operation           the operation it was imported into; null for the
                       Logs view's import

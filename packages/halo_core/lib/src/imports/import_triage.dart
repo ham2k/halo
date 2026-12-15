@@ -39,8 +39,9 @@ class ImportTriage {
   /// `unusable`.
   final List<AdifRecord> unusable;
 
-  /// Changed rows, by [AdifRecord.number]: a logger key names the contact
-  /// an earlier version of the row became, and the row merges into it.
+  /// Rows a logger key places, by [AdifRecord.number]: the key names the
+  /// contact an earlier version of the row became, and the row merges into
+  /// it.
   final Map<int, String> pinned;
 
   /// The live contacts [pinned] names, for the plan's `existing`.
@@ -140,8 +141,8 @@ Future<ImportTriage> triageImport({
   for (final record in log.qsos) {
     final target = keyed[keyOf[record.number]];
     // An undated row goes on to the plan, which refuses it as undated: pinned,
-    // it would count as changing a contact it never touches, and skipped as
-    // deleted, it would be reported for the wrong reason.
+    // it would merge into a contact it never dated, and skipped as deleted,
+    // it would be reported for the wrong reason.
     switch (target == null || qsoStartMillis(record.qso) == null ? null : stateOf(target)) {
       case _Held.deleted:
         deleted[record.number] = target!;
@@ -169,7 +170,7 @@ Future<ImportTriage> triageImport({
       fileSha256: fileSha256,
       headers: log.headers,
       device: device,
-      counts: {'rows': rows.length, 'deleted': deleted.length, 'changed': pinned.length},
+      counts: {'rows': rows.length, 'deleted': deleted.length},
       bytes: bytes,
     ),
     earlier: earlier,

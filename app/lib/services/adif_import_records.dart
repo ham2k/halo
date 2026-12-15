@@ -178,6 +178,19 @@ Future<void> downloadImportCopy(HaLoServices services, ImportFileRow earlier, {R
   }
 }
 
+/// The contacts a row's logger key named that the import merges something
+/// new into (imports.md §1), as planned: a write that fails partway counts
+/// them all. A row the plan matched elsewhere (its contact another
+/// station's) names none, and a contact left as it was (already logged, or
+/// not this device's to change) changed nothing.
+int adifChangedContacts(ImportTriage triage, AdifImportPlan plan) {
+  final merged = {for (final qso in plan.merges) qso.uuid};
+  return {
+    for (final pin in triage.pinned.entries)
+      if (plan.qsoForRecord[pin.key] == pin.value && merged.contains(pin.value)) pin.value,
+  }.length;
+}
+
 /// Records the file, once its contacts are written: their history names it
 /// ([ImportFileDraft.uuid]). For an import the operator went through with —
 /// confirmed, or closed with nothing to write — with [imported] in the
@@ -205,6 +218,7 @@ Future<void> recordAdifOutcome(
       counts: {
         'imported': imported,
         'deleted': adifDeletedRows(triage, plan, deletedByService: deletedByService),
+        'changed': adifChangedContacts(triage, plan),
       },
       operation: operation,
     );

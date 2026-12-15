@@ -481,7 +481,7 @@ Iterable<double> _planning({
         final before = data;
         final start = qsoStartMillis(record);
         data = mergeQsos(data, record, multiRefTypes: multiRefTypes, stationCall: stationCall)..['startAtMillis'] = start;
-        final end = record['endAtMillis'] ?? (start == qsoStartMillis(before) ? before['endAtMillis'] : null);
+        final end = qsoEndMillis(record) ?? (start == qsoStartMillis(before) ? before['endAtMillis'] : null);
         if (end == null) {
           data.remove('endAtMillis');
         } else {

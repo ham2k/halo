@@ -717,6 +717,7 @@ Future<String?> askAdifStationCall(BuildContext context, {required int count, re
     fieldLabel: t.stationCallLabel,
     fieldInitial: proposal,
     callsign: true,
+    required: true,
     saveLabel: t.stationCallConfirm,
   );
   final trimmed = call?.trim().toUpperCase();
