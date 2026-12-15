@@ -32,7 +32,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     'showKeyer',
     'setAudioMuted',
   };
-  static const _radioActions = {'setPower', 'swapRadios'};
+  static const _radioActions = {'setPower', 'swapRadios', 'setAntenna'};
   static const _developerActions = {
     'reloadDataFiles',
     'updateDataFiles',

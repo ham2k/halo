@@ -3790,6 +3790,19 @@ where it can, and through it where it cannot. On any
 other radio one jack serves both, a receive route would move transmit too, and
 there is no RX Antenna row.
 
+**Typed and keyed picks.** `ANT` and `TX` pick the transmit antenna of the
+set the operator is in (Radio B's under SO2R, as the keyer keys it), `RX` its
+receive antenna (`setAntenna`; `antenna_picker.dart`). Alone they open a
+picker; `ANT:NEXT` and `ANT:PREV` step through the same list, wrapping; any
+other word, `ANT:hex` or `RX loop`, picks the antenna named most like it
+(`closestAntenna`: the name, then a name starting with it, a word starting
+with it, a name holding it, its letters in order). The list
+(`antennaChoices`) is what the wiring reaches from that set's radio, all
+antennas where it says nothing of it, narrowed to those whose Bands include
+the set's VFO band; an antenna with no bands checked is on every band. ⌘T and
+⌘R run TX and RX, ⌥T and ⌥R their NEXT, and ⇧⌥T and ⇧⌥R their PREV. `RX` on a radio that cannot receive apart says so rather
+than moving transmit.
+
 **Live wins, and the pick follows.** A switch turned by hand, from its own
 panel or web page, is the antenna the set is on: the pick takes its value, so
 the next contact credits what was actually used and nothing turns it back.

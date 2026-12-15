@@ -36,5 +36,15 @@
   "muteDescribe": "¿Silenciar o reactivar **todo el audio de las radios**?",
   "muteOnDescribe": "¿Silenciar **todo el audio de las radios**?",
   "muteOffDescribe": "¿Reactivar el **audio de las radios**?",
-  "catalogMute": "Silenciar o reactivar todo el audio de las radios que se escucha en la app"
+  "catalogMute": "Silenciar o reactivar todo el audio de las radios que se escucha en la app",
+  "antennaAnt": "antena",
+  "antennaTx": "antena de TX",
+  "antennaRx": "antena de RX",
+  "antennaPickDescribe": "¿Elegir la **{{antenna}}**?",
+  "antennaNameDescribe": "¿Cambiar la {{antenna}} a la que se llama como **{{name}}**?",
+  "antennaNextDescribe": "¿Cambiar a la **siguiente {{antenna}}**?",
+  "antennaPrevDescribe": "¿Cambiar a la **{{antenna}} anterior**?",
+  "catalogAnt": "Elegir la antena, por nombre, o la siguiente o la anterior para esta banda",
+  "catalogTx": "Elegir la antena de transmisión, por nombre, o la siguiente o la anterior",
+  "catalogRx": "Elegir la antena de recepción, por nombre, o la siguiente o la anterior"
 }

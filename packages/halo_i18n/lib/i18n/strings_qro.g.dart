@@ -1038,6 +1038,11 @@ class _Translations$commands$qro extends Translations$commands$en {
 	@override String get swapNothing => 'NOTHING TO SWAP: SPLIT IS OFF';
 	@override String get audioMuted => 'ALL RADIO AUDIO MUTED';
 	@override String get audioUnmuted => 'RADIO AUDIO BACK ON';
+	@override String antennaPicked({required Object label, required Object name}) => '${label}: ${name}';
+	@override String antennaNoMatch({required Object name}) => 'NO ANTENNA HERE IS CALLED ANYTHING LIKE \'${name}\'';
+	@override String get antennaNoneHere => 'NO ANTENNAS REACH THIS RADIO ON THIS BAND';
+	@override String get antennaNoReceive => 'THIS RADIO RECEIVES ON ITS TRANSMIT ANTENNA';
+	@override String get antennaNoRadioB => 'RADIO B HAS NO RADIO PICKED';
 	@override String get audioUnavailable => 'RADIO AUDIO DOESN\'T PLAY THROUGH THIS APP ON THIS DEVICE';
 	@override String audioMutedUnknown({required Object muted}) => 'MUTE TAKES TRUE OR FALSE, NOT ${muted}';
 	@override String settingNotStored({required Object label}) => '“${label}” DID NOT ACCEPT THAT VALUE';
@@ -4347,6 +4352,12 @@ class _Translations$keyboardShortcuts$command$qro extends Translations$keyboardS
 	@override String get ptt => 'PUSH TO TALK';
 	@override String get so2rStereo => 'SO2R: LISTEN TO BOTH RADIOS, OR ONLY THE FOCUSED ONE';
 	@override String get mute => 'MUTE OR UNMUTE ALL RADIO AUDIO';
+	@override String get antennaTx => 'PICK THE TRANSMIT ANTENNA';
+	@override String get antennaRx => 'PICK THE RECEIVE ANTENNA';
+	@override String get antennaTxNext => 'NEXT TRANSMIT ANTENNA';
+	@override String get antennaTxPrev => 'PREVIOUS TRANSMIT ANTENNA';
+	@override String get antennaRxNext => 'NEXT RECEIVE ANTENNA';
+	@override String get antennaRxPrev => 'PREVIOUS RECEIVE ANTENNA';
 	@override String get wipe => 'CLEAR THE CONTACT BEING LOGGED';
 	@override String get nextSuggestion => 'NEXT SUGGESTED CALL';
 	@override String get previousSuggestion => 'PREVIOUS SUGGESTED CALL';
@@ -9732,6 +9743,11 @@ extension on TranslationsQro {
 			'commands.swapNothing' => 'NOTHING TO SWAP: SPLIT IS OFF',
 			'commands.audioMuted' => 'ALL RADIO AUDIO MUTED',
 			'commands.audioUnmuted' => 'RADIO AUDIO BACK ON',
+			'commands.antennaPicked' => ({required Object label, required Object name}) => '${label}: ${name}',
+			'commands.antennaNoMatch' => ({required Object name}) => 'NO ANTENNA HERE IS CALLED ANYTHING LIKE \'${name}\'',
+			'commands.antennaNoneHere' => 'NO ANTENNAS REACH THIS RADIO ON THIS BAND',
+			'commands.antennaNoReceive' => 'THIS RADIO RECEIVES ON ITS TRANSMIT ANTENNA',
+			'commands.antennaNoRadioB' => 'RADIO B HAS NO RADIO PICKED',
 			'commands.audioUnavailable' => 'RADIO AUDIO DOESN\'T PLAY THROUGH THIS APP ON THIS DEVICE',
 			'commands.audioMutedUnknown' => ({required Object muted}) => 'MUTE TAKES TRUE OR FALSE, NOT ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” DID NOT ACCEPT THAT VALUE',
@@ -9852,6 +9868,12 @@ extension on TranslationsQro {
 			'keyboardShortcuts.command.ptt' => 'PUSH TO TALK',
 			'keyboardShortcuts.command.so2rStereo' => 'SO2R: LISTEN TO BOTH RADIOS, OR ONLY THE FOCUSED ONE',
 			'keyboardShortcuts.command.mute' => 'MUTE OR UNMUTE ALL RADIO AUDIO',
+			'keyboardShortcuts.command.antennaTx' => 'PICK THE TRANSMIT ANTENNA',
+			'keyboardShortcuts.command.antennaRx' => 'PICK THE RECEIVE ANTENNA',
+			'keyboardShortcuts.command.antennaTxNext' => 'NEXT TRANSMIT ANTENNA',
+			'keyboardShortcuts.command.antennaTxPrev' => 'PREVIOUS TRANSMIT ANTENNA',
+			'keyboardShortcuts.command.antennaRxNext' => 'NEXT RECEIVE ANTENNA',
+			'keyboardShortcuts.command.antennaRxPrev' => 'PREVIOUS RECEIVE ANTENNA',
 			'keyboardShortcuts.command.wipe' => 'CLEAR THE CONTACT BEING LOGGED',
 			'keyboardShortcuts.command.nextSuggestion' => 'NEXT SUGGESTED CALL',
 			'keyboardShortcuts.command.previousSuggestion' => 'PREVIOUS SUGGESTED CALL',
@@ -10161,6 +10183,8 @@ extension on TranslationsQro {
 			'adifImport.copySaved' => ({required Object location}) => 'SAVED TO ${location}',
 			'adifImport.copySavedNamed' => ({required Object names}) => 'SAVED ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN', other: '${formatted} DELETED FROM YOUR LOG, SO NOT IMPORTED AGAIN', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO DOES NOT SAY WHICH CALL IT WAS MADE WITH', other: '${formatted} QSOS DO NOT SAY WHICH CALL THEY WERE MADE WITH', ), 
 			'adifImport.stationCallLabel' => 'IMPORT THEM AS',
 			'adifImport.stationCallConfirm' => 'CONTINUE',
@@ -10172,8 +10196,6 @@ extension on TranslationsQro {
 			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
 			'adifImport.emptyValue' => '(EMPTY)',
 			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} EMPTY FIELD FILLED IN', other: '${formatted} EMPTY FIELDS FILLED IN', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'AND ${count} MORE CONTACT', other: 'AND ${formatted} MORE CONTACTS', ), 
 			'adifImport.noReplacements' => 'NOTHING IN YOUR LOG IS REPLACED',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} CANNOT BE IMPORTED (NO CALLSIGN)', other: '${formatted} CANNOT BE IMPORTED (NO CALLSIGN)', ), 

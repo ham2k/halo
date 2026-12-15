@@ -36,5 +36,15 @@
   "muteDescribe": "Mute or unmute **all radio audio**?",
   "muteOnDescribe": "Mute **all radio audio**?",
   "muteOffDescribe": "Turn **radio audio** back on?",
-  "catalogMute": "Mute or unmute all radio audio heard through the app"
+  "catalogMute": "Mute or unmute all radio audio heard through the app",
+  "antennaAnt": "antenna",
+  "antennaTx": "TX antenna",
+  "antennaRx": "RX antenna",
+  "antennaPickDescribe": "Pick the **{{antenna}}**?",
+  "antennaNameDescribe": "Switch the {{antenna}} to the one named like **{{name}}**?",
+  "antennaNextDescribe": "Switch to the **next {{antenna}}**?",
+  "antennaPrevDescribe": "Switch to the **previous {{antenna}}**?",
+  "catalogAnt": "Pick the antenna, by name, or the next or previous one for this band",
+  "catalogTx": "Pick the transmit antenna, by name, or the next or previous one",
+  "catalogRx": "Pick the receive antenna, by name, or the next or previous one"
 }

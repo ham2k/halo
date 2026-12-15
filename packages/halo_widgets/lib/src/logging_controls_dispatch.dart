@@ -213,6 +213,8 @@ extension _ActionDispatch on _LoggingControlsState {
         await widget.commands.onCommandAction?.call('setOpStyle', (map['setOpStyle'] as Map).cast<String, dynamic>());
       } else if (map['setAudioMuted'] is Map) {
         await widget.commands.onCommandAction?.call('setAudioMuted', (map['setAudioMuted'] as Map).cast<String, dynamic>());
+      } else if (map['setAntenna'] is Map) {
+        await widget.commands.onCommandAction?.call('setAntenna', (map['setAntenna'] as Map).cast<String, dynamic>());
       } else if (map['findInLog'] is Map) {
         // The host's Find bar over its own list — nothing of this widget's.
         await widget.commands.onCommandAction?.call('findInLog', (map['findInLog'] as Map).cast<String, dynamic>());

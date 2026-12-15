@@ -39,7 +39,7 @@ never arbitrary state:
 
 | Action | Does | Needs |
 | --- | --- | --- |
-| `setVfo`, `setPower`, `swapRadios` | tunes the radio, sets its power, trades SO2R's Radio A and Radio B (frequency, mode, Run or S&P, each set's entry, and on two slices of one radio their antennas) | `setPower`, `swapRadios`: `requiresRadioWrite` |
+| `setVfo`, `setPower`, `swapRadios`, `setAntenna` | tunes the radio, sets its power, trades SO2R's Radio A and Radio B (frequency, mode, Run or S&P, each set's entry, and on two slices of one radio their antennas); `setAntenna` (API 35) is `{ side?: 'tx' \| 'rx', name?, step?: 'next' \| 'prev' }`, the antenna of the set the operator is in among those its wiring reaches on its band: the one named most like `name`, the next or previous one, or with neither the app's picker, answered by the app with what it picked | `setPower`, `swapRadios`, `setAntenna`: `requiresRadioWrite` |
 | `updateQso`, `addQso` | changes the draft contact, adds a record to the log (an event row, `band: 'event'`, is how a note lands on the timeline); a contact `addQso` adds records your extension as where it came from, in place of any `history` it carries, and `updateQso` cannot set `history` | |
 | `updateOperation`, `markSegment` | changes the operation, marks a break | |
 | `setCallField`, `findInLog`, `navigate`, `openSettings` | moves the operator somewhere; `findInLog` with `focus: false` (API 33) opens the Find bar and leaves the keyboard where it is | |

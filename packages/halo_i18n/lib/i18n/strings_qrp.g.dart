@@ -1038,6 +1038,11 @@ class _Translations$commands$qrp extends Translations$commands$en {
 	@override String get swapNothing => 'nothing to swap: split is off';
 	@override String get audioMuted => 'all radio audio muted';
 	@override String get audioUnmuted => 'radio audio back on';
+	@override String antennaPicked({required Object label, required Object name}) => '${label}: ${name}';
+	@override String antennaNoMatch({required Object name}) => 'no antenna here is called anything like \'${name}\'';
+	@override String get antennaNoneHere => 'no antennas reach this radio on this band';
+	@override String get antennaNoReceive => 'this radio receives on its transmit antenna';
+	@override String get antennaNoRadioB => 'radio b has no radio picked';
 	@override String get audioUnavailable => 'radio audio doesn\'t play through this app on this device';
 	@override String audioMutedUnknown({required Object muted}) => 'mute takes true or false, not ${muted}';
 	@override String settingNotStored({required Object label}) => '“${label}” did not accept that value';
@@ -4347,6 +4352,12 @@ class _Translations$keyboardShortcuts$command$qrp extends Translations$keyboardS
 	@override String get ptt => 'push to talk';
 	@override String get so2rStereo => 'so2r: listen to both radios, or only the focused one';
 	@override String get mute => 'mute or unmute all radio audio';
+	@override String get antennaTx => 'pick the transmit antenna';
+	@override String get antennaRx => 'pick the receive antenna';
+	@override String get antennaTxNext => 'next transmit antenna';
+	@override String get antennaTxPrev => 'previous transmit antenna';
+	@override String get antennaRxNext => 'next receive antenna';
+	@override String get antennaRxPrev => 'previous receive antenna';
 	@override String get wipe => 'clear the contact being logged';
 	@override String get nextSuggestion => 'next suggested call';
 	@override String get previousSuggestion => 'previous suggested call';
@@ -9732,6 +9743,11 @@ extension on TranslationsQrp {
 			'commands.swapNothing' => 'nothing to swap: split is off',
 			'commands.audioMuted' => 'all radio audio muted',
 			'commands.audioUnmuted' => 'radio audio back on',
+			'commands.antennaPicked' => ({required Object label, required Object name}) => '${label}: ${name}',
+			'commands.antennaNoMatch' => ({required Object name}) => 'no antenna here is called anything like \'${name}\'',
+			'commands.antennaNoneHere' => 'no antennas reach this radio on this band',
+			'commands.antennaNoReceive' => 'this radio receives on its transmit antenna',
+			'commands.antennaNoRadioB' => 'radio b has no radio picked',
 			'commands.audioUnavailable' => 'radio audio doesn\'t play through this app on this device',
 			'commands.audioMutedUnknown' => ({required Object muted}) => 'mute takes true or false, not ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
@@ -9852,6 +9868,12 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.command.ptt' => 'push to talk',
 			'keyboardShortcuts.command.so2rStereo' => 'so2r: listen to both radios, or only the focused one',
 			'keyboardShortcuts.command.mute' => 'mute or unmute all radio audio',
+			'keyboardShortcuts.command.antennaTx' => 'pick the transmit antenna',
+			'keyboardShortcuts.command.antennaRx' => 'pick the receive antenna',
+			'keyboardShortcuts.command.antennaTxNext' => 'next transmit antenna',
+			'keyboardShortcuts.command.antennaTxPrev' => 'previous transmit antenna',
+			'keyboardShortcuts.command.antennaRxNext' => 'next receive antenna',
+			'keyboardShortcuts.command.antennaRxPrev' => 'previous receive antenna',
 			'keyboardShortcuts.command.wipe' => 'clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'next suggested call',
 			'keyboardShortcuts.command.previousSuggestion' => 'previous suggested call',
@@ -10161,6 +10183,8 @@ extension on TranslationsQrp {
 			'adifImport.copySaved' => ({required Object location}) => 'saved to ${location}',
 			'adifImport.copySavedNamed' => ({required Object names}) => 'saved ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso does not say which call it was made with', other: '${formatted} qsos do not say which call they were made with', ), 
 			'adifImport.stationCallLabel' => 'import them as',
 			'adifImport.stationCallConfirm' => 'continue',
@@ -10172,8 +10196,6 @@ extension on TranslationsQrp {
 			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
 			'adifImport.emptyValue' => '(empty)',
 			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} empty field filled in', other: '${formatted} empty fields filled in', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'and ${count} more contact', other: 'and ${formatted} more contacts', ), 
 			'adifImport.noReplacements' => 'nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 

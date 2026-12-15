@@ -1038,6 +1038,11 @@ class _Translations$commands$cw extends Translations$commands$en {
 	@override String get swapNothing => '—· ——— — ···· ·· —· ——· / — ——— / ··· ·—— ·— ·——· ———··· / ··· ·——· ·—·· ·· — / ·· ··· / ——— ··—· ··—·';
 	@override String get audioMuted => '·— ·—·· ·—·· / ·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —— ··— — · —··';
 	@override String get audioUnmuted => '·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —··· ·— —·—· —·— / ——— —·';
+	@override String antennaPicked({required Object label, required Object name}) => '${label} ———··· / ${name}';
+	@override String antennaNoMatch({required Object name}) => '—· ——— / ·— —· — · —· —· ·— / ···· · ·—· · / ·· ··· / —·—· ·— ·—·· ·—·· · —·· / ·— —· —·—— — ···· ·· —· ——· / ·—·· ·· —·— · / ·————· ${name} ·————·';
+	@override String get antennaNoneHere => '—· ——— / ·— —· — · —· —· ·— ··· / ·—· · ·— —·—· ···· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ——— —· / — ···· ·· ··· / —··· ·— —· —··';
+	@override String get antennaNoReceive => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·—· · —·—· · ·· ···— · ··· / ——— —· / ·· — ··· / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—';
+	@override String get antennaNoRadioB => '·—· ·— —·· ·· ——— / —··· / ···· ·— ··· / —· ——— / ·—· ·— —·· ·· ——— / ·——· ·· —·—· —·— · —··';
 	@override String get audioUnavailable => '·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —·· ——— · ··· —· ·————· — / ·——· ·—·· ·— —·—— / — ···· ·—· ——— ··— ——· ···· / — ···· ·· ··· / ·— ·——· ·——· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
 	@override String audioMutedUnknown({required Object muted}) => '—— ··— — · / — ·— —·— · ··· / — ·—· ··— · / ——— ·—· / ··—· ·— ·—·· ··· · ——··—— / —· ——— — / ${muted}';
 	@override String settingNotStored({required Object label}) => '“ ${label} ” / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· ·— — / ···— ·— ·—·· ··— ·';
@@ -4347,6 +4352,12 @@ class _Translations$keyboardShortcuts$command$cw extends Translations$keyboardSh
 	@override String get ptt => '·——· ··— ··· ···· / — ——— / — ·— ·—·· —·—';
 	@override String get so2rStereo => '··· ——— ··——— ·—· ———··· / ·—·· ·· ··· — · —· / — ——— / —··· ——— — ···· / ·—· ·— —·· ·· ——— ··· ——··—— / ——— ·—· / ——— —· ·—·· —·—— / — ···· · / ··—· ——— —·—· ··— ··· · —·· / ——— —· ·';
 	@override String get mute => '—— ··— — · / ——— ·—· / ··— —· —— ··— — · / ·— ·—·· ·—·· / ·—· ·— —·· ·· ——— / ·— ··— —·· ·· ———';
+	@override String get antennaTx => '·——· ·· —·—· —·— / — ···· · / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—';
+	@override String get antennaRx => '·——· ·· —·—· —·— / — ···· · / ·—· · —·—· · ·· ···— · / ·— —· — · —· —· ·—';
+	@override String get antennaTxNext => '—· · —··— — / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—';
+	@override String get antennaTxPrev => '·——· ·—· · ···— ·· ——— ··— ··· / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—';
+	@override String get antennaRxNext => '—· · —··— — / ·—· · —·—· · ·· ···— · / ·— —· — · —· —· ·—';
+	@override String get antennaRxPrev => '·——· ·—· · ···— ·· ——— ··— ··· / ·—· · —·—· · ·· ···— · / ·— —· — · —· —· ·—';
 	@override String get wipe => '—·—· ·—·· · ·— ·—· / — ···· · / —·—· ——— —· — ·— —·—· — / —··· · ·· —· ——· / ·—·· ——— ——· ——· · —··';
 	@override String get nextSuggestion => '—· · —··— — / ··· ··— ——· ——· · ··· — · —·· / —·—· ·— ·—·· ·—··';
 	@override String get previousSuggestion => '·——· ·—· · ···— ·· ——— ··— ··· / ··· ··— ——· ——· · ··· — · —·· / —·—· ·— ·—·· ·—··';
@@ -9732,6 +9743,11 @@ extension on TranslationsCw {
 			'commands.swapNothing' => '—· ——— — ···· ·· —· ——· / — ——— / ··· ·—— ·— ·——· ———··· / ··· ·——· ·—·· ·· — / ·· ··· / ——— ··—· ··—·',
 			'commands.audioMuted' => '·— ·—·· ·—·· / ·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —— ··— — · —··',
 			'commands.audioUnmuted' => '·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —··· ·— —·—· —·— / ——— —·',
+			'commands.antennaPicked' => ({required Object label, required Object name}) => '${label} ———··· / ${name}',
+			'commands.antennaNoMatch' => ({required Object name}) => '—· ——— / ·— —· — · —· —· ·— / ···· · ·—· · / ·· ··· / —·—· ·— ·—·· ·—·· · —·· / ·— —· —·—— — ···· ·· —· ——· / ·—·· ·· —·— · / ·————· ${name} ·————·',
+			'commands.antennaNoneHere' => '—· ——— / ·— —· — · —· —· ·— ··· / ·—· · ·— —·—· ···· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ——— —· / — ···· ·· ··· / —··· ·— —· —··',
+			'commands.antennaNoReceive' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·—· · —·—· · ·· ···— · ··· / ——— —· / ·· — ··· / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—',
+			'commands.antennaNoRadioB' => '·—· ·— —·· ·· ——— / —··· / ···· ·— ··· / —· ——— / ·—· ·— —·· ·· ——— / ·——· ·· —·—· —·— · —··',
 			'commands.audioUnavailable' => '·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —·· ——— · ··· —· ·————· — / ·——· ·—·· ·— —·—— / — ···· ·—· ——— ··— ——· ···· / — ···· ·· ··· / ·— ·——· ·——· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
 			'commands.audioMutedUnknown' => ({required Object muted}) => '—— ··— — · / — ·— —·— · ··· / — ·—· ··— · / ——— ·—· / ··—· ·— ·—·· ··· · ——··—— / —· ——— — / ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“ ${label} ” / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· ·— — / ···— ·— ·—·· ··— ·',
@@ -9852,6 +9868,12 @@ extension on TranslationsCw {
 			'keyboardShortcuts.command.ptt' => '·——· ··— ··· ···· / — ——— / — ·— ·—·· —·—',
 			'keyboardShortcuts.command.so2rStereo' => '··· ——— ··——— ·—· ———··· / ·—·· ·· ··· — · —· / — ——— / —··· ——— — ···· / ·—· ·— —·· ·· ——— ··· ——··—— / ——— ·—· / ——— —· ·—·· —·—— / — ···· · / ··—· ——— —·—· ··— ··· · —·· / ——— —· ·',
 			'keyboardShortcuts.command.mute' => '—— ··— — · / ——— ·—· / ··— —· —— ··— — · / ·— ·—·· ·—·· / ·—· ·— —·· ·· ——— / ·— ··— —·· ·· ———',
+			'keyboardShortcuts.command.antennaTx' => '·——· ·· —·—· —·— / — ···· · / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—',
+			'keyboardShortcuts.command.antennaRx' => '·——· ·· —·—· —·— / — ···· · / ·—· · —·—· · ·· ···— · / ·— —· — · —· —· ·—',
+			'keyboardShortcuts.command.antennaTxNext' => '—· · —··— — / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—',
+			'keyboardShortcuts.command.antennaTxPrev' => '·——· ·—· · ···— ·· ——— ··— ··· / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—',
+			'keyboardShortcuts.command.antennaRxNext' => '—· · —··— — / ·—· · —·—· · ·· ···— · / ·— —· — · —· —· ·—',
+			'keyboardShortcuts.command.antennaRxPrev' => '·——· ·—· · ···— ·· ——— ··— ··· / ·—· · —·—· · ·· ···— · / ·— —· — · —· —· ·—',
 			'keyboardShortcuts.command.wipe' => '—·—· ·—·· · ·— ·—· / — ···· · / —·—· ——— —· — ·— —·—· — / —··· · ·· —· ——· / ·—·· ——— ——· ——· · —··',
 			'keyboardShortcuts.command.nextSuggestion' => '—· · —··— — / ··· ··— ——· ——· · ··· — · —·· / —·—· ·— ·—·· ·—··',
 			'keyboardShortcuts.command.previousSuggestion' => '·——· ·—· · ···— ·· ——— ··— ··· / ··· ··— ——· ——· · ··· — · —·· / —·—· ·— ·—·· ·—··',
@@ -10161,6 +10183,8 @@ extension on TranslationsCw {
 			'adifImport.copySaved' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
 			'adifImport.copySavedNamed' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', other: '${formatted} / —·· · ·—·· · — · —·· / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / ·—·· ——— ——· ——··—— / ··· ——— / —· ——— — / ·· —— ·——· ——— ·—· — · —·· / ·— ——· ·— ·· —·', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ——— / —·· ——— · ··· / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / ·· — / ·—— ·— ··· / —— ·— —·· · / ·—— ·· — ····', other: '${formatted} / ——·— ··· ——— ··· / —·· ——— / —· ——— — / ··· ·— —·—— / ·—— ···· ·· —·—· ···· / —·—· ·— ·—·· ·—·· / — ···· · —·—— / ·—— · ·—· · / —— ·— —·· · / ·—— ·· — ····', ), 
 			'adifImport.stationCallLabel' => '·· —— ·——· ——— ·—· — / — ···· · —— / ·— ···',
 			'adifImport.stationCallConfirm' => '—·—· ——— —· — ·· —· ··— ·',
@@ -10172,8 +10196,6 @@ extension on TranslationsCw {
 			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field} ———··· / ${was} / → / ${now}',
 			'adifImport.emptyValue' => '—·——· · —— ·——· — —·—— —·——·—',
 			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / · —— ·——· — —·—— / ··—· ·· · ·—·· —·· / ··—· ·· ·—·· ·—·· · —·· / ·· —·', other: '${formatted} / · —— ·——· — —·—— / ··—· ·· · ·—·· —·· ··· / ··—· ·· ·—·· ·—·· · —·· / ·· —·', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·— —· —·· / ${count} / —— ——— ·—· · / —·—· ——— —· — ·— —·—· —', other: '·— —· —·· / ${formatted} / —— ——— ·—· · / —·—· ——— —· — ·— —·—· — ···', ), 
 			'adifImport.noReplacements' => '—· ——— — ···· ·· —· ——· / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· / ·· ··· / ·—· · ·——· ·—·· ·— —·—· · —··',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—', other: '${formatted} / —·—· ·— —· —· ——— — / —··· · / ·· —— ·——· ——— ·—· — · —·· / —·——· —· ——— / —·—· ·— ·—·· ·—·· ··· ·· ——· —· —·——·—', ), 

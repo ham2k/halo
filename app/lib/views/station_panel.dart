@@ -52,6 +52,7 @@ import '../services/settings_service.dart';
 import 'equipment_report.dart';
 import 'keying_pickers.dart';
 import 'so2r_switch_dialog.dart';
+import 'antenna_picker.dart' show antennaRouteLabel;
 import 'station_panel_audio.dart';
 import 'station_rows.dart';
 import 'settings_view.dart' show settingsGroupRows;

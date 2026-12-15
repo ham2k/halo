@@ -671,4 +671,23 @@ void main() {
     expect(cat.wiringFeedLabel(at.yagi), 'Yagi');
     expect(cat.wiringFeedLabel('${at.radio}/switch:ant/in:ANT9'), '${cat.displayNameFor(cat.nodeFor(at.radio)!)} · ANT9');
   });
+
+  // ANT:NEXT stepping onto an antenna cut for another band, or one the wiring cannot reach, keys
+  // the radio into the wrong antenna; one with no bands checked is one nobody said anything about.
+  test("an antenna pick offers what the wiring reaches on the set's band", () async {
+    final at = await shack();
+    Future<void> bands(String uuid, List<String> list) async {
+      final node = cat.nodeFor(uuid)!;
+      await cat.updateNode(node.copyWith(config: {...node.config, 'bands': list}));
+    }
+
+    await bands(at.yagi, ['20m']);
+    await bands(at.dipole, ['40m']);
+    await bands(at.loop, const []);
+    radio.setVfo('vfoA', band: '20m');
+    expect(cat.antennaChoices().map((node) => node.uuid), [at.yagi, at.vertical], reason: 'the loop is wired to nothing');
+    radio.setVfo('vfoA', band: '40m');
+    expect(cat.antennaChoices().map((node) => node.uuid), [at.dipole, at.vertical]);
+    expect(cat.antennaChoices(receive: true).map((node) => node.uuid), isEmpty, reason: 'this radio receives on its transmit antenna');
+  });
 }

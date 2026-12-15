@@ -78,6 +78,7 @@ import 'cat/computer_voice_keyer.dart' show HaloVoiceAudio;
 import 'cat/cat_traffic_log.dart';
 import 'cat/cat_traffic_recording.dart';
 import 'cat/transports/ble_serial_transport.dart' show BleSerialTransport;
+import '../views/antenna_picker.dart' show antennaCommandAction;
 import 'cat/keyer_commands.dart';
 import 'cat/equipment_details.dart';
 import 'cat/radio_proof.dart';
@@ -1730,6 +1731,8 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         return null;
       case 'setKeyerSpeed' || 'showKeyer' || 'setEnterSends':
         return keyerCommandAction(this, action, params);
+      case 'setAntenna':
+        return antennaCommandAction(this, params);
       case 'setAudioMuted':
         // MUTE, and the Mute key: the whole mix, each radio's own level and
         // mute kept for the unmute. Answered either way — the key has no

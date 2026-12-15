@@ -313,6 +313,10 @@ class _HaLoAppState extends State<HaLoApp> {
       case muteCommandId:
         if (!radioAudioAvailable(settings)) return false;
         unawaited(_toggleMute());
+      // As TX and RX typed: the command's answer, a radio with no receive antenna of its own say,
+      // reaches the status bar the way bound command text's does.
+      case _ when antennaCommandTexts.containsKey(id):
+        unawaited(_runCommandText(antennaCommandTexts[id]!));
       default:
         return false;
     }

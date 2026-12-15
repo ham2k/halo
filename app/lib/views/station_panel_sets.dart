@@ -259,10 +259,7 @@ extension _SetRows on StationPanel {
   /// fields say so: they sit under set A's, in the same Radio Controls.
   Widget _antennaPickers(BuildContext context, List<EquipmentNode> antennas, {String? radio, EdgeInsets? inset}) {
     final st = context.t.settings.station;
-    String? route(EquipmentNode node, {bool receive = false}) => switch (_cat.antennaRoute(node.uuid, radio: radio, receive: receive)) {
-      final hops? when hops.isNotEmpty => [for (final hop in hops) hop.label ?? st.switchPortNumber(port: hop.port)].join(' → '),
-      _ => null,
-    };
+    String? route(EquipmentNode node, {bool receive = false}) => antennaRouteLabel(_cat, node, radio: radio, receive: receive);
     final receiving = _cat.receiveAntennasReachable(radio: radio);
     final current = _cat.antennaInUse(radio: radio);
     final reachable = _cat.antennasReachable(radio: radio);

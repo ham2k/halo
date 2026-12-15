@@ -2382,6 +2382,21 @@ class Translations$commands$en {
 	/// en: 'Radio audio back on'
 	String get audioUnmuted => 'Radio audio back on';
 
+	/// en: '${label}: ${name}'
+	String antennaPicked({required Object label, required Object name}) => '${label}: ${name}';
+
+	/// en: 'No antenna here is called anything like '${name}''
+	String antennaNoMatch({required Object name}) => 'No antenna here is called anything like \'${name}\'';
+
+	/// en: 'No antennas reach this radio on this band'
+	String get antennaNoneHere => 'No antennas reach this radio on this band';
+
+	/// en: 'This radio receives on its transmit antenna'
+	String get antennaNoReceive => 'This radio receives on its transmit antenna';
+
+	/// en: 'Radio B has no radio picked'
+	String get antennaNoRadioB => 'Radio B has no radio picked';
+
 	/// en: 'Radio audio doesn't play through this app on this device'
 	String get audioUnavailable => 'Radio audio doesn\'t play through this app on this device';
 
@@ -9911,6 +9926,24 @@ class Translations$keyboardShortcuts$command$en {
 
 	/// en: 'Mute or unmute all radio audio'
 	String get mute => 'Mute or unmute all radio audio';
+
+	/// en: 'Pick the transmit antenna'
+	String get antennaTx => 'Pick the transmit antenna';
+
+	/// en: 'Pick the receive antenna'
+	String get antennaRx => 'Pick the receive antenna';
+
+	/// en: 'Next transmit antenna'
+	String get antennaTxNext => 'Next transmit antenna';
+
+	/// en: 'Previous transmit antenna'
+	String get antennaTxPrev => 'Previous transmit antenna';
+
+	/// en: 'Next receive antenna'
+	String get antennaRxNext => 'Next receive antenna';
+
+	/// en: 'Previous receive antenna'
+	String get antennaRxPrev => 'Previous receive antenna';
 
 	/// en: 'Clear the contact being logged'
 	String get wipe => 'Clear the contact being logged';
@@ -17522,6 +17555,11 @@ extension on Translations {
 			'commands.swapNothing' => 'Nothing to swap: split is off',
 			'commands.audioMuted' => 'All radio audio muted',
 			'commands.audioUnmuted' => 'Radio audio back on',
+			'commands.antennaPicked' => ({required Object label, required Object name}) => '${label}: ${name}',
+			'commands.antennaNoMatch' => ({required Object name}) => 'No antenna here is called anything like \'${name}\'',
+			'commands.antennaNoneHere' => 'No antennas reach this radio on this band',
+			'commands.antennaNoReceive' => 'This radio receives on its transmit antenna',
+			'commands.antennaNoRadioB' => 'Radio B has no radio picked',
 			'commands.audioUnavailable' => 'Radio audio doesn\'t play through this app on this device',
 			'commands.audioMutedUnknown' => ({required Object muted}) => 'Mute takes true or false, not ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
@@ -17642,6 +17680,12 @@ extension on Translations {
 			'keyboardShortcuts.command.ptt' => 'Push to talk',
 			'keyboardShortcuts.command.so2rStereo' => 'SO2R: listen to both radios, or only the focused one',
 			'keyboardShortcuts.command.mute' => 'Mute or unmute all radio audio',
+			'keyboardShortcuts.command.antennaTx' => 'Pick the transmit antenna',
+			'keyboardShortcuts.command.antennaRx' => 'Pick the receive antenna',
+			'keyboardShortcuts.command.antennaTxNext' => 'Next transmit antenna',
+			'keyboardShortcuts.command.antennaTxPrev' => 'Previous transmit antenna',
+			'keyboardShortcuts.command.antennaRxNext' => 'Next receive antenna',
+			'keyboardShortcuts.command.antennaRxPrev' => 'Previous receive antenna',
 			'keyboardShortcuts.command.wipe' => 'Clear the contact being logged',
 			'keyboardShortcuts.command.nextSuggestion' => 'Next suggested call',
 			'keyboardShortcuts.command.previousSuggestion' => 'Previous suggested call',
@@ -17951,6 +17995,8 @@ extension on Translations {
 			'adifImport.copySaved' => ({required Object location}) => 'Saved to ${location}',
 			'adifImport.copySavedNamed' => ({required Object names}) => 'Saved ${names}',
 			'adifImport.deletedSkipped' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} deleted from your log, so not imported again', other: '${formatted} deleted from your log, so not imported again', ), 
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.stationCallTitle' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO does not say which call it was made with', other: '${formatted} QSOs do not say which call they were made with', ), 
 			'adifImport.stationCallLabel' => 'Import them as',
 			'adifImport.stationCallConfirm' => 'Continue',
@@ -17962,8 +18008,6 @@ extension on Translations {
 			'adifImport.replacedValue' => ({required Object field, required Object was, required Object now}) => '${field}: ${was} → ${now}',
 			'adifImport.emptyValue' => '(empty)',
 			'adifImport.filledFields' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} empty field filled in', other: '${formatted} empty fields filled in', ), 
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.moreContacts' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'and ${count} more contact', other: 'and ${formatted} more contacts', ), 
 			'adifImport.noReplacements' => 'Nothing in your log is replaced',
 			'adifImport.unusable' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} cannot be imported (no callsign)', other: '${formatted} cannot be imported (no callsign)', ), 

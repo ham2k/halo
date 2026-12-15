@@ -406,6 +406,12 @@ final List<KeyCommandSpec> keyCommandSpecs = [
   const KeyCommandSpec('app.densityDenser', KeyCommandContext.app, ['mod+shift+-', 'mod+shift+_', 'mod+shift+NumpadSubtract']),
   const KeyCommandSpec('app.densityAuto', KeyCommandContext.app, ['mod+shift+0', 'mod+shift+Numpad0']),
   const KeyCommandSpec(muteCommandId, KeyCommandContext.app, ['mod+M']),
+  const KeyCommandSpec(antennaTxCommandId, KeyCommandContext.app, ['mod+T']),
+  const KeyCommandSpec(antennaTxNextCommandId, KeyCommandContext.app, ['alt+T']),
+  const KeyCommandSpec(antennaTxPrevCommandId, KeyCommandContext.app, ['shift+alt+T']),
+  const KeyCommandSpec(antennaRxCommandId, KeyCommandContext.app, ['mod+R']),
+  const KeyCommandSpec(antennaRxNextCommandId, KeyCommandContext.app, ['alt+R']),
+  const KeyCommandSpec(antennaRxPrevCommandId, KeyCommandContext.app, ['shift+alt+R']),
   const KeyCommandSpec('logView.find', KeyCommandContext.logView, ['mod+F']),
   for (var n = 1; n <= keyerMessageKeyCount; n++) KeyCommandSpec('keyer.message$n', KeyCommandContext.operation, ['F$n', 'alt+$n']),
   const KeyCommandSpec('keyer.keyboardMode', KeyCommandContext.operation, ['alt+K']),
@@ -465,6 +471,22 @@ const so2rStereoCommandId = 'so2r.stereo';
 /// The whole of the radio audio heard through this computer, muted or
 /// unmuted (docs/design/audio.md).
 const muteCommandId = 'app.toggleMute';
+
+/// The transmit or the receive antenna of the set the operator is in: its picker, or the next or
+/// previous antenna in it, as TX and RX typed into the call field, alone or with :NEXT or :PREV.
+const antennaTxCommandId = 'app.antennaTx', antennaRxCommandId = 'app.antennaRx';
+const antennaTxNextCommandId = 'app.antennaTxNext', antennaTxPrevCommandId = 'app.antennaTxPrev';
+const antennaRxNextCommandId = 'app.antennaRxNext', antennaRxPrevCommandId = 'app.antennaRxPrev';
+
+/// The command text each antenna key runs.
+const antennaCommandTexts = {
+  antennaTxCommandId: 'TX',
+  antennaTxNextCommandId: 'TX:NEXT',
+  antennaTxPrevCommandId: 'TX:PREV',
+  antennaRxCommandId: 'RX',
+  antennaRxNextCommandId: 'RX:NEXT',
+  antennaRxPrevCommandId: 'RX:PREV',
+};
 
 /// Run or S&P, for the set the operator is in — N1MM's ⌥U.
 const styleToggleCommandId = 'style.toggle';

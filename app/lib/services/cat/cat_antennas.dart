@@ -218,6 +218,46 @@ extension CatAntennas on CatService {
     };
   }
 
+  /// The radio of the set the operator is in, as the antenna picks name it: null for Radio A's
+  /// set, [radio2] for Radio B's.
+  String? get operatorSetRadio => operatorRadio == 'B' ? radio2 : null;
+
+  /// What an antenna pick for the set whose radio is [radio] offers, with [receive] its receive
+  /// antenna's: the antennas the wiring reaches (all of them where it says nothing of that radio)
+  /// that cover the band the set's VFO is on, in the station's order; none for [receive] on a
+  /// radio that receives on its transmit antenna. A command stepping through
+  /// antennas and the picker it opens list the same ones.
+  List<EquipmentNode> antennaChoices({String? radio, bool receive = false}) {
+    // A radio that receives on its transmit antenna has no receive antenna to pick.
+    if (receive && !receivesApart(radio: radio)) return const [];
+    final reach = receive ? receiveAntennasReachable(radio: radio) : antennasReachable(radio: radio);
+    final vfo = _radio?.vfo(radio == null ? 'vfoA' : 'vfoB');
+    final band =
+        vfo?.band ??
+        switch (vfo?.freq) {
+          final freq? => bandForFrequency(freq),
+          null => null,
+        };
+    return [
+      for (final node in _nodes.values)
+        if (typeFor(node)?.category == kCategoryAntenna && (reach?.contains(node.uuid) ?? true) && _coversBand(node, band)) node,
+    ];
+  }
+
+  /// Whether [antenna] is offered on [band], by the bands its editor checked: any band where it has
+  /// none checked, as an antenna nobody said anything about is not taken away, and where the VFO
+  /// has no band yet.
+  static bool _coversBand(EquipmentNode antenna, String? band) {
+    final bands = antenna.config['bands'];
+    return band == null || bands is! List || bands.isEmpty || bands.contains(band);
+  }
+
+  /// Whether the set whose radio is [radio] picks a receive antenna of its own.
+  bool receivesApart({String? radio}) => switch (radio ?? _localRadio1) {
+    final uuid? => _receivesApart(uuid),
+    null => false,
+  };
+
   /// The way from the radio of the set whose radio is [radio] to [antenna], for the transmitter
   /// or with [receive] the receiver: the radio's jack, then each switch's antenna port with the
   /// short label the operator gave it, or null for none. Where the wiring does not reach that

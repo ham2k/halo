@@ -28,6 +28,7 @@ import { parseGigBandCommand } from "./parseGigBandCommand.ts"
 import { parseBandCommand } from "./parseBandCommand.ts"
 import { parseSwapCommand } from "./parseSwapCommand.ts"
 import { parseMuteCommand } from "./parseMuteCommand.ts"
+import { parseAntennaCommand } from "./parseAntennaCommand.ts"
 
 import manifest from "../manifest.json" with { type: "json" }
 
@@ -395,6 +396,38 @@ const MuteCommand = {
   },
 }
 
+// ANT, TX and RX: the antenna of the set the operator is in, from a list, by name, or the next or
+// previous one. No `confirm`: only the app knows which antenna a name or a step lands on, and it
+// says so. `mixedCase` keeps Space a character after a bare ANT, so `RX loop` can be typed whole.
+const AntennaCommand = {
+  async interpret({ input }: { input: string }, ctx: HookContext): Promise<CommandInterpretation | null> {
+    const ask = parseAntennaCommand(input)
+    if (!ask) return null
+    const t = tFor(ctx)
+    const which = input.trim().toUpperCase().startsWith("ANT") ? "antennaAnt" : ask.side === "rx" ? "antennaRx" : "antennaTx"
+    const antenna = t(which)
+    const describe = ask.name
+      ? t("antennaNameDescribe", { antenna, name: ask.name })
+      : ask.step
+        ? t(ask.step === "next" ? "antennaNextDescribe" : "antennaPrevDescribe", { antenna })
+        : t("antennaPickDescribe", { antenna })
+    return { describe, mixedCase: true, commands: [{ setAntenna: ask }] }
+  },
+
+  async catalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {
+    const t = tFor(ctx)
+    const entry = (command: string, describe: string) => ({
+      command,
+      keywords: ["ANTENNA", "SWITCH", "PORT"],
+      params: "(:NEXT, :PREV, :name)",
+      describe,
+      category: t("catalogCategory"),
+      suggest: true,
+    })
+    return [entry("ANT", t("catalogAnt")), entry("TX", t("catalogTx")), entry("RX", t("catalogRx"))]
+  },
+}
+
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
@@ -409,5 +442,6 @@ defineExtension({
     registerHook("command", { key: "radio-commands-style", hook: StyleCommand, priority: 100 })
     registerHook("command", { key: "radio-commands-swap", hook: SwapCommand, priority: 100 })
     registerHook("command", { key: "radio-commands-mute", hook: MuteCommand, priority: 100 })
+    registerHook("command", { key: "radio-commands-antenna", hook: AntennaCommand, priority: 100 })
   },
 })

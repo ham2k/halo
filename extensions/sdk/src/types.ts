@@ -2504,6 +2504,14 @@ export interface CommandAction {
   /// is open, with no Radio B, while a set shows a logged contact, or while
   /// either radio is on the air or has messages going.
   swapRadios?: Record<string, never>
+  /// ANT, TX, RX: the antenna of the set the operator is in, among those the
+  /// station's wiring reaches on its band. `side` `rx` is its receive antenna,
+  /// anything else the transmit one. With `name`, the antenna whose name is
+  /// most like it; with `step`, the one after or before the set's in that
+  /// list; with neither, the app's picker. The app answers with what it
+  /// picked, or with an error where nothing matches, the radio has no receive
+  /// antenna of its own, or the set has no radio. Extension API 35.
+  setAntenna?: { side?: "tx" | "rx"; name?: string; step?: "next" | "prev" }
   updateQso?: Record<string, JSONValue>
   addQso?: Record<string, JSONValue>
   /// `target` picks what gets spotted: `'self'` (default) spots the
