@@ -4024,6 +4024,9 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get everywareFollowBearingDescription => 'picks the direction nearest the station in the call field whenever it changes. others sharing the station see it switch too.';
 	@override String get everywareTroubleshooting => 'this connects to a **gh everyware server**, the program that shares a station\'s green heron rotators and switches over the network.\n\n- **port** is 17220 unless the server was set up on another one. from outside the station\'s network, the router must forward that port to the server\'s computer.\n- **user and password** only when the server has user authentication turned on. leave both blank otherwise.\n- **the server takes a limited number of clients**, four unless set otherwise. when it is full, close another client and connect again.\n- once connected, tick the rotators and switches you want under **devices**. each becomes equipment of its own, in this list and in every panel.\n- **other operators may share the station.** turning a rotator or switching an antenna here moves it for everyone.';
 	@override String get pstRotatorTroubleshooting => 'pstrotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **turn on udp control** in pstrotator\'s setup menu.\n- **match the port**: communication → udp control port, 12000 unless changed. pstrotator answers on the next port up (12001), which has to be free on this device.\n- **connect pstrotator to its controller.** until it is, it answers nothing over udp.\n- **allow it through the firewall** on the pc running pstrotator, and on this device, which listens for the answers.\n- **on a mac, iphone or ipad**, ham2k power logger needs local network access (settings → privacy & security → local network).';
+	@override String get rotatorAntennas => 'antennas it turns';
+	@override String get rotatorAntennasDescription => 'a logging set on one of these antennas aims with this rotator.';
+	@override String get rotatorAntennasNone => 'add your antennas to this station first, then list here the ones this rotator turns.';
 	@override String rotatorCurrentStateHeader({required Object position}) => 'current state: ${position}';
 	@override String get rotatorDisconnected => 'disconnected';
 	@override String rotatorAzimuthReading({required Object degrees}) => '${degrees}° azimuth';
@@ -9472,6 +9475,9 @@ extension on TranslationsQrp {
 			'settings.station.everywareFollowBearingDescription' => 'picks the direction nearest the station in the call field whenever it changes. others sharing the station see it switch too.',
 			'settings.station.everywareTroubleshooting' => 'this connects to a **gh everyware server**, the program that shares a station\'s green heron rotators and switches over the network.\n\n- **port** is 17220 unless the server was set up on another one. from outside the station\'s network, the router must forward that port to the server\'s computer.\n- **user and password** only when the server has user authentication turned on. leave both blank otherwise.\n- **the server takes a limited number of clients**, four unless set otherwise. when it is full, close another client and connect again.\n- once connected, tick the rotators and switches you want under **devices**. each becomes equipment of its own, in this list and in every panel.\n- **other operators may share the station.** turning a rotator or switching an antenna here moves it for everyone.',
 			'settings.station.pstRotatorTroubleshooting' => 'pstrotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **turn on udp control** in pstrotator\'s setup menu.\n- **match the port**: communication → udp control port, 12000 unless changed. pstrotator answers on the next port up (12001), which has to be free on this device.\n- **connect pstrotator to its controller.** until it is, it answers nothing over udp.\n- **allow it through the firewall** on the pc running pstrotator, and on this device, which listens for the answers.\n- **on a mac, iphone or ipad**, ham2k power logger needs local network access (settings → privacy & security → local network).',
+			'settings.station.rotatorAntennas' => 'antennas it turns',
+			'settings.station.rotatorAntennasDescription' => 'a logging set on one of these antennas aims with this rotator.',
+			'settings.station.rotatorAntennasNone' => 'add your antennas to this station first, then list here the ones this rotator turns.',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'current state: ${position}',
 			'settings.station.rotatorDisconnected' => 'disconnected',
 			'settings.station.rotatorAzimuthReading' => ({required Object degrees}) => '${degrees}° azimuth',
@@ -9676,11 +9682,11 @@ extension on TranslationsQrp {
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
 			'settings.systemLists.radioForPositionPhrase' => ({required Object position}) => 'the radio selected for position ${position}',
 			'commands.enableSyncFirst' => 'enable sync in settings first.',
+			_ => null,
+		} ?? switch (path) {
 			'commands.fullResyncStarted' => 'full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'no data files matched "${target}".',
 			'commands.reloadFailed' => ({required Object error}) => 'reload failed: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'commands.reloadingAll' => 'reloading all data files…',
 			'commands.reloadingTarget' => ({required Object target}) => 'reloading ${target} data files…',
 			'commands.updatingAllDataFiles' => 'checking every data file for updates…',
@@ -10190,11 +10196,11 @@ extension on TranslationsQrp {
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a json file, so it is not a qson file',
 			'qsonImport.notOperation' => ({required Object filename}) => '${filename} does not hold a qson operation',
 			'qsonImport.busy' => 'an import is already running. wait for it to finish before starting another.',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.title' => 'import qsos from adif',
 			'adifImport.reading' => ({required Object filename}) => 'reading ${filename}…',
 			'adifImport.comparing' => ({required Object filename}) => 'comparing ${filename} with earlier imports…',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} record', other: '${formatted} records', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${total} records, ${unique} unique qso', other: '${total} records, ${unique} unique qsos', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 

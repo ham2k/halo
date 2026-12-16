@@ -9198,6 +9198,15 @@ class Translations$settings$station$en {
 	/// en: 'PstRotator answers only once it is set up for it, and says nothing at all otherwise: - **Turn on UDP Control** in PstRotator's Setup menu. - **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device. - **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP. - **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers. - **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).'
 	String get pstRotatorTroubleshooting => 'PstRotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **Turn on UDP Control** in PstRotator\'s Setup menu.\n- **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device.\n- **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP.\n- **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers.\n- **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).';
 
+	/// en: 'Antennas It Turns'
+	String get rotatorAntennas => 'Antennas It Turns';
+
+	/// en: 'A logging set on one of these antennas aims with this rotator.'
+	String get rotatorAntennasDescription => 'A logging set on one of these antennas aims with this rotator.';
+
+	/// en: 'Add your antennas to this station first, then list here the ones this rotator turns.'
+	String get rotatorAntennasNone => 'Add your antennas to this station first, then list here the ones this rotator turns.';
+
 	/// en: 'Current State: $position'
 	String rotatorCurrentStateHeader({required Object position}) => 'Current State: ${position}';
 
@@ -17304,6 +17313,9 @@ extension on Translations {
 			'settings.station.everywareFollowBearingDescription' => 'Picks the direction nearest the station in the call field whenever it changes. Others sharing the station see it switch too.',
 			'settings.station.everywareTroubleshooting' => 'This connects to a **GH Everyware server**, the program that shares a station\'s Green Heron rotators and switches over the network.\n\n- **Port** is 17220 unless the server was set up on another one. From outside the station\'s network, the router must forward that port to the server\'s computer.\n- **User and password** only when the server has user authentication turned on. Leave both blank otherwise.\n- **The server takes a limited number of clients**, four unless set otherwise. When it is full, close another client and connect again.\n- Once connected, tick the rotators and switches you want under **Devices**. Each becomes equipment of its own, in this list and in every panel.\n- **Other operators may share the station.** Turning a rotator or switching an antenna here moves it for everyone.',
 			'settings.station.pstRotatorTroubleshooting' => 'PstRotator answers only once it is set up for it, and says nothing at all otherwise:\n\n- **Turn on UDP Control** in PstRotator\'s Setup menu.\n- **Match the port**: Communication → UDP Control Port, 12000 unless changed. PstRotator answers on the next port up (12001), which has to be free on this device.\n- **Connect PstRotator to its controller.** Until it is, it answers nothing over UDP.\n- **Allow it through the firewall** on the PC running PstRotator, and on this device, which listens for the answers.\n- **On a Mac, iPhone or iPad**, Ham2K Power Logger needs Local Network access (Settings → Privacy & Security → Local Network).',
+			'settings.station.rotatorAntennas' => 'Antennas It Turns',
+			'settings.station.rotatorAntennasDescription' => 'A logging set on one of these antennas aims with this rotator.',
+			'settings.station.rotatorAntennasNone' => 'Add your antennas to this station first, then list here the ones this rotator turns.',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'Current State: ${position}',
 			'settings.station.rotatorDisconnected' => 'disconnected',
 			'settings.station.rotatorAzimuthReading' => ({required Object degrees}) => '${degrees}° azimuth',
@@ -17508,11 +17520,11 @@ extension on Translations {
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
 			'settings.systemLists.radioForPositionPhrase' => ({required Object position}) => 'the radio selected for position ${position}',
 			'commands.enableSyncFirst' => 'Enable sync in Settings first.',
+			_ => null,
+		} ?? switch (path) {
 			'commands.fullResyncStarted' => 'Full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'No data files matched "${target}".',
 			'commands.reloadFailed' => ({required Object error}) => 'Reload failed: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'commands.reloadingAll' => 'Reloading all data files…',
 			'commands.reloadingTarget' => ({required Object target}) => 'Reloading ${target} data files…',
 			'commands.updatingAllDataFiles' => 'Checking every data file for updates…',
@@ -18022,11 +18034,11 @@ extension on Translations {
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a JSON file, so it is not a QSON file',
 			'qsonImport.notOperation' => ({required Object filename}) => '${filename} does not hold a QSON operation',
 			'qsonImport.busy' => 'An import is already running. Wait for it to finish before starting another.',
+			_ => null,
+		} ?? switch (path) {
 			'adifImport.title' => 'Import QSOs from ADIF',
 			'adifImport.reading' => ({required Object filename}) => 'Reading ${filename}…',
 			'adifImport.comparing' => ({required Object filename}) => 'Comparing ${filename} with earlier imports…',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.totalInFile' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} record', other: '${formatted} records', ), 
 			'adifImport.totalInFileUnique' => ({required num count, required Object total, required Object unique}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${total} records, ${unique} unique QSO', other: '${total} records, ${unique} unique QSOs', ), 
 			'adifImport.alreadyLogged' => ({required num count, required Object formatted}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} already in your log', other: '${formatted} already in your log', ), 

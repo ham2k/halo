@@ -12,6 +12,7 @@ upcoming:
     - "New ANT, TX and RX commands, and ⌘T/⌘R, pick antennas"
     - "New equipment tags in Station Configuration, which extensions find it by"
     - "Added an SPE amplifier's antenna ports to the antenna wiring"
+    - "New Antennas It Turns setting in a rotator's editor"
 
 "201":
   changes:

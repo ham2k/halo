@@ -3773,6 +3773,27 @@ the antenna ports of the model it reports, four on a 1.3K-FA and six on a
 2K-FA by the programmer's guide, and six on a 1.5K-FA or before it reports,
 since the guide gives no count for it; two inputs on each.
 
+**A rotator turns antennas.** A rotator's editor lists the antennas it turns,
+under Wiring, kept in the station blob's `rotations` (antenna to rotator) and
+taken out of the rotator's config on save, as the Wiring fields are. One mast
+turns once: an antenna listed on a second rotator leaves the first. A set's
+rotator is the one turning the antenna the set transmits on (`rotatorInUse`),
+or where none does, the one turning the antenna it receives on apart, so a
+rotatable receive loop is aimed while listening; it changes when the antennas
+do, a hand move on a switch included, and is None on antennas no rotator
+turns. It is what `set:A/rotator` names, and a scene rotator panel that names
+no rotator turns the operator's set's. The rotators on a set's transmit and
+receive antennas are listed under Current Configuration beside the switches
+and kept connected while in use (`antennaEquipmentInUse`); a set with no local
+radio has none, as it has no switches in use. One the app connected for
+coming into use is let go when the set's antennas leave it; one the operator
+had connected already, to turn a mast ahead of switching to it, stays
+connected. A station that lists no antenna on any rotator has as its set's
+rotator the position's `rotator` pick, where one is stored, and a panel naming
+none turns its first rotator. Removing an antenna or a rotator removes its
+entries, and so does loading one that names equipment that did not load; a
+rotator retyped into something else turns nothing.
+
 **One resolver.** `antennaInUse` walks the wiring from the radio's transmit
 output through each switch as it says it is now; where the wiring says nothing
 of that radio, or a switch on the way says nothing, it is the set's pick. The

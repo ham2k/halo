@@ -31,6 +31,12 @@ class CatRotatorSource implements SceneRotatorSource {
   @override
   String? resolve(String? rotator) {
     if (rotator == null) {
+      // The operator's set's rotator, the one turning the antenna it is on, where the station says
+      // what turns its antennas: a panel naming none aims what the operator is working through.
+      if (cat.rotationsDescribed) {
+        final node = cat.nodeFor(cat.rotatorInUse(radio: cat.operatorSetRadio) ?? '');
+        return node != null && cat.typeFor(node)?.category == kCategoryRotator ? node.uuid : null;
+      }
       for (final node in cat.nodes) {
         if (cat.typeFor(node)?.category == kCategoryRotator) return node.uuid;
       }

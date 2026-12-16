@@ -126,7 +126,7 @@ changes and works on another station:
 | Address | Names |
 | --- | --- |
 | `set:A`, `set:B`, `set` | The radio a logging set works; a bare `set` is the set the operator is in |
-| `set:A/key`, `set:B/antenna` | What that set's position picked: `rx`, `tx` (its radio), `rx2`, `scope`, `key`, `antenna` (also `tx/antenna`), `rx/antenna` |
+| `set:A/key`, `set:B/antenna` | What that set's position picked: `rx`, `tx` (its radio), `rx2`, `scope`, `key`, `antenna` (also `tx/antenna`), `rx/antenna`, `rotator` (the one turning the set's antenna) |
 | `position:1`, `position:2/key` | The same, for the operator's positions in their order |
 | `operator/controller` | What belongs to the operator: `controller` (the SO2R switcher), `microphone`, `headphones`, `mixer` |
 | `rotator#1`, `radio#2`, `switch#1` | The nth piece of equipment of a kind, in the order the operator lists it: `radio`, `rotator`, `switch` (an antenna switch), `amplifier`, `keyer`, `scope` (an SDR) |

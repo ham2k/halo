@@ -17,9 +17,11 @@ import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/cat/station_positions.dart' show kSlotReceiveAntenna;
 import 'package:ham2k_logger/services/cat/transport.dart';
+import 'package:ham2k_logger/services/peer/peer_station_radios.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/status_bar_service.dart';
+import 'package:ham2k_logger/views/operation/panel_scene/cat_rotator_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_clock.dart';
@@ -47,6 +49,8 @@ class _FakeTransport extends EquipmentTransport {
   String get key => 'fake';
   @override
   Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) async => _FakeConnection();
+  @override
+  Set<String> get secretFields => const {'password'};
 }
 
 mixin _Quiet implements EquipmentSession {
@@ -191,6 +195,20 @@ class _AmplifierDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _AmplifierSession(sink)..let(sessions.add);
 }
 
+class _RotatorSession with _Quiet {
+  @override
+  void startUpdates() {}
+}
+
+class _RotatorDriver extends EquipmentDriver {
+  @override
+  String get key => 'wired-rotator';
+  @override
+  String get name => 'Rotator';
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _RotatorSession();
+}
+
 class _AntennaDriver extends EquipmentDriver {
   @override
   String get key => 'wired-antenna';
@@ -213,7 +231,7 @@ void main() {
   late _SwitchDriver switchDriver;
   late _AmplifierDriver ampDriver;
 
-  Future<CatService> load([Map<String, dynamic>? blob]) async {
+  Future<CatService> load([Map<String, dynamic>? blob, bool keychainRefuses = false]) async {
     SharedPreferences.setMockInitialValues({if (blob != null) 'stationEquipment': jsonEncode(blob)});
     final prefs = await SharedPreferences.getInstance();
     radio = RadioService(prefs, writeDelay: Duration.zero);
@@ -228,7 +246,7 @@ void main() {
       variants: [EquipmentVariant(key: '$key-type', driver: driver, transport: transport)],
     );
     cat = CatService(
-      SettingsService(prefs, secureStorage: FakeSecureStorage()),
+      SettingsService(prefs, secureStorage: FakeSecureStorage(failWrites: keychainRefuses)),
       radio: radio,
       registry: EquipmentRegistry(
         models: [
@@ -236,6 +254,7 @@ void main() {
           model('wired-switch', kCategoryAntennaSwitch, switchDriver),
           model('wired-antenna', kCategoryAntenna, _AntennaDriver()),
           model('wired-amp', kCategoryAmplifier, ampDriver),
+          model('wired-rotator', kCategoryRotator, _RotatorDriver()),
         ],
         transports: {'fake': transport},
       ),
@@ -853,5 +872,198 @@ void main() {
       ..report();
     expect(cat.receiveAntennaInUse(), at.dipole);
     expect(cat.receiveAntennasReachable(), contains(at.dipole));
+  });
+
+  /// [shack] with a tower rotator turning the yagi and the dipole, as its editor saves them, and
+  /// the vertical and the loop on no rotator.
+  Future<({String radio, String yagi, String dipole, String vertical, String tower})> rotatedShack({bool separate = false}) async {
+    final at = await shack(separate: separate);
+    final tower = await cat.addNode(typeKey: 'wired-rotator-type', name: 'Tower', config: {'host': 'tower.local'});
+    await cat.updateNode(
+      tower.copyWith(
+        config: {
+          ...tower.config,
+          rotatorAntennasConfigKey: [at.yagi, at.dipole],
+        },
+      ),
+    );
+    await pumpEventQueue();
+    return (radio: at.radio, yagi: at.yagi, dipole: at.dipole, vertical: at.vertical, tower: tower.uuid);
+  }
+
+  // A set aims with the rotator under the antenna it is on: the first rotator listed, or the one
+  // a set last used, turns a mast the set is not transmitting from.
+  test("a set's rotator is the one turning its antenna, and none on an antenna nothing turns", () async {
+    final at = await rotatedShack();
+    final scene = CatRotatorSource(cat);
+    expect(cat.rotatorInUse(), isNull, reason: 'the vertical is on no rotator');
+    expect(scene.resolve(null), isNull, reason: 'not the only rotator there is: the set is on no rotator');
+    expect(cat.resolveAddress('set:A/rotator'), isNull);
+
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    expect(cat.rotatorInUse(), at.tower);
+    expect(scene.resolve(null), at.tower);
+    expect(cat.resolveAddress('set:A/rotator'), at.tower);
+
+    switchDriver.sessions.last
+      ..on = '1'
+      ..report();
+    await pumpEventQueue();
+    expect(cat.rotatorInUse(), at.tower, reason: 'the yagi, moved to by hand on the switch, is on the same mast');
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    expect(cat.rotatorInUse(), isNull);
+  });
+
+  // A station that says nothing of what turns its antennas would otherwise have a rotator panel
+  // naming no rotator aim at nothing at all.
+  test("with no antenna on a rotator, a scene's rotator is the station's first", () async {
+    await shack();
+    final tower = await cat.addNode(typeKey: 'wired-rotator-type', name: 'Tower', config: {'host': 'tower.local'});
+    expect(cat.rotationsDescribed, isFalse);
+    expect(CatRotatorSource(cat).resolve(null), tower.uuid);
+  });
+
+  // The rotator under the set's antenna is what a turn command needs at hand; one the set moved
+  // away from holds a connection, and a controller's client slot, for nothing.
+  test('the rotator in use is connected and listed with the switches, and let go when the antenna leaves it', () async {
+    final at = await rotatedShack();
+    expect(cat.antennaEquipmentInUse.contains(at.tower), isFalse);
+    expect(cat.stateFor(at.tower).status, isNot(EquipmentStatus.connected));
+
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    await pumpEventQueue();
+    expect(cat.antennaEquipmentInUse, containsAll([at.tower]));
+    expect(cat.antennaSwitchesInUse.contains(at.tower), isFalse, reason: 'a rotator is no switch to route through');
+    expect(cat.stateFor(at.tower).status, EquipmentStatus.connected);
+
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    await pumpEventQueue();
+    expect(cat.stateFor(at.tower).status, EquipmentStatus.disconnected);
+  });
+
+  // One mast turns once: an antenna listed on a second rotator is that rotator's, or two rotators
+  // would each claim to aim it. The list is the station's, never the rotator's own setting.
+  test("an antenna listed on another rotator moves to it, kept as the station's, and goes with what is removed", () async {
+    final at = await rotatedShack();
+    final mast = await cat.addNode(typeKey: 'wired-rotator-type', name: 'Mast', config: {'host': 'mast.local'});
+    await cat.updateNode(
+      mast.copyWith(
+        config: {
+          ...mast.config,
+          rotatorAntennasConfigKey: [at.yagi],
+        },
+      ),
+    );
+    expect(cat.rotatorTurning(at.yagi), mast.uuid);
+    expect(cat.antennasTurnedBy(at.tower), [at.dipole]);
+    expect(cat.nodeFor(mast.uuid)!.config.containsKey(rotatorAntennasConfigKey), isFalse);
+    expect(cat.rotationFormValues(cat.nodeFor(mast.uuid)!), {
+      rotatorAntennasConfigKey: [at.yagi],
+    });
+
+    final saved = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+    await load(saved);
+    expect(cat.rotatorTurning(at.yagi), mast.uuid);
+    expect(cat.rotatorTurning(at.dipole), at.tower);
+
+    await cat.removeNode(at.dipole);
+    expect(cat.antennasTurnedBy(at.tower), isEmpty, reason: 'an antenna removed is on no rotator');
+    Future<void> list(List<String> antennas) async {
+      final node = cat.nodeFor(mast.uuid)!;
+      await cat.updateNode(node.copyWith(config: {...node.config, rotatorAntennasConfigKey: antennas}));
+    }
+
+    await list([at.yagi, at.vertical]);
+    expect(cat.rotatorTurning(at.vertical), mast.uuid);
+    await list([at.yagi]);
+    expect(cat.rotatorTurning(at.vertical), isNull, reason: 'an antenna taken off the list is on no rotator');
+    await cat.removeNode(mast.uuid);
+    expect(cat.rotationsDescribed, isFalse, reason: 'a rotator removed turns nothing');
+  });
+
+  // Turning a mast ahead of switching to its antenna is the operator's own connection: let go
+  // when the set steps off it again, the rotator stops answering a panel aimed at it, and a
+  // controller that resets when its port opens is reset at every step.
+  test('a rotator the operator connected is left connected when the set moves off its antenna', () async {
+    final at = await rotatedShack();
+    await cat.connect(at.tower);
+    await pumpEventQueue();
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    await pumpEventQueue();
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    await pumpEventQueue();
+    expect(cat.stateFor(at.tower).status, EquipmentStatus.connected);
+  });
+
+  // A rotatable receive loop is what the operator aims while listening: read from the transmit
+  // antenna alone, the set would have no rotator and the loop's would never be connected.
+  test("a set's rotator is the one turning its receive antenna where none turns its transmit one", () async {
+    final at = await rotatedShack(separate: true);
+    await cat.setDesignated(kCategoryAntenna, at.vertical);
+    await cat.setDesignated(kSlotReceiveAntenna, at.yagi);
+    await pumpEventQueue();
+    expect(cat.receiveAntennaInUse(), at.yagi);
+    expect(cat.rotatorInUse(), at.tower);
+    expect(cat.antennaEquipmentInUse, contains(at.tower));
+  });
+
+  // A set on a peer's radio has no switches in use; its rotator, read from the antenna picked for
+  // that radio, would be connected and listed under a radio that is not this station's.
+  test("a set on a peer's radio has no rotator in use", () async {
+    final at = await rotatedShack();
+    await cat.setRadio1(PeerRadio(PeerRadioSelection(deviceId: 'remote-device', radioId: 'remote-rig', radioName: 'Remote')));
+    await cat.setDesignated(kCategoryAntenna, at.dipole);
+    await pumpEventQueue();
+    expect(cat.antennaInUse(), at.dipole, reason: 'the pick stands for the peer radio');
+    expect(cat.antennaEquipmentInUse, isNot(contains(at.tower)));
+  });
+
+  // An entry naming equipment that did not load, or a rotator now something else, would keep a
+  // panel naming no rotator aimed at a ghost instead of the station's first rotator.
+  test('rotations naming equipment that is gone, or is no rotator, name nothing', () async {
+    await load({
+      'version': 4,
+      'nodes': {
+        'yagi': {'typeKey': 'wired-antenna-type', 'name': 'Yagi', 'config': <String, dynamic>{}},
+        'loop': {'typeKey': 'wired-antenna-type', 'name': 'Loop', 'config': <String, dynamic>{}},
+        'sw': {
+          'typeKey': 'wired-switch-type',
+          'name': 'Switch',
+          'config': {'host': 'switch.local'},
+        },
+        'rot': {
+          'typeKey': 'wired-rotator-type',
+          'name': 'Rotator',
+          'config': {'host': 'rot.local'},
+        },
+      },
+      'rotations': {'yagi': 'sw', 'loop': 'gone'},
+    });
+    expect(cat.rotationsDescribed, isFalse);
+    expect(cat.rotatorTurning('yagi'), isNull);
+    expect(CatRotatorSource(cat).resolve(null), 'rot');
+    await cat.setDesignated(kCategoryAntenna, 'yagi');
+    final saved = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+    expect(saved['rotations'], {'yagi': 'sw'}, reason: 'an entry naming what did not load is dropped');
+  });
+
+  // An edit the keychain refuses is not saved: rotations it changed, left changed, would aim the
+  // set with a list the station does not have, and the next save would write it.
+  test("a rotator edit that fails to save leaves the antennas it turns as they were", () async {
+    await load({
+      'version': 4,
+      'nodes': {
+        'yagi': {'typeKey': 'wired-antenna-type', 'name': 'Yagi', 'config': <String, dynamic>{}},
+        'rot': {
+          'typeKey': 'wired-rotator-type',
+          'name': 'Rotator',
+          'config': {'host': 'rot.local'},
+        },
+      },
+      'rotations': {'yagi': 'rot'},
+    }, true);
+    final rot = cat.nodeFor('rot')!;
+    await expectLater(cat.updateNode(rot.copyWith(config: {...rot.config, 'password': 'secret', rotatorAntennasConfigKey: <String>[]})), throwsA(anything));
+    expect(cat.rotatorTurning('yagi'), 'rot');
   });
 }

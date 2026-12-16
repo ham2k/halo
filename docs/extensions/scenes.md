@@ -913,7 +913,10 @@ one. Placed like a native control, it takes:
 
 - `rotator`, a rotator's id from `listEquipment`, from API 35 an
   [address by role](radio.md#addressing-by-role) such as `tag:tower`, or the
-  name of a rotator in the scene's `sources`; omitted, the station's first.
+  name of a rotator in the scene's `sources`; omitted, the rotator turning
+  the antenna of the logging set the operator is in, where the operator has
+  said which antennas each rotator turns (none on an antenna no rotator
+  turns), and the station's first rotator where they have not.
 - `home`, `{ lat, lon }`, the map's center; omitted, the operation's
   location. With neither, the map says it has no place to center on and
   draws a bare compass, still true and still clickable.

@@ -14,6 +14,13 @@ const _wiringKey = 'wiring';
 /// The station blob's key for the jacks each radio last named, by its device entry.
 const _jacksKey = 'radioJacks';
 
+/// The station blob's key for the rotator turning each antenna, by the antenna.
+const _rotationsKey = 'rotations';
+
+/// A rotator's editor field listing the antennas it turns: the station's, taken out of the
+/// rotator's config on save, as the Wiring fields are.
+const rotatorAntennasConfigKey = 'turnsAntennas';
+
 /// How long a route sent waits for the switches to say they moved before what they say is read as
 /// the operator's: until then, the old position they report is the route still on its way.
 const _antennaRouteWait = Duration(seconds: 5);
@@ -34,12 +41,17 @@ extension CatAntennas on CatService {
   static final _switchesInUseOf = Expando<Set<String>>();
   static final _wiringRoutedOf = Expando<List<WiringEdge>>();
   static final _jacksNamedOf = Expando<Map<String, List<String>>>();
+  static final _rotationsOf = Expando<Map<String, String>>();
+  static final _rotatorsBroughtUpOf = Expando<Set<String>>();
 
   List<WiringEdge> get _wiring => _wiringOf[this] ??= [];
 
   /// The jacks each radio named when last connected, by device entry: what its Wiring fields and
   /// the other switches' "goes to" lists offer while it is not.
   Map<String, List<String>> get _jacksNamed => _jacksNamedOf[this] ??= {};
+
+  /// The rotator turning each antenna, by the antenna: one per antenna, as one mast turns once.
+  Map<String, String> get _rotations => _rotationsOf[this] ??= {};
 
   /// Routes sent or waiting, by radio.
   Map<String, _AntennaRoute> get _antennaRouting => _routingOf[this] ??= {};
@@ -71,6 +83,15 @@ extension CatAntennas on CatService {
           for (final MapEntry(:key, :value) in named.entries)
             if (value is List) '$key': [for (final jack in value) '$jack'],
       });
+    _rotations
+      ..clear()
+      ..addAll({
+        if (stored[_rotationsKey] case final Map<dynamic, dynamic> turned)
+          for (final MapEntry(:key, :value) in turned.entries)
+            // An entry naming equipment that did not load names nothing, and would keep the
+            // station from ever falling back to its first rotator.
+            if (value is String && _nodes.containsKey('$key') && _nodes.containsKey(value)) '$key': value,
+      });
     // Wiring fields stored as a switch's own config are edges, read in here and gone from it.
     for (final node in [..._nodes.values]) {
       if (_inputsOf(node) == null || !node.config.keys.any(_isWiringFormKey)) continue;
@@ -78,21 +99,31 @@ extension CatAntennas on CatService {
     }
   }
 
+  /// The wiring as it is, for [_restoreWiring] to put back.
+  ({List<WiringEdge> edges, Map<String, String> rotations}) _wiringSnapshot() => (edges: [..._wiring], rotations: {..._rotations});
+
   /// Puts back the wiring an edit that failed to save had changed.
-  void _restoreWiring(List<WiringEdge> saved) => _wiring
-    ..clear()
-    ..addAll(saved);
+  void _restoreWiring(({List<WiringEdge> edges, Map<String, String> rotations}) saved) {
+    _wiring
+      ..clear()
+      ..addAll(saved.edges);
+    _rotations
+      ..clear()
+      ..addAll(saved.rotations);
+  }
 
   /// The station blob's wiring entries, none while there is nothing to keep.
   Map<String, Object> _wiringBlob() => {
     if (_wiring.isNotEmpty) _wiringKey: [for (final edge in _wiring) edge.toJson()],
     if (_jacksNamed.isNotEmpty) _jacksKey: _jacksNamed,
+    if (_rotations.isNotEmpty) _rotationsKey: _rotations,
   };
 
   /// Forgets the edges at [node], which is leaving the station: left, an antenna removed would be
   /// read back as the one in use, and a switch removed would stand on routes nothing can set.
   void _forgetWiringOf(EquipmentNode node) {
     _jacksNamed.remove(node.uuid);
+    _rotations.removeWhere((antenna, rotator) => antenna == node.uuid || rotator == node.uuid);
     final inputs = _inputsOf(node);
     _wiring.removeWhere(
       (edge) =>
@@ -362,9 +393,66 @@ extension CatAntennas on CatService {
     return found;
   }
 
-  /// Run on every change the service announces: a switch a radio picked, or wiring saved, brings
-  /// into use is connected then, as picking the radio connects it, and one it takes out of use is
-  /// let go, as nothing the sets use any more. Only on the change: the reconnect loop is what
+  /// The rotations whose antenna and rotator are still those kinds of equipment: a rotator
+  /// retyped into something else (an Everyware device the server reports anew) turns nothing.
+  Map<String, String> get _turned => {
+    for (final MapEntry(key: antenna, value: rotator) in _rotations.entries)
+      if (_isOfCategory(antenna, kCategoryAntenna) && _isOfCategory(rotator, kCategoryRotator)) antenna: rotator,
+  };
+
+  bool _isOfCategory(String uuid, String category) => switch (_nodes[uuid]) {
+    final node? => typeFor(node)?.category == category,
+    null => false,
+  };
+
+  /// The rotator turning [antenna], where the operator said one does.
+  String? rotatorTurning(String? antenna) => _turned[antenna];
+
+  /// The antennas [rotator] turns, as its editor lists them.
+  List<String> antennasTurnedBy(String rotator) => [
+    for (final MapEntry(key: antenna, value: turner) in _turned.entries)
+      if (turner == rotator) antenna,
+  ];
+
+  /// The rotator the set whose radio is [radio] aims with (radio1's for null): the one turning the
+  /// antenna the set transmits on, or where none does, the one turning the antenna it receives on
+  /// apart, so it changes as the antennas do; None on antennas no rotator turns. A station that
+  /// says of no antenna what turns it has the position's `rotator` pick, where one is stored.
+  String? rotatorInUse({String? radio}) {
+    final turned = _turned;
+    if (turned.isEmpty) return designatedFor(kCategoryRotator, radio: radio);
+    return turned[antennaInUse(radio: radio)] ?? turned[receiveAntennaInUse(radio: radio)];
+  }
+
+  /// Whether the station says what turns any of its antennas: where it does, a set's rotator is
+  /// the one on its antenna ([rotatorInUse]).
+  bool get rotationsDescribed => _turned.isNotEmpty;
+
+  /// What the sets' antennas depend on: the switches they are wired through
+  /// ([antennaSwitchesInUse]) and the rotators turning the antennas they transmit and receive on.
+  /// Shown with the radio in use, and kept connected as it is. A set with no local radio has
+  /// none, as it has no switches in use.
+  Set<String> get antennaEquipmentInUse {
+    final switches = antennaSwitchesInUse;
+    // Run on every change the service announces: a station with no rotations walks no graph for them.
+    if (_rotations.isEmpty) return switches;
+    final turned = _turned;
+    return {
+      ...switches,
+      for (final radio in _setRadios)
+        if (radio != null || _localRadio1 != null) ...[?turned[antennaInUse(radio: radio)], ?turned[receiveAntennaInUse(radio: radio)]],
+    };
+  }
+
+  /// The rotators the app connected for coming into use. Only these are let go when the set's
+  /// antenna leaves them: a rotator the operator had connected already, to turn a mast ahead of
+  /// switching to it, is theirs, and one whose port resets its controller on opening would be
+  /// reset at every step through the antennas.
+  Set<String> get _rotatorsBroughtUp => _rotatorsBroughtUpOf[this] ??= {};
+
+  /// Run on every change the service announces: a switch or rotator a radio picked, or wiring
+  /// saved, brings into use is connected then, as picking the radio connects it, and one it takes
+  /// out of use is let go, as nothing the sets use any more. Only on the change: the reconnect loop is what
   /// keeps trying one that did not answer, and a switch the operator connects by hand stays so.
   /// Wiring saved also routes each set's picks again: a new way to the antenna picked is one the
   /// switches are not on yet.
@@ -375,13 +463,16 @@ extension CatAntennas on CatService {
       if (routed != null) _routeAntennas();
     }
     _releaseHeldAntennaRoutes();
-    final now = antennaSwitchesInUse;
+    final now = antennaEquipmentInUse;
     final before = _switchesInUseOf[this] ?? const <String>{};
     _switchesInUseOf[this] = now;
     for (final uuid in now.difference(before)) {
+      final down = const {EquipmentStatus.disconnected, EquipmentStatus.error}.contains(stateFor(uuid).status);
+      if (down && _isOfCategory(uuid, kCategoryRotator)) _rotatorsBroughtUp.add(uuid);
       unawaited(Future<void>.microtask(() => _reconnectWithRetries(uuid)));
     }
     for (final uuid in before.difference(now)) {
+      if (_isOfCategory(uuid, kCategoryRotator) && !_rotatorsBroughtUp.remove(uuid)) continue;
       if (!_stillWanted(uuid, now)) unawaited(Future<void>.microtask(() => disconnect(uuid, byUser: false)));
     }
   }
@@ -616,11 +707,34 @@ extension CatAntennas on CatService {
     };
   }
 
+  /// A rotator editor's field of the antennas it turns ([rotatorAntennasConfigKey]), from the
+  /// rotations; nothing for anything else.
+  Map<String, List<String>> rotationFormValues(EquipmentNode node) =>
+      typeFor(node)?.category == kCategoryRotator ? {rotatorAntennasConfigKey: antennasTurnedBy(node.uuid)} : const {};
+
   static bool _isWiringFormKey(String key) => isSwitchAntennaNodeConfigKey(key) || isSwitchPortFeedsConfigKey(key);
 
   /// [node] with its Wiring fields taken out of its config and into the edges: an edge is no
   /// setting of either end. A field left empty removes its edge.
-  EquipmentNode _takeWiring(EquipmentNode node) {
+  EquipmentNode _takeWiring(EquipmentNode node) => _takeEdges(_takeRotations(node));
+
+  /// [node] with a rotator's list of the antennas it turns taken out of its config and into the
+  /// rotations: each listed antenna is this rotator's from now on, whichever turned it before, and
+  /// each it no longer lists is turned by none.
+  EquipmentNode _takeRotations(EquipmentNode node) {
+    if (!node.config.containsKey(rotatorAntennasConfigKey)) return node;
+    if (typeFor(node)?.category == kCategoryRotator) {
+      _rotations.removeWhere((_, rotator) => rotator == node.uuid);
+      if (node.config[rotatorAntennasConfigKey] case final List<dynamic> listed) {
+        for (final antenna in listed) {
+          if (_nodes['$antenna'] case final found? when typeFor(found)?.category == kCategoryAntenna) _rotations[found.uuid] = node.uuid;
+        }
+      }
+    }
+    return node.copyWith(config: {...node.config}..remove(rotatorAntennasConfigKey));
+  }
+
+  EquipmentNode _takeEdges(EquipmentNode node) {
     final address = _inputsOf(node);
     if (address == null || !node.config.keys.any(_isWiringFormKey)) return node;
     for (final MapEntry(:key, :value) in node.config.entries) {

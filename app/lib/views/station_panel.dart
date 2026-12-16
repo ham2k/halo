@@ -494,7 +494,7 @@ class StationPanel extends StatelessWidget {
         // More rather than inside either.
         if (model.category == kCategoryAntennaSwitch) ...[..._switchCurrentState(context, node), ..._switchWiring(context, type, node)],
         if (model.category == kCategoryTransceiver) ..._radioJackWiring(context, node),
-        if (model.category == kCategoryRotator) ..._rotatorCurrentState(context, node),
+        if (model.category == kCategoryRotator) ...[..._rotatorCurrentState(context, node), ..._rotatorAntennas(context)],
         if (model.category == kCategoryAmplifier) ...[
           ..._amplifierCurrentState(context, node),
           if (type.driver.antennaPortCount > 0) ..._switchWiring(context, type, node),
@@ -553,6 +553,7 @@ class StationPanel extends StatelessWidget {
           for (final port in _cat.stateFor(node.uuid).switchPorts) switchPortRoutingFormKey(port.key): ?port.selectedAntennaKey,
         // The wiring is the station's, not the node's: its fields open on the edges.
         if (node != null) ..._cat.wiringFormValues(node),
+        if (node != null) ..._cat.rotationFormValues(node),
       },
       // Runs per field on submit, so a bad address blocks the save and says
       // so on the address field rather than failing later at connect time.

@@ -487,7 +487,7 @@ class CatService extends ChangeNotifier
   ];
 
   /// The nodes an automatic reconnect aims at: radio1 and radio2, the key in use when it is a
-  /// device of its own, the GPS receiver, the antenna switches the sets' radios are wired through.
+  /// device of its own, the GPS receiver, the switches and rotators the sets' antennas depend on.
   /// All the app needs, and none should wait for a button. A K4 also restores the logical
   /// receivers sharing either radio's physical connection.
   Set<String> get _autoConnectTargets {
@@ -496,7 +496,7 @@ class CatService extends ChangeNotifier
       ?radio2,
       ?_so2rSwitchNode,
       ?gpsReceiver,
-      ...antennaSwitchesInUse,
+      ...antennaEquipmentInUse,
       ..._k4SiblingIds(_localRadio1),
       ..._k4SiblingIds(radio2),
       for (final keyer in {designatedFor(kCategoryKey), if (radio2 != null) designatedFor(kCategoryKey, radio: radio2)})
@@ -926,7 +926,7 @@ class CatService extends ChangeNotifier
       final id? when !_nodes.containsKey(id) => EquipmentNode(uuid: id, typeKey: prepared.typeKey, name: prepared.name, config: prepared.config),
       _ => prepared,
     };
-    final wiring = [..._wiring];
+    final wiring = _wiringSnapshot();
     final EquipmentNode stored;
     try {
       stored = await _stashSecrets(_takeWiring(node));
@@ -984,7 +984,7 @@ class CatService extends ChangeNotifier
     if (!_nodes.containsKey(edited.uuid)) return;
     // The edges an edit makes are live only once the edit is saved: one the keychain refuses
     // leaves the wiring as it was, as it leaves the node.
-    final wiring = [..._wiring];
+    final wiring = _wiringSnapshot();
     try {
       await _updateNode(_takeWiring(edited));
     } catch (_) {

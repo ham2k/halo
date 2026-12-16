@@ -122,6 +122,7 @@ extension CatAddresses on CatService {
   String? _picked(String kind, String? radio) => switch (kind) {
     kCategoryAntenna => antennaInUse(radio: radio),
     kSlotReceiveAntenna => receiveAntennaInUse(radio: radio),
+    kCategoryRotator => rotatorInUse(radio: radio),
     _ => designatedFor(kind, radio: radio),
   };
 
@@ -137,6 +138,7 @@ extension CatAddresses on CatService {
       'rx/antenna' => picks(kSlotReceiveAntenna) ?? picks(kCategoryAntenna),
       'rxAudio' => picks(kSlotReceiveAudio),
       'txAudio' => picks(kSlotTransmitAudio),
+      'rotator' => picks(kCategoryRotator),
       _ => null,
     };
     return [?picked];

@@ -70,8 +70,10 @@ class SceneRotatorReading {
 
 /// Where rotator maps get their rotators, and the places they centre on and mark.
 abstract class SceneRotatorSource {
-  /// The node a control's `rotator` names; null names the station's first
-  /// rotator. Null when there is no such rotator.
+  /// The node a control's `rotator` names; null names the rotator turning
+  /// the operator's set's antenna, where the station says what turns its
+  /// antennas, and the station's first rotator where it does not. Null when
+  /// there is no such rotator.
   String? resolve(String? rotator);
 
   SceneRotatorReading read(String uuid);

@@ -26,6 +26,31 @@ extension _EditorAnnotations on StationPanel {
     };
   }
 
+  /// The antennas a rotator turns: the station's, as the Wiring fields are, so a set on one of
+  /// them aims with this rotator (station-model.md § 7).
+  List<Map<String, dynamic>> _rotatorAntennas(BuildContext context) {
+    final st = context.t.settings.station;
+    final antennas = [
+      for (final node in _cat.nodes)
+        if (_cat.typeFor(node)?.category == kCategoryAntenna) {'value': node.uuid, 'label': _cat.displayNameFor(node)},
+    ];
+    return [
+      {'type': 'header', 'style': 'category', 'title': st.switchWiringHeader},
+      if (antennas.isEmpty)
+        {'type': 'markdown', 'text': st.rotatorAntennasNone}
+      else
+        {
+          'type': 'field',
+          'fieldType': 'multiselect',
+          'compact': true,
+          'key': rotatorAntennasConfigKey,
+          'label': st.rotatorAntennas,
+          'description': st.rotatorAntennasDescription,
+          'options': antennas,
+        },
+    ];
+  }
+
   /// The operator's own name for the port wins, typed in Wiring for exactly
   /// this. Then their own antenna node, where they linked one: the switch
   /// calls it what somebody typed into the switch's own web page, possibly
