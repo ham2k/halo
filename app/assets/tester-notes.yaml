@@ -11,6 +11,7 @@ upcoming:
     - "Added Kenwood TS-590S, TS-890S and TS-990S to the radio list"
     - "New ANT, TX and RX commands, and ⌘T/⌘R, pick antennas"
     - "New equipment tags in Station Configuration, which extensions find it by"
+    - "Added an SPE amplifier's antenna ports to the antenna wiring"
 
 "201":
   changes:

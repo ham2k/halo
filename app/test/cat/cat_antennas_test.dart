@@ -151,6 +151,46 @@ class _SwitchDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _SwitchSession(sink)..let(sessions.add);
 }
 
+/// An amplifier with two antenna ports, which says where it is and is moved only from its own
+/// panel: [keys] records any key the app presses, which must stay empty.
+class _AmplifierSession with _Quiet implements AmplifierSession {
+  final EquipmentSink sink;
+  _AmplifierSession(this.sink);
+
+  int antenna = 1;
+  int? receiveAntenna;
+  final keys = <AmplifierKey>[];
+
+  void report() => (sink as AmplifierSink).reportAmplifier(
+    AmplifierStatus(model: '15K', operate: true, transmitting: false, input: 1, level: AmplifierLevel.low, antenna: antenna, receiveAntenna: receiveAntenna),
+  );
+
+  @override
+  void startUpdates() => report();
+  @override
+  void pressKey(AmplifierKey key) => keys.add(key);
+  @override
+  bool get canPowerOn => false;
+  @override
+  Future<bool> powerOn({bool answering = false}) async => false;
+  @override
+  Future<bool> powerOff() async => false;
+}
+
+class _AmplifierDriver extends EquipmentDriver {
+  final sessions = <_AmplifierSession>[];
+  @override
+  String get key => 'wired-amp';
+  @override
+  String get name => 'Wired Amplifier';
+  @override
+  int get antennaPortCount => 2;
+  @override
+  int get devicePortCount => 2;
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _AmplifierSession(sink)..let(sessions.add);
+}
+
 class _AntennaDriver extends EquipmentDriver {
   @override
   String get key => 'wired-antenna';
@@ -171,6 +211,7 @@ void main() {
   late CatService cat;
   late _RadioDriver radioDriver;
   late _SwitchDriver switchDriver;
+  late _AmplifierDriver ampDriver;
 
   Future<CatService> load([Map<String, dynamic>? blob]) async {
     SharedPreferences.setMockInitialValues({if (blob != null) 'stationEquipment': jsonEncode(blob)});
@@ -178,6 +219,7 @@ void main() {
     radio = RadioService(prefs, writeDelay: Duration.zero);
     radioDriver = _RadioDriver();
     switchDriver = _SwitchDriver();
+    ampDriver = _AmplifierDriver();
     final transport = _FakeTransport();
     EquipmentModel model(String key, String category, EquipmentDriver driver) => EquipmentModel(
       key: key,
@@ -193,6 +235,7 @@ void main() {
           model('wired-radio', kCategoryTransceiver, radioDriver),
           model('wired-switch', kCategoryAntennaSwitch, switchDriver),
           model('wired-antenna', kCategoryAntenna, _AntennaDriver()),
+          model('wired-amp', kCategoryAmplifier, ampDriver),
         ],
         transports: {'fake': transport},
       ),
@@ -693,5 +736,122 @@ void main() {
     radio.setVfo('vfoA', band: '40m');
     expect(cat.antennaChoices().map((node) => node.uuid), [at.dipole, at.vertical]);
     expect(cat.antennaChoices(receive: true).map((node) => node.uuid), isEmpty, reason: 'this radio receives on its transmit antenna');
+  });
+
+  /// A radio whose ANT1 takes an amplifier's first input, with a yagi on the amplifier's port 1 and
+  /// a dipole on its port 2, and a vertical straight on ANT2. The radio is on ANT2.
+  Future<({String radio, String amp, String yagi, String dipole, String vertical})> ampShack({bool separate = false}) async {
+    await load();
+    radioDriver.separate = separate;
+    Future<String> antenna(String name) async => (await cat.addNode(typeKey: 'wired-antenna-type', name: name)).uuid;
+    final yagi = await antenna('Yagi'), dipole = await antenna('Dipole'), vertical = await antenna('Vertical');
+    final radioNode = await cat.addNode(typeKey: 'wired-radio-type', config: {'host': 'radio.local'});
+    final ampNode = await cat.addNode(typeKey: 'wired-amp-type', config: {'host': 'amp.local'});
+    await cat.setRadio1(LocalRadio(radioNode.uuid));
+    await cat.setDesignated(kCategoryAntenna, vertical);
+    await cat.updateNode(
+      ampNode.copyWith(config: {...ampNode.config, 'antennaNode_1': yagi, 'antennaNode_2': dipole, 'portFeeds_1': '${radioNode.uuid}/switch:ant/in:ANT1'}),
+    );
+    await cat.updateNode(radioNode.copyWith(config: {...radioNode.config, 'antennaNode_ANT2': vertical}));
+    await cat.connect(radioNode.uuid);
+    await cat.connect(ampNode.uuid);
+    await pumpEventQueue();
+    return (radio: radioNode.uuid, amp: ampNode.uuid, yagi: yagi, dipole: dipole, vertical: vertical);
+  }
+
+  // The amplifier changes antenna with the band by its own memory: read as nothing, a contact
+  // would credit the antenna it left; fought, the app would press keys behind the operator's back.
+  test("an amplifier's antenna port is the antenna the set is on, and the pick follows it", () async {
+    final at = await ampShack();
+    expect(cat.antennasReachable(), {at.yagi, at.dipole, at.vertical});
+    await cat.setDesignated(kCategoryAntenna, at.yagi);
+    expect(radioDriver.sessions.last.asked, ['ANT1'], reason: 'the amplifier is already on the yagi: only the jack moves');
+    expect(cat.antennaInUse(), at.yagi);
+    final amp = ampDriver.sessions.last
+      ..antenna = 2
+      ..report();
+    expect(cat.antennaInUse(), at.dipole);
+    expect(cat.designatedFor(kCategoryAntenna), at.dipole);
+    expect(amp.keys, isEmpty, reason: 'nothing presses the amplifier toward the pick');
+    expect(cat.antennaRoute(at.dipole), [(port: 'ANT1', label: 'ANT1'), (port: '2', label: null)]);
+  });
+
+  // Waited on, a route only the amplifier's own keys could take would hold the pick on an antenna
+  // nothing is going to connect.
+  test('a pick behind another amplifier port is refused at once, and nothing is pressed', () async {
+    final at = await ampShack();
+    runOnFakeClock((async) async {
+      final refused = <AntennaRouteRefused>[];
+      cat.antennaRoutesRefused.listen(refused.add);
+      await cat.setDesignated(kCategoryAntenna, at.dipole);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(refused, [(wanted: at.dipole, connected: at.vertical)]);
+      expect(cat.designatedFor(kCategoryAntenna), at.vertical);
+      expect(radioDriver.sessions.last.asked, isEmpty, reason: 'no half a route: the jack stays where it is');
+      expect(ampDriver.sessions.last.keys, isEmpty);
+    });
+  });
+
+  // A radio on one jack still listens on the amplifier's receive antenna: read as the transmit
+  // one, a Beverage behind the amplifier would never show.
+  test("an amplifier's receive antenna is the set's receive antenna", () async {
+    final at = await ampShack();
+    await cat.setDesignated(kCategoryAntenna, at.yagi);
+    expect(cat.receiveAntennaInUse(), isNull, reason: 'receiving where it transmits');
+    ampDriver.sessions.last
+      ..receiveAntenna = 2
+      ..report();
+    expect(cat.receiveAntennaInUse(), at.dipole);
+    expect(cat.antennaInUse(), at.yagi);
+    expect(cat.resolveAddress('set:A/rx/antenna'), at.dipole);
+  });
+
+  // Opening an amplifier's port can switch it on, and an amplifier that is off is no dead link:
+  // being on the wiring brings a switch beyond it into use, never the amplifier.
+  test('an amplifier on the wiring is walked through, and never connected for it', () async {
+    final at = await ampShack();
+    final switchNode = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
+    await cat.disconnect(at.amp);
+    Future<void> wire(String radioPort) async {
+      final amp = cat.nodeFor(at.amp)!;
+      await cat.updateNode(amp.copyWith(config: {...amp.config, 'portFeeds_1': radioPort, 'antennaNode_2': '${switchNode.uuid}/switch:main/out:1'}));
+      await pumpEventQueue();
+    }
+
+    // Out of the sets' wiring and back into it: what comes into use is connected then.
+    await wire('');
+    await wire('${at.radio}/switch:ant/in:ANT1');
+    expect(cat.antennaSwitchesInUse, {switchNode.uuid});
+    expect(cat.stateFor(switchNode.uuid).status, isNot(EquipmentStatus.disconnected), reason: 'the switch beyond it is in use');
+    expect(cat.stateFor(at.amp).status, EquipmentStatus.disconnected);
+  });
+
+  // An amplifier that is off says nothing, and is no reason the switch beyond it cannot move:
+  // read as a setting the app cannot make, it would leave every antenna behind it unroutable.
+  test('a switch behind an amplifier that says nothing is still routed', () async {
+    final at = await ampShack();
+    final switchNode = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
+    final loop = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Loop')).uuid;
+    await cat.updateNode(switchNode.copyWith(config: {...switchNode.config, 'antennaNode_3': loop}));
+    final amp = cat.nodeFor(at.amp)!;
+    await cat.updateNode(amp.copyWith(config: {...amp.config, 'antennaNode_2': '${switchNode.uuid}/switch:main/out:1'}));
+    await cat.connect(switchNode.uuid);
+    await cat.disconnect(at.amp);
+    await pumpEventQueue();
+    await cat.setDesignated(kCategoryAntenna, loop);
+    expect(switchDriver.sessions.last.asked, ['1->3']);
+    expect(radioDriver.sessions.last.asked, ['ANT1']);
+  });
+
+  // The amplifier transmits on one port and receives on another through the same input: held as
+  // one setting, its receive antenna would conflict with its transmit one and never be offered.
+  test("an amplifier's receive antenna is offered on a radio that receives apart", () async {
+    final at = await ampShack(separate: true);
+    await cat.setDesignated(kCategoryAntenna, at.yagi);
+    ampDriver.sessions.last
+      ..receiveAntenna = 2
+      ..report();
+    expect(cat.receiveAntennaInUse(), at.dipole);
+    expect(cat.receiveAntennasReachable(), contains(at.dipole));
   });
 }

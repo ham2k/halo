@@ -63,6 +63,12 @@ const kComputerDevice = 'computer';
 const radioSwitchKey = 'ant';
 const radioSwitchOutputs = [kCapabilityReceiver, kCapabilityTransmitter];
 
+/// An amplifier's antenna ports, as the antenna graph reads them: a
+/// [kCapabilitySwitch] address whose inputs are its antenna ports and whose
+/// outputs are its radio inputs. Never offered as a capability, since the app
+/// reads it and never sets it (docs/design/cat.md § The antenna graph).
+const amplifierSwitchKey = 'amp';
+
 /// The one jack of a radio that names none, as its wiring names it.
 const radioSingleJack = 'ANT';
 

@@ -270,7 +270,8 @@ extension _EditorAnnotations on StationPanel {
         : [
             // No name to show: nothing has told us one yet, and inventing
             // "Antenna 1" would look like something the switch reported.
-            for (var i = 1; i <= type.driver.antennaPortCount; i++) SwitchAntenna(key: '$i', name: ''),
+            for (var i = 1; i <= type.driver.antennaPortCountFor(node == null ? const EquipmentState() : _cat.stateFor(node.uuid)); i++)
+              SwitchAntenna(key: '$i', name: ''),
           ];
 
     final feeds = _cat.wiringFeeds(node);

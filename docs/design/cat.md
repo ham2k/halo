@@ -3751,6 +3751,28 @@ Antenna…") is wired, never picked, unlike one from the Add dialog: picked,
 routing would throw the switch onto an antenna the operator was only
 describing.
 
+**An amplifier is read through, never set.** An amplifier with antenna ports of
+its own (an SPE Expert) is in the wiring as `<amp>/switch:amp`: its antenna
+ports are inputs, fed by antennas or a switch's radio port, and its radio
+inputs are outputs, wired to a radio's jack, edited in its own editor as a
+switch's are. Its report says which input is selected and the antenna port it
+transmits on, and a receive antenna apart where it has one; the walk reads the
+selected input through them, the receive side through the receive antenna, so a
+radio on one jack still receives apart behind it. Nothing presses its keys
+(§ Amplifiers, "Keys, not settings"): it picks its antenna by its own band
+memory. A route through a port it is not on is refused at once, and the pick
+stays on what is connected, rather than waited on. One that says nothing (off,
+or not connected) is taken as on the way: the switches beyond it are still
+routed, and the antenna read is the set's pick, as for any silent switch. It is
+no setting a route holds either, so its receive antenna never conflicts with the
+transmit route through the same input. An amplifier that starts
+reporting, or moves (a band change), is where the set is, and the pick follows
+it. Walked through, never listed among the switches in use: an amplifier is no
+auto-connect target, and opening its port can switch it on. Its editor offers
+the antenna ports of the model it reports, four on a 1.3K-FA and six on a
+2K-FA by the programmer's guide, and six on a 1.5K-FA or before it reports,
+since the guide gives no count for it; two inputs on each.
+
 **One resolver.** `antennaInUse` walks the wiring from the radio's transmit
 output through each switch as it says it is now; where the wiring says nothing
 of that radio, or a switch on the way says nothing, it is the set's pick. The
@@ -4109,6 +4131,8 @@ Three choices the layer makes for every amplifier:
 - **The band is the amplifier's.** It follows the radio's CAT or band data by itself, as it
   does with no computer at all, so nothing here sets it from the app's VFO. Band Down and
   Band Up are offered as the keys they are.
+- **Its antenna ports are read, not routed.** Where it has them, they are in the station's
+  wiring (§ The antenna graph), and the antenna it is on is the set's.
 - **Silence is "off".** A switched-off amplifier on its own USB port still enumerates (the
   port's bridge is powered by the cable) and answers nothing. The stale mark therefore
   clears the report, as a GPS receiver's fix is cleared, and the row reads "Off, or not

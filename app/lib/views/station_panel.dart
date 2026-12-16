@@ -495,7 +495,10 @@ class StationPanel extends StatelessWidget {
         if (model.category == kCategoryAntennaSwitch) ...[..._switchCurrentState(context, node), ..._switchWiring(context, type, node)],
         if (model.category == kCategoryTransceiver) ..._radioJackWiring(context, node),
         if (model.category == kCategoryRotator) ..._rotatorCurrentState(context, node),
-        if (model.category == kCategoryAmplifier) ..._amplifierCurrentState(context, node),
+        if (model.category == kCategoryAmplifier) ...[
+          ..._amplifierCurrentState(context, node),
+          if (type.driver.antennaPortCount > 0) ..._switchWiring(context, type, node),
+        ],
         ..._everywareElements(context, model, node),
         // Everything else, last: the driver's rarely-touched fields — the
         // poll and meter cadences — and the pairing's troubleshooting

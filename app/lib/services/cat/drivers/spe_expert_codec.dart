@@ -188,6 +188,10 @@ const _speTwoHeatsinkModel = '20K';
 /// localized: a product name is spelled the same in every language.
 const _speModelNames = {'13K': 'Expert 1.3K-FA', '15K': 'Expert 1.5K-FA', '20K': 'Expert 2K-FA'};
 
+/// The antenna ports each model has, by the name its report gives it: the guide's TX Antenna field
+/// runs "from 0 to 4 for 1.3K-FA or to 6 for 2K-FA". It says nothing of the 1.5K-FA.
+const speAntennaPorts = {'13K': 4, '20K': 6};
+
 /// The status's 19 fields, or null when [text] is not a status the guide
 /// describes. Its fields sit between commas, with one at each end.
 ///

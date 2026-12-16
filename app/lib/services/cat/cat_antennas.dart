@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The station's wiring, and the antenna each set is on through it (docs/design/station-model.md
-// § 7, docs/design/cat.md § The antenna graph): the "fed by" edges as stored, the switches and a
-// radio's own jacks as they say they are now, the route to a picked antenna set, and the antenna
+// § 7, docs/design/cat.md § The antenna graph): the "fed by" edges as stored, the switches, a
+// radio's own jacks and an amplifier's antenna ports as they say they are now, the route to a picked antenna set, and the antenna
 // read back from the switches.
 
 part of 'cat_service.dart';
@@ -109,6 +109,33 @@ extension CatAntennas on CatService {
     return CapabilityAddress(node.uuid, kCapabilitySwitch, key: type.driver.offerKeyWith(type.driverConfig(node.config)));
   }
 
+  /// `<device>/switch:amp` for an amplifier with antenna ports of its own, the address its ports'
+  /// edges are stored against; null for anything else. Read through, never set: the amplifier picks
+  /// its antenna by its own band memory and its own keys (§ Amplifiers, "Keys, not settings").
+  CapabilityAddress? _amplifierAddressOf(EquipmentNode node) {
+    final type = typeFor(node);
+    if (type == null || type.category != kCategoryAmplifier || type.driver.antennaPortCount < 1) return null;
+    return CapabilityAddress(node.uuid, kCapabilitySwitch, key: amplifierSwitchKey);
+  }
+
+  /// [node]'s antenna ports in the wiring, a switch's or an amplifier's; null for anything else.
+  CapabilityAddress? _portsAddressOf(EquipmentNode node) => _switchAddressOf(node) ?? _amplifierAddressOf(node);
+
+  /// [node]'s amplifier as the graph reads it: its selected input on the antenna it transmits on,
+  /// and on its receive antenna where it has one apart. Nothing while it says nothing, as when off.
+  SwitchView _amplifierView(EquipmentNode node, CapabilityAddress address) {
+    final status = stateFor(node.uuid).amplifier;
+    if (status == null) return SwitchView(address, settable: false, readOnly: true);
+    final input = '${status.input}';
+    return SwitchView(
+      address,
+      routes: {input: status.antenna?.toString()},
+      receiveRoutes: {input: status.receiveAntenna?.toString()},
+      settable: false,
+      readOnly: true,
+    );
+  }
+
   /// A radio's own jacks, which every receiver of the radio shares: a Flex's slices pick among
   /// one radio's ANT1 and ANT2.
   CapabilityAddress _jacksOf(String radio) => CapabilityAddress(deviceEntryFor(radio), kCapabilitySwitch, key: radioSwitchKey);
@@ -145,7 +172,9 @@ extension CatAntennas on CatService {
           address,
           routes: {for (final port in stateFor(node.uuid).switchPorts) port.key: port.selectedAntennaKey},
           settable: connectedSession(node.uuid) is AntennaSwitchSession,
-        ),
+        )
+      else if (_amplifierAddressOf(node) case final address?)
+        _amplifierView(node, address),
   ]);
 
   /// The antenna the set whose radio is [radio] (radio1's for null, as [designatedFor] reads it)
@@ -188,15 +217,18 @@ extension CatAntennas on CatService {
   }
 
   /// The antenna the set whose radio is [radio] receives on, where that is not the one it
-  /// transmits on; null where it receives on that one, or the radio cannot receive apart, or the
-  /// wiring says nothing of it.
+  /// transmits on: through the radio's receive jack on a radio that picks one apart, or through an
+  /// amplifier's receive antenna on the way. Null where it receives on that one, or the wiring
+  /// says nothing of it.
   String? receiveAntennaInUse({String? radio}) {
     final uuid = radio ?? _localRadio1;
-    if (uuid == null || !_receivesApart(uuid)) return null;
+    if (uuid == null) return null;
+    final apart = _receivesApart(uuid);
     final graph = _graphFor(uuid);
     final jacks = _jacksOf(uuid);
     if (!graph.describes(jacks)) return null;
-    final rx = graph.antennaAt(jacks, kCapabilityReceiver) ?? designatedFor(kSlotReceiveAntenna, radio: radio);
+    // A radio on one jack still receives apart where an amplifier on its way does.
+    final rx = graph.antennaAt(jacks, kCapabilityReceiver, receive: true) ?? (apart ? designatedFor(kSlotReceiveAntenna, radio: radio) : null);
     return rx == antennaInUse(radio: radio) ? null : rx;
   }
 
@@ -214,7 +246,7 @@ extension CatAntennas on CatService {
     final held = AntennaGraph.holding(tx == null ? const [] : graph.pathTo(jacks, kCapabilityTransmitter, tx) ?? const []);
     return {
       for (final antenna in graph.reachable(jacks, kCapabilityReceiver))
-        if (held.isEmpty || graph.routeTo(jacks, kCapabilityReceiver, antenna, held: held) != null) antenna,
+        if (held.isEmpty || graph.routeTo(jacks, kCapabilityReceiver, antenna, held: held, receive: true) != null) antenna,
     };
   }
 
@@ -270,7 +302,8 @@ extension CatAntennas on CatService {
     final List<({CapabilityAddress address, String input})>? hops;
     if (graph != null && graph.describes(_jacksOf(uuid!))) {
       hops = [
-        for (final step in graph.pathTo(_jacksOf(uuid), receive ? kCapabilityReceiver : kCapabilityTransmitter, antenna) ?? const <RouteStep>[])
+        for (final step
+            in graph.pathTo(_jacksOf(uuid), receive ? kCapabilityReceiver : kCapabilityTransmitter, antenna, receive: receive) ?? const <RouteStep>[])
           (address: step.address, input: step.input),
       ];
     } else {
@@ -304,9 +337,11 @@ extension CatAntennas on CatService {
   }
 
   /// The antenna switches the wiring runs through from each set's radio: what the sets' antennas
-  /// depend on, so shown with the radio in use and kept connected as it is.
+  /// depend on, so shown with the radio in use and kept connected as it is. An amplifier on the
+  /// way is walked through and never listed: one is no auto-connect target (§ Amplifiers), and
+  /// opening its port can switch it on.
   Set<String> get antennaSwitchesInUse {
-    final byAddress = {for (final node in _nodes.values) ?_switchAddressOf(node): node.uuid};
+    final byAddress = {for (final node in _nodes.values) ?_portsAddressOf(node): node.uuid};
     final found = <String>{};
     final seen = <CapabilityAddress>{};
     final queue = [
@@ -319,7 +354,7 @@ extension CatAntennas on CatService {
       for (final edge in _wiring) {
         if (edge.port.capability != at || edge.fedBy.isDevice) continue;
         if (byAddress[edge.fedBy.capability] case final uuid?) {
-          found.add(uuid);
+          if (edge.fedBy.key != amplifierSwitchKey) found.add(uuid);
           queue.add(edge.fedBy.capability);
         }
       }
@@ -402,7 +437,7 @@ extension CatAntennas on CatService {
     final rx = rxPick == tx ? null : rxPick;
     // Transmit goes around the receive route where it can, and through it where it cannot: the
     // transmit antenna is the one a contact credits. Receive never moves the transmit route.
-    final rxWay = rx == null ? null : graph.plan(jacks, kCapabilityReceiver, rx)?.steps;
+    final rxWay = rx == null ? null : graph.plan(jacks, kCapabilityReceiver, rx, receive: true)?.steps;
     final txPlan = tx == null
         ? null
         : (rxWay == null ? null : graph.plan(jacks, kCapabilityTransmitter, tx, held: AntennaGraph.holding(rxWay))) ??
@@ -412,8 +447,15 @@ extension CatAntennas on CatService {
     // unrouted it would stay on the receive antenna it had.
     final rxTarget = rx ?? (apart ? (txPlan != null ? tx : antennaInUse(radio: radio)) : null);
     final txSteps = txPlan?.changes;
-    final rxSteps = rxTarget == null ? null : graph.routeTo(jacks, kCapabilityReceiver, rxTarget, held: AntennaGraph.holding(txPlan?.steps ?? const []));
+    final rxSteps = rxTarget == null
+        ? null
+        : graph.routeTo(jacks, kCapabilityReceiver, rxTarget, held: AntennaGraph.holding(txPlan?.steps ?? const []), receive: true);
+    // A side only an amplifier elsewhere keeps from its antenna is refused now: nothing here will
+    // move the amplifier, so waiting on it would only delay saying so.
+    final txHeld = tx != null && txPlan == null && graph.heldElsewhere(jacks, kCapabilityTransmitter, tx);
+    final rxHeld = rxTarget != null && rxSteps == null && graph.heldElsewhere(jacks, kCapabilityReceiver, rxTarget, receive: true);
     if ((txSteps ?? const []).isEmpty && (rxSteps ?? const []).isEmpty) {
+      if (txHeld || rxHeld) _antennaRouting[uuid] = (tx: txHeld ? tx : null, rx: rxHeld ? rxTarget : null, until: realNowMillis());
       _armRouteWait();
       return;
     }
@@ -424,8 +466,8 @@ extension CatAntennas on CatService {
     }
     // Only what is sent is waited on: a side already in place is no route the switches can refuse.
     _antennaRouting[uuid] = (
-      tx: (txSteps ?? const []).isEmpty ? null : tx,
-      rx: (rxSteps ?? const []).isEmpty ? null : rxTarget,
+      tx: (txSteps ?? const []).isEmpty && !txHeld ? null : tx,
+      rx: (rxSteps ?? const []).isEmpty && !rxHeld ? null : rxTarget,
       until: realNowMillis() + _antennaRouteWait.inMilliseconds,
     );
     _armRouteWait();
@@ -471,13 +513,21 @@ extension CatAntennas on CatService {
   /// left, not a choice.
   void _antennasHeard(String uuid, EquipmentState before, EquipmentState after) {
     final started = (before.switchPorts.isEmpty && after.switchPorts.isNotEmpty) || (before.antennas == null && after.antennas != null);
-    final moved = !listEquals(before.switchPorts, after.switchPorts) || before.antennas != after.antennas;
+    final moved = !listEquals(before.switchPorts, after.switchPorts) || before.antennas != after.antennas || _amplifierPorts(before) != _amplifierPorts(after);
     if (!started && !moved && before.telemetry.transmitting == after.telemetry.transmitting) return;
     if (after.antennas case final antennas? when before.antennas != antennas) _rememberJacks(uuid, antennas);
     if (_wiring.isEmpty) return;
     if (after.antennas case final antennas? when before.antennas != antennas) _moveSingleJackWiring(uuid, antennas);
     _settleAntennas(started: started);
   }
+
+  /// Where an amplifier's antenna ports are, the part of its report the wiring reads. An amplifier
+  /// that starts saying is not routed to the pick, as a switch is: where it is, its band memory
+  /// put it, so the pick follows it.
+  static (int, int?, int?)? _amplifierPorts(EquipmentState state) => switch (state.amplifier) {
+    final status? => (status.input, status.antenna, status.receiveAntenna),
+    null => null,
+  };
 
   /// Each set's antennas against what the switches say: a route held for a transmission goes
   /// once none is on the air, one the switches have not taken yet waits, one they did not take
@@ -549,7 +599,7 @@ extension CatAntennas on CatService {
   /// The address of [node]'s inputs, the ports a "fed by" edge is stored against: an antenna
   /// switch's, or a radio's own jacks, edited on the radio's listed entry.
   CapabilityAddress? _inputsOf(EquipmentNode node) =>
-      _switchAddressOf(node) ?? (_isRadio(node) && deviceEntryFor(node.uuid) == node.uuid ? _jacksOf(node.uuid) : null);
+      _portsAddressOf(node) ?? (_isRadio(node) && deviceEntryFor(node.uuid) == node.uuid ? _jacksOf(node.uuid) : null);
 
   /// The editor's Wiring fields of [node], from the edges: what feeds each of its inputs, an
   /// antenna or a switch's radio port ([switchAntennaNodeConfigKey]), and on a switch, which radio
@@ -620,12 +670,12 @@ extension CatAntennas on CatService {
   /// What can feed one of [node]'s inputs, each with what to call it: the operator's antennas, and
   /// every other switch's radio ports. Null [node] for one being added.
   List<({String value, String label})> wiringFeeds(EquipmentNode? node) {
-    final self = node == null ? null : _switchAddressOf(node);
+    final self = node == null ? null : _portsAddressOf(node);
     return [
       for (final antenna in _nodes.values)
         if (typeFor(antenna)?.category == kCategoryAntenna) (value: antenna.uuid, label: displayNameFor(antenna)),
       for (final other in _nodes.values)
-        if (_switchAddressOf(other) case final address? when address != self)
+        if (_portsAddressOf(other) case final address? when address != self)
           for (final port in _switchOutputs(other))
             (
               value: '${CapabilityAddress.output(address.device, kCapabilitySwitch, address.key!, port.key)}',

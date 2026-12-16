@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The station's antenna side as a graph (docs/design/station-model.md § 7): antennas and switches,
-// a radio's own antenna jacks among them, joined by "fed by" edges. Pure data: what the switches
+// a radio's own antenna jacks and an amplifier's antenna ports among them, joined by "fed by" edges. Pure data: what the switches
 // say now comes in, the settings that connect an antenna go out.
 
 import 'package:flutter/foundation.dart';
@@ -54,10 +54,22 @@ class SwitchView {
   /// its receiver and never its transmitter. An output missing takes any input.
   final Map<String, Set<String>> reach;
 
+  /// Where an output receives, for one that receives on another input than it transmits on: an
+  /// amplifier's receive antenna. An output missing, or null, receives where [routes] has it.
+  final Map<String, String?> receiveRoutes;
+
   /// Whether the app can set it. A radio that names no jacks has one, wired for good.
   final bool settable;
 
-  const SwitchView(this.address, {this.routes = const {}, this.reach = const {}, this.settable = true});
+  /// Whether the app never sets it, connected or not: an amplifier's antenna ports follow its own
+  /// band memory and its own keys. A route it is not already on is refused, not waited for.
+  final bool readOnly;
+
+  const SwitchView(this.address, {this.routes = const {}, this.receiveRoutes = const {}, this.reach = const {}, this.settable = true, this.readOnly = false})
+    : assert(!readOnly || !settable);
+
+  /// Where [output] is now: on the receive side, its receive input where it has one apart.
+  String? routeOf(String output, {bool receive = false}) => (receive ? receiveRoutes[output] : null) ?? routes[output];
 }
 
 /// One setting of a route: [output] of the switch at [address] onto [input].
@@ -90,12 +102,13 @@ class AntennaGraph {
   }
 
   /// The antenna on [output] of [address] now, walking the switches' live routes back through the
-  /// edges. Null where a switch has not said where it is, or an input is fed by nothing.
-  String? antennaAt(CapabilityAddress address, String output) {
+  /// edges: with [receive], each switch's receive side. Null where a switch has not said where it
+  /// is, or an input is fed by nothing.
+  String? antennaAt(CapabilityAddress address, String output, {bool receive = false}) {
     final seen = <CapabilityAddress>{};
     var at = (address: address, output: output);
     while (seen.add(CapabilityAddress.output(at.address.device, kCapabilitySwitch, at.address.key!, at.output))) {
-      final input = _switches[at.address]?.routes[at.output];
+      final input = _switches[at.address]?.routeOf(at.output, receive: receive);
       if (input == null) return null;
       final fed = _feeds[CapabilityAddress.input(at.address.device, kCapabilitySwitch, at.address.key!, input)];
       if (fed == null) return null;
@@ -112,19 +125,33 @@ class AntennaGraph {
   /// the switches are now first: an empty list where it already is. Null where no setting does,
   /// or the route runs through a switch the app cannot set and that is elsewhere, or it would
   /// move a switch output [held] keeps on another input: a receive route around the transmit
-  /// route, which it must not move.
-  List<RouteStep>? routeTo(CapabilityAddress address, String output, String antenna, {Map<(CapabilityAddress, String), String> held = const {}}) =>
-      plan(address, output, antenna, held: held)?.changes;
+  /// route, which it must not move. With [receive], a switch's receive side is where it is now.
+  List<RouteStep>? routeTo(
+    CapabilityAddress address,
+    String output,
+    String antenna, {
+    Map<(CapabilityAddress, String), String> held = const {},
+    bool receive = false,
+  }) => plan(address, output, antenna, held: held, receive: receive)?.changes;
 
   /// [routeTo]'s route whole: every setting on it, and the ones it changes.
-  RoutePlan? plan(CapabilityAddress address, String output, String antenna, {Map<(CapabilityAddress, String), String> held = const {}}) =>
-      _bestPath(address, output, antenna, held: held);
+  RoutePlan? plan(CapabilityAddress address, String output, String antenna, {Map<(CapabilityAddress, String), String> held = const {}, bool receive = false}) =>
+      _bestPath(address, output, antenna, held: held, receive: receive);
+
+  /// Whether [antenna] is out of reach of [output] of [address] only because a switch the app
+  /// never sets ([SwitchView.readOnly]) is elsewhere: a route that is refused at once, since
+  /// nothing will move it.
+  bool heldElsewhere(CapabilityAddress address, String output, String antenna, {bool receive = false}) {
+    if (plan(address, output, antenna, receive: receive) != null) return false;
+    final best = _bestPath(address, output, antenna, settableOnly: false, receive: receive);
+    return best != null && best.changes.any((step) => _switches[step.address]?.readOnly ?? false);
+  }
 
   /// Every setting on the way from [output] of [address] to [antenna], whether it is set now or
   /// not: the route [routeTo] would take, or where it would take none because a switch on the way
   /// cannot be set now (one not connected), the route the wiring has. Null where none reaches it.
-  List<RouteStep>? pathTo(CapabilityAddress address, String output, String antenna) =>
-      (_bestPath(address, output, antenna) ?? _bestPath(address, output, antenna, settableOnly: false))?.steps;
+  List<RouteStep>? pathTo(CapabilityAddress address, String output, String antenna, {bool receive = false}) =>
+      (_bestPath(address, output, antenna, receive: receive) ?? _bestPath(address, output, antenna, settableOnly: false, receive: receive))?.steps;
 
   /// The settings [steps] hold, as [routeTo]'s `held` takes them.
   static Map<(CapabilityAddress, String), String> holding(Iterable<RouteStep> steps) => {for (final step in steps) (step.address, step.output): step.input};
@@ -135,20 +162,33 @@ class AntennaGraph {
     String antenna, {
     bool settableOnly = true,
     Map<(CapabilityAddress, String), String> held = const {},
+    bool receive = false,
   }) {
     RoutePlan? best;
     for (final path in _paths(address, output, const {})) {
       if (path.antenna != antenna) continue;
-      if (path.steps.any((step) => (held[(step.address, step.output)] ?? step.input) != step.input)) continue;
+      if (path.steps.any((step) => !_isReadOnly(step) && (held[(step.address, step.output)] ?? step.input) != step.input)) continue;
       final changes = [
         for (final step in path.steps)
-          if ((held[(step.address, step.output)] ?? _switches[step.address]?.routes[step.output]) != step.input) step,
+          if (_isReadOnly(step)
+              ? switch (_switches[step.address]!.routeOf(step.output, receive: receive)) {
+                  final now? => now != step.input,
+                  null => false,
+                }
+              : (held[(step.address, step.output)] ?? _switches[step.address]?.routeOf(step.output, receive: receive)) != step.input)
+            step,
       ];
       if (settableOnly && changes.any((step) => _switches[step.address]?.settable == false)) continue;
       if (best == null || changes.length < best.changes.length) best = (steps: path.steps, changes: changes);
     }
     return best;
   }
+
+  /// Whether [step] is on a switch the app never sets. Such a switch is no setting a route holds:
+  /// its transmit and receive sides take one output to two inputs, and nothing moves it either
+  /// way. And one that says nothing (an amplifier off, or not connected) is taken as on the way,
+  /// so the switches the app sets beyond it are still routed.
+  bool _isReadOnly(RouteStep step) => _switches[step.address]?.readOnly ?? false;
 
   Iterable<({String antenna, List<RouteStep> steps})> _paths(CapabilityAddress address, String output, Set<CapabilityAddress> seen) sync* {
     final here = CapabilityAddress.output(address.device, kCapabilitySwitch, address.key!, output);

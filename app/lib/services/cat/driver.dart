@@ -1331,6 +1331,10 @@ abstract class EquipmentDriver {
   /// them to read a number off the box that the box already told us.
   int get antennaPortCount => 0;
 
+  /// [antennaPortCount] for equipment that has said what it is in [state] without listing its
+  /// ports: an amplifier whose report names its model.
+  int antennaPortCountFor(EquipmentState state) => antennaPortCount;
+
   /// How many device ports this equipment has when nobody has asked it yet —
   /// where the radios plug in. Zero for everything that is not a switch.
   ///

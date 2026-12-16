@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../driver.dart';
+import '../equipment.dart' show EquipmentState;
 import '../transport.dart' show ControlLinesConnection;
 import 'poll_config.dart';
 import 'spe_expert_codec.dart';
@@ -42,6 +43,20 @@ class SpeExpertDriver extends EquipmentDriver {
 
   @override
   String get name => 'SPE Expert';
+
+  /// Its antenna ports, wired in the station's antenna graph and read from its status, never
+  /// set (docs/design/cat.md § The antenna graph). As many as the largest of the three has until
+  /// it says which it is: one entry covers them all.
+  @override
+  int get antennaPortCount => 6;
+
+  /// The ports of the model it reports, where the guide says how many that one has.
+  @override
+  int antennaPortCountFor(EquipmentState state) => speAntennaPorts[state.amplifier?.model] ?? antennaPortCount;
+
+  /// Its two radio inputs.
+  @override
+  int get devicePortCount => 2;
 
   @override
   List<Map<String, dynamic>> configElements({Map<String, dynamic> overrides = const {}, Map<String, dynamic> restrictions = const {}}) => [

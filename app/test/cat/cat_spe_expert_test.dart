@@ -96,6 +96,19 @@ class _FakeSink implements EquipmentSink, AmplifierSink {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // Rows for ports the amplifier in hand lacks are antennas wired to nothing, and picking one
+  // would always be refused; before it says which it is, a port it might have is offered.
+  test("the editor offers the antenna ports of the model the amplifier says it is", () {
+    const driver = SpeExpertDriver();
+    EquipmentState saying(String model) => EquipmentState(
+      amplifier: AmplifierStatus(model: model, operate: false, transmitting: false, input: 1, level: AmplifierLevel.low),
+    );
+    expect(driver.antennaPortCountFor(const EquipmentState()), 6);
+    expect(driver.antennaPortCountFor(saying('13K')), 4);
+    expect(driver.antennaPortCountFor(saying('20K')), 6);
+    expect(driver.antennaPortCountFor(saying('15K')), 6, reason: 'the guide gives no count for it');
+  });
+
   group('SPE Expert frames', () {
     test('a command is three 0x55, a count of one, the code, and the code as its checksum', () {
       // The guide's own example: OPERATE.

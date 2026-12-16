@@ -637,8 +637,9 @@ Each is a full task. Nothing is visible to the operator before phase 3.
 9. **The antenna graph and its solver** (§ 7).
    *Status: built (cat.md § The antenna graph): the edges as their own list, the solver routing a
    set's pick, and a receive antenna of its own on a radio that picks one apart; the resolver
-   reading the antenna from the switches' live state, and a hand move becoming the pick.
-   Reserved items in § 7 stay unbuilt.*
+   reading the antenna from the switches' live state, and a hand move becoming the pick. An
+   amplifier's antenna ports are in the graph too, read and never set. Reserved items in § 7
+   stay unbuilt.*
 10. **Extension surface** for capabilities, positions and sets, and logical addresses wherever an
     id is taken today (§ 8.4), with tags (§ 8.2).
     *Status: built (§ 8, § 8.2), extension API 35. The first piece: a scene band scope draws its radio through a `scope`, an
