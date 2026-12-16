@@ -229,11 +229,12 @@ class ErrorPolicy {
     ErrorRule(
       id: 'sync-pull-stuck',
       reason:
-          'a sync pull has failed on the same request round after round while its page shrank, so '
-          'the device is retrying a page it cannot download and holds less than the account. '
+          'a sync pull has failed on the same request round after round, so the device is '
+          'retrying a page it cannot download, or cannot merge, and holds less than the account. '
           'Uploaded under its own type because the timeout underneath reads exactly like a slow '
-          'link; never noticed, because the operator can do nothing about it — what clears it is '
-          'on the server',
+          'link, and a merge failure is retried for good while pushes keep landing; '
+          'never noticed, because the operator can do nothing about it — what clears it is on the '
+          'server or in an update',
       disposition: ErrorDisposition.report,
       matches: (error, _) => error is SyncPullStuck,
     ),

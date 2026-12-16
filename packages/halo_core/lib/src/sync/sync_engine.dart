@@ -369,7 +369,17 @@ class SyncEngine {
   /// grows every round.
   ({bool backfilling, Map<String, Object?> position, int pushing})? _pullRequest;
 
-  /// Consecutive failures of [_failedRequest]. Cleared by any pull that lands.
+  /// Whether the round's pulled page is in its `mergeFromSync` calls. A
+  /// failure there stops the pull exactly as one on the wire does — the
+  /// cursor is not saved, so the same page comes back next round and fails
+  /// the same way. Anything else in the round fails as itself.
+  bool _pullMerging = false;
+
+  /// Whether the current streak of failed rounds has had its report.
+  bool _streakReported = false;
+
+  /// Consecutive failures of [_failedRequest]. Cleared by any pull that
+  /// arrives and merges.
   int _requestFailures = 0;
   String? _failedRequest;
 
@@ -856,7 +866,6 @@ class SyncEngine {
       if (_pullInFlight) {
         _lastPullAt = realNowUtc();
         _pullPageCap = serverMaxPullLimit;
-        _requestFailures = 0;
       }
       _pullInFlight = false;
       if (generation != _generation) return _abandonRound();
@@ -958,6 +967,7 @@ class SyncEngine {
       final inboundOperations = (response['operations'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
       final inboundQsos = (response['qsos'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
       if (generation != _generation) return _abandonRound();
+      _pullMerging = pull;
       final opWatermark = inboundOperations.isEmpty ? null : await operations.mergeFromSync(inboundOperations);
       final qsoWatermark = inboundQsos.isEmpty
           ? null
@@ -972,6 +982,7 @@ class SyncEngine {
       // After the contacts, so a claim that arrives with the contact holding it finds it here.
       if (generation != _generation) return _abandonRound();
       if (inboundClaims.isNotEmpty) await claims!.mergeFromSync(inboundClaims);
+      if (_pullMerging) _notePullMerged();
       // After the merges, so an operation this round brought counts as held.
       if (_mayRun && !_disposed) onProposedOperations?.call(response['proposed_operations']);
 
@@ -1030,6 +1041,7 @@ class SyncEngine {
       }
 
       _errorCount = 0;
+      _streakReported = false;
       _endStuckStretch();
 
       if (!smallBatch) {
@@ -1067,35 +1079,18 @@ class SyncEngine {
       log?.call('[sync] round failed (error #$_errorCount${smallBatch ? ', small batch' : ''}): $e');
       _noteRoundFailed();
       final request = _pullRequest;
-      if (_pullInFlight && request != null) {
-        // The generic streak report below is a bare timeout, which says
-        // nothing a slow link would not also say. Counted from the first
-        // failure rather than from the page floor: the cap lives in memory, so
-        // a phone opened for a couple of minutes at a time never reaches the
-        // floor, and would never report. Rounds nothing answered count too: a
-        // page too slow to arrive fails exactly that way, and telling it from
-        // an outage is ErrorPolicy's call.
-        final key = '${request.backfilling} ${request.position}';
-        _requestFailures = key == _failedRequest ? _requestFailures + 1 : 1;
-        _failedRequest = key;
-        if (_requestFailures == errorReportThreshold) {
-          log?.call('[sync] pull stuck on one request: $request');
-          onError?.call(
-            SyncPullStuck(backfilling: request.backfilling, limit: _pullLimit, position: request.position, pushing: request.pushing, cause: e),
-            st,
-            context: 'sync:pull-stuck',
-          );
-        }
-        if (_pullLimit > mergeChunkSize) {
-          _pullPageCap = _pullLimit ~/ 2;
-          log?.call('[sync] pull failed; shrinking the page to $_pullLimit');
-        }
-      }
-      // Exactly at the threshold, never past it: a device that stays
-      // offline for a day would otherwise just swap a flood of first
-      // failures for a flood of streak reports. A success resets the count
-      // below, which is what makes it mean "still broken".
-      if (_errorCount == errorReportThreshold) {
+      final merging = _pullMerging;
+      if ((_pullInFlight || merging) && request != null) _notePullFailed(request, e, st);
+      // Once per streak: a device that stays offline for a day would
+      // otherwise just swap a flood of first failures for a flood of streak
+      // reports. A success ends the streak, which is what makes it mean
+      // "still broken". Never for a failed merge, which is the stuck-pull
+      // report's to tell: the raw exception of a failed write names the row
+      // it carried, and its generic notice asks the operator about something
+      // only an update clears. A merge failure still counts toward the streak,
+      // so the failure that reaches it later reports in its place.
+      if (_errorCount >= errorReportThreshold && !merging && !_streakReported) {
+        _streakReported = true;
         onError?.call(e, st, context: 'sync:round #$_errorCount${smallBatch ? ' (small batch)' : ''}');
       }
       // Keep retrying no matter how many failures pile up (an extended
@@ -1116,6 +1111,7 @@ class SyncEngine {
       // Whichever way the round ended — including the not-ready path above,
       // which never reaches the reassignment beside the transport call.
       _pullInFlight = false;
+      _pullMerging = false;
       _running = false;
       if (_periodicRoundDeferred) {
         _periodicRoundDeferred = false;

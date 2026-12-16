@@ -6,6 +6,8 @@
 // carries, and the choices the app layer hands back. The engine itself is in
 // sync_engine.dart.
 
+import 'package:drift/drift.dart' show CouldNotRollBackException;
+
 import '../db/database.dart' show ImportFileRow;
 import '../hook_names.dart';
 import '../models/claims.dart';
@@ -79,10 +81,11 @@ class SyncPayloadUnreadable implements Exception {
   String toString() => 'SyncPayloadUnreadable: the server could not read $count $side this device sent';
 }
 
-/// A pull that keeps failing on the same request, round after round, while
-/// the engine shrinks its page. [limit] is the page the last failure asked
-/// for: a stuck pull still failing at the floor is one no page size will fix,
-/// while one reported above it may yet clear once the page gets small enough.
+/// A pull that keeps failing on the same request, round after round. [limit]
+/// is the page the last failure asked for. A pull that fails on the wire
+/// shrinks its page each time: one still failing at the floor is one no page
+/// size will fix, while one reported above it may yet clear once the page
+/// gets small enough. A page that arrives and fails to merge keeps its size.
 ///
 /// Its own type because the failure underneath is usually a timeout, which on
 /// its own is indistinguishable from a slow link: what makes this one worth
@@ -92,6 +95,14 @@ class SyncPayloadUnreadable implements Exception {
 /// differently, and that is the first thing to check. [pushing] counts the
 /// records that went out in the same request: the round is one call, so a push
 /// the server fails on every time fails the pull with it.
+///
+/// The other usual cause is a page that arrives and fails to merge here, the
+/// same way every round: [cause] is then that failure, and the record it fails
+/// on lies within [limit] rows of [position]. The message carries only the
+/// first line of [cause], since a failed write's goes on to name the statement
+/// and the values it bound, which are the operator's data; one that could not
+/// roll back is read through to the failure it wraps, which its first line
+/// leaves out.
 class SyncPullStuck implements Exception {
   SyncPullStuck({required this.backfilling, required this.limit, required this.position, required this.pushing, required this.cause});
 
@@ -101,10 +112,15 @@ class SyncPullStuck implements Exception {
   final int pushing;
   final Object cause;
 
+  Object get _failure => switch (cause) {
+    CouldNotRollBackException(cause: final inner) => inner,
+    _ => cause,
+  };
+
   @override
   String toString() =>
       'SyncPullStuck: the ${backfilling ? 'backfill' : 'forward'} pull keeps failing on the same request '
-      'at limit $limit — $position, pushing $pushing records; last error: $cause';
+      'at limit $limit — $position, pushing $pushing records; last error: ${'$_failure'.split('\n').first}';
 }
 
 /// Sync-related state the engine reads/writes, backed by the app's

@@ -4,7 +4,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show CouldNotRollBackException, Value;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
@@ -2397,6 +2397,139 @@ void main() {
           await failUntilPulls(n);
         }
         expect(stuck().single.pushing, greaterThan(1));
+      });
+
+      group('whose page arrives and will not merge', () {
+        setUp(() async {
+          failWith = null;
+          await db.customStatement("CREATE TRIGGER poison BEFORE INSERT ON qsos WHEN NEW.uuid = 'poison' BEGIN SELECT RAISE(ABORT, 'poisoned row'); END");
+          transport.responder = (method, args) {
+            final sync = ((args['meta'] as Map?)?['sync'] as Map?)?['qsos'] as Map?;
+            if (sync == null) return const {};
+            limits.add(sync['limit'] as int);
+            return const {
+              'qsos': [
+                {
+                  'uuid': 'poison',
+                  'operation': 'op1',
+                  'their': {'call': 'W1AW'},
+                  'syncedAtMillis': 100,
+                },
+              ],
+              'meta': {
+                'qsos': {'records_left': 5},
+                'operations': {'records_left': 0},
+              },
+            };
+          };
+        });
+
+        // Counted as landed on the transport's answer, a page that fails on the same record every
+        // round never adds up to a report: the server answers every time.
+        test('is reported as stuck, and only as stuck', () async {
+          await failUntilPulls(SyncEngine.errorReportThreshold * 2);
+          expect(stuck(), hasLength(1));
+          expect(stuck().single.cause.toString(), contains('poisoned row'));
+          // The generic streak report would upload the raw failure and notice the operator about
+          // something only an update clears.
+          expect(reported.where((r) => r.$1 is! SyncPullStuck), isEmpty);
+        });
+
+        // The operator keeps logging through the stall, and each contact's push lands. Every
+        // other report resets on those; this one must not, or it never fires on a phone in use.
+        test('is reported even while pushes land between the pulls', () async {
+          final op = await operations.create(stationCall: 'KI2D');
+          for (var n = 1; n <= SyncEngine.errorReportThreshold; n++) {
+            await qsos.add(op.uuid, {
+              'their': {'call': 'W${n}AW'},
+            });
+            await reportingEngine.runOneRound(smallBatch: true);
+            await failUntilPulls(n);
+          }
+          expect(await qsos.hasUnsynced(), isFalse, reason: 'sanity: the pushes landed');
+          expect(stuck(), hasLength(1));
+        });
+
+        // A failed write's message goes on to name its statement and the values it bound — the
+        // operator's contact — and this report uploads.
+        test('carries only the first line of the failure', () {
+          final report = SyncPullStuck(
+            backfilling: true,
+            limit: 743,
+            position: const {},
+            pushing: 0,
+            cause: Exception('UNIQUE constraint failed\n  Causing statement: INSERT …, parameters: W1AW, FN42'),
+          );
+          expect(report.toString(), contains('UNIQUE constraint failed'));
+          expect(report.toString(), isNot(contains('W1AW')));
+        });
+
+        // A write that could not roll back puts the rollback's error on the first line and what
+        // the write failed on below it; cut there, the report would name only the rollback.
+        test('reads a failed rollback through to the failure it wraps', () {
+          final report = SyncPullStuck(
+            backfilling: true,
+            limit: 743,
+            position: const {},
+            pushing: 0,
+            cause: CouldNotRollBackException(Exception('UNIQUE constraint failed\n  parameters: W1AW'), StackTrace.empty, Exception('disk I/O error')),
+          );
+          expect(report.toString(), contains('UNIQUE constraint failed'));
+          expect(report.toString(), isNot(contains('W1AW')));
+        });
+
+        // A failure that only a big page hits would heal on a smaller one, reset the count, and
+        // never report; and a page that stops short of the bad record lands, so each round after
+        // starts a new count at a new position.
+        test('keeps its page size', () async {
+          await failUntilPulls(SyncEngine.errorReportThreshold + 2);
+          expect(limits.toSet(), {SyncEngine.backfillPullLimit});
+          expect(stuck(), hasLength(1));
+        });
+
+        // The streak reports once, at its third failure. Spent silently on a merge that happened
+        // to land third, it would leave the pushes failing around it unreported until a round
+        // succeeds.
+        test('leaves the streak report to the next failure that is not one', () async {
+          final pulls = transport.responder;
+          transport.responder = (method, args) {
+            if (((args['meta'] as Map?)?['sync'] as Map?)?['qsos'] == null) throw Exception('push refused');
+            return pulls(method, args);
+          };
+          final op = await operations.create(stationCall: 'KI2D');
+          Future<void> failPush() async {
+            await qsos.add(op.uuid, {
+              'their': {'call': 'W1AW'},
+            });
+            await reportingEngine.runOneRound(smallBatch: true);
+          }
+
+          await failPush();
+          await failPush();
+          await failUntilPulls(1); // the third failure is the merge
+          expect(reported, isEmpty);
+          await failPush();
+          expect(reported.map((r) => '${r.$1}'), [contains('push refused')]);
+        });
+      });
+
+      // Only the merges stop the cursor on a record. Anything else in the round (a callback, a
+      // housekeeping delete, the disk) fails as itself: counted against the pull it would report a
+      // record that does not exist, and spend the report and the notice the failure is owed.
+      test('ignores a failure outside the merges', () async {
+        failWith = null;
+        reportingEngine.dispose();
+        reportingEngine = SyncEngine(
+          operations: operations,
+          qsos: qsos,
+          transport: transport.call,
+          settings: settings,
+          onError: (error, stackTrace, {context}) => reported.add((error, context)),
+          onProposedOperations: (_) => throw StateError('after the merges'),
+        );
+        await failUntilPulls(SyncEngine.errorReportThreshold + 1);
+        expect(stuck(), isEmpty);
+        expect(reported.single.$1, isA<StateError>());
       });
 
       // A fetch that times out reads as "nothing answered" too, and that is how a page too large
