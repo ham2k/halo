@@ -26,6 +26,71 @@ extension _EditorAnnotations on StationPanel {
     };
   }
 
+  /// A radio's own settings that act as they are touched, under More: whether HaLo adjusts an
+  /// Icom's bandscope, where the scope is the radio's own screen, and a Flex's Full Duplex, which
+  /// the radio holds for every slice and every client, shown as the radio last said once it has.
+  List<Map<String, dynamic>> _radioOwnSettings(BuildContext context, EquipmentType type, EquipmentNode? node) {
+    if (node == null) return const [];
+    final st = context.t.settings.station;
+    final duplex = switch (_cat.connectedSession(node.uuid)) {
+      final FullDuplexSession radio => radio.fullDuplex.value,
+      _ => null,
+    };
+    return [
+      if (type.overrides[civScopeConfigKey] == true)
+        {
+          'type': 'field',
+          'fieldType': 'select',
+          'key': civScopeAdjustConfigKey,
+          'label': st.civScopeAdjust,
+          'value': node.config[civScopeAdjustConfigKey] == civScopeAdjustRadio ? civScopeAdjustRadio : civScopeAdjustApp,
+          'options': [
+            {'value': civScopeAdjustApp, 'label': st.civScopeAdjustApp},
+            {'value': civScopeAdjustRadio, 'label': st.civScopeAdjustRadio},
+          ],
+        },
+      if (duplex != null)
+        {
+          'type': 'field',
+          'fieldType': 'checkbox',
+          'key': _fullDuplexFormKey,
+          'label': st.fullDuplex,
+          'description': duplex ? st.fullDuplexOn : st.fullDuplexOff,
+          'value': duplex,
+        },
+    ];
+  }
+
+  /// Sends [key]'s change to [node] where it is one of [_radioOwnSettings], and returns the
+  /// form's updates for it: the bandscope choice stored and the radio reconnected, since its
+  /// session reads it as it starts, and Full Duplex sent to the radio. Null for any other field.
+  ///
+  /// Full Duplex goes back to what the radio last said until the radio says otherwise: the form
+  /// takes a field's new value only when it still shows the old one, so a tick the radio refused,
+  /// or never heard, would otherwise stay ticked for as long as the editor is open.
+  Map<String, dynamic>? _radioOwnSettingChanged(EquipmentNode? node, String key, Object? value) {
+    if (node == null) return null;
+    if (key == civScopeAdjustConfigKey && value is String) {
+      // The stored node, not the editor's: picking a choice back must still apply it.
+      final stored = _cat.nodeFor(node.uuid)?.config[civScopeAdjustConfigKey] ?? node.config[civScopeAdjustConfigKey];
+      if (value != stored) unawaited(_applyScopeAdjust(node, value));
+      return const {};
+    }
+    if (key != _fullDuplexFormKey || value is! bool) return null;
+    if (_cat.connectedSession(node.uuid) case final FullDuplexSession radio) return _sendFullDuplex(radio, value);
+    return {_fullDuplexFormKey: !value};
+  }
+
+  Map<String, dynamic> _sendFullDuplex(FullDuplexSession radio, bool value) {
+    final st = t.settings.station;
+    final was = radio.fullDuplex.value ?? !value;
+    radio.setFullDuplex(
+      value,
+      refused: () => services.statusBar.showNotice(key: 'flex:fullDuplex', icon: 'radio', text: st.fullDuplexRefused, persist: false),
+    );
+    return {_fullDuplexFormKey: was};
+  }
+
   /// The antennas a rotator turns: the station's, as the Wiring fields are, so a set on one of
   /// them aims with this rotator (station-model.md § 7).
   List<Map<String, dynamic>> _rotatorAntennas(BuildContext context) {
@@ -711,3 +776,10 @@ List<Map<String, dynamic>> _addressRows(List<Map<String, dynamic>> elements, {re
 /// Whether [key] is one of the rotator's command boxes rather than a
 /// setting — see [_rotatorCurrentState].
 bool isRotatorFormKey(String key) => key == _rotatorTargetAzimuthKey || key == _rotatorTargetElevationKey;
+
+/// A radio editor's Full Duplex, the radio's own state rather than a setting of the entry: it is
+/// sent as it is touched, and never stored ([_radioOwnSettings]).
+const _fullDuplexFormKey = 'fullDuplex';
+
+/// Whether [key] is a command an editor sends as it is touched rather than a setting it saves.
+bool isEditorCommandFormKey(String key) => isRotatorFormKey(key) || key == _fullDuplexFormKey;

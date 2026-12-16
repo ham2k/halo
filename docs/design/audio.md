@@ -588,7 +588,127 @@ Unproven until a spike: Safari's AudioWorklet and WebRTC timing; how far
 the browser's own jitter buffer adds to HaLo's; whether a meeting with P2P
 on behaves differently with two members than with three.
 
-## 11. What changes in the code
+## 11. The operator's setup: Audio, CW and Data
+
+Status: stage 1 built (§ 11.5); the rest is design. The row and the dialog
+hold today's settings: a set's Listen to Audio and Microphone, two dropdowns
+listing every sound card on the computer beside the radio's own audio, and
+the CW key, the phone keying and the SO2R switcher around them. The operator
+is still asked for devices the connection already names. The later stages
+make the dialog ask how the station is operated, and name devices only where
+nothing else does.
+
+### 11.1 What the radio's connection already says
+
+A radio's audio follows how it is connected, which the operator picked in its
+editor: an IC-705 on the network streams its audio, the same radio on USB has
+a USB sound device. So the setup never asks how a radio carries audio. It
+reads it from the pairing:
+
+| Pairing | Receive and transmit audio | Asked |
+| --- | --- | --- |
+| A network protocol (Flex DAX, K4, Icom LAN) | The radio's own streams, by channel | Nothing |
+| A radio with a built-in USB codec | That codec, found by its name | Nothing, unless two identical radios leave it ambiguous |
+| A known interface (a Digirig, an AIOC) | That interface's sound device, and its PTT line | Nothing, unless ambiguous |
+| A radio with no sound device of its own | The operator's adapter | The device, and Stereo, Left or Right where the device is not one the app knows |
+| A peer's radio, or a service HaLo carries later | The peer link, or the service's channel assigned to the radio | The channel, once such a service exists |
+
+A pick is a device and a channel. Known devices are unwrapped by their
+drivers (a K4's USB audio is its main receiver on the left and its sub on the
+right); only a device the app does not know asks for its channel.
+
+### 11.2 The row
+
+Current Configuration shows one row after the sets' radios and before the
+equipment the antennas depend on (switches, rotators, amplifiers), as if the
+audio routing were one more piece of equipment:
+
+```
+Audio, CW and Data
+On the radio, plus CW and data here
+```
+
+The second line is said from the answers: "All on the radio", "All on this
+computer", "Listening here, plus CW and data here", "Custom mix". Under SO2R it
+covers both sets, naming them only where they differ. The row opens the
+dialog.
+
+### 11.3 The dialog
+
+The questions come in the order each informs the next, and a group shows only
+when an earlier answer makes it relevant:
+
+1. **Your audio**: All on the radio; Listen on this computer, mic on the
+   radio; All on this computer; Custom. The operator's choice, for the whole
+   station.
+2. **You**, when the operator listens here: Headphones, and Microphone when
+   they talk here too. These are the operator's own picks
+   (station-model.md § 6.1), and replace the Audio Mixing row's Output and
+   Microphone pickers; the row keeps its mixing.
+3. **Two radios**, under SO2R: the switcher, and how the headphones follow
+   the sets. Before the keying groups, since the switcher decides what can
+   key both sets (an OTRSP box routes one keyer to either radio).
+4. **CW**: the radio's own keyer; a keyer of its own (a WinKeyer), with its
+   options; or, once built, direct keying on a serial port's lines.
+5. **Voice messages**: the radio's message memories; played from this
+   computer; or none.
+6. **Data**: none; or modems on this computer, which receive and transmit.
+7. **Devices**, always shown, so the setup reads as what it is: per radio,
+   Receive Audio, Transmit Audio, its voice and data input, and PTT; for this
+   computer, Monitor and Voice recording. Each is stated where the
+   connection or a known device settles it ("Direct from radio · DAX 1",
+   "USB Audio CODEC · Left", "Over CAT"), a picker in the warning color where
+   nothing does, and "Not used" where no answer needs it. Under Custom every
+   row is a picker, including the ones the connection settled, and the
+   per-direction choice of where receive and transmit go is made here.
+8. **More receivers**, reserved: another radio or SDR added for a bandscope
+   or for a modem's IQ data.
+
+Answers that carry audio through the computer are offered only where the
+engine is (§ 1), and behind its experiment until it ships.
+
+The keying answers are the station's. A set whose radio keys differently from
+the other (Radio B on its own keyer) is one of the things Custom opens.
+
+**The radio's input follows the use.** A radio that selects its transmit
+input (a Flex's MIC, BAL, LINE, ACC and PC; an Icom's DATA MOD; a Yaesu's data
+port) is set by the app: voice from the operator's input when the operator
+talks on the radio, data from the computer when the app keys data. Shown in
+Devices, and a picker only under Custom.
+
+**One receive stream serves the operator and the modems.** Listening here with
+data on, the decoders hear what the operator hears; listening on the radio,
+the modems still take the radio's receive audio, and Devices says so.
+
+**CW sidetone stays on the radio's**: it is the one that matches what is sent,
+and network audio would put latency between the paddle and the ear.
+
+### 11.4 What moves
+
+- Full Duplex goes to the Flex's own editor, where its other radio-wide
+  settings are.
+- The CW key picker and phone keying lines go to CW and Voice messages; the
+  SO2R switcher line goes to Two radios.
+- A set's scope source and second receivers go to More receivers; whether
+  HaLo adjusts an Icom's bandscope goes to the radio's editor.
+- The logged key, shown when the operator tracks it, stays in Current
+  Configuration: it is a logging choice, not a setup.
+- More Details, left with nothing, goes.
+
+### 11.5 Stages
+
+1. **The row and the dialog over today's settings.** Built
+   (`station_panel_setup.dart`): everything above that exists today is in
+   the dialog, More Details is gone, and the second line is said from the
+   existing picks.
+2. **The answers drive the keying.** Your audio, CW, Voice messages and Data
+   are stored and decide what is keyed and routed.
+3. **Devices stated or asked.** The pairing's audio read as in § 11.1, the
+   channel asked only where ambiguous, and the radio's input switched with
+   the use.
+4. **More receivers.** Deferred.
+
+## 12. What changes in the code
 
 - `NetworkTransmitAudioSession` (`driver.dart`) grows into a two-way live
   radio audio session: an endpoint for receive and transmit, with the file
@@ -604,7 +724,7 @@ on behaves differently with two members than with three.
   than Flex's UDP packets, while remaining exposed to Dart scheduler stalls.
 - `cat_so2r_audio.dart` gains the engine as a switcher.
 
-## 12. Phases
+## 13. Phases
 
 1. **The engine and the Flex.** Live rings, routes, the bridge, devices,
    the transmit gate, the native datagram socket and sender; Flex `dax_rx`
@@ -620,7 +740,7 @@ on behaves differently with two members than with three.
    operator's HaLo elsewhere on the LAN; mobile builds of the engine.
 4. **The external endpoint and the Jitsi adapter.**
 
-## 13. Open
+## 14. Open
 
 - Whether DAX transmit audio passes the Flex's speech processor and transmit
   EQ (a listen on air, with the operator's go-ahead).

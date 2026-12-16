@@ -1,13 +1,15 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The operator's headphones and microphone, picked in Current Configuration
-// under Audio Mixing, from the devices this computer lists.
+// The operator's headphones and microphone, picked in Current Configuration's
+// Audio, CW and Data from the devices this computer lists, and the row's
+// account of where the station is heard, talked through and keyed.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/views/station_panel.dart';
 import 'package:ham2k_logger/views/station_panel_audio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,9 +48,47 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text(t.settings.station.audioSetup));
+    await tester.tap(find.text(t.settings.station.audioSetup));
+    await tester.pumpAndSettle();
     expect(find.byType(StationAudioDevicePicker, skipOffstage: false), findsNWidgets(2));
 
     await services.cat.setOperatorHeadphones(device);
     expect(services.cat.operatorHeadphones?.id, isNotEmpty, reason: 'an empty id is the system default');
+  });
+
+  // The row's second line is all an operator sees of the setup until they open it: a pick it
+  // misreads (heard taken for talked, or the radio's own key for one on this computer) tells
+  // them the station works in a way it does not.
+  testWidgets('the row says where the radio is heard and talked through, and what this computer keys', (tester) async {
+    final harness = await makeHaLoServices();
+    final services = harness.services;
+    await harness.settings.setExperimentEnabled('audio', true);
+    final rig = await services.cat.addNode(typeKey: 'ic7300-serial', name: 'Main Radio');
+    expect(services.cat.localRadio1, rig.uuid);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(body: StationPanel(services: services)),
+        ),
+      ),
+    );
+    final st = t.settings.station;
+    Future<void> says(String line) async {
+      await tester.pumpAndSettle();
+      expect(find.text(line, skipOffstage: false), findsOneWidget);
+    }
+
+    await says(st.audioSetupAllOnRadio);
+    await services.cat.setHeardCard(rig.uuid, HaloAudio.playbackDevices().single);
+    await says(st.audioSetupListenHere);
+    await services.cat.setTalkCard(rig.uuid, HaloAudio.captureDevices().single);
+    await says(st.audioSetupAllHere);
+    final keyer = await services.cat.addNode(typeKey: 'winkeyer-serial', name: 'WK');
+    await services.cat.setDesignated(kCategoryKey, keyer.uuid);
+    await says(st.audioSetupPlusCw(audio: st.audioSetupAllHere));
+    expect(services.cat.isKeyerNode(rig), isTrue, reason: 'the radio must be a key the row can be asked about');
+    await services.cat.setDesignated(kCategoryKey, rig.uuid);
+    await says(st.audioSetupAllHere);
   });
 }

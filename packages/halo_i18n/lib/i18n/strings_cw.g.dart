@@ -3544,6 +3544,23 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get fullDuplexOff => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···';
 	@override String get fullDuplexRefused => '— ···· · / ·—· ·— —·· ·· ——— / ·—— ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—';
 	@override String get audioMixing => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——·';
+
+	/// ·— / ·—· ——— ·—— / ·· —· / ··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· ——··—— / ·— —· —·· / — ···· · / —·· ·· ·— ·—·· ——— ——· / ·· — / ——— ·——· · —· ··· ——··—— / ···· ——— ·—·· —·· ·· —· ——· / ·—— ···· · ·—· · / — ···· · / ·—· ·— —·· ·· ——— ··· / ·— ·—· · / ···· · ·— ·—· —·· / ·— —· —·· / — ·— ·—·· —·— · —·· / — ···· ·—· ——— ··— ——· ···· / ·— —· —·· / ·—— ···· ·— — / —·— · —·—— ··· / —·—· ·—— / ·— —· —·· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· ·—·—·—
+	@override String get audioSetup => '·— ··— —·· ·· ——— ——··—— / —·—· ·—— / ·— —· —·· / —·· ·— — ·—';
+
+	@override String get audioSetupAllOnRadio => '·— ·—·· ·—·· / ——— —· / — ···· · / ·—· ·— —·· ·· ———';
+	@override String get audioSetupListenHere => '·—·· ·· ··· — · —· ·· —· ——· / ···· · ·—· · ——··—— / —— ·· —·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———';
+	@override String get audioSetupAllHere => '·—·· ·· ··· — · —· ·· —· ——· / ·— —· —·· / — ·— ·—·· —·— ·· —· ——· / ···· · ·—· ·';
+	@override String get audioSetupCustom => '—·—· ··— ··· — ——— —— / —— ·· —··—';
+	@override String audioSetupPlusCw({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ···· · ·—· ·';
+	@override String audioSetupPlusVoice({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·';
+	@override String audioSetupPlusCwVoice({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ·— —· —·· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·';
+	@override String get audioSetupYou => '—·—— ——— ··—';
+	@override String get audioSetupTwoRadios => '— ·—— ——— / ·—· ·— —·· ·· ——— ···';
+	@override String get audioSetupCw => '—·—· ·——';
+	@override String get audioSetupVoice => '···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ···';
+	@override String get audioSetupDevices => '—·· · ···— ·· —·—· · ···';
+	@override String get audioSetupMoreReceivers => '—— ——— ·—· · / ·—· · —·—· · ·· ···— · ·—· ···';
 	@override String get audioVolume => '···— ——— ·—·· ··— —— ·';
 	@override String get audioOutput => '——— ··— — ·——· ··— —';
 	@override String get audioOutputDefault => '— ···· · / ··· —·—— ··· — · —— ·————· ··· / —·· · ··—· ·— ··— ·—·· — / ——— ··— — ·——· ··— —';
@@ -8852,6 +8869,20 @@ extension on TranslationsCw {
 			'settings.station.fullDuplexOff' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···',
 			'settings.station.fullDuplexRefused' => '— ···· · / ·—· ·— —·· ·· ——— / ·—— ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—',
 			'settings.station.audioMixing' => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——·',
+			'settings.station.audioSetup' => '·— ··— —·· ·· ——— ——··—— / —·—· ·—— / ·— —· —·· / —·· ·— — ·—',
+			'settings.station.audioSetupAllOnRadio' => '·— ·—·· ·—·· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
+			'settings.station.audioSetupListenHere' => '·—·· ·· ··· — · —· ·· —· ——· / ···· · ·—· · ——··—— / —— ·· —·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
+			'settings.station.audioSetupAllHere' => '·—·· ·· ··· — · —· ·· —· ——· / ·— —· —·· / — ·— ·—·· —·— ·· —· ——· / ···· · ·—· ·',
+			'settings.station.audioSetupCustom' => '—·—· ··— ··· — ——— —— / —— ·· —··—',
+			'settings.station.audioSetupPlusCw' => ({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ···· · ·—· ·',
+			'settings.station.audioSetupPlusVoice' => ({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·',
+			'settings.station.audioSetupPlusCwVoice' => ({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ·— —· —·· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·',
+			'settings.station.audioSetupYou' => '—·—— ——— ··—',
+			'settings.station.audioSetupTwoRadios' => '— ·—— ——— / ·—· ·— —·· ·· ——— ···',
+			'settings.station.audioSetupCw' => '—·—· ·——',
+			'settings.station.audioSetupVoice' => '···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ···',
+			'settings.station.audioSetupDevices' => '—·· · ···— ·· —·—· · ···',
+			'settings.station.audioSetupMoreReceivers' => '—— ——— ·—· · / ·—· · —·—· · ·· ···— · ·—· ···',
 			'settings.station.audioVolume' => '···— ——— ·—·· ··— —— ·',
 			'settings.station.audioOutput' => '——— ··— — ·——· ··— —',
 			'settings.station.audioOutputDefault' => '— ···· · / ··· —·—— ··· — · —— ·————· ··· / —·· · ··—· ·— ··— ·—·· — / ——— ··— — ·——· ··— —',
@@ -9174,6 +9205,8 @@ extension on TranslationsCw {
 			'settings.station.equipmentInUse' => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···',
 			'settings.station.noTransceiver' => '—· ——— —· ·',
 			'settings.station.peerRadioNotAvailable' => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => '——— —· / ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} / ·· ··· / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· ·',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / — ——— / ${device} ·—·—·— / ·· — ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·— —· —·· / ··· · — — ·· —· ——· ··· / ·— ·—· · / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ——— —· / — ···· ·— — / —·· · ···— ·· —·—· · ·—·—·—',
@@ -9188,8 +9221,6 @@ extension on TranslationsCw {
 			'settings.station.systemLocation.device' => '—·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'settings.station.scopeInUse' => '··· ·——· · —·—· — ·—· ··— —— / ··—· ·—· ——— ——',
 			'settings.station.scopeRadiosOwn' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— ·—— —· / ··· —·—· ——— ·——· ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.split' => '··· ·——· ·—·· ·· —',
 			'settings.station.splitSwap' => '··· ·—— ·— ·——· / ·— —··—· —···',
 			'settings.station.splitCopy' => '—·—· ——— ·——· —·—— / ·— / — ——— / —···',
@@ -9688,6 +9719,8 @@ extension on TranslationsCw {
 			'settings.credits.teamPoLo' => '— · ·— —— / ·——· ——— ·—·· ———',
 			'settings.credits.creator' => '—·—· ·—· · ·— — ——— ·—· / ·—··· / ·—·· · ·— —·· / —·· · ···— · ·—·· ——— ·——· · ·—·',
 			'settings.credits.developer' => '—·· · ···— · ·—·· ——— ·——· · ·—·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.credits.leadSupport' => '·—·· · ·— —·· / ··· ··— ·——· ·——· ——— ·—· — / ·—··· / —·· ——— —·—· ··— —— · —· — ·— — ·· ——— —·',
 			'settings.credits.moreContributors' => '—— ——— ·—· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ···',
 			'settings.credits.codeContributor' => ({required Object contributions}) => '—·—· ——— —·· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ———··· / ${contributions}',
@@ -9702,8 +9735,6 @@ extension on TranslationsCw {
 			'settings.panels.profilesDescription' => '——— ·——· · ·—· ·— — ——— ·—· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·— —· —·· / ··· — ·— — ·· ——— —· / ·——· ·—· ——— ··—· ·· ·—·· ·',
 			'settings.panels.stationProfiles' => '··· — ·— — ·· ——— —· / ·——· ·—· ——— ··—· ·· ·—·· · ···',
 			'settings.panels.developerSettings' => '—·· · ···— · ·—·· ——— ·——· · ·—· / ··· · — — ·· —· ——· ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.panels.developerSettingsDescription' => '—·· · —··· ··— ——· ——· ·· —· ——· / ·— —· —·· / —·· · ···— · ·—·· ——— ·——· —— · —· — / — ——— ——— ·—·· ···',
 			'settings.panels.about' => '·— —··· ——— ··— —',
 			'settings.panels.aboutDescription' => '···— · ·—· ··· ·· ——— —· ——··—— / —·—· ·—· · —·· ·· — ··· ——··—— / ·— —· —·· / ·—·· · ——· ·— ·—·· / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —·',
@@ -10202,6 +10233,8 @@ extension on TranslationsCw {
 			'switchAccounts.siblingOpenFailed' => ({required Object app}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ${app} ·—·—·—',
 			'switchAccounts.siblingLinkRenewed' => ({required Object app}) => '— ···· · / ·—·· ·· —· —·— / · —··— ·——· ·· ·—· · —·· / ·— —· —·· / ·— / —· · ·—— / ——— —· · / ·· ··· / ·—· · ·— —·· —·—— / — / ——— ·——· · —· / ${app} / ·— ——· ·— ·· —· ·—·—·—',
 			'switchAccounts.tryAgain' => '— ·—· —·—— / ·— ——· ·— ·· —·',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.linkWithQr' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— / ——·— ·—· / —·—· ——— —·· ·',
 			'switchAccounts.linkWithQrDescription' => '··· —·—· ·— —· / ·· — / ··—· ·—· ——— —— / ·— / —·· · ···— ·· —·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ··— ··· ·· —· ——· / — ···· · / ·— —·—· —·—· ——— ··— —· —',
 			'switchAccounts.linkWithEmail' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— —· / · —— ·— ·· ·—·· / ·— —·· —·· ·—· · ··· ···',
@@ -10216,8 +10249,6 @@ extension on TranslationsCw {
 			'switchAccounts.sendEmailInstead' => '··· · —· —·· / ·— / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· / · —— ·— ·· ·—·· / ·· —· ··· — · ·— —··',
 			'switchAccounts.emailSent' => ({required Object email}) => '·— —· / · —— ·— ·· ·—·· / ·—— ·— ··· / ··· · —· — / — ——— / ${email} ·—·—·— / ——— ·——· · —· / ·· — / ·— —· —·· / —·—· ——— —· ··—· ·· ·—· —— / — ···· · / ·—· · ——·— ··— · ··· — / — ——— / ·—·· ·· —· —·— / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·—',
 			'switchAccounts.resendEmail' => '·—· · ··· · —· —·· / · —— ·— ·· ·—··',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.qrPrompt' => '··· —·—· ·— —· / — ···· ·· ··· / ——·— ·—· / —·—· ——— —·· · / ··—· ·—· ——— —— / ·— / —·· · ···— ·· —·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ·· —· —·— · —·· / — ——— / — ···· · / ·— —·—· —·—· ——— ··— —· — / —·—— ——— ··— / ·—— ·— —· — / — / ··—· ——— ·—· / · —··— ·— —— ·——· ·—·· · / ·—— ·· — ···· / ·— / ···· ·— —— ··——— —·— / ·— ·——· ·——· / ——— —· / —·—— ——— ··— ·—· / ·——· ···· ——— —· · ·—·—·—',
 			'switchAccounts.serverUnreachable' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—· · ·— —·—· ···· / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ·—·—·—',
 			'switchAccounts.emailRequired' => '· —· — · ·—· / ·— —· / · —— ·— ·· ·—·· / ·— —·· —·· ·—· · ··· ··· / — ——— / ·—·· ·· —· —·— ·—·—·—',

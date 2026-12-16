@@ -3544,6 +3544,23 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get fullDuplexOff => 'the radio\'s other slices are muted while it transmits';
 	@override String get fullDuplexRefused => 'the radio would not change full duplex';
 	@override String get audioMixing => 'audio mixing';
+
+	/// a row in station configuration, and the dialog it opens, holding where the radios are heard and talked through and what keys cw and voice messages.
+	@override String get audioSetup => 'audio, cw and data';
+
+	@override String get audioSetupAllOnRadio => 'all on the radio';
+	@override String get audioSetupListenHere => 'listening here, mic on the radio';
+	@override String get audioSetupAllHere => 'listening and talking here';
+	@override String get audioSetupCustom => 'custom mix';
+	@override String audioSetupPlusCw({required Object audio}) => '${audio}, plus cw here';
+	@override String audioSetupPlusVoice({required Object audio}) => '${audio}, plus voice messages here';
+	@override String audioSetupPlusCwVoice({required Object audio}) => '${audio}, plus cw and voice messages here';
+	@override String get audioSetupYou => 'you';
+	@override String get audioSetupTwoRadios => 'two radios';
+	@override String get audioSetupCw => 'cw';
+	@override String get audioSetupVoice => 'voice messages';
+	@override String get audioSetupDevices => 'devices';
+	@override String get audioSetupMoreReceivers => 'more receivers';
 	@override String get audioVolume => 'volume';
 	@override String get audioOutput => 'output';
 	@override String get audioOutputDefault => 'the system\'s default output';
@@ -8852,6 +8869,20 @@ extension on TranslationsQrp {
 			'settings.station.fullDuplexOff' => 'the radio\'s other slices are muted while it transmits',
 			'settings.station.fullDuplexRefused' => 'the radio would not change full duplex',
 			'settings.station.audioMixing' => 'audio mixing',
+			'settings.station.audioSetup' => 'audio, cw and data',
+			'settings.station.audioSetupAllOnRadio' => 'all on the radio',
+			'settings.station.audioSetupListenHere' => 'listening here, mic on the radio',
+			'settings.station.audioSetupAllHere' => 'listening and talking here',
+			'settings.station.audioSetupCustom' => 'custom mix',
+			'settings.station.audioSetupPlusCw' => ({required Object audio}) => '${audio}, plus cw here',
+			'settings.station.audioSetupPlusVoice' => ({required Object audio}) => '${audio}, plus voice messages here',
+			'settings.station.audioSetupPlusCwVoice' => ({required Object audio}) => '${audio}, plus cw and voice messages here',
+			'settings.station.audioSetupYou' => 'you',
+			'settings.station.audioSetupTwoRadios' => 'two radios',
+			'settings.station.audioSetupCw' => 'cw',
+			'settings.station.audioSetupVoice' => 'voice messages',
+			'settings.station.audioSetupDevices' => 'devices',
+			'settings.station.audioSetupMoreReceivers' => 'more receivers',
 			'settings.station.audioVolume' => 'volume',
 			'settings.station.audioOutput' => 'output',
 			'settings.station.audioOutputDefault' => 'the system\'s default output',
@@ -9174,6 +9205,8 @@ extension on TranslationsQrp {
 			'settings.station.equipmentInUse' => 'radio controls',
 			'settings.station.noTransceiver' => 'none',
 			'settings.station.peerRadioNotAvailable' => 'not available',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => 'on ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} is on another device',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => 'this radio is connected to ${device}. its connection and settings are configured on that device.',
@@ -9188,8 +9221,6 @@ extension on TranslationsQrp {
 			'settings.station.systemLocation.device' => 'device location',
 			'settings.station.scopeInUse' => 'spectrum from',
 			'settings.station.scopeRadiosOwn' => 'the radio\'s own scope',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.split' => 'split',
 			'settings.station.splitSwap' => 'swap a/b',
 			'settings.station.splitCopy' => 'copy a to b',
@@ -9688,6 +9719,8 @@ extension on TranslationsQrp {
 			'settings.credits.teamPoLo' => 'team polo',
 			'settings.credits.creator' => 'creator & lead developer',
 			'settings.credits.developer' => 'developer',
+			_ => null,
+		} ?? switch (path) {
 			'settings.credits.leadSupport' => 'lead support & documentation',
 			'settings.credits.moreContributors' => 'more contributors',
 			'settings.credits.codeContributor' => ({required Object contributions}) => 'code contributor: ${contributions}',
@@ -9702,8 +9735,6 @@ extension on TranslationsQrp {
 			'settings.panels.profilesDescription' => 'operator callsign and station profile',
 			'settings.panels.stationProfiles' => 'station profiles',
 			'settings.panels.developerSettings' => 'developer settings',
-			_ => null,
-		} ?? switch (path) {
 			'settings.panels.developerSettingsDescription' => 'debugging and development tools',
 			'settings.panels.about' => 'about',
 			'settings.panels.aboutDescription' => 'version, credits, and legal information',
@@ -10202,6 +10233,8 @@ extension on TranslationsQrp {
 			'switchAccounts.siblingOpenFailed' => ({required Object app}) => 'could not open ${app}.',
 			'switchAccounts.siblingLinkRenewed' => ({required Object app}) => 'the link expired and a new one is ready — open ${app} again.',
 			'switchAccounts.tryAgain' => 'try again',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.linkWithQr' => 'link with a qr code',
 			'switchAccounts.linkWithQrDescription' => 'scan it from a device already using the account',
 			'switchAccounts.linkWithEmail' => 'link with an email address',
@@ -10216,8 +10249,6 @@ extension on TranslationsQrp {
 			'switchAccounts.sendEmailInstead' => 'send a confirmation email instead',
 			'switchAccounts.emailSent' => ({required Object email}) => 'an email was sent to ${email}. open it and confirm the request to link this device.',
 			'switchAccounts.resendEmail' => 'resend email',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.qrPrompt' => 'scan this qr code from a device already linked to the account you want — for example with a ham2k app on your phone.',
 			'switchAccounts.serverUnreachable' => 'could not reach the sync server. try again later.',
 			'switchAccounts.emailRequired' => 'enter an email address to link.',

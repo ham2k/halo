@@ -41,16 +41,12 @@ void main() {
     child: MaterialApp(home: Scaffold(body: child)),
   );
 
-  // The keying lines sit under each set's More details, folded until it is
-  // opened: a finder that skips offstage widgets sees none of them before
-  // this.
-  Future<void> openMoreDetails(WidgetTester tester) async {
-    final count = find.text('More details').evaluate().length;
-    for (var i = 0; i < count; i++) {
-      await tester.ensureVisible(find.text('More details').at(i));
-      await tester.tap(find.text('More details').at(i));
-      await tester.pumpAndSettle();
-    }
+  // The keying lines sit in the Audio, CW and Data dialog, behind its row in Current
+  // Configuration: a finder sees none of them before it opens.
+  Future<void> openAudioSetup(WidgetTester tester) async {
+    await tester.ensureVisible(find.text(t.settings.station.audioSetup));
+    await tester.tap(find.text(t.settings.station.audioSetup));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('shows only the current rig, not other radios, and no Add Equipment', (tester) async {
@@ -264,7 +260,7 @@ void main() {
 
       await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
       await tester.pumpAndSettle();
-      await openMoreDetails(tester);
+      await openAudioSetup(tester);
 
       expect(find.text('CW Keying'), findsOneWidget);
       expect(find.text("Key on VE1SK's iPad"), findsOneWidget);
@@ -282,7 +278,7 @@ void main() {
     await services.cat.selectVoiceKeyingSource(VoiceKeyingSource.computer);
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
-    await openMoreDetails(tester);
+    await openAudioSetup(tester);
     expect(find.text('Audio in this computer'), findsOneWidget);
   });
 
@@ -297,25 +293,27 @@ void main() {
     await services.cat.selectVoiceKeyingSource(VoiceKeyingSource.words);
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
-    await openMoreDetails(tester);
+    await openAudioSetup(tester);
     expect(find.text('Audio in this computer'), findsOneWidget);
     await tester.tap(find.text('Audio in this computer'));
     await tester.pumpAndSettle();
     expect(find.text('Audio and words in this computer'), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
+    await tester.tap(find.text(t.common.done).last);
+    await tester.pumpAndSettle();
 
     await services.settings.setExperimentEnabled('words', true);
     await tester.pumpWidget(wrap(StationPanel(key: UniqueKey(), services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
-    await openMoreDetails(tester);
+    await openAudioSetup(tester);
     expect(find.text('Audio and words in this computer'), findsOneWidget);
   });
 
   // The trap: one Phone Keying line for two radios — Radio B left on its own
   // memories with no way to pick otherwise, or a pick made for it moving
   // radio1's.
-  testWidgets('under SO2R, Radio B has a Phone Keying line of its own, under its antenna and key', (tester) async {
+  testWidgets('under SO2R, Radio B has a Phone Keying line of its own, named for its set', (tester) async {
     final audio = FakeVoiceAudio();
     services = (await makeHaLoServices(
       cat: (settings) => CatService(settings, voiceAudio: audio, voiceMessagesDirectory: () async => '/v'),
@@ -335,10 +333,12 @@ void main() {
     await cat.keyer('B').selectVoiceKeyingSource(VoiceKeyingSource.computer);
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
-    await openMoreDetails(tester);
+    await openAudioSetup(tester);
 
-    // One per set, each under its own radio, which names the set.
-    expect(find.text('Phone Keying'), findsNWidgets(2));
+    // One per set, side by side in Voice Messages: unnamed, the two lines read as one choice twice.
+    final st = t.settings.station;
+    expect(find.text(st.so2rRadioName(radio: 'A', name: st.phoneKeying)), findsOneWidget);
+    expect(find.text(st.so2rRadioName(radio: 'B', name: st.phoneKeying)), findsOneWidget);
     expect(find.text('Memories in Left Rig'), findsOneWidget, reason: "radio1's pick: its own memories");
     expect(find.text('Audio in this computer'), findsOneWidget, reason: "Radio B's pick: the computer");
     expect(find.bySemanticsLabel('Computer Audio'), findsOneWidget, reason: "the way to Radio B's sound devices, and only Radio B's");
@@ -423,7 +423,7 @@ void main() {
       await cat.disconnect(right.uuid);
     });
     await tester.pumpAndSettle();
-    await openMoreDetails(tester);
+    await openAudioSetup(tester);
     expect(find.text('SO2R Switcher'), findsOneWidget);
     final settingsButton = find.widgetWithIcon(IconButton, MdiIcons.tune).last;
     expect(tester.widget<IconButton>(settingsButton).onPressed, isNull, reason: 'with None picked there is nothing to set');
@@ -455,7 +455,7 @@ void main() {
       await services.cat.addNode(typeKey: 'placeholder-radio', name: 'Bench Rig', config: placeholderRadioModel.variants.single.defaultConfig);
       await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
       await tester.pumpAndSettle();
-      await openMoreDetails(tester);
+      await openAudioSetup(tester);
 
       expect(find.text('Memories in Bench Rig'), findsOneWidget, reason: "Phone Keying offers the rig's own memories");
       expect(find.text('CAT Keyer in Bench Rig'), findsOneWidget, reason: 'a radio in the key pick is its keyer');
@@ -519,46 +519,6 @@ void main() {
       expect(find.text('…E1EB0 @ 19200 · CI-V 94'), findsOneWidget);
     });
 
-    testWidgets('an Icom, whose scope is its own screen, offers bandscope adjustment under More details', (tester) async {
-      final node = await addIc7300(tester);
-      await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
-      await tester.pumpAndSettle();
-      await openMoreDetails(tester);
-
-      expect(find.text('Automatically adjust bandscope'), findsOneWidget);
-      await tester.tap(find.text('Let this app adjust the bandscope'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text("Use the radio's bandscope settings as-is").last);
-      await tester.pumpAndSettle();
-      // Stored on the radio's own node, where its session reads it at connect.
-      expect(services.cat.nodeFor(node.uuid)!.config['civScopeAdjust'], 'radio');
-    });
-
-    testWidgets('under SO2R, Radio B offers its own bandscope adjustment', (tester) async {
-      // Both radios in use draw their scopes, and B's is an Icom's own screen
-      // as much as A's would be: with A's choice alone, B's could only be
-      // changed by making it the Main VFO.
-      await services.settings.setExperimentEnabled('so2r', true);
-      final rigB = await addIc7300(tester);
-      final rigA = await services.cat.addNode(typeKey: 'placeholder-radio', name: 'Left Rig', config: placeholderRadioModel.variants.single.defaultConfig);
-      // Held disconnected: picking a radio connects it, and a placeholder left connected keeps timers going past the test.
-      await tester.runAsync(() async {
-        await services.cat.setRadio1(LocalRadio(rigA.uuid));
-        await services.cat.setRadio2(rigB.uuid);
-        await pumpEventQueue();
-        await services.cat.disconnect(rigA.uuid);
-        await services.cat.disconnect(rigB.uuid);
-      });
-      await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
-      await tester.pumpAndSettle();
-      await openMoreDetails(tester);
-
-      // Under set B's radio, after set A's: the placeholder has no scope of
-      // its own, so the one adjustment is B's.
-      expect(find.text('Automatically adjust bandscope'), findsOneWidget);
-      expect(tester.getTopLeft(find.text('Automatically adjust bandscope')).dy, greaterThan(tester.getTopLeft(find.text('B: Shack 7300')).dy));
-    });
-
     testWidgets('a radio with a scope of its own has no bandscope adjustment', (tester) async {
       // A Flex streams a panadapter apart from its front panel: nothing HaLo
       // does to it shows on the radio, so there is no choice to offer. More
@@ -568,12 +528,12 @@ void main() {
       await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
       await tester.pumpAndSettle();
 
-      await openMoreDetails(tester);
+      await openAudioSetup(tester);
       expect(find.text('CW Keying'), findsOneWidget);
-      expect(find.text('Automatically adjust bandscope', skipOffstage: false), findsNothing);
+      expect(find.text('Automatically adjust bandscope', skipOffstage: false), findsNothing, reason: "the radio's editor holds it, never this dialog");
     });
 
-    testWidgets('the logged key sits beside the antenna while it is tracked; CW Keying stays under More details', (tester) async {
+    testWidgets('the logged key sits beside the antenna while it is tracked; CW Keying stays in Audio, CW and Data', (tester) async {
       // The trap: one pick for both, where recording the Bencher stops the
       // radio keying, or keying through the radio logs no key. A paddle keys
       // nothing: it is the key a contact logs, and shows only while logged.
@@ -582,9 +542,11 @@ void main() {
       await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
       await tester.pumpAndSettle();
       expect(find.text('Key in Use'), findsNothing, reason: 'not logged, so not asked');
-      await openMoreDetails(tester);
+      await openAudioSetup(tester);
       expect(find.text('CW Keying'), findsOneWidget);
       expect(find.text('Bencher'), findsNothing, reason: 'a paddle is no keyer');
+      await tester.tap(find.text(t.common.done).last);
+      await tester.pumpAndSettle();
 
       await services.settings.setTrackStationInfo(true);
       await services.settings.setStationInfoTrackedFields({'rig', 'key'});
@@ -592,7 +554,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Key in Use'), findsOneWidget, reason: 'out of the fold, with nothing opened');
       expect(find.text('Bencher'), findsOneWidget, reason: 'the newest paddle is the one logged');
-      expect(find.text('CW Keying'), findsNothing, reason: 'still folded: what keys is no station info');
+      expect(find.text('CW Keying'), findsNothing, reason: 'what keys is no station info, so it stays in the dialog');
     });
   });
 

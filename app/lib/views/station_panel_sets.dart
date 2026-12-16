@@ -341,7 +341,7 @@ extension _SetRows on StationPanel {
   /// Set B's own logged key or CW keying, from [nodes]: the picks
   /// are per radio, and a contact logged on Radio B, or a message keyed from
   /// its set, uses these.
-  Widget _radio2PickRow(BuildContext context, String category, List<EquipmentNode> nodes, {required EdgeInsets inset}) {
+  Widget _radio2PickRow(BuildContext context, String category, List<EquipmentNode> nodes, {required EdgeInsets inset, String? label}) {
     final st = context.t.settings.station;
     final radio2 = _cat.radio2!;
     final isKey = category == kCategoryKey;
@@ -349,10 +349,12 @@ extension _SetRows on StationPanel {
       padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md),
       child: DesignationDropdown(
         key: ValueKey('radio2:$category:${_cat.designatedFor(category, radio: radio2)}'),
-        label: switch (category) {
-          kCategoryKey => st.keyInUse,
-          _ => st.loggedKey,
-        },
+        label:
+            label ??
+            switch (category) {
+              kCategoryKey => st.keyInUse,
+              _ => st.loggedKey,
+            },
         nodes: isKey
             // Never set A's key, but one the SO2R box sends to either
             // radio: otherwise one key keys one radio's messages.
@@ -452,7 +454,7 @@ extension _SetRows on StationPanel {
   /// Where [radio]'s (`A` or `B`) phone messages come from
   /// ([phoneKeyingParts]).
   Widget _phoneKeyingLine(BuildContext context, {required String radio}) {
-    final parts = phoneKeyingParts(context, services, radio: radio, namesRadio: false);
+    final parts = phoneKeyingParts(context, services, radio: radio);
     return _keyingLine(picker: parts.picker, controls: parts.controls);
   }
 
@@ -534,38 +536,6 @@ extension _SetRows on StationPanel {
   /// A slice HaLo asked the radio to open or close, and the radio did not:
   /// said once, as it happens, with nothing on any row to show for it.
   void _flexSliceNotice(String text) => services.statusBar.showNotice(key: 'flex:slice', icon: 'radio', text: text, persist: false);
-
-  /// Whether the set's radio keeps receiving on its other slices while it
-  /// transmits, for a radio that can: the radio's own setting, shared by
-  /// every slice and every client of it, and shown as the radio last said.
-  ///
-  /// Absent until the radio has said, so a set with nothing else to fold
-  /// shows no fold; and absent for [alsoOn]'s radio when it is the same one,
-  /// as two slices of one Flex would otherwise show two switches that move
-  /// together.
-  Widget? _fullDuplexRow(BuildContext context, String? uuid, {required EdgeInsets inset, String? alsoOn}) {
-    if (uuid == null || _cat.connectedSession(uuid) is! FullDuplexSession) return null;
-    final radio = _cat.connectedSession(uuid)! as FullDuplexSession;
-    if (radio.fullDuplex.value == null) return null;
-    final other = alsoOn == null ? null : _cat.connectedSession(alsoOn);
-    if (other case final FullDuplexSession shared when identical(shared.fullDuplex, radio.fullDuplex)) return null;
-    final st = context.t.settings.station;
-    return ValueListenableBuilder(
-      valueListenable: radio.fullDuplex,
-      builder: (context, on, _) => on == null
-          ? const SizedBox.shrink()
-          : SwitchListTile(
-              contentPadding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, 0),
-              title: Text(st.fullDuplex),
-              subtitle: Text(on ? st.fullDuplexOn : st.fullDuplexOff),
-              value: on,
-              onChanged: (on) => radio.setFullDuplex(
-                on,
-                refused: () => services.statusBar.showNotice(key: 'flex:fullDuplex', icon: 'radio', text: st.fullDuplexRefused, persist: false),
-              ),
-            ),
-    );
-  }
 
   /// Where the set's radio is heard, and where its microphone is: in HaLo,
   /// or on the radio itself. Chosen per set's radio, since a slice of a

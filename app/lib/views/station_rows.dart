@@ -15,7 +15,6 @@ import 'equipment_glyphs.dart';
 import '../services/cat/equipment.dart';
 import '../services/cat/equipment_registry.dart';
 import 'operation/radio/radio_faces.dart' show powerText;
-import '../services/cat/drivers/icom_civ_driver.dart' show civScopeAdjustApp, civScopeAdjustConfigKey, civScopeAdjustRadio;
 import '../services/cat/transports/none_transport.dart';
 import '../services/cat/transports/everyware_transport.dart' show EverywareDeviceTransport;
 import '../services/cat/transports/serial_transport_config.dart';
@@ -897,43 +896,6 @@ class StationConnectionToggle extends StatelessWidget {
         color: connected ? connectedGreen(theme) : theme.colorScheme.onSurfaceVariant,
       ),
       onPressed: connected ? onDisconnect : onConnect,
-    );
-  }
-}
-
-/// Whether HaLo adjusts [node]'s bandscope ([civScopeAdjustConfigKey]) —
-/// offered for the radios in use, A and SO2R's B, where the scope is the
-/// radio's own screen. [onChanged] hears only a change.
-class ScopeAdjustField extends StatelessWidget {
-  final EquipmentNode node;
-  final String label;
-  final ValueChanged<String> onChanged;
-
-  const ScopeAdjustField({super.key, required this.node, required this.label, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final st = context.t.settings.station;
-    final value = node.config[civScopeAdjustConfigKey] == civScopeAdjustRadio ? civScopeAdjustRadio : civScopeAdjustApp;
-    return DropdownButtonFormField<String>(
-      // Keyed on the value: FormFieldState reads initialValue once.
-      key: ValueKey('civScopeAdjust:${node.uuid}:$value'),
-      isExpanded: true,
-      initialValue: value,
-      icon: dropdownTrailingIcon,
-      decoration: poloFieldDecoration(context, label),
-      menuMaxHeight: dropdownMenuMaxHeight(context),
-      items: [
-        DropdownMenuItem(
-          value: civScopeAdjustApp,
-          child: Text(st.civScopeAdjustApp, overflow: TextOverflow.ellipsis),
-        ),
-        DropdownMenuItem(
-          value: civScopeAdjustRadio,
-          child: Text(st.civScopeAdjustRadio, overflow: TextOverflow.ellipsis),
-        ),
-      ],
-      onChanged: (picked) => picked == null || picked == value ? null : onChanged(picked),
     );
   }
 }

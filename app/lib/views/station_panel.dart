@@ -34,7 +34,7 @@ import '../services/cat/transports/none_transport.dart' show NoneTransport;
 import '../services/cat/transports/placeholder_transport.dart' show PlaceholderTransport;
 import '../services/cat/transports/serial_transport.dart' show SerialTransportConfig, serialDtrHighConfigKey, serialRtsHighConfigKey;
 import '../services/cat/drivers/antenna_genius_driver.dart';
-import '../services/cat/drivers/icom_civ_driver.dart' show civScopeAdjustConfigKey, civScopeConfigKey;
+import '../services/cat/drivers/icom_civ_driver.dart' show civScopeAdjustApp, civScopeAdjustConfigKey, civScopeAdjustRadio, civScopeConfigKey;
 import '../services/cat/drivers/flexradio_driver.dart' show FlexRadioDriver, flexStationNameConfigKey;
 import '../config/device_identity.dart' show resolvedDeviceIdentity;
 import '../services/cat/drivers/rotator_config.dart';
@@ -62,6 +62,7 @@ import '../services/split_settings.dart';
 part 'station_panel_amplifier.dart';
 part 'station_panel_annotations.dart';
 part 'station_panel_sets.dart';
+part 'station_panel_setup.dart';
 part 'station_panel_everyware.dart';
 part 'station_power_field.dart';
 
@@ -505,6 +506,7 @@ class StationPanel extends StatelessWidget {
         // notes. Gone when the chosen pairing leaves nothing under it.
         {'type': 'header', 'style': 'category', 'title': st.moreBand, 'hideWhenEmpty': true},
         ...audio.more(context),
+        ..._radioOwnSettings(context, type, node),
         ..._flexStationNameElements(context, model),
         ...addressRows(connection.where((element) => isAdvanced(element) && !isLinkAdvanced(element)).toList()),
         ...connection.where(isNote),
@@ -559,8 +561,9 @@ class StationPanel extends StatelessWidget {
       // so on the address field rather than failing later at connect time.
       // Asks the pairing the form is currently on: a field belonging to a
       // transport the operator switched away from is not theirs to get right.
-      validator: (key, value, values) async =>
-          isSwitchPortRoutingFormKey(key) || isRotatorFormKey(key) ? null : _cat.validateEquipmentEditorField(typeForState(values), node, key, value, values),
+      validator: (key, value, values) async => isSwitchPortRoutingFormKey(key) || isEditorCommandFormKey(key)
+          ? null
+          : _cat.validateEquipmentEditorField(typeForState(values), node, key, value, values),
       // A pairing's own field gets the companions its transport sets beside
       // it (a Bluetooth LE device's name). Routing a port is the one field
       // kind that acts as it is touched rather than on save: it is a command
@@ -568,6 +571,7 @@ class StationPanel extends StatelessWidget {
       // the relay. Returning no updates leaves the form's own value where the
       // operator put it; the switch's confirmation lands in the panel behind.
       onChange: (key, value, values) async {
+        if (_radioOwnSettingChanged(node, key, value) case final updates?) return updates;
         if (!isSwitchPortRoutingFormKey(key)) return typeForState(values).fieldChanged(key, value, config: values);
         if (node == null) return null;
         if (value is! String || value.isEmpty) return null;
@@ -678,12 +682,12 @@ class StationPanel extends StatelessWidget {
           // Storing one would put a stale claim about a relay into the
           // record, and the panel would then have two answers to which
           // antenna is live.
-          // Nor are a rotator's target boxes: a heading is a command.
+          // Nor are a rotator's target boxes, nor a Flex's Full Duplex: each is a command.
           // Nor an Everyware server's device switches: they fold into its list.
           if (entry.key != 'name' &&
               entry.key != 'transport' &&
               !isSwitchPortRoutingFormKey(entry.key) &&
-              !isRotatorFormKey(entry.key) &&
+              !isEditorCommandFormKey(entry.key) &&
               !isEverywareDeviceFormKey(entry.key))
             entry.key: entry.value,
         ...everywareDevicesFromForm(result),
@@ -733,22 +737,11 @@ class StationPanel extends StatelessWidget {
   /// the next connect would leave HaLo driving the radio's front panel after
   /// the operator had told it to stop.
   Future<void> _applyScopeAdjust(EquipmentNode node, String value) async {
-    await _cat.updateNode(node.copyWith(config: {...node.config, civScopeAdjustConfigKey: value}));
+    final live = _cat.nodeFor(node.uuid) ?? node;
+    await _cat.updateNode(live.copyWith(config: {...live.config, civScopeAdjustConfigKey: value}));
     if (_cat.stateFor(node.uuid).status != EquipmentStatus.connected) return;
     await _cat.disconnect(node.uuid);
     await _cat.connect(node.uuid);
-  }
-
-  /// [uuid]'s bandscope choice as a details row, when it is an Icom whose
-  /// scope is its own screen.
-  Widget? _scopeAdjustRow(BuildContext context, String? uuid, {required EdgeInsets inset}) {
-    final node = uuid == null ? null : _cat.nodeFor(uuid);
-    if (node == null || _cat.typeFor(node)?.overrides[civScopeConfigKey] != true) return null;
-    final st = context.t.settings.station;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md),
-      child: ScopeAdjustField(node: node, label: st.civScopeAdjust, onChanged: (value) => unawaited(_applyScopeAdjust(node, value))),
-    );
   }
 
   /// [node]'s plug on its inventory row — disabled, not absent, while it has
@@ -771,14 +764,8 @@ class StationPanel extends StatelessWidget {
     );
   }
 
-  /// [StationExpansionScope]'s key for the folding details section — not a
+  /// [StationExpansionScope]'s key for the station's audio mixing's folding section — not a
   /// category, so it cannot collide with the inventory's.
-  static const _detailsSection = 'details';
-
-  /// The same, for set B's.
-  static const _detailsSectionB = 'detailsB';
-
-  /// The same, for the station's audio mixing.
   static const _mixingSection = 'mixing';
 
   /// The dropdown's value for a peer radio. Namespaced because the list is
@@ -948,16 +935,7 @@ class StationPanel extends StatelessWidget {
         ];
         // What keys the messages — a keyer, or a radio whose CAT can — and,
         // apart from it, the paddle a contact logs.
-        final keys = keyNodes(services);
         final loggedKeys = loggedKeyNodes(services);
-        final offersKey = keys.isNotEmpty || _cat.peerOffersCwKeying;
-        // A peer's radio plays what its own station picked, so its line is
-        // there for the messages, not the pick. Recordings on this computer
-        // need no radio: they are recorded before the rig is on the desk.
-        final offersPhone = !_cat.voiceMessagesAreLocal || _cat.radio1OffersVoiceMemories || _cat.computerVoiceAudio != null;
-        // Radio B's own line, under its antenna and key: its rig's memories,
-        // or the computer's recordings through its rig's sound device.
-        final offersPhoneB = _cat.keyer('B').offersVoiceMemories || _cat.computerVoiceAudio != null;
         // A peer's radio is picked from the same list as this device's own:
         // it drives the same one `vfoA`, so offering a second control for it
         // would be offering two answers to one question (HALO-416).
@@ -996,54 +974,9 @@ class StationPanel extends StatelessWidget {
               );
 
         final keyOutside = services.settings.trackStationInfo && services.settings.stationInfoTrackedFields.contains('key');
-        final keyLine = _keyingLine(
-          picker: cwKeyPicker(context, services, keys: keys, label: st.keyInUse),
-          controls: [cwKeyingOptionsButton(context)],
-        );
         final radio2 = so2r ? _cat.radio2 : null;
-        // Set A's folded details: whether HaLo adjusts its bandscope (only
-        // where the scope it draws is the radio's own screen, an Icom's, so
-        // what HaLo does to it shows on the front panel too), where its
-        // spectrum comes from, what keys CW, and what keys phone.
-        final details = [
-          ?_scopeAdjustRow(context, localRadio1, inset: detailsInset),
-          ?_scopeRow(context, localRadio1, radio: null, inset: detailsInset),
-          ..._secondReceiverRows(context, localRadio1, radio: null, inset: detailsInset),
-          ?_radioAudioRow(context, localRadio1, inset: detailsInset),
-          ?_fullDuplexRow(context, localRadio1, inset: detailsInset),
-          if (offersKey || offersPhone)
-            Padding(
-              padding: EdgeInsets.fromLTRB(detailsInset.left, 0, detailsInset.right, Space.md),
-              child: Column(
-                spacing: Space.md,
-                children: [
-                  if (offersKey) keyLine,
-                  if (offersPhone) _phoneKeyingLine(context, radio: 'A'),
-                ],
-              ),
-            ),
-        ];
-        // Set B's, the same rows for its radio.
-        final detailsB = [
-          if (radio2 != null) ...[
-            ?_scopeAdjustRow(context, radio2, inset: detailsInset),
-            ?_scopeRow(context, radio2, radio: radio2, inset: detailsInset),
-            ..._secondReceiverRows(context, radio2, radio: radio2, inset: detailsInset),
-            ?_radioAudioRow(context, radio2, inset: detailsInset),
-            ?_fullDuplexRow(context, radio2, inset: detailsInset, alsoOn: localRadio1),
-            if (keys.isNotEmpty) _radio2PickRow(context, kCategoryKey, keys, inset: detailsInset),
-            if (offersPhoneB)
-              Padding(
-                padding: EdgeInsets.fromLTRB(detailsInset.left, 0, detailsInset.right, Space.md),
-                child: _phoneKeyingLine(context, radio: 'B'),
-              ),
-          ],
-        ];
-        // The operator's and the station's, under both sets: what puts the
-        // two radios in the headphones, and where the station is.
+        // The station's, under both sets: where the station is.
         final operatorLines = [
-          if (radio2 != null && (_cat.so2rSwitchNodes.isNotEmpty || _cat.so2rAudioRadio != null || _cat.so2rComputerSwitches))
-            _so2rSwitchLine(context, inset: detailsInset),
           // On a Material of the ground's own colour, as Radio B's row is: the
           // block's ColoredBox would hide the tiles' ink.
           if (_cat.gpsReceiverNodes.isNotEmpty)
@@ -1072,7 +1005,6 @@ class StationPanel extends StatelessWidget {
                   child: _currentTransceiverRow(context, localRadio1: localRadio1, selection: selection, absentSelection: absentSelection),
                 ),
               ),
-              ..._antennaSwitchRows(context, ground: rigGround),
               // Which key a QSO's captured station info should credit, on the
               // rig's ground under it, out of the fold, when the operator
               // tracks it, since then it changes as often as the antenna does.
@@ -1100,19 +1032,6 @@ class StationPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-              // Absent when there is nothing to fold: a heading over no rows
-              // opens onto nothing.
-              if (details.isNotEmpty)
-                ..._foldedDetails(
-                  context,
-                  details,
-                  section: _detailsSection,
-                  rowInset: rowInset,
-                  detailsInset: detailsInset,
-                  ground: rigGround,
-                  expanded: expanded,
-                  toggle: toggle,
-                ),
               // Set B's block. Slivers of its own, so it ends set A's fold
               // rather than folding with it.
               if (so2r)
@@ -1138,17 +1057,10 @@ class StationPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-              if (detailsB.isNotEmpty)
-                ..._foldedDetails(
-                  context,
-                  detailsB,
-                  section: _detailsSectionB,
-                  rowInset: rowInset,
-                  detailsInset: detailsInset,
-                  ground: rigGround,
-                  expanded: expanded,
-                  toggle: toggle,
-                ),
+              // How the sets' radios are heard and keyed, after the radios and before what their
+              // antennas depend on (docs/design/audio.md § 11.2).
+              ?_audioSetupRow(context, ground: rigGround),
+              ..._antennaSwitchRows(context, ground: rigGround),
               if (operatorLines.isNotEmpty)
                 SectionedSlivers(
                   slivers: [
@@ -1181,7 +1093,7 @@ class StationPanel extends StatelessWidget {
                 ),
                 ..._foldedDetails(
                   context,
-                  AudioMixingRow.details(context, services, inset: detailsInset),
+                  AudioMixingRow.details(context, services, inset: detailsInset, pickers: false),
                   section: _mixingSection,
                   rowInset: rowInset,
                   detailsInset: detailsInset,

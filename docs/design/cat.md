@@ -1963,8 +1963,9 @@ recordings on this computer, or those and words). A control that came and went w
 would move under the operator every time the radio blinked. Keyer speed and the two message dialogs
 are the keyer area's, not the Station dialog's: the dialog picks what keys, and the keyer is where it
 is used. The two message dialogs open with the same picker as their first row (keying_pickers.dart).
-CW Keying sits beside the antenna above the current transceiver's More details when the operator
-tracks the key in a QSO's station info (`stationInfoTrackedFields`), and inside it otherwise.
+CW Keying is in the Audio, CW and Data dialog (audio.md § 11). The key a QSO logs sits beside the
+antenna in Current Configuration when the operator tracks it in station info
+(`stationInfoTrackedFields`), and nowhere otherwise: what keys is no station info.
 
 Four sessions implement `CwKeyerSession` — the Icom CI-V driver, the Yaesu one,
 FlexRadio's and the WinKeyer's — so the IC-7300 and IC-705, the FT-891, FT-710 and FTDX10, the
@@ -4924,12 +4925,11 @@ WiFi:
   IC-7850/7851) and `civScopeRefRange` (−20…+20 dB where absent, −30…+10 on
   the IC-7610/7760, which refuse a REF past +10). The 7610/7760/7850 send 689
   points a sweep, the rest 475; the assembler is length-agnostic.
-- **Automatically adjust bandscope** (`civScopeAdjust`, on by default), under
-  More details in the Station panel for the radios in use — the current
-  transceiver, and SO2R's Radio B — not in the equipment editor: on an Icom
-  the scope HaLo draws is the radio's own screen, so the choice is about what
-  the radio in use shows. The session reads it when it starts, so a change
-  reconnects a connected radio. A Flex, an SDR or a K4 streams a scope of its own that leaves the
+- **Automatically adjust bandscope** (`civScopeAdjust`, on by default), in
+  the radio's equipment editor, stored on the radio as it is picked: on an
+  Icom the scope HaLo draws is the radio's own screen, so the choice belongs
+  to the radio. The session reads it when it starts, so a change reconnects a
+  connected radio. A Flex, an SDR or a K4 streams a scope of its own that leaves the
   radio's front panel alone, and has no such choice. Left as the radio has it, HaLo sends the scope nothing: its
   capabilities offer no span, REF, speed, mode or recentring, so a display
   zooms and pans only within the sweep, and it draws the radio's own screen, 0

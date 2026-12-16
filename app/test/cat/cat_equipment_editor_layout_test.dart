@@ -132,6 +132,36 @@ void main() {
   Future<EquipmentNode> editServer(WidgetTester tester, Map<String, dynamic> config) =>
       editSaved(tester, everywareServerTypeKey, 'Shack server', {'host': '10.0.0.9', 'port': 17220, ...config});
 
+  // Whether HaLo adjusts an Icom's bandscope is the radio's own setting: offered in its editor,
+  // stored on the radio's node, where its session reads it at connect.
+  testWidgets("an Icom's editor offers bandscope adjustment, stored on the radio as it is picked", (tester) async {
+    final node = await editSaved(tester, 'ic7300-serial', 'Shack 7300', {
+      ...services.cat.registry.typeFor('ic7300-serial')!.defaultConfig,
+      'port': '/dev/cu.usbserial-00F8E1EB0',
+      'baudRate': 19200,
+      'civScopeAdjust': 'app',
+    });
+    final st = t.settings.station;
+    expect(find.text(st.civScopeAdjust), findsOneWidget);
+    await tester.tap(find.text(st.civScopeAdjustApp));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(st.civScopeAdjustRadio).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(services.cat.nodeFor(node.uuid)!.config['civScopeAdjust'], 'radio', reason: 'applied as picked, before any Save');
+
+    // The trap: comparing against the node the editor opened with, which still says app, so
+    // picking app back looks like no change and the radio keeps the other choice.
+    await tester.tap(find.text(st.civScopeAdjustRadio).hitTestable().first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(st.civScopeAdjustApp).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(services.cat.nodeFor(node.uuid)!.config['civScopeAdjust'], 'app', reason: 'picked back, and applied again');
+  });
+
   testWidgets('a switch port reads as its number, what is on it, then its short label, on one line, and the label is kept', (tester) async {
     final node = await editSaved(tester, 'sierra-coax-serial', 'Coax relay', const {});
     final st = t.settings.station;
