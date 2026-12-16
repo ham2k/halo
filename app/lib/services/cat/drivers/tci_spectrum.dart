@@ -150,6 +150,17 @@ class TciSpectrum {
     for (final sub in _subs.toList()) {
       sub.feed(samples, rate: _rate, iqCenterHz: center, visibleHalfWidth: _visibleHalfWidth(_rate));
     }
+    for (final listener in _iq.toList()) {
+      listener(samples, _rate, center);
+    }
+  }
+
+  /// Who hears the IQ as it arrives ([IqSession.listenIq]).
+  final _iq = <IqListener>{};
+
+  void Function() listenIq(IqListener listener) {
+    _iq.add(listener);
+    return () => _iq.remove(listener);
   }
 
   /// The sweeps beyond this one ([openSub]), each from the same IQ.

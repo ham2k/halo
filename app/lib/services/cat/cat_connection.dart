@@ -596,7 +596,7 @@ extension _Connection on CatService {
     runtime.spectrumStarted = false;
     runtime.spectrumSpanAsked = null;
     _forgetSpectrumScopes(runtime);
-    if (runtime.spectrum?.hasListener ?? false) _spectrumDemand(runtime, true);
+    if (runtime.spectrumWanted) _spectrumDemand(runtime, true);
     _settleSdr(runtime);
     return _ConnectOutcome.connected;
   }

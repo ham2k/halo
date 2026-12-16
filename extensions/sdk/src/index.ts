@@ -62,6 +62,7 @@ import type {
   ModemSlot,
   ModemTransmitOptions,
   ModemTransmitResult,
+  ModemRange,
   ClusterLine,
   ClusterMatch,
   Spot,
@@ -438,6 +439,9 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
     async transmit(message: string, options?: ModemTransmitOptions) {
       return (await live("modemTransmit", { message, ...options })) as ModemTransmitResult
     },
+    async setRange(range: ModemRange) {
+      await live("modemSetRange", { ...range })
+    },
     close() {
       if (closed) return
       closed = true
@@ -473,7 +477,9 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
   // The kernel turns a refusal into an `error` and a `close` before this
   // runs; one that does not know the method, an app older than API 35's,
   // leaves the handle to say so itself.
-  call("modemOpen", { socketId, kind, ...(options?.radio !== undefined ? { radio: options.radio } : {}) }).catch((e) => {
+  const { radio, fromKHz, toKHz, maxStreams } = options ?? {}
+  const opening = Object.fromEntries(Object.entries({ radio, fromKHz, toKHz, maxStreams }).filter(([, value]) => value !== undefined))
+  call("modemOpen", { socketId, kind, ...opening }).catch((e) => {
     const message = failed("open", e)
     if (ended) return
     if (!closed) handle.onerror?.({ message })
@@ -763,6 +769,7 @@ export const host = {
   /// The app's own modems on a radio's receive audio: CW, RTTY, FT8 and
   /// FT4, under the manifest's `requiresRadioRead`. One per radio and kind,
   /// shared with the Signals pane and every other extension reading it.
+  /// And a `cwSkimmer` or `rttySkimmer` on the radio's IQ, the handle's own.
   /// Extension API 35.
   modems: {
     /// Returns at once, opening; see `ModemHandle`.

@@ -30,6 +30,8 @@ class AudioEngine {
 
   Modem openModem(AudioEndpoint source, String kind) => throw UnsupportedError('halo_audio: no audio on this platform');
 
+  Modem openIqModem(String kind) => throw UnsupportedError('halo_audio: no audio on this platform');
+
   AudioRoute connect(
     AudioEndpoint source,
     AudioEndpoint sink, {

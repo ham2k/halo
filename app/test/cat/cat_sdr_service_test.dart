@@ -107,10 +107,19 @@ class _RadioDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => _Radio(sink, khz);
 }
 
-class _Sdr implements SpectrumSession {
+class _Sdr implements IqSession {
   final EquipmentSink sink;
   final Map<String, dynamic> config;
   _Sdr(this.sink, this.config);
+
+  /// Who hears its IQ, while anyone does.
+  IqListener? iq;
+  @override
+  void Function()? listenIq(IqListener listener) {
+    iq = listener;
+    return () => iq = null;
+  }
+
   @override
   String? get spectrumUnavailable => null;
   @override
@@ -575,6 +584,33 @@ void main() {
     await settle();
     expect(cat.stateFor(sdr).status, EquipmentStatus.connected);
     await later.cancel();
+  });
+
+  // A skimmer reads the band through the SDR as a display draws it: one that
+  // did not hold the SDR connected would read until the idle release, and
+  // one left on the session a reconnect replaced would read nothing after.
+  test('an IQ listener connects the SDR and hears its IQ, through a reconnect, and lets it go when it leaves', () async {
+    final sdr = (await cat.addNode(typeKey: 'sdr-type', name: 'SDR', config: const {})).uuid;
+    final heard = <int>[];
+    final stop = cat.listenIq(sdr, (iq, rate, centerHz) => heard.add(centerHz));
+    await settle();
+    expect(cat.stateFor(sdr).status, EquipmentStatus.connected);
+    expect(cat.hearsIq(sdr), isTrue);
+    sdrDriver.sessions.last.iq!(Float32List(4), 48000, 7030000);
+    expect(heard, [7030000]);
+
+    await cat.disconnect(sdr, byUser: false);
+    await settle();
+    expect(sdrDriver.sessions, hasLength(2));
+    expect(cat.hearsIq(sdr), isTrue);
+    expect(sdrDriver.sessions.first.iq, isNull, reason: 'let go of the session that went');
+    sdrDriver.sessions.last.iq!(Float32List(4), 48000, 14070000);
+    expect(heard, [7030000, 14070000]);
+
+    stop();
+    await Future<void>.delayed(_release * 3);
+    expect(cat.stateFor(sdr).status, EquipmentStatus.disconnected);
+    expect(cat.hearsIq(sdr), isFalse);
   });
 
   test('a display that leaves while the SDR is still connecting does not leave it connected', () async {

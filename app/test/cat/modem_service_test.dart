@@ -3,9 +3,11 @@
 //
 // The app's modems (docs/design/modems.md § The app): a watch on a radio
 // reads its receive audio through the engine, follows that audio as it goes
-// and comes back, places each stream on the radio's dial, and spots the FT8
-// and FT4 stations it hears calling CQ.
+// and comes back, and places each stream on the radio's dial; a skimmer
+// reads a range of its IQ. The Signals pane's spots put the stations a
+// watch hears calling CQ on the board; the modems themselves put nothing.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +17,8 @@ import 'package:halo_core/halo_core.dart' show AppClock;
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/equipment_brands.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
+import 'package:ham2k_logger/services/cat/spectrum.dart' show IqListener;
+import 'package:ham2k_logger/services/modem/decoder_spots.dart';
 import 'package:ham2k_logger/services/modem/modem_service.dart';
 import 'package:ham2k_logger/services/spots_service.dart';
 
@@ -34,11 +38,54 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
   void changed() => notifyListeners();
 }
 
-const _morse = {'C': '-.-.', 'Q': '--.-', 'D': '-..', 'E': '.', 'T': '-', 'S': '...', 'N': '-.', 'K': '-.-', '0': '-----', 'V': '...-'};
+const _morse = {
+  'A': '.-',
+  'B': '-...',
+  'C': '-.-.',
+  'Q': '--.-',
+  'D': '-..',
+  'E': '.',
+  'T': '-',
+  'S': '...',
+  'N': '-.',
+  'K': '-.-',
+  '0': '-----',
+  '1': '.----',
+  'V': '...-',
+};
 
 /// [text] as CW at [hz], 20 WPM, half a second of silence each side.
 Float32List _cw(String text, {double hz = 700}) {
   const rate = AudioEngine.rate;
+  final keyed = _keyed(text, rate);
+  return Float32List.fromList([for (var i = 0; i < keyed.length; i++) 0.3 * keyed[i] * math.sin(2 * math.pi * hz * i / rate)]);
+}
+
+/// Each of [stations], [text] as CW at `offsetHz` from the centre of IQ at
+/// [rate], 20 WPM, on a little noise, interleaved I and Q: as an SDR gives
+/// a band.
+Float32List _cwIq(List<({String text, double offsetHz})> stations, {int rate = 48000}) {
+  final keyed = [for (final s in stations) _keyed(s.text, rate)];
+  final frames = keyed.fold(0, (most, k) => math.max(most, k.length)) + rate;
+  final noise = math.Random(7);
+  final out = Float32List(2 * frames);
+  for (var i = 0; i < frames; i++) {
+    var re = 0.01 * (noise.nextDouble() - 0.5), im = 0.01 * (noise.nextDouble() - 0.5);
+    for (var n = 0; n < stations.length; n++) {
+      if (i >= keyed[n].length) continue;
+      final phase = 2 * math.pi * stations[n].offsetHz * i / rate;
+      re += 0.3 * keyed[n][i] * math.cos(phase);
+      im += 0.3 * keyed[n][i] * math.sin(phase);
+    }
+    out[2 * i] = re;
+    out[2 * i + 1] = im;
+  }
+  return out;
+}
+
+/// [text]'s keying at [rate], 20 WPM: 1 while the key is down, with 5 ms
+/// edges, and half a second of silence each side.
+Float32List _keyed(String text, int rate) {
   final dot = (1.2 / 20 * rate).round();
   final keying = <(bool, int)>[(false, 8)];
   for (final word in text.split(' ')) {
@@ -58,12 +105,83 @@ Float32List _cw(String text, {double hz = 700}) {
   for (final (on, dots) in keying) {
     for (var i = 0; on && i < dots * dot; i++) {
       // 5 ms edges: a hard-keyed tone splatters across the band.
-      final edge = math.min(1.0, math.min(i, dots * dot - i) / (0.005 * rate));
-      out[at + i] = 0.3 * edge * math.sin(2 * math.pi * hz * (at + i) / rate);
+      out[at + i] = math.min(1.0, math.min(i, dots * dot - i) / (0.005 * rate));
     }
     at += dots * dot;
   }
   return out;
+}
+
+/// The station's IQ, as a test gives it: from [node], heard or not.
+class _Iq extends RadioIq {
+  _Iq(super.cat);
+
+  String node = 'a';
+  bool hearing = false;
+  final listeners = <String, IqListener>{};
+
+  @override
+  String nodeFor(String radio) => node;
+
+  @override
+  void Function() listen(String node, IqListener listener) {
+    listeners[node] = listener;
+    return () => listeners.remove(node);
+  }
+
+  @override
+  bool hears(String node) => hearing;
+
+  /// [iq] to whoever listens, in 10 ms blocks, about five times real time.
+  Future<void> play(Float32List iq, {int rate = 48000, int centerHz = 7030000}) async {
+    for (var at = 0; at < iq.length; at += 960) {
+      for (final listener in listeners.values.toList()) {
+        listener(Float32List.sublistView(iq, at, math.min(at + 960, iq.length)), rate, centerHz);
+      }
+      if (at % 9600 == 0) await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+}
+
+/// An engine whose IQ modem refuses every block, as one whose ring could not
+/// grow does.
+class _RefusingEngine implements AudioEngine {
+  final modem = _RefusingModem();
+
+  @override
+  Modem openIqModem(String kind) => modem;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RefusingModem implements Modem {
+  var writes = 0;
+  final _events = StreamController<ModemEvent>.broadcast();
+
+  @override
+  bool isClosed = false;
+
+  @override
+  Stream<ModemEvent> get events => _events.stream;
+
+  @override
+  void set(String key, double value) {}
+
+  @override
+  void writeIq(Float32List samples, {required int rate, required double centerHz}) {
+    writes++;
+    throw StateError('halo_audio: no memory to hold IQ at $rate a second');
+  }
+
+  @override
+  void close() {
+    isClosed = true;
+    unawaited(_events.close());
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// [text], letters and spaces alone, as RTTY at 45.45 baud with its mark at [mark]
@@ -168,6 +286,21 @@ void main() {
     // In CW or RTTY the operator is reading CW or RTTY, wherever the dial is.
     expect(decoderKindFor('CW', dialKHz: 14074), DecoderKind.cw);
     expect(decoderKindFor('RTTY', dialKHz: 14080), DecoderKind.rtty);
+  });
+
+  // A CW or RTTY stream's copy grows a letter at a time: a call spotted
+  // before its last letter is read is another station, and a CQ further up
+  // the copy says nothing about who calls now.
+  test('a CW or RTTY CQ names the call it just finished sending', () {
+    expect(cqCallIn('CQ CQ DE N0DEV '), 'N0DEV');
+    expect(cqCallIn('CQ CQ DE N0DEV N0DEV '), 'N0DEV');
+    expect(cqCallIn('CQ TEST N0DEV N0DEV '), 'N0DEV');
+    expect(cqCallIn('cq pota de n0dev '), 'N0DEV');
+    expect(cqCallIn('CQ CQ DE N0DE'), isNull, reason: 'still being read');
+    expect(cqCallIn('CQ DE N0DEV N0DEV K '), isNull, reason: 'done calling');
+    expect(cqCallIn('CQ DE N0DEV K K1ABC '), isNull, reason: 'a station answering is not calling');
+    expect(cqCallIn('TU 5NN N0DEV '), isNull);
+    expect(cqCallIn(''), isNull);
   });
 
   // Only a station's own CQ is a spot: one answering a CQ names the caller
@@ -386,11 +519,13 @@ void main() {
         fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
       );
       addTearDown(spots.dispose);
-      final ft4 = ModemService(cat: cat, spots: spots, receiveAudio: (radio) => heard);
+      final ft4 = ModemService(cat: cat, receiveAudio: (radio) => heard);
       cat.vfo = const VfoReading(freqKHz: 14080, mode: 'DATA-USB');
       heard = engine.addPushed();
-      final watch = ft4.watch('a', DecoderKind.ft4, spots: true);
-      addTearDown(() => watch.release(spots: true));
+      final watch = ft4.watch('a', DecoderKind.ft4);
+      addTearDown(watch.release);
+      final pane = DecoderSpots(spots, watch);
+      addTearDown(pane.dispose);
       expect(watch.modem!.kind, 'ft4');
       // The board ages spots on the app's clock, the slot is the air's.
       AppClock.instance.travel(delta: const Duration(hours: 5));
@@ -428,24 +563,53 @@ void main() {
     // The board shows what the operator's pane reads: an extension reading
     // on after the pane closes must not keep the pane's spots up, or put new
     // ones there.
-    test('takes its spots off when the pane stops reading, though another lease reads on', () async {
+    test('the pane\'s spots come off when the pane stops showing the modem, though another lease reads on', () async {
       final spots = SpotsService(
         fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
       );
       addTearDown(spots.dispose);
-      final ft4 = ModemService(cat: cat, spots: spots, receiveAudio: (radio) => heard);
+      final ft4 = ModemService(cat: cat, receiveAudio: (radio) => heard);
       cat.vfo = const VfoReading(freqKHz: 14080, mode: 'DATA-USB');
       heard = engine.addPushed();
-      final pane = ft4.watch('a', DecoderKind.ft4, spots: true);
+      final pane = ft4.watch('a', DecoderKind.ft4);
+      final spotting = DecoderSpots(spots, pane);
       final reader = ft4.watch('a', DecoderKind.ft4);
       addTearDown(reader.release);
 
       await playFt4Slot(heard!, 'CQ N0DEV FN42');
       await waitFor('the CQ spotted', () => spots.spotsBySource[decoderSpotSource]?.isNotEmpty ?? false);
 
-      pane.release(spots: true);
+      spotting.dispose();
+      pane.release();
       expect(reader.modem, isNotNull, reason: 'the other lease still reads');
       expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty);
+    }, timeout: const Timeout(Duration(seconds: 40)));
+
+    // A CQ heard in CW is a station as much as one decoded in FT8; spotted
+    // at the dial rather than its own frequency, it lands as far off as its
+    // tone, on a crowded band the next station's frequency.
+    test('the pane spots a CW station calling CQ on its own frequency, and nothing that only reads like one', () async {
+      final spots = SpotsService(
+        fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
+      );
+      addTearDown(spots.dispose);
+      heard = engine.addPushed();
+      final watch = modems.watch('a', DecoderKind.cw);
+      addTearDown(watch.release);
+      final pane = DecoderSpots(spots, watch);
+      addTearDown(pane.dispose);
+
+      await _play(heard!, _cw('TEST DE N0DEV K'));
+      await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('N0DEV')));
+      expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: 'no CQ, no spot');
+
+      await _play(heard!, _cw('CQ DE N0DEV N0DEV K'));
+      await waitFor('the CQ spotted', () => spots.spotsBySource[decoderSpotSource]?.isNotEmpty ?? false);
+      final spot = spots.spotsBySource[decoderSpotSource]!.single;
+      expect(spot['their'], {'call': 'N0DEV'});
+      expect(spot['mode'], 'CW');
+      expect(spot['band'], '20m');
+      expect(spot['freq'] as double, closeTo(14070.7, 0.02));
     }, timeout: const Timeout(Duration(seconds: 40)));
 
     test('keeps one watch for each kind on a radio', () {
@@ -479,6 +643,120 @@ void main() {
       final third = modems.watch('a', DecoderKind.cw);
       addTearDown(third.release);
       expect(third, isNot(same(first)));
+    });
+  });
+
+  group('a skimmer on a radio', () {
+    late AudioEngine engine;
+    late _Cat cat;
+    late _Iq iq;
+    late ModemService modems;
+
+    setUp(() {
+      engine = AudioEngine();
+      cat = _Cat();
+      iq = _Iq(cat);
+      modems = ModemService(cat: cat, engine: () => engine, iq: iq);
+    });
+    tearDown(() => engine.close());
+
+    // A skimmer reads the band, not the dial: a station placed by the radio's
+    // dial and a tone would be off by wherever the operator is tuned.
+    test('says the IQ is missing until the radio gives it, then reads each station in its range on the air', () async {
+      final skim = modems.skim('a', fromHz: 7025000, toHz: 7040000);
+      addTearDown(skim.release);
+      expect(skim.problem, ModemProblem.noIq);
+      expect(iq.listeners.keys, ['a'], reason: 'listening is what keeps the radio\'s scope running');
+
+      iq.hearing = true;
+      cat.changed();
+      expect(skim.problem, isNull);
+
+      await iq.play(
+        _cwIq([(text: 'CQ DE N0DEV N0DEV K', offsetHz: 3000), (text: 'CQ DE K1ABC K1ABC K', offsetHz: -2000), (text: 'CQ DE N0DEV N0DEV K', offsetHz: -8000)]),
+      );
+      await waitFor('both calls read', () => skim.streams.where((s) => s.text.contains('N0DEV') || s.text.contains('K1ABC')).length >= 2);
+      final n0dev = skim.streams.singleWhere((s) => s.text.contains('N0DEV'), orElse: () => fail('N0DEV read twice: the one outside the range too'));
+      final k1abc = skim.streams.singleWhere((s) => s.text.contains('K1ABC'));
+      expect(n0dev.rfHz, closeTo(7033000, 30));
+      expect(k1abc.rfHz, closeTo(7028000, 30));
+    }, timeout: const Timeout(Duration(seconds: 40)));
+
+    // The radio's scope can be an SDR picked for it, and the pick can change
+    // while the skimmer reads: a skimmer left on the old node reads silence.
+    test('follows the radio\'s scope to the node it comes from, and lets go of it when released', () {
+      final skim = modems.skim('a');
+      expect(iq.listeners.keys, ['a']);
+      iq.node = 'sdr';
+      cat.changed();
+      expect(iq.listeners.keys, ['sdr']);
+      skim.release();
+      expect(iq.listeners, isEmpty, reason: 'a released skimmer keeps no scope running');
+    });
+
+    // An extension asks for a band the radio's scope is not on: a skimmer
+    // that read nothing and said nothing would pass for a dead band.
+    test('says its range lies outside the IQ, until a new range meets it', () async {
+      final skim = modems.skim('a', fromHz: 14000000, toHz: 14070000);
+      addTearDown(skim.release);
+      iq.hearing = true;
+      cat.changed();
+      await iq.play(Float32List(960 * 20));
+      await waitFor('the range read', () => skim.problem == ModemProblem.outOfRange);
+
+      skim.setRange(fromHz: 7025000, toHz: 7040000);
+      await iq.play(Float32List(960 * 20));
+      await waitFor('the new range read', () => skim.problem == null);
+
+      iq.hearing = false;
+      cat.changed();
+      expect(skim.problem, ModemProblem.noIq);
+    });
+
+    // A skimmer whose modem is gone reads nothing from then on: left saying
+    // nothing, an extension would wait on a band that never fills.
+    test('says it failed when its modem closes under it, and lets go of the IQ', () async {
+      final skim = modems.skim('a');
+      addTearDown(skim.release);
+      engine.close();
+      await waitFor('the modem\'s end heard', () => skim.problem == ModemProblem.failed);
+      expect(iq.listeners, isEmpty, reason: 'a failed skimmer keeps no scope running');
+      cat.changed();
+      expect(skim.problem, ModemProblem.failed, reason: 'the radio changing does not bring a closed modem back');
+    });
+
+    // IQ comes many times a second: a skimmer that kept listening after its
+    // modem refused a block would fail, and report, on every one.
+    test('says it failed when its modem refuses the IQ, reporting it once', () async {
+      final backend = FakeErrorReportingBackend();
+      await withErrorHooks(backend: backend, () async {
+        final refusing = _RefusingEngine();
+        final skim = ModemService(cat: cat, engine: () => refusing, iq: iq).skim('a');
+        addTearDown(skim.release);
+        iq.hearing = true;
+        cat.changed();
+        await iq.play(Float32List(960 * 4));
+        expect(skim.problem, ModemProblem.failed);
+        expect(refusing.modem.writes, 1);
+        expect(iq.listeners, isEmpty);
+        expect(backend.exceptions.where((e) => e.context == 'modem:iq'), hasLength(1));
+      });
+    });
+
+    // The user asked for a narrowband decoder and two wideband skimmers on
+    // one radio at once: a skimmer shared by radio would read one range.
+    test('is its own, beside other skimmers and the radio\'s modems', () {
+      final forty = modems.skim('a', fromHz: 7000000, toHz: 7040000);
+      final twenty = modems.skim('a', fromHz: 14000000, toHz: 14070000);
+      addTearDown(forty.release);
+      addTearDown(twenty.release);
+      expect(twenty, isNot(same(forty)));
+      expect(twenty.modem, isNot(same(forty.modem)));
+      expect(forty.modem!.kind, 'cwskim');
+      final rtty = modems.skim('a', kind: DecoderKind.rtty, fromHz: 14080000, toHz: 14100000);
+      addTearDown(rtty.release);
+      expect(rtty.modem!.kind, 'rttyskim');
+      expect(() => modems.skim('a', kind: DecoderKind.ft8), throwsArgumentError, reason: 'FT8 reads its slots, not a band of streams');
     });
   });
 }

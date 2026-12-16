@@ -4,6 +4,7 @@
 // The Signals pane (docs/design/modems.md § The app): the logging radio's
 // CW, RTTY, FT8 or FT4 modem, the kind its mode and dial call for unless the
 // operator picks one; a line for each station it reads, or for each message.
+// The stations it hears calling CQ go on the board as the pane's own spots.
 
 import 'package:halo_audio/halo_audio.dart' show ModemStreamState;
 import 'package:halo_core/halo_core.dart' show fmtFreqToTheHz;
@@ -12,8 +13,10 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/cat/cat_service.dart';
+import '../../services/modem/decoder_spots.dart';
 import '../../services/modem/ftx_qso.dart' show ftxPartsOf;
 import '../../services/modem/modem_service.dart';
+import '../../services/spots_service.dart';
 import 'decoder_transmit.dart';
 
 /// Stored in saved layouts, so it stays as it is whatever the pane reads: a
@@ -24,9 +27,13 @@ const String decoderPanelId = 'cwDecoder';
 const _kindLabels = {DecoderKind.cw: 'CW', DecoderKind.rtty: 'RTTY', DecoderKind.ft8: 'FT8', DecoderKind.ft4: 'FT4'};
 
 class DecoderPanel extends StatefulWidget {
-  const DecoderPanel({super.key, required this.modems, this.station});
+  const DecoderPanel({super.key, required this.modems, this.spots, this.station});
 
   final ModemService modems;
+
+  /// Where the stations it hears calling CQ go ([DecoderSpots]); nowhere
+  /// without it.
+  final SpotsService? spots;
 
   /// The operation FT8 and FT4 transmit for; none reads only.
   final FtxStation? station;
@@ -38,6 +45,7 @@ class DecoderPanel extends StatefulWidget {
 class _DecoderPanelState extends State<DecoderPanel> {
   CatService get _cat => widget.modems.cat;
   ModemWatch? _watch;
+  DecoderSpots? _spotting;
   final _pitch = TextEditingController();
 
   /// The kind the operator picked; null reads what the radio's mode calls for.
@@ -55,8 +63,7 @@ class _DecoderPanelState extends State<DecoderPanel> {
   @override
   void dispose() {
     _cat.removeListener(_follow);
-    _watch?.removeListener(_changed);
-    _watch?.release(spots: true);
+    _unwatch();
     _pitch.dispose();
     super.dispose();
   }
@@ -74,11 +81,21 @@ class _DecoderPanelState extends State<DecoderPanel> {
     final dialKHz = vfo?.freqKHz;
     final kind = _chosen ?? (mode != null && dialKHz != null ? decoderKindFor(mode, dialKHz: dialKHz) : (_watch?.kind ?? decoderKindFor(mode)));
     if (radio == _watch?.radio && kind == _watch?.kind) return;
-    _watch?.removeListener(_changed);
-    _watch?.release(spots: true);
-    _watch = radio == null ? null : (widget.modems.watch(radio, kind, spots: true)..addListener(_changed));
-    if (_watch case final watch?) _pitch.text = watch.pitchHz.round().toString();
+    _unwatch();
+    _watch = radio == null ? null : (widget.modems.watch(radio, kind)..addListener(_changed));
+    if (_watch case final watch?) {
+      _pitch.text = watch.pitchHz.round().toString();
+      if (widget.spots case final spots?) _spotting = DecoderSpots(spots, watch);
+    }
     if (mounted) setState(() {});
+  }
+
+  void _unwatch() {
+    _spotting?.dispose();
+    _spotting = null;
+    _watch?.removeListener(_changed);
+    _watch?.release();
+    _watch = null;
   }
 
   void _choose(DecoderKind? kind) {
@@ -153,7 +170,8 @@ class _DecoderPanelState extends State<DecoderPanel> {
           Expanded(
             child: switch (watch.problem) {
               ModemProblem.noAudio => note(t.noAudio),
-              ModemProblem.failed => note(t.failed),
+              // The IQ problems are a skimmer's, never this pane's watch.
+              ModemProblem.failed || ModemProblem.noIq || ModemProblem.outOfRange => note(t.failed),
               null when watch.kind.framed && watch.decodes.isEmpty => note(t.listening(mode: _kindLabels[watch.kind]!)),
               null when watch.kind.framed => ModemDecodeList(
                 decodes: watch.decodes,

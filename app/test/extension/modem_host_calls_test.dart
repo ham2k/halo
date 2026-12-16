@@ -19,8 +19,8 @@ import 'package:ham2k_logger/services/cat/computer_voice_keyer.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/extensions/modem_host_calls.dart';
+import 'package:ham2k_logger/services/cat/spectrum.dart' show IqListener;
 import 'package:ham2k_logger/services/modem/modem_service.dart';
-import 'package:ham2k_logger/services/spots_service.dart';
 
 import '../support/ft4_on_air.dart';
 import '../support/shipped_extensions.dart';
@@ -115,6 +115,23 @@ Future<void> _play(AudioEndpoint source, Float32List signal) async {
   }
 }
 
+/// The radio's IQ, heard or not; no samples: the skimmer's reading is the
+/// modem service's to test.
+class _Iq extends RadioIq {
+  _Iq(super.cat);
+
+  bool hearing = false;
+
+  @override
+  String nodeFor(String radio) => radio;
+
+  @override
+  void Function() listen(String node, IqListener listener) => () {};
+
+  @override
+  bool hears(String node) => hearing;
+}
+
 class _Player implements MadeMessagePlayer {
   final played = <String>[];
   var stopped = false;
@@ -139,7 +156,7 @@ void main() {
   late AudioEngine engine;
   late _Cat cat;
   late ModemService modems;
-  late SpotsService spots;
+  late _Iq iq;
   AudioEndpoint? audio;
   _Player? player;
   var available = true;
@@ -150,15 +167,13 @@ void main() {
     audio = null;
     player = _Player();
     available = true;
-    spots = SpotsService(
-      fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
-    );
-    addTearDown(spots.dispose);
+    iq = _Iq(cat);
     modems = ModemService(
       cat: cat,
-      spots: spots,
       receiveAudio: (radio) => radio == 'rig' && !(audio?.isClosed ?? true) ? audio : null,
       player: (radio) => player,
+      engine: () => engine,
+      iq: iq,
     );
     extensions = ExtensionService();
     extensions.radioCalls.modems
@@ -300,7 +315,6 @@ void main() {
     expect(decode['dialFrequency'], 14080000);
     expect(decode['deltaTime'] as num, closeTo(0, 0.3));
     expect(decode['snr'], isA<int>());
-    expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: "a CQ goes on the board only while the operator's pane reads the modem");
 
     // A sequencer answers on the slot event, not on a decode: a slot that
     // heard nobody must say so, or it waits for decodes that never come.
@@ -470,8 +484,8 @@ void main() {
   // extension left queued would key the radio after it closed, or after the
   // operator turned the extension off.
   test("closing a handle stops the message it asked for, though the pane still reads the modem", () async {
-    final pane = modems.watch('rig', DecoderKind.ft4, spots: true);
-    addTearDown(() => pane.release(spots: true));
+    final pane = modems.watch('rig', DecoderKind.ft4);
+    addTearDown(pane.release);
     final sending = await open('sender', {'kind': 'ft4'});
     final sent = call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42'});
     for (var i = 0; i < 200 && !pane.transmitter!.busy; i++) {
@@ -482,4 +496,74 @@ void main() {
     expect(pane.transmitter!.busy, isFalse);
     expect(player!.played.isEmpty || player!.stopped, isTrue, reason: 'nothing left to key, or taken off the air');
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A skimmer is the handle's own: the range it asks for is the one it
+  // reads, and says it reads, and steering it as a shared modem is steered
+  // would be a call that silently does nothing.
+  test('a skimmer reads the range it opened on, says when the radio has no IQ, and moves with setRange', () async {
+    final opened = await open('reader', {'kind': 'cwSkimmer', 'fromKHz': 7000, 'toKHz': 7040, 'maxStreams': 16});
+    expect(opened['error'], isNull);
+    var events = await heardUntil('reader', 'its state', (e) => e['type'] == 'state');
+    expect(events.firstWhere((e) => e['type'] == 'state'), {'type': 'state', 'kind': 'cwSkimmer', 'problem': 'noIq', 'fromKHz': 7000, 'toKHz': 7040});
+
+    iq.hearing = true;
+    cat.changed();
+    await heardUntil('reader', 'the IQ', (e) => e['type'] == 'state' && e['problem'] == null);
+
+    await call('reader', 'modemSetRange', {'socketId': opened['socketId'], 'fromKHz': 14000});
+    events = await heardUntil('reader', 'the new range', (e) => e['type'] == 'state' && e['fromKHz'] == 14000);
+    expect(events.lastWhere((e) => e['type'] == 'state').containsKey('toKHz'), isFalse, reason: 'left out, the edge of the IQ');
+
+    for (final method in ['modemTrack', 'modemSearch']) {
+      await expectLater(
+        call('reader', method, {'socketId': opened['socketId'], 'audioHz': 700}),
+        throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('reads every station in its range'))),
+        reason: method,
+      );
+    }
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The state names what the handle reads: an extension holding a CW and an
+  // RTTY skimmer tells them apart by it.
+  test('an RTTY skimmer says it is one', () async {
+    await open('reader', {'kind': 'rttySkimmer', 'fromKHz': 14080, 'toKHz': 14100});
+    final events = await heardUntil('reader', 'its state', (e) => e['type'] == 'state');
+    expect(events.firstWhere((e) => e['type'] == 'state'), containsPair('kind', 'rttySkimmer'));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a range or a cap a skimmer cannot read is refused, and only a skimmer takes a range', () async {
+    await open('reader', {'kind': 'cwSkimmer', 'fromKHz': 7040, 'toKHz': 7000});
+    await open('reader', {'kind': 'cwSkimmer', 'maxStreams': 100});
+    await open('reader', {'kind': 'cwSkimmer', 'fromKHz': '7000'});
+    final all = await heardWhen('reader', 'three closes', (events) => events.where((e) => e['type'] == 'close').length >= 3);
+    expect(all.any((e) => refusedWith(e, 'fromKHz must be below toKHz')), isTrue);
+    expect(all.any((e) => refusedWith(e, 'maxStreams must be')), isTrue);
+    expect(all.any((e) => refusedWith(e, 'fromKHz must be a frequency')), isTrue);
+
+    final cw = await open('reader', {'kind': 'cw'});
+    await expectLater(
+      call('reader', 'modemSetRange', {'socketId': cw['socketId'], 'fromKHz': 7000}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('only a skimmer reads a range'))),
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A skimmer's stream is placed by the modem on the air: a tone beside it
+  // would read as an audio offset from a dial the skimmer never used.
+  test("a skimmer's streams are on the air, with no tone", () {
+    final skimmer = modems.skim('rig');
+    addTearDown(skimmer.release);
+    final view = ModemStreamView(3)
+      ..rfHz = 7033000
+      ..widthHz = 40
+      ..wpm = 22;
+    expect(ModemHostCalls.skimmerEventOf(skimmer, HeardStream(view, state: ModemStreamState.locked, tracked: false)), {
+      'type': 'stream',
+      'id': 3,
+      'state': 'locked',
+      'tracked': false,
+      'widthHz': 40.0,
+      'rfHz': 7033000.0,
+      'wpm': 22.0,
+    });
+  });
 }

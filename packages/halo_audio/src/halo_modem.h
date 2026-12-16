@@ -64,6 +64,26 @@ HALO_AUDIO_API int halo_modem_take(HaloModem* modem, char* out, int out_len);
 /// Stops the modem's thread, closes its tap and frees it.
 HALO_AUDIO_API void halo_modem_close(HaloModem* modem);
 
+/// A modem of an IQ [kind] ("cwskim", "rttyskim") reading what [halo_modem_write_iq]
+/// gives it, on a thread of its own. Posts [token] to [port] as
+/// [halo_modem_open] does. NULL, with the reason in [err], for a kind that
+/// does not exist or reads audio.
+HALO_AUDIO_API HaloModem* halo_modem_open_iq(const char* kind, HaloAudioPort port, int64_t token, char* err, int err_len);
+
+/// An IQ modem fed by [halo_modem_feed_iq] on the caller's thread: for tests.
+HALO_AUDIO_API HaloModem* halo_modem_new_iq(const char* kind, char* err, int err_len);
+
+/// [frames] complex samples, I and Q interleaved, at [rate] a second around
+/// [center_hz], copied into the modem's ring for its thread. A new rate or
+/// centre drops what the thread has not yet read: it was taken somewhere
+/// else. -1 for a modem that reads audio or has no thread, -2 when the ring
+/// could not grow to hold them.
+HALO_AUDIO_API int halo_modem_write_iq(HaloModem* modem, const float* iq, int frames, int rate, double center_hz);
+
+/// [halo_modem_write_iq]'s counterpart for a modem from [halo_modem_new_iq]:
+/// runs the samples through it now.
+HALO_AUDIO_API int halo_modem_feed_iq(HaloModem* modem, const float* iq, int frames, int rate, double center_hz);
+
 /// The audio of [text] sent in [kind] ("ft8", "ft4") with its lowest tone at
 /// [audio_hz], at [rate] samples a second, into [out]: the number of samples,
 /// or -1 with [err] set when the mode is unknown, [max] is short, or [text]

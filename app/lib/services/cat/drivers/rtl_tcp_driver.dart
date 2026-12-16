@@ -105,11 +105,14 @@ class RtlTcpDriver extends EquipmentDriver {
 }
 
 /// An rtl_tcp receiver on its own antenna, with a sweep of its own for each narrower display.
-class RtlTcpScopesSession extends RtlTcpSession implements MultiScopeSession {
+class RtlTcpScopesSession extends RtlTcpSession implements MultiScopeSession, IqSession {
   RtlTcpScopesSession(super.sink, super.config, {required super.rates, super.directSampling});
 
   @override
   SpectrumScope? openScope(SpectrumSink sink) => spectrum.openSub(sink);
+
+  @override
+  void Function()? listenIq(IqListener listener) => spectrum.listenIq(listener);
 
   @override
   bool get scopesTakeAnySpan => true;

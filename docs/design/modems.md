@@ -7,8 +7,8 @@ threads of their own; the app's views and its extensions drive them and read
 what they find.
 
 Status: the host, the tap, CW, RTTY, FT8 and FT4 decoders, the app's
-`ModemService`, the Signals pane, `host.modems` and FT8 and FT4 transmit
-implemented behind **EXP MODEM** (§ 11). The rest is design. Neither tester notes nor release notes mention modems before the
+`ModemService`, the Signals pane, `host.modems`, FT8 and FT4 transmit, and
+IQ input with CW and RTTY skimmers implemented behind **EXP MODEM** (§ 12). The rest is design. Neither tester notes nor release notes mention modems before the
 experiment ships.
 
 ## 1. Decisions
@@ -38,7 +38,11 @@ experiment ships.
   message, perhaps at another tone.
 - **One modem per radio and kind, shared.** The app's pane and two
   extensions reading CW on one radio read one decoder: leases on an
-  instance, closed with the last.
+  instance, closed with the last. A skimmer is the exception: each reads
+  its own range (§ 10).
+- **Modems never spot.** What goes on the spot board is for whoever shows
+  what a modem reads: the Signals pane, the Skimmer panel, an extension,
+  each through a spots source of its own.
 
 ## 2. The tap
 
@@ -129,7 +133,7 @@ close the modem from inside its handler.
 ## 4. CW
 
 `halo_modem_cw.c`, written for the app rather than taken from a library
-(§ 10). It runs at 8 kHz. Each stream:
+(§ 11). It runs at 8 kHz. Each stream:
 
 - **Filters.** A mixer to baseband, then a 6th-order Butterworth low-pass
   (three biquads) at half the stream's width, so a neighbour's key clicks
@@ -203,7 +207,7 @@ twice or garble both. Streams claim and follow stations as CW's do, within
 
 ## 6. FT8 and FT4
 
-`halo_modem_ftx.c`, on Karlis Goba's `ft8_lib` (§ 10), vendored in
+`halo_modem_ftx.c`, on Karlis Goba's `ft8_lib` (§ 11), vendored in
 `src/ft8_lib/` with its patches listed in `PATCH.md`. Both kinds run at
 12 kHz and read 100 to 3200 Hz.
 
@@ -277,23 +281,28 @@ twice or garble both. Streams claim and follow stations as CW's do, within
 - **An FT8 or FT4 watch** keeps the last 600 decodes, each placed on the
   dial as it was while its slot was heard: decodes arrive seconds after the
   slot ends, when an operator hopping bands has moved on. The watch keeps a
-  minute of the dial's changes, on the system's clock, for that. A station calling CQ (`cqOf`: `CQ`, perhaps a word
-  such as `DX` or `POTA`, the call, perhaps a grid) goes on the spot board
-  under the built-in source `decoder`, one spot per call, band and mode,
-  renewed each time it calls. The spot is on the dial, as any FT8 spot is:
-  every station in the passband is worked from there. Its grid, SNR and
-  tone in the passband are the spot's label, and an ear its icon; its time
-  is the slot's, on the app's clock, as the board ages spots. A spot comes
-  off once its station has not called for ten minutes, checked every slot
-  whether or not anything is decoded, and all of them when the watch
-  closes or its audio stops: nothing hears then whether they still call.
-  Only the pane's lease spots (`watch(…, spots: true)`): an extension
-  reading the modem alone puts nothing on the board, and the spots come
-  off when the pane stops reading, though the extension reads on.
-  The source is the app's own: never saved with the board, and refused to
-  an extension pushing or answering under its key. The spots panel names their source "Signals", and shows them in an
-  operation without assistance too, as it does local spots: the station's
-  own radio heard them.
+  minute of the dial's changes, on the system's clock, for that.
+- **The pane's spots** (`DecoderSpots`): while the Signals pane shows a
+  watch, the stations it hears calling CQ go on the spot board under the
+  built-in source `decoder`, one spot per call, band and mode. An FT8 or
+  FT4 CQ (`cqOf`: `CQ`, perhaps a word such as `DX` or `POTA`, the call,
+  perhaps a grid) is spotted on the dial, as any FT8 spot is: every
+  station in the passband is worked from there. Its grid, SNR and tone in
+  the passband are the label, and its time the slot's. A CW or RTTY stream
+  is spotted as it finishes sending a call after `CQ` (`cqCallIn`), with
+  nothing but CQ's words or the call again between, at the stream's
+  frequency, or at the dial for the stream read at the pitch in CW mode,
+  where nothing else places it; a stream searched in CW mode is not
+  spotted. Its speed and SNR are the label. A spot is renewed at most once
+  a minute while its station calls, comes off once it has not called for
+  ten minutes, and all of them come off when the pane stops showing the
+  watch or its audio stops: nothing hears then whether they still call.
+  An ear is its icon, and its time is on the app's clock, as the board
+  ages spots. An extension reading the modem puts nothing there. The
+  source is the app's own: never saved with the board, and refused to an
+  extension pushing or answering under its key. The spots panel names it
+  "Signals", and shows it in an operation without assistance too, as it
+  does local spots: the station's own radio heard them.
 
 `modemsAvailable(settings)` is the gate: the `modem` experiment, on a device
 with the engine.
@@ -324,7 +333,8 @@ const id = await cw.track({ audioHz: 600 })
 await cw.search()
 ```
 
-- **A lease on the app's watch** (§ 7), the one the Signals pane reads
+- **A lease on the app's watch** (§ 7), the one the Signals pane reads,
+  or for `cwSkimmer` and `rttySkimmer` a skimmer of the handle's own (§ 10)
   (`ModemHostCalls`, `app/lib/services/extensions/modem_host_calls.dart`,
   reached through `RadioHostCalls` as a radio read).
   The watch tells its leaseholders what it hears one event at a time
@@ -426,7 +436,72 @@ RTTY does not.
   message is refused, `busy`, while the operator's QSO or another message
   holds the radio, and each `transmit()` answers with its own outcome.
 
-## 10. Licensing
+## 10. IQ and the skimmers
+
+A skimmer reads every CW or RTTY station in a range of a radio's IQ, where a
+watch reads the radio's audio passband.
+
+- **IQ modems** are a second table of kinds (`ModemIqKind`: `create`,
+  `destroy`, `set`, `retune`, `process`, `gap`), opened with
+  `halo_modem_open_iq` and fed by `halo_modem_write_iq`: interleaved I and
+  Q at the IQ's rate, around its centre in Hz. A write copies into the
+  modem's ring (a second of IQ, 2^20 frames at most) under its lock; a new
+  rate or centre drops what was not read and has the kind `retune`. The
+  modem's thread reads up to 16384 frames at a time, and a ring that
+  overflowed is a `gap`. An IQ kind's events carry their frequency on the
+  air: its `hz` is the IQ's, not a tone. `halo_modem_new_iq` and
+  `_feed_iq` are the offline pair, as for audio. In Dart:
+  `AudioEngine.openIqModem(kind)`, `Modem.writeIq`, and
+  `Modem.offlineIq` with `feedIq`.
+- **`cwskim` and `rttyskim`** (`halo_modem_skim.c`) read `from` to `to`,
+  in Hz on the air. Either 0 is the IQ's edge, 0.45 of its rate either side of the
+  centre, past which the radio's own filter rolls off; past 250 kHz wide it
+  reads the middle 250. Each time it is set or the IQ moves, a `range`
+  event says the range it reads, clipped to the IQ, or no range when none
+  of it lies there. It mixes the range's middle to zero and halves the
+  rate with 23-tap half-band filters while the next rate is still twice
+  the range: any closer, and a station just past the range folds back
+  into it through the filters' skirts.
+  - **Finding stations.** Every quarter second, a Hann-windowed FFT with
+    bins of 25 Hz or less, its power averaged and smoothed, finds the
+    peaks 12 dB (`threshold`) over the median, placed between bins by a
+    parabola. A peak within 150 Hz of a stronger one and 25 dB under it is
+    that one's skirt. A station within 60 Hz of a channel is that
+    channel's: none opens closer to another.
+  - **Reading them.** Each carrier gets a channel, up to `streams` (32; 64
+    at most), the nearest channel claiming it, and the channel follows it
+    by half its error each look: mixed to zero, filtered down to 8 kHz,
+    through a 500 Hz Butterworth, and up to a 1000 Hz tone that a `cw`
+    kind of its own reads as one stream (§ 4), starting at `wpm`. A
+    channel not seen for 15 s closes, its stream `lost`; a new range or a
+    retune closes them all.
+  - **RTTY** (`rttyskim`): a station is two clear peaks 170 Hz apart, give
+    or take 20, the weaker within 10 dB of the stronger, placed at its
+    mark, the higher on the air. Its channel is mixed to the pair's middle,
+    so it hears the mark 85 Hz above the 1000 Hz tone and the space 85
+    below, and an RTTY kind of its own (§ 5) reads it, reversed, as an
+    upper sideband hears it. Two CW stations a shift apart pair too, and
+    never lock. It takes no `wpm`; 45.45 baud at 170 Hz is the one RTTY
+    it reads.
+- **The radio's IQ.** `CatService.listenIq(node, listener)` hands a
+  listener the IQ the node's scope is transformed from (`IqSession`: an
+  rtl_tcp or USB SDR, a TCI server's IQ, a Flex's DAX IQ). It counts as a
+  display does: the scope runs and an SDR stays connected while one
+  listens, through reconnects. `hearsIq` says whether the IQ reaches its
+  listeners; a scope the radio sweeps itself, or a server that sends
+  sweeps, has none.
+- **`ModemService.skim(radio, {kind, fromHz, toHz, streams})`** opens a
+  CW or RTTY `SkimmerWatch` on the radio's scope node (`spectrumNodeFor`,
+  an SDR picked for it, followed as the pick changes). It is its own, not shared,
+  beside the radio's watches and other skimmers: a CW watch on the dial
+  and skimmers on two bands run at once. It says `noIq` while there is no
+  IQ to read, and `outOfRange` while its range lies outside the IQ there
+  is, and its streams carry `rfHz` and no tone. It spots nothing.
+- **`host.modems.open("cwSkimmer" | "rttySkimmer", { fromKHz?, toKHz?, maxStreams? })`**
+  opens one for an extension (§ 8), and `setRange()` moves it; it takes
+  no `track()`, `search()` or `transmit()`.
+
+## 11. Licensing
 
 Permissive code only: the app is MPL-2.0.
 
@@ -438,7 +513,7 @@ Permissive code only: the app is MPL-2.0.
 
 The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 
-## 11. Phases
+## 12. Phases
 
 1. **The host and CW receive.** The tap, the host, the CW kind, the tests,
    `ModemService` and the pane. Done.
@@ -447,11 +522,14 @@ The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
    Done.
 4. **`host.modems`** (§ 8). Done.
 5. **FT8 and FT4 transmit** (§ 9): auto-sequenced QSOs in the pane, and
-   `transmit()` for extensions.
-6. **IQ input and a CW skimmer**: the host mixes each stream down from an
-   SDR's IQ ring, so the same CW kind reads a band.
+   `transmit()` for extensions. Done.
+6. **IQ input with CW and RTTY skimmers** (§ 10): several modems on a radio, the
+   pane spotting for itself, modems not at all. Done.
+7. **The Skimmer panel**, a built-in extension on `host.modems` showing
+   and spotting what a skimmer reads.
+8. **The Signals pane as an extension**, off the app's native views.
 
-## 12. Open
+## 13. Open
 
 - **The dial at the frame.** A stream's frequency is stamped from the dial
   as the event arrives; a decode heard just before a retune takes the new

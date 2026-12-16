@@ -8,9 +8,9 @@ import 'band_annotations_service.dart';
 import 'local_spots.dart';
 import 'spots_board_store.dart';
 
-/// The spot source the app's own decoders put the stations they hear calling
-/// CQ under (docs/design/modems.md § The app). Kept for as long as a decoder
-/// hears them, so never saved with the board: restored, they would stand for
+/// The spot source the Signals pane puts the stations its decoder hears
+/// calling CQ under (docs/design/modems.md § The app). Kept for as long as
+/// the decoder hears them, so never saved with the board: restored, they would stand for
 /// hours with nothing hearing whether they still call.
 const decoderSpotSource = 'decoder';
 

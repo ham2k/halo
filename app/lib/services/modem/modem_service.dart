@@ -4,22 +4,23 @@
 // Modems on the station's radios (docs/design/modems.md § The app). One
 // modem per radio and kind, shared by everything that watches it, open
 // while anything does and while the radio's receive audio reaches the
-// engine; found again each time that audio comes back.
+// engine; found again each time that audio comes back. Skimmers beside
+// them, each its own, reading a range of the radio's IQ. None of them
+// spots: what goes on the board is for whoever shows what they read.
 
 import 'dart:async';
 
 import 'package:halo_audio/halo_audio.dart';
-import 'package:halo_core/halo_core.dart' show bandForFrequency, looksLikeCallsign, modeForFrequency, nowMillis, realNowMillis;
-import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_core/halo_core.dart' show looksLikeCallsign, modeForFrequency, realNowMillis;
 import 'package:flutter/foundation.dart';
 
 import '../audio/radio_audio.dart';
 import '../cat/cat_service.dart';
 import '../cat/computer_voice_keyer.dart' show MadeMessagePlayer;
 import '../cat/equipment_brands.dart';
+import '../cat/spectrum.dart' show IqListener;
 import '../error_reporting_service.dart';
 import '../settings_service.dart';
-import '../spots_service.dart';
 import 'ftx_transmit.dart';
 
 /// Whether modems exist in this build: the experiment on, and an audio
@@ -34,6 +35,14 @@ enum ModemProblem {
 
   /// The modem would not open on that audio.
   failed,
+
+  /// The radio's IQ does not reach the app, for a [SkimmerWatch]: it is not
+  /// connected, or its scope is not one the app transforms from IQ.
+  noIq,
+
+  /// None of a [SkimmerWatch]'s range lies in the IQ the radio gives: a
+  /// range on another band than the one the radio's scope is on.
+  outOfRange,
 }
 
 /// One stream as a watch shows it: where it is, its figures, and what it
@@ -49,7 +58,8 @@ class ModemStreamView {
   double? wpm;
 
   /// The radio frequency the stream sits on, while the radio's mode says
-  /// how audio maps to it ([rfHzFor]).
+  /// how audio maps to it ([rfHzFor]). A skimmer's streams have it always,
+  /// and no [audioHz]: they are read from IQ, not heard as a tone.
   double? rfHz;
   String text = '';
 
@@ -163,10 +173,6 @@ class ModemDecodeView {
   return (call: call, grid: hasGrid ? words.last : null);
 }
 
-/// How long a station's CQ stays on the board after it was last heard
-/// calling.
-const kDecodedCqKept = Duration(minutes: 10);
-
 /// The most decodes a watch keeps: a busy band's last ten minutes or so.
 const kModemDecodesKept = 600;
 
@@ -231,13 +237,23 @@ final class HeardState extends ModemHeard {}
 class ModemService {
   ModemService({
     required this.cat,
-    this.spots,
     AudioEndpoint? Function(String radio)? receiveAudio,
     String? Function(String radio)? manufacturer,
     MadeMessagePlayer? Function(String radio)? player,
+    AudioEngine? Function()? engine,
+    RadioIq? iq,
   }) : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
        _manufacturer = manufacturer ?? ((radio) => _madeBy(cat, radio)),
-       _player = player ?? ((radio) => cat.computerVoiceKeyerFor(radio));
+       _player = player ?? ((radio) => cat.computerVoiceKeyerFor(radio)),
+       _engine = engine ?? (() => cat.audioEngine),
+       _iq = iq ?? RadioIq(cat);
+
+  /// Where a skimmer's IQ comes from.
+  final RadioIq _iq;
+
+  /// The engine a skimmer's modem opens on: the one the radios' audio runs
+  /// through.
+  final AudioEngine? Function() _engine;
 
   /// What plays [radio]'s FT8 and FT4 messages: its computer voice keyer,
   /// while it plays voice messages from this computer.
@@ -250,10 +266,6 @@ class ModemService {
   bool stopTransmitting() => _watches.values.fold(false, (stopped, watch) => (watch._transmitter?.stop() ?? false) | stopped);
 
   final CatService cat;
-
-  /// Where an FT8 or FT4 watch puts the stations it hears calling CQ
-  /// ([decoderSpotSource]); none without it.
-  final SpotsService? spots;
 
   /// Who made [radio], when the station knows.
   final String? Function(String radio) _manufacturer;
@@ -279,17 +291,21 @@ class ModemService {
   final _watches = <String, ModemWatch>{};
 
   /// A lease on the [kind] modem on [radio] (a station node's uuid).
-  /// Release it when done, with the same [spots]; the modem closes with the
-  /// last.
-  ///
-  /// [spots] is the Signals pane's: the stations an FT8 or FT4 modem hears
-  /// calling CQ go on the board only while a lease that shows them holds it,
-  /// not while an extension reads it alone.
-  ModemWatch watch(String radio, DecoderKind kind, {bool spots = false}) {
+  /// Release it when done; the modem closes with the last.
+  ModemWatch watch(String radio, DecoderKind kind) {
     final watch = _watches.putIfAbsent('$radio ${kind.id}', () => ModemWatch._(this, radio, kind));
     watch._leases++;
-    if (spots) watch._spotters++;
     return watch;
+  }
+
+  /// A CW or RTTY skimmer on [radio]'s IQ (docs/design/modems.md § 10):
+  /// every [kind] station from [fromHz] to [toHz] on the air, the IQ's own
+  /// span where they are not given, at most [streams] at once. Each is its
+  /// own, beside the radio's other modems and skimmers: two read two bands.
+  /// Release it when done.
+  SkimmerWatch skim(String radio, {DecoderKind kind = DecoderKind.cw, double? fromHz, double? toHz, int streams = kSkimmerStreams}) {
+    if (kind.framed) throw ArgumentError.value(kind, 'kind', 'a skimmer reads CW or RTTY');
+    return SkimmerWatch._(this, radio, kind, fromHz, toHz, streams: streams);
   }
 
   void _transmits() {
@@ -311,7 +327,6 @@ class ModemWatch extends ChangeNotifier {
     _pitchHz = kind == DecoderKind.rtty ? markHz : kCwPitchHz;
     _service.cat.addListener(_onCat);
     _onCat();
-    if (kind.framed) _expiry = Timer.periodic(kind.slot, (_) => _expire(realNowMillis()));
   }
 
   final ModemService _service;
@@ -322,9 +337,6 @@ class ModemWatch extends ChangeNotifier {
   final double markHz;
 
   int _leases = 0;
-
-  /// The leases that put what it hears calling CQ on the board.
-  int _spotters = 0;
   Modem? _modem;
 
   final _heard = StreamController<ModemHeard>.broadcast(sync: true);
@@ -351,14 +363,6 @@ class ModemWatch extends ChangeNotifier {
 
   /// What an FT8 or FT4 modem decoded, oldest first.
   List<ModemDecodeView> get decodes => List.unmodifiable(_decodes);
-
-  /// The spots this watch put on the board, by key, and when each station
-  /// was last heard calling, in real UTC.
-  final _spotted = <String, int>{};
-
-  /// Takes stations off the board once they stop calling, whether or not
-  /// anything else is decoded.
-  Timer? _expiry;
 
   /// Where the dial has been, oldest first, from when on the system's clock:
   /// a slot's decodes arrive seconds after it ends, and belong to the dial
@@ -424,19 +428,16 @@ class ModemWatch extends ChangeNotifier {
   /// or on the air.
   void stopSending(Object owner) => _transmitter?.stopFor(owner);
 
-  /// Ends this lease, taken with the same [spots]; the last closes the
-  /// modem. The last that spots takes the stations it spotted off the board:
-  /// nothing shows whether they still call, and once the modem closes,
-  /// nothing hears it either.
-  void release({bool spots = false}) {
-    if (spots && --_spotters == 0) _unspot();
+  /// The radio's dial, in kHz, while it is known.
+  double? get dialKHz => _service.cat.stateFor(radio).vfo.freqKHz;
+
+  /// Ends this lease; the last closes the modem.
+  void release() {
     if (--_leases > 0) return;
     _service._drop(this);
     _service.cat.removeListener(_onCat);
-    _expiry?.cancel();
     _transmitter?.dispose();
     _close();
-    _unspot();
     unawaited(_heard.close());
     dispose();
   }
@@ -528,7 +529,6 @@ class ModemWatch extends ChangeNotifier {
         _decodes.add(view);
         _heard.add(HeardDecode(view));
         if (_decodes.length > kModemDecodesKept) _decodes.removeRange(0, _decodes.length - kModemDecodesKept);
-        _spot(view);
       case ModemSlotEvent():
         _heard.add(HeardSlot(event.slotMillis, event.decodes));
         return;
@@ -548,6 +548,8 @@ class ModemWatch extends ChangeNotifier {
         // Its events backed up past what it holds: the copy has a hole, a
         // defect of the app's draining, not of the signal.
         debugPrint('[modem] ${kind.id} on $radio lost ${event.count} events');
+      case ModemRangeEvent():
+        return;
     }
     notifyListeners();
   }
@@ -558,64 +560,6 @@ class ModemWatch extends ChangeNotifier {
       _setProblem(ModemProblem.noAudio);
       notifyListeners();
     }
-  }
-
-  /// A station calling CQ, as a spot: one per call, band and mode, renewed
-  /// each time it calls, and taken off once it has not for [kDecodedCqKept].
-  ///
-  /// The spot is on the dial, where every station in the passband is worked
-  /// from, as any FT8 spot is; its tone in the passband goes on its label.
-  void _spot(ModemDecodeView view) {
-    final spots = _service.spots;
-    if (_spotters == 0) return;
-    final cq = view.cq;
-    final dialKHz = view.dialKHz;
-    final band = dialKHz == null ? null : bandForFrequency(dialKHz);
-    if (spots == null || cq == null || dialKHz == null || band == null) return;
-    final decode = view.decode;
-    final key = '${cq.call} $band ${decode.mode}';
-    _spotted[key] = decode.slotMillis;
-    final snr = decode.snrDb;
-    final strings = t.operation.decoder;
-    spots.putSpots(decoderSpotSource, [
-      {
-        'key': key,
-        'their': {'call': cq.call},
-        'icon': 'ear-hearing',
-        'freq': dialKHz,
-        'band': band,
-        'mode': decode.mode,
-        'spot': {
-          // The board ages spots on the app's clock, the slot is on the
-          // system's: under developer time travel, a slot's own time would
-          // read as hours old, or not yet come.
-          'timeInMillis': decode.slotMillis + nowMillis() - realNowMillis(),
-          'source': decoderSpotSource,
-          'label': [?cq.grid, if (snr != null) strings.snr(db: snr.round()), strings.pitch(hz: decode.audioHz.round())].join(' · '),
-        },
-      },
-    ]);
-  }
-
-  /// Takes off the board the stations not heard calling since [kDecodedCqKept]
-  /// before [nowUtcMillis].
-  void _expire(int nowUtcMillis) {
-    final stale = [
-      for (final MapEntry(:key, :value) in _spotted.entries)
-        if (nowUtcMillis - value > kDecodedCqKept.inMilliseconds) key,
-    ];
-    if (stale.isEmpty) return;
-    for (final key in stale) {
-      _spotted.remove(key);
-    }
-    _service.spots?.removeSpots(decoderSpotSource, keys: stale);
-  }
-
-  /// Takes every station this watch spotted off the board: nothing hears
-  /// any more whether they still call.
-  void _unspot() {
-    if (_spotted.isNotEmpty) _service.spots?.removeSpots(decoderSpotSource, keys: _spotted.keys.toList());
-    _spotted.clear();
   }
 
   void _noteDial() {
@@ -655,7 +599,6 @@ class ModemWatch extends ChangeNotifier {
   void _setProblem(ModemProblem? problem) {
     if (_problem == problem) return;
     _problem = problem;
-    if (problem != null) _unspot();
     _heard.add(HeardState());
     notifyListeners();
   }
@@ -676,5 +619,236 @@ class ModemWatch extends ChangeNotifier {
     _source = null;
     _tracked = null;
     _reversed = null;
+  }
+}
+
+/// A radio's IQ, as the station gives it to a skimmer.
+class RadioIq {
+  RadioIq(this.cat);
+
+  final CatService cat;
+
+  /// The node [radio]'s IQ comes from: an SDR picked as its scope, or the
+  /// radio.
+  String nodeFor(String radio) => cat.spectrumNodeFor(radio);
+
+  /// [listener] hears [node]'s IQ until the returned function is called.
+  void Function() listen(String node, IqListener listener) => cat.listenIq(node, listener);
+
+  /// Whether [node]'s IQ reaches its listeners now.
+  bool hears(String node) => cat.hearsIq(node);
+}
+
+/// How many stations a skimmer reads at once unless told otherwise.
+const kSkimmerStreams = 32;
+
+/// The most stations a skimmer reads at once.
+const kSkimmerStreamsMax = 64;
+
+/// A CW or RTTY skimmer reading a range of one radio's IQ: every station
+/// calling in it, each a stream placed on the air ([ModemStreamView.rfHz]),
+/// an RTTY station at its mark. Its own,
+/// not shared ([ModemService.skim]); it keeps the radio's scope running, as
+/// a display does, while it is open.
+class SkimmerWatch extends ChangeNotifier {
+  SkimmerWatch._(this._service, this.radio, this.kind, this._fromHz, this._toHz, {required int streams}) : maxStreams = streams.clamp(1, kSkimmerStreamsMax) {
+    _open();
+    _service.cat.addListener(_onCat);
+    _onCat();
+  }
+
+  final ModemService _service;
+  final String radio;
+
+  /// [DecoderKind.cw] or [DecoderKind.rtty].
+  final DecoderKind kind;
+
+  /// The most stations read at once.
+  final int maxStreams;
+
+  double? _fromHz;
+  double? _toHz;
+
+  /// The range read, on the air; null where it is the IQ's own edge.
+  double? get fromHz => _fromHz;
+  double? get toHz => _toHz;
+
+  Modem? _modem;
+  StreamSubscription<ModemEvent>? _events;
+
+  /// The station node whose IQ it reads ([RadioIq.nodeFor]).
+  String? _node;
+  void Function()? _unlisten;
+
+  final _streams = <int, ModemStreamView>{};
+  final _heard = StreamController<ModemHeard>.broadcast(sync: true);
+
+  /// Each thing the skimmer hears, as it hears it, as [ModemWatch.heard].
+  Stream<ModemHeard> get heard => _heard.stream;
+
+  ModemProblem? _problem;
+
+  /// [ModemProblem.noIq], [ModemProblem.outOfRange], or
+  /// [ModemProblem.failed] when the modem would not open or stopped.
+  ModemProblem? get problem => _problem;
+
+  /// Whether the modem last said none of the range lies in the IQ.
+  bool _outOfRange = false;
+
+  @visibleForTesting
+  Modem? get modem => _modem;
+
+  /// The stations it reads, lowest first, once each has locked.
+  List<ModemStreamView> get streams => _streams.values.where((s) => s.locked).toList()..sort((a, b) => (a.rfHz ?? 0).compareTo(b.rfHz ?? 0));
+
+  /// Reads [fromHz] to [toHz] from now on, the IQ's own edge for either not
+  /// given. The stations read outside it are lost.
+  void setRange({double? fromHz, double? toHz}) {
+    _fromHz = fromHz;
+    _toHz = toHz;
+    _applyRange();
+    _heard.add(HeardState());
+    notifyListeners();
+  }
+
+  void release() {
+    _service.cat.removeListener(_onCat);
+    _close();
+    unawaited(_heard.close());
+    dispose();
+  }
+
+  /// Stops reading: every stream lost, the IQ unheard, the modem closed.
+  void _close() {
+    _unlisten?.call();
+    _unlisten = null;
+    _node = null;
+    for (final view in _streams.values) {
+      _heard.add(HeardStream(view, state: ModemStreamState.lost, tracked: false));
+    }
+    _streams.clear();
+    unawaited(_events?.cancel());
+    _events = null;
+    _modem?.close();
+    _modem = null;
+  }
+
+  /// The modem is gone under the skimmer, and does not come back: whoever
+  /// holds it hears `problem: failed`.
+  void _fail() {
+    _close();
+    _setProblem(ModemProblem.failed);
+  }
+
+  void _open() {
+    final engine = _service._engine();
+    try {
+      if (engine == null) throw HaloAudioException('no audio engine');
+      final modem = engine.openIqModem('${kind.id}skim');
+      _modem = modem;
+      _events = modem.events.listen(
+        _onEvent,
+        onDone: () {
+          if (_modem != null) _fail();
+        },
+      );
+      modem.set('streams', maxStreams.toDouble());
+      _applyRange();
+    } on HaloAudioException catch (e, stack) {
+      // Whoever holds the skimmer hears `problem: failed`, and words it.
+      ErrorReportingService.report(e, stack, context: 'modem:open', told: true);
+      _problem = ModemProblem.failed;
+    }
+  }
+
+  void _applyRange() {
+    final modem = _modem;
+    if (modem == null || modem.isClosed) return;
+    // 0 is the IQ's own edge.
+    modem
+      ..set('from', _fromHz ?? 0)
+      ..set('to', _toHz ?? 0);
+  }
+
+  /// Follows the radio's scope to the node it comes from, and says whether
+  /// its IQ reaches the skimmer.
+  void _onCat() {
+    if (_modem == null) return;
+    final iq = _service._iq;
+    final node = iq.nodeFor(radio);
+    if (node != _node) {
+      _unlisten?.call();
+      _node = node;
+      _unlisten = iq.listen(node, _onIq);
+    }
+    _settleProblem();
+  }
+
+  void _settleProblem() {
+    final node = _node;
+    if (_modem == null || node == null) return;
+    _setProblem(
+      !_service._iq.hears(node)
+          ? ModemProblem.noIq
+          : _outOfRange
+          ? ModemProblem.outOfRange
+          : null,
+    );
+  }
+
+  void _onIq(Float32List iq, int rate, int centerHz) {
+    final modem = _modem;
+    if (modem == null || modem.isClosed) return;
+    try {
+      modem.writeIq(iq, rate: rate, centerHz: centerHz.toDouble());
+    } on StateError catch (e, stack) {
+      // Reported once, and the skimmer stops: left open, every block of IQ
+      // would fail and report again.
+      ErrorReportingService.report(e, stack, context: 'modem:iq', told: true);
+      _fail();
+    }
+  }
+
+  void _onEvent(ModemEvent event) {
+    switch (event) {
+      case ModemStreamEvent():
+        if (event.state == ModemStreamState.lost) {
+          final view = _streams.remove(event.id);
+          if (view != null) _heard.add(HeardStream(view, state: event.state, tracked: false));
+        } else {
+          // A skimmer's stream is placed on the air by the modem itself.
+          final view = _streams.putIfAbsent(event.id, () => ModemStreamView(event.id))
+            ..state = event.state
+            ..rfHz = event.audioHz
+            ..widthHz = event.widthHz;
+          if (event.state == ModemStreamState.locked) view.locked = true;
+          if (event.snrDb != null) view.snrDb = event.snrDb;
+          if (event.wpm != null) view.wpm = event.wpm;
+          _heard.add(HeardStream(view, state: event.state, tracked: false));
+        }
+      case ModemTextEvent():
+        final view = _streams[event.streamId];
+        if (view == null) return;
+        final text = view.text + event.text;
+        view.text = text.length > kModemTextKept ? text.substring(text.length - kModemTextKept) : text;
+        if (event.wpm != null) view.wpm = event.wpm;
+        _heard.add(HeardText(view, event));
+      case ModemLostEvent():
+        debugPrint('[modem] ${kind.id}skim on $radio lost ${event.count} events');
+      case ModemRangeEvent():
+        _outOfRange = event.fromHz == null;
+        _settleProblem();
+        return;
+      case ModemDecodeEvent() || ModemSlotEvent() || ModemStoppedEvent():
+        return;
+    }
+    notifyListeners();
+  }
+
+  void _setProblem(ModemProblem? problem) {
+    if (_problem == problem) return;
+    _problem = problem;
+    _heard.add(HeardState());
+    notifyListeners();
   }
 }

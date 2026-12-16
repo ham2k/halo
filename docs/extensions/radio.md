@@ -433,7 +433,8 @@ transmits.
 
 Extension API 35. `host.modems.open(kind, { radio? })` reads a radio's
 receive audio with one of the app's own decoders: `cw`, `rtty`, `ft8` or
-`ft4`. `radio` is a radio's `id`, `A` or `B`, or an
+`ft4`; or, as `cwSkimmer` or `rttySkimmer`, every CW or RTTY station in a
+range of its IQ. `radio` is a radio's `id`, `A` or `B`, or an
 [address](#addressing-by-role), as `host.readRadio()` takes; omitted, Radio A.
 A letter or an address names the radio at the time of the open, and the
 handle stays on that radio; one that names no radio here is refused. It returns at once, opening, and what
@@ -478,9 +479,10 @@ await cw.search()                           // find every station, up to four
   seconds, `deltaFrequency` the tone in Hz. `mode` is `FT8` or `FT4`, where
   WSJT-X writes a symbol. `dialFrequency` is the dial in Hz while the slot
   was heard, and `timeMillis` the slot's start. They take no `track()` or
-  `search()`: they read the whole passband. The stations calling CQ go on
-  the spot board only while the operator's Signals pane reads the modem;
-  an extension reading it alone puts nothing there.
+  `search()`: they read the whole passband.
+- **A modem puts nothing on the spot board.** The Signals pane spots the
+  stations it hears calling CQ; an extension reading a modem spots what it
+  chooses, through its own spots source.
 - **FT8 and FT4 say each slot they read**, after its decodes, with
   `onslot` (`{ time, timeMillis, slot, decodes }`), a slot that held
   nothing too: `slot` is `first` or `second` of each pair of slots, the
@@ -509,6 +511,33 @@ await cw.search()                           // find every station, up to four
   takes no `track()` or `search()` handle: CW and RTTY do not transmit.
   The app sends what you give it, uppercased; sequencing a QSO, and
   logging it, is the extension's.
+- **A `cwSkimmer` or `rttySkimmer` reads a band**, from the radio's IQ: an
+  SDR's, a Flex's DAX IQ, or one picked as the radio's scope. It is the handle's own, not
+  shared, and runs beside the radio's other modems; two read two bands.
+
+  ```ts
+  const skim = host.modems.open("cwSkimmer", { radio: "A", fromKHz: 7000, toKHz: 7040, maxStreams: 32 })
+  skim.ontext = (t) => {} // { streamId, text, final, timeMillis, rfHz, snr?, confidence?, wpm? }
+  await skim.setRange({ fromKHz: 14000, toKHz: 14070 })
+  ```
+
+  `fromKHz` and `toKHz` are on the air; either omitted is the edge of the
+  IQ, and past 250 kHz wide it reads the middle 250. It reads up to
+  `maxStreams` stations at once, 1 to 64, 32 omitted. Its streams always
+  have `rfHz` and never `audioHz`, and are never `tracked`. An RTTY
+  station is 45.45 baud at a 170 Hz shift, and its `rfHz` is its mark, the
+  higher tone. `setRange()`
+  moves it, and the stations it read outside the new range are `lost`, as
+  every one is when the radio retunes its IQ. It takes no `track()`,
+  `search()` or `transmit()`. While it is open the radio's scope runs, as
+  it does for a display. `onstate` (`{ kind, problem, fromKHz?, toKHz? }`)
+  says `noIq` while there is no IQ to read: the radio is not connected,
+  its scope has not started yet or cannot run, or it is one the radio
+  sweeps itself. A skimmer just opened often says it for a moment, and it
+  passes on its own once the IQ comes. It says `outOfRange` while none of
+  its range lies in the IQ, a range on another band than the radio's
+  scope, and reads again once the scope moves there or `setRange()` meets
+  it.
 - **A modem reads what the app hears.** While the radio's receive audio
   does not reach this device (its set's Listen to Audio is not On This
   Computer, or it is not connected), `onstate` says `noAudio`, and the

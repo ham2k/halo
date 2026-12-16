@@ -4099,25 +4099,40 @@ export interface ProtocolListener<M> {
   close(): void
 }
 
-/// What `host.modems.open` reads: Morse, RTTY, or FT8 or FT4.
-/// Extension API 35.
-export type ModemKind = "cw" | "rtty" | "ft8" | "ft4"
+/// What `host.modems.open` reads: Morse, RTTY, or FT8 or FT4 in the radio's
+/// receive audio, or every CW or RTTY station in a range of its IQ
+/// (`cwSkimmer`, `rttySkimmer`). Extension API 35.
+export type ModemKind = "cw" | "rtty" | "ft8" | "ft4" | "cwSkimmer" | "rttySkimmer"
+
+/// A skimmer's range on the air, in kHz: either left out is the edge of
+/// the radio's IQ. Past 250 kHz wide, it reads the middle 250. Extension API 35.
+export interface ModemRange {
+  fromKHz?: number
+  toKHz?: number
+}
 
 /// Which radio a modem reads: a radio's `id`, `A` / `B` for a set's radio,
 /// or an address such as `set:B` or `tag:hf`, as `host.readRadio` takes,
-/// named once, at the open. Omitted, Radio A. Extension API 35.
-export interface ModemOpenOptions {
+/// named once, at the open. Omitted, Radio A. A skimmer also takes its
+/// range, and `maxStreams`, the most stations it reads at once: 1 to 64,
+/// 32 left out. Extension API 35.
+export interface ModemOpenOptions extends ModemRange {
   radio?: string
+  maxStreams?: number
 }
 
 /// What the modem reads, and why it may be reading nothing: `noAudio` while
-/// the radio's receive audio does not reach this device, `failed` when the
-/// modem would not open on it. `searching` and `audioHz` are a CW or RTTY
-/// modem's: finding its own stations, or reading one at `audioHz` (in
-/// RTTY, the mark). Extension API 35.
-export interface ModemState {
+/// the radio's receive audio does not reach this device, `noIq` while a
+/// skimmer has no IQ to read (the radio not connected, or its scope not
+/// one the app makes from IQ), `outOfRange` while none of a skimmer's
+/// range lies in the IQ it is given, `failed` when the modem would not open
+/// or stopped.
+/// `searching` and `audioHz` are a CW or RTTY modem's: finding its own
+/// stations, or reading one at `audioHz` (in RTTY, the mark). `fromKHz` and
+/// `toKHz` are a skimmer's range, where it was given. Extension API 35.
+export interface ModemState extends ModemRange {
   kind: ModemKind
-  problem: "noAudio" | "failed" | null
+  problem: "noAudio" | "noIq" | "outOfRange" | "failed" | null
   searching?: boolean
   audioHz?: number
 }
@@ -4125,13 +4140,13 @@ export interface ModemState {
 /// One CW or RTTY station a modem follows: found, moved, locked, or `lost`,
 /// its last. `tracked` is the one read at the modem's `audioHz`. `rfHz` is
 /// where it is on the air, while the radio's mode says: in CW the app does
-/// not know the radio's pitch. Figures not known yet are left out.
-/// Extension API 35.
+/// not know the radio's pitch. A skimmer's streams always have `rfHz`, an
+/// RTTY station's its mark, and no `audioHz`. Figures not known yet are left out. Extension API 35.
 export interface ModemStream {
   id: number
   state: "acquiring" | "locked" | "lost"
   tracked: boolean
-  audioHz: number
+  audioHz?: number
   widthHz: number
   rfHz?: number
   snr?: number
@@ -4146,7 +4161,7 @@ export interface ModemText {
   text: string
   final: boolean
   timeMillis: number
-  audioHz: number
+  audioHz?: number
   rfHz?: number
   snr?: number
   confidence?: number
@@ -4226,6 +4241,9 @@ export interface ModemHandle {
   /// (or the next of `options.slot`). Resolves once it went out or did not.
   /// Needs `requiresRadioWrite`. Extension API 35.
   transmit(message: string, options?: ModemTransmitOptions): Promise<ModemTransmitResult>
+  /// A skimmer: read `range` from now on; the stations outside it are
+  /// lost. Extension API 35.
+  setRange(range: ModemRange): Promise<void>
   close(): void
 }
 

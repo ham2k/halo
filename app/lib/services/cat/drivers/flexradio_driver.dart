@@ -269,6 +269,7 @@ class FlexRadioSession
         NetworkTransmitAudioSession,
         RadioNamedVoiceMemories,
         MultiScopeSession,
+        IqSession,
         SpectrumSilencedSession,
         AntennaTunerSession,
         PassbandSession,
@@ -390,6 +391,13 @@ class FlexRadioSession
   /// A sweep from DAX IQ takes any span; a pan of HaLo's own the spans a pan has.
   @override
   bool get scopesTakeAnySpan => !_radio.gui;
+
+  /// From the pan's DAX IQ; a pan of HaLo's own sends finished sweeps.
+  @override
+  void Function()? listenIq(IqListener listener) => switch (_spectrum) {
+    final FlexDaxSpectrum dax => dax.listenIq(listener),
+    _ => null,
+  };
 
   @override
   SpectrumScope? openScope(SpectrumSink sink) {

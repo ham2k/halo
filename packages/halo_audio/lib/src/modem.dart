@@ -105,6 +105,16 @@ class ModemStoppedEvent extends ModemEvent {
   final String reason;
 }
 
+/// The range an IQ modem reads, in Hz on the air, each time it is set or
+/// the IQ moves: both null when none of it lies in the IQ, and the modem
+/// reads nothing until one does.
+class ModemRangeEvent extends ModemEvent {
+  const ModemRangeEvent(this.fromHz, this.toHz);
+
+  final double? fromHz;
+  final double? toHz;
+}
+
 /// Events the modem had no room to keep, so a reader knows text is missing.
 class ModemLostEvent extends ModemEvent {
   const ModemLostEvent(this.count);
@@ -178,6 +188,8 @@ ModemEvent? _event(Map<String, Object?> json) {
       return ModemSlotEvent(mode: json['mode'] as String? ?? '', slotMillis: slot.toInt(), decodes: (json['decodes'] as num?)?.toInt() ?? 0);
     case 'stopped':
       return ModemStoppedEvent(json['why'] as String? ?? 'source');
+    case 'range':
+      return ModemRangeEvent(_number(json['from']), _number(json['to']));
     case 'lost':
       return ModemLostEvent((json['events'] as num?)?.toInt() ?? 0);
   }

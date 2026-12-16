@@ -64,7 +64,7 @@ class TciDriver extends EquipmentDriver with AlwaysOffersScope {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => TciSession(sink, config: config);
 }
 
-class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession, MonitorLevelSession {
+class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession, IqSession, MonitorLevelSession {
   final EquipmentSink _sink;
 
   /// What `DRIVE`'s 0–100 is a share of.
@@ -356,6 +356,9 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
   /// From the same IQ the scope receives already ([TciSpectrum.openSub]).
   @override
   SpectrumScope? openScope(SpectrumSink sink) => _spectrum.openSub(sink, receiverHz: () => _vfoHz);
+
+  @override
+  void Function()? listenIq(IqListener listener) => _spectrum.listenIq(listener);
 
   @override
   bool get scopesTakeAnySpan => true;

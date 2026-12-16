@@ -245,6 +245,20 @@ abstract class MultiScopeSession implements SpectrumSession {
   bool get scopesTakeAnySpan;
 }
 
+/// IQ as a session receives it: [iq] interleaved I and Q, at [rate] complex
+/// samples a second, centred on [centerHz]. Read at once: the list is reused.
+typedef IqListener = void Function(Float32List iq, int rate, int centerHz);
+
+/// A session whose scope is transformed here from IQ it receives, which it
+/// hands on as it arrives: to a modem reading a band
+/// (docs/design/modems.md § 10).
+abstract class IqSession implements SpectrumSession {
+  /// [listener] hears each block of IQ while the scope runs, until the
+  /// returned function is called. Null where this connection's scope has no
+  /// IQ to give: a server's own sweeps, an IF tap, a radio's own pan.
+  void Function()? listenIq(IqListener listener);
+}
+
 /// A sweep beyond a [MultiScopeSession]'s own, with that session's
 /// capabilities. It runs from its opening until [close], never restarted:
 /// the session's scope stopping closes it.

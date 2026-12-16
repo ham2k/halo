@@ -78,11 +78,14 @@ class SdrUsbDriver extends EquipmentDriver {
 }
 
 /// A receiver on this computer's USB on its own antenna, with a sweep of its own for each narrower display.
-class SdrUsbScopesSession extends SdrUsbSession implements MultiScopeSession {
+class SdrUsbScopesSession extends SdrUsbSession implements MultiScopeSession, IqSession {
   SdrUsbScopesSession(super.sink, super.config, {super.gain});
 
   @override
   SpectrumScope? openScope(SpectrumSink sink) => _spectrum?.openSub(sink);
+
+  @override
+  void Function()? listenIq(IqListener listener) => _spectrum?.listenIq(listener);
 
   @override
   bool get scopesTakeAnySpan => true;

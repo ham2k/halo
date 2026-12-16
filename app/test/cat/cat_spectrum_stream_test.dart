@@ -236,6 +236,17 @@ void main() {
     expect(driver.sessions.single.log, ['start', 'stop']);
   });
 
+  // A skimmer on a radio whose scope the radio sweeps itself has no IQ to
+  // read: starting the scope for it would turn on the radio's scope output
+  // over the wire for nothing, for as long as the skimmer stays open.
+  test('an IQ listener does not start a scope the radio sweeps itself', () async {
+    final stop = cat.listenIq(uuid, (iq, rate, centerHz) {});
+    addTearDown(stop);
+    await pumpEventQueue();
+    expect(driver.sessions.single.log, isEmpty);
+    expect(cat.hearsIq(uuid), isFalse);
+  });
+
   test('a display that leaves and comes back within one frame costs the radio nothing', () async {
     final first = cat.spectrumFrames(uuid).listen((_) {});
     await pumpEventQueue();

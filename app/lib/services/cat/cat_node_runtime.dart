@@ -108,6 +108,19 @@ class _NodeRuntime {
   /// a key of [spectrumScopes] for the others.
   StreamController<(int, SpectrumFrame)>? spectrum;
 
+  /// See [CatService.listenIq]: whoever hears the scope's IQ, each a reason
+  /// for the scope to run as a display is.
+  final iqListeners = <IqListener>{};
+
+  /// The session the listeners hear, and what stops them hearing it.
+  IqSession? iqSession;
+  void Function()? iqDetach;
+
+  /// Whether anything wants the scope running: a display, or an IQ listener
+  /// where the scope may give IQ. A scope the radio sweeps itself gives an
+  /// IQ listener nothing, so it alone does not start one.
+  bool get spectrumWanted => (spectrum?.hasListener ?? false) || (iqListeners.isNotEmpty && (session == null || session is IqSession));
+
   /// The sweeps opened beyond the session's own ([MultiScopeSession]), by
   /// key, with the span each was last asked for.
   final spectrumScopes = <int, ({SpectrumScope scope, int? span})>{};

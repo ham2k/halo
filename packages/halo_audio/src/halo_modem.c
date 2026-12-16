@@ -31,6 +31,16 @@
 
 typedef struct ModemEmit ModemEmit;
 
+struct ModemEmit {
+  struct HaloModem* modem;
+  // Added to every frequency the kind says: an IQ channel's carrier, less
+  // the pitch it hands its kind.
+  double hz_offset;
+  // The input frame the kind's frame 0 sits at, and input frames per kind frame.
+  int64_t frame_base;
+  double frame_scale;
+};
+
 #define MODEM_STREAM_ACQUIRING 0
 #define MODEM_STREAM_LOCKED 1
 #define MODEM_STREAM_LOST 2
@@ -66,9 +76,27 @@ static void modem_emit_decode(ModemEmit* emit, const char* mode, int64_t slot_ms
 // A framed mode's slot read whole, whatever it held: [decodes] messages,
 // each already emitted. A sequence waits on it to answer what the slot said.
 static void modem_emit_slot(ModemEmit* emit, const char* mode, int64_t slot_ms, int decodes);
+// The range an IQ kind reads, on the air, each time it is set or the IQ
+// moves: NAN for both when none of the range lies in the IQ.
+static void modem_emit_range(ModemEmit* emit, double from_hz, double to_hz);
 // When [frame] on the kind's timeline was heard, in seconds of UTC; NAN
 // before the tap has stamped. Fed offline, frame 0 is UTC's epoch.
 static double modem_utc_s(ModemEmit* emit, int64_t frame);
+
+// A kind that reads IQ (§ IQ): complex samples at whatever rate the radio
+// gives them, around a centre frequency, rather than one channel of audio.
+typedef struct {
+  const char* id;
+  void* (*create)(void);
+  void (*destroy)(void* self);
+  int (*set)(void* self, const char* key, double value);
+  // What follows is at [rate] complex samples a second, centred on
+  // [center_hz]: everything read before is somewhere else.
+  void (*retune)(void* self, int rate, double center_hz, int64_t first, ModemEmit* emit);
+  // [n] samples, interleaved I and Q; [first] is x[0]'s index on the input's timeline.
+  void (*process)(void* self, const float* iq, int n, int64_t first, ModemEmit* emit);
+  void (*gap)(void* self, int64_t first, ModemEmit* emit);
+} ModemIqKind;
 
 // --- What kinds share ------------------------------------------------------------
 
@@ -122,8 +150,18 @@ static double modem_goertzel(const float* ring, int ring_len, int start, const f
 #include "halo_modem_cw.c"
 #include "halo_modem_rtty.c"
 #include "halo_modem_ftx.c"
+#include "halo_modem_skim.c"
 
 static const ModemKind* const g_modem_kinds[] = {&g_modem_cw, &g_modem_rtty, &g_modem_ft8, &g_modem_ft4};
+static const ModemIqKind* const g_modem_iq_kinds[] = {&g_modem_cwskim, &g_modem_rttyskim};
+
+static const ModemIqKind* modem_iq_kind(const char* id) {
+  if (id == NULL) return NULL;
+  for (size_t i = 0; i < sizeof g_modem_iq_kinds / sizeof g_modem_iq_kinds[0]; i++) {
+    if (strcmp(g_modem_iq_kinds[i]->id, id) == 0) return g_modem_iq_kinds[i];
+  }
+  return NULL;
+}
 
 static const ModemKind* modem_kind(const char* id) {
   if (id == NULL) return NULL;
@@ -148,14 +186,12 @@ typedef struct {
   double width;
 } ModemControl;
 
-struct ModemEmit {
-  struct HaloModem* modem;
-};
-
 struct HaloModem {
-  const ModemKind* kind;
+  const ModemKind* kind;      // an audio kind's, or
+  const ModemIqKind* iq_kind; // an IQ kind's
   void* self;
   int decimation;
+  int input_rate;             // what the input's frames count at: the engine's, or the IQ's
   HaloAudioEngine* engine;  // NULL for one fed by halo_modem_feed
   int32_t tap;
   Endpoint* tap_endpoint;   // open until halo_modem_close, after the thread
@@ -192,6 +228,22 @@ struct HaloModem {
   double utc0_us;       // UTC at the tap's frame 0, on the system's clock, as the stamps settle on it
   int has_utc;
   ModemEmit emit;
+
+  // An IQ modem's ring, written by halo_modem_write_iq under the lock: one
+  // timeline of complex frames, [iq_start] where the latest rate and centre
+  // began.
+  float* iq_ring;
+  int iq_capacity;
+  int64_t iq_written;
+  int64_t iq_start;
+  int iq_rate;
+  double iq_center;
+  int iq_generation;
+  double iq_stamp_us;
+  // The reader's.
+  int64_t iq_read;
+  int iq_seen;
+  float* iq_block;
 };
 
 static void modem_set_error(char* err, int err_len, const char* message) {
@@ -227,7 +279,7 @@ static int modem_decimator_init(HaloModem* m) {
 static HaloModem* modem_create(const char* kind_id, char* err, int err_len) {
   const ModemKind* kind = modem_kind(kind_id);
   if (kind == NULL) {
-    modem_set_error(err, err_len, "no such modem");
+    modem_set_error(err, err_len, modem_iq_kind(kind_id) != NULL ? "a modem that reads IQ" : "no such modem");
     return NULL;
   }
   HaloModem* m = (HaloModem*)calloc(1, sizeof(HaloModem));
@@ -237,10 +289,12 @@ static HaloModem* modem_create(const char* kind_id, char* err, int err_len) {
   }
   m->kind = kind;
   m->decimation = HALO_AUDIO_ENGINE_RATE / kind->rate;
+  m->input_rate = HALO_AUDIO_ENGINE_RATE;
   m->tap = -1;
   m->next_stream = 1;
   m->stamp_frame = -1;
   m->emit.modem = m;
+  m->emit.frame_scale = m->decimation;
   m->frames = (float*)calloc((size_t)MODEM_READ_FRAMES * 2, sizeof(float));
   m->mono = (float*)calloc((size_t)MODEM_READ_FRAMES, sizeof(float));
   if (m->frames == NULL || m->mono == NULL || modem_decimator_init(m) != 0 || ma_mutex_init(&m->lock) != MA_SUCCESS) {
@@ -343,7 +397,7 @@ static const char* modem_state_name(int state) {
 static void modem_emit_stream(ModemEmit* emit, int64_t stream, int state, double hz, double width, double snr_db, double wpm) {
   ModemLine l = {{0}, 0};
   line_add(&l, "{\"t\":\"stream\",\"id\":%lld,\"state\":\"%s\"", (long long)stream, modem_state_name(state));
-  line_number(&l, "hz", hz);
+  line_number(&l, "hz", hz + emit->hz_offset);
   line_number(&l, "width", width);
   line_number(&l, "snr", snr_db);
   line_number(&l, "wpm", wpm);
@@ -354,12 +408,12 @@ static void modem_emit_stream(ModemEmit* emit, int64_t stream, int state, double
 static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, int final, int64_t frame, double snr_db, double confidence,
                             double wpm) {
   HaloModem* m = emit->modem;
-  int64_t engine_frame = frame * m->decimation;
+  int64_t input_frame = emit->frame_base + llround((double)frame * emit->frame_scale);
   ModemLine l = {{0}, 0};
   line_add(&l, "{\"t\":\"text\",\"stream\":%lld,\"final\":%s,\"frame\":%lld", (long long)stream, final ? "true" : "false",
-           (long long)engine_frame);
+           (long long)input_frame);
   line_string(&l, "text", text);
-  if (m->stamp_frame >= 0) line_add(&l, ",\"us\":%lld", llround(m->stamp_us + (double)(engine_frame - m->stamp_frame) * 1e6 / HALO_AUDIO_ENGINE_RATE));
+  if (m->stamp_frame >= 0) line_add(&l, ",\"us\":%lld", llround(m->stamp_us + (double)(input_frame - m->stamp_frame) * 1e6 / m->input_rate));
   line_number(&l, "snr", snr_db);
   line_number(&l, "conf", confidence);
   line_number(&l, "wpm", wpm);
@@ -373,9 +427,18 @@ static void modem_emit_decode(ModemEmit* emit, const char* mode, int64_t slot_ms
   line_string(&l, "mode", mode);
   line_add(&l, ",\"slot\":%lld", (long long)slot_ms);
   line_number(&l, "dt", dt);
-  line_number(&l, "hz", hz);
+  line_number(&l, "hz", hz + emit->hz_offset);
   line_number(&l, "snr", snr_db);
   line_string(&l, "text", text);
+  line_add(&l, "}");
+  modem_append(emit->modem, l.text, l.len);
+}
+
+static void modem_emit_range(ModemEmit* emit, double from_hz, double to_hz) {
+  ModemLine l = {{0}, 0};
+  line_add(&l, "{\"t\":\"range\"");
+  line_number(&l, "from", from_hz);
+  line_number(&l, "to", to_hz);
   line_add(&l, "}");
   modem_append(emit->modem, l.text, l.len);
 }
@@ -449,7 +512,9 @@ static void modem_apply_controls(HaloModem* m) {
   ma_mutex_unlock(&m->lock);
   for (int i = 0; i < count; i++) {
     ModemControl* c = &pending[i];
-    if (c->type == MODEM_CONTROL_SET) m->kind->set(m->self, c->key, c->value);
+    if (m->iq_kind != NULL) {
+      if (c->type == MODEM_CONTROL_SET) m->iq_kind->set(m->self, c->key, c->value);
+    } else if (c->type == MODEM_CONTROL_SET) m->kind->set(m->self, c->key, c->value);
     else if (c->type == MODEM_CONTROL_TRACK) m->kind->track(m->self, c->stream, c->hz, c->width, &m->emit);
     else m->kind->untrack(m->self, c->stream, &m->emit);
   }
@@ -559,7 +624,7 @@ HaloModem* halo_modem_open(HaloAudioEngine* engine, int32_t source, const char* 
 HaloModem* halo_modem_new(const char* kind, char* err, int err_len) { return modem_create(kind, err, err_len); }
 
 int halo_modem_feed(HaloModem* m, const float* samples, int frames, int channels) {
-  if (m->engine != NULL || frames < 0 || channels < 1 || channels > 2) return -1;
+  if (m->engine != NULL || m->iq_kind != NULL || frames < 0 || channels < 1 || channels > 2) return -1;
   while (frames > 0) {
     int n = frames < MODEM_READ_FRAMES ? frames : MODEM_READ_FRAMES;
     modem_run(m, samples, n, channels);
@@ -586,11 +651,12 @@ int halo_modem_set(HaloModem* m, const char* key, double value) {
   c.type = MODEM_CONTROL_SET;
   snprintf(c.key, sizeof c.key, "%s", key);
   c.value = value;
-  if (m->kind->set(NULL, key, value) != 0) return -1;
+  if ((m->iq_kind != NULL ? m->iq_kind->set(NULL, key, value) : m->kind->set(NULL, key, value)) != 0) return -1;
   return modem_post_control(m, &c) == 0 ? 0 : -2;
 }
 
 int64_t halo_modem_track(HaloModem* m, double audio_hz, double width_hz) {
+  if (m->iq_kind != NULL) return -1;  // it finds its own
   ModemControl c;
   memset(&c, 0, sizeof c);
   c.type = MODEM_CONTROL_TRACK;
@@ -602,6 +668,7 @@ int64_t halo_modem_track(HaloModem* m, double audio_hz, double width_hz) {
 }
 
 int halo_modem_untrack(HaloModem* m, int64_t stream) {
+  if (m->iq_kind != NULL) return -1;
   ModemControl c;
   memset(&c, 0, sizeof c);
   c.type = MODEM_CONTROL_UNTRACK;
@@ -649,12 +716,168 @@ void halo_modem_close(HaloModem* m) {
     ma_thread_wait(&m->thread);
   }
   if (m->tap >= 0) halo_audio_engine_close_endpoint(m->engine, m->tap);
-  m->kind->destroy(m->self);
+  if (m->iq_kind != NULL) m->iq_kind->destroy(m->self);
+  else m->kind->destroy(m->self);
   ma_mutex_uninit(&m->lock);
+  free(m->iq_ring);
+  free(m->iq_block);
   free(m->events);
   free(m->frames);
   free(m->mono);
   free(m->history);
   free(m->coefficients);
   free(m);
+}
+
+// --- IQ ------------------------------------------------------------------------------
+
+#define MODEM_IQ_READ_FRAMES 16384
+#define MODEM_IQ_RING_MAX (1 << 20)  // frames: a second at a megahertz; less of a faster stream
+
+static HaloModem* modem_create_iq(const char* kind_id, char* err, int err_len) {
+  const ModemIqKind* kind = modem_iq_kind(kind_id);
+  if (kind == NULL) {
+    modem_set_error(err, err_len, modem_kind(kind_id) != NULL ? "a modem that reads audio" : "no such modem");
+    return NULL;
+  }
+  HaloModem* m = (HaloModem*)calloc(1, sizeof(HaloModem));
+  if (m == NULL || ma_mutex_init(&m->lock) != MA_SUCCESS) {
+    free(m);
+    modem_set_error(err, err_len, "out of memory");
+    return NULL;
+  }
+  m->iq_kind = kind;
+  m->decimation = 1;
+  m->input_rate = 1;
+  m->tap = -1;
+  m->next_stream = 1;
+  m->stamp_frame = -1;
+  m->iq_seen = -1;
+  m->emit.modem = m;
+  m->emit.frame_scale = 1;
+  m->iq_block = (float*)calloc((size_t)MODEM_IQ_READ_FRAMES * 2, sizeof(float));
+  m->self = m->iq_block == NULL ? NULL : kind->create();
+  if (m->self == NULL) {
+    ma_mutex_uninit(&m->lock);
+    free(m->iq_block);
+    free(m);
+    modem_set_error(err, err_len, "out of memory");
+    return NULL;
+  }
+  return m;
+}
+
+// The kind told of a new rate or centre, and the input's rate with it.
+static void modem_iq_retune(HaloModem* m, int rate, double center_hz, int64_t first) {
+  m->input_rate = rate;
+  m->stamp_frame = -1;
+  m->iq_kind->retune(m->self, rate, center_hz, first, &m->emit);
+}
+
+static ma_thread_result MA_THREADCALL modem_iq_thread(void* data) {
+  HaloModem* m = (HaloModem*)data;
+  while (!ma_atomic_load_32(&m->stop)) {
+    modem_apply_controls(m);
+    ma_mutex_lock(&m->lock);
+    int generation = m->iq_generation, rate = m->iq_rate;
+    double center = m->iq_center;
+    int64_t start = m->iq_start, written = m->iq_written;
+    if (generation != m->iq_seen && m->iq_read < start) m->iq_read = start;
+    int64_t first = m->iq_read;
+    // Fell behind by more than the ring holds: what was overwritten is lost.
+    if (written - first > m->iq_capacity) first = written - m->iq_capacity;
+    int n = (int)(written - first < MODEM_IQ_READ_FRAMES ? written - first : MODEM_IQ_READ_FRAMES);
+    for (int i = 0; i < n; i++) {
+      int at = (int)((first + i) % m->iq_capacity);
+      m->iq_block[2 * i] = m->iq_ring[2 * at];
+      m->iq_block[2 * i + 1] = m->iq_ring[2 * at + 1];
+    }
+    int64_t stamp_frame = written;
+    double stamp_us = m->iq_stamp_us;
+    ma_mutex_unlock(&m->lock);
+    if (generation != m->iq_seen && rate > 0) {
+      m->iq_seen = generation;
+      modem_iq_retune(m, rate, center, first);
+    } else if (first > m->iq_read) {
+      m->iq_kind->gap(m->self, first, &m->emit);
+    }
+    if (rate > 0) {
+      m->stamp_frame = stamp_frame;
+      m->stamp_us = stamp_us;
+    }
+    if (n == 0) {
+      modem_post(m, 0);
+      ma_sleep(MODEM_IDLE_MS);
+      continue;
+    }
+    m->iq_kind->process(m->self, m->iq_block, n, first, &m->emit);
+    m->iq_read = first + n;
+    modem_post(m, 0);
+  }
+  return (ma_thread_result)0;
+}
+
+HaloModem* halo_modem_open_iq(const char* kind, HaloAudioPort port, int64_t token, char* err, int err_len) {
+  HaloModem* m = modem_create_iq(kind, err, err_len);
+  if (m == NULL) return NULL;
+  m->port = port;
+  m->token = token;
+  if (ma_thread_create(&m->thread, ma_thread_priority_normal, 0, modem_iq_thread, m, NULL) != MA_SUCCESS) {
+    modem_set_error(err, err_len, "cannot start the modem's thread");
+    halo_modem_close(m);
+    return NULL;
+  }
+  m->has_thread = 1;
+  return m;
+}
+
+HaloModem* halo_modem_new_iq(const char* kind, char* err, int err_len) { return modem_create_iq(kind, err, err_len); }
+
+int halo_modem_write_iq(HaloModem* m, const float* iq, int frames, int rate, double center_hz) {
+  if (m->iq_kind == NULL || !m->has_thread || frames < 0 || rate <= 0) return -1;
+  ma_mutex_lock(&m->lock);
+  if (rate != m->iq_rate || center_hz != m->iq_center) {
+    // What is waiting was taken somewhere else: the reader starts afresh here.
+    int capacity = rate < MODEM_IQ_RING_MAX ? rate : MODEM_IQ_RING_MAX;
+    if (capacity != m->iq_capacity) {
+      float* ring = (float*)realloc(m->iq_ring, sizeof(float) * 2 * (size_t)capacity);
+      if (ring == NULL) {
+        ma_mutex_unlock(&m->lock);
+        return -2;
+      }
+      m->iq_ring = ring;
+      m->iq_capacity = capacity;
+    }
+    m->iq_rate = rate;
+    m->iq_center = center_hz;
+    m->iq_start = m->iq_written;
+    m->iq_generation++;
+  }
+  for (int i = 0; i < frames; i++) {
+    int at = (int)((m->iq_written + i) % m->iq_capacity);
+    m->iq_ring[2 * at] = iq[2 * i];
+    m->iq_ring[2 * at + 1] = iq[2 * i + 1];
+  }
+  m->iq_written += frames;
+  m->iq_stamp_us = (double)mono_ns() / 1000.0;
+  ma_mutex_unlock(&m->lock);
+  return 0;
+}
+
+int halo_modem_feed_iq(HaloModem* m, const float* iq, int frames, int rate, double center_hz) {
+  if (m->iq_kind == NULL || m->has_thread || frames < 0 || rate <= 0) return -1;
+  modem_apply_controls(m);
+  if (rate != m->iq_rate || center_hz != m->iq_center) {
+    m->iq_rate = rate;
+    m->iq_center = center_hz;
+    modem_iq_retune(m, rate, center_hz, m->iq_read);
+  }
+  while (frames > 0) {
+    int n = frames < MODEM_IQ_READ_FRAMES ? frames : MODEM_IQ_READ_FRAMES;
+    m->iq_kind->process(m->self, iq, n, m->iq_read, &m->emit);
+    m->iq_read += n;
+    iq += (size_t)n * 2;
+    frames -= n;
+  }
+  return 0;
 }

@@ -279,6 +279,18 @@ class SdrSpectrum {
   /// tunes its middle, and would draw it there as a carrier on the dial marker.
   double? _dcI, _dcQ;
 
+  /// Who hears every sample of the IQ, its DC taken out, as the sweeps beyond this one do
+  /// ([IqSession.listenIq]).
+  final _iq = <IqListener>{};
+
+  /// Null where there is no IQ to give: a server that sends finished sweeps, and an IF tap, whose
+  /// centre is not where the radio is.
+  void Function()? listenIq(IqListener listener) {
+    if (serverSweeps || config.tuning == SdrTuning.ifTap) return null;
+    _iq.add(listener);
+    return () => _iq.remove(listener);
+  }
+
   /// A sweep of its own for a narrower display, from every sample of the IQ, brought down to a band
   /// around the linked radio's dial until a display moves it. Null while this scope is not running,
   /// for a server that sends finished sweeps, which has no IQ to give, and for an IF tap, whose
@@ -334,7 +346,7 @@ class SdrSpectrum {
     if (!_wanted) return;
     Float32List? forSubs;
     final centerBefore = _centerHz;
-    if (_subs.isNotEmpty && count > 0) {
+    if ((_subs.isNotEmpty || _iq.isNotEmpty) && count > 0) {
       if (_all.length < count * 2) _all = Float32List(count * 2);
       final all = _all;
       convert(0, count, all, 0);
@@ -397,6 +409,9 @@ class SdrSpectrum {
     for (var n = 0; n < samples.length; n += 2) {
       samples[n] -= dcI;
       samples[n + 1] -= dcQ;
+    }
+    for (final listener in _iq.toList()) {
+      listener(samples, _rate, center);
     }
     for (final sub in _subs.toList()) {
       try {

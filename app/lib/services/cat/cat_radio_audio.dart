@@ -10,6 +10,11 @@ extension CatRadioAudio on CatService {
   /// The audio engine as it is, without making it: null until a radio's
   /// audio was first wanted.
   RadioAudio? get radioAudio => _radioAudio;
+
+  /// The audio engine, made now when no radio's audio has wanted it yet: a
+  /// modem reading a radio's IQ opens on it with nothing heard. Null where
+  /// there is no audio (the web).
+  AudioEngine? get audioEngine => HaloAudio.isSupported ? _engineAudio.engine : null;
 }
 
 extension _RadioAudioLinks on CatService {

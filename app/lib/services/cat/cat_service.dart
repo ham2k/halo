@@ -16,7 +16,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
-import 'package:halo_audio/halo_audio.dart' show AudioDevice, AudioPlayback;
+import 'package:halo_audio/halo_audio.dart' show AudioDevice, AudioEngine, AudioPlayback, HaloAudio;
 import 'package:halo_core/halo_core.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';

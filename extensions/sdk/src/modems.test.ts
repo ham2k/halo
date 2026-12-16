@@ -89,6 +89,17 @@ describe("host.modems", () => {
     ])
   })
 
+  // A range left out is the IQ's edge: sent as undefined, the app would
+  // read the key as given and refuse it as no frequency.
+  it("opens a skimmer with only the range and cap it was given, and moves it under its own id", async () => {
+    const skim = host.modems.open("cwSkimmer", { fromKHz: 7000, maxStreams: 16 })
+    await skim.setRange({ fromKHz: 14000, toKHz: 14070 })
+    assert.deepEqual(calls, [
+      { method: "modemOpen", params: { socketId: 1, kind: "cwSkimmer", fromKHz: 7000, maxStreams: 16 } },
+      { method: "modemSetRange", params: { socketId: 1, fromKHz: 14000, toKHz: 14070 } },
+    ])
+  })
+
   // A handle that steered after its close would move the modem the pane and
   // other extensions still read, under an id the kernel may have reissued.
   it("once closed, neither steers nor hears, and closes once", async () => {

@@ -341,7 +341,7 @@ extension CatServiceSpectrum on CatService {
   void _scheduleSpectrumDemand(_NodeRuntime runtime) => scheduleMicrotask(() {
     if (_disposed || runtime.spectrumLeadersTelling) return;
     _settleSdr(runtime);
-    _spectrumDemand(runtime, runtime.spectrum?.hasListener ?? false);
+    _spectrumDemand(runtime, runtime.spectrumWanted);
   });
 
   /// An SDR is connected while a display wants it, and let go
@@ -386,7 +386,7 @@ extension CatServiceSpectrum on CatService {
     }
   }
 
-  bool _sdrWanted(_NodeRuntime runtime) => !runtime.userDisconnected && (runtime.sdrPinned || (runtime.spectrum?.hasListener ?? false));
+  bool _sdrWanted(_NodeRuntime runtime) => !runtime.userDisconnected && (runtime.sdrPinned || runtime.spectrumWanted);
 
   /// A network SDR not through [_autoConnect]: its crash mark guards a
   /// synchronous native open that can wedge the process, which a socket
@@ -439,6 +439,62 @@ extension CatServiceSpectrum on CatService {
   }
 
   void _spectrumDemand(_NodeRuntime runtime, bool wanted) {
+    _scopeDemand(runtime, wanted);
+    _settleIq(runtime);
+  }
+
+  /// [listener] hears [uuid]'s IQ, the blocks its scope is transformed from
+  /// here, until the returned function is called: a modem reading a band
+  /// (docs/design/modems.md § 10). Like a display, it keeps the scope
+  /// running and an SDR connected, and outlives a reconnect. It hears
+  /// nothing where the scope has no IQ to give ([hearsIq]).
+  void Function() listenIq(String uuid, IqListener listener) {
+    final runtime = _runtimeFor(uuid);
+    runtime.iqListeners.add(listener);
+    _scheduleSpectrumDemand(runtime);
+    return () {
+      if (runtime.iqListeners.remove(listener)) _scheduleSpectrumDemand(runtime);
+    };
+  }
+
+  /// Whether [uuid]'s IQ reaches [listenIq]'s listeners now: false while it
+  /// is not connected, its scope is not one transformed from IQ here, or
+  /// that scope says it cannot run ([spectrumProblemFor]).
+  bool hearsIq(String uuid) {
+    final runtime = _runtimes[uuid];
+    return runtime != null && runtime.iqDetach != null && identical(runtime.iqSession, runtime.session) && spectrumProblemFor(uuid) == null;
+  }
+
+  /// The listeners on the running scope's IQ, while there are any; detached
+  /// from a session that stopped, or went.
+  void _settleIq(_NodeRuntime runtime) {
+    final session = runtime.session;
+    final wanted = runtime.iqListeners.isNotEmpty && runtime.spectrumStarted && session is IqSession && runtime.state.status == EquipmentStatus.connected;
+    if (wanted && identical(runtime.iqSession, session) && runtime.iqDetach != null) return;
+    final heard = runtime.iqDetach != null;
+    runtime.iqDetach?.call();
+    runtime.iqDetach = null;
+    runtime.iqSession = null;
+    if (wanted) _attachIq(runtime, session);
+    // Who reads the IQ says whether it reaches them ([hearsIq]).
+    if (heard != (runtime.iqDetach != null) && !_disposed) _changed();
+  }
+
+  void _attachIq(_NodeRuntime runtime, IqSession session) {
+    runtime.iqSession = session;
+    runtime.iqDetach = session.listenIq((iq, rate, centerHz) {
+      for (final listener in runtime.iqListeners.toList()) {
+        try {
+          listener(iq, rate, centerHz);
+        } catch (e, st) {
+          // One listener's failure: the scope, and the others, go on.
+          ErrorReportingService.report(e, st, context: 'cat:iq-listener');
+        }
+      }
+    });
+  }
+
+  void _scopeDemand(_NodeRuntime runtime, bool wanted) {
     final session = runtime.session;
     if (session is! SpectrumSession || runtime.state.status != EquipmentStatus.connected) return;
     if (wanted == runtime.spectrumStarted) {

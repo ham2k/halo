@@ -249,6 +249,28 @@ class AudioEngine {
     }
   }
 
+  /// A modem of an IQ [kind] ("cwskim", "rttyskim") reading what [Modem.writeIq] gives
+  /// it, on a thread of its own, closed with the engine. Throws
+  /// [HaloAudioException] for a kind there is none of, or one that reads audio.
+  Modem openIqModem(String kind) {
+    _live;
+    final token = _nextToken++;
+    final k = kind.toNativeUtf8();
+    final err = malloc<Uint8>(_errLen);
+    err[0] = 0;
+    try {
+      final handle = _modemOpenIq(k, _onModemEvents, token, err.cast(), _errLen);
+      if (handle == nullptr) throw HaloAudioException(err.cast<Utf8>().toDartString());
+      final modem = Modem._(kind, handle, this, token);
+      _engineModems[token] = modem;
+      _modems.add(modem);
+      return modem;
+    } finally {
+      malloc.free(k);
+      malloc.free(err);
+    }
+  }
+
   /// Arms the onset probe on every endpoint, those opened later among them,
   /// each afresh: it learns its floor, the loudest 1 ms block, over the
   /// first [learnFrames] frames it passes, then notes the first block louder

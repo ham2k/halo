@@ -1,0 +1,338 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// The CW and RTTY skimmers (docs/design/modems.md § 10): an SDR's IQ made
+// here, stations keyed at known offsets from its centre, so each test names
+// the text it must read and the radio frequency it must read it at.
+
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_audio/halo_audio.dart';
+
+const _morse = {
+  'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.', 'G': '--.', 'H': '....', 'I': '..', 'J': '.---', //
+  'K': '-.-', 'L': '.-..', 'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', //
+  'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-', 'Y': '-.--', 'Z': '--..', '0': '-----', '1': '.----', '2': '..---', //
+  '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.', '/': '-..-.', '?': '..--..',
+};
+
+const iqRate = 96000;
+const center = 7030000.0;
+
+/// A station sending [text] at [offsetHz] from the IQ's centre, [wpm], with
+/// [lead] seconds before it; 5 ms raised-cosine edges.
+class Station {
+  const Station(this.text, this.offsetHz, {this.wpm = 22, this.amplitude = 0.1, this.lead = 0.5});
+
+  final String text;
+  final double offsetHz;
+  final double wpm;
+  final double amplitude;
+  final double lead;
+}
+
+/// The keying of [text]: on and off runs, in dots.
+List<(bool, int)> _keying(String text) {
+  final runs = <(bool, int)>[];
+  final words = text.split(' ');
+  for (var w = 0; w < words.length; w++) {
+    final chars = words[w].split('');
+    for (var c = 0; c < chars.length; c++) {
+      final pattern = _morse[chars[c]]!;
+      for (var e = 0; e < pattern.length; e++) {
+        runs.add((true, pattern[e] == '.' ? 1 : 3));
+        if (e < pattern.length - 1) runs.add((false, 1));
+      }
+      if (c < chars.length - 1) runs.add((false, 3));
+    }
+    if (w < words.length - 1) runs.add((false, 7));
+  }
+  return runs;
+}
+
+/// [seconds] of IQ holding [stations] and complex noise of [sigma] in each of I and Q.
+Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, int seed = 1}) {
+  final frames = (seconds * iqRate).round();
+  final out = Float32List(frames * 2);
+  final random = math.Random(seed);
+  for (var i = 0; i < frames; i++) {
+    final u = 1 - random.nextDouble(), v = random.nextDouble();
+    final r = sigma * math.sqrt(-2 * math.log(u));
+    out[2 * i] = r * math.cos(2 * math.pi * v);
+    out[2 * i + 1] = r * math.sin(2 * math.pi * v);
+  }
+  final edge = (0.005 * iqRate).round();
+  for (final s in stations) {
+    final dot = (1.2 / s.wpm * iqRate).round();
+    var at = (s.lead * iqRate).round();
+    for (final (on, dots) in _keying(s.text)) {
+      final length = dots * dot;
+      if (on) {
+        for (var i = 0; i < length && at + i < frames; i++) {
+          final shape = i < edge
+              ? 0.5 - 0.5 * math.cos(math.pi * i / edge)
+              : i >= length - edge
+              ? 0.5 - 0.5 * math.cos(math.pi * (length - i) / edge)
+              : 1.0;
+          final phase = 2 * math.pi * s.offsetHz * (at + i) / iqRate;
+          out[2 * (at + i)] += s.amplitude * shape * math.cos(phase);
+          out[2 * (at + i) + 1] += s.amplitude * shape * math.sin(phase);
+        }
+      }
+      at += length;
+    }
+  }
+  return out;
+}
+
+// ITA2 by code, its first bit the lowest, with the US figures.
+const _letters = [
+  null, 'E', '\n', 'A', ' ', 'S', 'I', 'U', '\r', 'D', 'R', 'J', 'N', 'F', 'C', 'K', //
+  'T', 'Z', 'L', 'W', 'H', 'Y', 'P', 'Q', 'O', 'B', 'G', null, 'M', 'X', 'V', null,
+];
+const _figures = [
+  null, '3', '\n', '-', ' ', null, '8', '7', '\r', '\$', '4', "'", ',', '!', ':', '(', //
+  '5', '"', ')', '2', '#', '6', '0', '1', '9', '?', '&', null, '.', '/', ';', null,
+];
+
+/// [text] in ITA2, shifting as a sender does that unshifts on a space.
+List<int> _ita2(String text) {
+  final codes = [31];
+  var figures = false;
+  for (final c in text.split('')) {
+    if (c == ' ') {
+      codes.add(4);
+      figures = false;
+      continue;
+    }
+    final letter = _letters.indexOf(c);
+    if (letter > 0) {
+      if (figures) codes.add(31);
+      figures = false;
+      codes.add(letter);
+    } else {
+      if (!figures) codes.add(27);
+      figures = true;
+      codes.add(_figures.indexOf(c));
+    }
+  }
+  return codes;
+}
+
+/// [text] as RTTY, 45.45 baud and 170 Hz shift, its mark (the higher tone
+/// on the air) at [markHz] from the IQ's centre, added to [iq]: [lead]
+/// seconds in, a quarter second of mark first and a tenth after.
+void addRtty(Float32List iq, String text, double markHz, {double amplitude = 0.1, double lead = 0.5}) {
+  const bit = iqRate / 45.45;
+  final keying = <(bool, double)>[(true, 0.25 * iqRate)];
+  for (final code in _ita2(text)) {
+    keying.add((false, bit));
+    for (var b = 0; b < 5; b++) {
+      keying.add(((code >> b) & 1 == 1, bit));
+    }
+    keying.add((true, 1.5 * bit));
+  }
+  keying.add((true, 0.1 * iqRate));
+  final from = (lead * iqRate).round();
+  var phase = 0.0, at = 0.0;
+  for (final (isMark, length) in keying) {
+    final end = at + length;
+    final step = 2 * math.pi * (isMark ? markHz : markHz - 170) / iqRate;
+    for (var i = at.round(); i < end.round() && from + i < iq.length ~/ 2; i++) {
+      iq[2 * (from + i)] += amplitude * math.cos(phase);
+      iq[2 * (from + i) + 1] += amplitude * math.sin(phase);
+      phase += step;
+    }
+    at = end;
+  }
+}
+
+/// The streams still open, by id: where each was last said to be.
+Map<int, double> where(List<ModemEvent> events) {
+  final at = <int, double>{};
+  for (final e in events.whereType<ModemStreamEvent>()) {
+    if (e.state == ModemStreamState.lost) {
+      at.remove(e.id);
+    } else {
+      at[e.id] = e.audioHz;
+    }
+  }
+  return at;
+}
+
+/// Every stream ever opened near [hz], by id.
+List<int> opened(List<ModemEvent> events, double hz, {double within = 20}) => {
+  for (final e in events.whereType<ModemStreamEvent>())
+    if ((e.audioHz - hz).abs() < within) e.id,
+}.toList();
+
+String heard(List<ModemEvent> events, int stream) =>
+    events.whereType<ModemTextEvent>().where((e) => e.streamId == stream).map((e) => e.text).join().trimRight();
+
+void main() {
+  setUpAll(HaloAudio.useNullBackend);
+
+  test('reads each station across the band on a stream of its own, at its radio frequency', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band([
+        const Station('CQ CQ DE N0DEV N0DEV K', 5000),
+        const Station('CQ TEST K1ABC K1ABC', -12000, wpm: 28),
+        const Station('TEST W2XYZ W2XYZ', 21500, wpm: 18, amplitude: 0.05),
+      ], 17),
+      rate: iqRate,
+      centerHz: center,
+    );
+    for (final (offset, ends) in [(5000.0, 'N0DEV N0DEV K'), (-12000.0, 'K1ABC K1ABC'), (21500.0, 'W2XYZ W2XYZ')]) {
+      final ids = opened(events, center + offset);
+      expect(ids, hasLength(1), reason: 'one stream at ${center + offset}');
+      // The search needs half a second to find a station, so what it reads
+      // starts a few characters in, and ends as sent.
+      expect(heard(events, ids.single), endsWith(ends));
+    }
+  });
+
+  // A skimmer of a contest's band can be asked for a part of it: what lies
+  // outside the range is another reader's.
+  test('reads only the range it is set to', () {
+    final modem = Modem.offlineIq('cwskim')
+      ..set('from', center)
+      ..set('to', center + 15000);
+    addTearDown(modem.close);
+    final events = modem.feedIq(band([const Station('CQ DE N0DEV K', 5000), const Station('CQ DE K1ABC K', -12000)], 6), rate: iqRate, centerHz: center);
+    expect(opened(events, center + 5000), hasLength(1));
+    expect(opened(events, center - 12000), isEmpty);
+  });
+
+  // A narrow range is read at a lower rate than the IQ's: a station just
+  // past it must not fold back in through the decimating filter's skirt,
+  // and be read inside it on a frequency where nobody is.
+  test('a station just past the range is not read inside it', () {
+    final modem = Modem.offlineIq('cwskim')
+      ..set('from', center)
+      ..set('to', center + 15000);
+    addTearDown(modem.close);
+    final events = modem.feedIq(band([const Station('CQ DE N0DEV K', 24500)], 5), rate: iqRate, centerHz: center);
+    expect(events.whereType<ModemStreamEvent>(), isEmpty);
+  });
+
+  // Two signals closer than a channel's reach are one to the search: a
+  // second channel there would read the same keying twice.
+  test('opens one stream for two signals closer than 60 Hz', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(band([const Station('CQ DE N0DEV K', 5000), const Station('CQ DE N0DEV K', 5055)], 5), rate: iqRate, centerHz: center);
+    expect(opened(events, center + 5027, within: 100), hasLength(1));
+  });
+
+  // A range on another band than the IQ's reads nothing: without saying so,
+  // a skimmer there is silent in a way no reader can tell from a dead band.
+  test('says the range it reads within the IQ, and that there is none when the range lies outside it', () {
+    final modem = Modem.offlineIq('cwskim')
+      ..set('from', center - 60000)
+      ..set('to', center + 15000);
+    addTearDown(modem.close);
+    final inside = modem.feedIq(band(const [], 1), rate: iqRate, centerHz: center).whereType<ModemRangeEvent>().single;
+    expect(inside.fromHz, center - 0.45 * iqRate, reason: 'clipped to the IQ\'s edge');
+    expect(inside.toHz, center + 15000);
+
+    modem
+      ..set('from', 14000000)
+      ..set('to', 14070000);
+    final events = modem.feedIq(band([const Station('CQ DE N0DEV K', 5000)], 2), rate: iqRate, centerHz: center);
+    final outside = events.whereType<ModemRangeEvent>().single;
+    expect(outside.fromHz, isNull);
+    expect(outside.toHz, isNull);
+    expect(events.whereType<ModemStreamEvent>(), isEmpty);
+  });
+
+  test('opens no more streams than it is set to', () {
+    final modem = Modem.offlineIq('cwskim')..set('streams', 1);
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band([const Station('CQ DE N0DEV K', 5000), const Station('CQ DE K1ABC K', -12000, amplitude: 0.05)], 5),
+      rate: iqRate,
+      centerHz: center,
+    );
+    expect(events.whereType<ModemStreamEvent>().map((e) => e.id).toSet(), hasLength(1));
+  });
+
+  // Moved, the IQ is another stretch of the band: a stream left open would
+  // read whoever is now at its offset under the old station's frequency.
+  test('a new centre ends every stream, and the band is searched afresh', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final before = modem.feedIq(band([const Station('CQ DE N0DEV K', 5000)], 4), rate: iqRate, centerHz: center);
+    expect(where(before), hasLength(1));
+    final after = modem.feedIq(band([const Station('CQ DE N0DEV K', 5000)], 4, seed: 2), rate: iqRate, centerHz: center + 10000);
+    final lost = after.whereType<ModemStreamEvent>().where((e) => e.state == ModemStreamState.lost).map((e) => e.id).toSet();
+    expect(lost, where(before).keys.toSet());
+    expect(opened(after, center + 15000), hasLength(1));
+  });
+
+  test('opens nothing on noise', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(band(const [], 5, sigma: 0.02), rate: iqRate, centerHz: center);
+    expect(events.whereType<ModemStreamEvent>(), isEmpty);
+  });
+
+  // RTTY's mark is its higher tone on the air: a skimmer that took the
+  // lower would place every station 170 Hz off, and read its text inverted.
+  test('the RTTY skimmer reads each RTTY station at its mark, and passes CW by', () {
+    final iq = band([const Station('CQ CQ DE W2XYZ W2XYZ K', 12000)], 9);
+    addRtty(iq, 'CQ CQ DE N0DEV N0DEV K', 4000);
+    addRtty(iq, 'CQ TEST K1ABC K1ABC', -9000, amplitude: 0.05, lead: 1);
+    final modem = Modem.offlineIq('rttyskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    for (final (mark, ends) in [(4000.0, 'N0DEV N0DEV K'), (-9000.0, 'K1ABC K1ABC')]) {
+      final ids = opened(events, center + mark);
+      expect(ids, hasLength(1), reason: 'one stream at ${center + mark}');
+      expect(heard(events, ids.single), endsWith(ends));
+    }
+    expect(opened(events, center + 12000, within: 400), isEmpty, reason: 'a CW carrier is no RTTY station');
+    expect(() => modem.set('wpm', 20), throwsArgumentError, reason: 'RTTY keeps its own speed');
+  });
+
+  test('an IQ kind is refused where audio is read, and audio where IQ is', () {
+    expect(() => Modem.offline('cwskim'), throwsA(isA<HaloAudioException>()));
+    expect(() => Modem.offlineIq('cw'), throwsA(isA<HaloAudioException>()));
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    expect(() => modem.set('pitch', 1), throwsArgumentError);
+    expect(() => modem.feed(Float32List(10)), throwsStateError);
+    expect(() => modem.track(700), throwsStateError);
+  });
+
+  test('on an engine, reads what it is given on its own thread, with times on the engine clock', () async {
+    final engine = AudioEngine();
+    addTearDown(engine.close);
+    final modem = engine.openIqModem('cwskim');
+    final events = <ModemEvent>[];
+    final done = Completer<void>();
+    final sub = modem.events.listen((e) {
+      events.add(e);
+      final ids = opened(events, center + 5000);
+      if (!done.isCompleted && ids.isNotEmpty && heard(events, ids.first).endsWith('N0DEV K')) done.complete();
+    });
+    addTearDown(sub.cancel);
+    final before = AudioEngine.nowMicros();
+    final signal = band([const Station('CQ DE N0DEV K', 5000)], 9);
+    // 20 ms packets, as an SDR's driver hands them on, at several times real time.
+    const packet = iqRate ~/ 50 * 2;
+    for (var at = 0; at < signal.length; at += packet) {
+      modem.writeIq(Float32List.sublistView(signal, at, math.min(at + packet, signal.length)), rate: iqRate, centerHz: center);
+      if (at % (packet * 10) == 0) await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    await done.future.timeout(const Duration(seconds: 20));
+    final text = events.whereType<ModemTextEvent>().first;
+    expect(text.monoMicros, isNotNull);
+    expect(text.monoMicros!, greaterThanOrEqualTo(before - 1e6));
+    expect(text.monoMicros!, lessThanOrEqualTo(AudioEngine.nowMicros()));
+  });
+}

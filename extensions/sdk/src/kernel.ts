@@ -611,6 +611,7 @@ for (const method of [
   "modemTrack",
   "modemSearch",
   "modemTransmit",
+  "modemSetRange",
   "suggestQso",
   "updateScene",
 ]) {

@@ -25,6 +25,22 @@ final _modemTrack = _lib.lookupFunction<Int64 Function(Pointer<Void>, Double, Do
 final _modemUntrack = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int64), int Function(Pointer<Void>, int)>('halo_modem_untrack');
 final _modemTake = _lib.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Utf8>, Int32), int Function(Pointer<Void>, Pointer<Utf8>, int)>('halo_modem_take');
 final _modemClose = _lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>('halo_modem_close');
+final _modemOpenIq = _lib
+    .lookupFunction<
+      Pointer<Void> Function(Pointer<Utf8>, Int64, Int64, Pointer<Utf8>, Int32),
+      Pointer<Void> Function(Pointer<Utf8>, int, int, Pointer<Utf8>, int)
+    >('halo_modem_open_iq');
+final _modemNewIq = _lib.lookupFunction<Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, Int32), Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, int)>(
+  'halo_modem_new_iq',
+);
+final _modemWriteIq = _lib
+    .lookupFunction<Int32 Function(Pointer<Void>, Pointer<Float>, Int32, Int32, Double), int Function(Pointer<Void>, Pointer<Float>, int, int, double)>(
+      'halo_modem_write_iq',
+    );
+final _modemFeedIq = _lib
+    .lookupFunction<Int32 Function(Pointer<Void>, Pointer<Float>, Int32, Int32, Double), int Function(Pointer<Void>, Pointer<Float>, int, int, double)>(
+      'halo_modem_feed_iq',
+    );
 final _modemFtxSynth = _lib
     .lookupFunction<
       Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Double, Int32, Pointer<Float>, Int32, Pointer<Utf8>, Int32),
@@ -50,6 +66,23 @@ class Modem {
     err[0] = 0;
     try {
       final handle = _modemNew(k, err.cast(), _errLen);
+      if (handle == nullptr) throw HaloAudioException(err.cast<Utf8>().toDartString());
+      return Modem._(kind, handle, null, null);
+    } finally {
+      malloc.free(k);
+      malloc.free(err);
+    }
+  }
+
+  /// A modem of an IQ [kind] ("cwskim", "rttyskim") fed by [feedIq] on this isolate: for
+  /// tests. Throws [HaloAudioException] for a kind there is none of, or one
+  /// that reads audio.
+  factory Modem.offlineIq(String kind) {
+    final k = kind.toNativeUtf8();
+    final err = malloc<Uint8>(_errLen);
+    err[0] = 0;
+    try {
+      final handle = _modemNewIq(k, err.cast(), _errLen);
       if (handle == nullptr) throw HaloAudioException(err.cast<Utf8>().toDartString());
       return Modem._(kind, handle, null, null);
     } finally {
@@ -144,14 +177,48 @@ class Modem {
   List<ModemEvent> feed(Float32List samples, {int channels = 1}) {
     if (_engine != null) throw StateError('halo_audio: a modem on an engine reads its own source');
     final frames = samples.length ~/ channels;
-    if (frames * channels > _feedSamples) {
-      if (_feedBuffer != nullptr) malloc.free(_feedBuffer);
-      _feedBuffer = malloc<Float>(frames * channels);
-      _feedSamples = frames * channels;
+    if (_modemFeed(_live, _staged(samples, frames * channels), frames, channels) != 0) {
+      throw StateError('halo_audio: the $kind modem does not read audio');
     }
-    _feedBuffer.asTypedList(frames * channels).setRange(0, frames * channels, samples);
-    _modemFeed(_live, _feedBuffer, frames, channels);
     return _take();
+  }
+
+  /// Interleaved I and Q [samples] at [rate] a second around [centerHz] (the
+  /// radio's frequency, in Hz), for an IQ modem's thread to read. A new rate
+  /// or centre drops what it has not read yet.
+  void writeIq(Float32List samples, {required int rate, required double centerHz}) {
+    if (_engine == null) throw StateError('halo_audio: an offline modem is fed with feedIq');
+    final frames = samples.length ~/ 2;
+    switch (_modemWriteIq(_live, _staged(samples, frames * 2), frames, rate, centerHz)) {
+      case 0:
+        return;
+      case -2:
+        throw StateError('halo_audio: no memory to hold IQ at $rate a second');
+      default:
+        throw StateError('halo_audio: the $kind modem does not read IQ');
+    }
+  }
+
+  /// [writeIq] for a modem from [Modem.offlineIq]: runs the samples through
+  /// it now, and answers what it found.
+  List<ModemEvent> feedIq(Float32List samples, {required int rate, required double centerHz}) {
+    if (_engine != null) throw StateError('halo_audio: a modem on an engine reads what writeIq gives it');
+    final frames = samples.length ~/ 2;
+    if (_modemFeedIq(_live, _staged(samples, frames * 2), frames, rate, centerHz) != 0) {
+      throw StateError('halo_audio: the $kind modem does not read IQ');
+    }
+    return _take();
+  }
+
+  /// [samples]' first [count] in native memory, reused from call to call.
+  Pointer<Float> _staged(Float32List samples, int count) {
+    if (count > _feedSamples) {
+      if (_feedBuffer != nullptr) malloc.free(_feedBuffer);
+      _feedBuffer = malloc<Float>(count);
+      _feedSamples = count;
+    }
+    _feedBuffer.asTypedList(count).setRange(0, count, samples);
+    return _feedBuffer;
   }
 
   List<ModemEvent> _take() {

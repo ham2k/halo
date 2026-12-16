@@ -310,12 +310,24 @@ class FlexDaxSpectrum implements FlexSliceSpectrum, FlexDaxIqUser {
   void iqSamples(Float32List interleaved) {
     final fft = _fft ??= IqSpectrum(size: _sizeFor(_rate), hop: _rate ~/ _sweepsPerSecond[_settings.speed ?? SpectrumSpeed.mid]!);
     fft.add(interleaved, _emit);
-    if (_subs.isEmpty) return;
+    if (_subs.isEmpty && _iqListeners.isEmpty) return;
     final centerMhz = double.tryParse(_pans[_pan]?['center'] ?? '');
     if (centerMhz == null) return;
+    final centerHz = (centerMhz * 1e6).round();
     for (final sub in _subs.toList()) {
-      sub.feed(interleaved, rate: _rate, iqCenterHz: (centerMhz * 1e6).round(), visibleHalfWidth: _visibleHalfWidth(_rate));
+      sub.feed(interleaved, rate: _rate, iqCenterHz: centerHz, visibleHalfWidth: _visibleHalfWidth(_rate));
     }
+    for (final listener in _iqListeners.toList()) {
+      listener(interleaved, _rate, centerHz);
+    }
+  }
+
+  /// Who hears the pan's IQ as it arrives ([IqSession.listenIq]).
+  final _iqListeners = <IqListener>{};
+
+  void Function() listenIq(IqListener listener) {
+    _iqListeners.add(listener);
+    return () => _iqListeners.remove(listener);
   }
 
   /// The sweeps beyond this one ([openSub]), each from the same IQ.

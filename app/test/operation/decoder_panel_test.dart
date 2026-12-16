@@ -39,11 +39,13 @@ void main() {
 
   Future<void> pump(WidgetTester tester, {AudioEndpoint? heard, SpotsService? spots}) async {
     cat = _Cat();
-    final modems = ModemService(cat: cat, spots: spots, receiveAudio: (_) => heard, manufacturer: (_) => null);
+    final modems = ModemService(cat: cat, receiveAudio: (_) => heard, manufacturer: (_) => null);
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
-          home: Scaffold(body: DecoderPanel(modems: modems)),
+          home: Scaffold(
+            body: DecoderPanel(modems: modems, spots: spots),
+          ),
         ),
       ),
     );

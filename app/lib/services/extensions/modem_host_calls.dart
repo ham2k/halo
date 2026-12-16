@@ -5,7 +5,9 @@
 // radio, steers it, and hears what it reads (docs/design/modems.md § 8,
 // docs/extensions/radio.md#modems). The lease is the app's `ModemWatch`, the
 // one the Signals pane reads: one modem per radio and kind, however many
-// read it, and steering it steers it for all of them.
+// read it, and steering it steers it for all of them. A `cwSkimmer` or
+// `rttySkimmer` is a `SkimmerWatch` of the handle's own, reading the range
+// it asks for.
 //
 // A handle's events reach the sandbox the way a protocol listener's do,
 // under the socket id the kernel reserved for it
@@ -14,6 +16,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:halo_audio/halo_audio.dart' show ModemStreamState, ModemTextEvent;
 import 'package:halo_core/halo_core.dart' show nowMillis, realNowMillis;
 import 'package:halo_extension_host/halo_extension_host.dart';
 
@@ -34,7 +37,10 @@ const maxHeldModemEvents = 256;
 class ModemHostCalls {
   ModemHostCalls({required this.bundleOf});
 
-  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch', 'modemTransmit'};
+  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch', 'modemTransmit', 'modemSetRange'};
+
+  /// The kinds an extension opens a skimmer as, and what each reads.
+  static const skimmerKinds = {'cwSkimmer': DecoderKind.cw, 'rttySkimmer': DecoderKind.rtty};
 
   static bool handles(String method) => _methods.contains(method);
 
@@ -118,11 +124,17 @@ class ModemHostCalls {
     final socketId = params['socketId'];
     final handle = _handles[socketId];
     if (handle == null || handle.extensionKey != extensionKey) throw ExtensionHostException('$method: modem $socketId is not open');
+    if (method == 'modemClose') return _close(socketId as int);
+    if (handle.skimmer case final skimmer?) {
+      if (method != 'modemSetRange') throw ExtensionHostException('$method: a ${skimmer.kind.id}Skimmer reads every station in its range');
+      return _setRange(skimmer, params);
+    }
+    final watch = handle.watch!;
     return switch (method) {
-      'modemClose' => _close(socketId as int),
-      'modemTrack' => _track(handle, params['audioHz']),
-      'modemTransmit' => await _transmit(handle, params),
-      _ => _search(handle),
+      'modemTrack' => _track(watch, params['audioHz']),
+      'modemTransmit' => await _transmit(handle, watch, params),
+      'modemSetRange' => throw ExtensionHostException('modemSetRange: only a skimmer reads a range'),
+      _ => _search(watch),
     };
   }
 
@@ -131,7 +143,17 @@ class ModemHostCalls {
     if (socketId is! int || _handles.containsKey(socketId)) throw ExtensionHostException('modemOpen: modem $socketId is not reserved, or already in use');
     final kindId = params['kind'];
     final kind = DecoderKind.values.where((kind) => kind.id == kindId).firstOrNull;
-    if (kind == null) throw ExtensionHostException('modemOpen: unknown kind ${kindId ?? ''}; one of ${DecoderKind.values.map((k) => k.id).join(', ')}');
+    final skims = skimmerKinds[kindId];
+    if (kind == null && skims == null) {
+      throw ExtensionHostException(
+        'modemOpen: unknown kind ${kindId ?? ''}; one of ${[...DecoderKind.values.map((k) => k.id), ...skimmerKinds.keys].join(', ')}',
+      );
+    }
+    final range = skims != null ? _rangeOf('modemOpen', params) : null;
+    final streams = params['maxStreams'];
+    if (streams != null && (streams is! int || streams < 1 || streams > kSkimmerStreamsMax)) {
+      throw ExtensionHostException('modemOpen: maxStreams must be a whole number, 1-$kSkimmerStreamsMax');
+    }
     final modems = service;
     if (modems == null || !available()) throw ExtensionHostException('modemOpen: modems are not available in this build');
     final radio = params['radio'] ?? 'A';
@@ -141,20 +163,18 @@ class ModemHostCalls {
     final bundle = bundleOf(extensionKey);
     final held = _handles.values.where((handle) => bundleOf(handle.extensionKey) == bundle).length;
     if (held >= maxModemHandlesPerBundle) throw ExtensionHostException('modemOpen blocked: $bundle already has $held modems open');
-    final watch = modems.watch(node, kind);
-    final handle = _Handle(extensionKey, watch);
+    if (skims != null) {
+      final skimmer = modems.skim(node, kind: skims, fromHz: range!.from, toHz: range.to, streams: (streams as int?) ?? kSkimmerStreams);
+      final handle = _Handle(extensionKey, skimmer: skimmer);
+      _handles[socketId] = handle;
+      _hear(socketId, handle, skimmer.heard, (heard) => skimmerEventOf(skimmer, heard));
+      _send(socketId, skimmerEventOf(skimmer, HeardState()));
+      return;
+    }
+    final watch = modems.watch(node, kind!);
+    final handle = _Handle(extensionKey, watch: watch);
     _handles[socketId] = handle;
-    // Read now, while the views are as the event found them; sent after the
-    // watch has finished telling everyone. A handler run synchronously, as
-    // the in-process runtime runs one, that closed or steered its modem from
-    // inside the watch's event would otherwise close or add to the stream
-    // that is firing it.
-    handle.subscription = watch.heard.listen((heard) {
-      final event = eventOf(watch, heard);
-      scheduleMicrotask(() {
-        if (identical(_handles[socketId], handle)) _send(socketId, event);
-      });
-    });
+    _hear(socketId, handle, watch.heard, (heard) => eventOf(watch, heard));
     _send(socketId, eventOf(watch, HeardState()));
     // A modem already read by the pane or another extension: its streams as
     // they are, so text arriving for one names a stream the reader knows.
@@ -163,13 +183,46 @@ class ModemHostCalls {
     }
   }
 
+  /// Read now, while the views are as the event found them; sent after the
+  /// watch has finished telling everyone. A handler run synchronously, as
+  /// the in-process runtime runs one, that closed or steered its modem from
+  /// inside the watch's event would otherwise close or add to the stream
+  /// that is firing it.
+  void _hear(int socketId, _Handle handle, Stream<ModemHeard> heard, Map<String, Object?> Function(ModemHeard heard) eventOf) {
+    handle.subscription = heard.listen((heard) {
+      final event = eventOf(heard);
+      scheduleMicrotask(() {
+        if (identical(_handles[socketId], handle)) _send(socketId, event);
+      });
+    });
+  }
+
+  /// A skimmer's `fromKHz` and `toKHz`, in Hz: either may be left out, for
+  /// the IQ's own edge.
+  static ({double? from, double? to}) _rangeOf(String method, Map<String, dynamic> params) {
+    double? hz(String key) {
+      final kHz = params[key];
+      if (kHz == null) return null;
+      if (kHz is! num || !kHz.isFinite || kHz <= 0) throw ExtensionHostException('$method: $key must be a frequency in kHz');
+      return kHz * 1000.0;
+    }
+
+    final from = hz('fromKHz'), to = hz('toKHz');
+    if (from != null && to != null && from >= to) throw ExtensionHostException('$method: fromKHz must be below toKHz');
+    return (from: from, to: to);
+  }
+
+  void _setRange(SkimmerWatch skimmer, Map<String, dynamic> params) {
+    final range = _rangeOf('modemSetRange', params);
+    skimmer.setRange(fromHz: range.from, toHz: range.to);
+  }
+
   void _close(int socketId) {
     _handles.remove(socketId)?.release();
     _send(socketId, {'type': 'close'});
   }
 
-  int? _track(_Handle handle, Object? audioHz) {
-    final watch = handle.watch;
+  int? _track(ModemWatch watch, Object? audioHz) {
     if (watch.kind.framed) throw ExtensionHostException('modemTrack: ${watch.kind.id} reads its whole passband');
     final (:low, :high) = pitchRangeOf(watch.kind);
     if (audioHz is! num || !audioHz.isFinite || audioHz < low || audioHz > high) {
@@ -179,8 +232,7 @@ class ModemHostCalls {
     return watch.trackedStream;
   }
 
-  void _search(_Handle handle) {
-    final watch = handle.watch;
+  void _search(ModemWatch watch) {
     if (watch.kind.framed) throw ExtensionHostException('modemSearch: ${watch.kind.id} reads its whole passband');
     watch.search();
   }
@@ -188,9 +240,9 @@ class ModemHostCalls {
   /// One message, in the next slot or the next of `slot` (`first`,
   /// `second`), its lowest tone at `audioHz` or the radio's own: answered
   /// once it went out or did not, with why.
-  Future<Map<String, Object?>> _transmit(_Handle handle, Map<String, dynamic> params) async {
-    final transmitter = handle.watch.transmitter;
-    if (transmitter == null) throw ExtensionHostException('modemTransmit: ${handle.watch.kind.id} does not transmit; ft8 and ft4 do');
+  Future<Map<String, Object?>> _transmit(_Handle handle, ModemWatch watch, Map<String, dynamic> params) async {
+    final transmitter = watch.transmitter;
+    if (transmitter == null) throw ExtensionHostException('modemTransmit: ${watch.kind.id} does not transmit; ft8 and ft4 do');
     final message = params['message'];
     if (message is! String || message.trim().isEmpty) throw ExtensionHostException('modemTransmit: message must be a message to send');
     final slot = params['slot'];
@@ -216,29 +268,8 @@ class ModemHostCalls {
       'problem': watch.problem?.name,
       if (!watch.kind.framed) ...{'searching': watch.searching, 'audioHz': watch.pitchHz},
     },
-    HeardStream(:final view, :final state, :final tracked) => {
-      'type': 'stream',
-      'id': view.id,
-      'state': state.name,
-      'tracked': tracked,
-      'audioHz': view.audioHz,
-      'widthHz': view.widthHz,
-      'rfHz': ?view.rfHz,
-      'snr': ?view.snrDb,
-      'wpm': ?view.wpm,
-    },
-    HeardText(:final view, :final text) => {
-      'type': 'text',
-      'streamId': view.id,
-      'text': text.text,
-      'final': text.isFinal,
-      'timeMillis': nowMillis(),
-      'audioHz': view.audioHz,
-      'rfHz': ?view.rfHz,
-      'snr': ?(text.snrDb ?? view.snrDb),
-      'confidence': ?text.confidence,
-      'wpm': ?(text.wpm ?? view.wpm),
-    },
+    HeardStream(:final view, :final state, :final tracked) => _streamOf(view, state, tracked: tracked, tone: true),
+    HeardText(:final view, :final text) => _textOf(view, text, tone: true),
     HeardDecode(:final view) => _decodeOf(view),
     HeardSlot(:final slotMillis, :final decodes) => {
       'type': 'slot',
@@ -247,6 +278,47 @@ class ModemHostCalls {
       'slot': (slotMillis ~/ watch.kind.slot.inMilliseconds).isEven ? 'first' : 'second',
       'decodes': decodes,
     },
+  };
+
+  /// [heard] from a skimmer as the extension reads it: its streams are on
+  /// the air, with no tone.
+  @visibleForTesting
+  static Map<String, Object?> skimmerEventOf(SkimmerWatch skimmer, ModemHeard heard) => switch (heard) {
+    HeardState() => {
+      'type': 'state',
+      'kind': '${skimmer.kind.id}Skimmer',
+      'problem': skimmer.problem?.name,
+      if (skimmer.fromHz case final hz?) 'fromKHz': hz / 1000,
+      if (skimmer.toHz case final hz?) 'toKHz': hz / 1000,
+    },
+    HeardStream(:final view, :final state) => _streamOf(view, state, tracked: false, tone: false),
+    HeardText(:final view, :final text) => _textOf(view, text, tone: false),
+    HeardDecode() || HeardSlot() => throw StateError('a skimmer decodes no slots'),
+  };
+
+  static Map<String, Object?> _streamOf(ModemStreamView view, ModemStreamState state, {required bool tracked, required bool tone}) => {
+    'type': 'stream',
+    'id': view.id,
+    'state': state.name,
+    'tracked': tracked,
+    if (tone) 'audioHz': view.audioHz,
+    'widthHz': view.widthHz,
+    'rfHz': ?view.rfHz,
+    'snr': ?view.snrDb,
+    'wpm': ?view.wpm,
+  };
+
+  static Map<String, Object?> _textOf(ModemStreamView view, ModemTextEvent text, {required bool tone}) => {
+    'type': 'text',
+    'streamId': view.id,
+    'text': text.text,
+    'final': text.isFinal,
+    'timeMillis': nowMillis(),
+    if (tone) 'audioHz': view.audioHz,
+    'rfHz': ?view.rfHz,
+    'snr': ?(text.snrDb ?? view.snrDb),
+    'confidence': ?text.confidence,
+    'wpm': ?(text.wpm ?? view.wpm),
   };
 
   /// WSJT-X's `decode`, by its field names, so the code that reads WSJT-X
@@ -271,19 +343,22 @@ class ModemHostCalls {
   }
 }
 
+/// One of [watch] or [skimmer].
 class _Handle {
-  _Handle(this.extensionKey, this.watch);
+  _Handle(this.extensionKey, {this.watch, this.skimmer});
 
   /// Kernel-stamped: the only extension whose calls reach this.
   final String extensionKey;
-  final ModemWatch watch;
+  final ModemWatch? watch;
+  final SkimmerWatch? skimmer;
   StreamSubscription<ModemHeard>? subscription;
 
   void release() {
     unawaited(subscription?.cancel());
     // A closed handle keys nothing: the message it asked for would go out
     // later from a modem the pane or another extension still holds.
-    watch.stopSending(this);
-    watch.release();
+    watch?.stopSending(this);
+    watch?.release();
+    skimmer?.release();
   }
 }
