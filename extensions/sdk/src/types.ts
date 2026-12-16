@@ -4099,6 +4099,101 @@ export interface ProtocolListener<M> {
   close(): void
 }
 
+/// What `host.modems.open` reads: Morse, RTTY, or FT8 or FT4.
+/// Extension API 35.
+export type ModemKind = "cw" | "rtty" | "ft8" | "ft4"
+
+/// Which radio a modem reads: a radio's `id`, `A` / `B` for a set's radio,
+/// or an address such as `set:B` or `tag:hf`, as `host.readRadio` takes,
+/// named once, at the open. Omitted, Radio A. Extension API 35.
+export interface ModemOpenOptions {
+  radio?: string
+}
+
+/// What the modem reads, and why it may be reading nothing: `noAudio` while
+/// the radio's receive audio does not reach this device, `failed` when the
+/// modem would not open on it. `searching` and `audioHz` are a CW or RTTY
+/// modem's: finding its own stations, or reading one at `audioHz` (in
+/// RTTY, the mark). Extension API 35.
+export interface ModemState {
+  kind: ModemKind
+  problem: "noAudio" | "failed" | null
+  searching?: boolean
+  audioHz?: number
+}
+
+/// One CW or RTTY station a modem follows: found, moved, locked, or `lost`,
+/// its last. `tracked` is the one read at the modem's `audioHz`. `rfHz` is
+/// where it is on the air, while the radio's mode says: in CW the app does
+/// not know the radio's pitch. Figures not known yet are left out.
+/// Extension API 35.
+export interface ModemStream {
+  id: number
+  state: "acquiring" | "locked" | "lost"
+  tracked: boolean
+  audioHz: number
+  widthHz: number
+  rfHz?: number
+  snr?: number
+  wpm?: number
+}
+
+/// A piece of text a CW or RTTY stream read: `final` once it will not be
+/// read again differently. `timeMillis` is when the app read it.
+/// Extension API 35.
+export interface ModemText {
+  streamId: number
+  text: string
+  final: boolean
+  timeMillis: number
+  audioHz: number
+  rfHz?: number
+  snr?: number
+  confidence?: number
+  wpm?: number
+}
+
+/// An FT8 or FT4 message, by the field names of WSJT-X's `decode`: `time`
+/// in milliseconds since midnight UTC, `snr` in whole dB, `deltaTime` in
+/// seconds, `deltaFrequency` its audio tone in Hz. `mode` is `FT8` or `FT4`,
+/// where WSJT-X writes a symbol. `timeMillis` is its slot's start,
+/// `dialFrequency` the dial in Hz while the slot was heard, and `rfHz`
+/// where it was on the air. Extension API 35.
+export interface ModemDecode {
+  mode: "FT8" | "FT4"
+  message: string
+  time: number
+  timeMillis: number
+  snr?: number
+  deltaTime: number
+  deltaFrequency: number
+  dialFrequency?: number
+  rfHz?: number
+}
+
+/// A modem `host.modems.open` leased: the app's own, shared with the Signals
+/// pane and every other extension reading that kind on that radio. Events
+/// reach the handlers outside any hook call; `onstate` comes first, with
+/// what the modem reads, and `onclose` once, last, after `close()` or an
+/// open the app refused. Extension API 35.
+export interface ModemHandle {
+  readonly kind: ModemKind
+  onstate: ((state: ModemState) => void) | null
+  onstream: ((stream: ModemStream) => void) | null
+  ontext: ((text: ModemText) => void) | null
+  ondecode: ((decode: ModemDecode) => void) | null
+  onerror: ((event: { message: string }) => void) | null
+  onclose: (() => void) | null
+  /// CW or RTTY: read one stream at `audioHz` (in RTTY, the mark), for
+  /// everyone reading this modem. Resolves with the stream's id, or null
+  /// while the modem has no audio to read.
+  track(options: { audioHz: number }): Promise<number | null>
+  /// CW or RTTY: find every station that stands clear, up to four, for
+  /// everyone reading this modem.
+  search(): Promise<void>
+  close(): void
+}
+
 /// The device's current GPS fix, as returned by `host.getLocation()`.
 export interface DeviceLocation {
   latitude: number

@@ -52,6 +52,13 @@ import type {
   ProtocolTransmits,
   ProtocolTransmitResults,
   HdxipPeer,
+  ModemHandle,
+  ModemKind,
+  ModemOpenOptions,
+  ModemState,
+  ModemStream,
+  ModemText,
+  ModemDecode,
   ClusterLine,
   ClusterMatch,
   Spot,
@@ -391,6 +398,81 @@ function openProtocolListener<P extends ProtocolName>(
   return listener
 }
 
+/// `host.modems.open`. [call] is captured once, as a protocol listener's
+/// is, so the handle closes and steers under the identity that opened it.
+function openModem(call: (method: string, params: Record<string, unknown>) => Promise<unknown>, kind: ModemKind, options?: ModemOpenOptions): ModemHandle {
+  // `closed` once the extension closes it or the app does; `ended` once
+  // `onclose` has run, which it does once whichever way the handle ends.
+  let closed = false
+  let ended = false
+  const end = () => {
+    if (ended) return
+    ended = closed = true
+    handle.onclose?.()
+  }
+  const failed = (what: string, e: unknown) => {
+    const message = e instanceof Error ? e.message : String(e)
+    kernel().log(`modems: ${what} ${kind} failed: ${message}`)
+    return message
+  }
+  const live = (method: string, params: Record<string, unknown>) =>
+    closed ? Promise.reject(new Error(`modems: ${kind} is closed`)) : call(method, { socketId, ...params })
+  const handle: ModemHandle = {
+    kind,
+    onstate: null,
+    onstream: null,
+    ontext: null,
+    ondecode: null,
+    onerror: null,
+    onclose: null,
+    async track(options: { audioHz: number }) {
+      return ((await live("modemTrack", { audioHz: options.audioHz })) as number | null) ?? null
+    },
+    async search() {
+      await live("modemSearch", {})
+    },
+    close() {
+      if (closed) return
+      closed = true
+      // Refused, the app sends no `close`: ended here, as `onclose` promises.
+      call("modemClose", { socketId }).catch((e) => {
+        failed("close", e)
+        end()
+      })
+    },
+  }
+  if (typeof kernel().registerSocket !== "function") throw new Error("host.modems needs a newer version of HaLo")
+  // Registered before the app is asked to open, so no event can arrive for
+  // an id nothing is listening on.
+  const socketId = kernel().registerSocket((event: Record<string, unknown>) => {
+    const { type, ...fields } = event
+    switch (type) {
+      case "state":
+        return closed ? undefined : handle.onstate?.(fields as unknown as ModemState)
+      case "stream":
+        return closed ? undefined : handle.onstream?.(fields as unknown as ModemStream)
+      case "text":
+        return closed ? undefined : handle.ontext?.(fields as unknown as ModemText)
+      case "decode":
+        return closed ? undefined : handle.ondecode?.(fields as unknown as ModemDecode)
+      case "error":
+        return closed ? undefined : handle.onerror?.({ message: String(event.message ?? "") })
+      case "close":
+        return end()
+    }
+  })
+  // The kernel turns a refusal into an `error` and a `close` before this
+  // runs; one that does not know the method, an app older than API 35's,
+  // leaves the handle to say so itself.
+  call("modemOpen", { socketId, kind, ...(options?.radio !== undefined ? { radio: options.radio } : {}) }).catch((e) => {
+    const message = failed("open", e)
+    if (ended) return
+    if (!closed) handle.onerror?.({ message })
+    end()
+  })
+  return handle
+}
+
 /// Cross-extension composition inside the runtime (no bridge round-trip).
 /// Only the data categories in COMPOSABLE_CATEGORIES can be invoked; the
 /// kernel rejects any other, whatever SDK a bundle was built with.
@@ -666,6 +748,17 @@ export const host = {
     /// `protocols.hdxip` "transmit". Extension API 35.
     async discover(protocol: "hdxip"): Promise<HdxipPeer[]> {
       return ((await hostCallFn()("protocolDiscover", { protocol })) as HdxipPeer[] | null) ?? []
+    },
+  },
+
+  /// The app's own modems on a radio's receive audio: CW, RTTY, FT8 and
+  /// FT4, under the manifest's `requiresRadioRead`. One per radio and kind,
+  /// shared with the Signals pane and every other extension reading it.
+  /// Extension API 35.
+  modems: {
+    /// Returns at once, opening; see `ModemHandle`.
+    open(kind: ModemKind, options?: ModemOpenOptions): ModemHandle {
+      return openModem(hostCallFn(), kind, options)
     },
   },
 

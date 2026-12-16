@@ -6,6 +6,7 @@ import 'package:halo_extension_host/halo_extension_host.dart';
 import '../cat/equipment.dart' show kCategoryAmplifier, kCategoryAntennaSwitch, kCategoryRotator, kCategorySdr, kCategoryTransceiver;
 import '../cat/station_positions.dart' show kSetA, kSetB;
 import 'extension_info.dart';
+import 'modem_host_calls.dart';
 import '../panel_equipment_service.dart';
 import '../panel_radio_service.dart';
 
@@ -18,6 +19,9 @@ import '../panel_radio_service.dart';
 /// command in the radio's own protocol, which implies both. Without the gate
 /// any installed bundle could retune the rig, drop the CAT link or key the
 /// transmitter from any hook, with nothing in its manifest saying so.
+///
+/// `host.modems` is a read too: the app's own decoders on a radio's receive
+/// audio hear what the radio hears ([ModemHostCalls]).
 ///
 /// `tuneRadio` is `setRadio`'s name through extension API 6, still answered
 /// for bundles built against it.
@@ -45,7 +49,10 @@ class RadioHostCalls {
 
   static const _raw = 'sendRadioRaw';
 
-  static bool handles(String method) => _reads.contains(method) || _writes.contains(method) || method == _raw;
+  static bool handles(String method) => _reads.contains(method) || _writes.contains(method) || method == _raw || ModemHostCalls.handles(method);
+
+  /// `host.modems`, under [canRead]'s grant.
+  late final modems = ModemHostCalls(bundleOf: (extensionKey) => _read.ownerOf(extensionKey) ?? extensionKey);
 
   /// Null on a host with no CAT service behind it: reads answer empty and
   /// commands are refused as `disconnected`.
@@ -91,6 +98,7 @@ class RadioHostCalls {
     _write = CapabilityGrant.among(loaded, write);
     _rawGrant = CapabilityGrant.among(loaded, raw);
     _apis = {for (final info in loaded) info.key: ?info.runtimeApi};
+    modems.closeAll();
   }
 
   /// Whether [extensionKey] may read the radio — and so be shown its
@@ -111,6 +119,7 @@ class RadioHostCalls {
     if (!grant.allows(extensionKey)) {
       throw ExtensionHostException("$method blocked: extension '${extensionKey ?? 'unknown'}' does not declare $name");
     }
+    if (ModemHostCalls.handles(method)) return modems.handle(method, method == 'modemOpen' ? _modemRadio(params) : params);
     const unavailable = {'accepted': false, 'reason': 'disconnected', 'state': null};
     final args = _physical(method, params);
     return switch (method) {
@@ -159,6 +168,16 @@ class RadioHostCalls {
     final scope = physical(params['scope'], kCategorySdr);
     final byRole = !equipment && id != null && id != params['id'] && params['selection'] == null;
     return {...params, 'id': ?id ?? params['id'], 'selection': ?selection ?? (byRole ? id : params['selection']), 'scope': ?scope ?? params['scope']};
+  }
+
+  /// [params] with its `radio` physical, as [_physical] makes an `id`: a modem stays on the radio
+  /// an address named at its open. One naming no radio here is refused, never opened on another.
+  Map<String, dynamic> _modemRadio(Map<String, dynamic> params) {
+    final (resolve, radio) = (this.resolve, params['radio']);
+    if (resolve == null || radio is! String || radio.isEmpty || radio == kSetA || radio == kSetB) return params;
+    final node = resolve(radio, category: kCategoryTransceiver);
+    if (node == null) throw ExtensionHostException('modemOpen: no radio $radio');
+    return {...params, 'radio': node};
   }
 
   /// [answer] as [extensionKey]'s API level knows it ([splitStyleApi]).

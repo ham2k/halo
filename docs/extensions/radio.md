@@ -2,8 +2,8 @@
 
 An extension reads and commands the operator's local radios through host
 calls: what a radio reports, setting its frequency, mode, power and more,
-keying it, running its scope, and, with the operator's leave, any command
-in its own protocol. The station's antenna switches and rotators come under
+keying it, running its scope, reading what the app's modems hear on it,
+and, with the operator's leave, any command in its own protocol. The station's antenna switches and rotators come under
 the same capabilities. A [panel scene](scenes.md) is the usual place for them,
 and its `spectrum` control and radio values draw from the same radio.
 
@@ -14,7 +14,8 @@ to the operator at install:
 
 - **`requiresRadioRead`** allows `host.listRadios()` and `host.readRadio()`,
   a scene's `spectrum` control and `radio` values, and a panel's `radio`
-  trigger; from API 23, `host.listEquipment()` and the `equipment` trigger.
+  trigger; from API 23, `host.listEquipment()` and the `equipment` trigger;
+  from API 35, `host.modems.open()`.
 - **`requiresRadioWrite`** allows `host.setRadio()`,
   `host.setRadioConnection()` and `host.setRadioSpectrum()`, and
   transmitting with `host.sendRadioCw()`, `host.playRadioVoice()`,
@@ -427,6 +428,70 @@ The `equipment` trigger fires when an amplifier goes to operate or standby,
 changes band, antenna, input or level, warns or trips, connects or drops, or
 stops or starts answering; not for its output, SWR or temperature while it
 transmits.
+
+## Modems
+
+Extension API 35. `host.modems.open(kind, { radio? })` reads a radio's
+receive audio with one of the app's own decoders: `cw`, `rtty`, `ft8` or
+`ft4`. `radio` is a radio's `id`, `A` or `B`, or an
+[address](#addressing-by-role), as `host.readRadio()` takes; omitted, Radio A.
+A letter or an address names the radio at the time of the open, and the
+handle stays on that radio; one that names no radio here is refused. It returns at once, opening, and what
+the modem reads reaches your handlers outside any hook call:
+
+```ts
+const ft8 = host.modems.open("ft8")
+ft8.ondecode = (d) => {
+  // { mode, message, time, timeMillis, snr?, deltaTime, deltaFrequency, dialFrequency?, rfHz? }
+  if (d.message.startsWith("CQ ")) host.log(`${d.message} at ${d.dialFrequency} +${d.deltaFrequency} Hz`)
+}
+ft8.onstate = (s) => s.problem && host.log(`FT8: ${s.problem}`) // { kind, problem, searching?, audioHz? }
+
+const cw = host.modems.open("cw", { radio: "A" })
+cw.onstream = (s) => {} // { id, state, tracked, audioHz, widthHz, rfHz?, snr?, wpm? }
+cw.ontext = (t) => {}   // { streamId, text, final, timeMillis, audioHz, rfHz?, snr?, confidence?, wpm? }
+const id = await cw.track({ audioHz: 650 }) // read one station at 650 Hz
+await cw.search()                           // find every station, up to four
+```
+
+- **The modem is the app's, and shared.** There is one per radio and kind,
+  read by the Signals pane and by every extension that opens it. `track()`
+  and `search()` change what it reads for all of them, the pane included;
+  the last change holds. `onstate` tells each of them what it reads now,
+  first when the handle opens and again whenever that changes. A handle
+  opened on a modem already reading hears its streams as they are, after
+  that first `onstate`.
+- **CW and RTTY read streams**, one per station. A search finds up to four;
+  `track()` reads one at a tone (in RTTY, the mark) and resolves with its
+  stream's id, or `null` while there is no audio to read. A stream is
+  `acquiring`, `locked` or `lost`, its last event; every stream is `lost`
+  when the modem stops, as it does when the radio's audio goes away or
+  comes in on another device, and a new modem numbers its streams afresh.
+  Its text arrives in pieces, `final` once it will not be read again
+  differently. `rfHz` is where the station is on the air while the radio's
+  mode says: on USB and LSB, and in RTTY from the mark. With the radio in
+  CW mode a stream has none: the app does not know the radio's CW pitch.
+- **FT8 and FT4 read decodes**, one per message, each once its slot has
+  been read. Their fields are named as in WSJT-X's `decode`, so code that
+  reads WSJT-X through `host.protocols` reads these too: `time` in
+  milliseconds since midnight UTC, `snr` in whole dB, `deltaTime` in
+  seconds, `deltaFrequency` the tone in Hz. `mode` is `FT8` or `FT4`, where
+  WSJT-X writes a symbol. `dialFrequency` is the dial in Hz while the slot
+  was heard, and `timeMillis` the slot's start. They take no `track()` or
+  `search()`: they read the whole passband. The stations calling CQ go on
+  the spot board only while the operator's Signals pane reads the modem;
+  an extension reading it alone puts nothing there.
+- **A modem reads what the app hears.** While the radio's receive audio
+  does not reach this device (its set's Listen to Audio is not On This
+  Computer, or it is not connected), `onstate` says `noAudio`, and the
+  modem reads again once it does.
+- Figures not known yet are left out, never zero.
+- **At most 8 modems per bundle.** `close()` ends one, and `onclose`
+  follows. An open the app refuses — a kind it does not know, a radio that
+  is not there, a build without modems (they are an experiment for now), or
+  the web — gives `onerror`, then `onclose`.
+- **A runtime restart closes your modems without an `onclose`.** Open them
+  again from `onActivation`.
 
 ## Example
 

@@ -1,0 +1,373 @@
+// Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
+// SPDX-License-Identifier: MPL-2.0
+//
+// `host.modems` (docs/extensions/radio.md#modems): an extension that may
+// read the radio leases the app's own modem on it, hears what it reads as
+// the Signals pane does, and steers it for everyone reading it. Driven
+// through the REAL kernel with probe bundles, as the protocol gate is: the
+// kernel stamps the caller and reserves the id the modem's events cross
+// back under.
+
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_audio/halo_audio.dart';
+import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/equipment.dart';
+import 'package:ham2k_logger/services/extensions/extension_service.dart';
+import 'package:ham2k_logger/services/extensions/modem_host_calls.dart';
+import 'package:ham2k_logger/services/modem/modem_service.dart';
+import 'package:ham2k_logger/services/spots_service.dart';
+
+import '../support/ft4_on_air.dart';
+import '../support/shipped_extensions.dart';
+
+String probe(String key) =>
+    '''
+  globalThis.__halo.defineExtension({
+    key: '$key',
+    name: '$key probe',
+    version: '0.0.1',
+    onActivation({ registerHook, hostCall }) {
+      const heard = [];
+      registerHook('bench', {
+        key: '$key',
+        hook: {
+          call: async (args) => await hostCall(args.method, args.params ?? {}),
+          open: async (args) => {
+            const socketId = globalThis.__halo.registerSocket((event) => { heard.push(event) });
+            try {
+              await hostCall('modemOpen', { socketId, ...args });
+              return { socketId };
+            } catch (e) {
+              return { socketId, error: String(e) };
+            }
+          },
+          heard: async () => heard,
+        },
+      });
+    },
+  });
+''';
+
+({String source, ExtensionInfo info}) bundle(String key, {bool read = false}) => (
+  source: probe(key),
+  info: ExtensionInfo(key: key, file: '$key.js', source: ExtensionSource.dev, core: true, name: key, hooks: const ['bench'], requiresRadioRead: read),
+);
+
+class _Cat extends Fake with ChangeNotifier implements CatService {
+  VfoReading vfo = const VfoReading(freqKHz: 14070, mode: 'USB');
+
+  @override
+  EquipmentState stateFor(String uuid) => EquipmentState(status: EquipmentStatus.connected, vfo: vfo);
+
+  @override
+  EquipmentNode? nodeFor(String uuid) => null;
+
+  void changed() => notifyListeners();
+}
+
+/// `CQ` in Morse at [hz], 20 WPM, half a second of silence each side.
+Float32List _cq({double hz = 700}) {
+  const rate = AudioEngine.rate;
+  final dot = (1.2 / 20 * rate).round();
+  final keying = <(bool, int)>[(false, 8)];
+  for (final char in ['-.-.', '--.-']) {
+    for (final element in char.split('')) {
+      keying
+        ..add((true, element == '.' ? 1 : 3))
+        ..add((false, 1));
+    }
+    keying.add((false, 2));
+  }
+  keying.add((false, 8));
+  final out = Float32List(keying.fold(0, (sum, k) => sum + k.$2) * dot);
+  var at = 0;
+  for (final (on, dots) in keying) {
+    for (var i = 0; on && i < dots * dot; i++) {
+      final edge = math.min(1.0, math.min(i, dots * dot - i) / (0.005 * rate));
+      out[at + i] = 0.3 * edge * math.sin(2 * math.pi * hz * (at + i) / rate);
+    }
+    at += dots * dot;
+  }
+  return out;
+}
+
+Future<void> _play(AudioEndpoint source, Float32List signal) async {
+  for (var at = 0; at < signal.length && !source.isClosed; at += 480) {
+    source.push(Float32List.sublistView(signal, at, math.min(at + 480, signal.length)));
+    if (at % 4800 == 0) await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late ExtensionService extensions;
+  late AudioEngine engine;
+  late _Cat cat;
+  late ModemService modems;
+  late SpotsService spots;
+  AudioEndpoint? audio;
+  var available = true;
+
+  setUp(() async {
+    engine = AudioEngine();
+    cat = _Cat();
+    audio = null;
+    available = true;
+    spots = SpotsService(
+      fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
+    );
+    addTearDown(spots.dispose);
+    modems = ModemService(cat: cat, spots: spots, receiveAudio: (radio) => radio == 'rig' && !(audio?.isClosed ?? true) ? audio : null);
+    extensions = ExtensionService();
+    extensions.radioCalls.modems
+      ..service = modems
+      ..available = (() => available)
+      ..radioNode = ((radio) => radio == 'A' || radio == 'rig' ? 'rig' : null);
+    prepareExtensionServiceForTest(extensions);
+    await extensions.setDevBundles({'reader': bundle('reader', read: true), 'other': bundle('other', read: true), 'plain': bundle('plain')});
+  });
+  tearDown(() => engine.close());
+
+  Future<dynamic> bench(String who, String method, Map<String, dynamic> args) =>
+      extensions.host!.invokeHook('bench', key: who, method: method, args: args, timeout: const Duration(seconds: 10));
+
+  Future<dynamic> call(String who, String method, Map<String, dynamic> params) => bench(who, 'call', {'method': method, 'params': params});
+
+  Future<Map<String, dynamic>> open(String who, Map<String, dynamic> args) async => ((await bench(who, 'open', args)) as Map).cast<String, dynamic>();
+
+  /// What [who]'s handles have heard, once [done] says it is enough.
+  Future<List<Map<String, dynamic>>> heardWhen(String who, String what, bool Function(List<Map<String, dynamic>>) done) async {
+    for (var i = 0; i < 600; i++) {
+      final events = ((await bench(who, 'heard', const {})) as List).cast<Map<String, dynamic>>();
+      if (done(events)) return events;
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    fail('$who never heard $what');
+  }
+
+  Future<List<Map<String, dynamic>>> heardUntil(String who, String what, bool Function(Map<String, dynamic>) where) =>
+      heardWhen(who, what, (events) => events.any(where));
+
+  bool refusedWith(Map<String, dynamic> event, String what) => event['type'] == 'error' && '${event['message']}'.contains(what);
+
+  // A modem reads whatever the radio hears: without the radio-read grant an
+  // extension would hear the band through it.
+  test('an extension that may not read the radio cannot open its modems, and hears why', () async {
+    audio = engine.addPushed();
+    final opened = await open('plain', {'kind': 'cw'});
+    expect(opened['error'], contains('does not declare requiresRadioRead'));
+    final events = await heardUntil('plain', 'its close', (e) => e['type'] == 'close');
+    expect(events.map((e) => e['type']), ['error', 'close']);
+    final pane = modems.watch('rig', DecoderKind.cw);
+    final modem = pane.modem!;
+    pane.release();
+    expect(modem.isClosed, isTrue, reason: 'the refused open took no lease that would keep the radio read');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // An address is worked out at the open: one naming nothing must refuse,
+  // never fall through to Radio A the way an omitted radio does.
+  test('a modem opened by an address reads the radio it names, and one naming nothing is refused', () async {
+    final asked = <String?>[];
+    extensions.radioCalls.resolve = (address, {category}) {
+      asked.add(category);
+      return address == 'tag:hf' ? 'rig' : null;
+    };
+    await open('reader', {'kind': 'cw', 'radio': 'tag:hf'});
+    await open('other', {'kind': 'cw', 'radio': 'tag:vhf'});
+    expect((await heardUntil('reader', 'its state', (e) => e['type'] == 'state')).first, containsPair('problem', 'noAudio'));
+    final refused = await heardUntil('other', 'its close', (e) => e['type'] == 'close');
+    expect(refused.first, containsPair('message', contains('no radio tag:vhf')));
+    expect(asked, everyElement(kCategoryTransceiver), reason: 'a tag on a radio and its rotator names the radio to a modem');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a CW modem says what it reads, then the stations it finds and their text, on the dial', () async {
+    await open('reader', {'kind': 'cw'});
+    var events = await heardUntil('reader', 'its state', (e) => e['type'] == 'state');
+    expect(events.first, {'type': 'state', 'kind': 'cw', 'problem': 'noAudio', 'searching': true, 'audioHz': 600.0});
+
+    audio = engine.addPushed();
+    cat.changed();
+    // Twice: the search finds a station only after its first character.
+    await _play(audio!, _cq());
+    await _play(audio!, _cq());
+    events = await heardWhen('reader', 'a whole CQ', (events) => events.where((e) => e['type'] == 'text').map((e) => e['text']).join().contains('CQ'));
+    expect(events.where((e) => e['type'] == 'state').last['problem'], isNull, reason: 'the radio is heard now');
+    final stream = events.lastWhere((e) => e['type'] == 'stream' && e['state'] == 'locked');
+    expect(stream['audioHz'] as num, closeTo(700, 15));
+    expect(stream['rfHz'] as num, closeTo(14070700, 15), reason: 'USB puts the tone above the dial');
+    expect(stream['tracked'], isFalse, reason: 'the search found it');
+    final piece = events.firstWhere((e) => e['type'] == 'text');
+    expect(piece['streamId'], stream['id']);
+    expect(piece.keys, containsAll(['final', 'timeMillis', 'audioHz']));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // One modem per radio and kind: an extension and the pane steer the same
+  // one, and each hears where the other left it.
+  test('an extension steers the modem the pane reads, and hears the pane steer it back', () async {
+    final pane = modems.watch('rig', DecoderKind.cw);
+    addTearDown(pane.release);
+    audio = engine.addPushed();
+    cat.changed();
+    final opened = await open('reader', {'kind': 'cw', 'radio': 'A'});
+
+    final id = await call('reader', 'modemTrack', {'socketId': opened['socketId'], 'audioHz': 900});
+    expect(pane.searching, isFalse);
+    expect(pane.pitchHz, 900);
+    expect(id, pane.trackedStream, reason: 'track answers with the stream read at the tone');
+    await heardUntil('reader', 'its own change', (e) => e['type'] == 'state' && e['audioHz'] == 900 && e['searching'] == false);
+
+    pane.search();
+    // After the extension's own change: the state it heard on opening said
+    // the modem was searching too.
+    await heardWhen('reader', "the pane's change", (events) {
+      final states = events.where((e) => e['type'] == 'state').toList();
+      final own = states.indexWhere((e) => e['audioHz'] == 900 && e['searching'] == false);
+      return states.skip(own + 1).any((e) => e['searching'] == true);
+    });
+
+    await expectLater(
+      call('reader', 'modemTrack', {'socketId': opened['socketId'], 'audioHz': 50}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('200-3000'))),
+    );
+    await expectLater(
+      call('other', 'modemSearch', {'socketId': opened['socketId']}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('is not open'))),
+      reason: "another extension cannot steer through this one's handle",
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // Code written for WSJT-X's `decode` reads these unchanged: a field named
+  // otherwise, or a tone in kHz, would silently read as missing.
+  test("an FT4 decode arrives under WSJT-X's field names, on the dial it was heard on", () async {
+    cat.vfo = const VfoReading(freqKHz: 14080, mode: 'DATA-USB');
+    final opened = await open('reader', {'kind': 'ft4'});
+    audio = engine.addPushed();
+    cat.changed();
+    final slot = await playFt4Slot(audio!, 'CQ K1ABC FN42');
+    final events = await heardUntil('reader', 'the decode', (e) => e['type'] == 'decode');
+    final decode = events.firstWhere((e) => e['type'] == 'decode');
+    expect(decode['mode'], 'FT4');
+    expect(decode['message'], 'CQ K1ABC FN42');
+    expect(decode['time'], slot % Duration.millisecondsPerDay, reason: 'WSJT-X counts from midnight UTC');
+    expect(decode['deltaFrequency'], closeTo(1200, 3));
+    expect(decode['dialFrequency'], 14080000);
+    expect(decode['deltaTime'] as num, closeTo(0, 0.3));
+    expect(decode['snr'], isA<int>());
+    expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: "a CQ goes on the board only while the operator's pane reads the modem");
+
+    await expectLater(
+      call('reader', 'modemTrack', {'socketId': opened['socketId'], 'audioHz': 1200}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('reads its whole passband'))),
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('an open the app cannot serve ends in an error and a close', () async {
+    await open('reader', {'kind': 'psk31'});
+    await open('reader', {'kind': 'cw', 'radio': 'B'});
+    available = false;
+    await open('reader', {'kind': 'cw'});
+    final all = await heardWhen('reader', 'three closes', (events) => events.where((e) => e['type'] == 'close').length >= 3);
+    expect(all.where((e) => e['type'] == 'close'), hasLength(3));
+    expect(all.any((e) => refusedWith(e, 'unknown kind psk31')), isTrue);
+    expect(all.any((e) => refusedWith(e, 'no radio B')), isTrue);
+    expect(all.any((e) => refusedWith(e, 'not available')), isTrue);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The lease is the pane's too: an extension closing its handle must not
+  // close the modem under the pane.
+  test('closing a handle ends its lease alone; the modem closes with the last', () async {
+    audio = engine.addPushed();
+    final opened = await open('reader', {'kind': 'cw'});
+    final pane = modems.watch('rig', DecoderKind.cw);
+    expect(pane.modem, isNotNull);
+
+    await call('reader', 'modemClose', {'socketId': opened['socketId']});
+    await heardUntil('reader', 'its close', (e) => e['type'] == 'close');
+    expect(pane.modem, isNotNull, reason: 'the pane still reads it');
+    final modem = pane.modem!;
+    pane.release();
+    expect(modem.isClosed, isTrue);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A modem reopened on new audio numbers its streams from 1 again: a reader
+  // keeping text by stream id, told nothing, would append the next station's
+  // copy to this one's.
+  test('a modem that closes says each of its streams is lost', () async {
+    audio = engine.addPushed();
+    await open('reader', {'kind': 'cw'});
+    await _play(audio!, _cq());
+    await _play(audio!, _cq());
+    var events = await heardUntil('reader', 'a locked stream', (e) => e['type'] == 'stream' && e['state'] == 'locked');
+    final id = events.firstWhere((e) => e['type'] == 'stream' && e['state'] == 'locked')['id'];
+
+    audio = engine.addPushed();
+    cat.changed();
+    events = await heardUntil('reader', 'the stream lost', (e) => e['type'] == 'stream' && e['id'] == id && e['state'] == 'lost');
+    final lost = events.indexWhere((e) => e['type'] == 'stream' && e['id'] == id && e['state'] == 'lost');
+    final locked = events.lastIndexWhere((e) => e['type'] == 'stream' && e['id'] == id && e['state'] == 'locked');
+    expect(lost, greaterThan(locked));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A runtime that goes away takes its handles with it: a lease it left
+  // behind would keep the modem reading, and spotting, for nobody.
+  test("replacing the extensions' runtime ends their leases", () async {
+    audio = engine.addPushed();
+    await open('reader', {'kind': 'cw'});
+    await extensions.setDevBundles({'reader': bundle('reader', read: true)});
+    final pane = modems.watch('rig', DecoderKind.cw);
+    final modem = pane.modem!;
+    pane.release();
+    expect(modem.isClosed, isTrue, reason: 'only the pane held it once the old runtime was gone');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // Text names its stream by id: a reader that joined after the stream was
+  // found would otherwise get text for a stream it was never told of.
+  test('a handle opened on a modem already reading hears its streams first', () async {
+    final pane = modems.watch('rig', DecoderKind.cw);
+    addTearDown(pane.release);
+    audio = engine.addPushed();
+    cat.changed();
+    await _play(audio!, _cq());
+    await _play(audio!, _cq());
+    expect(pane.streams.where((s) => s.locked), isNotEmpty);
+
+    await open('reader', {'kind': 'cw'});
+    final events = await heardUntil('reader', 'the stream', (e) => e['type'] == 'stream');
+    expect(events.first['type'], 'state');
+    expect(events[1], containsPair('state', 'locked'));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The in-process runtime runs a handler inside the host call that hands it
+  // its event: one that steered its modem from there would add to the
+  // watch's event stream while that stream is still firing, and throw.
+  test('a handler that steers its modem from inside its own event steers it', () async {
+    final calls = ModemHostCalls(bundleOf: (key) => key)
+      ..service = modems
+      ..available = (() => true)
+      ..radioNode = ((radio) => 'rig');
+    addTearDown(calls.closeAll);
+    final pane = modems.watch('rig', DecoderKind.cw);
+    addTearDown(pane.release);
+    audio = engine.addPushed();
+    cat.changed();
+
+    var opened = false;
+    calls.attach((socketId, event) {
+      if (opened && event['type'] == 'state' && event['searching'] == true) {
+        calls.handle('modemTrack', {'extensionKey': 'reader', 'socketId': socketId, 'audioHz': 900});
+      }
+    });
+    await calls.handle('modemOpen', {'extensionKey': 'reader', 'socketId': 1, 'kind': 'cw'});
+    opened = true;
+
+    pane.search();
+    await Future<void>.delayed(Duration.zero);
+    expect(pane.searching, isFalse, reason: "the handler's track came after the pane's search");
+    expect(pane.pitchHz, 900);
+  });
+}

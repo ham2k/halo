@@ -7,7 +7,7 @@ threads of their own; the app's views and its extensions drive them and read
 what they find.
 
 Status: the host, the tap, CW, RTTY, FT8 and FT4 decoders, the app's
-`ModemService` and the Signals pane implemented behind **EXP MODEM** (§ 11). The rest is
+`ModemService`, the Signals pane and `host.modems` implemented behind **EXP MODEM** (§ 11). The rest is
 design. Neither tester notes nor release notes mention modems before the
 experiment ships.
 
@@ -284,6 +284,9 @@ twice or garble both. Streams claim and follow stations as CW's do, within
   off once its station has not called for ten minutes, checked every slot
   whether or not anything is decoded, and all of them when the watch
   closes or its audio stops: nothing hears then whether they still call.
+  Only the pane's lease spots (`watch(…, spots: true)`): an extension
+  reading the modem alone puts nothing on the board, and the spots come
+  off when the pane stops reading, though the extension reads on.
   The source is the app's own: never saved with the board, and refused to
   an extension pushing or answering under its key. The spots panel names their source "Signals", and shows them in an
   operation without assistance too, as it does local spots: the station's
@@ -310,26 +313,44 @@ reconnect, it keeps the kind it reads.
 ## 8. Extensions: `host.modems`
 
 ```ts
-const cw = await host.modems.open("cw", { radio: "A" })
-cw.onstream = (s) => {}  // { id, state, audioHz, widthHz, snr, wpm }
-cw.ontext = (t) => {}    // { streamId, text, final, timeMillis, rfHz, audioHz, snr, confidence, wpm }
-cw.onerror = (e) => host.log(e.message)
-cw.onclose = () => {}
-const id = await cw.track({ audioHz: 600, widthHz: 100 })
-await cw.set({ search: 4 })
+const cw = host.modems.open("cw", { radio: "A" })
+cw.onstate = (s) => {}   // { kind, problem, searching?, audioHz? }
+cw.onstream = (s) => {}  // { id, state, tracked, audioHz, widthHz, rfHz?, snr?, wpm? }
+cw.ontext = (t) => {}    // { streamId, text, final, timeMillis, audioHz, rfHz?, snr?, confidence?, wpm? }
+const id = await cw.track({ audioHz: 600 })
+await cw.search()
 ```
 
-- A lease on the app's shared modem (§ 1), with the lifecycle of
-  `host.protocols.listen`: events arrive outside hook calls, a runtime
-  restart closes handles with no `onclose` (reopen from `onActivation`), a
-  bundle holds a capped number of handles, and on the web every open ends in
-  `onerror` then `onclose`.
-- A capability for receive (`requiresModemReceive`, implying radio read) and
-  one for transmit (§ 9).
-- FT8 decodes carry WSJT-X's `decode` field names (`snr`, `deltaTime`,
-  `deltaFrequency`, `mode`, `message`), so an extension that reads WSJT-X over
-  UDP reads the built-in decoder with the same code.
-- It lands in the open API level, with its page in `docs/extensions/`.
+- **A lease on the app's watch** (§ 7), the one the Signals pane reads
+  (`ModemHostCalls`, `app/lib/services/extensions/modem_host_calls.dart`,
+  reached through `RadioHostCalls` as a radio read).
+  The watch tells its leaseholders what it hears one event at a time
+  (`ModemWatch.heard`, synchronous, so each is read before the next changes
+  the views); the host calls turn each into a handle's event at once and
+  send it on a microtask, so an extension's handler never runs inside the
+  watch's own event. A modem that closes says each stream `lost` first:
+  the next one numbers its streams from 1 again. A handle opened on a
+  modem already reading is sent its streams as they are.
+- **Steering is shared.** `track()` and `search()` call the watch's
+  `listenAt` and `search`, so they change what the pane and every other
+  extension on it read, and the last change holds; each leaseholder hears
+  the change as a `state` event. No arbitration between leaseholders: the
+  pane's operator and an extension both steer one modem, as two operators
+  would one radio.
+- **FT8 and FT4 decodes** carry WSJT-X's `decode` field names (`time`,
+  `snr`, `deltaTime`, `deltaFrequency`, `mode`, `message`), so an extension
+  that reads WSJT-X over UDP reads the built-in decoder with the same code;
+  `mode` is `FT8` or `FT4`, where WSJT-X writes a symbol. They take no
+  steering.
+- **The lifecycle of `host.protocols.listen`**: events arrive outside hook
+  calls, under a socket id the kernel reserves; a runtime restart closes
+  handles with no `onclose` (reopen from `onActivation`); a bundle holds at
+  most 8; and an open refused — no modems in the build, as on the web, an
+  unknown kind or radio — ends in `onerror` then `onclose`.
+- **`requiresRadioRead` is the grant**: a modem reads what the radio hears,
+  which the operator already lets such an extension read. No capability of
+  its own.
+- It lands in API 35, with its page in `docs/extensions/radio.md`.
 
 ## 9. Transmit
 
@@ -338,7 +359,9 @@ radio's transmit sink through the transmit gate; keying is
 `ComputerAudioPttSession` and `CatKeying`, unchanged. FT8 slots are timed on
 `realNowUtc()`, never the app clock, or developer time travel would move a
 transmission off the air's 15-second schedule ([time.md](time.md)).
-`requiresModemTransmit` implies `requiresRadioWrite`; a transmission starts
+An extension transmits through a modem under `requiresRadioWrite`, which
+already lets it key the radio, as receiving needs only `requiresRadioRead`
+(§ 8); there is no modem capability of its own. A transmission starts
 only on the operator's action and stops with `stopRadioTransmit` or Escape,
 as a tune does. CW stays on the radio's keyer (`sendRadioCw`).
 
@@ -361,7 +384,7 @@ The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 2. **RTTY receive** (§ 5), and the pane reading CW or RTTY. Done.
 3. **FT8/FT4 receive** (§ 6), the pane listing decodes, and CQs as spots.
    Done.
-4. **`host.modems`** (§ 8).
+4. **`host.modems`** (§ 8). Done.
 5. **FT8 transmit** (§ 9).
 6. **IQ input and a CW skimmer**: the host mixes each stream down from an
    SDR's IQ ring, so the same CW kind reads a band.

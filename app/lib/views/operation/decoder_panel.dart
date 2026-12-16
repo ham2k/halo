@@ -49,7 +49,7 @@ class _DecoderPanelState extends State<DecoderPanel> {
   void dispose() {
     _cat.removeListener(_follow);
     _watch?.removeListener(_changed);
-    _watch?.release();
+    _watch?.release(spots: true);
     _pitch.dispose();
     super.dispose();
   }
@@ -68,8 +68,8 @@ class _DecoderPanelState extends State<DecoderPanel> {
     final kind = _chosen ?? (mode != null && dialKHz != null ? decoderKindFor(mode, dialKHz: dialKHz) : (_watch?.kind ?? decoderKindFor(mode)));
     if (radio == _watch?.radio && kind == _watch?.kind) return;
     _watch?.removeListener(_changed);
-    _watch?.release();
-    _watch = radio == null ? null : (widget.modems.watch(radio, kind)..addListener(_changed));
+    _watch?.release(spots: true);
+    _watch = radio == null ? null : (widget.modems.watch(radio, kind, spots: true)..addListener(_changed));
     if (_watch case final watch?) _pitch.text = watch.pitchHz.round().toString();
     if (mounted) setState(() {});
   }
@@ -154,12 +154,11 @@ class _DecoderPanelState extends State<DecoderPanel> {
     );
   }
 
-  /// The tone typed, within the 200 to 3000 Hz a receiver passes, and in
-  /// RTTY with the space, 170 Hz either side, inside it too; the last one
-  /// kept when what is typed is none.
+  /// The tone typed, within [pitchRangeOf]; the last one kept when what is
+  /// typed is none.
   double _pitchValue(ModemWatch watch) {
     final typed = double.tryParse(_pitch.text.trim());
-    final (low, high) = watch.kind == DecoderKind.rtty ? (370.0, 2830.0) : (200.0, 3000.0);
+    final (:low, :high) = pitchRangeOf(watch.kind);
     if (typed == null || typed < low || typed > high) {
       _pitch.text = watch.pitchHz.round().toString();
       return watch.pitchHz;

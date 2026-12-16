@@ -181,6 +181,44 @@ const kCwPitchHz = 600.0;
 /// How many streams a search opens at most.
 const kModemSearchStreams = 4;
 
+/// The tones a [kind] watch may be read at: the 200 to 3000 Hz a receiver
+/// passes, and in RTTY with the space, 170 Hz either side of the mark,
+/// inside it too.
+({double low, double high}) pitchRangeOf(DecoderKind kind) => kind == DecoderKind.rtty ? (low: 370, high: 2830) : (low: 200, high: 3000);
+
+/// What a [ModemWatch] hears, one at a time, for whoever passes it on
+/// rather than shows it: an extension's `host.modems` handle.
+sealed class ModemHeard {}
+
+/// A stream found, moved, locked or [ModemStreamState.lost]: the view as it
+/// is now, its state the event's.
+final class HeardStream extends ModemHeard {
+  HeardStream(this.view, {required this.state, required this.tracked});
+  final ModemStreamView view;
+  final ModemStreamState state;
+
+  /// Whether it is the stream read at the watch's pitch, not one a search
+  /// found.
+  final bool tracked;
+}
+
+/// A piece of text read on [view].
+final class HeardText extends ModemHeard {
+  HeardText(this.view, this.text);
+  final ModemStreamView view;
+  final ModemTextEvent text;
+}
+
+/// An FT8 or FT4 message decoded.
+final class HeardDecode extends ModemHeard {
+  HeardDecode(this.view);
+  final ModemDecodeView view;
+}
+
+/// What the watch reads and why it might read nothing changed: its
+/// [ModemWatch.problem], [ModemWatch.searching] or [ModemWatch.pitchHz].
+final class HeardState extends ModemHeard {}
+
 class ModemService {
   ModemService({required this.cat, this.spots, AudioEndpoint? Function(String radio)? receiveAudio, String? Function(String radio)? manufacturer})
     : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
@@ -216,10 +254,16 @@ class ModemService {
   final _watches = <String, ModemWatch>{};
 
   /// A lease on the [kind] modem on [radio] (a station node's uuid).
-  /// Release it when done; the modem closes with the last.
-  ModemWatch watch(String radio, DecoderKind kind) {
+  /// Release it when done, with the same [spots]; the modem closes with the
+  /// last.
+  ///
+  /// [spots] is the Signals pane's: the stations an FT8 or FT4 modem hears
+  /// calling CQ go on the board only while a lease that shows them holds it,
+  /// not while an extension reads it alone.
+  ModemWatch watch(String radio, DecoderKind kind, {bool spots = false}) {
     final watch = _watches.putIfAbsent('$radio ${kind.id}', () => ModemWatch._(this, radio, kind));
     watch._leases++;
+    if (spots) watch._spotters++;
     return watch;
   }
 
@@ -247,7 +291,16 @@ class ModemWatch extends ChangeNotifier {
   final double markHz;
 
   int _leases = 0;
+
+  /// The leases that put what it hears calling CQ on the board.
+  int _spotters = 0;
   Modem? _modem;
+
+  final _heard = StreamController<ModemHeard>.broadcast(sync: true);
+
+  /// Each thing the watch hears, as it hears it. Synchronous: a listener
+  /// reads the views it is handed before the next event changes them.
+  Stream<ModemHeard> get heard => _heard.stream;
   StreamSubscription<ModemEvent>? _events;
   AudioEndpoint? _source;
 
@@ -301,6 +354,7 @@ class ModemWatch extends ChangeNotifier {
   void search() {
     _searching = true;
     _apply();
+    _heard.add(HeardState());
     notifyListeners();
   }
 
@@ -309,18 +363,26 @@ class ModemWatch extends ChangeNotifier {
     _searching = false;
     _pitchHz = hz;
     _apply();
+    _heard.add(HeardState());
     notifyListeners();
   }
 
-  /// Ends this lease; the last closes the modem, and takes the stations it
-  /// spotted off the board: nothing hears whether they still call.
-  void release() {
+  /// The stream read at [pitchHz], while one is.
+  int? get trackedStream => _tracked;
+
+  /// Ends this lease, taken with the same [spots]; the last closes the
+  /// modem. The last that spots takes the stations it spotted off the board:
+  /// nothing shows whether they still call, and once the modem closes,
+  /// nothing hears it either.
+  void release({bool spots = false}) {
+    if (spots && --_spotters == 0) _unspot();
     if (--_leases > 0) return;
     _service._drop(this);
     _service.cat.removeListener(_onCat);
     _expiry?.cancel();
     _close();
     _unspot();
+    unawaited(_heard.close());
     dispose();
   }
 
@@ -348,7 +410,9 @@ class ModemWatch extends ChangeNotifier {
       if (hadStreams) notifyListeners();
       _apply();
     } on HaloAudioException catch (e, stack) {
-      // The pane says so: the watch exists only while a pane shows it.
+      // Whoever holds the watch hears it: the pane shows it, and an
+      // extension's handle hears `problem: failed` and words it as it
+      // chooses.
       ErrorReportingService.report(e, stack, context: 'modem:open', told: true);
       _failedOn = source;
       _setProblem(ModemProblem.failed);
@@ -383,7 +447,8 @@ class ModemWatch extends ChangeNotifier {
     switch (event) {
       case ModemStreamEvent():
         if (event.state == ModemStreamState.lost) {
-          _streams.remove(event.id);
+          final view = _streams.remove(event.id);
+          if (view != null) _heard.add(HeardStream(view, state: event.state, tracked: event.id == _tracked));
         } else {
           final view = _streams.putIfAbsent(event.id, () => ModemStreamView(event.id))
             ..state = event.state
@@ -393,6 +458,7 @@ class ModemWatch extends ChangeNotifier {
           if (event.snrDb != null) view.snrDb = event.snrDb;
           if (event.wpm != null) view.wpm = event.wpm;
           view.rfHz = _rfHz(event.audioHz);
+          _heard.add(HeardStream(view, state: event.state, tracked: event.id == _tracked));
         }
       case ModemTextEvent():
         final view = _streams[event.streamId];
@@ -400,10 +466,12 @@ class ModemWatch extends ChangeNotifier {
         final text = view.text + event.text;
         view.text = text.length > kModemTextKept ? text.substring(text.length - kModemTextKept) : text;
         if (event.wpm != null) view.wpm = event.wpm;
+        _heard.add(HeardText(view, event));
       case ModemDecodeEvent():
         final dial = _dialOver(event.slotMillis + kind.slot.inMilliseconds ~/ 2);
         final view = ModemDecodeView(event, dialKHz: dial.kHz, rfHz: rfHzFor(dial.kHz, dial.mode, event.audioHz));
         _decodes.add(view);
+        _heard.add(HeardDecode(view));
         if (_decodes.length > kModemDecodesKept) _decodes.removeRange(0, _decodes.length - kModemDecodesKept);
         _spot(view);
       case ModemStoppedEvent():
@@ -441,6 +509,7 @@ class ModemWatch extends ChangeNotifier {
   /// from, as any FT8 spot is; its tone in the passband goes on its label.
   void _spot(ModemDecodeView view) {
     final spots = _service.spots;
+    if (_spotters == 0) return;
     final cq = view.cq;
     final dialKHz = view.dialKHz;
     final band = dialKHz == null ? null : bandForFrequency(dialKHz);
@@ -519,6 +588,7 @@ class ModemWatch extends ChangeNotifier {
       if (rf != view.rfHz) {
         view.rfHz = rf;
         changed = true;
+        _heard.add(HeardStream(view, state: view.state, tracked: view.id == _tracked));
       }
     }
     if (changed) notifyListeners();
@@ -528,12 +598,18 @@ class ModemWatch extends ChangeNotifier {
     if (_problem == problem) return;
     _problem = problem;
     if (problem != null) _unspot();
+    _heard.add(HeardState());
     notifyListeners();
   }
 
   /// Closes the modem, and with it its streams: another modem numbers its
   /// own from 1 again, and would write into these.
   void _close() {
+    // Said lost, as the modem would at their end: a reader keeping streams
+    // by id would otherwise write the next modem's stream 1 into this one's.
+    for (final view in _streams.values) {
+      _heard.add(HeardStream(view, state: ModemStreamState.lost, tracked: view.id == _tracked));
+    }
     _streams.clear();
     unawaited(_events?.cancel());
     _events = null;

@@ -20,6 +20,7 @@ import 'cluster/cluster_service.dart';
 import 'cluster/cluster_settings.dart';
 import 'extensions/extension_catalog_migration.dart';
 import 'halo_services.dart';
+import 'modem/modem_service.dart' show modemsAvailable;
 import 'panel_equipment_service.dart';
 import 'spots_for_extensions.dart';
 import 'spotting_settings.dart';
@@ -44,6 +45,10 @@ void wireExtensions(HaLoServices services) {
   extensions.radioCalls.radio = services.panelRadio;
   extensions.radioCalls.equipment = PanelEquipmentService(services.cat);
   extensions.radioCalls.resolve = services.cat.resolveAddress;
+  extensions.radioCalls.modems
+    ..service = services.modems
+    ..available = (() => modemsAvailable(services.settings))
+    ..radioNode = ((radio) => services.panelRadio.readFor(radio)['id'] as String?);
   services.systemLists.equipment = (kind) =>
       equipmentChoices(services.cat, kind, sdrs: services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */);
   services.systemLists.so2r = () => services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */;

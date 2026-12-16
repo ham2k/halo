@@ -749,6 +749,7 @@ documents them.
 | `host.setAntenna({ id, port, antenna })`, `host.setRotator({ id, azimuth, elevation? })`, `host.stopRotator({ id })` | `requiresRadioWrite` | 23 |
 | `host.setEquipmentConnection({ id, connected })` | `requiresRadioWrite` | 23 |
 | `host.setAmplifier({ id, key })`, `host.setAmplifier({ id, power })`: an amplifier's key or power | `requiresRadioWrite` | 32 |
+| `host.modems.open(kind, { radio? })`: the app's CW, RTTY, FT8 and FT4 decoders on a radio's receive audio | `requiresRadioRead` | 35 |
 
 ## The DX cluster
 

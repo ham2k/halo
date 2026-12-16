@@ -666,8 +666,12 @@ class ExtensionService
         return;
       }
       _host = host;
-      host.onSocketsDropped = protocolCalls.dropped;
+      host.onSocketsDropped = (ids) {
+        protocolCalls.dropped(ids);
+        radioCalls.modems.dropped(ids);
+      };
       protocolCalls.attach(host.deliverSocketEvent);
+      radioCalls.modems.attach(host.deliverSocketEvent);
       _loadedExtensionKeys = loaded;
       _loadedBundles
         ..clear()
@@ -910,6 +914,7 @@ class ExtensionService
     final old = host;
     _host = null;
     protocolCalls.closeAll();
+    radioCalls.modems.closeAll();
     await old?.dispose();
   }
 
@@ -959,6 +964,7 @@ class ExtensionService
       final old = _host;
       _host = null;
       protocolCalls.closeAll();
+      radioCalls.modems.closeAll();
       // The new runtime may carry a different set of extensions (this is the
       // path an enable/disable toggle takes), so their advertised commands
       // have to be re-read rather than served from the old set's cache.
