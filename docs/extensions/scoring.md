@@ -259,6 +259,12 @@ registerHook("chasing", {
   claim the last one gave, and a file answered with no claims replaces
   nothing.
 
+To show a program's progress yourself, in a panel or a command's answer,
+read the checklist the app keeps with
+[`ctx.getChecklist`](host.md#the-hook-context) (API 35) rather than asking
+every contact in the log what it claims on each render; where that answers
+`null`, the app keeps none to read, and the log is the way.
+
 A contact with any malformed claim is left out of the answer, keeping the
 claims it already holds. The packer refuses a `chasing` hook under `api` 9,
 so an older app, which would install it and never ask it anything, is never

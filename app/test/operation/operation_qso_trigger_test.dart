@@ -12,6 +12,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
+import 'package:halo_core/halo_core.dart' show AppClock, QsoClaim, StoredClaim;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/panel_service.dart';
@@ -21,6 +22,7 @@ import 'package:ham2k_logger/views/operation/layout_sheet.dart';
 import 'package:ham2k_logger/views/operation/missing_panel_pane.dart';
 import 'package:ham2k_logger/views/operation_view.dart';
 
+import '../support/fake_clock.dart';
 import '../support/halo_test_support.dart';
 
 void main() {
@@ -138,6 +140,86 @@ void main() {
     // while hooks.md steers authors toward exactly that declaration as the
     // cheap one. What it buys over `qso` is renders, not this.
     expect(controls(tester).session.onQsoChanged, isNotNull);
+
+    await unmount(tester);
+  });
+
+  // The board changes with every cluster line, several a second on a busy
+  // band. Passed on one by one, each change rebuilds the whole operation view
+  // and asks every `spots` panel to render again.
+  testWidgets('a burst of spot changes reaches a spots panel at once, then once at its end', (tester) async {
+    // The throttle reads the real clock and waits on a Timer: both have to
+    // run on the test's fake time, or every change reads as a burst's.
+    followFakeClock();
+    final services = await servicesWith(
+      tester,
+      mockHooks: hostResults(on: const ['spots']),
+      layout: const ['logging', 'ext:wx:forecast'],
+    );
+    await pumpOperation(tester, services);
+    int revision() => tester.widget<ExtensionPanel>(find.byType(ExtensionPanel)).renderContext.spotsRevision;
+    final first = revision();
+
+    void change(int n) => services.extensions.spotMarks.mark('dev', ['spot-$n'], (icon: null, color: null, note: null, boost: 0, hidden: false));
+    change(0);
+    await tester.pump();
+    expect(revision(), first + 1, reason: 'the first change reaches the panel at once');
+    for (var n = 1; n <= 5; n++) {
+      change(n);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(revision(), first + 1, reason: 'the rest of the burst waits');
+    await tester.pump(OperationView.spotsEvery);
+    expect(revision(), first + 2, reason: 'the last change always arrives, once');
+    await tester.pump(const Duration(seconds: 2));
+
+    // Without the quiet second counted, every change after the first burst
+    // would wait out a timer.
+    change(6);
+    await tester.pump();
+    expect(revision(), first + 3, reason: 'a change after a quiet second reaches the panel at once');
+
+    // Travelling the app clock must not open or close the window: the
+    // throttle counts the real time the panel has waited.
+    AppClock.instance.travel(delta: const Duration(days: 1));
+    change(7);
+    await tester.pump();
+    expect(revision(), first + 3, reason: 'a day travelled is not a second waited');
+    await tester.pump(OperationView.spotsEvery);
+    expect(revision(), first + 4);
+    await tester.pump(const Duration(seconds: 2));
+
+    await unmount(tester);
+  });
+
+  // The claims table takes a contact in a pass after it is logged, so a panel
+  // reading `getChecklist` at `qsoLogged` sees the table without it; with no
+  // trigger for the table it would show the contact unworked until something
+  // else woke it.
+  testWidgets('a checklist panel hears the claims table change', (tester) async {
+    final services = await servicesWith(
+      tester,
+      mockHooks: hostResults(on: const ['checklist']),
+      layout: const ['logging', 'ext:wx:forecast'],
+    );
+    await pumpOperation(tester, services);
+    int revision() => tester.widget<ExtensionPanel>(find.byType(ExtensionPanel)).renderContext.checklistRevision;
+    final first = revision();
+
+    await tester.runAsync(
+      () => services.claims.applyUpgrades([
+        StoredClaim.fromQso(
+          program: 'gifts',
+          version: 1,
+          claim: QsoClaim.tryParse({'holder': 'KI2D', 'ref': 'W2R', 'band': null, 'mode': null, 'level': 'worked', 'edition': ''})!,
+          qso: 'q-1',
+          atMillis: 1,
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(revision(), greaterThan(first), reason: 'a claim taken in reaches the panel that declared it');
 
     await unmount(tester);
   });

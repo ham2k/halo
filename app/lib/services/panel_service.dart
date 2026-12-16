@@ -71,6 +71,10 @@ class PanelRenderContext {
   /// (`equipmentSignature`), never for a heading reading.
   final int equipmentRevision;
 
+  /// Bumped when the claims table changes: a contact taken in or a claim
+  /// upgraded, after the log change that caused it.
+  final int checklistRevision;
+
   const PanelRenderContext({
     this.operation,
     this.qso,
@@ -79,6 +83,7 @@ class PanelRenderContext {
     this.spotsRevision = 0,
     this.lookupRevision = 0,
     this.equipmentRevision = 0,
+    this.checklistRevision = 0,
   });
 
   /// The triggers that fired between [previous] and this — empty means
@@ -90,6 +95,7 @@ class PanelRenderContext {
     if (spotsRevision != previous.spotsRevision) 'spots',
     if (lookupRevision != previous.lookupRevision) 'lookup',
     if (equipmentRevision != previous.equipmentRevision) 'equipment',
+    if (checklistRevision != previous.checklistRevision) 'checklist',
   };
 
   /// Whether what [operationHookArgs] sends moved, apart from the contacts'
@@ -535,7 +541,7 @@ class PanelDefinition {
 /// in a descriptor doing nothing, so it is rejected at parse time WITH a
 /// line in the console — a panel that renders once and never again is
 /// otherwise indistinguishable from a panel that meant to.
-const knownPanelTriggers = {'operation', 'qso', 'qsoLogged', 'lookup', 'spots', 'radio', 'equipment'};
+const knownPanelTriggers = {'operation', 'qso', 'qsoLogged', 'lookup', 'spots', 'radio', 'equipment', 'checklist'};
 
 bool isKnownPanelTrigger(String trigger) {
   if (knownPanelTriggers.contains(trigger)) return true;

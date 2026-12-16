@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:halo_core/halo_core.dart';
+import 'package:halo_extension_host/halo_extension_host.dart' show checklistParams;
 
 import 'bundles.dart';
 import 'config.dart';
@@ -280,6 +281,13 @@ class CliHostCalls {
         final ours = log.operation?['uuid'];
         if (ours != null && ours != params['operationUuid']) return null;
         return const <String, Object?>{};
+
+      case 'getChecklist':
+        // halo-ext keeps no claims table: the extension reads the log, as it
+        // would in an app with chasing off — once its call has passed the
+        // checks the app makes.
+        checklistParams(params);
+        return null;
 
       case 'getQsoChanges':
         // The kernel's copy of the log (extensions/sdk/src/logCopy.ts). The

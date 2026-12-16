@@ -3836,8 +3836,9 @@ there is no RX Antenna row.
 **Typed and keyed picks.** `ANT` and `TX` pick the transmit antenna of the
 set the operator is in (Radio B's under SO2R, as the keyer keys it), `RX` its
 receive antenna (`setAntenna`; `antenna_picker.dart`). Alone they open a
-picker; `ANT:NEXT` and `ANT:PREV` step through the same list, wrapping; any
-other word, `ANT:hex` or `RX loop`, picks the antenna named most like it
+picker; `ANT:NEXT` and `ANT:PREV` step through the same list, wrapping; `RX`'s
+list starts at "Same as transmit" and leaves out the antenna transmit is on, which
+reads back as the same thing and would stall a step; any other word, `ANT:hex` or `RX loop`, picks the antenna named most like it
 (`closestAntenna`: the name, then a name starting with it, a word starting
 with it, a name holding it, its letters in order). The list
 (`antennaChoices`) is what the wiring reaches from that set's radio, all

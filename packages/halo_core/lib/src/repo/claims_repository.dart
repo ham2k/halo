@@ -78,6 +78,23 @@ class ClaimsRepository {
     return best.values.toList();
   }
 
+  /// Every holder's checklist under [program] in [edition], each as
+  /// [checklist] reads it, by holder.
+  Future<Map<String, List<StoredClaim>>> checklists(String program, {String edition = ''}) async {
+    final rows = await (db.select(db.claims)..where((c) => c.program.equals(program) & c.edition.equals(edition) & c.deleted.equals(false))).get();
+    final best = <(String, String, String?, String?), StoredClaim>{};
+    for (final claim in rows.map(_fromRow)) {
+      final slot = (claim.holder, claim.ref, claim.band, claim.mode);
+      final held = best[slot];
+      if (held == null || compareClaims(claim, held) > 0) best[slot] = claim;
+    }
+    final byHolder = <String, List<StoredClaim>>{};
+    for (final claim in best.values) {
+      (byHolder[claim.holder] ??= []).add(claim);
+    }
+    return byHolder;
+  }
+
   /// Writes each of [candidates] that beats its slot's `log` row, or fills a
   /// slot that has none (§6's upgrade, which any device may make). Several
   /// candidates for one slot settle among themselves first. A row replaced

@@ -119,6 +119,17 @@ void main() {
       expect(await withLog.call('getQsos', {'operationUuid': 'op-1'}), isEmpty);
     });
 
+    // An extension reading [] would show nothing worked; null sends it to
+    // the log, which halo-ext does have.
+    test('getChecklist answers null: halo-ext keeps no checklists', () async {
+      final withLog = host(
+        log: const LogContext(operation: {'uuid': 'op-1'}, qsos: []),
+      );
+      expect(await withLog.call('getChecklist', {'program': 'ki2d-12-days'}), isNull);
+      // Answered null, a malformed call would pass here and fail in the app.
+      await expectLater(withLog.call('getChecklist', {'program': 'ki2d-12-days', 'holder': 7}), throwsA(isA<Exception>()));
+    });
+
     test('getScores answers null where getQsos does, and no score yet otherwise: halo-ext holds none', () async {
       expect(await host().call('getScores', {'operationUuid': 'op-1'}), isNull);
       final withLog = host(

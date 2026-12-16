@@ -55,6 +55,7 @@ import 'src/js_engine.dart';
 
 export 'src/extension_sockets.dart' show localNetworkEntry, maxWebSocketConnectsPerMinute, maxWebSocketFrameSize, maxWebSocketsPerExtension;
 export 'src/local_network.dart' show isLocalNetworkHost;
+export 'src/checklist_params.dart' show checklistEdition, checklistParams;
 export 'src/engine_load.dart' show EngineLoadBucket, EngineLoadFeed, EngineLoadWindow, engineLoadBucketMicros;
 export 'src/extension_timers.dart' show TimerSuspension;
 export 'src/engine_runtime.dart' show ClockTravelState, ExtensionBundle, ExtensionHostException, HookTimeoutException;

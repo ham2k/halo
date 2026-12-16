@@ -52,6 +52,7 @@ import type {
   GetSpotsOptions,
   ListOperationsOptions,
   OperationScores,
+  ChecklistSlot,
   OperationSummary,
   BoardSpot,
   HeldBandAnnotation,
@@ -1176,6 +1177,10 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
     // The score the app holds, never a rescore — see HookContext.getScores.
     getScores: async (operationUuid: string) =>
       ((await dispatchHostCall("getScores", { operationUuid }, record.extensionKey)) as OperationScores | null) ?? null,
+    // The claims table as the app keeps it, never a claim worked out here —
+    // see HookContext.getChecklist.
+    getChecklist: async (options: { program: string; holder?: string; edition?: string }) =>
+      ((await dispatchHostCall("getChecklist", { ...options }, record.extensionKey)) as ChecklistSlot[] | null) ?? null,
     // Reads the host's already-fetched spot cache; never triggers a fetch,
     // so it is cheap enough for the per-keystroke lookup pipeline (see
     // HookContext.getSpotsForCall).

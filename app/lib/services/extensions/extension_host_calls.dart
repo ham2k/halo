@@ -21,6 +21,7 @@ class _ExtensionHostCalls {
     if (ClusterHostCalls.handles(method)) return _service.clusterCalls.handle(method, params);
     if (ProtocolHostCalls.handles(method)) return _service.protocolCalls.handle(method, params);
     if (CaptureHostCalls.handles(method)) return _service.captureCalls.handle(method, params);
+    if (LookupDbHostCalls.handles(method)) return LookupDbHostCalls(_service.lookups).handle(method, params);
     if (AppControlHostCalls.handles(method)) {
       return _service.appCalls.handle(method, params, _service.availableExtensions, nameOf: (key) => _service._commandSource(key).$2);
     }
@@ -40,6 +41,7 @@ class _ExtensionHostCalls {
       'getQsos' => _getQsos(params),
       'getQsoChanges' => _getQsoChanges(params),
       'getScores' => _getScores(params),
+      'getChecklist' => _getChecklist(params),
       'getSpotsForCall' => _getSpotsForCall(params),
       'getSpots' => _getSpots(params),
       'getBandAnnotations' => _getBandAnnotations(params),
@@ -56,11 +58,6 @@ class _ExtensionHostCalls {
       'getHistoryForCall' => _getHistoryForCall(params),
       'findCalls' => _findCalls(params),
       'scoreCandidates' => _scoreCandidates(params),
-      'dbLookupSelectOne' => _dbLookupSelectOne(params),
-      'dbLookupFindCalls' => _dbLookupFindCalls(params),
-      'dbLookupSelectAll' => _dbLookupSelectAll(params),
-      'dbLookupSelectByLocation' => _dbLookupSelectByLocation(params),
-      'dbLookupSelectInBounds' => _dbLookupSelectInBounds(params),
       'getLocation' => _getLocation(params),
       'getVersionInfo' => _getVersionInfo(),
       'showForm' => _showForm(params),
@@ -408,6 +405,15 @@ class _ExtensionHostCalls {
   /// that cannot be told — and the cursor to hold next. Null exactly where
   /// [_getQsos] is null. Each row carries its uuid from the row itself, since
   /// the copy is keyed on it.
+  /// Null where nothing keeps checklists, a harness, but only for a call
+  /// the app would have answered.
+  Future<dynamic> _getChecklist(Map<String, dynamic> params) async {
+    final reader = _service.onGetChecklist;
+    if (reader != null) return reader(params);
+    checklistParams(params);
+    return null;
+  }
+
   Future<dynamic> _getQsoChanges(Map<String, dynamic> params) async {
     final operationUuid = params['operationUuid'] as String;
     if (_service.operations == null || _service.qsos == null) return null;
@@ -997,71 +1003,6 @@ class _ExtensionHostCalls {
   };
 
   static bool _saysSomething(Map<String, dynamic> verdict) => ['notices', 'alerts', 'icons'].any((field) => (verdict[field] as List?)?.isNotEmpty ?? false);
-
-  /// Backs `host.dbLookupFindCalls`: the rows of a dataset keyed by callsign
-  /// whose key the typed text could be, each with how it matched.
-  Future<dynamic> _dbLookupFindCalls(Map<String, dynamic> params) async {
-    final category = params['category'];
-    if (category is! String) throw ExtensionHostException('dbLookupFindCalls: `category` must be a string, got $category');
-    final match = CallMatch.fromParams(params, hostCall: 'dbLookupFindCalls', alsoKnown: const {'category'});
-    final found = await _service.lookups?.findLookupCalls(category, match) ?? const [];
-    return [
-      for (final (row, kind) in found) {..._lookupRowJson(row), 'match': kind.name},
-    ];
-  }
-
-  /// A lookup row as every `host.dbLookup…` call answers it.
-  static Map<String, dynamic> _lookupRowJson(LookupRow row) => {
-    'category': row.category,
-    'subCategory': row.subCategory,
-    'key': row.key,
-    'name': row.name,
-    'data': row.data != null ? jsonDecode(row.data!) : null,
-    'lat': row.lat,
-    'lon': row.lon,
-    'flags': row.flags,
-  };
-
-  Future<dynamic> _dbLookupSelectOne(Map<String, dynamic> params) async {
-    final category = params['category'] as String;
-    final key = params['key'] as String;
-    final row = await _service.lookups?.getLookup(category, key);
-    return row == null ? null : _lookupRowJson(row);
-  }
-
-  Future<dynamic> _dbLookupSelectAll(Map<String, dynamic> params) async {
-    final category = params['category'] as String;
-    final query = params['query'] as String;
-    final subCategory = params['subCategory'] as String?;
-    final activeOnly = params['activeOnly'] as bool? ?? false;
-    final list = await _service.lookups?.queryLookups(category, query, subCategory: subCategory, activeOnly: activeOnly) ?? const [];
-    return list.map(_lookupRowJson).toList();
-  }
-
-  Future<dynamic> _dbLookupSelectByLocation(Map<String, dynamic> params) async {
-    final category = params['category'] as String;
-    final lat = (params['lat'] as num).toDouble();
-    final lon = (params['lon'] as num).toDouble();
-    final delta = (params['delta'] as num).toDouble();
-    final activeOnly = params['activeOnly'] as bool? ?? false;
-    final list = await _service.lookups?.queryLookupsByLocation(category, lat, lon, delta, activeOnly: activeOnly) ?? const [];
-    return list.map(_lookupRowJson).toList();
-  }
-
-  Future<dynamic> _dbLookupSelectInBounds(Map<String, dynamic> params) async {
-    final list =
-        await _service.lookups?.queryLookupsInBounds(
-          params['category'] as String,
-          south: (params['south'] as num).toDouble(),
-          west: (params['west'] as num).toDouble(),
-          north: (params['north'] as num).toDouble(),
-          east: (params['east'] as num).toDouble(),
-          activeOnly: params['activeOnly'] as bool? ?? false,
-          limit: (params['limit'] as num?)?.toInt() ?? 500,
-        ) ??
-        const [];
-    return list.map(_lookupRowJson).toList();
-  }
 
   Future<dynamic> _getLocation(Map<String, dynamic> params) async {
     // One-shot device GPS fix (SDK's `host.getLocation()`) — e.g. WEATHER

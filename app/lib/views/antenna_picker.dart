@@ -98,16 +98,25 @@ CommandActionOutcome? antennaCommandAction(HaLoServices services, Map<String, dy
     picked = closestAntenna(choices, name, cat.displayNameFor);
     if (picked == null) return (text: commands.antennaNoMatch(name: name), failed: true);
   } else {
-    final current = receive ? cat.receiveAntennaInUse(radio: radio) : cat.antennaInUse(radio: radio);
-    final at = choices.indexWhere((node) => node.uuid == current);
+    // The receive ring is the picker's list: "Same as transmit" (null) first, and the antenna
+    // transmit is on left out, since it reads back as "Same as transmit" and a step onto it would
+    // stall there.
+    final tx = cat.antennaInUse(radio: radio);
+    final ring = <EquipmentNode?>[
+      if (receive) null,
+      for (final node in choices)
+        if (!receive || node.uuid != tx) node,
+    ];
+    final current = receive ? cat.receiveAntennaInUse(radio: radio) : tx;
+    final at = ring.indexWhere((node) => node?.uuid == current);
     final back = step == 'prev';
-    picked = choices[at < 0 ? (back ? choices.length - 1 : 0) : (at + (back ? -1 : 1)) % choices.length];
+    picked = ring[at < 0 ? (back ? ring.length - 1 : 0) : (at + (back ? -1 : 1)) % ring.length];
   }
-  unawaited(cat.setDesignated(receive ? kSlotReceiveAntenna : kCategoryAntenna, picked.uuid, radio: radio));
+  unawaited(cat.setDesignated(receive ? kSlotReceiveAntenna : kCategoryAntenna, picked?.uuid, radio: radio));
   return (
     text: commands.antennaPicked(
       label: antennaPickLabel(cat, radio: radio, receive: receive),
-      name: cat.displayNameFor(picked),
+      name: picked == null ? t.settings.station.receiveAntennaSameAsTransmit : cat.displayNameFor(picked),
     ),
     failed: false,
   );

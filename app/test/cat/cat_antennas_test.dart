@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/antenna_route_watch.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
@@ -21,11 +22,13 @@ import 'package:ham2k_logger/services/peer/peer_station_radios.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/status_bar_service.dart';
+import 'package:ham2k_logger/views/antenna_picker.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/cat_rotator_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_clock.dart';
 import '../support/fake_secure_storage.dart';
+import '../support/halo_harness.dart';
 
 class _FakeConnection implements EquipmentConnection {
   final _data = StreamController<Uint8List>();
@@ -597,6 +600,33 @@ void main() {
       ..report();
     expect(cat.designatedFor(kSlotReceiveAntenna), isNull);
     expect(cat.resolveAddress('set:A/rx/antenna'), at.dipole);
+  });
+
+  // The transmit antenna in the receive list reads back as "Same as transmit", so a step that
+  // lands on it lands where it started, and RX:NEXT bound to a key never gets past it.
+  test('RX:NEXT and RX:PREV cycle "Same as transmit" and the receive antennas, past the transmit one', () async {
+    final at = await shack(separate: true);
+    final beverage = (await cat.addNode(typeKey: 'wired-antenna-type', name: 'Beverage')).uuid;
+    final node = cat.nodeFor(at.radio)!;
+    await cat.updateNode(node.copyWith(config: {...node.config, 'antennaNode_RX_A': beverage}));
+    await cat.setDesignated(kCategoryAntenna, at.yagi);
+    expect(cat.antennaChoices(receive: true).map((node) => node.uuid), [at.yagi, at.vertical, beverage]);
+    final services = (await makeHaLoServices(prefs: null, cat: (_) => cat)).services;
+
+    Future<String?> step(String which) async {
+      antennaCommandAction(services, {'side': 'rx', 'step': which});
+      await pumpEventQueue();
+      return cat.receiveAntennaInUse();
+    }
+
+    expect(await step('next'), at.vertical);
+    expect(await step('next'), beverage);
+    final back = antennaCommandAction(services, {'side': 'rx', 'step': 'next'});
+    await pumpEventQueue();
+    expect(back?.text, endsWith(t.settings.station.receiveAntennaSameAsTransmit));
+    expect(cat.designatedFor(kSlotReceiveAntenna), isNull, reason: 'past the last is "Same as transmit"');
+    expect(await step('prev'), beverage, reason: 'before "Same as transmit" is the last');
+    expect(cat.antennaInUse(), at.yagi, reason: 'a receive step never moves transmit');
   });
 
   // The route is what the operator checks a pick against: the switch's port as they labelled it,

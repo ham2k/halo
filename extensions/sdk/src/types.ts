@@ -131,6 +131,18 @@ export interface HookContext {
   /// operation not scored yet. Extension API 28; absent on hosts older
   /// than it.
   getScores?(operationUuid: string): Promise<OperationScores | null>
+  /// A chasing program's checklist as the app keeps it: every filled slot,
+  /// the best claim on each, with the holder whose checklist it is in.
+  /// `program` is any program's key, yours or another extension's; `holder`
+  /// narrows to one holder's checklist; `edition` is the program's current
+  /// one when left out, and must be named for an `event` program, which has
+  /// none. Resolves null where the app keeps no checklist for the program,
+  /// or keeps one it has not finished building from the whole log at the
+  /// program's current version: read the log with [getQsos] then. The
+  /// table takes a contact in a moment after it is logged, so a panel that
+  /// reads it declares the `checklist` trigger beside `qsoLogged`. Extension
+  /// API 35; absent on hosts older than it.
+  getChecklist?(options: { program: string; holder?: string; edition?: string }): Promise<ChecklistSlot[] | null>
   /// Every spot the host has already fetched for [call] (case-insensitive)
   /// that is no older than `maxAgeMinutes` (default 30), newest first.
   ///
@@ -2410,6 +2422,9 @@ export interface ClaimSlot {
   level: ClaimLevel
   label?: string
 }
+
+/// One filled slot of a checklist `ctx.getChecklist` reads, with its holder.
+export type ChecklistSlot = ClaimSlot & { holder: string }
 
 /// What a program's checklist reads as, for one holder and edition. A
 /// `ScoreTally` without the scoring period it does not have.
@@ -4967,7 +4982,7 @@ export interface FyiMessageParams {
 /// A panel with no triggers renders once when it appears, and again only
 /// when its own config form changes — right for a panel showing static
 /// reference material.
-export type PanelTrigger = "operation" | "qso" | "qsoLogged" | "lookup" | "spots" | "radio" | "equipment" | `tick:${number}`
+export type PanelTrigger = "operation" | "qso" | "qsoLogged" | "lookup" | "spots" | "radio" | "equipment" | "checklist" | `tick:${number}`
 
 /// One panel an extension contributes. Several may come from one extension,
 /// each with its own identity and config form; the host addresses them as

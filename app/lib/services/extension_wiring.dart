@@ -15,6 +15,7 @@ import '../settings/spotting_settings_group.dart';
 import '../views/dock_host.dart' show DockLayoutControl;
 import '../views/settings/accounts_panel.dart';
 import 'cat/equipment.dart';
+import 'checklists_for_extensions.dart';
 import 'cat/cat_service.dart' show CatAddresses, CatDevices, CatService, CatServiceFlexFollow;
 import 'cluster/cluster_service.dart';
 import 'cluster/cluster_settings.dart';
@@ -67,6 +68,9 @@ void wireExtensions(HaLoServices services) {
     ..statusBar = services.statusBar
     ..themesDrawn = (() => services.themes.enabled);
   extensions.onGetSpots = ExtensionSpotsReader(services).read;
+  // Built per call, so wiring constructs neither service before something asks.
+  extensions.onGetChecklist = (params) =>
+      ExtensionChecklistReader(chase: services.chase, claims: services.claims, builtVersions: services.claimsService.builtVersions).read(params);
   extensions.onGetTheme = () => HaloTokens.fromTheme(services.themes.themeFor(services.themes.brightness));
   extensions.onSuggestQso = (qso, operationUuid) {
     final front = services.frontOperationContext;

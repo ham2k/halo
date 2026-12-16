@@ -167,8 +167,14 @@ class ClaimsService {
     // puts them back, without a write to any of them.
     _deletions ??= operations.deletions.listen(_onOperationDeletion);
     _merges ??= claims.merged.listen(_onMerged);
-    // Emptied for a new account: nothing is vouched for any more.
-    _cleared ??= claims.cleared.listen((_) => _enqueue(_forgetAll, evenIfIdle: true));
+    // Emptied for a new account: nothing is vouched for any more. Forgotten
+    // at once, or an extension reading the checklist (`getChecklist`) is
+    // handed the empty table as built until the queue reaches the pass; and
+    // again in turn, after any pass that was under way when it emptied.
+    _cleared ??= claims.cleared.listen((_) {
+      unawaited(_forgetAll());
+      _enqueue(_forgetAll, evenIfIdle: true);
+    });
   }
 
   void start() {

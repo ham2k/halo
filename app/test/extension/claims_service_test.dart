@@ -7,6 +7,8 @@
 // slot from part of the log would publish a checklist missing every slot the
 // rest of the log holds.
 
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -591,6 +593,34 @@ void main() {
     extensions.runtimeGeneration.value++;
     await settle();
     expect(await checklist(), {'W1AW': (ClaimLevel.worked, logged.uuid)});
+  });
+
+  // An extension reading the checklist (`getChecklist`) trusts a program the
+  // built versions name: still named while a pass holds the queue, the
+  // emptied table would read as nothing worked rather than as unbuilt.
+  test('claims cleared away are vouched for by nobody at once, even with a pass under way', () async {
+    await log('W1AW');
+    service.start();
+    await settle();
+    expect(settings.built, {'calls': 1});
+
+    final gate = Completer<void>();
+    final answer = stubs['chasing:calls:claimsForQsos']! as Object? Function(Object?);
+    stubs['chasing:calls:claimsForQsos'] = (Object? args) async {
+      await gate.future;
+      return answer(args);
+    };
+    final asked = calls;
+    await log('K1ABC');
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    await claims.clearAll();
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    expect(settings.built, isEmpty, reason: 'forgotten before the pass holding the queue ends');
+
+    gate.complete();
+    await settle();
+    expect(calls, greaterThan(asked), reason: 'the pass the test held did run');
+    expect(settings.built, isEmpty);
   });
 
   group('claim records', () {

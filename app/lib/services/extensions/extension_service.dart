@@ -55,6 +55,7 @@ import '../panel_service.dart';
 import 'cluster_host_calls.dart';
 import 'capture_host_calls.dart';
 import 'protocol_host_calls.dart';
+import 'lookup_db_host_calls.dart';
 import '../../tools/scoring_summaries.dart' show operationSummaryFor, orderedScorerKeys;
 import 'radio_host_calls.dart';
 import 'app_control_host_calls.dart';
@@ -1115,6 +1116,11 @@ class ExtensionService
   /// scorers all go into the answer. Unset in harnesses, which then answer an
   /// empty board.
   Future<List<Map<String, dynamic>>> Function(Map<String, dynamic> params)? onGetSpots;
+
+  /// Set by the app shell: backs the `getChecklist` host call
+  /// (checklists_for_extensions.dart). Unset in harnesses, which keep no
+  /// checklists and answer null.
+  Future<List<Map<String, dynamic>>?> Function(Map<String, dynamic> params)? onGetChecklist;
 
   /// Puts a spot's station into the logging fields of the operation in
   /// front — [operationUuid]'s only, when given — as tapping it in the Spots
