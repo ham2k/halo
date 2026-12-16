@@ -85,6 +85,19 @@ class ModemDecodeEvent extends ModemEvent {
   final double? snrDb;
 }
 
+/// A framed mode's slot read whole, after its [decodes] decodes and whether
+/// it held any: what a sequence waits on to answer the slot.
+class ModemSlotEvent extends ModemEvent {
+  const ModemSlotEvent({required this.mode, required this.slotMillis, required this.decodes});
+
+  /// "FT8" or "FT4".
+  final String mode;
+
+  /// As [ModemDecodeEvent.slotMillis].
+  final int slotMillis;
+  final int decodes;
+}
+
 /// The modem stopped by itself: its source closed ("source").
 class ModemStoppedEvent extends ModemEvent {
   const ModemStoppedEvent(this.reason);
@@ -159,6 +172,10 @@ ModemEvent? _event(Map<String, Object?> json) {
         message: text,
         snrDb: _number(json['snr']),
       );
+    case 'slot':
+      final slot = json['slot'];
+      if (slot is! num) return null;
+      return ModemSlotEvent(mode: json['mode'] as String? ?? '', slotMillis: slot.toInt(), decodes: (json['decodes'] as num?)?.toInt() ?? 0);
     case 'stopped':
       return ModemStoppedEvent(json['why'] as String? ?? 'source');
     case 'lost':

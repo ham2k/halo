@@ -14,6 +14,7 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
   void _republishPeerHeaderIfChanged(Operation operation);
   void _openFind();
   SpotsPanelController get _spotsController;
+  FtxStation get _ftxStation;
 
   @override
   HaLoServices get dockServices => widget.services;
@@ -362,7 +363,7 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
             showReverseBearing: widget.services.settings.showReverseBearing,
             ourEntityPrefix: _runtime.ourEntityPrefix,
           ),
-        if (_decoderPanel) decoderPanelId: DecoderPanel(modems: widget.services.modems),
+        if (_decoderPanel) decoderPanelId: DecoderPanel(modems: widget.services.modems, station: _ftxStation),
       },
       // What a pane offers while it is being USED. The dock hides all of it
       // while editing, where a tab is a grab handle — a panel's own settings

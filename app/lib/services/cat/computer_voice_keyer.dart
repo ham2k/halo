@@ -492,7 +492,16 @@ class HaloVoiceAudio implements VoiceAudio {
 
 enum _Phase { idle, preparing, leadIn, playing, tail, recording }
 
-class ComputerVoiceKeyer implements VoiceKeyer {
+/// What plays a message made for one transmission on a radio: its
+/// [ComputerVoiceKeyer], or a stand-in for one in a test.
+abstract interface class MadeMessagePlayer {
+  Duration get lead;
+  void playMade(String path, {required void Function(bool sent) done});
+  void stopVoice();
+  ComputerVoiceProblem? get problem;
+}
+
+class ComputerVoiceKeyer implements VoiceKeyer, MadeMessagePlayer {
   /// Opens the radio's sound device at once, so the first message does not
   /// wait for it either — unless there is no radio, when it only records.
   ComputerVoiceKeyer({
@@ -602,6 +611,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
   VoiceActivity? _reported;
 
   /// The last thing that went wrong, until the next thing asked of the keyer.
+  @override
   ComputerVoiceProblem? get problem => _problem;
   ComputerVoiceProblem? _problem;
 
@@ -652,7 +662,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
     final turn = _turn;
     _memory = n;
     _phase = _Phase.preparing;
-    report(VoiceActivity(memory: n, take: _take));
+    _report(VoiceActivity(memory: n, take: _take));
     // Keyed, the carrier is on the air while the message is made: one slow
     // to come lets it go, and keys again for itself, with its lead — its
     // play or its refusal still the operator's to see.
@@ -735,7 +745,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
     _memory = n;
     _phase = _Phase.leadIn;
     final heard = lead + (output is SilenceFedOutput ? output.heardAfter : Duration.zero);
-    report(
+    _report(
       _reported = VoiceActivity(
         memory: n,
         lengthMs: made == null ? null : (heard + length).inMilliseconds,
@@ -751,7 +761,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
       _keyed = false;
       _phase = _Phase.idle;
       _memory = null;
-      report(null);
+      _report(null);
       _scheduleRelease();
       rethrow;
     }
@@ -788,14 +798,16 @@ class ComputerVoiceKeyer implements VoiceKeyer {
   void _fail(ComputerVoiceProblem problem) {
     final n = _memory;
     final shown = _reported;
+    // Before the quiet, which ends a made message: its player reads why.
+    _problem = problem;
     _quiet();
     _problem = problem;
-    if (n == null) return report(null);
+    if (n == null) return _report(null);
     _memory = n;
-    report(shown?.memory == n ? shown!.asDoubtful() : VoiceActivity(memory: n, doubtful: true));
+    _report(shown?.memory == n ? shown!.asDoubtful() : VoiceActivity(memory: n, doubtful: true));
     _timer = Timer(voiceDoubtLinger, () {
       _memory = null;
-      report(null);
+      _report(null);
     });
   }
 
@@ -808,7 +820,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
     final problem = _startRecording(fileFor(n), computerVoiceRecordingCeiling);
     if (problem != null) return _refuse(n, problem, recording: true);
     _memory = n;
-    report(VoiceActivity(memory: n, recording: true));
+    _report(VoiceActivity(memory: n, recording: true));
   }
 
   /// Records into [path] — a word of the operator's word set rather than a
@@ -865,11 +877,54 @@ class ComputerVoiceKeyer implements VoiceKeyer {
     return null;
   }
 
+  /// The memory a [playMade] message plays as: none of the operator's, so
+  /// nothing that shows a memory's activity shows it.
+  static const madeMessage = 0;
+
+  /// The lead a message is keyed with before its audio, as the radio's entry
+  /// sets it: what a message due at a moment of its own is keyed ahead by.
+  @override
+  Duration get lead => _millis(config()[voiceLeadConfigKey], defaultVoiceLead);
+
+  /// Plays [path], made for this one transmission rather than kept as a
+  /// memory: an FT8 or FT4 message (docs/design/modems.md § 9). Keyed as a
+  /// memory is, with its lead, through the same output and refusals, and
+  /// nothing queued plays after it under the key. [done] hears true once it
+  /// played through, false when it was refused, stopped or failed;
+  /// [problem] says why.
+  @override
+  void playMade(String path, {required void Function(bool sent) done}) {
+    _problem = null;
+    _problemDetail = null;
+    _quiet();
+    _release?.cancel();
+    _madeDone = done;
+    if (ptt == null) return _refuse(madeMessage, ComputerVoiceProblem.cannotKey);
+    _take = 0;
+    _play(madeMessage, path);
+  }
+
+  /// Who hears how the [playMade] message playing ends.
+  void Function(bool sent)? _madeDone;
+
+  /// Tells [_madeDone], once, how its message ended.
+  void _madeEnded(bool sent) {
+    final done = _madeDone;
+    _madeDone = null;
+    done?.call(sent);
+  }
+
+  /// What the keyer is doing, as [report] hears it: a [madeMessage] is no
+  /// memory's to show.
+  void _report(VoiceActivity? activity) {
+    if (activity?.memory != madeMessage) report(activity);
+  }
+
   @override
   void stopVoice() {
     final shown = _memory != null;
     _quiet();
-    if (shown) report(null);
+    if (shown) _report(null);
   }
 
   /// The radio reported its TX state. Once it has said it is transmitting, a
@@ -985,11 +1040,12 @@ class ComputerVoiceKeyer implements VoiceKeyer {
     _ceiling = null;
     _problem = problem;
     _memory = n;
+    if (n == madeMessage) _madeEnded(false);
     _scheduleRelease();
-    report(VoiceActivity(memory: n, recording: recording, doubtful: true));
+    _report(VoiceActivity(memory: n, recording: recording, doubtful: true));
     _timer = Timer(voiceDoubtLinger, () {
       _memory = null;
-      report(null);
+      _report(null);
     });
   }
 
@@ -997,6 +1053,10 @@ class ComputerVoiceKeyer implements VoiceKeyer {
   /// under the same key, the tail the space between them, or the radio
   /// unkeys.
   void _next() {
+    if (_memory == madeMessage) {
+      _madeEnded(true);
+      return _finish();
+    }
     final n = following?.call();
     if (n == null) return _finish();
     _quiet(keepKey: true);
@@ -1013,7 +1073,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
 
   void _finish() {
     _quiet();
-    report(null);
+    _report(null);
   }
 
   /// Everything stopped, and the radio unkeyed if this keyer keyed it,
@@ -1022,6 +1082,7 @@ class ComputerVoiceKeyer implements VoiceKeyer {
   /// device stays open for the next message.
   void _quiet({bool keepKey = false}) {
     _turn++;
+    _madeEnded(false);
     _timer?.cancel();
     _ceiling?.cancel();
     _levels?.cancel();

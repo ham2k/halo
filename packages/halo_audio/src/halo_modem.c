@@ -63,6 +63,9 @@ static int64_t modem_new_stream_id(ModemEmit* emit);
 // milliseconds, its time from the slot's nominal start, its audio frequency,
 // its SNR in 2500 Hz.
 static void modem_emit_decode(ModemEmit* emit, const char* mode, int64_t slot_ms, double dt, double hz, double snr_db, const char* text);
+// A framed mode's slot read whole, whatever it held: [decodes] messages,
+// each already emitted. A sequence waits on it to answer what the slot said.
+static void modem_emit_slot(ModemEmit* emit, const char* mode, int64_t slot_ms, int decodes);
 // When [frame] on the kind's timeline was heard, in seconds of UTC; NAN
 // before the tap has stamped. Fed offline, frame 0 is UTC's epoch.
 static double modem_utc_s(ModemEmit* emit, int64_t frame);
@@ -374,6 +377,14 @@ static void modem_emit_decode(ModemEmit* emit, const char* mode, int64_t slot_ms
   line_number(&l, "snr", snr_db);
   line_string(&l, "text", text);
   line_add(&l, "}");
+  modem_append(emit->modem, l.text, l.len);
+}
+
+static void modem_emit_slot(ModemEmit* emit, const char* mode, int64_t slot_ms, int decodes) {
+  ModemLine l = {{0}, 0};
+  line_add(&l, "{\"t\":\"slot\"");
+  line_string(&l, "mode", mode);
+  line_add(&l, ",\"slot\":%lld,\"decodes\":%d}", (long long)slot_ms, decodes);
   modem_append(emit->modem, l.text, l.len);
 }
 

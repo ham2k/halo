@@ -30,8 +30,9 @@ class LoggingEntry {
 /// actions. Inert (all methods no-op) while nothing is attached.
 class LoggingControlsController {
   void Function(String field, String value)? _setField;
-  Future<void> Function()? _submit;
+  Future<void> Function({bool focusCall})? _submit;
   void Function()? _wipe;
+  Map<String, dynamic>? Function()? _composing;
   bool Function()? _isFieldsLocked;
   KeyEventResult Function(KeyEvent event)? _handleChord;
   void Function()? _focusCall;
@@ -46,8 +47,9 @@ class LoggingControlsController {
   /// Wired by [LoggingControls] on mount/unmount — not meant for callers.
   void attach({
     required void Function(String field, String value) setField,
-    required Future<void> Function() submit,
+    required Future<void> Function({bool focusCall}) submit,
     required void Function() wipe,
+    required Map<String, dynamic>? Function() composing,
     required bool Function() isFieldsLocked,
     required KeyEventResult Function(KeyEvent event) handleChord,
     required void Function() focusCall,
@@ -62,6 +64,7 @@ class LoggingControlsController {
     _setField = setField;
     _submit = submit;
     _wipe = wipe;
+    _composing = composing;
     _isFieldsLocked = isFieldsLocked;
     _handleChord = handleChord;
     _focusCall = focusCall;
@@ -79,6 +82,7 @@ class LoggingControlsController {
     _setField = null;
     _submit = null;
     _wipe = null;
+    _composing = null;
     _isFieldsLocked = null;
     _handleChord = null;
     _focusCall = null;
@@ -111,6 +115,22 @@ class LoggingControlsController {
 
   /// Clears the compose fields — the same as Wipe.
   void wipe() => _wipe?.call();
+
+  /// Logs the new contact in the fields, as tapping Log does, when [holds]
+  /// says it is the one meant, leaving the keyboard where it is: a contact
+  /// another surface finished, logged with whatever the operator added to
+  /// it. Null when the fields hold another contact, or a logged one open for
+  /// editing, which stay as they are; else whether it was logged — false
+  /// when the log refused it and left it in the fields, as an exchange a
+  /// scorer still wants does.
+  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds) async {
+    final entry = _composing?.call();
+    final submit = _submit;
+    if (entry == null || submit == null || !holds(entry)) return null;
+    await submit(focusCall: false);
+    final after = _composing?.call();
+    return after == null || !holds(after);
+  }
 
   /// Message 1, the CQ, was keyed from its key: an empty entry takes the
   /// keyboard to Call, and with [wipe] so does one a spot filled, wiped as

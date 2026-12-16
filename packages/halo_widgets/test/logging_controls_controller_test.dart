@@ -29,11 +29,15 @@ void main() {
     expect(controller.takeEntry(), isNull);
     expect(() => controller.putEntry(const LoggingEntry(data: {}, guesses: (forCall: null, guessed: []))), returnsNormally);
     expect(() => controller.startCq(wipe: true), returnsNormally);
+    expect(await controller.logIfHolds((_) => true), isNull);
 
     String? field;
     String? value;
     var submitted = false;
     var wiped = false;
+    bool? submitFocused;
+    var logs = true;
+    Map<String, dynamic>? composing;
     var locked = false;
     var focusedCall = false;
     var focusedPills = false;
@@ -48,8 +52,13 @@ void main() {
         field = f;
         value = v;
       },
-      submit: () async => submitted = true,
+      submit: ({focusCall = true}) async {
+        submitted = true;
+        submitFocused = focusCall;
+        if (logs) composing = null;
+      },
       wipe: () => wiped = true,
+      composing: () => composing,
       isFieldsLocked: () => locked,
       handleChord: (event) => KeyEventResult.handled,
       focusCall: () => focusedCall = true,
@@ -70,6 +79,25 @@ void main() {
     expect(submitted, isTrue);
     controller.wipe();
     expect(wiped, isTrue);
+    // A contact another surface finished is logged from the fields only
+    // while they hold it — with what the operator added — and leaves the
+    // keyboard where they are working.
+    submitted = false;
+    expect(await controller.logIfHolds((_) => true), isNull, reason: 'nothing composed');
+    const k1abc = {
+      'their': {'call': 'K1ABC'},
+      'notes': 'POTA too',
+    };
+    composing = k1abc;
+    expect(await controller.logIfHolds((e) => (e['their'] as Map)['call'] == 'K1ABD'), isNull);
+    expect(submitted, isFalse, reason: 'another contact than the one finished stays');
+    expect(await controller.logIfHolds((e) => (e['their'] as Map)['call'] == 'K1ABC'), isTrue);
+    expect((submitted, submitFocused), (true, false));
+    // Refused by the log, the entry is still there: said logged, the pane
+    // would claim a contact nobody wrote.
+    logs = false;
+    composing = k1abc;
+    expect(await controller.logIfHolds((e) => (e['their'] as Map)['call'] == 'K1ABC'), isFalse);
     locked = true;
     expect(controller.isFieldsLocked, isTrue);
     expect(controller.handleChord(chord), KeyEventResult.handled);

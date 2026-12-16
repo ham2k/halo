@@ -20,8 +20,8 @@ to the operator at install:
   `host.setRadioConnection()` and `host.setRadioSpectrum()`, and
   transmitting with `host.sendRadioCw()`, `host.playRadioVoice()`,
   `host.setRadioPtt()` and `host.stopRadioTransmit()`; from API 23,
-  `host.setAntenna()`, `host.setRotator()` and `host.stopRotator()`.
-  Implies read, since a command answers with the radio's state.
+  `host.setAntenna()`, `host.setRotator()` and `host.stopRotator()`; from
+  API 35, a modem's `transmit()`. Implies read, since a command answers with the radio's state.
 - **`requiresRadioRaw`** (extension API 11) also allows
   `host.sendRadioRaw()`, any command in the radio's own protocol. Implies
   write.
@@ -481,6 +481,34 @@ await cw.search()                           // find every station, up to four
   `search()`: they read the whole passband. The stations calling CQ go on
   the spot board only while the operator's Signals pane reads the modem;
   an extension reading it alone puts nothing there.
+- **FT8 and FT4 say each slot they read**, after its decodes, with
+  `onslot` (`{ time, timeMillis, slot, decodes }`), a slot that held
+  nothing too: `slot` is `first` or `second` of each pair of slots, the
+  pair a station sends in turn. A reply to a slot goes out once it has
+  been read.
+- **FT8 and FT4 transmit**, with `requiresRadioWrite`:
+
+  ```ts
+  const { sent, problem } = await ft8.transmit("K1ABC N0DEV FN42", { slot: "second", audioHz: 1500 })
+  ```
+
+  `transmit(message, { slot?, audioHz? })` sends one message once, in the
+  next slot that is `slot`, or the next of either, half a second into it
+  as WSJT-X does, and up to a second late when it is asked for late in
+  the slot. `audioHz` is its lowest tone, 200 to 3000; omitted, the one
+  the Signals pane sends at. It resolves once the message went out,
+  `{ sent: true }`, or did not, with a `problem`:
+  `noComputerAudio` (this computer cannot key the radio: it is not
+  connected here, or takes no key from here), `refused` (its keyer would
+  not), `unsendable` (not a message FT8 or FT4 can carry), `stopped` (the
+  operator stopped it, as Escape stops every transmission, or your handle
+  closed), `failed` (making or playing it went wrong), or `busy` (the
+  operator's own QSO in the Signals pane, or another message on the radio
+  in either mode, holds it: one transmission at a time). Closing the
+  handle stops its message, waiting or on the air. It keys the radio as the operator's voice messages do, and
+  takes no `track()` or `search()` handle: CW and RTTY do not transmit.
+  The app sends what you give it, uppercased; sequencing a QSO, and
+  logging it, is the extension's.
 - **A modem reads what the app hears.** While the radio's receive audio
   does not reach this device (its set's Listen to Audio is not On This
   Computer, or it is not connected), `onstate` says `noAudio`, and the

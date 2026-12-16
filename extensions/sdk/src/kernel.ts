@@ -610,6 +610,7 @@ for (const method of [
   "modemClose",
   "modemTrack",
   "modemSearch",
+  "modemTransmit",
   "suggestQso",
   "updateScene",
 ]) {

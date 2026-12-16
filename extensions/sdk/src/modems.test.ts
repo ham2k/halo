@@ -25,7 +25,7 @@ let refuse: string | null
     calls.push({ method, params })
     // Refused as an app that does not know the method refuses it: no events.
     if (refuse) return Promise.reject(new Error(refuse))
-    return Promise.resolve(method === "modemTrack" ? 3 : null)
+    return Promise.resolve(method === "modemTrack" ? 3 : method === "modemTransmit" ? { sent: false, problem: "busy" } : null)
   },
   registerSocket(listener: (event: Record<string, unknown>) => unknown) {
     const id = listeners.size + 1
@@ -64,23 +64,28 @@ describe("host.modems", () => {
     ft8.onstate = (s) => heard.push(["state", s])
     ft8.ondecode = (d) => heard.push(["decode", d])
     ft8.onstream = (s) => heard.push(["stream", s])
+    ft8.onslot = (s) => heard.push(["slot", s])
 
     deliver(1, { type: "state", kind: "ft8", problem: null })
     deliver(1, { type: "decode", mode: "FT8", message: "CQ K1ABC FN42", time: 0, timeMillis: 0, deltaTime: 0.1, deltaFrequency: 1200 })
+    deliver(1, { type: "slot", time: 0, timeMillis: 0, slot: "first", decodes: 1 })
 
     assert.deepEqual(heard, [
       ["state", { kind: "ft8", problem: null }],
       ["decode", { mode: "FT8", message: "CQ K1ABC FN42", time: 0, timeMillis: 0, deltaTime: 0.1, deltaFrequency: 1200 }],
+      ["slot", { time: 0, timeMillis: 0, slot: "first", decodes: 1 }],
     ])
   })
 
-  it("steers under its own id, and answers track with the stream", async () => {
+  it("steers and transmits under its own id, answering track with the stream and transmit with its outcome", async () => {
     const cw = host.modems.open("cw")
     assert.equal(await cw.track({ audioHz: 650 }), 3)
     await cw.search()
+    assert.deepEqual(await cw.transmit("CQ K1ABC FN42", { slot: "second", audioHz: 1500 }), { sent: false, problem: "busy" })
     assert.deepEqual(calls.slice(1), [
       { method: "modemTrack", params: { socketId: 1, audioHz: 650 } },
       { method: "modemSearch", params: { socketId: 1 } },
+      { method: "modemTransmit", params: { socketId: 1, message: "CQ K1ABC FN42", slot: "second", audioHz: 1500 } },
     ])
   })
 
@@ -94,6 +99,7 @@ describe("host.modems", () => {
     cw.close()
 
     await assert.rejects(cw.track({ audioHz: 650 }), /closed/)
+    await assert.rejects(cw.transmit("CQ"), /closed/, "a closed handle must not key the radio")
     deliver(1, { type: "text", streamId: 1, text: "CQ", final: true, timeMillis: 0, audioHz: 650 })
     assert.deepEqual(texts, [])
     assert.deepEqual(

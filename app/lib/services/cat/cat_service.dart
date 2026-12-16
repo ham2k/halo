@@ -841,7 +841,7 @@ class CatService extends ChangeNotifier
     // is what already knows the difference, and a gate that fails closed on
     // an answer known to be out of date, with nothing on screen to say why,
     // is worse than one that reopens.
-    final keyed = _ptt.heldOn(connectedSession(uuid)) || _keyerForNode(uuid).computerKeyed(uuid);
+    final keyed = _ptt.heldOn(connectedSession(uuid)) || _computerKeys(uuid);
     if (state.stale) return keyed;
     return state.telemetry.isTransmitting || keyed;
   }

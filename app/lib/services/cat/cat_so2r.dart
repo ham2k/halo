@@ -686,7 +686,7 @@ mixin _So2r on _KeyingSurface {
     if (!_twoKeyers) return super.stopKeying();
     // Held: the PTT key coming up is a radio falling quiet, and what waits
     // would take the air before the stop below reaches it.
-    var alsoStopped = _cancelPttWait();
+    var alsoStopped = _cancelPttWait() | _stopScheduled();
     _holdingTurns(() => alsoStopped = _ptt.release() | stopNodeTunes() | alsoStopped);
     final (a, b) = (_keyerOf('A'), _keyerOf('B'));
     if (!a.busy && !b.busy && !alsoStopped) return false;

@@ -15,10 +15,12 @@ import 'package:flutter/foundation.dart';
 
 import '../audio/radio_audio.dart';
 import '../cat/cat_service.dart';
+import '../cat/computer_voice_keyer.dart' show MadeMessagePlayer;
 import '../cat/equipment_brands.dart';
 import '../error_reporting_service.dart';
 import '../settings_service.dart';
 import '../spots_service.dart';
+import 'ftx_transmit.dart';
 
 /// Whether modems exist in this build: the experiment on, and an audio
 /// engine on this device to tap.
@@ -215,14 +217,37 @@ final class HeardDecode extends ModemHeard {
   final ModemDecodeView view;
 }
 
+/// An FT8 or FT4 slot read whole, after its decodes: what a QSO answers.
+final class HeardSlot extends ModemHeard {
+  HeardSlot(this.slotMillis, this.decodes);
+  final int slotMillis;
+  final int decodes;
+}
+
 /// What the watch reads and why it might read nothing changed: its
 /// [ModemWatch.problem], [ModemWatch.searching] or [ModemWatch.pitchHz].
 final class HeardState extends ModemHeard {}
 
 class ModemService {
-  ModemService({required this.cat, this.spots, AudioEndpoint? Function(String radio)? receiveAudio, String? Function(String radio)? manufacturer})
-    : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
-      _manufacturer = manufacturer ?? ((radio) => _madeBy(cat, radio));
+  ModemService({
+    required this.cat,
+    this.spots,
+    AudioEndpoint? Function(String radio)? receiveAudio,
+    String? Function(String radio)? manufacturer,
+    MadeMessagePlayer? Function(String radio)? player,
+  }) : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
+       _manufacturer = manufacturer ?? ((radio) => _madeBy(cat, radio)),
+       _player = player ?? ((radio) => cat.computerVoiceKeyerFor(radio));
+
+  /// What plays [radio]'s FT8 and FT4 messages: its computer voice keyer,
+  /// while it plays voice messages from this computer.
+  final MadeMessagePlayer? Function(String radio) _player;
+
+  bool _stopsWithEscape = false;
+
+  /// Stops every radio's FT8 and FT4 transmitting, as Escape does: whether
+  /// any was.
+  bool stopTransmitting() => _watches.values.fold(false, (stopped, watch) => (watch._transmitter?.stop() ?? false) | stopped);
 
   final CatService cat;
 
@@ -265,6 +290,12 @@ class ModemService {
     watch._leases++;
     if (spots) watch._spotters++;
     return watch;
+  }
+
+  void _transmits() {
+    if (_stopsWithEscape) return;
+    _stopsWithEscape = true;
+    cat.scheduledKeying.add(stopTransmitting);
   }
 
   void _drop(ModemWatch watch) {
@@ -370,6 +401,29 @@ class ModemWatch extends ChangeNotifier {
   /// The stream read at [pitchHz], while one is.
   int? get trackedStream => _tracked;
 
+  FtxTransmitter? _transmitter;
+
+  /// FT8 and FT4 transmit on this radio; null for the kinds that only read.
+  FtxTransmitter? get transmitter {
+    if (!kind.framed) return null;
+    return _transmitter ??= (() {
+      _service._transmits();
+      return FtxTransmitter(
+        kind,
+        heard,
+        player: () => _service._player(radio),
+        siblings: () => [
+          for (final other in _service._watches.values)
+            if (other != this && other.radio == radio) ?other._transmitter,
+        ],
+      );
+    })();
+  }
+
+  /// Ends the message [owner] asked this radio to send, if it has one due
+  /// or on the air.
+  void stopSending(Object owner) => _transmitter?.stopFor(owner);
+
   /// Ends this lease, taken with the same [spots]; the last closes the
   /// modem. The last that spots takes the stations it spotted off the board:
   /// nothing shows whether they still call, and once the modem closes,
@@ -380,6 +434,7 @@ class ModemWatch extends ChangeNotifier {
     _service._drop(this);
     _service.cat.removeListener(_onCat);
     _expiry?.cancel();
+    _transmitter?.dispose();
     _close();
     _unspot();
     unawaited(_heard.close());
@@ -474,6 +529,9 @@ class ModemWatch extends ChangeNotifier {
         _heard.add(HeardDecode(view));
         if (_decodes.length > kModemDecodesKept) _decodes.removeRange(0, _decodes.length - kModemDecodesKept);
         _spot(view);
+      case ModemSlotEvent():
+        _heard.add(HeardSlot(event.slotMillis, event.decodes));
+        return;
       case ModemStoppedEvent():
         // Its source closed. The radio's audio may already come in through
         // another, as when the operator picks another sound card to hear it

@@ -2198,7 +2198,7 @@ class _Translations$operation$decoder$qrp extends Translations$operation$decoder
 	@override String get markHz => 'mark (hz)';
 	@override String get noRadio => 'no radio is connected for logging.';
 	@override String get noAudio => 'the radio\'s receive audio does not reach this device. set listen to audio to on this computer for it.';
-	@override String get failed => 'the decoder could not start on this radio\'s audio.';
+	@override String get failed => 'something went wrong sending it.';
 	@override String listening({required Object mode}) => 'listening for ${mode}…';
 	@override String pitch({required Object hz}) => '${hz} hz';
 	@override String speed({required Object wpm}) => '${wpm} wpm';
@@ -2208,6 +2208,26 @@ class _Translations$operation$decoder$qrp extends Translations$operation$decoder
 	@override String get deltaTime => 'dt';
 	@override String get audioHz => 'hz';
 	@override String get message => 'message';
+	@override String get callCq => 'call cq';
+	@override String get stopSending => 'stop';
+	@override String get slotFirst => '1st';
+	@override String get slotSecond => '2nd';
+	@override String get txHz => 'tx (hz)';
+	@override String get logOn73 => 'log on 73';
+	@override String get clickToCall => 'click a station to call it, or call cq.';
+	@override String sending({required Object message}) => 'sending ${message}';
+	@override String next({required Object message, required Object n, required Object max}) => 'next: ${message}, try ${n} of ${max}';
+	@override String qsoComplete({required Object call}) => 'qso with ${call} complete';
+	@override String qsoLogged({required Object call}) => 'qso with ${call} logged';
+	@override String qsoNotLogged({required Object call}) => 'qso with ${call} complete but not logged: log it from the logging fields.';
+	@override String noAnswer({required Object call}) => 'no answer from ${call}';
+	@override String get noAnswerCq => 'no answer to the cq';
+	@override String get stopped => 'stopped';
+	@override String get noCall => 'this operation needs a callsign to transmit.';
+	@override String get noComputerAudio => 'this computer cannot key this radio: connect it here to send ft8 and ft4.';
+	@override String get refused => 'the radio would not send it.';
+	@override String get unsendable => 'that is not a message ft8 or ft4 can send.';
+	@override String get busy => 'an extension is sending on this radio.';
 }
 
 // Path: operation.lifecycle
@@ -7070,7 +7090,7 @@ extension on TranslationsQrp {
 			'operation.decoder.markHz' => 'mark (hz)',
 			'operation.decoder.noRadio' => 'no radio is connected for logging.',
 			'operation.decoder.noAudio' => 'the radio\'s receive audio does not reach this device. set listen to audio to on this computer for it.',
-			'operation.decoder.failed' => 'the decoder could not start on this radio\'s audio.',
+			'operation.decoder.failed' => 'something went wrong sending it.',
 			'operation.decoder.listening' => ({required Object mode}) => 'listening for ${mode}…',
 			'operation.decoder.pitch' => ({required Object hz}) => '${hz} hz',
 			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} wpm',
@@ -7080,6 +7100,26 @@ extension on TranslationsQrp {
 			'operation.decoder.deltaTime' => 'dt',
 			'operation.decoder.audioHz' => 'hz',
 			'operation.decoder.message' => 'message',
+			'operation.decoder.callCq' => 'call cq',
+			'operation.decoder.stopSending' => 'stop',
+			'operation.decoder.slotFirst' => '1st',
+			'operation.decoder.slotSecond' => '2nd',
+			'operation.decoder.txHz' => 'tx (hz)',
+			'operation.decoder.logOn73' => 'log on 73',
+			'operation.decoder.clickToCall' => 'click a station to call it, or call cq.',
+			'operation.decoder.sending' => ({required Object message}) => 'sending ${message}',
+			'operation.decoder.next' => ({required Object message, required Object n, required Object max}) => 'next: ${message}, try ${n} of ${max}',
+			'operation.decoder.qsoComplete' => ({required Object call}) => 'qso with ${call} complete',
+			'operation.decoder.qsoLogged' => ({required Object call}) => 'qso with ${call} logged',
+			'operation.decoder.qsoNotLogged' => ({required Object call}) => 'qso with ${call} complete but not logged: log it from the logging fields.',
+			'operation.decoder.noAnswer' => ({required Object call}) => 'no answer from ${call}',
+			'operation.decoder.noAnswerCq' => 'no answer to the cq',
+			'operation.decoder.stopped' => 'stopped',
+			'operation.decoder.noCall' => 'this operation needs a callsign to transmit.',
+			'operation.decoder.noComputerAudio' => 'this computer cannot key this radio: connect it here to send ft8 and ft4.',
+			'operation.decoder.refused' => 'the radio would not send it.',
+			'operation.decoder.unsendable' => 'that is not a message ft8 or ft4 can send.',
+			'operation.decoder.busy' => 'an extension is sending on this radio.',
 			'operation.deleteOperation' => 'delete operation',
 			'operation.loggingControlsStale' => 'activity fields may be out of date — reopen the operation to refresh them',
 			'operation.scoringQsos' => 'scoring qsos',
@@ -7092,6 +7132,8 @@ extension on TranslationsQrp {
 			'operation.spotKeysWrappedDown' => 'wrapped around to the top of the band',
 			'operation.generalOperation' => 'general operation',
 			'operation.lifecycle.paused' => 'paused',
+			_ => null,
+		} ?? switch (path) {
 			'operation.lifecycle.pausedFor' => ({required Object time}) => 'paused for ${time}',
 			'operation.lifecycle.completed' => 'operation completed',
 			'operation.lifecycle.start' => 'mark the start',
@@ -7112,8 +7154,6 @@ extension on TranslationsQrp {
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
-			_ => null,
-		} ?? switch (path) {
 			'operation.titleAt' => ({required Object value}) => 'at ${value}',
 			'operation.segmentNow' => ({required Object description}) => 'now ${description}',
 			'operation.testOperationSuffix' => 'testing',
@@ -7606,6 +7646,8 @@ extension on TranslationsQrp {
 			'map.outlineIssue.title' => 'report an outline issue',
 			'map.outlineIssue.reference' => 'which outline',
 			'map.outlineIssue.severity' => 'how bad is it?',
+			_ => null,
+		} ?? switch (path) {
 			'map.outlineIssue.minor' => 'minor nit',
 			'map.outlineIssue.major' => 'big deal',
 			'map.outlineIssue.explanation' => 'what\'s wrong with it?',
@@ -7626,8 +7668,6 @@ extension on TranslationsQrp {
 			'map.unavailable' => 'the map isn\'t available right now.',
 			'map.qthPopupTitle' => ({required Object grid}) => 'qth: ${grid}',
 			'map.distanceKm' => ({required Object distance}) => '${distance} km',
-			_ => null,
-		} ?? switch (path) {
 			'map.distanceMiles' => ({required Object distance}) => '${distance} mi',
 			'map.flat' => 'flat',
 			'map.globe' => 'globe',
@@ -8120,6 +8160,8 @@ extension on TranslationsQrp {
 			'settings.catServer.protocol' => 'protocol',
 			'settings.catServer.protocolOpts.off' => 'disabled',
 			'settings.catServer.protocolOpts.rigctld' => 'hamlib rigctld',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'ham radio deluxe®',
 			'settings.catServer.protocolOpts.n3fjp' => 'n3fjp',
@@ -8140,8 +8182,6 @@ extension on TranslationsQrp {
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: another program is using it, often ${protocol} itself. close that program or choose another port.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: this computer does not allow it. choose a port above 1024.',
 			'settings.catServer.stopped' => ({required Object protocol, required Object port}) => '${protocol} stopped listening on port ${port}. trying again…',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.title' => 'dx cluster',
 			'settings.cluster.description' => 'the server extensions post spots to and read spots from, logged in as the operator.',
 			'settings.cluster.connect' => 'connect to cluster',
@@ -8634,6 +8674,8 @@ extension on TranslationsQrp {
 			'settings.syncPanel.stuckText' => 'sync keeps failing. what you log stays on this device until it gets through.',
 			'settings.syncPanel.openSettings' => 'open sync settings',
 			'settings.accounts.title' => 'accounts, services & data sources',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.none' => 'no active extensions with accounts',
 			'settings.accounts.notConfigured' => 'not configured',
 			'settings.accounts.connected' => 'connected',
@@ -8654,8 +8696,6 @@ extension on TranslationsQrp {
 			'settings.accounts.noFileChosen' => 'no file chosen',
 			'settings.accounts.fileChosen' => 'file chosen',
 			'settings.accounts.fileTooLarge' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} kb',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.fileTooLargeBytes' => ({required Object name, required Object size}) => '${name} is too large: this account takes a file of up to ${size} bytes',
 			'settings.accounts.fileUnreadable' => ({required Object error}) => 'couldn\'t read that file: ${error}',
 			'settings.accounts.fileEmpty' => ({required Object name}) => '${name} is empty',
@@ -9148,6 +9188,8 @@ extension on TranslationsQrp {
 			'settings.station.systemLocation.device' => 'device location',
 			'settings.station.scopeInUse' => 'spectrum from',
 			'settings.station.scopeRadiosOwn' => 'the radio\'s own scope',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.split' => 'split',
 			'settings.station.splitSwap' => 'swap a/b',
 			'settings.station.splitCopy' => 'copy a to b',
@@ -9168,8 +9210,6 @@ extension on TranslationsQrp {
 			'settings.station.phoneKeyingComputer' => 'audio in this computer',
 			'settings.station.phoneKeyingComputerWords' => 'audio and words in this computer',
 			'settings.station.phoneKeyingOff' => 'phone keying is off',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.computerVoiceSettings' => 'computer audio',
 			'settings.station.cwKeyingOptions' => 'cw keying options',
 			'settings.station.noneSelected' => 'none',
@@ -9662,6 +9702,8 @@ extension on TranslationsQrp {
 			'settings.panels.profilesDescription' => 'operator callsign and station profile',
 			'settings.panels.stationProfiles' => 'station profiles',
 			'settings.panels.developerSettings' => 'developer settings',
+			_ => null,
+		} ?? switch (path) {
 			'settings.panels.developerSettingsDescription' => 'debugging and development tools',
 			'settings.panels.about' => 'about',
 			'settings.panels.aboutDescription' => 'version, credits, and legal information',
@@ -9682,8 +9724,6 @@ extension on TranslationsQrp {
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
 			'settings.systemLists.radioForPositionPhrase' => ({required Object position}) => 'the radio selected for position ${position}',
 			'commands.enableSyncFirst' => 'enable sync in settings first.',
-			_ => null,
-		} ?? switch (path) {
 			'commands.fullResyncStarted' => 'full resync started — local data was backed up first.',
 			'commands.noDataFilesMatched' => ({required Object target}) => 'no data files matched "${target}".',
 			'commands.reloadFailed' => ({required Object error}) => 'reload failed: ${error}',
@@ -10176,6 +10216,8 @@ extension on TranslationsQrp {
 			'switchAccounts.sendEmailInstead' => 'send a confirmation email instead',
 			'switchAccounts.emailSent' => ({required Object email}) => 'an email was sent to ${email}. open it and confirm the request to link this device.',
 			'switchAccounts.resendEmail' => 'resend email',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.qrPrompt' => 'scan this qr code from a device already linked to the account you want — for example with a ham2k app on your phone.',
 			'switchAccounts.serverUnreachable' => 'could not reach the sync server. try again later.',
 			'switchAccounts.emailRequired' => 'enter an email address to link.',
@@ -10196,8 +10238,6 @@ extension on TranslationsQrp {
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a json file, so it is not a qson file',
 			'qsonImport.notOperation' => ({required Object filename}) => '${filename} does not hold a qson operation',
 			'qsonImport.busy' => 'an import is already running. wait for it to finish before starting another.',
-			_ => null,
-		} ?? switch (path) {
 			'adifImport.title' => 'import qsos from adif',
 			'adifImport.reading' => ({required Object filename}) => 'reading ${filename}…',
 			'adifImport.comparing' => ({required Object filename}) => 'comparing ${filename} with earlier imports…',

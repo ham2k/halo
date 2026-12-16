@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/computer_voice_keyer.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/extensions/modem_host_calls.dart';
@@ -52,9 +53,18 @@ String probe(String key) =>
   });
 ''';
 
-({String source, ExtensionInfo info}) bundle(String key, {bool read = false}) => (
+({String source, ExtensionInfo info}) bundle(String key, {bool read = false, bool write = false}) => (
   source: probe(key),
-  info: ExtensionInfo(key: key, file: '$key.js', source: ExtensionSource.dev, core: true, name: key, hooks: const ['bench'], requiresRadioRead: read),
+  info: ExtensionInfo(
+    key: key,
+    file: '$key.js',
+    source: ExtensionSource.dev,
+    core: true,
+    name: key,
+    hooks: const ['bench'],
+    requiresRadioRead: read,
+    requiresRadioWrite: write,
+  ),
 );
 
 class _Cat extends Fake with ChangeNotifier implements CatService {
@@ -65,6 +75,9 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
 
   @override
   EquipmentNode? nodeFor(String uuid) => null;
+
+  @override
+  final scheduledKeying = <bool Function()>{};
 
   void changed() => notifyListeners();
 }
@@ -102,6 +115,23 @@ Future<void> _play(AudioEndpoint source, Float32List signal) async {
   }
 }
 
+class _Player implements MadeMessagePlayer {
+  final played = <String>[];
+  var stopped = false;
+
+  @override
+  Duration get lead => const Duration(milliseconds: 250);
+
+  @override
+  ComputerVoiceProblem? get problem => null;
+
+  @override
+  void playMade(String path, {required void Function(bool sent) done}) => played.add(path);
+
+  @override
+  void stopVoice() => stopped = true;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -111,25 +141,37 @@ void main() {
   late ModemService modems;
   late SpotsService spots;
   AudioEndpoint? audio;
+  _Player? player;
   var available = true;
 
   setUp(() async {
     engine = AudioEngine();
     cat = _Cat();
     audio = null;
+    player = _Player();
     available = true;
     spots = SpotsService(
       fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
     );
     addTearDown(spots.dispose);
-    modems = ModemService(cat: cat, spots: spots, receiveAudio: (radio) => radio == 'rig' && !(audio?.isClosed ?? true) ? audio : null);
+    modems = ModemService(
+      cat: cat,
+      spots: spots,
+      receiveAudio: (radio) => radio == 'rig' && !(audio?.isClosed ?? true) ? audio : null,
+      player: (radio) => player,
+    );
     extensions = ExtensionService();
     extensions.radioCalls.modems
       ..service = modems
       ..available = (() => available)
       ..radioNode = ((radio) => radio == 'A' || radio == 'rig' ? 'rig' : null);
     prepareExtensionServiceForTest(extensions);
-    await extensions.setDevBundles({'reader': bundle('reader', read: true), 'other': bundle('other', read: true), 'plain': bundle('plain')});
+    await extensions.setDevBundles({
+      'reader': bundle('reader', read: true),
+      'other': bundle('other', read: true),
+      'plain': bundle('plain'),
+      'sender': bundle('sender', write: true),
+    });
   });
   tearDown(() => engine.close());
 
@@ -260,6 +302,15 @@ void main() {
     expect(decode['snr'], isA<int>());
     expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: "a CQ goes on the board only while the operator's pane reads the modem");
 
+    // A sequencer answers on the slot event, not on a decode: a slot that
+    // heard nobody must say so, or it waits for decodes that never come.
+    bool itsSlot(Map<String, dynamic> e) => e['type'] == 'slot' && e['time'] == decode['time'];
+    final after = await heardUntil('reader', 'its slot read', itsSlot);
+    final read = after.firstWhere(itsSlot);
+    expect(read, containsPair('decodes', 1));
+    expect(read['slot'], (slot ~/ 7500).isEven ? 'first' : 'second');
+    expect(after.indexWhere((e) => e['type'] == 'decode'), lessThan(after.indexOf(read)), reason: 'its decodes come first');
+
     await expectLater(
       call('reader', 'modemTrack', {'socketId': opened['socketId'], 'audioHz': 1200}),
       throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('reads its whole passband'))),
@@ -370,4 +421,65 @@ void main() {
     expect(pane.searching, isFalse, reason: "the handler's track came after the pane's search");
     expect(pane.pitchHz, 900);
   });
+
+  // Transmitting keys the radio: the read grant that opens a modem must not
+  // be enough to put a station on the air.
+  test('only an extension that may command the radio transmits, and only on FT8 and FT4', () async {
+    final reading = await open('reader', {'kind': 'ft4'});
+    final sending = await open('sender', {'kind': 'ft4'});
+    final morse = await open('sender', {'kind': 'cw'});
+    await expectLater(
+      call('reader', 'modemTransmit', {'socketId': reading['socketId'], 'message': 'CQ K1ABC FN42'}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('does not declare requiresRadioWrite'))),
+    );
+    await expectLater(
+      call('sender', 'modemTransmit', {'socketId': morse['socketId'], 'message': 'CQ'}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('cw does not transmit'))),
+    );
+    await expectLater(
+      call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42', 'slot': 'third'}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('slot must be first or second'))),
+    );
+    expect(player!.played, isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A second message queued behind the first would go out in a slot the
+  // first one's sender never chose; Escape must stop an extension's message
+  // as it stops the operator's.
+  test("a message waits for its slot alone, Escape stops it, and one the radio cannot play says why", () async {
+    final sending = await open('sender', {'kind': 'ft4'});
+    final first = call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'cq k1abc fn42'});
+    final watch = modems.watch('rig', DecoderKind.ft4);
+    addTearDown(watch.release);
+    for (var i = 0; i < 200 && !watch.transmitter!.busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(await call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42'}), {'sent': false, 'problem': 'busy'});
+
+    expect(cat.scheduledKeying.any((stop) => stop()), isTrue, reason: 'Escape reaches the message waiting for its slot');
+    expect(await first, {'sent': false, 'problem': 'stopped'});
+    // Its slot may come round before the stop on a loaded machine: a
+    // message already on the air must have had its voice stopped.
+    expect(player!.played.isEmpty || player!.stopped, isTrue, reason: 'Escape took it off the air');
+
+    player = null;
+    expect(await call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42'}), {'sent': false, 'problem': 'noComputerAudio'});
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The modem outlives the handle while the pane reads it: a message the
+  // extension left queued would key the radio after it closed, or after the
+  // operator turned the extension off.
+  test("closing a handle stops the message it asked for, though the pane still reads the modem", () async {
+    final pane = modems.watch('rig', DecoderKind.ft4, spots: true);
+    addTearDown(() => pane.release(spots: true));
+    final sending = await open('sender', {'kind': 'ft4'});
+    final sent = call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42'});
+    for (var i = 0; i < 200 && !pane.transmitter!.busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await call('sender', 'modemClose', {'socketId': sending['socketId']});
+    expect(await sent, {'sent': false, 'problem': 'stopped'});
+    expect(pane.transmitter!.busy, isFalse);
+    expect(player!.played.isEmpty || player!.stopped, isTrue, reason: 'nothing left to key, or taken off the air');
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }

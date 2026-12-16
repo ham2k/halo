@@ -29,11 +29,12 @@ const maxModemHandlesPerBundle = 8;
 const maxHeldModemEvents = 256;
 
 /// Reached through `RadioHostCalls`, which grants them under
-/// `requiresRadioRead`: what a modem reads is what the radio hears.
+/// `requiresRadioRead`: what a modem reads is what the radio hears. Its
+/// `modemTransmit` keys the radio, and takes `requiresRadioWrite`.
 class ModemHostCalls {
   ModemHostCalls({required this.bundleOf});
 
-  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch'};
+  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch', 'modemTransmit'};
 
   static bool handles(String method) => _methods.contains(method);
 
@@ -120,6 +121,7 @@ class ModemHostCalls {
     return switch (method) {
       'modemClose' => _close(socketId as int),
       'modemTrack' => _track(handle, params['audioHz']),
+      'modemTransmit' => await _transmit(handle, params),
       _ => _search(handle),
     };
   }
@@ -183,6 +185,27 @@ class ModemHostCalls {
     watch.search();
   }
 
+  /// One message, in the next slot or the next of `slot` (`first`,
+  /// `second`), its lowest tone at `audioHz` or the radio's own: answered
+  /// once it went out or did not, with why.
+  Future<Map<String, Object?>> _transmit(_Handle handle, Map<String, dynamic> params) async {
+    final transmitter = handle.watch.transmitter;
+    if (transmitter == null) throw ExtensionHostException('modemTransmit: ${handle.watch.kind.id} does not transmit; ft8 and ft4 do');
+    final message = params['message'];
+    if (message is! String || message.trim().isEmpty) throw ExtensionHostException('modemTransmit: message must be a message to send');
+    final slot = params['slot'];
+    if (slot != null && slot != 'first' && slot != 'second') throw ExtensionHostException('modemTransmit: slot must be first or second');
+    final audioHz = params['audioHz'];
+    if (audioHz != null && (audioHz is! num || audioHz < 200 || audioHz > 3000)) throw ExtensionHostException('modemTransmit: audioHz must be 200-3000');
+    final problem = await transmitter.sendOnce(
+      message.trim().toUpperCase(),
+      parity: slot == null ? null : (slot == 'first' ? 0 : 1),
+      audioHz: (audioHz as num?)?.toDouble(),
+      owner: handle,
+    );
+    return {'sent': problem == null, 'problem': ?problem?.name};
+  }
+
   /// [heard] as the extension reads it (docs/extensions/radio.md#modems).
   /// Figures not known yet are left out, never zero.
   @visibleForTesting
@@ -217,6 +240,13 @@ class ModemHostCalls {
       'wpm': ?(text.wpm ?? view.wpm),
     },
     HeardDecode(:final view) => _decodeOf(view),
+    HeardSlot(:final slotMillis, :final decodes) => {
+      'type': 'slot',
+      'time': slotMillis % Duration.millisecondsPerDay,
+      'timeMillis': slotMillis + nowMillis() - realNowMillis(),
+      'slot': (slotMillis ~/ watch.kind.slot.inMilliseconds).isEven ? 'first' : 'second',
+      'decodes': decodes,
+    },
   };
 
   /// WSJT-X's `decode`, by its field names, so the code that reads WSJT-X
@@ -251,6 +281,9 @@ class _Handle {
 
   void release() {
     unawaited(subscription?.cancel());
+    // A closed handle keys nothing: the message it asked for would go out
+    // later from a modem the pane or another extension still holds.
+    watch.stopSending(this);
     watch.release();
   }
 }

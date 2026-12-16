@@ -88,6 +88,13 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
       // directory found, a set picked — is one this service announces.
       addListener(keyer.syncComputerKeyers);
     }
+    // Once a radio's voice keyer exists, its FT8 keyer goes at once, not at
+    // the next slot: two keyers on one radio key and play over each other.
+    addListener(() {
+      for (final uuid in _madeKeyers.keys.toList()) {
+        if (_keyerForNode(uuid).voiceKeyerFor(uuid) is ComputerVoiceKeyer) _dropMadeKeyer(uuid);
+      }
+    });
     // Made now rather than when first asked for: it is what makes a
     // templated message, and a key can ask for one before any surface has.
     final words = _keying.voicedWords;
@@ -98,6 +105,7 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
     for (final keyer in _keyers.values) {
       keyer.disposeComputerKeyers();
     }
+    _madeKeyers.keys.toList().forEach(_dropMadeKeyer);
   }
 
   late final _radioKeyers = {
@@ -234,9 +242,63 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
   /// Escape: stops every message, chain and repeat — under SO2R, see
   /// `_So2r.stopKeying` for what it leaves.
   bool stopKeying() {
-    final released = _ptt.release(), tuneStopped = stopNodeTunes();
-    return _keying.stopKeying(alsoStopped: released || tuneStopped);
+    final released = _ptt.release(), tuneStopped = stopNodeTunes(), scheduled = _stopScheduled();
+    return _keying.stopKeying(alsoStopped: released || tuneStopped || scheduled);
   }
+
+  /// What keys on a schedule of its own and stops with Escape, each saying
+  /// whether it had anything to stop: an FT8 or FT4 QSO between its slots
+  /// (docs/design/modems.md § 9) would otherwise key again at its next one.
+  final scheduledKeying = <bool Function()>{};
+
+  bool _stopScheduled() => scheduledKeying.fold(false, (stopped, stop) => stop() | stopped);
+
+  /// What plays a message made for [uuid] on this computer, FT8's and
+  /// FT4's: its computer voice keyer while it plays its voice messages from
+  /// here, else one of its own while the radio is connected and takes the
+  /// key, whatever its Phone Keying — that picks where voice messages come
+  /// from, not whether this computer's audio reaches the radio. Never both:
+  /// two keyers on one radio would key and play over each other.
+  ComputerVoiceKeyer? computerVoiceKeyerFor(String uuid) {
+    final keying = _keyerForNode(uuid);
+    if (keying.voiceKeyerFor(uuid) case final ComputerVoiceKeyer keyer) {
+      _dropMadeKeyer(uuid);
+      return keyer;
+    }
+    final audio = keying.voiceAudio, session = connectedSession(uuid);
+    final made = _madeKeyers[uuid];
+    if (audio == null || session is! PttSession) {
+      _dropMadeKeyer(uuid);
+      return null;
+    }
+    if (made != null && identical(made.ptt, session)) return made;
+    _dropMadeKeyer(uuid);
+    return _madeKeyers[uuid] = ComputerVoiceKeyer(
+      ptt: session,
+      audio: audio,
+      config: () => nodeFor(uuid)?.config ?? const {},
+      // It plays only messages made for it, never a memory.
+      fileFor: (_) => '',
+      report: (_) {},
+    );
+  }
+
+  final _madeKeyers = <String, ComputerVoiceKeyer>{};
+
+  void _dropMadeKeyer(String uuid) {
+    final keyer = _madeKeyers.remove(uuid);
+    if (keyer == null) return;
+    try {
+      keyer
+        ..stopVoice()
+        ..dispose();
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:stop-voice');
+    }
+  }
+
+  /// Whether this computer keys [uuid] for a message it plays.
+  bool _computerKeys(String uuid) => _keyerForNode(uuid).computerKeyed(uuid) || (_madeKeyers[uuid]?.keyed ?? false);
 
   bool get escapeStoppedKeying => _keying.escapeStoppedKeying;
 

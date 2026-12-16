@@ -462,6 +462,79 @@ void main() {
     });
   });
 
+  // An FT8 or FT4 message (docs/design/modems.md § 9) goes out the way a
+  // memory does. Shown as a memory, the keyer area would light a button for
+  // it; followed by the queue, a CQ memory would ride its key into the next
+  // slot; and an end not told, the QSO would never send its next message.
+  group('a message made for one transmission', () {
+    setUp(() => audio.lengths['/t/ft8.wav'] = const Duration(milliseconds: 12640));
+
+    test('keys with the lead, shows no memory, and says when it played through', () {
+      fakeAsync((async) {
+        final queued = [2];
+        keyer = ComputerVoiceKeyer(
+          ptt: radio,
+          audio: audio,
+          config: () => config,
+          fileFor: (n) => '/v/$n.wav',
+          report: reports.add,
+          following: () => queued.isEmpty ? null : queued.removeAt(0),
+        );
+        final ended = <bool>[];
+        keyer.playMade('/t/ft8.wav', done: ended.add);
+        expect(radio.sent, [true]);
+        expect(keyer.lead, lead);
+        async.elapse(lead);
+        expect(audio.plays.single.path, '/t/ft8.wav');
+        audio.plays.single.end();
+        async.flushMicrotasks();
+        async.elapse(tail);
+        expect(ended, [true]);
+        expect(radio.sent, [true, false], reason: 'unkeyed after it, the queued memory left for its own key');
+        expect(queued, [2]);
+        expect(reports.whereType<VoiceActivity>(), isEmpty);
+      });
+    });
+
+    test('stopped, refused, or replaced by a memory, it says it did not go', () {
+      fakeAsync((async) {
+        start();
+        final ended = <bool>[];
+        keyer.playMade('/t/ft8.wav', done: ended.add);
+        async.elapse(lead);
+        keyer.stopVoice();
+        expect(ended, [false]);
+        expect(radio.sent, [true, false]);
+
+        keyer.playMade('/t/ft8.wav', done: ended.add);
+        keyer.playVoiceMemory(1);
+        expect(ended, [false, false]);
+
+        keyer.stopVoice();
+        config.remove(voiceOutputConfigKey);
+        keyer.playMade('/t/ft8.wav', done: ended.add);
+        expect((ended.last, keyer.problem), (false, ComputerVoiceProblem.noOutput));
+        expect(ended, hasLength(3), reason: 'told once each');
+        expect(reports.whereType<VoiceActivity>().where((r) => r.memory == ComputerVoiceKeyer.madeMessage), isEmpty);
+      });
+    });
+
+    // Told before the problem is set, the transmitter reads none and says
+    // the operator stopped it, hiding the fix the keyer's reason names.
+    test('one that fails partway says it did not go, with the reason already set', () async {
+      await reporting((async) {
+        start();
+        ComputerVoiceProblem? why;
+        keyer.playMade('/t/ft8.wav', done: (sent) => why = sent ? null : keyer.problem);
+        async.elapse(lead);
+        audio.plays.single.breakOff();
+        async.flushMicrotasks();
+        expect(why, ComputerVoiceProblem.unplayable);
+        async.elapse(voiceDoubtLinger);
+      });
+    });
+  });
+
   group('messages queued behind each other', () {
     late List<int> queued;
 

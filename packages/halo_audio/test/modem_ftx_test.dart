@@ -59,6 +59,22 @@ void main() {
         expect(d.audioHz, closeTo(1234, 1));
       });
 
+      // A sequence answers a slot once it is read: a slot that heard
+      // nobody must say so too, or the answer waits on decodes that never
+      // come, and one said before its decodes answers without them.
+      test('says each slot it read, after its decodes, an empty one too', () {
+        final modem = Modem.offline(kind);
+        final List<ModemEvent> events;
+        try {
+          events = modem.feed(slots(kind, 3, [(1, 0.8, 'CQ K1ABC FN42', 1234, 0)])).where((e) => e is ModemDecodeEvent || e is ModemSlotEvent).toList();
+        } finally {
+          modem.close();
+        }
+        final read = events.whereType<ModemSlotEvent>().toList();
+        expect(read.map((e) => (e.mode, e.slotMillis, e.decodes)), [(mode, 0, 0), (mode, slotMillis, 1), (mode, 2 * slotMillis, 0)]);
+        expect(events.indexWhere((e) => e is ModemDecodeEvent), events.indexOf(read[1]) - 1, reason: 'its decode comes just before it');
+      });
+
       test('gives its SNR in 2500 Hz, as WSJT-X does', () {
         for (final snr in [-12.0, 0.0, 10.0]) {
           final d = decode(kind, slots(kind, 2, [(0, 0.5, 'CQ K1ABC FN42', 1000, snr)])).single;

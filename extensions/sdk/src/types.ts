@@ -4171,6 +4171,36 @@ export interface ModemDecode {
   rfHz?: number
 }
 
+/// An FT8 or FT4 slot read whole, after its decodes and whether or not it
+/// held any: what an extension answering the band waits on. `time` and
+/// `timeMillis` as a decode's, `slot` which of each pair of slots it is,
+/// `decodes` how many it held. Extension API 35.
+export interface ModemSlot {
+  time: number
+  timeMillis: number
+  slot: "first" | "second"
+  decodes: number
+}
+
+/// What `transmit()` sends: `slot` the first or second of each pair of
+/// slots, omitted the next of either; `audioHz` the lowest tone, omitted
+/// the one the Signals pane sends at. Extension API 35.
+export interface ModemTransmitOptions {
+  slot?: "first" | "second"
+  audioHz?: number
+}
+
+/// How a `transmit()` ended: `sent`, or why not. `noComputerAudio`: this
+/// computer cannot key the radio. `refused`: its keyer would not play it.
+/// `unsendable`: no message FT8 or FT4 can send. `stopped`: the operator
+/// stopped it, another took its place, or the handle closed. `failed`:
+/// making or playing it went wrong. `busy`: the Signals pane's QSO or
+/// another message holds the radio. Extension API 35.
+export interface ModemTransmitResult {
+  sent: boolean
+  problem?: "noComputerAudio" | "refused" | "unsendable" | "stopped" | "busy" | "failed"
+}
+
 /// A modem `host.modems.open` leased: the app's own, shared with the Signals
 /// pane and every other extension reading that kind on that radio. Events
 /// reach the handlers outside any hook call; `onstate` comes first, with
@@ -4182,6 +4212,7 @@ export interface ModemHandle {
   onstream: ((stream: ModemStream) => void) | null
   ontext: ((text: ModemText) => void) | null
   ondecode: ((decode: ModemDecode) => void) | null
+  onslot: ((slot: ModemSlot) => void) | null
   onerror: ((event: { message: string }) => void) | null
   onclose: (() => void) | null
   /// CW or RTTY: read one stream at `audioHz` (in RTTY, the mark), for
@@ -4191,6 +4222,10 @@ export interface ModemHandle {
   /// CW or RTTY: find every station that stands clear, up to four, for
   /// everyone reading this modem.
   search(): Promise<void>
+  /// FT8 or FT4: sends `message` once, keying the radio, in the next slot
+  /// (or the next of `options.slot`). Resolves once it went out or did not.
+  /// Needs `requiresRadioWrite`. Extension API 35.
+  transmit(message: string, options?: ModemTransmitOptions): Promise<ModemTransmitResult>
   close(): void
 }
 

@@ -40,6 +40,7 @@ class RadioHostCalls {
     'playRadioVoice',
     'setRadioPtt',
     'stopRadioTransmit',
+    'modemTransmit',
     'setAntenna',
     'setRotator',
     'stopRotator',

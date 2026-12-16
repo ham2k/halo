@@ -293,6 +293,7 @@ extension _Connection on CatService {
         _keyerForNode(uuid)
           ..noteTransmitting(uuid, transmitting)
           ..noteRadioTransmitting(uuid, transmitting);
+        _madeKeyers[uuid]?.onTransmitting(transmitting);
         // An offered radio's status carries its TX state to the peer.
         _keying.onKeyingChanged();
         _meterReadings.notify();

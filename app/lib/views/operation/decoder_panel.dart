@@ -12,7 +12,9 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/cat/cat_service.dart';
+import '../../services/modem/ftx_qso.dart' show ftxPartsOf;
 import '../../services/modem/modem_service.dart';
+import 'decoder_transmit.dart';
 
 /// Stored in saved layouts, so it stays as it is whatever the pane reads: a
 /// new id leaves every saved placement of the pane missing.
@@ -22,9 +24,12 @@ const String decoderPanelId = 'cwDecoder';
 const _kindLabels = {DecoderKind.cw: 'CW', DecoderKind.rtty: 'RTTY', DecoderKind.ft8: 'FT8', DecoderKind.ft4: 'FT4'};
 
 class DecoderPanel extends StatefulWidget {
-  const DecoderPanel({super.key, required this.modems});
+  const DecoderPanel({super.key, required this.modems, this.station});
 
   final ModemService modems;
+
+  /// The operation FT8 and FT4 transmit for; none reads only.
+  final FtxStation? station;
 
   @override
   State<DecoderPanel> createState() => _DecoderPanelState();
@@ -37,6 +42,8 @@ class _DecoderPanelState extends State<DecoderPanel> {
 
   /// The kind the operator picked; null reads what the radio's mode calls for.
   DecoderKind? _chosen;
+
+  final _transmit = GlobalKey<FtxControlsState>();
 
   @override
   void initState() {
@@ -138,13 +145,21 @@ class _DecoderPanelState extends State<DecoderPanel> {
                 ),
             ],
           ),
+          if (widget.station case final station? when watch.kind.framed) ...[
+            const SizedBox(height: Space.md),
+            FtxControls(key: _transmit, watch: watch, station: station, dialKHz: () => _cat.stateFor(watch.radio).vfo.freqKHz),
+          ],
           const SizedBox(height: Space.md),
           Expanded(
             child: switch (watch.problem) {
               ModemProblem.noAudio => note(t.noAudio),
               ModemProblem.failed => note(t.failed),
               null when watch.kind.framed && watch.decodes.isEmpty => note(t.listening(mode: _kindLabels[watch.kind]!)),
-              null when watch.kind.framed => ModemDecodeList(decodes: watch.decodes),
+              null when watch.kind.framed => ModemDecodeList(
+                decodes: watch.decodes,
+                me: widget.station?.call(),
+                onPick: widget.station == null ? null : (view) => _transmit.currentState?.call(view),
+              ),
               null when watch.streams.isEmpty => note(t.listening(mode: _kindLabels[watch.kind]!)),
               null => ListView(children: [for (final stream in watch.streams) _StreamLine(stream: stream)]),
             },
@@ -219,10 +234,16 @@ class _StreamLine extends StatelessWidget {
 /// marked out. The list stays at its bottom as decodes come in; scrolled up
 /// to read, it holds the lines being read where they are.
 class ModemDecodeList extends StatefulWidget {
-  const ModemDecodeList({super.key, required this.decodes});
+  const ModemDecodeList({super.key, required this.decodes, this.me, this.onPick});
 
   /// Oldest first.
   final List<ModemDecodeView> decodes;
+
+  /// Our call: the lines sent to it stand out.
+  final String? me;
+
+  /// A line tapped: its station called.
+  final void Function(ModemDecodeView view)? onPick;
 
   @override
   State<ModemDecodeList> createState() => _ModemDecodeListState();
@@ -257,6 +278,8 @@ class _ModemDecodeListState extends State<ModemDecodeList> {
     const mono = TextStyle(fontFamily: 'RobotoMono', fontSize: 14, height: _lineHeight / 14);
     final header = mono.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6));
     final cqStyle = mono.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold);
+    final toUsStyle = mono.copyWith(color: theme.colorScheme.error, fontWeight: FontWeight.bold);
+    final me = widget.me;
     final rule = BorderSide(color: theme.colorScheme.outlineVariant);
     final decodes = widget.decodes;
     return Column(
@@ -276,7 +299,8 @@ class _ModemDecodeListState extends State<ModemDecodeList> {
               final view = decodes[at];
               final decode = view.decode;
               final newSlot = at > 0 && decodes[at - 1].decode.slotMillis != decode.slotMillis;
-              return DecoratedBox(
+              final toUs = me != null && me.isNotEmpty && ftxPartsOf(decode.message)?.to == me;
+              final row = DecoratedBox(
                 decoration: BoxDecoration(border: newSlot ? Border(top: rule) : null),
                 child: _DecodeRow(
                   time: _utc(decode.slotMillis),
@@ -284,9 +308,11 @@ class _ModemDecodeListState extends State<ModemDecodeList> {
                   dt: decode.deltaTime.toStringAsFixed(1),
                   hz: decode.audioHz.round().toString(),
                   message: decode.message,
-                  style: view.cq != null ? cqStyle : mono,
+                  style: toUs ? toUsStyle : (view.cq != null ? cqStyle : mono),
                 ),
               );
+              final pick = widget.onPick;
+              return pick == null ? row : InkWell(onTap: () => pick(view), child: row);
             },
           ),
         ),

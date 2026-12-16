@@ -526,6 +526,7 @@ static void ftx_decode(Ftx* f, ModemEmit* emit) {
     double snr = noise > 0 && d->power > 0 ? 10 * log10(d->power / noise) : NAN;
     modem_emit_decode(emit, f->p->mode, slot_ms, d->time_s - FTX_START_S, d->hz, snr, d->text);
   }
+  modem_emit_slot(emit, f->p->mode, slot_ms, count);
   ftx_hash_age(&f->hashes);
   g_ftx_hashes = was;
 }

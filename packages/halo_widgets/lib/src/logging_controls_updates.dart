@@ -167,6 +167,7 @@ extension _WidgetUpdates on _LoggingControlsState {
     setField: _devSetField,
     submit: _log,
     wipe: _wipe,
+    composing: () => widget.session.editingQso == null && _draft.hasComposedValues ? _draft.toData() : null,
     isFieldsLocked: () => _fieldsLocked,
     handleChord: _handleChord,
     focusCall: _callFocus.requestFocus,

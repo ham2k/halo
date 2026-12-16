@@ -7,8 +7,8 @@ threads of their own; the app's views and its extensions drive them and read
 what they find.
 
 Status: the host, the tap, CW, RTTY, FT8 and FT4 decoders, the app's
-`ModemService`, the Signals pane and `host.modems` implemented behind **EXP MODEM** (§ 11). The rest is
-design. Neither tester notes nor release notes mention modems before the
+`ModemService`, the Signals pane, `host.modems` and FT8 and FT4 transmit
+implemented behind **EXP MODEM** (§ 11). The rest is design. Neither tester notes nor release notes mention modems before the
 experiment ships.
 
 ## 1. Decisions
@@ -99,6 +99,7 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 {"t":"stream","id":3,"state":"locked","hz":702.5,"width":100,"snr":24.1,"wpm":22.0}
 {"t":"text","stream":3,"final":true,"frame":1234560,"us":81234567890,"text":"CQ ","snr":24.1,"conf":0.9,"wpm":22.0}
 {"t":"decode","mode":"FT8","slot":1765800000000,"dt":0.3,"hz":1234.0,"snr":-12.0,"text":"CQ K1ABC FN42"}
+{"t":"slot","mode":"FT8","slot":1765800000000,"decodes":1}
 {"t":"stopped","why":"source"}
 {"t":"lost","events":12}
 ```
@@ -110,6 +111,8 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 - A decode's `slot` is its slot's start in UTC milliseconds since 1970, and
   `dt` its start in seconds from half a second past it, where a station on
   time starts (§ 6).
+- A `slot` follows a framed slot's decodes once it is read, one for a
+  slot that held nothing too: what a reply waits on (§ 9).
 - Figures absent from an event are not known yet, never zero.
 - Numbers are written as integers and a three-digit fraction, never
   through `printf`'s `%f` or `%g`: those follow the process's locale, which
@@ -118,9 +121,9 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 In Dart, `AudioEngine.openModem(source, kind)` opens one on a source, and
 `Modem.offline(kind)` one to feed; both give a `Modem` with an `events`
 stream of `ModemStreamEvent`, `ModemTextEvent`, `ModemDecodeEvent`,
-`ModemStoppedEvent` and `ModemLostEvent`. `Modem.synthesize(kind, message)`
-makes an FT8 or FT4 message into the audio a station sends, for the tests
-now and for transmit (§ 9) later. The stream delivers asynchronously, so a listener may
+`ModemSlotEvent`, `ModemStoppedEvent` and `ModemLostEvent`.
+`Modem.synthesize(kind, message)` makes an FT8 or FT4 message into the
+audio a station sends, for transmit (§ 9) and the tests. The stream delivers asynchronously, so a listener may
 close the modem from inside its handler.
 
 ## 4. CW
@@ -354,16 +357,74 @@ await cw.search()
 
 ## 9. Transmit
 
-A modulator's audio enters the engine as a pushed source routed to the
-radio's transmit sink through the transmit gate; keying is
-`ComputerAudioPttSession` and `CatKeying`, unchanged. FT8 slots are timed on
-`realNowUtc()`, never the app clock, or developer time travel would move a
-transmission off the air's 15-second schedule ([time.md](time.md)).
-An extension transmits through a modem under `requiresRadioWrite`, which
-already lets it key the radio, as receiving needs only `requiresRadioRead`
-(§ 8); there is no modem capability of its own. A transmission starts
-only on the operator's action and stops with `stopRadioTransmit` or Escape,
-as a tune does. CW stays on the radio's keyer (`sendRadioCw`).
+FT8 and FT4 transmit; CW stays on the radio's keyer (`sendRadioCw`), and
+RTTY does not.
+
+- **The audio is a voice message's.** `Modem.synthesize` makes a message's
+  tones (`ft8_lib`'s encoder, GFSK-shaped), scaled to half of full scale,
+  written as a WAV and played by the radio's `ComputerVoiceKeyer` through
+  `playMade`: the same output device, PTT, lead and tail, and the same
+  refusals, as the operator's voice messages. While the radio's Phone
+  Keying plays voice messages from this computer, that keyer plays FT8 too;
+  otherwise a keyer of FT8's own does (`CatService.computerVoiceKeyerFor`),
+  for any connected radio this computer can key — Phone Keying picks where
+  voice messages come from, not whether this computer's audio reaches the
+  radio. Never both on one radio, or they would key over each other. Keyed
+  for a message, the radio counts as transmitting, as it does for a voice
+  message, so an antenna switch waits. A message made for one transmission
+  shows in no voice memory and is followed by nothing.
+- **Timing is the air's.** A message keys at its slot's start plus
+  `kFtxStart` (0.5 s, WSJT-X's) less the keyer's lead, on `realNowMillis()`,
+  never the app clock, or developer time travel would move it off the
+  air's schedule ([time.md](time.md)). Asked for late in the slot, it goes
+  in that slot up to `kFtxLateStart` (1 s) late, the rest of the message
+  still fitting; later, in the next. The limit is the slot's, never a
+  second from whenever a timer fired.
+- **A reply waits for its slot to be read.** The decoder reads a slot once
+  its audio is whole, about half a second into the next, and says so with
+  a `slot` event after its decodes (`ModemSlotEvent`, `HeardSlot`), one for
+  a slot that held nothing too. A QSO's message due at its time waits for
+  the slot before it to be read, `kFtxLateStart` at most, then goes with
+  what was heard; without the event, the answer would either go before the
+  report it answers is decoded or wait on decodes that never come.
+- **The sequence** (`FtxQso`) is the standard one: CQ, grid, report,
+  R-report, RR73, 73, answering or calling, from whichever step the other
+  station's message puts it at. Only messages to us from the station worked
+  move it, and `RR73` is never a grid; a message unanswered goes again,
+  five times, then the QSO gives up. It is complete once the reports are
+  exchanged and our RR73 or 73 is out. A message counts for the step it
+  was sent for: an answer read while it was on the air moves the QSO on,
+  and what is due then has not gone out yet (`FtxTransmitter` drives it,
+  one per radio and kind, on the `ModemWatch`).
+- **The operator's surface** is the Signals pane's: Call CQ, a click on a
+  decode to call its sender (a CQ answered, a station calling us worked as
+  our CQ would have), the slot to call in, the tone, Stop, and *Log on 73*.
+  Each step fills the logging fields (call, grid, reports, mode, and the
+  dial's frequency and band, so the fill never moves the radio) as it
+  learns them, without bringing the logging pane forward over the pane's
+  Stop; under SO2R, only while the operator is in that radio's set. With
+  *Log on 73* on, a complete QSO is logged once: the fields, as their Log
+  button does, while they still hold it (the same call and reports), so
+  the refs and notes the operator added go in; on its own when the
+  operator has since made the fields another contact, which stays. A log
+  the fields refuse, as a contest's missing exchange does, stays in them
+  and the pane says it was not logged. The pane's hold on the QSO lives
+  with the transmitter: a layout change that mounts the pane anew carries
+  it on, and a pane closed for good ends it.
+- **Escape stops it.** The transmitter registers in
+  `CatService.scheduledKeying`, which `stopKeying` runs, as it runs a
+  waiting PTT: a message on the air stops its voice, one waiting for its
+  slot never keys, and the QSO ends.
+- **Extensions** transmit one message at a time through a modem handle,
+  under `requiresRadioWrite`, which already lets them key the radio, as
+  receiving needs only `requiresRadioRead` (§ 8); there is no modem
+  capability of its own. The app sends; sequencing is the extension's. A
+  message counts for its handle alone: it moves no QSO of the pane's, and
+  closing the handle stops it, waiting or on the air. A radio holds one
+  transmission among its FT8 and FT4 transmitters, which share its keyer;
+  the operator's QSO takes the radio from an extension's message. A
+  message is refused, `busy`, while the operator's QSO or another message
+  holds the radio, and each `transmit()` answers with its own outcome.
 
 ## 10. Licensing
 
@@ -385,7 +446,8 @@ The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 3. **FT8/FT4 receive** (§ 6), the pane listing decodes, and CQs as spots.
    Done.
 4. **`host.modems`** (§ 8). Done.
-5. **FT8 transmit** (§ 9).
+5. **FT8 and FT4 transmit** (§ 9): auto-sequenced QSOs in the pane, and
+   `transmit()` for extensions.
 6. **IQ input and a CW skimmer**: the host mixes each stream down from an
    SDR's IQ ring, so the same CW kind reads a band.
 

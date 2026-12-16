@@ -8,7 +8,12 @@
 
 part of 'logging_panel.dart';
 
-mixin _LoggingPanelDrafts on State<LoggingPanel> {
+/// What the operation view asks of its logging panel, through its key.
+abstract interface class LoggingPanelEntries {
+  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds);
+}
+
+mixin _LoggingPanelDrafts on State<LoggingPanel> implements LoggingPanelEntries {
   /// How long typing settles before the entry is written: a write per
   /// keystroke is a database transaction per keystroke, and a crash inside
   /// this window loses only what was typed in it.
@@ -27,6 +32,14 @@ mixin _LoggingPanelDrafts on State<LoggingPanel> {
   late final String _exitCloserKey = 'drafts:${identityHashCode(this)}';
 
   LoggingControlsController _controllerForSet(String radio);
+
+  /// Logs the set whose new contact [holds] names, as its Log button does,
+  /// leaving the keyboard where it is: a contact another surface finished,
+  /// with whatever the operator added to it. Null when no set held it, else
+  /// whether it was logged ([LoggingControlsController.logIfHolds]).
+  @override
+  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds) async =>
+      await _controllerForSet('A').logIfHolds(holds) ?? await _controllerForSet('B').logIfHolds(holds);
 
   @override
   void initState() {

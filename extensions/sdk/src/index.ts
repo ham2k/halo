@@ -59,6 +59,9 @@ import type {
   ModemStream,
   ModemText,
   ModemDecode,
+  ModemSlot,
+  ModemTransmitOptions,
+  ModemTransmitResult,
   ClusterLine,
   ClusterMatch,
   Spot,
@@ -423,6 +426,7 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
     onstream: null,
     ontext: null,
     ondecode: null,
+    onslot: null,
     onerror: null,
     onclose: null,
     async track(options: { audioHz: number }) {
@@ -430,6 +434,9 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
     },
     async search() {
       await live("modemSearch", {})
+    },
+    async transmit(message: string, options?: ModemTransmitOptions) {
+      return (await live("modemTransmit", { message, ...options })) as ModemTransmitResult
     },
     close() {
       if (closed) return
@@ -455,6 +462,8 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
         return closed ? undefined : handle.ontext?.(fields as unknown as ModemText)
       case "decode":
         return closed ? undefined : handle.ondecode?.(fields as unknown as ModemDecode)
+      case "slot":
+        return closed ? undefined : handle.onslot?.(fields as unknown as ModemSlot)
       case "error":
         return closed ? undefined : handle.onerror?.({ message: String(event.message ?? "") })
       case "close":

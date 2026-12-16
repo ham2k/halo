@@ -235,6 +235,35 @@ void main() {
     cat.stopVoice();
   });
 
+  // Phone Keying picks where voice messages come from, not whether this
+  // computer's audio reaches the radio: tying FT8 to it refuses every radio
+  // whose voice messages are its own memories.
+  test("FT8 plays through the radio's sound device whatever its Phone Keying, keyed like a voice message", () async {
+    final cat = services.cat;
+    audio.lengths['/ft8.wav'] = const Duration(milliseconds: 1200);
+    final node = await connectRig(fromComputer: false);
+    expect(cat.voiceMessagesFromComputer, isFalse);
+
+    final keyer = cat.computerVoiceKeyerFor(node.uuid)!;
+    expect(cat.computerVoiceKeyerFor(node.uuid), same(keyer));
+    bool? sent;
+    keyer.playMade('/ft8.wav', done: (ok) => sent = ok);
+    await pumpEventQueue();
+    expect(audio.plays.single.path, '/ft8.wav');
+    // Without the radio's keying counting toward transmitting, a CQ or a
+    // logged QSO meanwhile thinks the radio is listening.
+    expect(cat.radio1IsTransmitting, isTrue);
+
+    // Two keyers on one radio would key and play over each other.
+    await cat.selectVoiceKeyingSource(VoiceKeyingSource.computer);
+    await cat.selectVoiceMessageSet(cq.id);
+    await pumpEventQueue();
+    expect(audio.plays.single.stopped, isTrue);
+    expect(sent, isFalse);
+    expect(cat.radio1IsTransmitting, isFalse);
+    expect(cat.computerVoiceKeyerFor(node.uuid), isNot(same(keyer)));
+  });
+
   test('switching back to the radio\'s memories mid-message stops it and unkeys', () async {
     final cat = services.cat;
     await connectRig();
