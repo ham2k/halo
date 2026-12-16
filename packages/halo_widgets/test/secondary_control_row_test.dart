@@ -82,6 +82,20 @@ void main() {
     expect(labelColor(), tint);
   });
 
+  // A disabled ChoiceChip paints its disabledColor and never its
+  // backgroundColor: left unset, Material's own default shows instead of the
+  // pill, a dark slab in a light area and a pale one in a dark area.
+  testWidgets('a disabled pill is the theme\'s muted chip, not Material\'s disabled default', (tester) async {
+    final keyer = SecondaryControlSpec(key: 'keyer', icon: MdiIcons.key, summary: 'Keyer', enabled: false, expandedBuilder: (_) => const SizedBox());
+    await tester.pumpWidget(host(controls: [spec('live'), keyer], selectedKey: ''));
+    await tester.pumpAndSettle();
+    final colors = LoggingColors.of(tester.element(find.text('Keyer')));
+    final chip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Keyer'));
+    expect(chip.disabledColor, colors.disabledChip);
+    expect(tester.widget<Text>(find.text('Keyer')).style?.color, colors.onDisabledChip);
+    expect(colors.disabledChip, isNot(colors.chip), reason: 'muted, so it reads as asleep beside a live one');
+  });
+
   testWidgets('a chip in the left quarter aligns its expanded panel left', (tester) async {
     await tester.pumpWidget(host(controls: controlsWithTargetAt('target', fillersBefore: 0), selectedKey: 'target'));
     // Chips play a brief entrance animation on first appearance — settle it

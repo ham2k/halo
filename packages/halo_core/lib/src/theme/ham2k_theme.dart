@@ -328,11 +328,25 @@ const ham2kThemeTokens = <String, ThemeValue>{
   'logging.new.accent': ThemeByMode(light: ThemeRef('tertiary'), dark: ThemeRef('tertiaryLight')),
   'logging.new.onAccent': ThemeByMode(light: ThemeRef('onTertiary'), dark: ThemeLiteral(0xFF4C2700)),
   'logging.new.chip': ThemeByMode(light: ThemeRef('tertiaryLighter'), dark: ThemeRef('tertiaryDarker')),
+  // A chip that can't be used: its own color muted toward the area and
+  // drained of a quarter of its chroma, so it reads as the same chip, asleep.
+  // Material draws a disabled chip's label and icon at 38% opacity, so
+  // onDisabledChip is the color before that fade, not the one on screen.
+  'logging.new.disabledChip': ThemeChroma(ThemeMix(ThemeRef('logging.new.chip'), ThemeRef('logging.new.background'), 0.35), 0.75),
+  'logging.new.onDisabledChip': ThemeByMode(
+    light: ThemeChroma(ThemeMix(ThemeRef('logging.new.text'), ThemeRef('logging.new.disabledChip'), 0.15), 0.75),
+    dark: ThemeChroma(ThemeMix(ThemeRef('logging.new.text'), ThemeRef('logging.new.disabledChip'), 0.3), 0.75),
+  ),
   'logging.edit.background': ThemeByMode(light: ThemeRef('secondaryPale'), dark: ThemeRef('secondaryDark')),
   'logging.edit.text': ThemeByMode(light: ThemeLiteral(0xFF001C3A), dark: ThemeRef('secondaryPale')),
   'logging.edit.accent': ThemeByMode(light: ThemeRef('secondary'), dark: ThemeRef('secondaryLight')),
   'logging.edit.onAccent': ThemeByMode(light: ThemeRef('onSecondary'), dark: ThemeLiteral(0xFF002B4C)),
   'logging.edit.chip': ThemeByMode(light: ThemeRef('secondaryLight'), dark: ThemeRef('secondaryDarker')),
+  'logging.edit.disabledChip': ThemeChroma(ThemeMix(ThemeRef('logging.edit.chip'), ThemeRef('logging.edit.background'), 0.35), 0.75),
+  'logging.edit.onDisabledChip': ThemeByMode(
+    light: ThemeChroma(ThemeMix(ThemeRef('logging.edit.text'), ThemeRef('logging.edit.disabledChip'), 0.15), 0.75),
+    dark: ThemeChroma(ThemeMix(ThemeRef('logging.edit.text'), ThemeRef('logging.edit.disabledChip'), 0.3), 0.75),
+  ),
   // A field in the area, in either state.
   'logging.field.background': ThemeRef('surface'),
 

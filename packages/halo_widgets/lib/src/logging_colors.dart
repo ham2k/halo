@@ -29,6 +29,10 @@ class LoggingColors extends ThemeExtension<LoggingColors> {
   /// A secondary-control chip at rest.
   final Color chip;
 
+  /// A chip that can't be used, and what is drawn on it.
+  final Color disabledChip;
+  final Color onDisabledChip;
+
   /// A field's ground, the same in both states.
   final Color fieldBackground;
 
@@ -38,6 +42,8 @@ class LoggingColors extends ThemeExtension<LoggingColors> {
     required this.accent,
     required this.onAccent,
     required this.chip,
+    required this.disabledChip,
+    required this.onDisabledChip,
     required this.fieldBackground,
   });
 
@@ -50,6 +56,8 @@ class LoggingColors extends ThemeExtension<LoggingColors> {
           accent: tokens['logging.edit.accent'],
           onAccent: tokens['logging.edit.onAccent'],
           chip: tokens['logging.edit.chip'],
+          disabledChip: tokens['logging.edit.disabledChip'],
+          onDisabledChip: tokens['logging.edit.onDisabledChip'],
           fieldBackground: tokens['logging.field.background'],
         )
       : LoggingColors(
@@ -58,6 +66,8 @@ class LoggingColors extends ThemeExtension<LoggingColors> {
           accent: tokens['logging.new.accent'],
           onAccent: tokens['logging.new.onAccent'],
           chip: tokens['logging.new.chip'],
+          disabledChip: tokens['logging.new.disabledChip'],
+          onDisabledChip: tokens['logging.new.onDisabledChip'],
           fieldBackground: tokens['logging.field.background'],
         );
 
@@ -76,12 +86,23 @@ class LoggingColors extends ThemeExtension<LoggingColors> {
   );
 
   @override
-  LoggingColors copyWith({Color? background, Color? text, Color? accent, Color? onAccent, Color? chip, Color? fieldBackground}) => LoggingColors(
+  LoggingColors copyWith({
+    Color? background,
+    Color? text,
+    Color? accent,
+    Color? onAccent,
+    Color? chip,
+    Color? disabledChip,
+    Color? onDisabledChip,
+    Color? fieldBackground,
+  }) => LoggingColors(
     background: background ?? this.background,
     text: text ?? this.text,
     accent: accent ?? this.accent,
     onAccent: onAccent ?? this.onAccent,
     chip: chip ?? this.chip,
+    disabledChip: disabledChip ?? this.disabledChip,
+    onDisabledChip: onDisabledChip ?? this.onDisabledChip,
     fieldBackground: fieldBackground ?? this.fieldBackground,
   );
 
@@ -100,8 +121,10 @@ class LoggingColors extends ThemeExtension<LoggingColors> {
       other.accent == accent &&
       other.onAccent == onAccent &&
       other.chip == chip &&
+      other.disabledChip == disabledChip &&
+      other.onDisabledChip == onDisabledChip &&
       other.fieldBackground == fieldBackground;
 
   @override
-  int get hashCode => Object.hash(background, text, accent, onAccent, chip, fieldBackground);
+  int get hashCode => Object.hash(background, text, accent, onAccent, chip, disabledChip, onDisabledChip, fieldBackground);
 }

@@ -119,8 +119,8 @@ class SecondaryControlSpec {
   /// policy stays in one place next to the rest of the panel's.
   final FocusNode? focusNode;
 
-  /// Whether the chip can be tapped/opened. False renders it in Material's
-  /// disabled state (dimmed, no interaction) rather than removing it from
+  /// Whether the chip can be tapped/opened. False renders it disabled (the
+  /// theme's muted disabled chip, no interaction) rather than removing it from
   /// the row — used while editing an event/annotation row, where every
   /// control but Time is disabled instead of hidden, so the row's shape
   /// doesn't change between editing a contact and an event.
@@ -1001,18 +1001,16 @@ class _ControlChip extends StatelessWidget {
       background = fill;
       selectedColor = towardBlack(fill, 0.35);
     }
-    // Every color here is pinned explicitly (below), which bypasses
-    // ChoiceChip's own built-in disabled treatment — fade everything by
-    // hand instead, or a disabled pill (editing an event — see
-    // `SecondaryControlSpec.enabled`) would look indistinguishable from a
-    // live one.
+    // A disabled pill (editing an event, a keyer in Digital — see
+    // `SecondaryControlSpec.enabled`) is the same pill, muted: the theme's
+    // disabled chip, or for one painted its own color, that color faded.
+    final painted = control.alert || control.fill != null;
     if (!control.enabled) {
-      foreground = foreground.withValues(alpha: 0.5);
-      background = background.withValues(alpha: 0.5);
+      foreground = painted ? foreground.withValues(alpha: 0.5) : LoggingColors.fromTheme(theme).onDisabledChip;
+      background = painted ? background.withValues(alpha: 0.5) : LoggingColors.fromTheme(theme).disabledChip;
       selectedColor = selectedColor.withValues(alpha: 0.5);
     }
 
-    final painted = control.alert || control.fill != null;
     final liveColor = control.enabled && !painted ? control.liveIconColor : null;
     final tint = control.enabled && !painted ? control.liveTint : null;
     Color tinted(Color color) => tint == null ? color : Color.lerp(color, tint.color, tint.strength().clamp(0.0, 1.0))!;
@@ -1072,10 +1070,9 @@ class _ControlChip extends StatelessWidget {
                   for (final part in control.summaryParts!)
                     TextSpan(
                       text: part.text,
-                      // A run's own color takes the same fade a disabled
-                      // chip gives the foreground, or the one colored run
-                      // would be the only thing on a dimmed chip at full
-                      // strength.
+                      // A run's own color fades by half on a disabled
+                      // chip, or the one colored run would be the only
+                      // thing on a muted chip at full strength.
                       style: TextStyle(
                         color: part.color == null ? foreground : (control.enabled ? part.color! : part.color!.withValues(alpha: part.color!.a * 0.5)),
                       ),
@@ -1098,6 +1095,10 @@ class _ControlChip extends StatelessWidget {
       },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       backgroundColor: background,
+      // A disabled ChoiceChip paints its disabledColor, never its
+      // backgroundColor: unset, Material's own default shows in place of the
+      // pill's.
+      disabledColor: background,
       selectedColor: selectedColor,
       // Material3's ChoiceChip draws a default outline when side is null;
       // app-polo's LoggerChip has none.

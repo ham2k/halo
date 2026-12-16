@@ -91,8 +91,8 @@ void main() {
         found.add('$path:${'\n'.allMatches(raw.substring(0, match.start)).length + 1}: ${match[0]}');
       }
     }
-    // Five members in each of two states.
-    expect(inLoggingColors, 10, reason: 'the scan no longer matches how logging_colors.dart reads its tokens');
+    // Seven members in each of two states.
+    expect(inLoggingColors, 14, reason: 'the scan no longer matches how logging_colors.dart reads its tokens');
     expect(
       found,
       isEmpty,

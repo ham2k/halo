@@ -432,11 +432,15 @@ A pane opened full size is raised the same way, and
 | `logging.new.accent` | `tertiary` | `tertiaryLight` | The focused field's border, a selected chip, the log button |
 | `logging.new.onAccent` | `onTertiary` | `#4C2700` | What is drawn on an accent fill |
 | `logging.new.chip` | `tertiaryLighter` | `tertiaryDarker` | Secondary-control chips |
+| `logging.new.disabledChip` | `logging.new.chip` and `logging.new.background`, mixed 35%, desaturated 25% | | A chip that can't be used: the same chip, muted |
+| `logging.new.onDisabledChip` | `logging.new.text` and `logging.new.disabledChip`, mixed 15%, desaturated 25% | the same, mixed 30% | Its label and icon, which Material draws at 38% opacity over the disabled chip: the color as given, before that fade |
 | `logging.edit.background` | `secondaryPale` | `secondaryDark` | The area while editing an existing QSO |
 | `logging.edit.text` | `#001C3A` | `secondaryPale` | |
 | `logging.edit.accent` | `secondary` | `secondaryLight` | |
 | `logging.edit.onAccent` | `onSecondary` | `#002B4C` | |
 | `logging.edit.chip` | `secondaryLight` | `secondaryDarker` | |
+| `logging.edit.disabledChip` | `logging.edit.chip` and `logging.edit.background`, mixed 35%, desaturated 25% | | |
+| `logging.edit.onDisabledChip` | `logging.edit.text` and `logging.edit.disabledChip`, mixed 15%, desaturated 25% | the same, mixed 30% | |
 | `logging.field.background` | `surface` | | A field, in either state |
 | `logging.link` | `secondary` | `secondaryPale` | A link in the area's info lines |
 | `logging.manualTime` | `dangerDarker` | | The Time chip while the clock is stopped |
