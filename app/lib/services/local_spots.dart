@@ -15,6 +15,12 @@ import 'spots_service.dart';
 /// sources — the Spots panel's source filter names it like theirs.
 const localSpotSource = 'local';
 
+/// The sources of the stations this station's own radio heard, spotted by
+/// the app's built-in modem panes (docs/design/modems.md § 7): shown in an
+/// operation without assistance too, as the local spots are, and refused
+/// to any extension that is not the app's own.
+const ownRadioSpotSources = {'signals', 'skimmer'};
+
 /// How far from a local spot, in kHz, another spot is taken to be the same
 /// signal: the width of a voice on the dial, and of a CW note.
 const _phoneWindowKHz = 0.1;

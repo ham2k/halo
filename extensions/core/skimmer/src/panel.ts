@@ -9,7 +9,7 @@ import type { HookContext, JSONValue, ModemHandle, ModemKind, ModemOpenOptions, 
 
 import { tFor } from "./i18n.ts"
 import { setupOf, SkimmerSession, type Station } from "./session.ts"
-import { CqSpotter } from "./spotter.ts"
+import { CqSpotter } from "../../../shared/cqSpotter.ts"
 
 export const PANEL_KEY = "skimmer"
 
@@ -39,6 +39,7 @@ export function createSkimmer(host: SkimmerHost, now: () => number = () => Date.
   // calls: in the language of the last one.
   let t = tFor({})
   const spotter = new CqSpotter(
+    "skimmer",
     { put: (spots) => host.spots.put(spots), remove: (keys) => host.spots.remove(keys) },
     { setInterval: (fn, ms) => host.setInterval(fn, ms), clearInterval: (handle) => host.clearInterval(handle) },
     now,

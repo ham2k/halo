@@ -13,6 +13,53 @@ abstract interface class LoggingPanelEntries {
   Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds);
 }
 
+/// Whether the contact in the logging fields, [entry], is still [qso] as an
+/// extension filled it: the same station, the reports, band and mode [qso]
+/// names, and its grid, a finer one a lookup found inside it, or none — the fields write a
+/// grid only once it is typed in. Unset reads as empty.
+bool holdsContact(Map<String, dynamic> entry, Map<String, dynamic> qso) {
+  String at(Map<String, dynamic> data, String side, String key) => '${(data[side] as Map?)?[key] ?? ''}'.trim().toUpperCase();
+  if (at(entry, 'their', 'call') != at(qso, 'their', 'call')) return false;
+  for (final (side, key) in const [('their', 'sent'), ('our', 'sent')]) {
+    final named = at(qso, side, key);
+    if (named.isNotEmpty && at(entry, side, key) != named) return false;
+  }
+  // The same station on another band or mode is another contact.
+  for (final key in const ['band', 'mode']) {
+    final named = '${qso[key] ?? ''}'.trim().toUpperCase();
+    if (named.isNotEmpty && '${entry[key] ?? ''}'.trim().toUpperCase() != named) return false;
+  }
+  final grid = at(entry, 'their', 'grid');
+  return grid.isEmpty || grid.startsWith(at(qso, 'their', 'grid'));
+}
+
+/// Logs a contact an extension finished (`host.logQso`) in the view whose
+/// logging panel is under [panelKey]: the logging fields, as their Log
+/// button does, while they still hold it, so what the operator added to it
+/// (refs, notes) goes in too; on its own, through [context]'s dispatch,
+/// when the operator has since made the fields another contact, which
+/// stays. Whether it was logged.
+Future<bool> logExtensionQso(Map<String, dynamic> qso, {required GlobalKey panelKey, required OperationCommandContext context}) async {
+  // An extension's last change to the fields reaches them a frame or two
+  // after it asks: logging ahead of it would match the contact before it.
+  // Bounded: a hidden window draws no frames, and the log must not wait for
+  // the operator to come back.
+  for (var i = 0; i < 2; i++) {
+    await WidgetsBinding.instance.endOfFrame.timeout(const Duration(milliseconds: 250), onTimeout: () {});
+  }
+  if (panelKey.currentState case final LoggingPanelEntries panel) {
+    // Held, it is the fields' to log: refused there (an exchange a scorer
+    // wants), it stays in them for the operator to finish.
+    if (await panel.logIfHolds((entry) => holdsContact(entry, qso)) case final logged?) return logged;
+  }
+  final dispatch = context.dispatch;
+  if (panelKey.currentState?.mounted != true || dispatch == null) return false;
+  await dispatch([
+    {'addQso': qso},
+  ]);
+  return true;
+}
+
 mixin _LoggingPanelDrafts on State<LoggingPanel> implements LoggingPanelEntries {
   /// How long typing settles before the entry is written: a write per
   /// keystroke is a database transaction per keystroke, and a crash inside

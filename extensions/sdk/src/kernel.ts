@@ -589,6 +589,7 @@ for (const method of [
   "markSpots",
   "unmarkSpots",
   "updateDraft",
+  "logQso",
   "draftSuggestionsPost",
   "draftSuggestionsClear",
   "updateSetting",
@@ -613,6 +614,8 @@ for (const method of [
   "modemSearch",
   "modemTransmit",
   "modemSetRange",
+  "modemStop",
+  "modemKindFor",
   "suggestQso",
   "updateScene",
 ]) {

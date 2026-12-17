@@ -37,7 +37,7 @@ const maxHeldModemEvents = 256;
 class ModemHostCalls {
   ModemHostCalls({required this.bundleOf});
 
-  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch', 'modemTransmit', 'modemSetRange'};
+  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch', 'modemTransmit', 'modemStop', 'modemSetRange', 'modemKindFor'};
 
   /// The kinds an extension opens a skimmer as, and what each reads.
   static const skimmerKinds = {'cwSkimmer': DecoderKind.cw, 'rttySkimmer': DecoderKind.rtty};
@@ -121,6 +121,7 @@ class ModemHostCalls {
   Future<dynamic> handle(String method, Map<String, dynamic> params) async {
     final extensionKey = params['extensionKey'] as String?;
     if (method == 'modemOpen') return _open(extensionKey!, params);
+    if (method == 'modemKindFor') return _kindFor(params);
     final socketId = params['socketId'];
     final handle = _handles[socketId];
     if (handle == null || handle.extensionKey != extensionKey) throw ExtensionHostException('$method: modem $socketId is not open');
@@ -133,6 +134,7 @@ class ModemHostCalls {
     return switch (method) {
       'modemTrack' => _track(watch, params['audioHz']),
       'modemTransmit' => await _transmit(handle, watch, params),
+      'modemStop' => watch.stopSending(handle),
       'modemSetRange' => throw ExtensionHostException('modemSetRange: only a skimmer reads a range'),
       _ => _search(watch),
     };
@@ -195,6 +197,22 @@ class ModemHostCalls {
         if (identical(_handles[socketId], handle)) _send(socketId, event);
       });
     });
+  }
+
+  /// The kind `radio`'s mode and dial call for ([decoderKindFor]), or null
+  /// while it has not said both: the station clears them on every
+  /// reconnect, and drivers report the mode before the dial, so a kind read
+  /// from half of them would swap a reader's FT8 for RTTY on the way.
+  String? _kindFor(Map<String, dynamic> params) {
+    final radio = params['radio'] ?? 'A';
+    if (radio is! String) throw ExtensionHostException('modemKindFor: radio must be a radio id, A, B or an address');
+    final node = radioNode?.call(radio);
+    final modems = service;
+    if (node == null || modems == null) return null;
+    final vfo = modems.cat.stateFor(node).vfo;
+    final (mode, dialKHz) = (vfo.mode, vfo.freqKHz);
+    if (mode == null || dialKHz == null) return null;
+    return decoderKindFor(mode, dialKHz: dialKHz).id;
   }
 
   /// A skimmer's `fromKHz` and `toKHz`, in Hz: either may be left out, for
@@ -278,6 +296,7 @@ class ModemHostCalls {
       'slot': (slotMillis ~/ watch.kind.slot.inMilliseconds).isEven ? 'first' : 'second',
       'decodes': decodes,
     },
+    HeardStop() => {'type': 'stop'},
   };
 
   /// [heard] from a skimmer as the extension reads it: its streams are on
@@ -293,7 +312,7 @@ class ModemHostCalls {
     },
     HeardStream(:final view, :final state) => _streamOf(view, state, tracked: false, tone: false),
     HeardText(:final view, :final text) => _textOf(view, text, tone: false),
-    HeardDecode() || HeardSlot() => throw StateError('a skimmer decodes no slots'),
+    HeardDecode() || HeardSlot() || HeardStop() => throw StateError('a skimmer decodes no slots and sends nothing'),
   };
 
   static Map<String, Object?> _streamOf(ModemStreamView view, ModemStreamState state, {required bool tracked, required bool tone}) => {

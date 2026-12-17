@@ -428,6 +428,7 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
     ontext: null,
     ondecode: null,
     onslot: null,
+    onstop: null,
     onerror: null,
     onclose: null,
     async track(options: { audioHz: number }) {
@@ -438,6 +439,9 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
     },
     async transmit(message: string, options?: ModemTransmitOptions) {
       return (await live("modemTransmit", { message, ...options })) as ModemTransmitResult
+    },
+    async stop() {
+      await live("modemStop", {})
     },
     async setRange(range: ModemRange) {
       await live("modemSetRange", { ...range })
@@ -468,6 +472,8 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
         return closed ? undefined : handle.ondecode?.(fields as unknown as ModemDecode)
       case "slot":
         return closed ? undefined : handle.onslot?.(fields as unknown as ModemSlot)
+      case "stop":
+        return closed ? undefined : handle.onstop?.()
       case "error":
         return closed ? undefined : handle.onerror?.({ message: String(event.message ?? "") })
       case "close":
@@ -676,6 +682,19 @@ export const host = {
     return (await hostCallFn()("updateDraft", { patch, ...options })) as { accepted: boolean }
   },
 
+  /// Logs `qso` into the operation in front, `operationUuid`'s only when
+  /// given, as the operator's Log button does. While the logging fields
+  /// still hold that contact (the same call, and the band, mode, reports and grid it
+  /// names) they are what is logged, so what the operator added to them goes
+  /// in too, and a contact they refuse (an exchange a contest still wants)
+  /// stays in them; otherwise it is logged on its own, beside whatever the
+  /// fields hold. Needs `their.call`; its fields are read as `updateDraft`
+  /// reads a patch, and `startAtMillis`, when left out, is now. `logged` is
+  /// false when nothing was written. Needs `requiresLogWrite`. Extension API 35.
+  async logQso(qso: DraftPatch, options: { operationUuid?: string } = {}): Promise<{ logged: boolean }> {
+    return (await hostCallFn()("logQso", { qso, ...options })) as { logged: boolean }
+  },
+
   /// Changes the scene a placement shows, now, with no render: `patch`
   /// applied to the scene its last render, event answer or update left —
   /// a spot arriving on a socket, a marker moved. `instanceId` is the
@@ -775,6 +794,15 @@ export const host = {
     /// Returns at once, opening; see `ModemHandle`.
     open(kind: ModemKind, options?: ModemOpenOptions): ModemHandle {
       return openModem(hostCallFn(), kind, options)
+    },
+
+    /// The kind a radio's mode and dial call for, as the app's band plan
+    /// reads them: `ft8` or `ft4` on an upper sideband or data mode in their
+    /// windows, `rtty` in RTTY and the other data modes, `cw` in every other.
+    /// `radio` as `open` takes it; omitted, Radio A. Null while the radio has
+    /// not said both its mode and its dial, as it is connecting.
+    async kindFor(radio?: string): Promise<ModemKind | null> {
+      return ((await hostCallFn()("modemKindFor", radio ? { radio } : {})) as ModemKind | null) ?? null
     },
   },
 

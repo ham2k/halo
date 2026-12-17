@@ -58,6 +58,11 @@ class OperationCommandContext {
   /// editing in its place.
   bool Function(Map<String, dynamic> patch, {required bool replace})? updateDraft;
 
+  /// Logs a contact an extension made (`host.logQso`): through the logging
+  /// fields while they hold it, so what the operator added goes in too, and
+  /// on its own otherwise. Whether a contact was written.
+  Future<bool> Function(Map<String, dynamic> qso)? logQso;
+
   /// An extension's candidate contacts, by key, judged against this
   /// operation's log as the logging fields judge the one being typed
   /// (`ctx.scoreCandidates`): each key's notices, alerts and icons, absent

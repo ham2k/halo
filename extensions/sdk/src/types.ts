@@ -3674,6 +3674,10 @@ export interface ExtensionManifest {
   /// with `host.updateDraft`: any field, the call included, while the
   /// operator types. Shown to the operator at install. Extension API 22.
   requiresDraftWrite?: boolean
+  /// Declares this extension may log contacts into the operation in front
+  /// with `host.logQso`, on its own, as the operator's Log button does.
+  /// Shown to the operator at install. Extension API 35.
+  requiresLogWrite?: boolean
   /// Declares this extension may switch the layouts the app's views draw,
   /// bring a panel to the front, and read layouts and write its own, with
   /// `host.layouts`. Shown to the operator at install. Extension API 23.
@@ -4137,7 +4141,8 @@ export interface ModemOpenOptions extends ModemRange {
 }
 
 /// What the modem reads, and why it may be reading nothing: `noAudio` while
-/// the radio's receive audio does not reach this device, `noIq` while a
+/// the radio's receive audio does not reach this device, `dataOff` while
+/// the operator has set the radio's Data to None, `noIq` while a
 /// skimmer has no IQ to read (the radio not connected, or its scope not
 /// one the app makes from IQ), `outOfRange` while none of a skimmer's
 /// range lies in the IQ it is given, `failed` when the modem would not open
@@ -4147,7 +4152,7 @@ export interface ModemOpenOptions extends ModemRange {
 /// `toKHz` are a skimmer's range, where it was given. Extension API 35.
 export interface ModemState extends ModemRange {
   kind: ModemKind
-  problem: "noAudio" | "noIq" | "outOfRange" | "failed" | null
+  problem: "noAudio" | "dataOff" | "noIq" | "outOfRange" | "failed" | null
   searching?: boolean
   audioHz?: number
 }
@@ -4221,18 +4226,19 @@ export interface ModemTransmitOptions {
 }
 
 /// How a `transmit()` ended: `sent`, or why not. `noComputerAudio`: this
-/// computer cannot key the radio. `refused`: its keyer would not play it.
+/// computer cannot key the radio. `dataOff`: the operator set the radio's
+/// Data to None. `refused`: its keyer would not play it.
 /// `unsendable`: no message FT8 or FT4 can send. `stopped`: the operator
 /// stopped it, another took its place, or the handle closed. `failed`:
-/// making or playing it went wrong. `busy`: the Signals pane's QSO or
-/// another message holds the radio. Extension API 35.
+/// making or playing it went wrong. `busy`: another message holds the
+/// radio. Extension API 35.
 export interface ModemTransmitResult {
   sent: boolean
-  problem?: "noComputerAudio" | "refused" | "unsendable" | "stopped" | "busy" | "failed"
+  problem?: "noComputerAudio" | "dataOff" | "refused" | "unsendable" | "stopped" | "busy" | "failed"
 }
 
-/// A modem `host.modems.open` leased: the app's own, shared with the Signals
-/// pane and every other extension reading that kind on that radio. Events
+/// A modem `host.modems.open` leased: the app's own, shared with every
+/// extension reading that kind on that radio. Events
 /// reach the handlers outside any hook call; `onstate` comes first, with
 /// what the modem reads, and `onclose` once, last, after `close()` or an
 /// open the app refused. Extension API 35.
@@ -4243,6 +4249,10 @@ export interface ModemHandle {
   ontext: ((text: ModemText) => void) | null
   ondecode: ((decode: ModemDecode) => void) | null
   onslot: ((slot: ModemSlot) => void) | null
+  /// FT8 or FT4: the operator stopped transmitting on the radio, as Escape
+  /// does, whether or not a message of this handle's was waiting. A QSO
+  /// sequenced between its messages ends here. Extension API 35.
+  onstop: (() => void) | null
   onerror: ((event: { message: string }) => void) | null
   onclose: (() => void) | null
   /// CW or RTTY: read one stream at `audioHz` (in RTTY, the mark), for
@@ -4256,6 +4266,10 @@ export interface ModemHandle {
   /// (or the next of `options.slot`). Resolves once it went out or did not.
   /// Needs `requiresRadioWrite`. Extension API 35.
   transmit(message: string, options?: ModemTransmitOptions): Promise<ModemTransmitResult>
+  /// FT8 or FT4: ends the message this handle asked for, waiting or on the
+  /// air; its `transmit` resolves `stopped`. Needs `requiresRadioWrite`.
+  /// Extension API 35.
+  stop(): Promise<void>
   /// A skimmer: read `range` from now on; the stations outside it are
   /// lost. Extension API 35.
   setRange(range: ModemRange): Promise<void>

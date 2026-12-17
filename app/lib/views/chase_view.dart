@@ -465,6 +465,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
       ..suggestQso = ((qso) => _suggestQso(qso, measured: true))
       ..suggestSpot = _suggestQso
       ..updateDraft = _updateDraft
+      ..logQso = ((qso) => logExtensionQso(qso, panelKey: _loggingPanelKey, context: _commandContext))
       ..isVisible = (() => mounted && (ModalRoute.of(context)?.isCurrent ?? false))
       ..settingsGroups = (() => _loggingSettings);
     _publishCommandContext();
@@ -692,6 +693,10 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
 
   ({int serial, Map<String, dynamic> patch})? _draftPatch;
 
+  /// The logging panel, for an extension's contact to be logged through
+  /// its fields while they hold it (`host.logQso`).
+  final _loggingPanelKey = GlobalKey();
+
   /// The draft the keyer's message labels render against: [latestDraftQso]
   /// once typing pauses, as the Operation view debounces its own.
   Map<String, dynamic>? _draftQso;
@@ -751,6 +756,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     _spotBoardView?.show(operation, qsos, logRevision: logRevision, chasing: true);
 
     final loggingPanel = LoggingPanel(
+      key: _loggingPanelKey,
       operation: operation,
       services: widget.services,
       commandContext: _commandContext,

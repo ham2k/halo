@@ -501,6 +501,73 @@ void main() {
     expect(player!.played.isEmpty || player!.stopped, isTrue, reason: 'nothing left to key, or taken off the air');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  // An extension that follows the radio asks the app which kind it would read
+  // it with: one working it out from the mode alone reads FT8 as RTTY on the
+  // radios that put both in DATA-USB.
+  test('kindFor names the kind the radio is read with, and nothing while the radio does not say', () async {
+    cat.vfo = const VfoReading(freqKHz: 14074, mode: 'DATA-USB');
+    expect(await call('reader', 'modemKindFor', {}), 'ft8');
+    cat.vfo = const VfoReading(freqKHz: 14030, mode: 'CW');
+    expect(await call('reader', 'modemKindFor', {'radio': 'A'}), 'cw');
+    cat.vfo = const VfoReading(freqKHz: 14074);
+    expect(await call('reader', 'modemKindFor', {}), isNull, reason: 'no mode, no kind: a guess would reopen the modem on it');
+    expect(await call('reader', 'modemKindFor', {'radio': 'B'}), isNull);
+    await expectLater(
+      call('plain', 'modemKindFor', {}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('does not declare requiresRadioRead'))),
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // Stop is the extension's own Escape: a QSO it gives up on must not leave
+  // its next message keying the radio, and an extension that may only read
+  // cannot take another's off the air.
+  test('stop ends the message the handle asked for, and takes the grant that sends one', () async {
+    final sending = await open('sender', {'kind': 'ft4'});
+    final sent = call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42'});
+    final watch = modems.watch('rig', DecoderKind.ft4);
+    addTearDown(watch.release);
+    for (var i = 0; i < 200 && !watch.transmitter!.busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await expectLater(
+      call('reader', 'modemStop', {'socketId': sending['socketId']}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('does not declare requiresRadioWrite'))),
+    );
+    expect(watch.transmitter!.busy, isTrue);
+
+    await call('sender', 'modemStop', {'socketId': sending['socketId']});
+    expect(await sent, {'sent': false, 'problem': 'stopped'});
+    expect(watch.transmitter!.busy, isFalse);
+    expect(player!.played.isEmpty || player!.stopped, isTrue, reason: 'nothing left to key, or taken off the air');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // A QSO an extension sequences has a message waiting only for part of
+  // each cycle: between its messages, Escape finds nothing to stop, and the
+  // extension must still hear it or key the radio again at its next slot.
+  test('Escape tells every FT8 and FT4 handle on the radio, whether or not a message was waiting', () async {
+    final sending = await open('sender', {'kind': 'ft4'});
+    final reading = await open('reader', {'kind': 'ft8'});
+    await open('other', {'kind': 'cw'});
+    final watch = modems.watch('rig', DecoderKind.ft4);
+    addTearDown(watch.release);
+    // Escape reaches the modems once one of them has sent.
+    final sent = call('sender', 'modemTransmit', {'socketId': sending['socketId'], 'message': 'CQ K1ABC FN42'});
+    for (var i = 0; i < 200 && !watch.transmitter!.busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(cat.scheduledKeying.any((stop) => stop()), isTrue);
+    expect(await sent, {'sent': false, 'problem': 'stopped'});
+    await heardUntil('sender', 'the stop', (e) => e['type'] == 'stop');
+
+    expect(cat.scheduledKeying.fold(false, (stopped, stop) => stop() | stopped), isFalse, reason: 'nothing was waiting, and nothing went out');
+    final heard = await heardWhen('sender', 'the second stop', (events) => events.where((e) => e['type'] == 'stop').length >= 2);
+    expect(heard.where((e) => e['type'] == 'stop'), hasLength(2));
+    expect(reading['error'], isNull);
+    await heardUntil('reader', 'the stop on its FT8 watch', (e) => e['type'] == 'stop');
+    final cw = await heardUntil('other', 'its state', (e) => e['type'] == 'state');
+    expect(cw.any((e) => e['type'] == 'stop'), isFalse, reason: 'CW sends nothing to stop');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   // A skimmer is the handle's own: the range it asks for is the one it
   // reads, and says it reads, and steering it as a shared modem is steered
   // would be a call that silently does nothing.

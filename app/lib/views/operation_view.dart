@@ -26,7 +26,6 @@ import '../services/cat/zero_beat.dart';
 import '../services/spot_board_service.dart' show SpotBoardSubscription;
 import '../services/watcher_service.dart' show WatcherFeed;
 import '../services/panel_equipment_service.dart' show equipmentSignature;
-import '../services/modem/modem_service.dart' show modemsAvailable;
 import '../services/panel_service.dart';
 import '../services/settings_service.dart';
 import '../services/wake_lock_service.dart';
@@ -47,8 +46,6 @@ import 'file_open/file_kind.dart';
 import 'file_open/file_router.dart';
 import 'operation/activities_view.dart';
 import 'operation/call_info_panel.dart';
-import 'operation/decoder_panel.dart';
-import 'operation/decoder_transmit.dart';
 import 'operation/information_panel.dart';
 import 'operation/join_code_dialog.dart';
 import 'operation/share_menu_entry.dart';
@@ -261,15 +258,12 @@ class _OperationViewState extends State<OperationView>
   /// link already made. Both entry points must pass the same value: the
   /// offset is a property of where the suggestion came from, never of whether
   /// the operation happened to be open when it arrived.
-  ///
-  /// [tentative] false commits one that does not reveal: an FT8 QSO's fill,
-  /// which must not take the Signals pane, and its Stop, out of sight.
-  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false, bool? tentative}) {
+  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false}) {
     _spotKeys.suggested(qso, vfo: _operatorVfo);
     setState(() {
       _suggestedQso = measured ? qso : zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
       // A slide peek is the one suggestion the operator has not committed to.
-      _suggestedQsoIsTentative = tentative ?? !reveal;
+      _suggestedQsoIsTentative = !reveal;
     });
     // A tentative suggestion belongs to the open row, and the panel may hold
     // it back rather than overwrite work in progress — [_suggestionSettled]
@@ -301,54 +295,6 @@ class _OperationViewState extends State<OperationView>
   }
 
   ({int serial, Map<String, dynamic> patch})? _draftPatch;
-
-  /// Who the Signals pane's FT8 and FT4 transmit for, and the fields their
-  /// QSOs go in (decoder_transmit.dart): a QSO's progress as an extension's
-  /// draft change is, and its log as the logging panel's own add.
-  @override
-  late final FtxStation _ftxStation = FtxStation(
-    // On the air a station identifies by its own call, the one the fields
-    // stamp a new contact with: an operator other than the station is the
-    // log's alone, and empty when it is the same.
-    call: () => switch (_operation) {
-      final operation? => onAirStationCalls(operation).firstOrNull ?? '',
-      null => '',
-    },
-    grid: () => _operation?.displayGrid,
-    fillsFor: (radio) {
-      final cat = widget.services.cat;
-      return (cat.operatorRadio == 'B' ? cat.radio2 : cat.localRadio1) == radio;
-    },
-    fill: (qso, {required fresh}) {
-      if (!fresh) return _updateDraft(qso, replace: false);
-      if (!mounted || _selectedQsoUuid != null) return false;
-      _suggestQso(qso, measured: true, reveal: false, tentative: false);
-      return true;
-    },
-    log: _logFtx,
-  );
-
-  /// Logs an FT8 or FT4 QSO the Signals pane completed: the logging fields,
-  /// as their Log button does, while they still hold it, so what the operator
-  /// added to it (refs, notes) goes in too; on its own when the operator has
-  /// since made the fields another contact, which stays.
-  Future<bool> _logFtx(Map<String, dynamic> qso) async {
-    // The pane's last fill reaches the fields a frame or two after it asks.
-    await WidgetsBinding.instance.endOfFrame;
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return false;
-    if (_loggingPanelKey.currentState case final LoggingPanelEntries panel) {
-      // Held, it is the fields' to log: refused there (an exchange a
-      // scorer wants), it stays in them for the operator to finish.
-      if (await panel.logIfHolds((entry) => sameFtxContact(entry, qso)) case final logged?) return logged;
-    }
-    final dispatch = _commandContext.dispatch;
-    if (!mounted || dispatch == null) return false;
-    await dispatch([
-      {'addQso': qso},
-    ]);
-    return true;
-  }
 
   /// An extension's candidate contacts judged as the logging fields judge
   /// the one being typed — see [OperationCommandContext.scoreCandidates]:
@@ -562,6 +508,7 @@ class _OperationViewState extends State<OperationView>
     _commandContext.suggestQso = (qso) => _suggestQso(qso, measured: true);
     _commandContext.suggestSpot = _suggestQso;
     _commandContext.updateDraft = _updateDraft;
+    _commandContext.logQso = (qso) => logExtensionQso(qso, panelKey: _loggingPanelKey, context: _commandContext);
     _commandContext.scoreCandidates = _scoreCandidates;
     // Whether the operator can actually SEE this operation — false with
     // Settings, or another operation, pushed over it. A suggestion delivered

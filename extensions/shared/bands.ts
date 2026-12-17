@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The amateur bands a skimmer reads, by their widest allocation in any
+// The amateur bands a modem pane spots on, by their widest allocation in any
 // region: a spot's key names its band, so a station moving a few kHz stays
 // one spot, and one outside every band is not spotted.
 

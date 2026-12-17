@@ -46,6 +46,7 @@ import 'extension_scoring.dart';
 import 'installed_extensions.dart';
 import 'preloaded_extensions.dart';
 import 'retired_listeners.dart';
+import '../local_spots.dart' show localSpotSource, ownRadioSpotSources;
 import '../location_service.dart';
 import '../assistant_service.dart';
 import '../integration_service.dart';
@@ -1134,6 +1135,10 @@ class ExtensionService
   /// only, when given — by [patch], or with [replace] in place of it
   /// (`host.updateDraft`). False when no such operation is open to take it.
   bool Function(Map<String, dynamic> patch, String? operationUuid, {required bool replace})? onUpdateDraft;
+
+  /// Logs [qso] into the operation in front — [operationUuid]'s only, when
+  /// given (`host.logQso`). Whether a contact was written.
+  Future<bool> Function(Map<String, dynamic> qso, String? operationUuid)? onLogQso;
 
   /// Judges [candidates] against the operation in front — [operationUuid]'s
   /// only, when given — as its logging fields judge the contact being typed

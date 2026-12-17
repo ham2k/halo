@@ -255,6 +255,12 @@ test("a bundle that changes the draft must declare the api that lets it", () => 
   assert.equal(validateManifest({ ...drafter, api: 22 }).length, 0)
 })
 
+test("a bundle that logs contacts on its own must declare the api that lets it", () => {
+  const logger = { ...validManifest, requiresLogWrite: true }
+  assert.match(validateManifest({ ...logger, api: 34 }).join(), /'requiresLogWrite' needs 'api' 35/)
+  assert.equal(validateManifest({ ...logger, api: 35 }).length, 0)
+})
+
 test("a bundle that controls layouts must declare the api that lets it", () => {
   const arranger = { ...validManifest, requiresLayoutControl: true }
   assert.match(validateManifest({ ...arranger, api: 22 }).join(), /'requiresLayoutControl' needs 'api' 23/)

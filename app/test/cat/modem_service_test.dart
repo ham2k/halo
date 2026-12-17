@@ -13,14 +13,11 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
-import 'package:halo_core/halo_core.dart' show AppClock;
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/equipment_brands.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart' show IqListener;
-import 'package:ham2k_logger/services/modem/decoder_spots.dart';
 import 'package:ham2k_logger/services/modem/modem_service.dart';
-import 'package:ham2k_logger/services/spots_service.dart';
 
 import '../support/error_reporting_fakes.dart';
 import '../support/ft4_on_air.dart';
@@ -295,21 +292,6 @@ void main() {
     expect(decoderKindFor('RTTY', dialKHz: 14080), DecoderKind.rtty);
   });
 
-  // A CW or RTTY stream's copy grows a letter at a time: a call spotted
-  // before its last letter is read is another station, and a CQ further up
-  // the copy says nothing about who calls now.
-  test('a CW or RTTY CQ names the call it just finished sending', () {
-    expect(cqCallIn('CQ CQ DE N0DEV '), 'N0DEV');
-    expect(cqCallIn('CQ CQ DE N0DEV N0DEV '), 'N0DEV');
-    expect(cqCallIn('CQ TEST N0DEV N0DEV '), 'N0DEV');
-    expect(cqCallIn('cq pota de n0dev '), 'N0DEV');
-    expect(cqCallIn('CQ CQ DE N0DE'), isNull, reason: 'still being read');
-    expect(cqCallIn('CQ DE N0DEV N0DEV K '), isNull, reason: 'done calling');
-    expect(cqCallIn('CQ DE N0DEV K K1ABC '), isNull, reason: 'a station answering is not calling');
-    expect(cqCallIn('TU 5NN N0DEV '), isNull);
-    expect(cqCallIn(''), isNull);
-  });
-
   // Only a station's own CQ is a spot: one answering a CQ names the caller
   // first, and spotting that would put the wrong station on the board.
   test('a CQ names the station calling, and its grid when it gives one', () {
@@ -536,22 +518,13 @@ void main() {
     // and an operator hopping bands at the boundary has moved the dial by
     // then: placed on the new dial, every station heard is spotted on a band
     // it is not on.
-    test('reads FT4 in its slot, on the dial it was heard on, spots a CQ, and takes the spot off when the audio stops', () async {
-      final spots = SpotsService(
-        fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
-      );
-      addTearDown(spots.dispose);
+    test('reads FT4 in its slot, on the dial it was heard on', () async {
       final ft4 = ModemService(cat: cat, receiveAudio: (radio) => heard);
       cat.vfo = const VfoReading(freqKHz: 14080, mode: 'DATA-USB');
       heard = engine.addPushed();
       final watch = ft4.watch('a', DecoderKind.ft4);
       addTearDown(watch.release);
-      final pane = DecoderSpots(spots, watch);
-      addTearDown(pane.dispose);
       expect(watch.modem!.kind, 'ft4');
-      // The board ages spots on the app's clock, the slot is the air's.
-      AppClock.instance.travel(delta: const Duration(hours: 5));
-      addTearDown(AppClock.instance.reset);
 
       final slot = await playFt4Slot(
         heard!,
@@ -567,71 +540,6 @@ void main() {
       expect(decode.decode.deltaTime, closeTo(0, 0.1));
       expect(decode.dialKHz, 14080);
       expect(decode.rfHz, closeTo(14081200, 5));
-
-      final spot = spots.spotsBySource[decoderSpotSource]!.single;
-      expect(spot['their'], {'call': 'N0DEV'});
-      expect(spot['mode'], 'FT4');
-      expect(spot['freq'], 14080);
-      expect(spot['band'], '20m');
-      expect(spot['icon'], 'ear-hearing');
-      expect((spot['spot'] as Map)['label'], matches(RegExp(r'^FN42 · -?\d+ dB · 1200 Hz$')));
-      expect((spot['spot'] as Map)['timeInMillis'], closeTo(slot + const Duration(hours: 5).inMilliseconds, 2000));
-
-      heard!.close();
-      await waitFor('the audio missed', () => watch.problem == ModemProblem.noAudio);
-      expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: 'nothing hears whether they still call');
-    }, timeout: const Timeout(Duration(seconds: 40)));
-
-    // The board shows what the operator's pane reads: an extension reading
-    // on after the pane closes must not keep the pane's spots up, or put new
-    // ones there.
-    test('the pane\'s spots come off when the pane stops showing the modem, though another lease reads on', () async {
-      final spots = SpotsService(
-        fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
-      );
-      addTearDown(spots.dispose);
-      final ft4 = ModemService(cat: cat, receiveAudio: (radio) => heard);
-      cat.vfo = const VfoReading(freqKHz: 14080, mode: 'DATA-USB');
-      heard = engine.addPushed();
-      final pane = ft4.watch('a', DecoderKind.ft4);
-      final spotting = DecoderSpots(spots, pane);
-      final reader = ft4.watch('a', DecoderKind.ft4);
-      addTearDown(reader.release);
-
-      await playFt4Slot(heard!, 'CQ N0DEV FN42');
-      await waitFor('the CQ spotted', () => spots.spotsBySource[decoderSpotSource]?.isNotEmpty ?? false);
-
-      spotting.dispose();
-      pane.release();
-      expect(reader.modem, isNotNull, reason: 'the other lease still reads');
-      expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty);
-    }, timeout: const Timeout(Duration(seconds: 40)));
-
-    // A CQ heard in CW is a station as much as one decoded in FT8; spotted
-    // at the dial rather than its own frequency, it lands as far off as its
-    // tone, on a crowded band the next station's frequency.
-    test('the pane spots a CW station calling CQ on its own frequency, and nothing that only reads like one', () async {
-      final spots = SpotsService(
-        fetchSpots: () async => (items: const <Map<String, dynamic>>[], succeeded: const <String>[], unreachable: const <String>[], failed: const <String>[]),
-      );
-      addTearDown(spots.dispose);
-      heard = engine.addPushed();
-      final watch = modems.watch('a', DecoderKind.cw);
-      addTearDown(watch.release);
-      final pane = DecoderSpots(spots, watch);
-      addTearDown(pane.dispose);
-
-      await _play(heard!, _cw('TEST DE N0DEV K'));
-      await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('N0DEV')));
-      expect(spots.spotsBySource[decoderSpotSource] ?? const [], isEmpty, reason: 'no CQ, no spot');
-
-      await _play(heard!, _cw('CQ DE N0DEV N0DEV K'));
-      await waitFor('the CQ spotted', () => spots.spotsBySource[decoderSpotSource]?.isNotEmpty ?? false);
-      final spot = spots.spotsBySource[decoderSpotSource]!.single;
-      expect(spot['their'], {'call': 'N0DEV'});
-      expect(spot['mode'], 'CW');
-      expect(spot['band'], '20m');
-      expect(spot['freq'] as double, closeTo(14070.7, 0.02));
     }, timeout: const Timeout(Duration(seconds: 40)));
 
     test('keeps one watch for each kind on a radio', () {

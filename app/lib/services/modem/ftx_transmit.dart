@@ -3,8 +3,8 @@
 //
 // FT8 and FT4 transmit on one radio (docs/design/modems.md § 9): a message
 // made as audio and played by the radio's computer voice keyer, keyed so it
-// starts half a second into its slot, and a QSO run slot by slot from what
-// the radio's modem hears.
+// starts half a second into its slot. A QSO is sequenced by whoever asks
+// for each message, an extension, slot by slot from what the modem hears.
 
 import 'dart:async';
 import 'dart:io';
@@ -15,14 +15,13 @@ import 'package:halo_core/halo_core.dart' show realNowMillis;
 
 import '../cat/computer_voice_keyer.dart';
 import '../error_reporting_service.dart';
-import 'ftx_qso.dart';
 import 'modem_service.dart';
 
 /// Where a transmission starts in its slot: where the decoders look for it.
 const kFtxStart = Duration(milliseconds: 500);
 
-/// How late past [kFtxStart] a transmission may still start, waiting for the
-/// slot before it to be read so it answers what that slot said. Another
+/// How late past [kFtxStart] a transmission may still start: asked for once
+/// the slot before it is read, it answers what that slot said. Another
 /// station's decoder still finds it, a second off.
 const kFtxLateStart = Duration(seconds: 1);
 
@@ -39,7 +38,7 @@ enum FtxTransmitProblem {
   /// The radio's Data answer is None: the operator keeps modems off it.
   dataOff,
 
-  /// The radio's keyer would not play it ([FtxTransmitter.keyerProblem]).
+  /// The radio's keyer would not play it.
   refused,
 
   /// The encoder would not make it: no message FT8 or FT4 can send.
@@ -48,7 +47,7 @@ enum FtxTransmitProblem {
   /// The operator stopped it, or another took its place.
   stopped,
 
-  /// A transmission or QSO already holds the radio.
+  /// Another message already holds the radio.
   busy,
 
   /// Making or playing it failed, as a full disk or a radio dropping its
@@ -57,11 +56,9 @@ enum FtxTransmitProblem {
 }
 
 class FtxTransmitter extends ChangeNotifier {
-  /// Sends [kind] on a radio whose modem of that kind is heard on [heard]
-  /// (its [ModemWatch.heard]), through what [_player] finds to play it.
+  /// Sends [kind] on a radio, through what [_player] finds to play it.
   FtxTransmitter(
-    this.kind,
-    Stream<ModemHeard> heard, {
+    this.kind, {
     required this._player,
     bool Function()? dataOff,
     Iterable<FtxTransmitter> Function()? siblings,
@@ -70,9 +67,7 @@ class FtxTransmitter extends ChangeNotifier {
   }) : _dataOff = dataOff ?? (() => false),
        _siblings = siblings ?? (() => const []),
        _writeAudio = writeAudio ?? _writeTemp,
-       _synthesize = synthesize ?? ((kind, message, audioHz) => Modem.synthesize(kind, message, audioHz: audioHz)) {
-    _heard = heard.listen(_onHeard);
-  }
+       _synthesize = synthesize ?? ((kind, message, audioHz) => Modem.synthesize(kind, message, audioHz: audioHz));
 
   final DecoderKind kind;
   final MadeMessagePlayer? Function() _player;
@@ -93,20 +88,11 @@ class FtxTransmitter extends ChangeNotifier {
   /// Makes a message's audio; throws [HaloAudioException] for one the mode
   /// cannot send.
   final Float32List Function(String kind, String message, double audioHz) _synthesize;
-  StreamSubscription<ModemHeard>? _heard;
 
   int get _slotMs => kind.slot.inMilliseconds;
 
-  /// The tone our messages' lowest is sent at.
+  /// The tone a message's lowest is sent at when its sender names none.
   double audioHz = 1500;
-
-  FtxQso? _qso;
-
-  /// The QSO running, until it is over and a new one starts.
-  FtxQso? get qso => _qso;
-
-  /// Called each time the QSO moves on or a message of it goes out.
-  void Function(FtxQso qso)? onProgress;
 
   _Due? _due;
 
@@ -117,49 +103,13 @@ class FtxTransmitter extends ChangeNotifier {
   /// Whether a message is on the air.
   bool get sending => _due?.playing ?? false;
 
-  /// Whether a QSO or a single message holds this transmitter.
-  bool get busy => (_qso != null && !_qso!.over) || _due != null;
+  /// Whether a message holds this transmitter, waiting or on the air.
+  bool get busy => _due != null;
 
   /// Whether anything holds the radio, on this kind or another.
   bool get _radioBusy => busy || _siblings().any((other) => other.busy);
 
-  FtxTransmitProblem? _problem;
-
-  /// Why the QSO's last message did not go, until it next starts one. A
-  /// single message answers for itself ([sendOnce]).
-  FtxTransmitProblem? get problem => _problem;
-
-  /// The keyer's own reason, when it refused.
-  ComputerVoiceProblem? get keyerProblem => _keyerProblem;
-  ComputerVoiceProblem? _keyerProblem;
-
-  /// The latest slot read whole.
-  int? _lastRead;
-
-  /// Each slot's decodes since the QSO started, until it is read.
-  final _slots = <int, List<FtxHeard>>{};
-
   bool _disposed = false;
-
-  /// Starts [qso] in place of anything the radio sends, on this kind or
-  /// another: its first message in the first of its slots there is still
-  /// time for. The operator's to start, so it takes the radio.
-  void start(FtxQso qso) {
-    stop();
-    for (final other in _siblings()) {
-      other.stop();
-    }
-    _problem = null;
-    _keyerProblem = null;
-    _qso = qso;
-    if (_player() == null) {
-      _problem = _noPlayer;
-      qso.stop();
-    } else {
-      _schedule(_firstSlot(qso.parity), qso: qso);
-    }
-    notifyListeners();
-  }
 
   /// Sends [message] once, for [owner], in the next slot of [parity] or the
   /// next slot of any, its lowest tone at [audioHz] or this radio's
@@ -174,35 +124,29 @@ class FtxTransmitter extends ChangeNotifier {
     return done.future;
   }
 
-  /// Ends whatever this radio sends — the QSO, the message due, the one on
-  /// the air. Whether there was anything to end.
-  bool stop() {
-    if (_disposed) return false;
-    final qso = _qso;
-    final active = _due != null || (qso != null && !qso.over);
-    if (qso != null && !qso.over) {
-      qso.stop();
-      _problem ??= FtxTransmitProblem.stopped;
-    }
-    if (_due case final due?) _cancel(due);
-    if (active) notifyListeners();
-    return active;
-  }
+  /// The slot index the last message went out in, while its exchange may
+  /// still be running.
+  int? _lastSlot;
 
-  /// Ends the QSO alone, and its message: what goes when the pane that
-  /// started it does. A single message an extension asked for still goes.
-  bool stopQso() {
-    final due = _due, qso = _qso;
-    if (_disposed || qso == null || qso.over) return false;
-    qso.stop();
-    _problem ??= FtxTransmitProblem.stopped;
-    if (due != null && identical(due.qso, qso)) _cancel(due);
+  /// Ends whatever this radio sends, waiting or on the air, and the exchange
+  /// its messages were part of. Whether there was anything to end: a
+  /// message, or one sent in the last two slots, which is an FT8 or FT4 QSO
+  /// between its messages. Without the second, Escape between messages
+  /// would end the QSO and also do its usual job in the logging fields,
+  /// which docs/design/logging-fields.md forbids.
+  bool stop() {
+    final due = _due;
+    final last = _lastSlot;
+    _lastSlot = null;
+    final between = last != null && realNowMillis() ~/ _slotMs - last <= 2;
+    if (_disposed || due == null) return between && !_disposed;
+    _cancel(due);
     notifyListeners();
     return true;
   }
 
   /// Ends the message [owner] asked for, waiting or on the air: what goes
-  /// when its extension's handle closes. Whether there was one.
+  /// when its extension stops it, or its handle closes. Whether there was one.
   bool stopFor(Object owner) {
     final due = _due;
     if (_disposed || due == null || !identical(due.owner, owner)) return false;
@@ -216,14 +160,13 @@ class FtxTransmitter extends ChangeNotifier {
     if (identical(_due, due)) _due = null;
     due.cancel();
     if (due.playing) _player()?.stopVoice();
-    if (!(due.done?.isCompleted ?? true)) due.done!.complete(FtxTransmitProblem.stopped);
+    if (!due.done.isCompleted) due.done.complete(FtxTransmitProblem.stopped);
   }
 
   @override
   void dispose() {
     stop();
     _disposed = true;
-    unawaited(_heard?.cancel());
     super.dispose();
   }
 
@@ -241,38 +184,22 @@ class FtxTransmitter extends ChangeNotifier {
     return slot;
   }
 
-  /// A QSO's message answers the slot before its own, so at its time it
-  /// waits for that slot to be read, until [kFtxLateStart] past its time at
-  /// most. A single message has nothing to wait on.
-  void _schedule(int slot, {FtxQso? qso, String? message, Completer<FtxTransmitProblem?>? done, double? audioHz, Object? owner}) {
-    final due = _Due(slot, qso: qso, message: message, done: done, audioHz: audioHz, owner: owner);
+  void _schedule(int slot, {required String message, required Completer<FtxTransmitProblem?> done, double? audioHz, Object? owner}) {
+    final due = _Due(slot, message: message, done: done, audioHz: audioHz, owner: owner);
     _due = due;
-    due.timer = Timer(Duration(milliseconds: _keyAt(slot) - realNowMillis()), () => _keyTime(due));
-  }
-
-  void _keyTime(_Due due) {
-    if (!identical(_due, due)) return;
-    if (due.qso == null || (_lastRead ?? -1) >= due.slot - 1) return _fire(due);
-    due.late = true;
-    // The deadline is the slot's, not the timer's: a timer that fired late,
-    // or a slot joined part-way, has less of the second left.
-    final left = _keyAt(due.slot) + kFtxLateStart.inMilliseconds - realNowMillis();
-    due.timer = Timer(Duration(milliseconds: left < 0 ? 0 : left), () => _fire(due));
+    final wait = _keyAt(slot) - realNowMillis();
+    due.timer = Timer(Duration(milliseconds: wait < 0 ? 0 : wait), () => _fire(due));
   }
 
   void _fire(_Due due) {
     if (!identical(_due, due) || due.playing) return;
     due.cancel();
-    final qso = due.qso;
-    due.step = qso?.step;
-    final message = qso == null ? due.message : qso.message;
-    if (message == null) return _end(due, FtxTransmitProblem.stopped);
     final player = _player();
     if (player == null) return _end(due, _noPlayer);
     try {
       final Float32List samples;
       try {
-        samples = _synthesize(kind.id, message, due.audioHz ?? audioHz);
+        samples = _synthesize(kind.id, due.message, due.audioHz ?? audioHz);
       } on HaloAudioException {
         return _end(due, FtxTransmitProblem.unsendable);
       }
@@ -281,67 +208,30 @@ class FtxTransmitter extends ChangeNotifier {
       }
       final path = _writeAudio(samples);
       due.playing = true;
+      _lastSlot = due.slot;
       notifyListeners();
       player.playMade(
         path,
         done: (sent) {
           if (!identical(_due, due)) return;
           if (sent) return _end(due, null);
-          final problem = player.problem;
-          if (qso != null) _keyerProblem = problem;
-          _end(due, problem == null ? FtxTransmitProblem.stopped : FtxTransmitProblem.refused);
+          _end(due, player.problem == null ? FtxTransmitProblem.stopped : FtxTransmitProblem.refused);
         },
       );
     } catch (e, st) {
-      // The pane's status line or the extension's answer says it failed.
+      // The extension's answer says it failed.
       ErrorReportingService.report(e, st, context: 'ftx:send', told: true);
       if (due.playing) player.stopVoice();
       if (identical(_due, due)) _end(due, FtxTransmitProblem.failed);
     }
   }
 
-  /// [due] ended: sent when [problem] is null. Only a QSO's own message
-  /// moves that QSO, or says why it stopped.
+  /// [due] ended: sent when [problem] is null.
   void _end(_Due due, FtxTransmitProblem? problem) {
     if (identical(_due, due)) _due = null;
     due.playing = false;
-    if (!(due.done?.isCompleted ?? true)) due.done!.complete(problem);
-    final qso = due.qso;
-    if (qso != null) {
-      if (problem == null) {
-        qso.wentOut(due.step!);
-        if (!qso.over) _schedule(due.slot + 2, qso: qso);
-      } else {
-        _problem = problem;
-        qso.stop();
-      }
-      onProgress?.call(qso);
-    }
+    if (!due.done.isCompleted) due.done.complete(problem);
     notifyListeners();
-  }
-
-  void _onHeard(ModemHeard heard) {
-    switch (heard) {
-      case HeardDecode(:final view):
-        if (_qso == null || _qso!.over) return;
-        final slot = view.decode.slotMillis ~/ _slotMs;
-        (_slots[slot] ??= []).add((message: view.decode.message, snrDb: view.decode.snrDb));
-      case HeardSlot(:final slotMillis):
-        final slot = slotMillis ~/ _slotMs;
-        _lastRead = slot;
-        final said = _slots.remove(slot) ?? const [];
-        _slots.removeWhere((s, _) => s < slot);
-        final qso = _qso;
-        if (qso == null || qso.over || slot % 2 == qso.parity) return;
-        if (qso.heard(said)) {
-          onProgress?.call(qso);
-          notifyListeners();
-        }
-        // The slot it waited on is read: one held past its time goes now.
-        final due = _due;
-        if (due != null && due.late && due.slot == slot + 1) _fire(due);
-      default:
-    }
   }
 
   static int _written = 0;
@@ -386,24 +276,16 @@ Uint8List wavOf(Float32List samples, int rate) {
   return bytes.buffer.asUint8List();
 }
 
-/// A message due in [slot]: a QSO's, asked of it when it is keyed, or one
-/// [message] sent for [owner].
+/// A message due in [slot], sent for [owner].
 class _Due {
-  _Due(this.slot, {this.qso, this.message, this.done, this.audioHz, this.owner});
+  _Due(this.slot, {required this.message, required this.done, this.audioHz, this.owner});
 
   final int slot;
-  final FtxQso? qso;
-  final String? message;
+  final String message;
   final double? audioHz;
   final Object? owner;
-  final Completer<FtxTransmitProblem?>? done;
+  final Completer<FtxTransmitProblem?> done;
   Timer? timer;
-
-  /// The QSO's step when it went on the air: what went out.
-  FtxStep? step;
-
-  /// Its time came before the slot it answers was read.
-  bool late = false;
   bool playing = false;
 
   void cancel() => timer?.cancel();

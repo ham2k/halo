@@ -663,6 +663,7 @@ void main() {
           'hooks': ['assistant'],
         },
         {'requiresDraftWrite': true},
+        {'requiresLogWrite': true},
         {'requiresLayoutControl': true},
       ]) {
         expect(bundle({'requiresRadioWrite': true, ...more}).asksMoreThan(installed), isTrue, reason: '$more');

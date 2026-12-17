@@ -7,8 +7,9 @@ threads of their own; the app's views and its extensions drive them and read
 what they find.
 
 Status: the host, the tap, CW, RTTY, FT8 and FT4 decoders, the app's
-`ModemService`, the Signals pane, `host.modems`, FT8 and FT4 transmit, and
-IQ input with CW and RTTY skimmers implemented behind **EXP MODEM** (§ 12). The rest is design. Neither tester notes nor release notes mention modems before the
+`ModemService`, `host.modems`, FT8 and FT4 transmit, IQ input with CW and
+RTTY skimmers, and the Signals and Skimmer panes as built-in extensions
+implemented behind **EXP MODEM** (§ 12). The rest is design. Neither tester notes nor release notes mention modems before the
 experiment ships.
 
 ## 1. Decisions
@@ -36,8 +37,8 @@ experiment ships.
   is said whole once its slot is read, with the slot it was heard in, and
   belongs to no stream: a station is heard again in the next slot as a new
   message, perhaps at another tone.
-- **One modem per radio and kind, shared.** The app's pane and two
-  extensions reading CW on one radio read one decoder: leases on an
+- **One modem per radio and kind, shared.** The Signals pane and another
+  extension reading CW on one radio read one decoder: leases on an
   instance, closed with the last. A skimmer is the exception: each reads
   its own range (§ 10).
 - **Modems never spot.** What goes on the spot board is for whoever shows
@@ -258,8 +259,10 @@ twice or garble both. Streams claim and follow stations as CW's do, within
 - A watch follows the station: its modem opens on the radio's receive
   endpoint (`RadioAudio.loopEndpoints`, role `receive`) while one exists,
   opens again on the new one after a reconnect, and says `noAudio` in
-  between. For now a radio is read only while its receive audio reaches
-  the engine, which is while its set's Listen to Audio is On This Computer.
+  between. A radio is read only while its receive audio reaches the
+  engine, a Receive Audio picked for it; while its Data is None
+  ([audio.md](audio.md) § 11.3) nothing reads or sends on it, and the
+  watch and its transmitter say `dataOff`.
 - It keeps each stream's figures and its last 600 characters, and either
   searches (four streams) or reads one stream at a pitch. A stream the
   search found shows once it has locked: in a data passband the search
@@ -282,45 +285,36 @@ twice or garble both. Streams claim and follow stations as CW's do, within
   dial as it was while its slot was heard: decodes arrive seconds after the
   slot ends, when an operator hopping bands has moved on. The watch keeps a
   minute of the dial's changes, on the system's clock, for that.
-- **The pane's spots** (`DecoderSpots`): while the Signals pane shows a
-  watch, the stations it hears calling CQ go on the spot board under the
-  built-in source `decoder`, one spot per call, band and mode. An FT8 or
-  FT4 CQ (`cqOf`: `CQ`, perhaps a word such as `DX` or `POTA`, the call,
-  perhaps a grid) is spotted on the dial, as any FT8 spot is: every
-  station in the passband is worked from there. Its grid, SNR and tone in
-  the passband are the label, and its time the slot's. A CW or RTTY stream
-  is spotted as it finishes sending a call after `CQ` (`cqCallIn`), with
-  nothing but CQ's words or the call again between, at the stream's
-  frequency, or at the dial for the stream read at the pitch in CW mode,
-  where nothing else places it; a stream searched in CW mode is not
-  spotted. Its speed and SNR are the label. A spot is renewed at most once
-  a minute while its station calls, comes off once it has not called for
-  ten minutes, and all of them come off when the pane stops showing the
-  watch or its audio stops: nothing hears then whether they still call.
-  An ear is its icon, and its time is on the app's clock, as the board
-  ages spots. An extension reading the modem puts nothing there. The
-  source is the app's own: never saved with the board, and refused to an
-  extension pushing or answering under its key. The spots panel names it
-  "Signals", and shows it in an operation without assistance too, as it
-  does local spots: the station's own radio heard them.
-
 `modemsAvailable(settings)` is the gate: the `modem` experiment, on a device
 with the engine.
 
-**The Signals pane** (`operation/decoder_panel.dart`) is a dock panel in
-the operation view, registered while the experiment is on
-([layouts.md](layouts.md)); saved layouts know it as `cwDecoder`, an id
-that stays whatever it reads. It reads the logging radio with the kind its
-mode and dial call for (Auto, `decoderKindFor`) unless the operator picks one:
-FT8 or FT4 in USB or a data mode where the band plan keeps their window
-(`modeForFrequency`), since radios put FT8, FT4 and RTTY all in the same
-mode; RTTY in the RTTY and the other data modes; CW in every other. In CW
-or RTTY it reads all stations or one at a pitch (a mark, in RTTY), a line
-for each: its frequency or pitch, speed and SNR, and the last three lines
-of its text. In FT8 or FT4 it lists each decode as WSJT-X's band activity
-does — UTC, dB, DT, tone and message, the newest at the bottom, a rule
-between slots, CQs marked out. While the mode is not known, as through a
-reconnect, it keeps the kind it reads.
+**The Signals pane** is the built-in extension `extensions/core/signals`,
+behind the same experiment, a panel on `host.modems` (§ 8) with its
+controls in a scene. Each placement reads Radio A with the kind
+`host.modems.kindFor` names for its mode and dial (Auto) unless the
+operator picks one, and asks again every two seconds and as the operation
+changes; while the radio does not say, as through a reconnect, it keeps the
+kind it reads. In CW or RTTY it reads all stations or one at a pitch (a
+mark, in RTTY), a line for each: its frequency or pitch, speed and SNR, and
+the last three lines of its text. In FT8 or FT4 it lists each decode as
+WSJT-X's band activity does — UTC, dB, DT, tone and message, the newest at
+the bottom, a rule between slots, CQs marked out.
+
+**Its spots** go on the board under its own source, `signals`, by the rule
+the Skimmer pane spots by (`extensions/shared/cqSpotter.ts`): one spot per
+call, band and mode, put again at most once a minute while the station
+calls, off ten minutes after its last CQ, and all of a placement's off when
+it reads another kind, loses its audio or leaves the layout: nothing hears
+then whether they still call. An FT8 or FT4 CQ (`ftxCqOf`: `CQ`, perhaps a
+word such as `DX` or `POTA`, the call, perhaps a grid) is spotted on the
+dial, as any FT8 spot is: every station in the passband is worked from
+there. A CW or RTTY stream is spotted as it finishes sending a call after
+`CQ` (`cqCallIn`), with nothing but CQ's words or the call again between,
+at the stream's frequency, or at the dial for the stream read at the pitch
+in CW mode, where nothing else places it; a stream searched in CW mode is
+not spotted. The sources `signals` and `skimmer` are the app's own: refused
+to any extension that is not, and shown in an operation without
+assistance, as the local spots are: the station's own radio heard them.
 
 ## 8. Extensions: `host.modems`
 
@@ -333,8 +327,8 @@ const id = await cw.track({ audioHz: 600 })
 await cw.search()
 ```
 
-- **A lease on the app's watch** (§ 7), the one the Signals pane reads,
-  or for `cwSkimmer` and `rttySkimmer` a skimmer of the handle's own (§ 10)
+- **A lease on the app's watch** (§ 7), shared by every extension reading
+  that radio and kind, or for `cwSkimmer` and `rttySkimmer` a skimmer of the handle's own (§ 10)
   (`ModemHostCalls`, `app/lib/services/extensions/modem_host_calls.dart`,
   reached through `RadioHostCalls` as a radio read).
   The watch tells its leaseholders what it hears one event at a time
@@ -345,11 +339,12 @@ await cw.search()
   the next one numbers its streams from 1 again. A handle opened on a
   modem already reading is sent its streams as they are.
 - **Steering is shared.** `track()` and `search()` call the watch's
-  `listenAt` and `search`, so they change what the pane and every other
-  extension on it read, and the last change holds; each leaseholder hears
-  the change as a `state` event. No arbitration between leaseholders: the
-  pane's operator and an extension both steer one modem, as two operators
-  would one radio.
+  `listenAt` and `search`, so they change what every extension on it
+  reads, and the last change holds; each leaseholder hears the change as a
+  `state` event. No arbitration between leaseholders: two extensions both
+  steer one modem, as two operators would one radio. `kindFor(radio?)`
+  names the kind the watch would read the radio with as tuned
+  (`decoderKindFor`), or none while the radio does not say.
 - **FT8 and FT4 decodes** carry WSJT-X's `decode` field names (`time`,
   `snr`, `deltaTime`, `deltaFrequency`, `mode`, `message`), so an extension
   that reads WSJT-X over UDP reads the built-in decoder with the same code;
@@ -393,48 +388,62 @@ RTTY does not.
 - **A reply waits for its slot to be read.** The decoder reads a slot once
   its audio is whole, about half a second into the next, and says so with
   a `slot` event after its decodes (`ModemSlotEvent`, `HeardSlot`), one for
-  a slot that held nothing too. A QSO's message due at its time waits for
-  the slot before it to be read, `kFtxLateStart` at most, then goes with
-  what was heard; without the event, the answer would either go before the
-  report it answers is decoded or wait on decodes that never come.
-- **The sequence** (`FtxQso`) is the standard one: CQ, grid, report,
-  R-report, RR73, 73, answering or calling, from whichever step the other
-  station's message puts it at. Only messages to us from the station worked
-  move it, and `RR73` is never a grid; a message unanswered goes again,
-  five times, then the QSO gives up. It is complete once the reports are
-  exchanged and our RR73 or 73 is out. A message counts for the step it
-  was sent for: an answer read while it was on the air moves the QSO on,
-  and what is due then has not gone out yet (`FtxTransmitter` drives it,
-  one per radio and kind, on the `ModemWatch`).
+  a slot that held nothing too. The Signals pane sends a QSO's next message
+  on that event, and the app keys it up to `kFtxLateStart` late. A slot
+  whose read has not come 0.7 s into ours (well inside the app's cut-off,
+  1.5 s less the keyer's lead) counts as heard empty: the
+  message due goes again and counts a try, so a QSO whose audio went away
+  gives up as an unanswered one does. A message asked for ahead of a slot
+  that then moves the QSO on is taken off (`stop()`) for the answer;
+  without both, the answer would either go before the report it answers
+  is decoded, or wait on decodes that never come.
+- **The sequence** (`extensions/core/signals/src/ftxQso.ts`) is the
+  standard one: CQ, grid, report, R-report, RR73, 73, answering or calling,
+  from whichever step the other station's message puts it at. Only
+  messages to us from the station worked move it, and `RR73` is never a
+  grid; a message unanswered goes again, five times, then the QSO gives
+  up. It is complete once the reports are exchanged and our RR73 or 73 is
+  out. A message counts for the step it was sent for: an answer read while
+  it was on the air moves the QSO on, and what is due then has not gone
+  out yet. The Signals pane runs it, one QSO per placement, on its
+  handle's `transmit()`, `onslot` and `stop()`.
 - **The operator's surface** is the Signals pane's: Call CQ, a click on a
   decode to call its sender (a CQ answered, a station calling us worked as
   our CQ would have), the slot to call in, the tone, Stop, and *Log on 73*.
-  Each step fills the logging fields (call, grid, reports, mode, and the
-  dial's frequency and band, so the fill never moves the radio) as it
-  learns them, without bringing the logging pane forward over the pane's
-  Stop; under SO2R, only while the operator is in that radio's set. With
-  *Log on 73* on, a complete QSO is logged once: the fields, as their Log
-  button does, while they still hold it (the same call and reports), so
-  the refs and notes the operator added go in; on its own when the
-  operator has since made the fields another contact, which stays. A log
-  the fields refuse, as a contest's missing exchange does, stays in them
-  and the pane says it was not logged. The pane's hold on the QSO lives
-  with the transmitter: a layout change that mounts the pane anew carries
-  it on, and a pane closed for good ends it.
+  Each step fills the logging fields through `host.updateDraft` (call,
+  grid, reports, mode, and the dial's frequency and band, so the fill never
+  moves the radio) as it learns them: the first as a new contact, which
+  brings the logging pane forward, the rest as patches; only while Radio A
+  is the one the operator logs on, and only into the operation the QSO
+  started in. With *Log on 73* on, a complete QSO is
+  logged once, through `host.logQso`: the fields, as their Log button does,
+  while they still hold it (the same call and reports), so the refs and
+  notes the operator added go in; on its own when the operator has since
+  made the fields another contact, which stays. A log the fields refuse, as
+  a contest's missing exchange does, stays in them and the pane says it was
+  not logged. The QSO lives with the placement: it ends when the placement
+  leaves the layout, or the pane reads another kind.
 - **Escape stops it.** The transmitter registers in
   `CatService.scheduledKeying`, which `stopKeying` runs, as it runs a
   waiting PTT: a message on the air stops its voice, one waiting for its
-  slot never keys, and the QSO ends.
+  slot never keys, and its `transmit()` answers `stopped`. Every FT8 and
+  FT4 watch then tells its leaseholders (`HeardStop`, a handle's `onstop`),
+  whether or not a message was waiting: a QSO is between its messages most
+  of the time, and the pane's ends there. A message sent in the last two
+  slots counts as one stopped, once, so that Escape does nothing else
+  ([logging-fields.md](logging-fields.md)): the next press is the fields'.
 - **Extensions** transmit one message at a time through a modem handle,
   under `requiresRadioWrite`, which already lets them key the radio, as
   receiving needs only `requiresRadioRead` (§ 8); there is no modem
   capability of its own. The app sends; sequencing is the extension's. A
-  message counts for its handle alone: it moves no QSO of the pane's, and
-  closing the handle stops it, waiting or on the air. A radio holds one
-  transmission among its FT8 and FT4 transmitters, which share its keyer;
-  the operator's QSO takes the radio from an extension's message. A
-  message is refused, `busy`, while the operator's QSO or another message
-  holds the radio, and each `transmit()` answers with its own outcome.
+  message counts for its handle alone: `stop()` and closing the handle
+  stop it, waiting or on the air. A radio holds one transmission among its
+  FT8 and FT4 transmitters, which share its keyer: a message is refused,
+  `busy`, while another holds the radio, and each `transmit()` answers
+  with its own outcome.
+- **Logging** is `host.logQso` (API 35), under `requiresLogWrite`, a grant
+  of its own: filling the draft (`requiresDraftWrite`) leaves the operator
+  at the Log button, and logging without them is more than that.
 
 ## 10. IQ and the skimmers
 
@@ -507,8 +516,8 @@ watch reads the radio's audio passband.
   panel's `onPlacement` says so, whether or not the pane is on screen, so a
   pane behind a tab keeps spotting. It lists the stations it reads by
   frequency, and spots the ones calling CQ by the Signals pane's rule
-  (§ 7), under a source of its own; a spot goes once no placed pane heard
-  it.
+  (§ 7), under a source of its own, `skimmer`; a spot goes once no placed
+  pane heard it.
 
 ## 11. Licensing
 
@@ -536,7 +545,8 @@ The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
    pane spotting for itself, modems not at all. Done.
 7. **The Skimmer panel**, a built-in extension on `host.modems` showing
    and spotting what a skimmer reads. Done.
-8. **The Signals pane as an extension**, off the app's native views.
+8. **The Signals pane as an extension**, off the app's native views, with
+   `host.logQso` and `host.modems.kindFor`. Done.
 
 ## 13. Open
 

@@ -7,7 +7,7 @@ import { describe, it } from "node:test"
 import type { ModemHandle, ModemKind, ModemOpenOptions, ModemRange, Spot } from "@ham2k/extension-sdk"
 
 import { createSkimmer, type SkimmerHost } from "./panel.ts"
-import { CQ_KEPT_MILLIS, RESPOT_EVERY_MILLIS } from "./spotter.ts"
+import { CQ_KEPT_MILLIS, RESPOT_EVERY_MILLIS } from "../../../shared/cqSpotter.ts"
 
 class FakeHandle {
   onstate: ModemHandle["onstate"] = null

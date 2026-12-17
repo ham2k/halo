@@ -425,6 +425,9 @@ class Translations$extensionsPanel$en {
 	/// en: 'The contact you are logging, to change any of its fields, the call included, as you type'
 	String get canChangeDraft => 'The contact you are logging, to change any of its fields, the call included, as you type';
 
+	/// en: 'Your log, to add contacts to the operation you are in, on its own'
+	String get canLogQsos => 'Your log, to add contacts to the operation you are in, on its own';
+
 	/// en: 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do'
 	String get canCapture => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do';
 
@@ -946,7 +949,6 @@ class Translations$operation$en {
 
 	late final Translations$operation$tabs$en tabs = Translations$operation$tabs$en.internal(_root);
 	late final Translations$operation$positions$en positions = Translations$operation$positions$en.internal(_root);
-	late final Translations$operation$decoder$en decoder = Translations$operation$decoder$en.internal(_root);
 
 	/// en: 'Delete operation'
 	String get deleteOperation => 'Delete operation';
@@ -4759,138 +4761,6 @@ class Translations$operation$positions$en {
 
 	/// en: 'What every operating position sharing this operation is logging right now.'
 	String get panelDescription => 'What every operating position sharing this operation is logging right now.';
-}
-
-// Path: operation.decoder
-class Translations$operation$decoder$en {
-	Translations$operation$decoder$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'Signals'
-	String get panelTitle => 'Signals';
-
-	/// en: 'CW, RTTY, FT8 or FT4 read from the logging radio's receive audio: a line for each station, or for each message decoded.'
-	String get panelDescription => 'CW, RTTY, FT8 or FT4 read from the logging radio\'s receive audio: a line for each station, or for each message decoded.';
-
-	/// en: 'Auto'
-	String get byMode => 'Auto';
-
-	/// en: 'All Stations'
-	String get allStations => 'All Stations';
-
-	/// en: 'At Pitch'
-	String get atPitch => 'At Pitch';
-
-	/// en: 'At Mark'
-	String get atMark => 'At Mark';
-
-	/// en: 'Pitch (Hz)'
-	String get pitchHz => 'Pitch (Hz)';
-
-	/// en: 'Mark (Hz)'
-	String get markHz => 'Mark (Hz)';
-
-	/// en: 'No radio is connected for logging.'
-	String get noRadio => 'No radio is connected for logging.';
-
-	/// en: 'The radio's receive audio does not reach this device. Pick its Receive Audio under Audio, CW and Data.'
-	String get noAudio => 'The radio\'s receive audio does not reach this device. Pick its Receive Audio under Audio, CW and Data.';
-
-	/// en: 'Something went wrong sending it.'
-	String get failed => 'Something went wrong sending it.';
-
-	/// en: 'Data is None for this radio: set it to Modems on this computer under Audio, CW and Data.'
-	String get dataOff => 'Data is None for this radio: set it to Modems on this computer under Audio, CW and Data.';
-
-	/// en: 'Listening for ${mode}…'
-	String listening({required Object mode}) => 'Listening for ${mode}…';
-
-	/// en: '${hz} Hz'
-	String pitch({required Object hz}) => '${hz} Hz';
-
-	/// en: '${wpm} WPM'
-	String speed({required Object wpm}) => '${wpm} WPM';
-
-	/// en: '${db} dB'
-	String snr({required Object db}) => '${db} dB';
-
-	/// en: 'UTC'
-	String get utc => 'UTC';
-
-	/// en: 'dB'
-	String get decibels => 'dB';
-
-	/// en: 'DT'
-	String get deltaTime => 'DT';
-
-	/// en: 'Hz'
-	String get audioHz => 'Hz';
-
-	/// en: 'Message'
-	String get message => 'Message';
-
-	/// en: 'Call CQ'
-	String get callCq => 'Call CQ';
-
-	/// en: 'Stop'
-	String get stopSending => 'Stop';
-
-	/// en: '1st'
-	String get slotFirst => '1st';
-
-	/// en: '2nd'
-	String get slotSecond => '2nd';
-
-	/// en: 'TX (Hz)'
-	String get txHz => 'TX (Hz)';
-
-	/// en: 'Log on 73'
-	String get logOn73 => 'Log on 73';
-
-	/// en: 'Click a station to call it, or Call CQ.'
-	String get clickToCall => 'Click a station to call it, or Call CQ.';
-
-	/// en: 'Sending ${message}'
-	String sending({required Object message}) => 'Sending ${message}';
-
-	/// en: 'Next: ${message}, try ${n} of ${max}'
-	String next({required Object message, required Object n, required Object max}) => 'Next: ${message}, try ${n} of ${max}';
-
-	/// en: 'QSO with ${call} complete'
-	String qsoComplete({required Object call}) => 'QSO with ${call} complete';
-
-	/// en: 'QSO with ${call} logged'
-	String qsoLogged({required Object call}) => 'QSO with ${call} logged';
-
-	/// en: 'QSO with ${call} complete but not logged: log it from the logging fields.'
-	String qsoNotLogged({required Object call}) => 'QSO with ${call} complete but not logged: log it from the logging fields.';
-
-	/// en: 'No answer from ${call}'
-	String noAnswer({required Object call}) => 'No answer from ${call}';
-
-	/// en: 'No answer to the CQ'
-	String get noAnswerCq => 'No answer to the CQ';
-
-	/// en: 'Stopped'
-	String get stopped => 'Stopped';
-
-	/// en: 'This operation needs a callsign to transmit.'
-	String get noCall => 'This operation needs a callsign to transmit.';
-
-	/// en: 'This computer cannot key this radio: connect it here to send FT8 and FT4.'
-	String get noComputerAudio => 'This computer cannot key this radio: connect it here to send FT8 and FT4.';
-
-	/// en: 'The radio would not send it.'
-	String get refused => 'The radio would not send it.';
-
-	/// en: 'That is not a message FT8 or FT4 can send.'
-	String get unsendable => 'That is not a message FT8 or FT4 can send.';
-
-	/// en: 'An extension is sending on this radio.'
-	String get busy => 'An extension is sending on this radio.';
 }
 
 // Path: operation.lifecycle
@@ -12354,9 +12224,6 @@ class Translations$operation$spots$filters$en {
 
 	/// en: 'Entered here'
 	String get sourceLocal => 'Entered here';
-
-	/// en: 'Signals'
-	String get sourceSignals => 'Signals';
 }
 
 // Path: operation.spots.logConflict
@@ -14676,6 +14543,7 @@ extension on Translations {
 			'extensionsPanel.canControlTheme' => 'The app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'Data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'The contact you are logging, to change any of its fields, the call included, as you type',
+			'extensionsPanel.canLogQsos' => 'Your log, to add contacts to the operation you are in, on its own',
 			'extensionsPanel.canCapture' => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'It asks for nothing outside the app.',
 			'extensionsPanel.sandboxNote' => 'Extensions run sandboxed: no access to your files, and no network beyond what is listed here.',
@@ -15038,47 +14906,6 @@ extension on Translations {
 			'operation.positions.nameIn' => ' in ',
 			'operation.positions.panelTitle' => 'Positions',
 			'operation.positions.panelDescription' => 'What every operating position sharing this operation is logging right now.',
-			'operation.decoder.panelTitle' => 'Signals',
-			'operation.decoder.panelDescription' => 'CW, RTTY, FT8 or FT4 read from the logging radio\'s receive audio: a line for each station, or for each message decoded.',
-			'operation.decoder.byMode' => 'Auto',
-			'operation.decoder.allStations' => 'All Stations',
-			'operation.decoder.atPitch' => 'At Pitch',
-			'operation.decoder.atMark' => 'At Mark',
-			'operation.decoder.pitchHz' => 'Pitch (Hz)',
-			'operation.decoder.markHz' => 'Mark (Hz)',
-			'operation.decoder.noRadio' => 'No radio is connected for logging.',
-			'operation.decoder.noAudio' => 'The radio\'s receive audio does not reach this device. Pick its Receive Audio under Audio, CW and Data.',
-			'operation.decoder.failed' => 'Something went wrong sending it.',
-			'operation.decoder.dataOff' => 'Data is None for this radio: set it to Modems on this computer under Audio, CW and Data.',
-			'operation.decoder.listening' => ({required Object mode}) => 'Listening for ${mode}…',
-			'operation.decoder.pitch' => ({required Object hz}) => '${hz} Hz',
-			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} WPM',
-			'operation.decoder.snr' => ({required Object db}) => '${db} dB',
-			'operation.decoder.utc' => 'UTC',
-			'operation.decoder.decibels' => 'dB',
-			'operation.decoder.deltaTime' => 'DT',
-			'operation.decoder.audioHz' => 'Hz',
-			'operation.decoder.message' => 'Message',
-			'operation.decoder.callCq' => 'Call CQ',
-			'operation.decoder.stopSending' => 'Stop',
-			'operation.decoder.slotFirst' => '1st',
-			'operation.decoder.slotSecond' => '2nd',
-			'operation.decoder.txHz' => 'TX (Hz)',
-			'operation.decoder.logOn73' => 'Log on 73',
-			'operation.decoder.clickToCall' => 'Click a station to call it, or Call CQ.',
-			'operation.decoder.sending' => ({required Object message}) => 'Sending ${message}',
-			'operation.decoder.next' => ({required Object message, required Object n, required Object max}) => 'Next: ${message}, try ${n} of ${max}',
-			'operation.decoder.qsoComplete' => ({required Object call}) => 'QSO with ${call} complete',
-			'operation.decoder.qsoLogged' => ({required Object call}) => 'QSO with ${call} logged',
-			'operation.decoder.qsoNotLogged' => ({required Object call}) => 'QSO with ${call} complete but not logged: log it from the logging fields.',
-			'operation.decoder.noAnswer' => ({required Object call}) => 'No answer from ${call}',
-			'operation.decoder.noAnswerCq' => 'No answer to the CQ',
-			'operation.decoder.stopped' => 'Stopped',
-			'operation.decoder.noCall' => 'This operation needs a callsign to transmit.',
-			'operation.decoder.noComputerAudio' => 'This computer cannot key this radio: connect it here to send FT8 and FT4.',
-			'operation.decoder.refused' => 'The radio would not send it.',
-			'operation.decoder.unsendable' => 'That is not a message FT8 or FT4 can send.',
-			'operation.decoder.busy' => 'An extension is sending on this radio.',
 			'operation.deleteOperation' => 'Delete operation',
 			'operation.loggingControlsStale' => 'Activity fields may be out of date — reopen the operation to refresh them',
 			'operation.scoringQsos' => 'Scoring QSOs',
@@ -15090,8 +14917,6 @@ extension on Translations {
 			'operation.spotKeysWrappedUp' => 'Wrapped around to the bottom of the band',
 			'operation.spotKeysWrappedDown' => 'Wrapped around to the top of the band',
 			'operation.generalOperation' => 'General Operation',
-			_ => null,
-		} ?? switch (path) {
 			'operation.lifecycle.paused' => 'Paused',
 			'operation.lifecycle.pausedFor' => ({required Object time}) => 'Paused for ${time}',
 			'operation.lifecycle.completed' => 'Operation Completed',
@@ -15132,6 +14957,8 @@ extension on Translations {
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'Panel Settings',
 			'operation.layout.panelImportFile' => 'Import from File…',
+			_ => null,
+		} ?? switch (path) {
 			'operation.layout.panelExportFile' => 'Export to File…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
@@ -15555,7 +15382,6 @@ extension on Translations {
 			'operation.spots.filters.sourceNoReply' => 'No reply',
 			'operation.spots.filters.sourceError' => 'Error',
 			'operation.spots.filters.sourceLocal' => 'Entered here',
-			'operation.spots.filters.sourceSignals' => 'Signals',
 			'operation.spots.unavailableTitle' => 'Spots unavailable',
 			'operation.spots.unavailableText' => ({required Object sources}) => '${sources} did not respond.',
 			'operation.spots.failedTitle' => 'Spot source error',
@@ -15604,8 +15430,6 @@ extension on Translations {
 			'map.outlineIssue.link' => 'Issues?',
 			'map.outlineIssue.title' => 'Report an outline issue',
 			'map.outlineIssue.reference' => 'Which outline',
-			_ => null,
-		} ?? switch (path) {
 			'map.outlineIssue.severity' => 'How bad is it?',
 			'map.outlineIssue.minor' => 'Minor nit',
 			'map.outlineIssue.major' => 'Big deal',
@@ -15647,6 +15471,8 @@ extension on Translations {
 			'map.postcard.downloaded' => ({required Object name}) => 'Downloaded ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'Saved ${count} images to ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'Saved ${names}',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
@@ -16118,8 +15944,6 @@ extension on Translations {
 			'settings.catServer.description' => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Power Logger.',
 			'settings.catServer.protocol' => 'Protocol',
 			'settings.catServer.protocolOpts.off' => 'Disabled',
-			_ => null,
-		} ?? switch (path) {
 			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'Ham Radio Deluxe®',
@@ -16161,6 +15985,8 @@ extension on Translations {
 			'settings.cluster.server' => 'Cluster Server',
 			'settings.cluster.selectServer' => 'Select Server',
 			'settings.cluster.serverOther' => 'Other',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'No host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'Server',
 			'settings.cluster.customPort' => 'Port',
@@ -16632,8 +16458,6 @@ extension on Translations {
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'Log not backed up since ${time}',
 			'settings.syncPanel.stuckText' => 'Sync keeps failing. What you log stays on this device until it gets through.',
 			'settings.syncPanel.openSettings' => 'Open Sync settings',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.title' => 'Accounts, Services & Data Sources',
 			'settings.accounts.none' => 'No active extensions with accounts',
 			'settings.accounts.notConfigured' => 'Not configured',
@@ -16675,6 +16499,8 @@ extension on Translations {
 			'settings.accounts.loginIncompleteResponse' => 'That login attempt didn\'t complete correctly. Please try connecting again.',
 			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => 'the sign-in service would not exchange the code (HTTP ${status})',
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
@@ -17146,8 +16972,6 @@ extension on Translations {
 			'settings.station.radioMode' => 'Radio Mode',
 			'settings.station.keyerNotSupported' => 'Not supported by current radio',
 			'settings.station.catControlPreferences' => 'CAT Control Preferences',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.chooseTransceiver' => 'Choose transceiver',
 			'settings.station.configurationSection' => 'More details',
 			'settings.station.noTransceiverSelected' => 'No transceiver selected',
@@ -17189,6 +17013,8 @@ extension on Translations {
 			'settings.station.secondReceiverFollowsTransmit' => 'The transmit frequency',
 			'settings.station.keyInUse' => 'CW Keying',
 			'settings.station.phoneKeying' => 'Phone Keying',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.phoneKeyingNone' => 'None',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'Memories in ${radio}',
 			'settings.station.phoneKeyingComputer' => 'Audio from this computer',
@@ -17660,8 +17486,6 @@ extension on Translations {
 			'settings.developer.catalogSearchUnstable' => 'Unstable or better',
 			'settings.developer.catalogSearchBleeding' => 'Bleeding or better',
 			'settings.about.notices' => 'Notices & Messages',
-			_ => null,
-		} ?? switch (path) {
 			'settings.about.noticesDescription' => 'Announcements and status messages',
 			'settings.about.releaseNotes' => 'Release Notes',
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
@@ -17703,6 +17527,8 @@ extension on Translations {
 			'settings.gridPrecisionOpts.eight' => '8 digits (FN31pr55)',
 			'settings.gridPrecisionDescription.six' => '6 digits',
 			'settings.gridPrecisionDescription.eight' => '8 digits',
+			_ => null,
+		} ?? switch (path) {
 			'settings.systemLists.currentRadio' => 'Current Radio',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => 'Radio for Position ${position}',
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
@@ -18174,8 +18000,6 @@ extension on Translations {
 			'confirmDevice.malformedRequest' => 'The sync server sent a request this app could not read. Ask the other device to try again.',
 			'confirmDevice.linkIt' => 'Link Device',
 			'switchAccounts.noAccountDetails' => 'No account details yet',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.currentAccount' => 'Current account',
 			'switchAccounts.otherAccounts' => 'Other accounts',
 			'switchAccounts.linkToAnother' => 'Link to another account',
@@ -18217,6 +18041,8 @@ extension on Translations {
 			'qsonImport.description' => 'Create a new operation from a QSON file, as Developer Mode exports one here or in PoLo.',
 			'qsonImport.importing' => ({required Object filename}) => 'Importing ${filename}…',
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'qsonImport.pickerFailed' => ({required Object error}) => 'Could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not UTF-8 text, so it is not a QSON file',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a JSON file, so it is not a QSON file',

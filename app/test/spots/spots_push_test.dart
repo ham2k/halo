@@ -12,6 +12,8 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
+import 'package:ham2k_logger/services/extensions/extension_info.dart';
+import 'package:ham2k_logger/services/local_spots.dart' show localSpotSource;
 import 'package:ham2k_logger/services/spots_service.dart';
 
 import '../support/halo_test_support.dart';
@@ -106,29 +108,49 @@ void main() {
     expect(calls(spots, 'pota_hunters'), ['KI2D']);
   });
 
-  // The app's decoders spot what the station's own radio hears. An
-  // extension keyed `decoder` pushing or answering under that source would
-  // put a feed's spots in an operation without assistance as heard here, and
-  // take the decoder's own off the board.
-  test("an extension keyed like the app's decoder can neither push nor answer under its source", () async {
+  // The app's own modem panes spot what this station's radio heard, and an
+  // operation without assistance shows them for that: an extension keyed
+  // like one of them would put a feed's spots there as heard here.
+  test("only the app's own Signals and Skimmer extensions push under their sources", () async {
+    for (final core in [false, true]) {
+      final (extensions, spots) = harness();
+      extensions.debugSetAvailableExtensions([
+        ExtensionInfo(key: 'signals', file: 'signals.js', name: 'Signals', core: core, source: core ? ExtensionSource.asset : ExtensionSource.installed),
+      ]);
+      final pushing = call(extensions, 'putSpots', 'signals', {
+        'spots': [spot('KI2D', key: 'KI2D 20m FT8')],
+      });
+      if (core) {
+        await pushing;
+        expect(calls(spots, 'signals'), ['KI2D']);
+      } else {
+        await expectLater(pushing, throwsA(isA<ExtensionHostException>()));
+        expect(calls(spots, 'signals'), isEmpty);
+      }
+    }
+  });
+
+  // `local` is what the operator entered here, shown as such even in an
+  // operation without assistance: an extension keyed `local` answering a
+  // fetch under it would pass a feed's spots off as the operator's own.
+  test("an extension keyed like the operator's own spots can neither push nor answer under them", () async {
     final (extensions, spots) = harness();
-    spots.putSpots(decoderSpotSource, [spot('N0DEV', key: 'N0DEV 20m FT8')]);
     await expectLater(
-      call(extensions, 'putSpots', 'decoder', {
+      call(extensions, 'putSpots', 'local', {
         'spots': [spot('KI2D')],
       }),
       throwsA(isA<ExtensionHostException>()),
     );
     answer = (
       items: [
-        {...spot('VP8XYZ'), 'hookKey': decoderSpotSource},
+        {...spot('VP8XYZ'), 'hookKey': localSpotSource},
       ],
-      succeeded: [decoderSpotSource],
+      succeeded: [localSpotSource],
       unreachable: const [],
       failed: const [],
     );
     await spots.refresh();
-    expect(calls(spots, decoderSpotSource), ['N0DEV']);
+    expect(calls(spots, localSpotSource), isEmpty);
   });
 
   test('a push before there is a board is refused, not lost', () async {

@@ -89,6 +89,13 @@ void wireExtensions(HaLoServices services) {
     if (update == null || (operationUuid != null && front!.uuid != operationUuid)) return false;
     return update(patch, replace: replace);
   };
+  extensions.onLogQso = (qso, operationUuid) async {
+    final front = services.frontOperationContext;
+    final log = front?.logQso;
+    // As updateDraft: a contact goes only into the log the operator is in.
+    if (log == null || (operationUuid != null && front!.uuid != operationUuid)) return false;
+    return log(qso);
+  };
   extensions.frontOperationUuid = () => services.frontOperationContext?.uuid;
   extensions.openOperationUuids = () => services.openOperationUuids;
   extensions.onScoreCandidates = (candidates, operationUuid) async {

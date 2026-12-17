@@ -41,6 +41,7 @@ class RadioHostCalls {
     'setRadioPtt',
     'stopRadioTransmit',
     'modemTransmit',
+    'modemStop',
     'setAntenna',
     'setRotator',
     'stopRotator',
@@ -120,7 +121,7 @@ class RadioHostCalls {
     if (!grant.allows(extensionKey)) {
       throw ExtensionHostException("$method blocked: extension '${extensionKey ?? 'unknown'}' does not declare $name");
     }
-    if (ModemHostCalls.handles(method)) return modems.handle(method, method == 'modemOpen' ? _modemRadio(params) : params);
+    if (ModemHostCalls.handles(method)) return modems.handle(method, method == 'modemOpen' || method == 'modemKindFor' ? _modemRadio(method, params) : params);
     const unavailable = {'accepted': false, 'reason': 'disconnected', 'state': null};
     final args = _physical(method, params);
     return switch (method) {
@@ -173,11 +174,11 @@ class RadioHostCalls {
 
   /// [params] with its `radio` physical, as [_physical] makes an `id`: a modem stays on the radio
   /// an address named at its open. One naming no radio here is refused, never opened on another.
-  Map<String, dynamic> _modemRadio(Map<String, dynamic> params) {
+  Map<String, dynamic> _modemRadio(String method, Map<String, dynamic> params) {
     final (resolve, radio) = (this.resolve, params['radio']);
     if (resolve == null || radio is! String || radio.isEmpty || radio == kSetA || radio == kSetB) return params;
     final node = resolve(radio, category: kCategoryTransceiver);
-    if (node == null) throw ExtensionHostException('modemOpen: no radio $radio');
+    if (node == null) throw ExtensionHostException('$method: no radio $radio');
     return {...params, 'radio': node};
   }
 

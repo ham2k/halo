@@ -6,8 +6,8 @@
 
 import type { JSONValue, ModemHandle, ModemKind, ModemOpenOptions, ModemState } from "@ham2k/extension-sdk"
 
-import { cqCallIn } from "./cq.ts"
-import type { CqSpotter } from "./spotter.ts"
+import { cqCallIn } from "../../../shared/modemCq.ts"
+import type { CqSpotter } from "../../../shared/cqSpotter.ts"
 
 /// What a placement's config asks for, as the pane's form keeps it.
 export interface SkimmerSetup {

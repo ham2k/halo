@@ -55,7 +55,9 @@ host.spots.remove(keys?, { source? })    // by `key`, or all of them
 
 `source` is the key of one of your `spots` hooks, your extension's own key
 by default; its `sourceName` labels the spots, and the operator's source
-filter applies to them. A spot's `key` is unique within its source: `put`
+filter applies to them. `signals` and `skimmer` are the app's own modem
+panes', shown in an operation without assistance as stations its radio
+heard, and refused to any other extension. A spot's `key` is unique within its source: `put`
 replaces the spot under the same `key`, and one without a `key` is only
 ever added. A source that also answers `fetchSpots` is replaced by that
 answer at each refresh, with whatever it pushed while the fetch was out

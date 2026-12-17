@@ -374,6 +374,7 @@ class InspectedBundle {
   bool get allowUserAgentOverride => manifest['allowUserAgentOverride'] == true;
   bool get requiresSettingsWrite => manifest['requiresSettingsWrite'] == true;
   bool get requiresDraftWrite => manifest['requiresDraftWrite'] == true;
+  bool get requiresLogWrite => manifest['requiresLogWrite'] == true;
   bool get requiresLayoutControl => manifest['requiresLayoutControl'] == true;
   bool get requiresThemeControl => manifest['requiresThemeControl'] == true;
   bool get requiresCapture => manifest['requiresCapture'] == true;
@@ -399,6 +400,7 @@ class InspectedBundle {
       allowUserAgentOverride ||
       requiresSettingsWrite ||
       requiresDraftWrite ||
+      requiresLogWrite ||
       requiresLayoutControl ||
       requiresThemeControl ||
       requiresCapture ||
@@ -411,6 +413,7 @@ class InspectedBundle {
       (requiresSettingsWrite &&
           (!installed.requiresSettingsWrite || (_api >= AppControlHostCalls.unaskedSettingsApi && installed._api < AppControlHostCalls.unaskedSettingsApi))) ||
       (requiresDraftWrite && !installed.requiresDraftWrite) ||
+      (requiresLogWrite && !installed.requiresLogWrite) ||
       (requiresLayoutControl && !installed.requiresLayoutControl) ||
       (requiresThemeControl && !installed.requiresThemeControl) ||
       (requiresCapture && !installed.requiresCapture) ||

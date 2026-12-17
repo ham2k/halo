@@ -5,7 +5,7 @@
 // The shared spots service still holds what an earlier operation fetched, so
 // a panel that merely stopped fetching would go on showing those spots to an
 // operator whose rules forbid them. It shows only the spots this station made
-// itself, which no rule forbids, with the filters working on them and nothing
+// itself, or its own radio heard, which no rule forbids, with the filters working on them and nothing
 // on screen that would fetch.
 
 import 'dart:async';
@@ -150,11 +150,18 @@ void main() {
   ]) {
     testWidgets("with assistance $label, shows only the station's own spots", (tester) async {
       putLocal();
+      // A station the app's own Signals pane heard on this radio.
+      services.spots.putSpots('signals', [
+        {..._spot('K9SIG'), 'freq': 14074.0, 'mode': 'FT8', 'key': 'K9SIG 20m FT8', 'hookKey': 'signals'},
+      ]);
       await pumpPanel(tester, await create(data));
       expect(find.text('K1ABC'), findsNothing, reason: "the board's spots came from another operation");
       expect(find.text('W9LOC'), findsWidgets, reason: 'a spot the station made itself is no assistance');
+      expect(find.text('K9SIG'), findsWidgets, reason: "a station this station's own radio heard is no assistance either");
       expect(refreshPill, findsNothing, reason: 'a refresh asks the spot sources');
       expect(extensions.fetches, 0, reason: 'the panel showing this operation must not set the board fetching');
+      // The board says a pushed spot arrived a moment after it does.
+      await tester.pump(services.spots.pushNoticeDelay);
     });
   }
 

@@ -388,6 +388,11 @@ class ExtensionInfo with ExtensionSearchable {
   /// is refused.
   final bool requiresDraftWrite;
 
+  /// Whether this extension may log contacts into the operation in front
+  /// on its own (the manifest's `requiresLogWrite`): `host.logQso`. Off by
+  /// default; a call from an extension without it is refused.
+  final bool requiresLogWrite;
+
   /// Whether this extension may switch the layouts the app's views draw and
   /// bring a panel to the front (the manifest's `requiresLayoutControl`):
   /// `host.layouts`. Off by default; a call from an extension without it is
@@ -424,6 +429,7 @@ class ExtensionInfo with ExtensionSearchable {
       requiresClusterSpot == other.requiresClusterSpot &&
       requiresClusterCommand == other.requiresClusterCommand &&
       requiresDraftWrite == other.requiresDraftWrite &&
+      requiresLogWrite == other.requiresLogWrite &&
       allowUserAgentOverride == other.allowUserAgentOverride &&
       const ListEquality<String>().equals(webSockets, other.webSockets) &&
       const MapEquality<String, List<String>>(values: ListEquality<String>()).equals(protocols, other.protocols);
@@ -518,6 +524,7 @@ class ExtensionInfo with ExtensionSearchable {
     this.requiresClusterCommand = false,
     this.requiresSettingsWrite = false,
     this.requiresDraftWrite = false,
+    this.requiresLogWrite = false,
     this.requiresLayoutControl = false,
     this.requiresThemeControl = false,
     this.requiresCapture = false,
@@ -566,6 +573,7 @@ class ExtensionInfo with ExtensionSearchable {
     requiresClusterCommand: json['requiresClusterCommand'] as bool? ?? false,
     requiresSettingsWrite: json['requiresSettingsWrite'] as bool? ?? false,
     requiresDraftWrite: json['requiresDraftWrite'] as bool? ?? false,
+    requiresLogWrite: json['requiresLogWrite'] as bool? ?? false,
     requiresLayoutControl: json['requiresLayoutControl'] as bool? ?? false,
     requiresThemeControl: json['requiresThemeControl'] as bool? ?? false,
     requiresCapture: json['requiresCapture'] as bool? ?? false,

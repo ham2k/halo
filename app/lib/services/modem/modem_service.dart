@@ -237,6 +237,11 @@ final class HeardSlot extends ModemHeard {
 /// [ModemWatch.problem], [ModemWatch.searching] or [ModemWatch.pitchHz].
 final class HeardState extends ModemHeard {}
 
+/// The operator stopped FT8 and FT4 transmitting, as Escape does: a QSO an
+/// extension sequences between its messages has nothing waiting for the
+/// stop to take off the air, and must hear it to end.
+final class HeardStop extends ModemHeard {}
+
 class ModemService {
   ModemService({
     required this.cat,
@@ -264,9 +269,17 @@ class ModemService {
 
   bool _stopsWithEscape = false;
 
-  /// Stops every radio's FT8 and FT4 transmitting, as Escape does: whether
-  /// any was.
-  bool stopTransmitting() => _watches.values.fold(false, (stopped, watch) => (watch._transmitter?.stop() ?? false) | stopped);
+  /// Stops every radio's FT8 and FT4 transmitting, as Escape does, and
+  /// tells every FT8 and FT4 watch's leaseholders so: whether any message
+  /// was waiting or on the air.
+  bool stopTransmitting() {
+    var stopped = false;
+    for (final watch in [..._watches.values]) {
+      stopped = (watch._transmitter?.stop() ?? false) | stopped;
+      if (watch.kind.framed && !watch._heard.isClosed) watch._heard.add(HeardStop());
+    }
+    return stopped;
+  }
 
   final CatService cat;
 
@@ -421,7 +434,6 @@ class ModemWatch extends ChangeNotifier {
       _service._transmits();
       return FtxTransmitter(
         kind,
-        heard,
         player: () => _service._dataOff(radio) ? null : _service._player(radio),
         dataOff: () => _service._dataOff(radio),
         siblings: () => [

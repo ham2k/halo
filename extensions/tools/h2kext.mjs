@@ -102,7 +102,8 @@ import yazl from "yazl"
 /// descriptor's `chasing`, the shared-operation calls on the
 /// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
 /// program's `settings`; 34 `opStyle`'s `split`, and the `themes` hook
-/// category; 35 a command's `setAudioMuted`, and the `hdxip` protocol.
+/// category; 35 a command's `setAudioMuted`, the `hdxip` protocol, and
+/// `host.logQso` with its `requiresLogWrite` grant.
 export const H2KEXT_API_VERSION = 35
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
@@ -165,6 +166,11 @@ export const CAPTURE_API_VERSION = 32
 /// same reason as `requiresRadioRaw`: the app would install it and refuse
 /// every change it makes to the draft.
 export const DRAFT_WRITE_API_VERSION = 22
+
+/// The first API with `host.logQso` and its `requiresLogWrite` grant,
+/// refused under an older one: the app would install it and refuse every
+/// contact it logs.
+export const LOG_WRITE_API_VERSION = 35
 
 /// The first API with `host.layouts`, refused under an older one for the same
 /// reason.
@@ -649,6 +655,9 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
       `'requiresDraftWrite' needs 'api' ${DRAFT_WRITE_API_VERSION} or later — an app older than that would install this and refuse every change it makes to the draft`,
     )
   }
+  if (manifest.requiresLogWrite === true && Number.isInteger(manifest.api) && manifest.api < LOG_WRITE_API_VERSION) {
+    say(`'requiresLogWrite' needs 'api' ${LOG_WRITE_API_VERSION} or later — an app older than that would install this and refuse every contact it logs`)
+  }
   if (manifest.requiresLayoutControl === true && Number.isInteger(manifest.api) && manifest.api < LAYOUT_CONTROL_API_VERSION) {
     say(
       `'requiresLayoutControl' needs 'api' ${LAYOUT_CONTROL_API_VERSION} or later — an app older than that would install this and refuse every change it makes to a layout`,
@@ -882,6 +891,7 @@ export function indexEntryFor(key, m) {
     ...(m.requiresClusterCommand ? { requiresClusterCommand: true } : {}),
     ...(m.requiresSettingsWrite ? { requiresSettingsWrite: true } : {}),
     ...(m.requiresDraftWrite ? { requiresDraftWrite: true } : {}),
+    ...(m.requiresLogWrite ? { requiresLogWrite: true } : {}),
     ...(m.requiresLayoutControl ? { requiresLayoutControl: true } : {}),
     ...(m.requiresThemeControl ? { requiresThemeControl: true } : {}),
     ...(m.requiresCapture ? { requiresCapture: true } : {}),

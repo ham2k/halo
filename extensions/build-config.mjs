@@ -139,6 +139,7 @@ export const bundles = [
   { key: "mcp", entry: "core/mcp/src/index.ts", kind: "extension" },
   { key: "hdxip", entry: "core/hdxip/src/index.ts", kind: "extension" },
   { key: "skimmer", entry: "core/skimmer/src/index.ts", kind: "extension" },
+  { key: "signals", entry: "core/signals/src/index.ts", kind: "extension" },
   // Built for the host's bridge tests, into [fixturesDir]; never shipped.
   { key: "k2hrc-panel-scenes", entry: "samples/k2hrc-panel-scenes/src/index.ts", kind: "fixture" },
   { key: "k2hrc-cqww", entry: "samples/k2hrc-cqww/src/index.ts", kind: "fixture" },

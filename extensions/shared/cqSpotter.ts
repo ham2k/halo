@@ -1,13 +1,13 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The stations the skimmer panes hear calling CQ, on the spot board, by the
-// Signals pane's rule (app/lib/services/modem/decoder_spots.dart): one spot
+// The stations a modem pane hears calling CQ, on the spot board: one spot
 // per call, band and mode, put again at most once a minute while the
 // station keeps calling, and taken off ten minutes after its last CQ, or
-// once no pane that heard it is placed.
+// once no pane that heard it is placed. The Skimmer and Signals panes spot
+// by this one rule.
 
-import type { Spot } from "@ham2k/extension-sdk"
+import type { Spot } from "../sdk/src/types.ts"
 
 import { bandFor } from "./bands.ts"
 
@@ -30,7 +30,7 @@ export interface HeardCq {
   owner: string
   call: string
   kHz: number
-  mode: "CW" | "RTTY"
+  mode: "CW" | "RTTY" | "FT8" | "FT4"
   /// On the app clock.
   heardMillis: number
   /// The spot's label: what was heard beside the call.
@@ -53,7 +53,11 @@ export class CqSpotter {
   private readonly now: () => number
   private readonly report: (error: unknown) => void
 
-  constructor(sink: SpotSink, timers: Timers, now: () => number, report: (error: unknown) => void) {
+  /// The spots' `spot.source`, naming the pane that heard them.
+  private readonly source: string
+
+  constructor(source: string, sink: SpotSink, timers: Timers, now: () => number, report: (error: unknown) => void) {
+    this.source = source
     this.sink = sink
     this.timers = timers
     this.now = now
@@ -77,7 +81,7 @@ export class CqSpotter {
       freq: cq.kHz,
       band,
       mode: cq.mode,
-      spot: { timeInMillis: cq.heardMillis, source: "skimmer", label: cq.label },
+      spot: { timeInMillis: cq.heardMillis, source: this.source, label: cq.label },
     }
     const was = this.held.get(key)
     const now = this.now()

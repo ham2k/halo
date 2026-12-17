@@ -193,7 +193,7 @@ spots board. `dist/index.d.ts` has the rest.
   cluster 10, `requiresRadioRaw` 11, `assistant` 21, `requiresDraftWrite`
   22, `requiresLayoutControl` 23, `integration` 29, `import` and `protocols` 31,
   `requiresCapture` 32, `themes` and `requiresThemeControl` 34, the `hdxip`
-  protocol 35); the rest install on an older app and fail there. The scaffold's
+  protocol and `requiresLogWrite` 35); the rest install on an older app and fail there. The scaffold's
   `sharedDependencies` ranges are open-ended; replace them with the versions
   the build suggests.
 - **`host.secret()` returns null** for an installed extension. Make public

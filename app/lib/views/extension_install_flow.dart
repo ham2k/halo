@@ -633,6 +633,7 @@ class _ConsentDialog extends StatelessWidget {
             if (bundle.allowUserAgentOverride) _Capability(icon: MdiIcons.cardAccountDetailsOutline, label: t.canSetUserAgent),
             if (bundle.requiresSettingsWrite) _Capability(icon: MdiIcons.cogOutline, label: t.canChangeSettings),
             if (bundle.requiresDraftWrite) _Capability(icon: MdiIcons.pencilOutline, label: t.canChangeDraft),
+            if (bundle.requiresLogWrite) _Capability(icon: MdiIcons.bookPlusOutline, label: t.canLogQsos),
             if (bundle.requiresLayoutControl) _Capability(icon: MdiIcons.viewDashboardOutline, label: t.canControlLayouts),
             if (bundle.requiresThemeControl) _Capability(icon: MdiIcons.paletteOutline, label: t.canControlTheme),
             if (bundle.requiresCapture) _Capability(icon: MdiIcons.playlistPlus, label: t.canCapture),
@@ -880,6 +881,7 @@ class _DetailsDialog extends StatelessWidget {
         info.requiresClusterCommand ||
         info.requiresSettingsWrite ||
         info.requiresDraftWrite ||
+        info.requiresLogWrite ||
         info.requiresLayoutControl ||
         info.requiresThemeControl ||
         info.requiresCapture ||
@@ -949,6 +951,7 @@ class _DetailsDialog extends StatelessWidget {
             if (info.allowUserAgentOverride) _Capability(icon: MdiIcons.cardAccountDetailsOutline, label: t.canSetUserAgent),
             if (info.requiresSettingsWrite) _Capability(icon: MdiIcons.cogOutline, label: t.canChangeSettings),
             if (info.requiresDraftWrite) _Capability(icon: MdiIcons.pencilOutline, label: t.canChangeDraft),
+            if (info.requiresLogWrite) _Capability(icon: MdiIcons.bookPlusOutline, label: t.canLogQsos),
             if (info.requiresLayoutControl) _Capability(icon: MdiIcons.viewDashboardOutline, label: t.canControlLayouts),
             if (info.requiresThemeControl) _Capability(icon: MdiIcons.paletteOutline, label: t.canControlTheme),
             if (info.requiresCapture) _Capability(icon: MdiIcons.playlistPlus, label: t.canCapture),

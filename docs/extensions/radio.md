@@ -455,10 +455,16 @@ const id = await cw.track({ audioHz: 650 }) // read one station at 650 Hz
 await cw.search()                           // find every station, up to four
 ```
 
+`host.modems.kindFor(radio?)` names the kind the app reads the radio with
+as it is tuned: `ft8` or `ft4` on a sideband or data mode with the dial in
+their window, `rtty` in RTTY and the other data modes, `cw` in every other;
+`null` while the radio does not say its mode and frequency. A panel that
+follows the radio opens that kind, and asks again when the radio moves.
+
 - **The modem is the app's, and shared.** There is one per radio and kind,
-  read by the Signals pane and by every extension that opens it. `track()`
-  and `search()` change what it reads for all of them, the pane included;
-  the last change holds. `onstate` tells each of them what it reads now,
+  read by every extension that opens it, the app's own Signals pane among
+  them. `track()` and `search()` change what it reads for all of them; the
+  last change holds. `onstate` tells each of them what it reads now,
   first when the handle opens and again whenever that changes. A handle
   opened on a modem already reading hears its streams as they are, after
   that first `onstate`.
@@ -480,9 +486,8 @@ await cw.search()                           // find every station, up to four
   WSJT-X writes a symbol. `dialFrequency` is the dial in Hz while the slot
   was heard, and `timeMillis` the slot's start. They take no `track()` or
   `search()`: they read the whole passband.
-- **A modem puts nothing on the spot board.** The Signals pane spots the
-  stations it hears calling CQ; an extension reading a modem spots what it
-  chooses, through its own spots source.
+- **A modem puts nothing on the spot board.** An extension reading one
+  spots what it chooses, through its own spots source.
 - **FT8 and FT4 say each slot they read**, after its decodes, with
   `onslot` (`{ time, timeMillis, slot, decodes }`), a slot that held
   nothing too: `slot` is `first` or `second` of each pair of slots, the
@@ -497,20 +502,25 @@ await cw.search()                           // find every station, up to four
   `transmit(message, { slot?, audioHz? })` sends one message once, in the
   next slot that is `slot`, or the next of either, half a second into it
   as WSJT-X does, and up to a second late when it is asked for late in
-  the slot. `audioHz` is its lowest tone, 200 to 3000; omitted, the one
-  the Signals pane sends at. It resolves once the message went out,
+  the slot. `audioHz` is its lowest tone, 200 to 3000; omitted, 1500 Hz. It resolves once the message went out,
   `{ sent: true }`, or did not, with a `problem`:
   `noComputerAudio` (this computer cannot key the radio: it is not
-  connected here, or takes no key from here), `refused` (its keyer would
+  connected here, or takes no key from here), `dataOff` (the operator set
+  the radio's Data to None, keeping modems off it), `refused` (its keyer would
   not), `unsendable` (not a message FT8 or FT4 can carry), `stopped` (the
   operator stopped it, as Escape stops every transmission, or your handle
-  closed), `failed` (making or playing it went wrong), or `busy` (the
-  operator's own QSO in the Signals pane, or another message on the radio
-  in either mode, holds it: one transmission at a time). Closing the
-  handle stops its message, waiting or on the air. It keys the radio as the operator's voice messages do, and
+  closed), `failed` (making or playing it went wrong), or `busy` (another
+  message on the radio, in either mode, holds it: one transmission at a
+  time). `stop()` takes the handle's message off, waiting or on the air,
+  as Escape does, and it resolves `stopped`; closing the handle does the
+  same. When the operator stops transmitting, with Escape or the keyer's
+  stop, every FT8 and FT4 handle hears `onstop`, whether or not a message
+  of its was waiting: a QSO you sequence is between messages most of the
+  time, and ends there. It keys the radio as the operator's voice messages do, and
   takes no `track()` or `search()` handle: CW and RTTY do not transmit.
   The app sends what you give it, uppercased; sequencing a QSO, and
-  logging it, is the extension's.
+  logging it ([`host.logQso`](host.md#hostlogqsoqso--operationuuid-)), is
+  the extension's.
 - **A `cwSkimmer` or `rttySkimmer` reads a band**, from the radio's IQ: an
   SDR's, a Flex's DAX IQ, or one picked as the radio's scope. It is the handle's own, not
   shared, and runs beside the radio's other modems; two read two bands.
@@ -539,9 +549,10 @@ await cw.search()                           // find every station, up to four
   scope, and reads again once the scope moves there or `setRange()` meets
   it.
 - **A modem reads what the app hears.** While the radio's receive audio
-  does not reach this device (its set's Listen to Audio is not On This
-  Computer, or it is not connected), `onstate` says `noAudio`, and the
-  modem reads again once it does.
+  does not reach this device (no Receive Audio is picked for it, or it is
+  not connected), `onstate` says `noAudio`, and the modem reads again once
+  it does. While the operator has set the radio's Data to None, it says
+  `dataOff` instead, and nothing is read or sent on that radio.
 - Figures not known yet are left out, never zero.
 - **At most 8 modems per bundle.** `close()` ends one, and `onclose`
   follows. An open the app refuses — a kind it does not know, a radio that

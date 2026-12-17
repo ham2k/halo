@@ -54,6 +54,7 @@ class _ExtensionHostCalls {
       'unmarkSpots' => _unmarkSpots(params),
       'suggestQso' => _suggestQso(params),
       'updateDraft' => _updateDraft(params),
+      'logQso' => _logQso(params),
       'updateScene' => _service.sceneUpdates?.call(params['extensionKey'] as String?, params) ?? false,
       'getHistoryForCall' => _getHistoryForCall(params),
       'findCalls' => _findCalls(params),
@@ -489,59 +490,14 @@ class _ExtensionHostCalls {
   /// the call included, at any moment — the operator was told so at install
   /// (`requiresDraftWrite`). A frequency, band or mode moves the radio with
   /// the fields, so those take `requiresRadioWrite` as well. `extensionKey`
-  /// is the kernel's stamp, not the caller's.
-  ///
-  /// Every field is read here against the kinds a contact's fields hold
-  /// (`normalizeQsoQson`), at the call: a `notes: 42` or a `their` that is not
-  /// a map throws in the logging fields when the patch lands, out of the
-  /// extension's reach and in the operator's way. A value that coerces, a
-  /// numeric string for `freq`, goes on coerced; a key the schema does not
-  /// name goes on as it is, since every field is open to the patch. A ref
-  /// needs a `type` and plain values only — a contest's exchange ref has no
-  /// `ref`, a park carries its coordinates. A grid and a coordinate are
-  /// read as every other grid writer reads them (docs/design/locations.md): a
-  /// grid that is no locator, or one axis of a pair alone, would leave the
-  /// contact placed nowhere, or at a point nobody stated.
+  /// is the kernel's stamp, not the caller's. Its fields are read as
+  /// [_contactFieldsOf] says; every field is open to the patch.
   Future<dynamic> _updateDraft(Map<String, dynamic> params) async {
     final extensionKey = params['extensionKey'] as String?;
     if (!CapabilityGrant.among(_service.availableExtensions, (info) => info.requiresDraftWrite).allows(extensionKey)) {
       throw ExtensionHostException("updateDraft blocked: extension '${extensionKey ?? 'unknown'}' does not declare requiresDraftWrite");
     }
-    final raw = params['patch'];
-    if (raw is! Map) throw const FormatException('updateDraft: `patch` must be an object, the fields of a QSO to change');
-    final violations = <QsonTypeViolation>[];
-    var patch = normalizeQsoQson(raw.cast<String, dynamic>(), violations: violations);
-    if (violations.isNotEmpty) {
-      throw FormatException('updateDraft: ${violations.map((v) => '`${v.path}` must be ${_kindName(v.expected)}').join('; ')}');
-    }
-    // Where the contact came from is the app's to say (docs/design/data-model.md
-    // § A contact's history): written, it would be stamped as the contact's
-    // origin; cleared, a link's pending origin would go with it.
-    if (patch.containsKey(qsoHistoryKey)) patch = {...patch}..remove(qsoHistoryKey);
-    if (patch['refs'] case final List<dynamic> refs) {
-      for (final (index, ref) in refs.indexed) {
-        if (ref is! Map || ref['type'] is! String || !ref.values.every((v) => v == null || v is String || v is num || v is bool)) {
-          throw FormatException('updateDraft: `refs[$index]` must be { type, … } of plain values: text, numbers and true or false');
-        }
-      }
-    }
-    // The logging fields take a start that is an int and nothing else: a
-    // fraction of a millisecond would be dropped there, the contact timed by
-    // the clock instead, and the call still answer accepted.
-    if (patch['startAtMillis'] case final num start when start is! int) {
-      if (start != start.truncateToDouble()) throw const FormatException('updateDraft: `startAtMillis` must be a whole number of milliseconds');
-      patch = {...patch, 'startAtMillis': start.toInt()};
-    }
-    for (final side in const ['their', 'our']) {
-      if (patch[side] case final Map<dynamic, dynamic> part) {
-        if (part['grid'] case final String grid when grid.trim().isNotEmpty && !isWellFormedGrid(grid)) {
-          throw FormatException('updateDraft: `$side.grid` must be a Maidenhead locator, such as FN31 or FN31pr');
-        }
-        if (part.containsKey('lat') != part.containsKey('lon')) {
-          throw FormatException('updateDraft: `$side.lat` and `$side.lon` go together, a coordinate is both or neither');
-        }
-      }
-    }
+    final patch = _contactFieldsOf('updateDraft', 'patch', params['patch']);
     if ((patch.containsKey('freq') || patch.containsKey('band') || patch.containsKey('mode')) && !_service.radioCalls.canWrite(extensionKey)) {
       throw ExtensionHostException(
         "updateDraft blocked: a frequency, band or mode moves the radio, and extension '$extensionKey' does not declare requiresRadioWrite",
@@ -549,12 +505,87 @@ class _ExtensionHostCalls {
     }
     final replace = params['replace'] ?? false;
     if (replace is! bool) throw const FormatException('updateDraft: `replace` must be true or false');
-    if (replace) {
-      final call = patch['their'] is Map ? (patch['their'] as Map)['call'] : null;
-      if (call is! String || call.trim().isEmpty) throw const FormatException('updateDraft: a replacement needs their.call');
-    }
+    if (replace) _needsCall('updateDraft', patch, 'a replacement');
     final operationUuid = params['operationUuid'] is String ? params['operationUuid'] as String : null;
     return {'accepted': _service.onUpdateDraft?.call(_gridClearsCoordinate(patch), operationUuid, replace: replace) ?? false};
+  }
+
+  /// Backs `host.logQso`: a contact logged into the operation in front, as
+  /// its Log button logs one (`requiresLogWrite`). Its fields are read as
+  /// [_updateDraft] reads a patch, since the fields may be what logs it; a
+  /// frequency, band or mode moves no radio here, so needs no radio grant.
+  /// Timed now when the extension gives no start.
+  Future<dynamic> _logQso(Map<String, dynamic> params) async {
+    final extensionKey = params['extensionKey'] as String?;
+    if (!CapabilityGrant.among(_service.availableExtensions, (info) => info.requiresLogWrite).allows(extensionKey)) {
+      throw ExtensionHostException("logQso blocked: extension '${extensionKey ?? 'unknown'}' does not declare requiresLogWrite");
+    }
+    var qso = _contactFieldsOf('logQso', 'qso', params['qso']);
+    _needsCall('logQso', qso, 'a contact');
+    if (qso['startAtMillis'] == null) qso = {...qso, 'startAtMillis': nowMillis()};
+    // Logged on its own, it is the extension's (docs/design/data-model.md);
+    // one the logging fields log is the operator's, as their Log button's.
+    qso = {
+      ...qso,
+      qsoHistoryKey: [QsoChangeSource.extension(extensionKey).pendingOrigin()],
+    };
+    final operationUuid = params['operationUuid'] is String ? params['operationUuid'] as String : null;
+    final log = _service.onLogQso;
+    return {'logged': log != null && await log(_gridClearsCoordinate(qso), operationUuid)};
+  }
+
+  /// [raw], the fields of a contact an extension wrote, read against the
+  /// kinds a contact's fields hold (`normalizeQsoQson`), at the call: a
+  /// `notes: 42` or a `their` that is not a map throws in the logging fields
+  /// when it lands, out of the extension's reach and in the operator's way.
+  /// A value that coerces, a numeric string for `freq`, goes on coerced; a
+  /// key the schema does not name goes on as it is. A ref needs a `type`
+  /// and plain values only — a contest's exchange ref has no `ref`, a park
+  /// carries its coordinates. A grid and a coordinate are read as every
+  /// other grid writer reads them (docs/design/locations.md): a grid that is
+  /// no locator, or one axis of a pair alone, would leave the contact placed
+  /// nowhere, or at a point nobody stated.
+  Map<String, dynamic> _contactFieldsOf(String method, String name, Object? raw) {
+    if (raw is! Map) throw FormatException('$method: `$name` must be an object, the fields of a QSO');
+    final violations = <QsonTypeViolation>[];
+    var fields = normalizeQsoQson(raw.cast<String, dynamic>(), violations: violations);
+    if (violations.isNotEmpty) {
+      throw FormatException('$method: ${violations.map((v) => '`${v.path}` must be ${_kindName(v.expected)}').join('; ')}');
+    }
+    // Where the contact came from is the app's to say (docs/design/data-model.md
+    // § A contact's history): written, it would be stamped as the contact's
+    // origin; cleared, a link's pending origin would go with it.
+    if (fields.containsKey(qsoHistoryKey)) fields = {...fields}..remove(qsoHistoryKey);
+    if (fields['refs'] case final List<dynamic> refs) {
+      for (final (index, ref) in refs.indexed) {
+        if (ref is! Map || ref['type'] is! String || !ref.values.every((v) => v == null || v is String || v is num || v is bool)) {
+          throw FormatException('$method: `refs[$index]` must be { type, … } of plain values: text, numbers and true or false');
+        }
+      }
+    }
+    // The logging fields take a start that is an int and nothing else: a
+    // fraction of a millisecond would be dropped there, the contact timed by
+    // the clock instead, and the call still answer accepted.
+    if (fields['startAtMillis'] case final num start when start is! int) {
+      if (start != start.truncateToDouble()) throw FormatException('$method: `startAtMillis` must be a whole number of milliseconds');
+      fields = {...fields, 'startAtMillis': start.toInt()};
+    }
+    for (final side in const ['their', 'our']) {
+      if (fields[side] case final Map<dynamic, dynamic> part) {
+        if (part['grid'] case final String grid when grid.trim().isNotEmpty && !isWellFormedGrid(grid)) {
+          throw FormatException('$method: `$side.grid` must be a Maidenhead locator, such as FN31 or FN31pr');
+        }
+        if (part.containsKey('lat') != part.containsKey('lon')) {
+          throw FormatException('$method: `$side.lat` and `$side.lon` go together, a coordinate is both or neither');
+        }
+      }
+    }
+    return fields;
+  }
+
+  static void _needsCall(String method, Map<String, dynamic> fields, String what) {
+    final call = fields['their'] is Map ? (fields['their'] as Map)['call'] : null;
+    if (call is! String || call.trim().isEmpty) throw FormatException('$method: $what needs their.call');
   }
 
   /// How many draft suggestions one list may hold. The line shows as many
@@ -763,8 +794,13 @@ class _ExtensionHostCalls {
     final ns = params['ns'] as String;
     final source = params['source'] ?? ns;
     if (source is! String || source.isEmpty) throw FormatException('$method: `source` must be a spots hook key');
-    if ((source != ns && !source.startsWith('${ns}_')) || builtInSpotSources.contains(source)) {
+    if ((source != ns && !source.startsWith('${ns}_')) || source == localSpotSource) {
       throw ExtensionHostException("$method refused: '$source' is not a spots source of '$ns'");
+    }
+    // Shown where no source is, as heard here: only the app's own panes
+    // may say a station was.
+    if (ownRadioSpotSources.contains(source) && !_service.availableExtensions.any((info) => info.key == ns && info.core)) {
+      throw ExtensionHostException("$method refused: '$source' is the app's own");
     }
     _service.spots?.noteSourceOwners({source: ns});
     return source;

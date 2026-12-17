@@ -22,7 +22,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import '../../services/chase_service.dart';
 import '../../services/hook_payloads.dart';
-import '../../services/local_spots.dart' show localSpotSource;
+import '../../services/local_spots.dart' show localSpotSource, ownRadioSpotSources;
 import '../../services/radio_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/halo_services.dart';
@@ -567,15 +567,17 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
   /// Where the station the operator is working stands, by its local spots.
   List<String> get _localKeys => [for (final spot in _spots.spotsBySource[localSpotSource] ?? const <Map<String, dynamic>>[]) _rowKeyOf(spot)];
 
-  /// The board the list shows. Only the local spots, and the stations the
-  /// decoder heard calling CQ on this station's own radio, for an operation
-  /// without assistance: it asks no spot source (see
+  /// The board the list shows. Only what this station heard for an
+  /// operation without assistance — the local spots, and the stations the
+  /// app's own modem panes heard on its radio: it asks no spot source (see
   /// `SpotBoardService.spotsAllowed`), and what the sources' board still
   /// holds came from another operation.
   Map<String, List<Map<String, dynamic>>> get _spotsBySource {
     final live = _spots.spotsBySource;
     if (widget.operation.assistance) return live;
-    return {localSpotSource: ?live[localSpotSource], decoderSpotSource: ?live[decoderSpotSource]};
+    return {
+      for (final source in [localSpotSource, ...ownRadioSpotSources]) source: ?live[source],
+    };
   }
 
   /// Whether the Local Spots setting is on, kept to rebuild when it turns:
@@ -1057,7 +1059,7 @@ class _SpotsPanelState extends State<SpotsPanel> with _SpotsList {
                 failed: _spots.failedSources,
               )
             : const [],
-        sourceNames: {..._sourceNames, localSpotSource: t.operation.spots.filters.sourceLocal, decoderSpotSource: t.operation.spots.filters.sourceSignals},
+        sourceNames: {..._sourceNames, localSpotSource: t.operation.spots.filters.sourceLocal},
         sourceSpotCounts: _spotsBySource.map((key, spots) => MapEntry(key, spots.length)),
         unavailableSources: _spots.unavailableSources.toSet(),
         failedSources: _spots.failedSources.toSet(),

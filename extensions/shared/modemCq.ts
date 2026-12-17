@@ -1,9 +1,9 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Who is calling CQ, read from a skimmed station's copy. The same rule as the
-// Signals pane's (app/lib/services/modem/decoder_spots.dart `cqCallIn`): a
-// spot from one and the other agree on who calls.
+// Who is calling CQ, read from what a modem heard: a CW or RTTY station's
+// copy, or an FT8 or FT4 message. The Skimmer and Signals panes read it the
+// same way, so a spot from one and the other agree on who calls.
 
 /// The words a CW or RTTY CQ carries between `CQ` and the call.
 const CQ_WORDS = new Set(["CQ", "DE", "TEST", "DX", "POTA", "SOTA", "WWFF", "NA", "EU"])
@@ -30,4 +30,19 @@ export function cqCallIn(text: string): string | null {
     if (word !== call && !CQ_WORDS.has(word)) return null
   }
   return null
+}
+
+const FTX_GRID = /^[A-R]{2}[0-9]{2}$/
+
+/// The station an FT8 or FT4 `message` calls CQ from, and its grid when it
+/// says one: `CQ K1ABC FN42`, `CQ DX K1ABC`, `CQ POTA K1ABC FN42`. Null for
+/// any other message, and for a call sent only as its hash.
+export function ftxCqOf(message: string): { call: string; grid?: string } | null {
+  const words = message.trim().split(/\s+/)
+  if (words.length < 2 || words.length > 4 || words[0] !== "CQ") return null
+  const hasGrid = words.length > 2 && FTX_GRID.test(words[words.length - 1])
+  const call = words[hasGrid ? words.length - 2 : words.length - 1]
+  if (words.length - (hasGrid ? 1 : 0) > 3) return null
+  if (!CALLSIGN.test(call)) return null
+  return hasGrid ? { call, grid: words[words.length - 1] } : { call }
 }
