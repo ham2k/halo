@@ -261,15 +261,16 @@ out of that call's log, as app-polo does, so there is no record to send.
 
 **The app drives the push in chunks**, each a bounded bridge call with
 progress shown, so an interrupted push keeps what already landed. A chunk is
-25 records unless the service names its `chunkSize`, 1 to 500: SOTA takes an
+25 records unless the service names its `chunkSize`, 1 to 2,500: SOTA takes an
 activation as one upload and refuses a second for the same summit and day,
 so it asks for chunks an activation fits in. Chunks are cut in order from
 each suggestion's contacts for each station callsign, not at an
 activation's edge, so an activation arrives whole only when those fit one
 chunk; a larger push can still split one, and the hook merges the second
-part into the upload the first made. The minute below holds per chunk
-whatever its size, so a larger chunk is more to send again. A chunk
-the hook throws on, or takes over a minute on, stops the push: the hook may still be
+part into the upload the first made. A call with more than 500 records
+gets five minutes rather than one so a service such as LoTW can sign each
+contact and send one file. The actual record count sets the deadline,
+not the requested size. A throw or timeout stops the push: the hook may still be
 sending it, and the service may hold some of it with no id saved, so the
 next chunk waits for the operator to push again. That push sends those
 records again without an id, so a hook makes a resend harmless (QRZ's

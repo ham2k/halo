@@ -13,9 +13,9 @@ part of 'extension_service.dart';
 typedef TransferServiceInfo = ({String hookKey, String? extensionKey, String key, String label, String? description, bool pushes, bool pulls, int chunkSize});
 
 /// The records per `push` call a service may ask for, and the 25 it gets by
-/// not asking (extension API 33). The ceiling keeps one call a bounded
-/// crossing of the bridge: the minute it may take does not grow with it.
-const kTransferChunkSizes = (min: 1, standard: 25, max: 500);
+/// not asking (extension API 33). A larger chunk trades fewer uploads for
+/// more records to send again if the call fails.
+const kTransferChunkSizes = (min: 1, standard: 25, max: 2500);
 
 /// [value] as a service's chunk size: a number held to the ceiling, or the
 /// standard size for anything below the floor or not a number. A zero or a
@@ -102,7 +102,9 @@ mixin _ExtensionTransferCalls {
         // A size the service does not get is otherwise silent until a batch
         // it expected whole arrives in two calls.
         if (service['chunkSize'] case final asked? when asked != chunkSize) {
-          debugPrint('[extensions] transfer service "$key" of "$hookKey" asks for chunkSize $asked; it gets $chunkSize, a whole number from 1 to 500');
+          debugPrint(
+            '[extensions] transfer service "$key" of "$hookKey" asks for chunkSize $asked; it gets $chunkSize, a whole number from 1 to ${kTransferChunkSizes.max}',
+          );
         }
         result[key] = (
           hookKey: hookKey,
@@ -163,9 +165,7 @@ mixin _ExtensionTransferCalls {
   }
 
   /// What [hookKey] holds at one destination (`PullResult`). Throws when the
-  /// hook does, and [HookTimeoutException] after [timeout]: a whole logbook
-  /// comes back in one answer, so the caller gives it longer than a push's
-  /// chunk.
+  /// hook does, and [HookTimeoutException] after [timeout].
   Future<Map<String, dynamic>> pullRecords(String hookKey, Map<String, dynamic> args, {required Duration timeout}) async {
     final host = this.host;
     if (host == null) throw ExtensionHostException('Extension runtime is not ready yet');
