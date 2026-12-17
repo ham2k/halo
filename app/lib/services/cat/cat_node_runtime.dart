@@ -103,10 +103,11 @@ class _NodeRuntime {
   /// operator's own try after replugging.
   bool linesRefused = false;
 
-  /// The port the last attempt found gone ([SerialFailure.missing]), with
-  /// the transport that can say when it is back: what the idle retry watches
+  /// The port the idle retry watches for a return, with the transport that
+  /// can say when it is back: set when an attempt finds it missing
+  /// ([SerialFailure.missing]), or at a drop when its transport can list it,
   /// so a replugged cable reconnects at once rather than at the next step of
-  /// its backoff. Null once an attempt gets past that.
+  /// its backoff. Null once an attempt gets past it.
   ({EquipmentTransport transport, Map<String, dynamic> target})? missingPort;
 
   /// Whether the watch has seen [missingPort] unlisted since it was set: a

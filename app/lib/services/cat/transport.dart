@@ -291,8 +291,8 @@ abstract class EquipmentTransport {
   /// the system's list once its cable is replugged. Null when it cannot tell,
   /// which is every transport that does not override this.
   ///
-  /// Asked every few seconds while a connect waits on a port that has gone
-  /// ([SerialFailure.missing]), so it must touch nothing but the list: never
+  /// Asked at a drop and every few seconds while the idle retry watches a
+  /// port for its return, so it must touch nothing but the list: never
   /// the device, never a port another program holds.
   Future<bool?> targetPresent(Map<String, dynamic> target) async => null;
 

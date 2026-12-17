@@ -708,6 +708,57 @@ void main() {
     );
 
     test(
+      'a cable pulled again soon after it came back is still back at once',
+      () => runOnFakeClock((_) async {
+        // The second drop comes inside the burst's cooldown, so no burst
+        // runs and nothing finds the port missing: without a watch from the
+        // drop itself, the replug waits out the backoff.
+        await dropAndFail(const _FakeSerialProblem(SerialFailure.missing));
+        await Future<void>.delayed(const Duration(seconds: 4));
+        transport.present = true;
+        await Future<void>.delayed(const Duration(seconds: 4));
+        final connection = _FakeConnection('back', log);
+        transport.attempts.last.completer.complete(connection);
+        await pumpEventQueue();
+        expect(cat.stateFor(cat.nodes.single.uuid).status, EquipmentStatus.connected, reason: 'sanity: the first replug reconnected');
+
+        final before = transport.attempts.length;
+        transport.present = false;
+        connection.dropRemotely();
+        await Future<void>.delayed(const Duration(seconds: 10));
+        expect(transport.attempts.length, before, reason: 'the cooldown skips the burst, which is the case under test');
+
+        transport.present = true;
+        await Future<void>.delayed(const Duration(seconds: 4));
+        expect(transport.attempts.length, before + 1);
+        cat.dispose();
+      }),
+    );
+
+    test(
+      'a radio dropped inside the cooldown with its port still listed is left to the backoff',
+      () => runOnFakeClock((_) async {
+        // A drop with the cable still in — the radio switched off, say — is
+        // no replug: counting a port listed at the drop as one seen gone
+        // would retry it every few seconds.
+        await dropAndFail(const _FakeSerialProblem(SerialFailure.missing));
+        await Future<void>.delayed(const Duration(seconds: 4));
+        transport.present = true;
+        await Future<void>.delayed(const Duration(seconds: 4));
+        final connection = _FakeConnection('back', log);
+        transport.attempts.last.completer.complete(connection);
+        await pumpEventQueue();
+        expect(cat.stateFor(cat.nodes.single.uuid).status, EquipmentStatus.connected, reason: 'sanity: the first replug reconnected');
+
+        final before = transport.attempts.length;
+        connection.dropRemotely();
+        await Future<void>.delayed(const Duration(seconds: 30));
+        expect(transport.attempts.length, before);
+        cat.dispose();
+      }),
+    );
+
+    test(
       'a port listed all along that still fails as missing is left to the backoff',
       () => runOnFakeClock((_) async {
         // Listed, yet every open answers "no such device": a driver half
@@ -749,7 +800,6 @@ void main() {
 
         await Future<void>.delayed(const Duration(seconds: 10));
         expect(transport.attempts.length, burst);
-        expect(transport.presenceAsks, 0);
         cat.dispose();
       }),
     );

@@ -10,8 +10,8 @@
 
 part of 'cat_service.dart';
 
-/// How often the idle retry asks whether a port that has gone is listed
-/// again ([_NodeRuntime.missingPort]): soon enough that a replugged cable
+/// How often the idle retry asks whether a watched port is listed again
+/// ([_NodeRuntime.missingPort]): soon enough that a replugged cable
 /// reads as reconnecting, and only a list read, so cheap at this rate.
 const _portWatchEvery = Duration(seconds: 3);
 
@@ -587,6 +587,7 @@ extension _Connection on CatService {
         // stops on the first tick if each is connected or absent, so the guard
         // could not change any outcome. One place decides, and it is the loop.
         _scheduleIdleRetry();
+        unawaited(_watchPortAfterDrop(uuid, runtime, transport, type.targetFor(config)));
       }),
     );
 
@@ -628,7 +629,7 @@ extension _Connection on CatService {
   ///    reconnected at speed, so a rig that is present and refusing must not
   ///    be poked on a fixed short cycle.
   ///
-  /// A port that has gone ([_NodeRuntime.missingPort]) is watched while the
+  /// A watched port ([_NodeRuntime.missingPort]) is asked after while the
   /// loop waits: every [_portWatchEvery] its transport is asked whether the
   /// port is listed, and a port seen gone and then back — a replugged cable —
   /// is tried at once, with the backoff started over. The backoff protects a
@@ -671,9 +672,26 @@ extension _Connection on CatService {
       if (_runtimes[uuid] case final runtime? when runtime.missingPort != null && !runtime.userDisconnected && _nodes.containsKey(uuid)) runtime,
   ];
 
+  /// Watches a dropped connection's port from the drop on, when its
+  /// transport can tell: an unplugged cable is then back at once even when
+  /// the drop burst was skipped for coming too soon after the last, and
+  /// nothing has yet found the port missing. A port that never leaves the
+  /// list leaves the backoff as it was, since only a return counts.
+  Future<void> _watchPortAfterDrop(String uuid, _NodeRuntime runtime, EquipmentTransport transport, Map<String, dynamic> target) async {
+    if (!_autoConnectTargets.contains(uuid)) return;
+    final listed = await transport.targetPresent(target).timeout(_portWatchEvery, onTimeout: () => null);
+    if (_disposed || listed == null || runtime.missingPort != null || runtime.connection != null) return;
+    if (stateFor(uuid).status == EquipmentStatus.connected || stateFor(uuid).status == EquipmentStatus.connecting) return;
+    runtime
+      ..missingPort = (transport: transport, target: target)
+      ..missingPortSeenGone = listed == false;
+    _scheduleIdleRetry();
+  }
+
   /// Whether a watched port has come back since the watch saw it gone. A
   /// list that does not answer within [_portWatchEvery] counts as no answer,
-  /// so a wedged platform call cannot stop the loop.
+  /// so a list read that never completes cannot stop the loop. A synchronous
+  /// read is not bounded by this: it holds the isolate until it returns.
   Future<bool> _aMissingPortIsBack() async {
     for (final runtime in _missingPorts()) {
       final (:transport, :target) = runtime.missingPort!;

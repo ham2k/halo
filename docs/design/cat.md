@@ -629,7 +629,9 @@ the backoff had reached. So while the designated radio's last attempt found its 
 (`EquipmentTransport.targetPresent`: libserialport's names, on desktop only — never an open), and
 once it has seen the port gone and then back, tries at once with the backoff started over. Only the
 return counts: a port that is listed yet still fails to open as missing stays on the backoff, as
-does any other failure — a port listed all along says nothing about the radio. Android names a USB
+does any other failure — a port listed all along says nothing about the radio. The watch starts at the
+drop itself, not only once an attempt has found the port missing: a cable pulled again within a
+minute of coming back gets no drop burst, so nothing else would find it gone. Android names a USB
 device by its bus path, which a replugged adapter does not get back, so it has no watch.
 
 ### A protocol with no framing at all
