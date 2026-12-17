@@ -814,8 +814,13 @@ class _HostCore {
     // The host's own header ceiling covers the whole walk, not each hop: a
     // chain of slow redirects would otherwise hold the fetch for the ceiling
     // times the hops before the body phase even starts.
+    final headerCeiling = fetchHeaderTimeoutFor(switch (body) {
+      Uint8List bytes => bytes.length,
+      String text => utf8.encode(text).length,
+      _ => 0,
+    });
     Duration headerBudget() {
-      final left = fetchHeaderTimeout - spent.elapsed;
+      final left = headerCeiling - spent.elapsed;
       return remaining(left.isNegative ? const Duration(milliseconds: 1) : left);
     }
 

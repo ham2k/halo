@@ -1372,6 +1372,15 @@ var boundFetch = null
     });
   });
 
+  // The headers come only once the whole body is sent: a flat ceiling cuts
+  // off a large upload over a slow uplink at the same byte on every retry,
+  // and LoTW may have the file with no receipt here.
+  test('a request with a body waits a second longer for its headers for every 16 KiB it sends', () {
+    expect(fetchHeaderTimeoutFor(0), fetchHeaderTimeout);
+    expect(fetchHeaderTimeoutFor(16384), fetchHeaderTimeout + const Duration(seconds: 1));
+    expect(fetchHeaderTimeoutFor(512 * 1024), fetchHeaderTimeout + const Duration(seconds: 32));
+  });
+
   group('resolveFetchUserAgent', () {
     const canonical = 'Ham2K Logger/26.8.0 (macos next 1)';
     const custom = {'User-Agent': 'CustomBot/9'};

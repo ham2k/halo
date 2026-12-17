@@ -3239,11 +3239,11 @@ export interface TransferService {
   key: string
   /// The hook's own label when left out.
   label?: string
-  /// Records per `push` call, 1 to 2,500 (extension API 33); 25 when left
-  /// out. For a service that takes a batch as a whole, such as an
-  /// activation that is one upload: a batch split across calls arrives as
-  /// two. A call has one minute for up to 500 records, five minutes
-  /// for more.
+  /// Records per `push` call, 1 to 500 (extension API 33) or 1 to 2,500
+  /// (extension API 35); 25 when left out. For a service that takes a
+  /// batch as a whole, such as an activation that is one upload: a batch
+  /// split across calls arrives as two. Each call's time limit is in its
+  /// `timeLimitMillis`.
   chunkSize?: number
 }
 
@@ -3381,6 +3381,13 @@ export interface PushRequest {
   stationCall: string
   destination: TransferDestination
   records: PushRecord[]
+  /// The time this call has before the app stops the push: one minute, or
+  /// 120 ms a record once that is longer (extension API 35). The app counts
+  /// from when it makes the call, which may wait in the queue first, so
+  /// measure from the hook's start with `performance.now()`, not `Date`,
+  /// and keep a margin. Absent from an older app, which gives every call
+  /// one minute.
+  timeLimitMillis?: number
 }
 
 /// One contact: its ADIF records (several when a program splits it), or a

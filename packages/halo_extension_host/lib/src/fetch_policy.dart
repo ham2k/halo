@@ -94,6 +94,13 @@ Uri extensionFetchUri(Uri uri, {required bool onWeb}) {
 const fetchHeaderTimeout = Duration(seconds: 15);
 const fetchBodyTimeout = Duration(seconds: 30);
 
+/// The header ceiling for a request sending [bodyBytes]: the answer's
+/// headers come only once the whole body is sent, so [fetchHeaderTimeout]
+/// grows by a second for every 16 KiB, an upload at 128 kbit/s (extension
+/// API 35). Without it a file of half a megabyte over a slow uplink times
+/// out while it is still going up, on every retry alike.
+Duration fetchHeaderTimeoutFor(int bodyBytes) => fetchHeaderTimeout + Duration(milliseconds: bodyBytes * 1000 ~/ 16384);
+
 /// The most a fetch may answer with, counted as it arrives: a body is held
 /// whole in the host's memory and handed to the extension as one string, so
 /// a server, or a redirect's target, answering without end would take the

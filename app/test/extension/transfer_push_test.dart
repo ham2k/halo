@@ -780,12 +780,52 @@ void main() {
       });
       expect(await pushThirty(), [12, 12, 6]);
     }, timeout: const Timeout(Duration(seconds: 90)));
+
+    // The ceiling is read from the extension that registered the hook: a
+    // lookup that missed it would hand an API 34 extension the app's own
+    // ceiling.
+    test('a service of an extension declaring API 34 gets at most 500 a call', () async {
+      await services.extensions.setDevBundles({
+        'echo': (
+          source: _echo.replaceFirst("services: [{ key: 'echo' }]", "services: [{ key: 'echo', chunkSize: 2500 }]"),
+          info: const ExtensionInfo(key: 'echo', file: 'echo.js', source: ExtensionSource.dev, core: false, name: 'Echo', api: 34),
+        ),
+      });
+      final services34 = await services.extensions.transferServices();
+      expect(services34.byKey['echo']?.chunkSize, 500);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    // The hook budgets from what it is told, and the host enforces what it
+    // tells: a host that held the call to the floor while telling the hook
+    // more, or told the time for the size asked rather than the records
+    // sent, would abandon a call the hook still thought it had time for.
+    test('a push call has, and is told, the time the records it carries have', () async {
+      final previous = TransferService.pushTimeout;
+      TransferService.pushTimeout = const Duration(seconds: 2);
+      addTearDown(() => TransferService.pushTimeout = previous);
+      await services.extensions.setDevBundles({
+        'echo': (
+          source: _echo.replaceFirst("services: [{ key: 'echo' }]", "services: [{ key: 'echo', chunkSize: 60 }]"),
+          info: const ExtensionInfo(key: 'echo', file: 'echo.js', source: ExtensionSource.dev, core: true, name: 'Echo'),
+        ),
+      });
+      // SLOW1 holds the call for 3 s: past the 2 s floor, inside the 6 s
+      // that 50 records have.
+      final slow = await log('SLOW1');
+      for (var i = 0; i < 49; i++) {
+        await log('W${i}AW');
+      }
+      await push((await suggestion('new'))!);
+      expect(asQsonList((await bench())?['sizes']), [50]);
+      expect(asQsonMap((await bench())?['last'])?['timeLimitMillis'], 50 * 120, reason: '50 records, not the 60 asked for');
+      expect(transferRecordOf((await services.qsos.get(slow.uuid))!.data, 'echo:n0dev'), isNotNull);
+    }, timeout: const Timeout(Duration(seconds: 90)));
   });
 
   // A zero, a negative or a string is a service's mistake: read as one
   // record per call, or as the number it spells, it would slow every push
   // or send a size the service never declared as a number.
-  test("a service's chunk size is held to 2500, and is 25 when it is not a number of 1 or more", () {
+  test("a service's chunk size is held to 2,500, and is 25 when it is not a number of 1 or more", () {
     expect(
       [
         for (final value in [null, 'x', '40', double.nan, double.infinity, 0, -3, 0.5, 1, 40, 40.7, 500, 501, 2500, 10000]) transferChunkSizeOf(value),
@@ -794,10 +834,26 @@ void main() {
     );
   });
 
-  test('only a push with more than 500 records gets extra time to sign them', () {
+  // API 33 and 34 promise "a larger number is held to 500": an extension
+  // written to them, budgeting a minute per call, would get calls it
+  // cannot finish.
+  test("an extension declaring less than API 35 has its chunk size held to 500", () {
+    expect(
+      [
+        for (final value in [40, 500, 501, 2500]) transferChunkSizeOf(value, api: 34),
+      ],
+      [40, 500, 500, 500],
+    );
+    expect(transferChunkSizeOf(2500, api: 35), 2500);
+  });
+
+  // A service such as LoTW signs each contact with a host call before it
+  // uploads: a call's time has to grow with its records, without a step
+  // where one more record is worth four more minutes.
+  test('a push call has a minute, or 120 ms a record once that is longer', () {
     expect(TransferService.pushTimeoutFor(25), const Duration(minutes: 1));
     expect(TransferService.pushTimeoutFor(500), const Duration(minutes: 1));
-    expect(TransferService.pushTimeoutFor(501), const Duration(minutes: 5));
+    expect(TransferService.pushTimeoutFor(501), const Duration(milliseconds: 60120));
     expect(TransferService.pushTimeoutFor(2500), const Duration(minutes: 5));
   });
 

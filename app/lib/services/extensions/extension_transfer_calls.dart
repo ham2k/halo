@@ -13,16 +13,23 @@ part of 'extension_service.dart';
 typedef TransferServiceInfo = ({String hookKey, String? extensionKey, String key, String label, String? description, bool pushes, bool pulls, int chunkSize});
 
 /// The records per `push` call a service may ask for, and the 25 it gets by
-/// not asking (extension API 33). A larger chunk trades fewer uploads for
-/// more records to send again if the call fails.
-const kTransferChunkSizes = (min: 1, standard: 25, max: 2500);
+/// not asking (extension API 33): at most [max] for an extension declaring
+/// [kTransferLargeChunksApi], and [maxBefore] for one declaring less, as its
+/// level promises. A larger chunk trades fewer uploads for more records to
+/// send again if the call fails.
+const kTransferChunkSizes = (min: 1, standard: 25, maxBefore: 500, max: 2500);
 
-/// [value] as a service's chunk size: a number held to the ceiling, or the
-/// standard size for anything below the floor or not a number. A zero or a
-/// negative is a mistake, not a request for one record per call.
-int transferChunkSizeOf(Object? value) {
+/// The extension API that raises the chunk ceiling to 2,500.
+const kTransferLargeChunksApi = 35;
+
+/// [value] as the chunk size of a service an extension declaring [api]
+/// registers: a number held to its ceiling, or the standard size for
+/// anything below the floor or not a number. A zero or a negative is a
+/// mistake, not a request for one record per call.
+int transferChunkSizeOf(Object? value, {int api = kExtensionApiVersion}) {
   if (value is! num || !value.isFinite || value < kTransferChunkSizes.min) return kTransferChunkSizes.standard;
-  return value.toInt().clamp(kTransferChunkSizes.min, kTransferChunkSizes.max);
+  final max = api >= kTransferLargeChunksApi ? kTransferChunkSizes.max : kTransferChunkSizes.maxBefore;
+  return value.toInt().clamp(kTransferChunkSizes.min, max);
 }
 
 /// Every declared service by key, and the `transfer` hooks that could not
@@ -36,6 +43,7 @@ String? _headline(Object? error) => error?.toString().split('\n').first.trim();
 mixin _ExtensionTransferCalls {
   // Owned by the class or by another part of this library.
   ExtensionHost? get host;
+  List<ExtensionInfo> get availableExtensions;
 
   /// Every service a `transfer` hook declares, by service key. A service two
   /// hooks claim goes to the first to answer and the other is named in the
@@ -98,13 +106,15 @@ mixin _ExtensionTransferCalls {
           debugPrint('[extensions] transfer service "$key" is claimed by both "${first.hookKey}" and "$hookKey"; "$hookKey" is ignored for it');
           continue;
         }
-        final chunkSize = transferChunkSizeOf(service['chunkSize']);
+        // A core extension, or one the runtime could not name, speaks the
+        // app's own level.
+        final extension = extensionOf[hookKey];
+        final api = availableExtensions.where((info) => info.key == extension).firstOrNull?.runtimeApi ?? kExtensionApiVersion;
+        final chunkSize = transferChunkSizeOf(service['chunkSize'], api: api);
         // A size the service does not get is otherwise silent until a batch
         // it expected whole arrives in two calls.
         if (service['chunkSize'] case final asked? when asked != chunkSize) {
-          debugPrint(
-            '[extensions] transfer service "$key" of "$hookKey" asks for chunkSize $asked; it gets $chunkSize, a whole number from 1 to ${kTransferChunkSizes.max}',
-          );
+          debugPrint('[extensions] transfer service "$key" of "$hookKey" asks for chunkSize $asked; at API $api it gets $chunkSize');
         }
         result[key] = (
           hookKey: hookKey,

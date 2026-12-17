@@ -71,6 +71,7 @@ export 'src/fetch_policy.dart'
         fetchProxyHandsBackRedirects,
         fetchBodyTimeout,
         fetchHeaderTimeout,
+        fetchHeaderTimeoutFor,
         fetchHopGuarded,
         kMaxFetchRedirects;
 export 'src/hook_call_stats.dart' show HookCallSample, HookLatencyStat, QueueWaitStat, batchLabel, summarizeLatencies;

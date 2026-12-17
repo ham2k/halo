@@ -51,6 +51,10 @@ build yourself.
   this one stops it.
 - **16 MiB each way.** A larger body is refused before anything is sent, a
   string by its UTF-8 bytes; an answer past it is refused as it arrives.
+- **A body buys time to send it** (extension API 35). The answer's headers
+  come only after the whole body is up, so their wait grows by a second for
+  every 16 KiB you send: a 512 KiB upload waits 47 seconds rather than 15.
+  Your `timeout` still shortens it.
 - **Up to five redirects are followed**, each hop held to the rules above.
   A 307 or 308 sends the body again; a 303, or a 301 or 302 after anything
   but a GET, goes on as a GET without it, and credentials never go to

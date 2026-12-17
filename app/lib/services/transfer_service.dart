@@ -311,14 +311,19 @@ class TransferService {
   /// The Review Set a push to [recordKey] reports into.
   static String reviewSource(String recordKey) => 'transfer:$recordKey';
 
-  /// How long a push of up to 500 records may take before [PushTimedOut].
+  /// The least time one `push` call has before [PushTimedOut].
   @visibleForTesting
   static Duration pushTimeout = const Duration(seconds: 60);
 
-  /// Signing a backlog can take one host call per contact. Only the records
-  /// that reach the hook count, not the chunk size the service asked for.
-  @visibleForTesting
-  static Duration pushTimeoutFor(int records) => records > 500 ? const Duration(minutes: 5) : pushTimeout;
+  /// The time one `push` call carrying [records] has: [pushTimeout], or
+  /// 120 ms a record once that is longer, five minutes for the 2,500 of the
+  /// largest chunk. A service such as LoTW signs each contact with a host
+  /// call before it uploads the file. The hook is told this in
+  /// `timeLimitMillis`, so no hook copies the rule.
+  static Duration pushTimeoutFor(int records) {
+    final scaled = Duration(milliseconds: records * 120);
+    return scaled > pushTimeout ? scaled : pushTimeout;
+  }
 
   /// Whether pushing is on at all: behind `EXP PUSH` ([kPushExperiment]),
   /// and with it off no `transfer` hook is asked anything.
@@ -1015,9 +1020,11 @@ class TransferService {
     Map<String, int?> sentFrom,
   ) async {
     final List<Map<String, dynamic>> results;
+    final timeout = pushTimeoutFor(records.length);
     try {
-      results = await extensions.pushRecords(suggestion.hookKey, timeout: pushTimeoutFor(records.length), {
+      results = await extensions.pushRecords(suggestion.hookKey, timeout: timeout, {
         'service': suggestion.service,
+        'timeLimitMillis': timeout.inMilliseconds,
         'stationCall': call,
         'destination': destination.toJson(),
         'records': [

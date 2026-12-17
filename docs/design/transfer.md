@@ -127,7 +127,7 @@ registerHook("transfer", {
     services: [{ key: "qrz", label: "QRZ.com Logbook" }],
     suggestDestinations(args: { service; scope: PushScope; stationCalls: string[] }, ctx): Promise<TransferDestination[]>,   // §6
     suggestPushes?(args: { scope: PushScope; sent?: Record<recordKey, TransferSummary> }, ctx): Promise<PushSuggestion[]>,
-    push?(args: { service; stationCall; destination; records: PushRecord[] }, ctx): Promise<PushRecordResult[]>,
+    push?(args: { service; stationCall; destination; records: PushRecord[]; timeLimitMillis? }, ctx): Promise<PushRecordResult[]>,
     pull?(args: { service; destination; cursor?: string }, ctx): Promise<PullResult>,   // §8
   },
 })
@@ -259,18 +259,22 @@ Operator calls never decide where a contact goes, and a contact never goes
 under the call it worked: the export leaves a QSO with the station itself
 out of that call's log, as app-polo does, so there is no record to send.
 
-**The app drives the push in chunks**, each a bounded bridge call with
-progress shown, so an interrupted push keeps what already landed. A chunk is
-25 records unless the service names its `chunkSize`, 1 to 2,500: SOTA takes an
+**The app drives the push in chunks**, each a bounded bridge call, so an
+interrupted push keeps what already landed. Progress moves as each chunk
+comes back, so a large chunk shows none while it is out. A chunk is
+25 records unless the service names its `chunkSize`, 1 to 2,500 (500 before
+extension API 35): SOTA takes an
 activation as one upload and refuses a second for the same summit and day,
 so it asks for chunks an activation fits in. Chunks are cut in order from
 each suggestion's contacts for each station callsign, not at an
 activation's edge, so an activation arrives whole only when those fit one
 chunk; a larger push can still split one, and the hook merges the second
-part into the upload the first made. A call with more than 500 records
-gets five minutes rather than one so a service such as LoTW can sign each
-contact and send one file. The actual record count sets the deadline,
-not the requested size. A throw or timeout stops the push: the hook may still be
+part into the upload the first made. A call has a minute, or 120 ms a
+record once that is longer, five minutes for 2,500, so a service such as
+LoTW can sign each contact and send one file. The records the call carries
+set it, not the size the service asked for, and the hook is told it in
+`timeLimitMillis` rather than copying the rule. A chunk the hook throws
+on, or runs past its time on, stops the push: the hook may still be
 sending it, and the service may hold some of it with no id saved, so the
 next chunk waits for the operator to push again. That push sends those
 records again without an id, so a hook makes a resend harmless (QRZ's
