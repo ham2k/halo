@@ -646,16 +646,12 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     required ({String title, String subtitle}) headerLines,
   }) {
     return AppBar(
-      flexibleSpace: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        // Inert while editing, for the same reason the title above it
-        // is: the operation's own setup is not what is being
-        // arranged. Gating one and not the other leaves the empty
-        // header between them opening the very sheet the other
-        // refuses.
-        onTap: editingHeader ? null : () => _editActivities(operation),
-        child: Stack(children: [if (windowHeaderGestureArea() != null) windowHeaderGestureArea()!]),
-      ),
+      // Only the window's own gestures: the setup sheet opens from the
+      // title's zone ([_operationTitle]), not from the whole header, so a
+      // click aimed at the window's empty middle does not open it. Within
+      // the zone a drag still moves the window, and a double-click opens
+      // setup rather than zooming.
+      flexibleSpace: windowHeaderGestureArea(),
       leadingWidth: _leadingWidthFor(isTwoPane, context),
       // A chevron even though this view arrives over the whole window
       // (rail and mark included) with no trail to actually step back
@@ -738,108 +734,185 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     required ({String title, String subtitle}) headerLines,
   }) {
     final refsLine = headerLines.subtitle;
-    return InkWell(
-      key: _headerTitleKey,
-      onTap: () {
-        final progress = _sheetAnimation?.value ?? 0.0;
-        if (progress > 0.5) {
-          _activeSheetKey?.currentState?.saveAndClose();
-        } else {
-          _editActivities(operation);
-        }
-      },
-      mouseCursor: SystemMouseCursors.click,
-      borderRadius: BorderRadius.circular(8),
-      // Default M3 hover/pressed overlays are tuned for a surface-
-      // colored widget and barely show up on this teal AppBar —
-      // same bump as TabBar's own overlayColor (theme.dart).
-      overlayColor: WidgetStateProperty.resolveWith((states) {
-        final onPrimary = HaloTokens.of(context)['header.text'];
-        if (states.contains(WidgetState.pressed) || states.contains(WidgetState.focused)) {
-          return onPrimary.withValues(alpha: 0.20);
-        }
-        if (states.contains(WidgetState.hovered)) {
-          return onPrimary.withValues(alpha: 0.16);
-        }
-        return null;
-      }),
-      child: Padding(
-        // Wide keeps a small left inset so the dots control
-        // doesn't sit flush against the back button. Narrow sits
-        // the title right against it instead — the leading slot is
-        // already sized to the button alone there (see
-        // leadingWidth above), so there's no residual gap left to
-        // close on that side. Both keep a small right inset — the
-        // title doesn't stretch to fill the AppBar — so the
-        // control's own edge doesn't sit flush against whatever's
-        // to its right (actions, or the window's own edge).
-        padding: EdgeInsets.only(left: isTwoPane ? Space.xs : 0, right: Space.lg, top: Space.xxs, bottom: Space.xxs),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Widens from the dots control's own footprint to
-            // the accept button's as the sheet opens — that
-            // button draws OVER this corner via headerLeading,
-            // wider than the dots it covers, so without this the
-            // title behind it would sit UNDER the button's tail
-            // end instead of clear of it (see _leadingGapWidth).
-            // The dots stay mounted and animating underneath
-            // purely so they're not visibly stuck mid-fall for
-            // the instant between the route unmounting at the
-            // end of a close and their own progress catching up
-            // to 0.
-            SizedBox(
-              width: _leadingGapWidth(context, isTwoPane: isTwoPane),
-              height: 32,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SheetHeaderDots(progress: _sheetAnimation?.value ?? 0.0),
-              ),
+    // The zone covers header the window's own gestures would otherwise
+    // have, so it carries the window's drag itself.
+    return windowHeaderDragArea(
+      child: InkWell(
+        key: _headerTitleKey,
+        onTap: () {
+          final progress = _sheetAnimation?.value ?? 0.0;
+          if (progress > 0.5) {
+            _activeSheetKey?.currentState?.saveAndClose();
+          } else {
+            _editActivities(operation);
+          }
+        },
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(8),
+        // Default M3 hover/pressed overlays are tuned for a surface-
+        // colored widget and barely show up on this teal AppBar —
+        // same bump as TabBar's own overlayColor (theme.dart).
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          final onPrimary = HaloTokens.of(context)['header.text'];
+          if (states.contains(WidgetState.pressed) || states.contains(WidgetState.focused)) {
+            return onPrimary.withValues(alpha: 0.20);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return onPrimary.withValues(alpha: 0.16);
+          }
+          return null;
+        }),
+        child: _SetupZone(
+          minWidth: _setupZoneMinWidth - _leadingWidthFor(isTwoPane, context),
+          extra: _setupZoneMargin - Space.lg,
+          child: Padding(
+            // Wide keeps a small left inset so the dots control
+            // doesn't sit flush against the back button. Narrow sits
+            // the title right against it instead — the leading slot is
+            // already sized to the button alone there (see
+            // leadingWidth above), so there's no residual gap left to
+            // close on that side. Both keep a small right inset — the
+            // title doesn't stretch to fill the AppBar — so the
+            // control's own edge doesn't sit flush against whatever's
+            // to its right (actions, or the window's own edge).
+            padding: EdgeInsets.only(left: isTwoPane ? Space.xs : 0, right: Space.lg, top: Space.xxs, bottom: Space.xxs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Widens from the dots control's own footprint to
+                // the accept button's as the sheet opens — that
+                // button draws OVER this corner via headerLeading,
+                // wider than the dots it covers, so without this the
+                // title behind it would sit UNDER the button's tail
+                // end instead of clear of it (see _leadingGapWidth).
+                // The dots stay mounted and animating underneath
+                // purely so they're not visibly stuck mid-fall for
+                // the instant between the route unmounting at the
+                // end of a close and their own progress catching up
+                // to 0.
+                SizedBox(
+                  width: _leadingGapWidth(context, isTwoPane: isTwoPane),
+                  height: 32,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SheetHeaderDots(progress: _sheetAnimation?.value ?? 0.0),
+                  ),
+                ),
+                // Separates the title from whichever control
+                // precedes it — the dots, or the accept button that
+                // grows out of them. Constant, not animated with the
+                // gap above: what that gap corrects for is the
+                // button's own left overhang, not the breathing room
+                // after it, which both states want the same.
+                const SizedBox(width: Space.xs),
+                // Flexible (loose), not Expanded (tight): Expanded
+                // forces this Column — and so the InkWell's whole
+                // tap/hover area above — to stretch to the AppBar's
+                // full available width regardless of how little text
+                // there is. Flexible still hands shrinkToFitText below
+                // a bounded max width to shrink/ellipsize against (a
+                // bare, non-flexible Row child gets an UNBOUNDED main-
+                // axis constraint instead — Flutter only bounds a
+                // Row's main axis for Expanded/Flexible children —
+                // which would overflow), without forcing
+                // the Column to consume space it doesn't need.
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title and description each shrink to fit their own
+                      // width independently rather than
+                      // truncating — down to 75% of their natural font size,
+                      // past which the line ellipsizes instead. The
+                      // description tries Roboto's condensed glyph width
+                      // first, before shrinking its font size at all.
+                      shrinkToFitText(Text(headerLines.title)),
+                      if (refsLine.isNotEmpty)
+                        shrinkToFitText(
+                          Text(
+                            refsLine,
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: HaloTokens.of(context)['header.text'].withValues(alpha: 0.85)),
+                          ),
+                          condensed: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            // Separates the title from whichever control
-            // precedes it — the dots, or the accept button that
-            // grows out of them. Constant, not animated with the
-            // gap above: what that gap corrects for is the
-            // button's own left overhang, not the breathing room
-            // after it, which both states want the same.
-            const SizedBox(width: Space.xs),
-            // Flexible (loose), not Expanded (tight): Expanded
-            // forces this Column — and so the InkWell's whole
-            // tap/hover area above — to stretch to the AppBar's
-            // full available width regardless of how little text
-            // there is. Flexible still hands shrinkToFitText below
-            // a bounded max width to shrink/ellipsize against (a
-            // bare, non-flexible Row child gets an UNBOUNDED main-
-            // axis constraint instead — Flutter only bounds a
-            // Row's main axis for Expanded/Flexible children —
-            // which would overflow), without forcing
-            // the Column to consume space it doesn't need.
-            Flexible(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title and description each shrink to fit their own
-                  // width independently rather than
-                  // truncating — down to 75% of their natural font size,
-                  // past which the line ellipsizes instead. The
-                  // description tries Roboto's condensed glyph width
-                  // first, before shrinking its font size at all.
-                  shrinkToFitText(Text(headerLines.title)),
-                  if (refsLine.isNotEmpty)
-                    shrinkToFitText(
-                      Text(
-                        refsLine,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: HaloTokens.of(context)['header.text'].withValues(alpha: 0.85)),
-                      ),
-                      condensed: true,
-                    ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
+  }
+}
+
+/// How far from the header's leading edge a click opens the setup sheet at
+/// the least, whatever the title's length: the title is a short target for
+/// the one thing the header is most often clicked for.
+const double _setupZoneMinWidth = 360;
+
+/// How far past the end of the title the zone reaches, where the header has
+/// the room.
+const double _setupZoneMargin = 96;
+
+/// Sizes the title control to its content plus [extra], and at least
+/// [minWidth], out of whatever width the header leaves it — so the zone that
+/// opens setup grows into spare room and never takes room from the title.
+/// A Padding or a min-width box would be laid out first and squeeze the title
+/// as the header narrows.
+class _SetupZone extends SingleChildRenderObjectWidget {
+  const _SetupZone({required this.minWidth, required this.extra, super.child});
+
+  final double minWidth;
+  final double extra;
+
+  @override
+  _RenderSetupZone createRenderObject(BuildContext context) => _RenderSetupZone(minWidth, extra, Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSetupZone renderObject) => renderObject
+    ..minWidth = minWidth
+    ..extra = extra
+    ..textDirection = Directionality.of(context);
+}
+
+class _RenderSetupZone extends RenderShiftedBox {
+  _RenderSetupZone(this._minWidth, this._extra, this._textDirection) : super(null);
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  double _minWidth;
+  set minWidth(double value) {
+    if (value == _minWidth) return;
+    _minWidth = value;
+    markNeedsLayout();
+  }
+
+  double _extra;
+  set extra(double value) {
+    if (value == _extra) return;
+    _extra = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(Size(_minWidth, 0));
+      return;
+    }
+    child.layout(constraints.loosen(), parentUsesSize: true);
+    size = constraints.constrain(Size(math.max(child.size.width + _extra, _minWidth), child.size.height));
+    // Leading-aligned and vertically centred within the zone.
+    final dy = (size.height - child.size.height) / 2;
+    (child.parentData! as BoxParentData).offset = _textDirection == TextDirection.rtl ? Offset(size.width - child.size.width, dy) : Offset(0, dy);
   }
 }

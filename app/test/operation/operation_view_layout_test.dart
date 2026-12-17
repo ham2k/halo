@@ -9,8 +9,10 @@
 // callsign — across the flip instead of rebuilding it.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -241,14 +243,70 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('the header title only claims as much width as its own text needs', (tester) async {
-    tester.view.physicalSize = const Size(1000, 800);
+  testWidgets('a click opens setup across the title\'s zone, and not out in the empty header', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // The zone runs from the header's leading edge to 360, or to 96 past the
+    // title where that is further. A header that opened setup anywhere takes
+    // a click aimed at the window's empty middle as one for the sheet; one
+    // that opened it only on the title leaves a short title a small target.
+    Future<void> check(String userTitle, {required bool minimumWins}) async {
+      final HaLoHarness(:services, :settings) = await makeHaLoServices();
+      await settings.recordOnboardingShown(OnboardingFlows.operationSheet);
+      final operation = await services.operations.create(stationCall: 'N0CALL', userTitle: userTitle);
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            home: OperationView(services: services, operationUuid: operation.uuid),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = find.text('N0CALL $userTitle');
+      final zone = find.ancestor(of: title, matching: find.byType(InkWell)).first;
+      final textRight = tester.getRect(title).right;
+      expect(textRight + 96 < 360, minimumWins, reason: 'the precondition: this title exercises the branch it is meant to');
+      final zoneRect = tester.getRect(zone);
+      expect(zoneRect.right, moreOrLessEquals(math.max(360, textRight + 96), epsilon: 1));
+
+      final y = zoneRect.center.dy;
+      await tester.tapAt(Offset(zoneRect.right + 24, y));
+      await tester.pumpAndSettle();
+      expect(find.byType(OperationSheet), findsNothing, reason: 'the empty header past the zone opens nothing');
+
+      await tester.tapAt(Offset(zoneRect.right - 8, y));
+      await tester.pumpAndSettle();
+      expect(find.byType(OperationSheet), findsOneWidget, reason: 'the far end of the zone opens setup');
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    await check('X', minimumWins: true);
+    await check('A Rather Long Operation Title', minimumWins: false);
+  });
+
+  testWidgets('on a window with no title bar, a drag in the setup zone still moves the window', (tester) async {
+    // The zone wins the hit test over the window's own header gestures behind
+    // it, so without a drag of its own it would leave a Windows window with
+    // nothing to drag by wherever the zone fills the header.
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final windowCalls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ham2k/window_chrome'), (call) async {
+      windowCalls.add(call.method);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ham2k/window_chrome'), null));
+    tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final HaLoHarness(:services, :settings) = await makeHaLoServices();
     await settings.recordOnboardingShown(OnboardingFlows.operationSheet);
-    final operation = await services.operations.create(stationCall: 'N0CALL', userTitle: 'Test Op');
-
+    final operation = await services.operations.create(stationCall: 'N0CALL', userTitle: 'X');
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
@@ -258,12 +316,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Used to stretch to fill the AppBar's whole remaining width (an
-    // Expanded child forces that regardless of mainAxisSize.min) — the
-    // active/hover area should now hug the short "N0CALL Test Op" text
-    // instead, nowhere near the ~900px it used to claim in a 1000px window.
-    final titleInkWell = find.ancestor(of: find.text('N0CALL Test Op'), matching: find.byType(InkWell));
-    expect(tester.getSize(titleInkWell).width, lessThan(500));
+    final zone = tester.getRect(find.ancestor(of: find.text('N0CALL X'), matching: find.byType(InkWell)).first);
+    await tester.dragFrom(Offset(zone.right - 8, zone.center.dy), const Offset(60, 0));
+    await tester.pumpAndSettle();
+    expect(windowCalls, contains('startWindowDrag'));
+    expect(find.byType(OperationSheet), findsNothing, reason: 'a drag is the window\'s, not a click on the zone');
+
+    await tester.tapAt(Offset(zone.right - 8, zone.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.byType(OperationSheet), findsOneWidget, reason: 'a click in the zone still opens setup');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

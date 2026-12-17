@@ -461,17 +461,33 @@ Widget? windowHeaderGestureArea() {
   return GestureDetector(
     behavior: HitTestBehavior.opaque,
     onDoubleTap: () => _windowChromeChannel.invokeMethod('performHeaderDoubleClickAction'),
-    // The native side takes over the pointer (WM_NCLBUTTONDOWN / gtk_window_
-    // begin_move_drag enters the system move loop), so onPanStart is the
-    // whole gesture.
-    onPanStart: (isWindowsChromelessWindow || isLinuxChromelessWindow) ? (_) => _windowChromeChannel.invokeMethod('startWindowDrag') : null,
-    // Right-clicking a real Windows title bar opens the window system menu
-    // (Restore/Move/Size/…); the native side shows it at the cursor. No
-    // Linux equivalent wired up yet.
-    onSecondaryTap: isWindowsChromelessWindow ? () => _windowChromeChannel.invokeMethod('showSystemMenu') : null,
+    onPanStart: _windowDragStart,
+    onSecondaryTap: _windowSystemMenu,
     child: const SizedBox.expand(),
   );
 }
+
+/// The window's drag and system menu over a header control that takes
+/// clicks of its own, which [windowHeaderGestureArea] behind it would
+/// otherwise never see: the control wins the hit test. A drag past the
+/// slop moves the window and a click still reaches [child] at once. Not
+/// the double-click: waiting to tell one from a single click would delay
+/// every click [child] takes. [child] alone on every other platform.
+Widget windowHeaderDragArea({required Widget child}) {
+  if (_windowDragStart == null && _windowSystemMenu == null) return child;
+  return GestureDetector(onPanStart: _windowDragStart, onSecondaryTap: _windowSystemMenu, child: child);
+}
+
+// The native side takes over the pointer (WM_NCLBUTTONDOWN / gtk_window_
+// begin_move_drag enters the system move loop), so the pan's start is the
+// whole gesture.
+GestureDragStartCallback? get _windowDragStart =>
+    (isWindowsChromelessWindow || isLinuxChromelessWindow) ? (_) => _windowChromeChannel.invokeMethod('startWindowDrag') : null;
+
+// Right-clicking a real Windows title bar opens the window system menu
+// (Restore/Move/Size/…); the native side shows it at the cursor. No Linux
+// equivalent wired up yet.
+VoidCallback? get _windowSystemMenu => isWindowsChromelessWindow ? () => _windowChromeChannel.invokeMethod('showSystemMenu') : null;
 
 /// True while the Windows or Linux window is maximized — pushed from the
 /// native runner (flutter_window.cpp / my_application.cc) over the
