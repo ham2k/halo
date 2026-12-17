@@ -27,6 +27,7 @@ import '../../services/bottom_chrome_squeezed.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/extensions/engine_load_monitor.dart';
 import '../../services/cat/cat_service.dart';
+import '../../services/cat/equipment.dart';
 import '../../services/settings_service.dart';
 import '../../services/status_bar_service.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -381,6 +382,19 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
             text: switch (widget.services.cat.radio1) {
               LocalRadio(:final uuid) => '$name: ${equipmentStatusLabel(context, widget.services.cat.stateFor(uuid))}',
               _ => '$name: ${widget.services.radio1IsLive ? t.settings.station.statusConnected : t.settings.station.peerRadioNotAvailable}',
+            },
+            // Full strength only while it is up and well. Red when the
+            // Station panel's connection row is: a failed connect, or a
+            // connection that stopped answering or has a problem; dimmed
+            // while connecting, dropped, or a peer away. The icon stays
+            // either way, since a radio that vanished would read as none
+            // configured.
+            muted: !widget.services.radio1IsLive,
+            alert: switch (widget.services.cat.radio1) {
+              LocalRadio(:final uuid) => switch (widget.services.cat.stateFor(uuid)) {
+                final state => state.status == EquipmentStatus.error || (state.status == EquipmentStatus.connected && (state.stale || state.problem != null)),
+              },
+              _ => false,
             },
             // The Radio control's own quick-access pane, not the full
             // Station Configuration page — the same one tapping the

@@ -2977,8 +2977,8 @@ private `words` experiment, `EXP WORDS`). It is how a phone message says the
 other station's call and the report — what no recording made in advance can hold. A message's
 template is kept in its set beside its label (`VoiceMessageSet.templates`), and a message with one
 is said from it; empty, the message is its recording, as before. **Words are their own Phone Keying
-pick**, "Audio and words in this computer" (`VoiceKeyingSource.words`, `CatKeying.saysWords`),
-offered only with the experiment: under "Audio in this computer" a template is kept and never said,
+pick**, "Audio and words on this computer" (`VoiceKeyingSource.words`, `CatKeying.saysWords`),
+offered only with the experiment: under "Audio on this computer" a template is kept and never said,
 its field and the Word Recordings row do not show, and the message plays its recording — the
 operator picked their recordings, and hears them. Picked without the experiment, words read as audio
 alone, so the recordings keep playing when it goes off. Only the computer's voice keyer

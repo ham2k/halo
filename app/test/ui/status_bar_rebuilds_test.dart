@@ -18,6 +18,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/config/navigation.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/halo_services.dart';
 import 'package:ham2k_logger/services/peer/peer_service.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
@@ -142,6 +143,76 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining(station.statusDisconnected), findsOneWidget);
       expect(rebuildsOf(HomeRailShell), 0, reason: 'a state change is the status\'s news, not the chrome\'s');
+    }),
+  );
+
+  testWidgets(
+    'the radio glyph is full strength only while the radio talks to us, and red once it failed',
+    (tester) => withRadio(() async {
+      services = HaLoServices(harness.db, harness.settings, cat: cat);
+      await tester.runAsync(() => connectFakeRadio1(cat));
+      await pumpOverlay(tester);
+      Color? glyph() => tester.widget<Icon>(find.byIcon(MdiIcons.cat)).color;
+      final live = glyph()!;
+
+      // A glyph that stays lit through a disconnect tells the operator the
+      // rig is listening when it is not; one that disappears reads as no
+      // radio configured at all.
+      await tester.runAsync(() => cat.disconnect((cat.radio1 as LocalRadio).uuid));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(MdiIcons.cat), findsOneWidget, reason: 'a dropped radio keeps its status');
+      expect(glyph(), live.withValues(alpha: 0.5), reason: 'a dropped radio dims its glyph');
+
+      // A failed connect is red, as the Station panel's connection row shows
+      // it: the dim is for a radio on its way up or deliberately down.
+      final broken = await tester.runAsync(() => cat.addNode(typeKey: 'no-such-type'));
+      await tester.runAsync(() async {
+        await cat.connect(broken!.uuid);
+        await cat.setRadio1(LocalRadio(broken.uuid));
+      });
+      await tester.pumpAndSettle();
+      expect(cat.stateFor(broken!.uuid).status, EquipmentStatus.error, reason: 'the precondition: an unknown type fails to connect');
+      expect(glyph(), HaloTokens.of(tester.element(find.byIcon(MdiIcons.cat)))['statusBar.critical']);
+    }),
+  );
+
+  testWidgets(
+    'a connected radio that stopped answering or has a problem is red, as the Station panel shows it',
+    (tester) => withRadio(() async {
+      cat.dispose();
+      cat = radio.catService(harness.settings, radioService, staleAfter: const Duration(seconds: 1));
+      services = HaLoServices(harness.db, harness.settings, cat: cat);
+      await tester.runAsync(() => connectFakeRadio1(cat));
+      radio.reports(freqKHz: 14074, mode: 'CW');
+      await pumpOverlay(tester);
+      Color? glyph() => tester.widget<Icon>(find.byIcon(MdiIcons.cat)).color;
+      final live = glyph()!;
+      final critical = HaloTokens.of(tester.element(find.byIcon(MdiIcons.cat)))['statusBar.critical'];
+      expect(live, isNot(critical), reason: 'the precondition: a radio that answers is not red');
+
+      // Still "connected", so a rule reading only the status would leave
+      // the glyph lit over a line that says the rig is not responding.
+      radio.sinks.single.reportProblem('Sub receiver is off');
+      await tester.pumpAndSettle();
+      expect(glyph(), critical, reason: 'a problem is trouble while connected');
+      radio.sinks.single.reportProblem(null);
+      await tester.pumpAndSettle();
+      expect(glyph(), live, reason: 'the problem cleared');
+
+      // The stale mark is a timer the last reading arms, so that reading is
+      // made in real time; one made in the test's fake zone arms a timer
+      // nothing elapses.
+      final uuid = (cat.radio1 as LocalRadio).uuid;
+      await tester.runAsync(() async {
+        radio.reports(freqKHz: 14075, mode: 'CW');
+        for (var i = 0; i < 200 && !cat.stateFor(uuid).stale; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(cat.stateFor(uuid).status, EquipmentStatus.connected, reason: 'the precondition: stale, not dropped');
+      expect(cat.stateFor(uuid).stale, isTrue, reason: 'the precondition: the silence marked it stale');
+      expect(glyph(), critical, reason: 'a silent rig is trouble while connected');
     }),
   );
 

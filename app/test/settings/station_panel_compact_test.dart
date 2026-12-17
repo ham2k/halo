@@ -279,7 +279,7 @@ void main() {
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
     await openAudioSetup(tester);
-    expect(find.text('Audio in this computer'), findsOneWidget);
+    expect(find.text('Audio on this computer'), findsOneWidget);
   });
 
   // Words picked without their experiment are the audio they come with:
@@ -294,10 +294,10 @@ void main() {
     await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
     await openAudioSetup(tester);
-    expect(find.text('Audio in this computer'), findsOneWidget);
-    await tester.tap(find.text('Audio in this computer'));
+    expect(find.text('Audio on this computer'), findsOneWidget);
+    await tester.tap(find.text('Audio on this computer'));
     await tester.pumpAndSettle();
-    expect(find.text('Audio and words in this computer'), findsNothing);
+    expect(find.text('Audio and words on this computer'), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.common.done).last);
@@ -307,7 +307,7 @@ void main() {
     await tester.pumpWidget(wrap(StationPanel(key: UniqueKey(), services: services, compact: true, onMoreSettings: () {})));
     await tester.pumpAndSettle();
     await openAudioSetup(tester);
-    expect(find.text('Audio and words in this computer'), findsOneWidget);
+    expect(find.text('Audio and words on this computer'), findsOneWidget);
   });
 
   // The trap: one Phone Keying line for two radios — Radio B left on its own
@@ -340,7 +340,7 @@ void main() {
     expect(find.text(st.so2rRadioName(radio: 'A', name: st.phoneKeying)), findsOneWidget);
     expect(find.text(st.so2rRadioName(radio: 'B', name: st.phoneKeying)), findsOneWidget);
     expect(find.text('Memories in Left Rig'), findsOneWidget, reason: "radio1's pick: its own memories");
-    expect(find.text('Audio in this computer'), findsOneWidget, reason: "Radio B's pick: the computer");
+    expect(find.text('Audio on this computer'), findsOneWidget, reason: "Radio B's pick: the computer");
     expect(find.bySemanticsLabel('Computer Audio'), findsOneWidget, reason: "the way to Radio B's sound devices, and only Radio B's");
   });
 

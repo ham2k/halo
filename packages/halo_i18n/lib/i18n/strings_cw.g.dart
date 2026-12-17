@@ -3822,8 +3822,8 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get phoneKeying => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·';
 	@override String get phoneKeyingNone => '—· ——— —· ·';
 	@override String phoneKeyingRadio({required Object radio}) => '—— · —— ——— ·—· ·· · ··· / ·· —· / ${radio}';
-	@override String get phoneKeyingComputer => '·— ··— —·· ·· ——— / ·· —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
-	@override String get phoneKeyingComputerWords => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ·· —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String get phoneKeyingComputer => '·— ··— —·· ·· ——— / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String get phoneKeyingComputerWords => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
 	@override String get phoneKeyingOff => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——· / ·· ··· / ——— ··—· ··—·';
 	@override String get computerVoiceSettings => '—·—· ——— —— ·——· ··— — · ·—· / ·— ··— —·· ·· ———';
 	@override String get cwKeyingOptions => '—·—· ·—— / —·— · —·—— ·· —· ——· / ——— ·——· — ·· ——— —· ···';
@@ -9238,8 +9238,8 @@ extension on TranslationsCw {
 			'settings.station.phoneKeying' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·',
 			'settings.station.phoneKeyingNone' => '—· ——— —· ·',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => '—— · —— ——— ·—· ·· · ··· / ·· —· / ${radio}',
-			'settings.station.phoneKeyingComputer' => '·— ··— —·· ·· ——— / ·· —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
-			'settings.station.phoneKeyingComputerWords' => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ·· —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'settings.station.phoneKeyingComputer' => '·— ··— —·· ·· ——— / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'settings.station.phoneKeyingComputerWords' => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
 			'settings.station.phoneKeyingOff' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——· / ·· ··· / ——— ··—· ··—·',
 			'settings.station.computerVoiceSettings' => '—·—· ——— —— ·——· ··— — · ·—· / ·— ··— —·· ·· ———',
 			'settings.station.cwKeyingOptions' => '—·—· ·—— / —·— · —·—— ·· —· ——· / ——— ·——· — ·· ——— —· ···',

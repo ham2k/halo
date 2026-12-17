@@ -3822,8 +3822,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get phoneKeying => 'phone keying';
 	@override String get phoneKeyingNone => 'none';
 	@override String phoneKeyingRadio({required Object radio}) => 'memories in ${radio}';
-	@override String get phoneKeyingComputer => 'audio in this computer';
-	@override String get phoneKeyingComputerWords => 'audio and words in this computer';
+	@override String get phoneKeyingComputer => 'audio on this computer';
+	@override String get phoneKeyingComputerWords => 'audio and words on this computer';
 	@override String get phoneKeyingOff => 'phone keying is off';
 	@override String get computerVoiceSettings => 'computer audio';
 	@override String get cwKeyingOptions => 'cw keying options';
@@ -9238,8 +9238,8 @@ extension on TranslationsQrp {
 			'settings.station.phoneKeying' => 'phone keying',
 			'settings.station.phoneKeyingNone' => 'none',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'memories in ${radio}',
-			'settings.station.phoneKeyingComputer' => 'audio in this computer',
-			'settings.station.phoneKeyingComputerWords' => 'audio and words in this computer',
+			'settings.station.phoneKeyingComputer' => 'audio on this computer',
+			'settings.station.phoneKeyingComputerWords' => 'audio and words on this computer',
 			'settings.station.phoneKeyingOff' => 'phone keying is off',
 			'settings.station.computerVoiceSettings' => 'computer audio',
 			'settings.station.cwKeyingOptions' => 'cw keying options',

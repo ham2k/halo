@@ -8600,11 +8600,11 @@ class Translations$settings$station$en {
 	/// en: 'Memories in ${radio}'
 	String phoneKeyingRadio({required Object radio}) => 'Memories in ${radio}';
 
-	/// en: 'Audio in this computer'
-	String get phoneKeyingComputer => 'Audio in this computer';
+	/// en: 'Audio on this computer'
+	String get phoneKeyingComputer => 'Audio on this computer';
 
-	/// en: 'Audio and words in this computer'
-	String get phoneKeyingComputerWords => 'Audio and words in this computer';
+	/// en: 'Audio and words on this computer'
+	String get phoneKeyingComputerWords => 'Audio and words on this computer';
 
 	/// en: 'Phone keying is off'
 	String get phoneKeyingOff => 'Phone keying is off';
@@ -17143,8 +17143,8 @@ extension on Translations {
 			'settings.station.phoneKeying' => 'Phone Keying',
 			'settings.station.phoneKeyingNone' => 'None',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'Memories in ${radio}',
-			'settings.station.phoneKeyingComputer' => 'Audio in this computer',
-			'settings.station.phoneKeyingComputerWords' => 'Audio and words in this computer',
+			'settings.station.phoneKeyingComputer' => 'Audio on this computer',
+			'settings.station.phoneKeyingComputerWords' => 'Audio and words on this computer',
 			'settings.station.phoneKeyingOff' => 'Phone keying is off',
 			'settings.station.computerVoiceSettings' => 'Computer Audio',
 			'settings.station.cwKeyingOptions' => 'CW Keying Options',

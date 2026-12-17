@@ -116,7 +116,10 @@ class FakeRadio {
 
   /// A CatService over a transport that always connects. Nothing is connected
   /// yet — call [connectFakeRadio1] for that.
-  CatService catService(SettingsService settings, RadioService radio) => CatService(settings, radio: radio, registry: _registry);
+  /// [staleAfter] shortens the silence that marks a connected radio stale,
+  /// for a test that waits it out.
+  CatService catService(SettingsService settings, RadioService radio, {Duration staleAfter = catStaleAfter}) =>
+      CatService(settings, radio: radio, registry: _registry, staleAfter: staleAfter);
 
   /// Every connected session reports [freqKHz] and [mode], the way a radio's
   /// status stream does — the one path a reading takes into CatService, which
