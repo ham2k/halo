@@ -20,6 +20,7 @@ import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/operation/extension_panel.dart';
 import 'package:ham2k_logger/views/operation/layout_sheet.dart';
 import 'package:ham2k_logger/views/operation/missing_panel_pane.dart';
+import 'package:ham2k_logger/views/operation/panel_feed_triggers.dart';
 import 'package:ham2k_logger/views/operation_view.dart';
 
 import '../support/fake_clock.dart';
@@ -169,7 +170,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(revision(), first + 1, reason: 'the rest of the burst waits');
-    await tester.pump(OperationView.spotsEvery);
+    await tester.pump(spotsTriggerEvery);
     expect(revision(), first + 2, reason: 'the last change always arrives, once');
     await tester.pump(const Duration(seconds: 2));
 
@@ -185,7 +186,7 @@ void main() {
     change(7);
     await tester.pump();
     expect(revision(), first + 3, reason: 'a day travelled is not a second waited');
-    await tester.pump(OperationView.spotsEvery);
+    await tester.pump(spotsTriggerEvery);
     expect(revision(), first + 4);
     await tester.pump(const Duration(seconds: 2));
 

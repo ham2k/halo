@@ -36,6 +36,7 @@ import 'dock_host.dart';
 import 'header_action_button.dart';
 import 'operation/everyware_steering.dart';
 import 'operation/gps_follower.dart';
+import 'operation/panel_feed_triggers.dart';
 import 'keying_host.dart';
 import 'dock_layouts/layout_menu.dart' show showLayoutsSheet;
 import 'operation_dialogs.dart';
@@ -76,9 +77,6 @@ part 'operation/operation_view_header.dart';
 part 'operation/operation_view_sheet.dart';
 
 class OperationView extends StatefulWidget {
-  /// How often a `spots` panel hears of the board at most (_onSpotsChanged).
-  static const spotsEvery = Duration(seconds: 1);
-
   /// The Operation view's panes are user-arrangeable
   /// (docs/design/layouts.md), and its dividers use the solid header-colored
   /// style (the default).
@@ -111,17 +109,23 @@ class OperationView extends StatefulWidget {
 }
 
 class _OperationViewState extends State<OperationView>
-    with DockHost<OperationView>, _OperationDock, _OperationHeader, _OperationSheetHost, KeyingHost<OperationView> {
+    with DockHost<OperationView>, _OperationDock, _OperationHeader, _OperationSheetHost, KeyingHost<OperationView>, PanelFeedTriggers<OperationView> {
+  @override
+  HaLoServices get feedServices => widget.services;
+
+  @override
+  bool panelWants(String trigger) => _anyPanelWants(trigger);
+
   @override
   PanelRenderContext get panelRenderContext => PanelRenderContext(
     operation: _draftOperation ?? _operationForPanels,
     qso: _draftQso,
     qsoCount: _realQsoCountForTabs,
     log: _logForPanels,
-    spotsRevision: _spotsRevision,
+    spotsRevision: spotsRevision,
     lookupRevision: _lookupRevision,
     equipmentRevision: _equipmentRevision,
-    checklistRevision: _checklistRevision,
+    checklistRevision: checklistRevision,
   );
 
   @override
@@ -590,34 +594,15 @@ class _OperationViewState extends State<OperationView>
     // extension panels read the board through `getSpots`. Refcounted, so
     // closing every operation stops the fetching.
     _spotBoardView = widget.services.spotBoard.subscribe();
-    widget.services.spotBoard.addListener(_onSpotsChanged);
-    // The band annotations ride the same trigger: what draws a band's spots
-    // draws what is said about it.
-    widget.services.spots.bandAnnotations.addListener(_onSpotsChanged);
-    // And the assistants' marks: they change what `getSpots` answers.
-    widget.services.extensions.spotMarks.addListener(_onSpotsChanged);
+    startPanelFeeds();
     _equipmentSeen = equipmentSignature(widget.services.cat);
     widget.services.cat.addListener(_onEquipmentChanged);
-    _claimsSub = widget.services.claims.changes.listen((_) {
-      if (mounted && _anyPanelWants('checklist')) setState(() => _checklistRevision++);
-    });
   }
 
   /// This view's hold on the spot board, and how it says what it shows.
   late final SpotBoardSubscription _spotBoardView;
 
-  /// Counts board changes rather than carrying the spots themselves: it
-  /// exists only to fire an extension panel's `spots` trigger, and the
-  /// panels that care read the board themselves.
-  int _spotsRevision = 0;
-
   int _equipmentRevision = 0;
-
-  /// The claims table trails the log by a pass: a panel reading
-  /// `ctx.getChecklist` at `qsoLogged` sees the table before the contact,
-  /// and hears it arrive here.
-  int _checklistRevision = 0;
-  StreamSubscription<void>? _claimsSub;
 
   /// Kept current whether or not anything declares `equipment`: a snapshot
   /// taken only once something does would either fire for a change nobody
@@ -633,38 +618,6 @@ class _OperationViewState extends State<OperationView>
     if (listEquals(seen, _equipmentSeen)) return;
     _equipmentSeen = seen;
     if (_anyPanelWants('equipment')) setState(() => _equipmentRevision++);
-  }
-
-  /// The board changes with every cluster line, several times a second on a
-  /// busy band, and each bump rebuilds this view and re-renders every panel
-  /// that declares `spots`, each a turn of the one extension engine that also
-  /// answers the call being typed. So a bump at most once per
-  /// [OperationView.spotsEvery], the first change at once and the last one
-  /// always.
-  Timer? _spotsDue;
-  int? _spotsBumpedAt;
-
-  void _onSpotsChanged() {
-    // Every other operation view would be rebuilding itself on every board
-    // change for nothing.
-    if (!mounted || !_anyPanelWants('spots') || _spotsDue != null) return;
-    // Real time: the remainder becomes a Timer, which time travel cannot move.
-    final since = switch (_spotsBumpedAt) {
-      final at? => realNowMillis() - at,
-      null => null,
-    };
-    // A wall clock stepped back reads as due: waiting out the step would hold
-    // every spots panel still for as long as it was.
-    if (since == null || since < 0 || since >= OperationView.spotsEvery.inMilliseconds) return _bumpSpots();
-    _spotsDue = Timer(Duration(milliseconds: OperationView.spotsEvery.inMilliseconds - since), () {
-      _spotsDue = null;
-      if (mounted) _bumpSpots();
-    });
-  }
-
-  void _bumpSpots() {
-    _spotsBumpedAt = realNowMillis();
-    setState(() => _spotsRevision++);
   }
 
   /// Whether this device is sharing its logging state with peers at all —
@@ -917,11 +870,7 @@ class _OperationViewState extends State<OperationView>
     _sheetHeaderLines.dispose();
     widget.services.closeOperationContext(_commandContext);
     _spotBoardView.cancel();
-    _spotsDue?.cancel();
-    _claimsSub?.cancel();
-    widget.services.spotBoard.removeListener(_onSpotsChanged);
-    widget.services.spots.bandAnnotations.removeListener(_onSpotsChanged);
-    widget.services.extensions.spotMarks.removeListener(_onSpotsChanged);
+    stopPanelFeeds();
     widget.services.cat.removeListener(_onEquipmentChanged);
     super.dispose();
   }

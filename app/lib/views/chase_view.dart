@@ -40,6 +40,7 @@ import 'chase_goals_editor.dart';
 import 'chase_integrations.dart';
 import 'file_open/file_router.dart';
 import 'operation/information_panel.dart';
+import 'operation/panel_feed_triggers.dart';
 import 'operation/information_panel_settings.dart';
 import 'operation/spot_keys.dart';
 import 'operation/log_find_bar.dart';
@@ -143,9 +144,20 @@ class ChaseView extends StatefulWidget {
   State<ChaseView> createState() => _ChaseViewState();
 }
 
-class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingHost<ChaseView> {
+class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingHost<ChaseView>, PanelFeedTriggers<ChaseView> {
   @override
   HaLoServices get dockServices => widget.services;
+
+  @override
+  HaLoServices get feedServices => widget.services;
+
+  /// As the Operation view's, the effective triggers of what the dock holds
+  /// and of the integrations that are on anywhere; there are no assistants
+  /// here, Chasing feeding none.
+  @override
+  bool panelWants(String trigger) =>
+      widget.services.integrations.wants(trigger) ||
+      (dockSpec?.collectModules().any((id) => widget.services.panels.triggersFor(id).contains(trigger)) ?? false);
 
   @override
   String get dockView => PanelViews.chase;
@@ -184,7 +196,13 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
   };
 
   @override
-  PanelRenderContext get panelRenderContext => PanelRenderContext(operation: _operation, qsoCount: _realQsoCount, log: _logForPanels);
+  PanelRenderContext get panelRenderContext => PanelRenderContext(
+    operation: _operation,
+    qsoCount: _realQsoCount,
+    log: _logForPanels,
+    spotsRevision: spotsRevision,
+    checklistRevision: checklistRevision,
+  );
 
   /// This view's own copy of the logging settings, standing in for the
   /// operation's wherever its logging pane offers them — see [LoggingScope].
@@ -470,6 +488,10 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     _focusRequest++;
     widget.services.track('screen_viewed', {'screen': 'chase'});
     _spotBoardView = widget.services.spotBoard.subscribe();
+    // Only while on screen, as the board is held: the view stays mounted
+    // behind the others. Back in front, its panels catch up on what moved
+    // while it was away.
+    startPanelFeeds(catchUp: true);
     WallClock.seconds.addListener(_onTick);
     HardwareKeyboard.instance.addHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.addHandler(_onVfoKeyEvent);
@@ -482,6 +504,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
   void _hidden() {
     _spotBoardView?.cancel();
     _spotBoardView = null;
+    stopPanelFeeds();
     WallClock.seconds.removeListener(_onTick);
     HardwareKeyboard.instance.removeHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onVfoKeyEvent);
