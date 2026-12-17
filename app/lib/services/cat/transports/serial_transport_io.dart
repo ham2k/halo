@@ -314,6 +314,20 @@ class SerialTransport extends EquipmentTransport with SerialTransportConfig {
     return connection = _SerialConnection(worker);
   }
 
+  /// libserialport's names, never an open. Desktop only: Android names a
+  /// device by its USB bus path, which a replugged adapter does not get back.
+  @override
+  Future<bool?> targetPresent(Map<String, dynamic> target) async {
+    final name = target['port'] as String? ?? '';
+    if (name.isEmpty || Platform.isAndroid) return null;
+    try {
+      return SerialPort.availablePorts.contains(name);
+    } catch (e) {
+      debugPrint('[cat] could not list serial ports: $e');
+      return null;
+    }
+  }
+
   Future<EquipmentConnection> _connectAndroid(Map<String, dynamic> target, {required CatCancelToken cancel}) async {
     final name = target['port'] as String? ?? '';
     final baudRate = (target['baudRate'] as num?)?.toInt() ?? 4800;

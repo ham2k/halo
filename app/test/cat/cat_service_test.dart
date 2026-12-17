@@ -132,6 +132,16 @@ class _FakeTransport extends EquipmentTransport {
   /// connected anyway" case gets exercised.
   var honorsCancellation = true;
 
+  /// What [targetPresent] answers, and how often it was asked.
+  bool? present;
+  var presenceAsks = 0;
+
+  @override
+  Future<bool?> targetPresent(Map<String, dynamic> target) async {
+    presenceAsks++;
+    return present;
+  }
+
   @override
   String get key => transportKey;
 
@@ -651,6 +661,99 @@ void main() {
   // ------------------------------------------------------------ storage
 
   // ------------------------------------------------------- idle retry
+
+  group('a serial port that comes back', () {
+    /// Fails every attempt still waiting with [error], through the drop
+    /// burst and whatever retry follows it.
+    Future<void> failEveryAttempt(Object error) async {
+      for (var i = 0; i < 10; i++) {
+        for (final attempt in transport.attempts) {
+          if (!attempt.completer.isCompleted) attempt.completer.completeError(error);
+        }
+        await pumpEventQueue();
+      }
+    }
+
+    /// Drops a landed connection and fails the burst after it with [error],
+    /// on a service whose backoff alone would not try again for minutes.
+    Future<void> dropAndFail(Object error, {Duration idleRetryFirst = idleRetryQuiet}) async {
+      cat = await makeService(idleRetryFirst: idleRetryFirst);
+      final node = await addRadio();
+      final connection = await connectAndLand(node);
+      transport.present = false;
+      connection.dropRemotely();
+      await pumpEventQueue();
+      await failEveryAttempt(error);
+    }
+
+    test(
+      'is tried as soon as it is listed again, not at the next step of the backoff',
+      () => runOnFakeClock((_) async {
+        // A replugged cable, with the backoff minutes out: the operator
+        // reads the row as broken and presses Connect by hand. The backoff
+        // spares a radio that is there and refusing; a port back in the list
+        // is no such radio.
+        await dropAndFail(const _FakeSerialProblem(SerialFailure.missing));
+        final burst = transport.attempts.length;
+
+        await Future<void>.delayed(const Duration(seconds: 10));
+        expect(transport.attempts.length, burst, reason: 'tried while the port was still gone');
+        expect(transport.presenceAsks, greaterThan(0), reason: 'nothing watched for the port');
+
+        transport.present = true;
+        await Future<void>.delayed(const Duration(seconds: 4));
+        expect(transport.attempts.length, burst + 1);
+        cat.dispose();
+      }),
+    );
+
+    test(
+      'a port listed all along that still fails as missing is left to the backoff',
+      () => runOnFakeClock((_) async {
+        // Listed, yet every open answers "no such device": a driver half
+        // there. Counting "listed" as "back" would try it every few seconds
+        // for good, each try a report and a state flip.
+        await dropAndFail(const _FakeSerialProblem(SerialFailure.missing));
+        transport.present = true;
+        final burst = transport.attempts.length;
+
+        await Future<void>.delayed(const Duration(seconds: 30));
+        expect(transport.attempts.length, burst);
+        cat.dispose();
+      }),
+    );
+
+    test(
+      'the backoff still tries on schedule while a port stays gone',
+      () => runOnFakeClock((_) async {
+        // The watch shortens the wait, never lengthens it: a port whose
+        // name never comes back — renamed, or listed under another — is
+        // still tried when the backoff comes round.
+        await dropAndFail(const _FakeSerialProblem(SerialFailure.missing), idleRetryFirst: const Duration(seconds: 20));
+        final burst = transport.attempts.length;
+
+        await Future<void>.delayed(const Duration(seconds: 90));
+        expect(transport.attempts.length, greaterThan(burst));
+        cat.dispose();
+      }),
+    );
+
+    test(
+      'a radio that refused is left to the backoff, whatever its port list says',
+      () => runOnFakeClock((_) async {
+        // Off, or held by another program, with its port listed all along: a
+        // fast retry against it is what the backoff exists to prevent.
+        await dropAndFail(StateError('radio is off'));
+        final burst = transport.attempts.length;
+        transport.present = true;
+
+        await Future<void>.delayed(const Duration(seconds: 10));
+        expect(transport.attempts.length, burst);
+        expect(transport.presenceAsks, 0);
+        cat.dispose();
+      }),
+    );
+  });
 
   group('the designated radio keeps being retried while it is off', () {
     // Verified as a real gap on hardware: power to an IC-705 was cut and

@@ -10,6 +10,11 @@
 
 part of 'cat_service.dart';
 
+/// How often the idle retry asks whether a port that has gone is listed
+/// again ([_NodeRuntime.missingPort]): soon enough that a replugged cable
+/// reads as reconnecting, and only a list read, so cheap at this rate.
+const _portWatchEvery = Duration(seconds: 3);
+
 extension _Connection on CatService {
   /// What every crash report says the operator was driving ([EquipmentTag]).
   /// Fed from [_setState], the one funnel every status change passes
@@ -222,9 +227,13 @@ extension _Connection on CatService {
       _setState(uuid, EquipmentState(status: EquipmentStatus.error, error: friendly, errorDetail: friendly == raw ? null : raw));
       _trackFailure(node, reason, extra: {..._baudExtra(config), 'usb': ?connectFailureUsbId(e)});
       if (e is SerialPortProblem && e.failure == SerialFailure.lines) runtime.linesRefused = true;
+      runtime
+        ..missingPort = e is SerialPortProblem && e.failure == SerialFailure.missing ? (transport: transport, target: type.targetFor(config)) : null
+        ..missingPortSeenGone = false;
       return _ConnectOutcome.failed;
     }
 
+    runtime.missingPort = null;
     if (attempt != runtime.attemptSeq) {
       // Superseded while the handshake was running. Don't resurrect a
       // connection nothing is expecting any more — just close it, or it
@@ -618,74 +627,126 @@ extension _Connection on CatService {
   ///  * it backs off to [_idleRetryMax]. This radio measurably degrades when
   ///    reconnected at speed, so a rig that is present and refusing must not
   ///    be poked on a fixed short cycle.
+  ///
+  /// A port that has gone ([_NodeRuntime.missingPort]) is watched while the
+  /// loop waits: every [_portWatchEvery] its transport is asked whether the
+  /// port is listed, and a port seen gone and then back — a replugged cable —
+  /// is tried at once, with the backoff started over. The backoff protects a
+  /// radio that is there and refusing; a port name back in the system's list
+  /// says nothing of the radio, and asking for the list never touches it.
+  /// Only the return counts, never a port that is merely listed: one that is
+  /// listed and still fails to open as missing would otherwise be tried
+  /// every few seconds for good.
   void _scheduleIdleRetry() {
     if (_disposed) return;
     _idleRetryTimer?.cancel();
-    _idleRetryTimer = Timer(_idleRetryDelay, () {
-      if (_disposed) return;
-      // radio1, and the key in use when it is a device of its own: the two
-      // nodes the app depends on, so the two this loop brings back.
-      final wanted = _autoConnectTargets;
+    final due = _idleRetryDelay;
+    // Real time, as the timers are; and the app's clock rather than a
+    // Stopwatch, so a test on the fake clock sees this wait as it elapses.
+    final start = realNowMillis();
+    void arm() {
+      final left = due - Duration(milliseconds: realNowMillis() - start);
+      final watching = _missingPorts().isNotEmpty && left > _portWatchEvery;
+      late final Timer timer;
+      timer = _idleRetryTimer = Timer(watching ? _portWatchEvery : left, () async {
+        if (_disposed) return;
+        if (watching) {
+          final back = await _aMissingPortIsBack();
+          // A drop or a connect rescheduled the loop while the list was read.
+          if (_disposed || _idleRetryTimer != timer) return;
+          if (!back) return arm();
+          _idleRetryDelay = idleRetryFirst;
+        }
+        _idleRetryFire();
+      });
+    }
 
-      // STOP only for a reason that will not resolve itself: there is nothing
-      // designated, the node is gone, the operator switched it off, its port
-      // was refused over its control lines, it is held from a launch that
-      // died connecting it, its type is one this build does not know, or it
-      // is already connected.
-      // connect/disconnect and a dropped session restart it.
-      bool settled(String uuid) =>
-          !_nodes.containsKey(uuid) ||
-          (_runtimes[uuid]?.userDisconnected ?? false) ||
-          (_runtimes[uuid]?.linesRefused ?? false) ||
-          _autoConnectHeld.contains(uuid) ||
-          typeFor(_nodes[uuid]!) == null ||
-          stateFor(uuid).status == EquipmentStatus.connected;
-      final open = wanted.where((uuid) => !settled(uuid)).toList();
-      if (open.isEmpty) {
-        _idleRetryTimer = null;
-        return;
-      }
+    arm();
+  }
 
-      // WAIT, without counting it as an attempt, while something else is
-      // mid-flight. Only these two mean "in progress"; `error` is a FAILED
-      // attempt and is exactly what we are here to retry.
-      //
-      // Both tempting simplifications are wrong. Treating `connecting` as
-      // nothing-to-do and STOPPING shuts the loop down permanently when the
-      // drop burst is still in flight on the first tick — reintroducing the
-      // gap this exists to close. Waiting on anything that is not
-      // `disconnected` includes `error`, so after the first failure it would
-      // wait for ever and never retry at all.
-      if (open.any((uuid) {
-        final status = stateFor(uuid).status;
-        return status == EquipmentStatus.connecting || status == EquipmentStatus.disconnecting;
-      })) {
+  /// The designated radio's nodes whose port has gone, and which the loop
+  /// would still try.
+  Iterable<_NodeRuntime> _missingPorts() => [
+    for (final uuid in _autoConnectTargets)
+      if (_runtimes[uuid] case final runtime? when runtime.missingPort != null && !runtime.userDisconnected && _nodes.containsKey(uuid)) runtime,
+  ];
+
+  /// Whether a watched port has come back since the watch saw it gone. A
+  /// list that does not answer within [_portWatchEvery] counts as no answer,
+  /// so a wedged platform call cannot stop the loop.
+  Future<bool> _aMissingPortIsBack() async {
+    for (final runtime in _missingPorts()) {
+      final (:transport, :target) = runtime.missingPort!;
+      final listed = await transport.targetPresent(target).timeout(_portWatchEvery, onTimeout: () => null);
+      if (listed == false) runtime.missingPortSeenGone = true;
+      if (listed == true && runtime.missingPortSeenGone) return true;
+    }
+    return false;
+  }
+
+  void _idleRetryFire() {
+    // radio1, and the key in use when it is a device of its own: the two
+    // nodes the app depends on, so the two this loop brings back.
+    final wanted = _autoConnectTargets;
+
+    // STOP only for a reason that will not resolve itself: there is nothing
+    // designated, the node is gone, the operator switched it off, its port
+    // was refused over its control lines, it is held from a launch that
+    // died connecting it, its type is one this build does not know, or it
+    // is already connected.
+    // connect/disconnect and a dropped session restart it.
+    bool settled(String uuid) =>
+        !_nodes.containsKey(uuid) ||
+        (_runtimes[uuid]?.userDisconnected ?? false) ||
+        (_runtimes[uuid]?.linesRefused ?? false) ||
+        _autoConnectHeld.contains(uuid) ||
+        typeFor(_nodes[uuid]!) == null ||
+        stateFor(uuid).status == EquipmentStatus.connected;
+    final open = wanted.where((uuid) => !settled(uuid)).toList();
+    if (open.isEmpty) {
+      _idleRetryTimer = null;
+      return;
+    }
+
+    // WAIT, without counting it as an attempt, while something else is
+    // mid-flight. Only these two mean "in progress"; `error` is a FAILED
+    // attempt and is exactly what we are here to retry.
+    //
+    // Both tempting simplifications are wrong. Treating `connecting` as
+    // nothing-to-do and STOPPING shuts the loop down permanently when the
+    // drop burst is still in flight on the first tick — reintroducing the
+    // gap this exists to close. Waiting on anything that is not
+    // `disconnected` includes `error`, so after the first failure it would
+    // wait for ever and never retry at all.
+    if (open.any((uuid) {
+      final status = stateFor(uuid).status;
+      return status == EquipmentStatus.connecting || status == EquipmentStatus.disconnecting;
+    })) {
+      _scheduleIdleRetry();
+      return;
+    }
+
+    // Double first, so a failure that arrives after this fire still leaves
+    // the next wait longer than this one.
+    _idleRetryDelay = _idleRetryDelay * 2 > _idleRetryMax ? _idleRetryMax : _idleRetryDelay * 2;
+    unawaited(
+      Future.wait(open.map(_autoConnect)).then((outcomes) {
+        if (outcomes.every((outcome) => outcome == _ConnectOutcome.connected || outcome == _ConnectOutcome.unconfigured)) {
+          _idleRetryDelay = idleRetryFirst;
+          // CANCEL, not just forget. There is an async gap above while the
+          // connect runs, and _scheduleIdleRetry may have been called during
+          // it — a drop on any node calls it. Nulling alone would leave that
+          // timer pending and unreachable: dispose() could no longer stop it,
+          // and if the radio drops again before it fires it runs a second
+          // retry chain alongside the real one, doubling the connect rate
+          // against the radio whose backoff exists to prevent exactly that.
+          _idleRetryTimer?.cancel();
+          _idleRetryTimer = null;
+          return;
+        }
         _scheduleIdleRetry();
-        return;
-      }
-
-      // Double first, so a failure that arrives after this fire still leaves
-      // the next wait longer than this one.
-      _idleRetryDelay = _idleRetryDelay * 2 > _idleRetryMax ? _idleRetryMax : _idleRetryDelay * 2;
-      unawaited(
-        Future.wait(open.map(_autoConnect)).then((outcomes) {
-          if (outcomes.every((outcome) => outcome == _ConnectOutcome.connected || outcome == _ConnectOutcome.unconfigured)) {
-            _idleRetryDelay = idleRetryFirst;
-            // CANCEL, not just forget. There is an async gap above while the
-            // connect runs, and _scheduleIdleRetry may have been called during
-            // it — a drop on any node calls it. Nulling alone would leave that
-            // timer pending and unreachable: dispose() could no longer stop it,
-            // and if the radio drops again before it fires it runs a second
-            // retry chain alongside the real one, doubling the connect rate
-            // against the radio whose backoff exists to prevent exactly that.
-            _idleRetryTimer?.cancel();
-            _idleRetryTimer = null;
-            return;
-          }
-          _scheduleIdleRetry();
-        }),
-      );
-    });
+      }),
+    );
   }
 
   /// Whether [uuid] is a key device of its own (a keyer node, not a radio

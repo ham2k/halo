@@ -103,6 +103,16 @@ class _NodeRuntime {
   /// operator's own try after replugging.
   bool linesRefused = false;
 
+  /// The port the last attempt found gone ([SerialFailure.missing]), with
+  /// the transport that can say when it is back: what the idle retry watches
+  /// so a replugged cable reconnects at once rather than at the next step of
+  /// its backoff. Null once an attempt gets past that.
+  ({EquipmentTransport transport, Map<String, dynamic> target})? missingPort;
+
+  /// Whether the watch has seen [missingPort] unlisted since it was set: a
+  /// port only counts as back once it has been seen gone.
+  bool missingPortSeenGone = false;
+
   /// See [CatService.spectrumFrames]. Created by the first display to ask.
   /// Each sweep goes with the scope it is from: 0 for the session's own, and
   /// a key of [spectrumScopes] for the others.

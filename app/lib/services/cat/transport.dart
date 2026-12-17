@@ -286,6 +286,16 @@ abstract class EquipmentTransport {
   /// treated as a bug of ours and reported as such.
   Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel});
 
+  /// Whether [target]'s device is there to connect to, for a transport that
+  /// can tell without connecting to it — a desktop serial port's name back in
+  /// the system's list once its cable is replugged. Null when it cannot tell,
+  /// which is every transport that does not override this.
+  ///
+  /// Asked every few seconds while a connect waits on a port that has gone
+  /// ([SerialFailure.missing]), so it must touch nothing but the list: never
+  /// the device, never a port another program holds.
+  Future<bool?> targetPresent(Map<String, dynamic> target) async => null;
+
   /// Config keys whose values are credentials, kept in the platform
   /// keychain instead of the plain config blob. Empty for a transport that
   /// needs none — most do.

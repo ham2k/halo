@@ -622,6 +622,16 @@ another thread on the same driver. The mark belongs to the worker and clears whe
 A quit that finishes with any worker still running ends the process itself, after the database is
 closed: the VM waits for every isolate to finish, and one blocked in a driver never does.
 
+**A replugged cable reconnects at once.** The idle retry backs off from 30 s to 8 minutes, which
+spares a radio that is there and refusing, but a cable that comes back would wait out whatever step
+the backoff had reached. So while the designated radio's last attempt found its port gone
+(`SerialFailure.missing`), the loop asks the transport every 3 s whether the port is listed
+(`EquipmentTransport.targetPresent`: libserialport's names, on desktop only — never an open), and
+once it has seen the port gone and then back, tries at once with the backoff started over. Only the
+return counts: a port that is listed yet still fails to open as missing stays on the backoff, as
+does any other failure — a port listed all along says nothing about the radio. Android names a USB
+device by its bus path, which a replugged adapter does not get back, so it has no watch.
+
 ### A protocol with no framing at all
 
 Every other protocol here delimits its messages — `;` for Yaesu ASCII and Kenwood, `FE FE … FD` for
@@ -5668,9 +5678,10 @@ source of all four of its connection races, because it could not tell "the conne
 attempt whether the node is already connected *or mid-connect*, so a Connect that lands between
 retries ends the loop instead of being stomped on. Both cases have tests.
 
-And it never repeats a connect that killed the previous launch. The open is synchronous FFI on the
-isolate that pumps the UI, so a wedged serial port does not fail — it stops the launch dead, before
-any window appears, which on Windows leaves the single-instance guard handing every later launch to
+And it never repeats a connect that killed the previous launch. A connect that blocks the isolate
+that pumps the UI (synchronous FFI, a plugin waiting on the platform thread; a desktop serial port
+cannot, § A port that stops answering) does not fail: it stops the launch dead, before any window
+appears, which on Windows leaves the single-instance guard handing every later launch to
 a corpse (HALO-525). So every automatic connect writes the node down before it makes the call and
 erases it when the call returns; a launch that finds a mark still standing leaves that node alone,
 reports it as **held**, and says so in a notice naming the rig. Only a Connect the operator pressed
