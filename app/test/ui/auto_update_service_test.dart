@@ -15,6 +15,13 @@
 // ("installed on your next quit"). Both halves are invisible from the other
 // platform, and getting either wrong is silent — an installer stuck on
 // files-in-use, or an app that vanishes mid-QSO.
+//
+// And the very end: WinSparkle delivers update events from its own threads,
+// and the Windows plugin sends each into the engine from there. One that
+// outlives the exit hook lands in an engine the window close has already torn
+// down, and the process dies on its way out. The mutations these catch:
+// dropping the detach from the exit hook, and reaching into an updater this
+// process never started.
 
 import 'dart:async';
 
@@ -25,7 +32,10 @@ import 'package:auto_updater_platform_interface/auto_updater_platform_interface.
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:ham2k_logger/config/version.dart' show kBuildNumber, kEdition;
+import 'package:ham2k_logger/services/app_exit.dart' show tearDownForExit;
 import 'package:ham2k_logger/services/auto_update_service.dart';
+
+import '../support/halo_test_support.dart';
 
 /// Stands in for the native plugin, counting calls and answering each check
 /// with the terminal event the real updater would fire.
@@ -132,6 +142,7 @@ void main() {
     AutoUpdateService.debugSupportedOverride = null;
     AutoUpdateService.debugConfigureWinSparkle = null;
     AutoUpdateService.debugQuitForUpdate = null;
+    AutoUpdateService.debugDetachWinSparkle = null;
     AutoUpdateService.debugResetConfiguration();
   });
 
@@ -431,6 +442,34 @@ void main() {
 
       platform.reply = null;
       expect(await service.checkSilently(), SparkleCheckResult.error);
+    });
+  });
+
+  group('on the way out', () {
+    late int detaches;
+    setUp(() {
+      detaches = 0;
+      AutoUpdateService.debugDetachWinSparkle = () => detaches++;
+    });
+
+    testWidgets('the exit hook stops the updater this process started', (tester) async {
+      final services = (await makeHaLoServices()).services;
+      await const AutoUpdateService().start();
+
+      await tearDownForExit(services);
+
+      expect(detaches, 1);
+      // Drains the refused-exit timer the teardown arms.
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    test('an updater this process never started is left alone', () {
+      // The plugin registers its callbacks in the first setFeedURL: a build
+      // with no self-update, or a boot that never reached it, has none to
+      // clear.
+      AutoUpdateService.shutdownForExit();
+
+      expect(detaches, 0);
     });
   });
 }

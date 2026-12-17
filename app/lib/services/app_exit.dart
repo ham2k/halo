@@ -12,6 +12,7 @@ import 'dart:ui' show AppExitResponse;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_storage.dart' show logBusyTimeout;
+import 'auto_update_service.dart' show AutoUpdateService;
 import 'cat/transports/serial_transport.dart' show SerialTransport;
 import 'error_policy.dart';
 import 'hang_watchdog.dart';
@@ -115,6 +116,10 @@ void shutdownOnExit(HaLoServices services) {
 /// teardown — rather than as a block of steps wrapped in a closure.
 @visibleForTesting
 Future<AppExitResponse> tearDownForExit(HaLoServices services) async {
+  // First, so no later step that throws can skip it: the engine goes as soon
+  // as this hook returns or fails, and a WinSparkle check still running would
+  // send its answer into it. Nothing below needs an update event.
+  AutoUpdateService.shutdownForExit();
   // In FRONT of the radios: this is the step that can wedge rather than
   // fail, and a wedge here is invisible everywhere else — the process never
   // dies to be reported, and the next launch is a silent no-op rather than a

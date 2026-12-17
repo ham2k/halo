@@ -230,6 +230,22 @@ class AutoUpdateService {
   @visibleForTesting
   static WinSparkleConfigurator? debugConfigureWinSparkle;
 
+  /// Test seam for [detachWinSparkleCallbacks], whose real self resolves
+  /// symbols only Windows has. Read only under [kDebugMode], like the seams
+  /// above.
+  @visibleForTesting
+  static void Function()? debugDetachWinSparkle;
+
+  /// Lets go of the native updater on the way out, once this process has
+  /// started it: on Windows, WinSparkle's callbacks are cleared before the
+  /// engine is torn down, so none can send into an engine that is gone
+  /// (winsparkle_config_io.dart says how that crashes). Synchronous, and for
+  /// the exit hook only: no update event reaches the app afterwards.
+  static void shutdownForExit() {
+    if (_configureCall == null) return;
+    ((kDebugMode ? debugDetachWinSparkle : null) ?? detachWinSparkleCallbacks)();
+  }
+
   /// Test seam for the quit itself, which otherwise ends the test binary.
   /// Read only under [kDebugMode], for the same reason as the seams above.
   @visibleForTesting

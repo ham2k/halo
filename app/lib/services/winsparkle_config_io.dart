@@ -44,6 +44,19 @@
 // plugin calls win_sparkle_init() inside its setFeedURL handler. So this must
 // run before the FIRST setFeedURL of the process — see
 // AutoUpdateService._ensureConfigured, which is the one place that happens.
+//
+// And the other end, which the plugin leaves undone. WinSparkle delivers its
+// callbacks from its own threads — "found", "not found" and "error" from
+// whichever thread ran the check — and the plugin turns each into a channel
+// send from there. One that fires while the window's close is tearing the
+// engine down sends into an engine that is already gone, and the process
+// dies on its way out. win_sparkle_cleanup does not prevent that: in 0.8.1 it
+// stops only the UI thread, and a check in flight carries on. Clearing the
+// callbacks does: WinSparkle runs each one under the same lock its setters
+// take, so once the last setter returns, none is running and none can start.
+// winsparkle.h files the setters among the before-init functions, but the
+// plugin itself registers them after init, and in the 0.8.1 it bundles each
+// is a bare assignment under that lock with no init check.
 
 import 'dart:ffi';
 import 'dart:io' show Platform;
@@ -57,6 +70,17 @@ typedef _SetAppBuildVersionNative = Void Function(Pointer<Utf16>);
 typedef _SetAppBuildVersion = void Function(Pointer<Utf16>);
 typedef _SetIntNative = Void Function(Int32);
 typedef _SetInt = void Function(int);
+typedef _SetCallbackNative = Void Function(Pointer<NativeFunction<Void Function()>>);
+typedef _SetCallback = void Function(Pointer<NativeFunction<Void Function()>>);
+
+/// Every callback the plugin registers in its setFeedURL handler.
+const _pluginCallbackSetters = [
+  'win_sparkle_set_error_callback',
+  'win_sparkle_set_shutdown_request_callback',
+  'win_sparkle_set_did_find_update_callback',
+  'win_sparkle_set_did_not_find_update_callback',
+  'win_sparkle_set_update_cancelled_callback',
+];
 
 /// Applies the WinSparkle settings above. Returns whether they were actually
 /// applied — false off Windows (where there is no WinSparkle at all) and false
@@ -105,5 +129,21 @@ bool configureWinSparkleBeforeInit({required String buildVersion, required int c
     debugPrint('[auto-update] WinSparkle configuration unavailable: $e');
     ErrorReportingService.report(e, st, context: 'auto-update:winsparkle-config');
     return false;
+  }
+}
+
+/// Clears every callback the plugin gave WinSparkle, waiting out one already
+/// running, so no update event can reach the engine after the exit hook
+/// returns. A no-op off Windows. Never throws: a quit carries on whatever
+/// this says.
+void detachWinSparkleCallbacks() {
+  if (!Platform.isWindows) return;
+  try {
+    final lib = DynamicLibrary.open('WinSparkle.dll');
+    for (final setter in _pluginCallbackSetters) {
+      lib.lookupFunction<_SetCallbackNative, _SetCallback>(setter)(nullptr);
+    }
+  } catch (e, st) {
+    ErrorReportingService.report(e, st, context: 'auto-update:winsparkle-detach');
   }
 }
