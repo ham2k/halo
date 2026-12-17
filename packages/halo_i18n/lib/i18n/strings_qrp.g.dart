@@ -3710,7 +3710,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get connectFailedDevice => 'device not found';
 	@override String get connectFailedUnsupported => 'no driver recognizes this usb adapter\'s chip. if you know which chip it is, choose it under usb chip driver in advanced settings.';
 	@override String get connectFailedLines => 'rts/dtr could not be held as set, so the port was closed. another program may have left hardware handshaking on — unplug and replug the cable.';
-	@override String get connectFailedStuck => 'the port stopped responding and its driver has not let go of it. unplug and replug the cable, or restart the app.';
+	@override String get connectFailedStuck => 'the port stopped responding. unplug and replug the cable, or restart the app.';
 	@override String get connectFailedNetwork => 'cannot find the radio over the network. check its address and that it\'s powered on and reachable.';
 	@override String connectFailedListenPort({required Object port}) => 'port ${port} on this device is already in use. close whatever else listens on it, or change the port.';
 	@override String connectFailedListen({required Object port}) => 'could not listen on port ${port}. pick a port from 1024 to 65535.';
@@ -9035,7 +9035,7 @@ extension on TranslationsQrp {
 			'settings.station.connectFailedDevice' => 'device not found',
 			'settings.station.connectFailedUnsupported' => 'no driver recognizes this usb adapter\'s chip. if you know which chip it is, choose it under usb chip driver in advanced settings.',
 			'settings.station.connectFailedLines' => 'rts/dtr could not be held as set, so the port was closed. another program may have left hardware handshaking on — unplug and replug the cable.',
-			'settings.station.connectFailedStuck' => 'the port stopped responding and its driver has not let go of it. unplug and replug the cable, or restart the app.',
+			'settings.station.connectFailedStuck' => 'the port stopped responding. unplug and replug the cable, or restart the app.',
 			'settings.station.connectFailedNetwork' => 'cannot find the radio over the network. check its address and that it\'s powered on and reachable.',
 			'settings.station.connectFailedListenPort' => ({required Object port}) => 'port ${port} on this device is already in use. close whatever else listens on it, or change the port.',
 			'settings.station.connectFailedListen' => ({required Object port}) => 'could not listen on port ${port}. pick a port from 1024 to 65535.',

@@ -8294,8 +8294,8 @@ class Translations$settings$station$en {
 	/// en: 'RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.'
 	String get connectFailedLines => 'RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.';
 
-	/// en: 'The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.'
-	String get connectFailedStuck => 'The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.';
+	/// en: 'The port stopped responding. Unplug and replug the cable, or restart the app.'
+	String get connectFailedStuck => 'The port stopped responding. Unplug and replug the cable, or restart the app.';
 
 	/// en: 'Cannot find the radio over the network. Check its address and that it's powered on and reachable.'
 	String get connectFailedNetwork => 'Cannot find the radio over the network. Check its address and that it\'s powered on and reachable.';
@@ -16964,7 +16964,7 @@ extension on Translations {
 			'settings.station.connectFailedDevice' => 'Device not found',
 			'settings.station.connectFailedUnsupported' => 'No driver recognizes this USB adapter\'s chip. If you know which chip it is, choose it under USB chip driver in Advanced Settings.',
 			'settings.station.connectFailedLines' => 'RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.',
-			'settings.station.connectFailedStuck' => 'The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.',
+			'settings.station.connectFailedStuck' => 'The port stopped responding. Unplug and replug the cable, or restart the app.',
 			'settings.station.connectFailedNetwork' => 'Cannot find the radio over the network. Check its address and that it\'s powered on and reachable.',
 			'settings.station.connectFailedListenPort' => ({required Object port}) => 'Port ${port} on this device is already in use. Close whatever else listens on it, or change the port.',
 			'settings.station.connectFailedListen' => ({required Object port}) => 'Could not listen on port ${port}. Pick a port from 1024 to 65535.',

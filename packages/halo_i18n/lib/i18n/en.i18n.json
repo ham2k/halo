@@ -2859,7 +2859,7 @@
       "connectFailedDevice": "Device not found",
       "connectFailedUnsupported": "No driver recognizes this USB adapter's chip. If you know which chip it is, choose it under USB chip driver in Advanced Settings.",
       "connectFailedLines": "RTS/DTR could not be held as set, so the port was closed. Another program may have left hardware handshaking on — unplug and replug the cable.",
-      "connectFailedStuck": "The port stopped responding and its driver has not let go of it. Unplug and replug the cable, or restart the app.",
+      "connectFailedStuck": "The port stopped responding. Unplug and replug the cable, or restart the app.",
       "connectFailedNetwork": "Cannot find the radio over the network. Check its address and that it's powered on and reachable.",
       "connectFailedListenPort": "Port ${port} on this device is already in use. Close whatever else listens on it, or change the port.",
       "connectFailedListen": "Could not listen on port ${port}. Pick a port from 1024 to 65535.",
