@@ -73,6 +73,19 @@ class DockPaneVisibility extends InheritedWidget {
   bool updateShouldNotify(DockPaneVisibility oldWidget) => oldWidget.visible != visible;
 }
 
+/// Whether the pane below is shown full size, on the card over its dock
+/// (docs/design/layouts.md, "Full size"). Absent means it is not.
+class DockPaneFullSize extends InheritedWidget {
+  final bool fullSize;
+
+  const DockPaneFullSize({super.key, required this.fullSize, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<DockPaneFullSize>()?.fullSize ?? false;
+
+  @override
+  bool updateShouldNotify(DockPaneFullSize oldWidget) => oldWidget.fullSize != fullSize;
+}
+
 // --- the editing frame ------------------------------------------------------
 //
 // While editing, every pane is outlined as a FOLDER: the outline runs up

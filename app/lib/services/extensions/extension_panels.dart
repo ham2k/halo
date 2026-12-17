@@ -7,7 +7,7 @@
 
 part of 'extension_service.dart';
 
-mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelConfigSink, PanelSceneUpdateSource {
+mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelPlacementSink, PanelConfigSink, PanelSceneUpdateSource {
   /// Where `host.updateScene` calls go: the panel service, once it has one.
   @override
   bool Function(String? extensionKey, Map<String, dynamic> params)? sceneUpdates;
@@ -105,6 +105,10 @@ mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelC
     }
     try {
       final entries = await host.invokeAll(Hooks.panelGetPanels, args: const <String, dynamic>{}, timeout: const Duration(seconds: 10));
+      final hearing = await _panelHooksHearingPlacement(host);
+      // Unknown, the catalog keeps what it had: read as none, a pane already
+      // placed would never hear it was removed.
+      if (hearing == null) return null;
       final results = <Map<String, dynamic>>[];
       for (final entry in entries) {
         // One hook failing is that hook's panels lost, not the catalog's —
@@ -120,7 +124,14 @@ mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelC
           continue;
         }
         for (final item in (entry['value'] as List)) {
-          if (item is Map) results.add({...item.cast<String, dynamic>(), 'hookKey': entry['key'], 'extensionKey': entry['extensionKey']});
+          if (item is Map) {
+            results.add({
+              ...item.cast<String, dynamic>(),
+              'hookKey': entry['key'],
+              'extensionKey': entry['extensionKey'],
+              'hearsPlacement': hearing.contains(entry['key']),
+            });
+          }
         }
       }
       return results;
@@ -159,6 +170,42 @@ mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelC
     if (host == null) throw StateError('Extension runtime unavailable');
     final result = await host.invoke(Hooks.panelOnEvent, key: hookKey, args: {...args, 'panelKey': panelKey}, timeout: const Duration(seconds: 5));
     return result is Map ? result.cast<String, dynamic>() : null;
+  }
+
+  /// The keys of the panel hooks that implement `onPlacement`, or null where
+  /// the runtime cannot say.
+  Future<Set<String>?> _panelHooksHearingPlacement(ExtensionHost host) async {
+    try {
+      final hooks = await host.invoke(Hooks.runtimeListHooks, key: 'kernel', timeout: const Duration(seconds: 5));
+      return {
+        if (hooks is List)
+          for (final hook in hooks)
+            if (hook is Map &&
+                hook['category'] == Hooks.panelOnPlacement.category &&
+                hook['key'] is String &&
+                hook['methods'] is List &&
+                (hook['methods'] as List).contains(Hooks.panelOnPlacement.method))
+              hook['key'] as String,
+      };
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'extensions:panel-placement');
+      return null;
+    }
+  }
+
+  /// Tells a placement's extension where it stands. No one waits on the
+  /// answer, so a failure is reported here.
+  @override
+  Future<bool> panelPlacement({required String hookKey, required String panelKey, required Map<String, dynamic> args}) async {
+    final host = this.host;
+    if (host == null) return false;
+    try {
+      await host.invoke(Hooks.panelOnPlacement, key: hookKey, args: {...args, 'panelKey': panelKey}, timeout: const Duration(seconds: 5));
+      return true;
+    } catch (e, stack) {
+      ErrorReportingService.report(e, stack, context: 'extensions:panel-placement');
+      return false;
+    }
   }
 
   /// Writes a placement's own config values, as its settings form would ([readPanelConfig] reads

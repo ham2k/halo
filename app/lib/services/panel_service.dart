@@ -21,6 +21,7 @@ import 'package:halo_core/halo_core.dart' show Operation, Qso, QsoLog, operatorC
 import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
 import 'package:halo_widgets/halo_widgets.dart' show WallClock;
 
+import 'error_reporting_service.dart';
 import 'panel_content_budgets.dart';
 import 'panel_menu.dart';
 
@@ -276,6 +277,11 @@ class PanelDefinition {
   /// spreads out over the room rather than using it.
   final bool expandable;
 
+  /// Extension panels only: whether the hook hears where its placements
+  /// stand (`onPlacement`). Only one that does is told: every pane mounted
+  /// and moved would otherwise be a call into the engine nobody answers.
+  final bool hearsPlacement;
+
   const PanelDefinition({
     required this.id,
     required this.title,
@@ -294,6 +300,7 @@ class PanelDefinition {
     this.minWidth,
     this.minHeight,
     this.expandable = true,
+    this.hearsPlacement = false,
     this.configKeys = const [],
     this.initialConfig = const {},
     this.file,
@@ -325,6 +332,7 @@ class PanelDefinition {
     minWidth: minWidth,
     minHeight: minHeight,
     expandable: expandable,
+    hearsPlacement: hearsPlacement,
     configKeys: configKeys,
     initialConfig: initialConfig,
     file: file,
@@ -404,6 +412,7 @@ class PanelDefinition {
       hookKey: hookKey,
       panelKey: panelKey,
       extensionKey: entry['extensionKey'] as String?,
+      hearsPlacement: entry['hearsPlacement'] == true,
       triggers: [
         for (final t in (entry['on'] as List?) ?? const [])
           if (t is String && isKnownPanelTrigger(t))
@@ -704,6 +713,19 @@ abstract interface class PanelSceneUpdateSource {
   set sceneUpdates(bool Function(String? extensionKey, Map<String, dynamic> params)? handler);
 }
 
+/// Optional capability: a source whose extensions hear where each placement
+/// stands (`onPlacement`), as [PanelService.placementOf] says. Resolves
+/// with whether the extension heard it; a failure is reported there.
+abstract interface class PanelPlacementSink {
+  Future<bool> panelPlacement({required String hookKey, required String panelKey, required Map<String, dynamic> args});
+}
+
+/// Where a placement stands: in a view's layout or not, on screen or not, on
+/// the full-size card or not, across every pane showing it.
+typedef PanelPlacement = ({bool placed, bool visible, bool fullSize});
+
+const _unplaced = (placed: false, visible: false, fullSize: false);
+
 /// Optional capability so ordinary panel sources need not implement events.
 abstract interface class PanelEventSource {
   Future<Map<String, dynamic>?> panelEvent({required String hookKey, required String panelKey, required Map<String, dynamic> args});
@@ -762,6 +784,127 @@ class PanelService extends ChangeNotifier {
   /// to ask — which, before this, meant opening the Layout Setup sheet.
   void _onRuntimeReplaced() {
     unawaited(refreshExtensionPanels());
+    // A runtime that starts knows of no placement: every one placed is told again.
+    _toldPlacements.clear();
+    _schedulePlacements();
+  }
+
+  /// Each mounted pane's own standing, by the pane.
+  final _mounts = <Object, ({String id, bool visible, bool fullSize})>{};
+
+  /// What each placement's extension was last told; absent is unplaced.
+  final _toldPlacements = <String, PanelPlacement>{};
+  bool _placementsDue = false;
+
+  // One telling at a time, in order: a config read is awaited between two,
+  // and a newer standing sent ahead of an older one would be overtaken by it.
+  bool _tellingPlacements = false;
+  bool _placementsAgain = false;
+
+  /// [pane] shows placement [id] until [unplace]: [visible] when it is on
+  /// screen, [fullSize] when on the full-size card. Called again as either changes.
+  void place(Object pane, String id, {required bool visible, required bool fullSize}) {
+    _mounts[pane] = (id: id, visible: visible, fullSize: fullSize);
+    _schedulePlacements();
+  }
+
+  void unplace(Object pane) {
+    if (_mounts.remove(pane) != null) _schedulePlacements();
+  }
+
+  /// Where placement [id] stands across every pane showing it: a view stays
+  /// mounted under the one opened over it, and both may show one placement.
+  PanelPlacement placementOf(String id) {
+    var placed = false, visible = false, fullSize = false;
+    for (final mount in _mounts.values) {
+      if (mount.id != id) continue;
+      placed = true;
+      visible |= mount.visible;
+      fullSize |= mount.fullSize;
+    }
+    return (placed: placed, visible: visible, fullSize: fullSize);
+  }
+
+  // Told once the frame is done, not as each pane mounts: a pane moved to
+  // another dock (a named layout, the wide and the narrow layout) is disposed
+  // and mounted again in one frame, and its extension hears no removal for it.
+  void _schedulePlacements() {
+    if (_placementsDue || _disposed) return;
+    _placementsDue = true;
+    scheduleMicrotask(_tellPlacements);
+  }
+
+  Future<void> _tellPlacements() async {
+    _placementsDue = false;
+    if (_tellingPlacements) {
+      _placementsAgain = true;
+      return;
+    }
+    _tellingPlacements = true;
+    try {
+      await _tellPlacementsNow();
+    } finally {
+      _tellingPlacements = false;
+      if (_placementsAgain) {
+        _placementsAgain = false;
+        _schedulePlacements();
+      }
+    }
+  }
+
+  Future<void> _tellPlacementsNow() async {
+    final source = extensions;
+    if (source is! PanelPlacementSink || _disposed) return;
+    for (final id in {..._toldPlacements.keys, for (final mount in _mounts.values) mount.id}) {
+      final now = placementOf(id);
+      final was = _toldPlacements[id] ?? _unplaced;
+      if (was == now) continue;
+      final panel = this[id];
+      // A disabled extension's placement, or one whose hook does not hear
+      // placements, has no one to tell; it is told once there is.
+      if (panel == null || panel.source != PanelSource.extension || !panel.hearsPlacement) continue;
+      _recordTold(id, now);
+      final Map<String, dynamic> config;
+      try {
+        // Bounded as the pane's own read is: a config with a secret field
+        // reaches the keychain, which has no timeout of its own, and one that
+        // never returned would hold every later telling behind it.
+        config = now.placed ? await configFor(panel).timeout(const Duration(seconds: 5)) : const <String, dynamic>{};
+      } catch (e, stack) {
+        _forgetTold(id, told: now, was: was);
+        debugPrint('[panels] config for $id failed: $e');
+        ErrorReportingService.reportIfRepeated('panel:config:$id', e, stack, context: 'panel:config:$id', threshold: 1);
+        continue;
+      }
+      if (_disposed) return;
+      unawaited(
+        (source as PanelPlacementSink)
+            .panelPlacement(
+              hookKey: panel.hookKey!,
+              panelKey: panel.panelKey!,
+              args: {'instanceId': id, 'placed': now.placed, 'visible': now.visible, 'fullSize': now.fullSize, 'config': config},
+            )
+            .then((heard) {
+              if (!heard) _forgetTold(id, told: now, was: was);
+            }),
+      );
+    }
+  }
+
+  void _recordTold(String id, PanelPlacement standing) {
+    if (standing.placed) {
+      _toldPlacements[id] = standing;
+    } else {
+      _toldPlacements.remove(id);
+    }
+  }
+
+  /// A telling that did not reach its extension is not what it was told:
+  /// the next pass (a change, a refreshed catalog, a restart of the
+  /// extensions) tells it again. Not retried at once, where a hook that
+  /// always throws would be called without end.
+  void _forgetTold(String id, {required PanelPlacement told, required PanelPlacement was}) {
+    if ((_toldPlacements[id] ?? _unplaced) == told) _recordTold(id, was);
   }
 
   @override
@@ -889,6 +1032,8 @@ class PanelService extends ChangeNotifier {
     }
     _extensionPanels = panels;
     notifyListeners();
+    // A panel that hears placements now may not have before.
+    _schedulePlacements();
   }
 
   /// Bumped when a panel's own config is edited, so the panel showing

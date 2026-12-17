@@ -500,6 +500,15 @@ watch reads the radio's audio passband.
 - **`host.modems.open("cwSkimmer" | "rttySkimmer", { fromKHz?, toKHz?, maxStreams? })`**
   opens one for an extension (§ 8), and `setRange()` moves it; it takes
   no `track()`, `search()` or `transmit()`.
+- **The Skimmer panel** is the built-in extension `extensions/core/skimmer`,
+  behind the same experiment. Each placement of its pane (it may be placed
+  more than once) runs one skimmer, on the radio, mode and range its form
+  names, from the moment a layout holds it until no layout does: the
+  panel's `onPlacement` says so, whether or not the pane is on screen, so a
+  pane behind a tab keeps spotting. It lists the stations it reads by
+  frequency, and spots the ones calling CQ by the Signals pane's rule
+  (§ 7), under a source of its own; a spot goes once no placed pane heard
+  it.
 
 ## 11. Licensing
 
@@ -526,7 +535,7 @@ The CW decoder is the app's own; `ggmorse` (MIT) was the alternative.
 6. **IQ input with CW and RTTY skimmers** (§ 10): several modems on a radio, the
    pane spotting for itself, modems not at all. Done.
 7. **The Skimmer panel**, a built-in extension on `host.modems` showing
-   and spotting what a skimmer reads.
+   and spotting what a skimmer reads. Done.
 8. **The Signals pane as an extension**, off the app's native views.
 
 ## 13. Open

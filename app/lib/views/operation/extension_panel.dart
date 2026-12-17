@@ -126,6 +126,9 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
   /// once a second for nobody.
   bool _appVisible = true;
 
+  /// Whether the pane is on its dock's full-size card.
+  bool _fullSize = false;
+
   /// Whether anyone can actually see this pane right now.
   // Read the inherited flag at timer dispatch too: an offstage subtree can
   // remain dirty until its next frame, leaving didChangeDependencies pending.
@@ -212,6 +215,10 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     final visible = DockPaneVisibility.of(context) && TickerMode.valuesOf(context).enabled;
     final becameVisible = visible && !_visible;
     _visible = visible;
+    // Before the first render, which a pane behind a tab may never have: its
+    // extension hears it is placed all the same (`onPlacement`).
+    _fullSize = DockPaneFullSize.of(context);
+    widget.panels.place(this, widget.panel.id, visible: visible, fullSize: _fullSize);
     if (!_rendered) {
       // Set only when a render actually happens: a pane that starts behind a
       // tab has not had its first render yet, and marking it done here would
@@ -319,6 +326,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     if (old.panels != widget.panels || old.panel.id != widget.panel.id) {
       old.panels.stopSceneUpdates(old.panel.id, _takeSceneUpdate);
       widget.panels.listenForSceneUpdates(widget.panel.id, _takeSceneUpdate);
+      old.panels.unplace(this);
+      widget.panels.place(this, widget.panel.id, visible: _visible, fullSize: _fullSize);
     }
     if (old.panels != widget.panels) {
       old.panels.removeListener(_onCatalogChanged);
@@ -722,6 +731,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
   @override
   void dispose() {
     widget.panels.stopSceneUpdates(widget.panel.id, _takeSceneUpdate);
+    widget.panels.unplace(this);
     widget.panels.removeListener(_onCatalogChanged);
     widget.panels.extensions.runtimeGeneration.removeListener(_onSceneRuntimeChanged);
     AppClock.instance.removeListener(_onClockTravel);

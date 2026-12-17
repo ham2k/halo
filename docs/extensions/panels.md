@@ -15,9 +15,11 @@ interface PanelHook {
   getPanels(args: {}, ctx): Promise<PanelDescriptor[]>
   render(args: PanelRenderArgs, ctx): Promise<PanelContent>
   onEvent?(args: PanelRenderArgs & { event: PanelSceneEvent }, ctx): Promise<PanelSceneEventResult>
+  onPlacement?(args: PanelPlacementArgs, ctx): Promise<void>
 }
 // PanelDescriptor:  { key, title, description?, icon?, preview?, on?, form?, multiple?, expandable?, config?, initialConfig?, file? }
 // PanelRenderArgs:  { panelKey, operation, qso?, qsoCount, config, reason, environment?, clock?, instanceId? }
+// PanelPlacementArgs: { panelKey, instanceId, placed, visible, fullSize, config }
 // PanelContent:     { kind: 'markdown' | 'svg' | 'html', content, title?, triggers?, form?, menu? }
 //                 | { kind: 'scene', scene, title?, triggers?, form?, menu? }
 ```
@@ -39,6 +41,20 @@ panel may be placed several times) arrive on scene-capable hosts
 
 **`onEvent`** answers a scene's controls ([Panel scenes](scenes.md#events-and-results)),
 and the pane's menu: an entry's event, or a file imported there (below).
+
+**`onPlacement`** (extension API 35) says where a placement stands, each
+time that changes: `placed` while a view's layout holds it, looked at or
+not; `visible` while it is on screen, not behind another tab or under a
+view opened over its own; `fullSize` while it is shown full size. One
+placement can show in several views at once, so it is placed while any of
+them holds it, and visible or full size while any shows it so. `placed:
+false` comes once no view holds it: it was taken out of the layout, or its
+view closed. A pane carried to another layout (the window crossing between
+the wide and narrow ones, a named layout chosen) stays placed. Its `config`
+is the placement's own, as `render` has it. Work that should run for as
+long as the pane is there, rendered or not, starts and stops here: a pane on
+a tab nobody has selected is placed and never rendered. The same standing
+may come again after the app's extensions restart.
 
 ### Content
 
@@ -136,7 +152,7 @@ costs a bridge call each time it fires.
   hidden.** A trigger that arrives meanwhile is remembered, and the panel
   renders once when it comes back. A panel on a tab nobody has selected is
   not rendered until that tab is, so one-time setup belongs in your hook's
-  own initialization, not in a render.
+  own initialization, or in `onPlacement`, not in a render.
 - A trigger name outside the list is dropped when the panel is read, with a
   line in the console.
 - **`qso` is the expensive one.** `args.qso` is the whole draft, every

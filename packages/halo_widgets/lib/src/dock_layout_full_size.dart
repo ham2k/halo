@@ -130,7 +130,12 @@ mixin _DockFullSize on State<DockLayoutView> {
     child: DockFullSizeView(
       title: widget.titles[id] ?? id,
       action: widget.tabActions?[id]?.call(context),
-      pane: KeyedSubtree(key: _paneKey(id), child: widget.children[id] ?? _missingPane(id)),
+      // Around the keyed pane, never inside it: the pane moves here with its
+      // state only while what its key holds is the same as in its slot.
+      pane: DockPaneFullSize(
+        fullSize: true,
+        child: KeyedSubtree(key: _paneKey(id), child: widget.children[id] ?? _missingPane(id)),
+      ),
       closeLabel: widget.fullSizeCloseLabel,
       onClose: closeFullSize,
       scope: _fullSizeScope,

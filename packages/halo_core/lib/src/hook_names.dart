@@ -134,6 +134,7 @@ abstract final class Hooks {
   static const panelGetPanels = HookRef(HookCategories.panel, 'getPanels');
   static const panelRender = HookRef(HookCategories.panel, 'render');
   static const panelOnEvent = HookRef(HookCategories.panel, 'onEvent');
+  static const panelOnPlacement = HookRef(HookCategories.panel, 'onPlacement');
 
   static const runtimeListExtensions = HookRef(HookCategories.runtime, 'listExtensions');
   static const runtimeListHooks = HookRef(HookCategories.runtime, 'listHooks');

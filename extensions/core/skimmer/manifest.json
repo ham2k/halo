@@ -1,0 +1,11 @@
+{
+  "key": "skimmer",
+  "name": "Skimmer",
+  "version": "0.1.0",
+  "api": 35,
+  "description": "Panes that read every CW or RTTY station in a stretch of a radio's IQ, and spot the ones calling CQ",
+  "icon": "ear-hearing",
+  "experiments": ["modem"],
+  "hooks": ["panel", "spots"],
+  "requiresRadioRead": true
+}

@@ -86,6 +86,27 @@ void main() {
     expect(find.text('count-a: 2'), findsOneWidget);
   });
 
+  // A pane's extension is told it is full size from what the pane reads
+  // here: on the card it reads so, back in its slot it does not.
+  testWidgets('a pane reads that it is full size while on the card, and not once put back', (tester) async {
+    wide(tester);
+    await tester.pumpWidget(
+      harness(
+        children: {
+          'a': const _FullSizeLabel(),
+          'b': const _Counter(label: 'count-b'),
+          'c': const _Counter(label: 'count-c'),
+        },
+      ),
+    );
+    expect(find.text('full size: false'), findsOneWidget);
+    await doubleTap(tester, find.text('Alpha'));
+    expect(find.text('full size: true'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('full size: false'), findsOneWidget);
+  });
+
   testWidgets('a single tap on a tab selects it at once: the double tap does not hold the gesture arena', (tester) async {
     // With GestureDetector.onDoubleTap on the tab, the tap would wait out
     // kDoubleTapTimeout before selecting, and this pump would still show Bravo.
@@ -521,4 +542,11 @@ class _CounterState extends State<_Counter> {
 
   @override
   Widget build(BuildContext context) => TextButton(onPressed: () => setState(() => _count++), child: Text('${widget.label}: $_count'));
+}
+
+class _FullSizeLabel extends StatelessWidget {
+  const _FullSizeLabel();
+
+  @override
+  Widget build(BuildContext context) => Text('full size: ${DockPaneFullSize.of(context)}');
 }

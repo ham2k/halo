@@ -5676,6 +5676,23 @@ export interface PanelHook {
   getPanels(args: Record<string, never>, ctx: HookContext): Promise<PanelDescriptor[]>
   render(args: PanelRenderArgs, ctx: HookContext): Promise<PanelContent>
   onEvent?(args: PanelRenderArgs & { event: PanelSceneEvent }, ctx: HookContext): Promise<PanelSceneEventResult>
+  /// Where a placement stands, each time that changes. Extension API 35.
+  onPlacement?(args: PanelPlacementArgs, ctx: HookContext): Promise<void>
+}
+
+/// Where a placed pane stands, across every view showing it: `placed` while
+/// a view's layout holds it, whether or not anyone looks at it; `visible`
+/// while it is on screen, not behind another tab or under a view opened over
+/// its own; `fullSize` while it is shown full size. `placed: false` is the
+/// last its extension hears of it until it is placed again. `config` is the
+/// placement's own, as `render` gets it. Extension API 35.
+export interface PanelPlacementArgs {
+  panelKey: string
+  instanceId: string
+  placed: boolean
+  visible: boolean
+  fullSize: boolean
+  config: Record<string, JSONValue>
 }
 
 /// What wakes an assistant: a panel's triggers, firing whether or not anything
