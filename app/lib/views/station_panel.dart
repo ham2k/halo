@@ -45,7 +45,9 @@ import '../services/cat/drivers/everyware_server.dart';
 import '../services/cat/equipment_registry.dart';
 import '../services/cat/cat_service.dart';
 import '../services/error_reporting_service.dart' show ErrorReportingService;
-import '../services/cat/station_positions.dart' show kSlotReceiveAntenna, kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
+import '../services/audio/radio_audio.dart' show radioAudioAvailable;
+import '../services/cat/station_positions.dart'
+    show OperatorAudio, kSlotReceiveAntenna, kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
 import '../services/peer/peer_remote_radios.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/settings_service.dart';

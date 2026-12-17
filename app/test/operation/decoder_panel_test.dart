@@ -18,6 +18,10 @@ import '../support/ft4_on_air.dart';
 import '../support/wait_for.dart';
 
 class _Cat extends Fake with ChangeNotifier implements CatService {
+  /// Never answered, as a station that predates the question: modems read what is heard.
+  @override
+  bool? dataAnswer(String uuid) => null;
+
   String? radio = 'a';
   VfoReading vfo = const VfoReading(freqKHz: 14070, mode: 'USB');
 

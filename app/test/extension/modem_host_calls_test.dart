@@ -68,6 +68,10 @@ String probe(String key) =>
 );
 
 class _Cat extends Fake with ChangeNotifier implements CatService {
+  /// Never answered, as a station that predates the question: modems read what is heard.
+  @override
+  bool? dataAnswer(String uuid) => null;
+
   VfoReading vfo = const VfoReading(freqKHz: 14070, mode: 'USB');
 
   @override

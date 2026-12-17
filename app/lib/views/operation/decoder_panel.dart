@@ -170,6 +170,7 @@ class _DecoderPanelState extends State<DecoderPanel> {
           Expanded(
             child: switch (watch.problem) {
               ModemProblem.noAudio => note(t.noAudio),
+              ModemProblem.dataOff => note(t.dataOff),
               // The IQ problems are a skimmer's, never this pane's watch.
               ModemProblem.failed || ModemProblem.noIq || ModemProblem.outOfRange => note(t.failed),
               null when watch.kind.framed && watch.decodes.isEmpty => note(t.listening(mode: _kindLabels[watch.kind]!)),

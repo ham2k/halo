@@ -3464,7 +3464,6 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Slice\'ı Kapat';
 	@override String get flexSliceInvalid => 'Telsizin slice\'larından birini seçin, A ile H arası';
 	@override String flexSliceMissing({required Object letter}) => 'Slice ${letter} bu telsizde kullanılmıyor — başka bir slice seçin veya SmartSDR\'da oluşturun';
-	@override String get listenToAudio => 'Sesi Dinle';
 	@override String get fullDuplex => 'Full Duplex';
 	@override String get fullDuplexOn => 'Telsizin diğer slice\'ları gönderim sırasında almaya devam ediyor';
 	@override String get fullDuplexOff => 'Telsizin diğer slice\'ları gönderim sırasında susturuluyor';
@@ -3474,10 +3473,7 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String get audioOutput => 'Çıkış';
 	@override String get audioOutputDefault => 'Sistemin varsayılan çıkışı';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (cihazlar listelenemedi)';
-	@override String get audioOnThisComputer => 'Bu Bilgisayarda';
-	@override String get audioOnThisDevice => 'Bu Cihazda';
 	@override String get audioOnTheRadio => 'Telsizde';
-	@override String audioThroughCard({required Object name}) => '${name} üzerinden';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'L';
@@ -8675,7 +8671,6 @@ extension on TranslationsTr {
 			'settings.station.flexCloseSlice' => 'Slice\'ı Kapat',
 			'settings.station.flexSliceInvalid' => 'Telsizin slice\'larından birini seçin, A ile H arası',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} bu telsizde kullanılmıyor — başka bir slice seçin veya SmartSDR\'da oluşturun',
-			'settings.station.listenToAudio' => 'Sesi Dinle',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'Telsizin diğer slice\'ları gönderim sırasında almaya devam ediyor',
 			'settings.station.fullDuplexOff' => 'Telsizin diğer slice\'ları gönderim sırasında susturuluyor',
@@ -8685,10 +8680,7 @@ extension on TranslationsTr {
 			'settings.station.audioOutput' => 'Çıkış',
 			'settings.station.audioOutputDefault' => 'Sistemin varsayılan çıkışı',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (cihazlar listelenemedi)',
-			'settings.station.audioOnThisComputer' => 'Bu Bilgisayarda',
-			'settings.station.audioOnThisDevice' => 'Bu Cihazda',
 			'settings.station.audioOnTheRadio' => 'Telsizde',
-			'settings.station.audioThroughCard' => ({required Object name}) => '${name} üzerinden',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
@@ -9063,12 +9055,12 @@ extension on TranslationsTr {
 			'settings.station.ic705Troubleshooting' => 'Telsizin **tek** bir uzaktan kontrol oturumu vardır. Giriş yok sayılıyorsa, o oturumu neredeyse her zaman başka bir şey kullanıyordur.\n\n- **Diğer istemcileri kapatın.** Aynı telsize bağlı wfview veya RS-BA1 o tek oturumu tutar ve bu sürede buradaki giriş yok sayılır.\n- **Telsizin ağ ayarlarını kontrol edin.** WLAN açık olmalı, telsiz aynı ağda olmalı ve uzaktan kontrol (Network) işlevi etkin olmalı.\n- **Portlar eşleşmeli**: telsizin Control Port ve Serial Port (UDP) değerleriyle ya da onlara yönlendirilen portlarla. Yanlış port, kapalı bir telsiz gibi sessizlikle karşılanır.\n- Takılı kalırsa **telsizin WLAN\'ını kapatıp açın**. Bu, telsizde takılı kalmış bir oturumu güvenilir şekilde temizler.\n\n**Yanlış şifre açıkça reddedilir**, sessizlikle karşılanmaz. "Reddedildi" mesajı yerine buraya geldiyseniz sorun şifrede değildir.',
 			'settings.station.icomLanTroubleshooting' => 'Telsizin **tek** bir uzaktan kontrol oturumu vardır. Giriş yok sayılıyorsa, o oturumu neredeyse her zaman başka bir şey kullanıyordur.\n\n- **Diğer istemcileri kapatın.** Aynı telsize bağlı wfview, RS-BA1 veya Icom\'un Remote Utility\'si o tek oturumu tutar ve bu sürede buradaki giriş yok sayılır.\n- **Telsizin ağ ayarlarını kontrol edin.** LAN portu bu cihazla aynı ağa bağlı olmalı, **Network Control** açık olmalı ve kullanıcı adı ile şifre telsizde bir ağ kullanıcısı olarak tanımlı olmalı.\n- **Portlar eşleşmeli**: telsizin Control Port ve Serial Port (UDP) değerleriyle ya da onlara yönlendirilen portlarla. Yanlış port, kapalı bir telsiz gibi sessizlikle karşılanır.\n- **Bağlanıyor ama hiç yanıt vermiyorsa**, buradaki CI-V adresi telsizin CI-V ADDRESS menüsündekiyle eşleşmeli. Bu seçenek, modelin fabrika adresini önceden doldurur.\n- Takılı kalırsa **telsizi kapatıp açın**.',
 			'settings.station.statusStale' => 'Yanıt vermiyor',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Bağlı değil',
 			'settings.station.statusConnecting' => 'Bağlanıyor…',
 			'settings.station.statusDisconnecting' => 'Bağlantı kesiliyor…',
 			'settings.station.statusError' => 'Bağlantı başarısız',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Mevcut telsiz ayarları',
 			'settings.station.antennaBands' => 'Bantlar',
 			'settings.station.antennaType' => 'Anten türü',
@@ -9577,12 +9569,12 @@ extension on TranslationsTr {
 			'commands.settingOn' => 'Açık',
 			'commands.settingOff' => 'Kapalı',
 			'commands.settingEmpty' => '(boş)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(ayarlı)',
 			'commands.settingSecretUnset' => '(ayarlanmadı)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} seçili',
 			'commands.settingExpectsOnOff' => 'on veya off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'şunlardan biri: ${choices}',
 			'commands.settingExpectsNumber' => 'bir sayı',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” artık kullanılamıyor',
@@ -10091,12 +10083,12 @@ extension on TranslationsTr {
 			'offline.retryReached' => 'Yeniden çevrimiçi.',
 			'offline.retryUnreachable' => 'Hâlâ yanıt yok.',
 			'offline.retryNotAttempted' => 'Şu anda gönderilecek bir şey yok.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Az önce denendi — biraz bekleyin.',
 			'offline.retryDisabled' => 'Senkronizasyon kapalı, bu yüzden yoklama yapılacak bir şey yok.',
 			'offline.syncService' => 'Ham2K LoFi senkronizasyonu',
 			'offline.retryInFlight' => 'Zaten deneniyor — bekleyin.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',

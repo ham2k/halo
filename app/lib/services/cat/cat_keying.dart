@@ -70,8 +70,7 @@ class CatKeying {
   /// station will do, and what it says it is doing.
   final PeerKeying peer;
 
-  /// Which of the station's radios this keys for, `A` or `B` — whose Phone
-  /// Keying pick is this keyer's (SettingsService.voiceKeyingSourceFor).
+  /// Which of the station's radios this keys for, `A` or `B`.
   final String radio;
 
   /// Called whenever this operator's message 1 is marked as going out — a
@@ -643,10 +642,10 @@ class CatKeying {
     }
   }
 
-  /// This radio's Phone Keying pick (`VoiceKeyingSource`). Each radio's is
-  /// its own: each rig has a sound card of its own, or none, and None on
-  /// one must not silence the other.
-  VoiceKeyingSource get voiceSource => settings.voiceKeyingSourceFor(radio);
+  /// This radio's Phone Keying pick (`VoiceKeyingSource`), kept on its position. Each radio's is
+  /// its own: each rig has a sound card of its own, or none, and None on one must not silence
+  /// the other.
+  VoiceKeyingSource get voiceSource => station.voiceSource;
 
   /// The sound system the computer's voice keyer plays through, and the
   /// directory its recordings live in — both null where it cannot run (the

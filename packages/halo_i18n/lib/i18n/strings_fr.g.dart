@@ -3464,7 +3464,6 @@ class _Translations$settings$station$fr extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Fermer la slice';
 	@override String get flexSliceInvalid => 'Choisissez l\'une des slices de la radio, de A à H';
 	@override String flexSliceMissing({required Object letter}) => 'La slice ${letter} n\'est pas utilisée sur cette radio — choisissez une autre slice, ou créez-la dans SmartSDR';
-	@override String get listenToAudio => 'Écouter l\'audio';
 	@override String get fullDuplex => 'Full Duplex';
 	@override String get fullDuplexOn => 'Les autres slices de la radio continuent de recevoir pendant qu\'elle émet';
 	@override String get fullDuplexOff => 'Les autres slices de la radio sont muettes pendant qu\'elle émet';
@@ -3474,10 +3473,7 @@ class _Translations$settings$station$fr extends Translations$settings$station$en
 	@override String get audioOutput => 'Sortie';
 	@override String get audioOutputDefault => 'La sortie par défaut du système';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (impossible de lister les périphériques audio)';
-	@override String get audioOnThisComputer => 'Sur cet ordinateur';
-	@override String get audioOnThisDevice => 'Sur cet appareil';
 	@override String get audioOnTheRadio => 'Sur la radio';
-	@override String audioThroughCard({required Object name}) => 'Via ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set} : ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'G';
@@ -8675,7 +8671,6 @@ extension on TranslationsFr {
 			'settings.station.flexCloseSlice' => 'Fermer la slice',
 			'settings.station.flexSliceInvalid' => 'Choisissez l\'une des slices de la radio, de A à H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'La slice ${letter} n\'est pas utilisée sur cette radio — choisissez une autre slice, ou créez-la dans SmartSDR',
-			'settings.station.listenToAudio' => 'Écouter l\'audio',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'Les autres slices de la radio continuent de recevoir pendant qu\'elle émet',
 			'settings.station.fullDuplexOff' => 'Les autres slices de la radio sont muettes pendant qu\'elle émet',
@@ -8685,10 +8680,7 @@ extension on TranslationsFr {
 			'settings.station.audioOutput' => 'Sortie',
 			'settings.station.audioOutputDefault' => 'La sortie par défaut du système',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (impossible de lister les périphériques audio)',
-			'settings.station.audioOnThisComputer' => 'Sur cet ordinateur',
-			'settings.station.audioOnThisDevice' => 'Sur cet appareil',
 			'settings.station.audioOnTheRadio' => 'Sur la radio',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Via ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set} : ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'G',
@@ -9063,12 +9055,12 @@ extension on TranslationsFr {
 			'settings.station.ic705Troubleshooting' => 'La radio n\'a qu\'**une seule** session de pilotage à distance. Quand la demande de connexion est ignorée, c\'est presque toujours que quelque chose d\'autre l\'utilise.\n\n- **Fermez tout autre client.** wfview ou RS-BA1 connecté à la même radio occupe cette unique session, et la demande de connexion faite ici est simplement ignorée pendant ce temps.\n- **Vérifiez les paramètres réseau de la radio.** Le WLAN doit être activé, la radio doit être sur le même réseau, et sa fonction de pilotage à distance (Network) doit être activée.\n- **Les ports doivent correspondre** au Control Port et au Serial Port (UDP) de la radio, ou aux ports redirigés vers eux. Un mauvais port n\'obtient que le silence, comme une radio éteinte.\n- **Éteignez puis rallumez le WLAN de la radio** si cela reste bloqué. Cela libère de façon fiable une session bloquée sur la radio.\n\nUn **mauvais mot de passe est refusé explicitement**, il ne se heurte pas au silence. Si vous êtes arrivé ici plutôt que sur un message « refusé », le mot de passe n\'est pas en cause.',
 			'settings.station.icomLanTroubleshooting' => 'La radio n\'a qu\'**une seule** session de pilotage à distance. Quand la demande de connexion est ignorée, c\'est presque toujours que quelque chose d\'autre l\'utilise.\n\n- **Fermez tout autre client.** wfview, RS-BA1 ou Remote Utility d\'Icom connecté à la même radio occupe cette unique session, et la demande de connexion faite ici est simplement ignorée pendant ce temps.\n- **Vérifiez les paramètres réseau de la radio.** Son port LAN doit être relié au même réseau que cet appareil, son **Network Control** doit être activé, et l\'identifiant et le mot de passe doivent être configurés comme utilisateur réseau sur la radio.\n- **Les ports doivent correspondre** au Control Port et au Serial Port (UDP) de la radio, ou aux ports redirigés vers eux. Un mauvais port n\'obtient que le silence, comme une radio éteinte.\n- **Si elle se connecte mais ne répond jamais**, l\'adresse CI-V indiquée ici doit correspondre au menu CI-V ADDRESS de la radio. Cette entrée préremplit l\'adresse d\'origine du modèle.\n- **Éteignez puis rallumez la radio** si cela reste bloqué.',
 			'settings.station.statusStale' => 'Ne répond pas',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Non connecté',
 			'settings.station.statusConnecting' => 'Connexion…',
 			'settings.station.statusDisconnecting' => 'Déconnexion…',
 			'settings.station.statusError' => 'Échec de la connexion',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Réglages actuels de la radio',
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Type d\'antenne',
@@ -9577,12 +9569,12 @@ extension on TranslationsFr {
 			'commands.settingOn' => 'Activé',
 			'commands.settingOff' => 'Désactivé',
 			'commands.settingEmpty' => '(vide)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(défini)',
 			'commands.settingSecretUnset' => '(non défini)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} sélectionné(s)',
 			'commands.settingExpectsOnOff' => 'on ou off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'une valeur parmi : ${choices}',
 			'commands.settingExpectsNumber' => 'un nombre',
 			'commands.settingVanished' => ({required Object label}) => '« ${label} » n\'est plus disponible',
@@ -10091,12 +10083,12 @@ extension on TranslationsFr {
 			'offline.retryReached' => 'De nouveau en ligne.',
 			'offline.retryUnreachable' => 'Toujours aucune réponse.',
 			'offline.retryNotAttempted' => 'Rien à envoyer pour le moment.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Tentative effectuée à l\'instant — patientez un peu.',
 			'offline.retryDisabled' => 'La synchronisation est désactivée, il n\'y a donc rien pour tester la connexion.',
 			'offline.syncService' => 'Synchronisation Ham2K LoFi',
 			'offline.retryInFlight' => 'Tentative déjà en cours — patientez.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Paramètres de base pour tous les exports, avec des modèles de nom de fichier et de titre distincts pour les activités de référence et les autres activités. Chaque type d\'export peut fournir ses propres valeurs par défaut ou des paramètres personnalisés.',
 			'exportSettings.referenceActivities' => 'Activités de référence',
 			'exportSettings.otherActivities' => 'Autres activités',

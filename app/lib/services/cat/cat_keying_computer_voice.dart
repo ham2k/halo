@@ -138,7 +138,7 @@ extension ComputerVoiceKeying on CatKeying {
   Future<void> selectVoiceKeyingSource(VoiceKeyingSource source) async {
     if (source == voiceSource) return;
     stopVoice();
-    await settings.setVoiceKeyingSource(source, radio: radio);
+    await station.setVoiceSource(source);
     _computerVoiceChanged();
   }
 

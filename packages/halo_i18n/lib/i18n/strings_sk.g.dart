@@ -3541,7 +3541,6 @@ class _Translations$settings$station$sk extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Zatvoriť slice';
 	@override String get flexSliceInvalid => 'Vyberte jeden zo slice rádia, A až H';
 	@override String flexSliceMissing({required Object letter}) => 'Slice ${letter} sa na tomto rádiu nepoužíva — vyberte iný slice alebo ho vytvorte v SmartSDR';
-	@override String get listenToAudio => 'Počúvať zvuk';
 	@override String get fullDuplex => 'Full Duplex';
 	@override String get fullDuplexOn => 'Ostatné slice rádia počas vysielania naďalej prijímajú';
 	@override String get fullDuplexOff => 'Ostatné slice rádia sú počas vysielania stlmené';
@@ -3551,10 +3550,7 @@ class _Translations$settings$station$sk extends Translations$settings$station$en
 	@override String get audioOutput => 'Výstup';
 	@override String get audioOutputDefault => 'Predvolený výstup systému';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (zariadenia sa nepodarilo vypísať)';
-	@override String get audioOnThisComputer => 'Na tomto počítači';
-	@override String get audioOnThisDevice => 'Na tomto zariadení';
 	@override String get audioOnTheRadio => 'Na rádiu';
-	@override String audioThroughCard({required Object name}) => 'Cez ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'Ľ';
@@ -8818,7 +8814,6 @@ extension on TranslationsSk {
 			'settings.station.flexCloseSlice' => 'Zatvoriť slice',
 			'settings.station.flexSliceInvalid' => 'Vyberte jeden zo slice rádia, A až H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} sa na tomto rádiu nepoužíva — vyberte iný slice alebo ho vytvorte v SmartSDR',
-			'settings.station.listenToAudio' => 'Počúvať zvuk',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'Ostatné slice rádia počas vysielania naďalej prijímajú',
 			'settings.station.fullDuplexOff' => 'Ostatné slice rádia sú počas vysielania stlmené',
@@ -8828,10 +8823,7 @@ extension on TranslationsSk {
 			'settings.station.audioOutput' => 'Výstup',
 			'settings.station.audioOutputDefault' => 'Predvolený výstup systému',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (zariadenia sa nepodarilo vypísať)',
-			'settings.station.audioOnThisComputer' => 'Na tomto počítači',
-			'settings.station.audioOnThisDevice' => 'Na tomto zariadení',
 			'settings.station.audioOnTheRadio' => 'Na rádiu',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Cez ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'Ľ',
@@ -9206,12 +9198,12 @@ extension on TranslationsSk {
 			'settings.station.ic705Troubleshooting' => 'Rádio má **jedinú** reláciu diaľkového ovládania. Keď sa prihlásenie ignoruje, takmer vždy ju používa niečo iné.\n\n- **Zatvorte všetkých ostatných klientov.** wfview alebo RS-BA1 pripojený k tomu istému rádiu drží túto jedinú reláciu a prihlásenie odtiaľto sa dovtedy jednoducho ignoruje.\n- **Skontrolujte sieťové nastavenia rádia.** WLAN musí byť zapnutá, rádio musí byť v tej istej sieti a jeho funkcia diaľkového ovládania (Network) musí byť povolená.\n- **Porty musia zodpovedať** portom Control Port a Serial Port (UDP) rádia alebo portom, ktoré sú na ne presmerované. Nesprávny port odpovedá mlčaním, rovnako ako vypnuté rádio.\n- **Vypnite a zapnite WLAN rádia**, ak sa zasekne. Spoľahlivo to uvoľní reláciu zaseknutú v rádiu.\n\n**Nesprávne heslo rádio výslovne odmietne**, neodpovie mlčaním. Ak ste sa dostali sem, a nie k správe „odmietnuté“, problém nie je v hesle.',
 			'settings.station.icomLanTroubleshooting' => 'Rádio má **jedinú** reláciu diaľkového ovládania. Keď sa prihlásenie ignoruje, takmer vždy ju používa niečo iné.\n\n- **Zatvorte všetkých ostatných klientov.** wfview, RS-BA1 alebo Remote Utility od Icomu pripojený k tomu istému rádiu drží túto jedinú reláciu a prihlásenie odtiaľto sa dovtedy jednoducho ignoruje.\n- **Skontrolujte sieťové nastavenia rádia.** Jeho port LAN musí byť pripojený k tej istej sieti ako toto zariadenie, jeho **Network Control** musí byť zapnuté a používateľské meno a heslo musia byť v rádiu nastavené ako sieťový používateľ.\n- **Porty musia zodpovedať** portom Control Port a Serial Port (UDP) rádia alebo portom, ktoré sú na ne presmerované. Nesprávny port odpovedá mlčaním, rovnako ako vypnuté rádio.\n- **Ak sa pripojí, ale nikdy neodpovie**, adresa CI-V tu musí zodpovedať menu CI-V ADDRESS rádia. Táto položka vopred vyplní adresu, s ktorou sa model dodáva.\n- **Vypnite a zapnite rádio**, ak sa zasekne.',
 			'settings.station.statusStale' => 'Neodpovedá',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Nepripojené',
 			'settings.station.statusConnecting' => 'Pripája sa…',
 			'settings.station.statusDisconnecting' => 'Odpája sa…',
 			'settings.station.statusError' => 'Pripojenie zlyhalo',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Aktuálne nastavenia rádia',
 			'settings.station.antennaBands' => 'Pásma',
 			'settings.station.antennaType' => 'Typ antény',
@@ -9720,12 +9712,12 @@ extension on TranslationsSk {
 			'commands.settingOn' => 'Zapnuté',
 			'commands.settingOff' => 'Vypnuté',
 			'commands.settingEmpty' => '(prázdne)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(nastavené)',
 			'commands.settingSecretUnset' => '(nenastavené)',
 			'commands.settingSelectedCount' => ({required Object count}) => 'Vybrané: ${count}',
 			'commands.settingExpectsOnOff' => 'on alebo off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'jedno z: ${choices}',
 			'commands.settingExpectsNumber' => 'číslo',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ už nie je k dispozícii',
@@ -10234,12 +10226,12 @@ extension on TranslationsSk {
 			'offline.retryReached' => 'Opäť online.',
 			'offline.retryUnreachable' => 'Stále bez odpovede.',
 			'offline.retryNotAttempted' => 'Momentálne nie je čo odoslať.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Práve sa to skúšalo — chvíľu počkajte.',
 			'offline.retryDisabled' => 'Synchronizácia je vypnutá, takže nie je čím overiť pripojenie.',
 			'offline.syncService' => 'Ham2K LoFi Sync',
 			'offline.retryInFlight' => 'Už sa to skúša — vydržte.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Základné nastavenia pre všetky exporty so samostatnými šablónami názvu súboru a titulu pre referenčné aktivity a ostatné aktivity. Každý typ exportu môže mať svoje predvolené hodnoty alebo vlastné nastavenia.',
 			'exportSettings.referenceActivities' => 'Referenčné aktivity',
 			'exportSettings.otherActivities' => 'Ostatné aktivity',

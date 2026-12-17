@@ -58,6 +58,7 @@ void main() {
   MadeMessagePlayer? keyer;
   var writeFails = false;
   var siblings = <FtxTransmitter>[];
+  var dataOff = false;
 
   void build() {
     heard = StreamController<ModemHeard>.broadcast(sync: true);
@@ -66,10 +67,12 @@ void main() {
     made = [];
     writeFails = false;
     siblings = [];
+    dataOff = false;
     tx = FtxTransmitter(
       DecoderKind.ft8,
       heard.stream,
       player: () => keyer,
+      dataOff: () => dataOff,
       siblings: () => siblings,
       writeAudio: (_) => writeFails ? throw const FileSystemException('disk full') : 'message.wav',
       synthesize: (kind, message, audioHz) {
@@ -219,6 +222,13 @@ void main() {
       final first = FtxQso.cq(me: 'N0DEV', grid: 'FN42', parity: 1);
       tx.start(first);
       expect((first.over, tx.problem), (true, FtxTransmitProblem.noComputerAudio), reason: 'said at once, not at its first slot');
+      // Data answered None finds no player either, and says the operator's None rather than
+      // sending them to connect audio that is there.
+      dataOff = true;
+      final none = FtxQso.cq(me: 'N0DEV', grid: 'FN42', parity: 1);
+      tx.start(none);
+      expect((none.over, tx.problem), (true, FtxTransmitProblem.dataOff));
+      dataOff = false;
 
       keyer = player;
       final second = FtxQso.cq(me: 'N0DEV', grid: 'FN42', parity: 1);

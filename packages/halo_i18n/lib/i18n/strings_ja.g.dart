@@ -3387,7 +3387,6 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'スライスを閉じる';
 	@override String get flexSliceInvalid => '無線機のスライスをAからHの中から選択してください';
 	@override String flexSliceMissing({required Object letter}) => 'スライス${letter}はこの無線機で使用されていません。別のスライスを選択するか、SmartSDRで作成してください';
-	@override String get listenToAudio => '音声を聞く';
 	@override String get fullDuplex => 'フルデュプレックス';
 	@override String get fullDuplexOn => '送信中も、無線機の他のスライスは受信を続けます';
 	@override String get fullDuplexOff => '送信中は、無線機の他のスライスがミュートされます';
@@ -3397,10 +3396,7 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String get audioOutput => '出力';
 	@override String get audioOutputDefault => 'システムのデフォルト出力';
 	@override String audioDevicesUnlisted({required Object name}) => '${name}（デバイスを一覧表示できませんでした）';
-	@override String get audioOnThisComputer => 'このパソコン側';
-	@override String get audioOnThisDevice => 'このデバイス側';
 	@override String get audioOnTheRadio => '無線機側';
-	@override String audioThroughCard({required Object name}) => '${name}経由';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'L';
@@ -8532,7 +8528,6 @@ extension on TranslationsJa {
 			'settings.station.flexCloseSlice' => 'スライスを閉じる',
 			'settings.station.flexSliceInvalid' => '無線機のスライスをAからHの中から選択してください',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'スライス${letter}はこの無線機で使用されていません。別のスライスを選択するか、SmartSDRで作成してください',
-			'settings.station.listenToAudio' => '音声を聞く',
 			'settings.station.fullDuplex' => 'フルデュプレックス',
 			'settings.station.fullDuplexOn' => '送信中も、無線機の他のスライスは受信を続けます',
 			'settings.station.fullDuplexOff' => '送信中は、無線機の他のスライスがミュートされます',
@@ -8542,10 +8537,7 @@ extension on TranslationsJa {
 			'settings.station.audioOutput' => '出力',
 			'settings.station.audioOutputDefault' => 'システムのデフォルト出力',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name}（デバイスを一覧表示できませんでした）',
-			'settings.station.audioOnThisComputer' => 'このパソコン側',
-			'settings.station.audioOnThisDevice' => 'このデバイス側',
 			'settings.station.audioOnTheRadio' => '無線機側',
-			'settings.station.audioThroughCard' => ({required Object name}) => '${name}経由',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
@@ -8920,12 +8912,12 @@ extension on TranslationsJa {
 			'settings.station.ic705Troubleshooting' => 'この無線機のリモート制御セッションは**1つだけ**です。ログインが無視されるときは、ほぼ間違いなく他の何かがそのセッションを使っています。\n\n- **他のクライアントを終了してください**。同じ無線機に接続しているwfviewやRS-BA1がその1つのセッションを占有している間、ここからのログインは無視されるだけです。\n- **無線機のネットワーク設定を確認してください**。WLANがオンで、無線機が同じネットワーク上にあり、リモート制御（Network）機能が有効になっている必要があります。\n- **ポートを一致させてください**。無線機のControl PortとSerial Port（UDP）、またはそこへ転送しているポートと同じにします。ポートが違っていると、電源が入っていない無線機と同じで何も返ってきません。\n- 状態が変わらないときは、**無線機のWLANを一度オフにしてからオンにしてください**。無線機側に残ったままのセッションを確実に解消できます。\n\n**パスワードが間違っている場合ははっきり拒否され**、無応答にはなりません。「拒否」のメッセージではなくここに来たのであれば、原因はパスワードではありません。',
 			'settings.station.icomLanTroubleshooting' => 'この無線機のリモート制御セッションは**1つだけ**です。ログインが無視されるときは、ほぼ間違いなく他の何かがそのセッションを使っています。\n\n- **他のクライアントを終了してください**。同じ無線機に接続しているwfview、RS-BA1、IcomのRemote Utilityがその1つのセッションを占有している間、ここからのログインは無視されるだけです。\n- **無線機のネットワーク設定を確認してください**。無線機のLANポートがこのデバイスと同じネットワークにつながっていて、**Network Control**がオンで、ユーザー名とパスワードが無線機にネットワークユーザーとして登録されている必要があります。\n- **ポートを一致させてください**。無線機のControl PortとSerial Port（UDP）、またはそこへ転送しているポートと同じにします。ポートが違っていると、電源が入っていない無線機と同じで何も返ってきません。\n- **接続できても応答がない場合**は、ここのCI-Vアドレスを無線機のCI-V ADDRESSメニューと一致させる必要があります。この項目には、その機種の出荷時のアドレスがあらかじめ入力されています。\n- 状態が変わらないときは、**無線機の電源を入れ直してください**。',
 			'settings.station.statusStale' => '応答なし',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => '未接続',
 			'settings.station.statusConnecting' => '接続中…',
 			'settings.station.statusDisconnecting' => '切断中…',
 			'settings.station.statusError' => '接続に失敗しました',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => '現在の無線機の設定',
 			'settings.station.antennaBands' => 'バンド',
 			'settings.station.antennaType' => 'アンテナの種類',
@@ -9434,12 +9426,12 @@ extension on TranslationsJa {
 			'commands.settingOn' => 'オン',
 			'commands.settingOff' => 'オフ',
 			'commands.settingEmpty' => '（空）',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '（設定済み）',
 			'commands.settingSecretUnset' => '（未設定）',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count}件選択中',
 			'commands.settingExpectsOnOff' => 'onまたはoff',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '次のいずれか: ${choices}',
 			'commands.settingExpectsNumber' => '数値',
 			'commands.settingVanished' => ({required Object label}) => '「${label}」は利用できなくなりました',
@@ -9948,12 +9940,12 @@ extension on TranslationsJa {
 			'offline.retryReached' => 'オンラインに復帰しました。',
 			'offline.retryUnreachable' => 'まだ応答がありません。',
 			'offline.retryNotAttempted' => '現在送信するものはありません。',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => '試行したばかりです。少しお待ちください。',
 			'offline.retryDisabled' => '同期がオフのため、確認に使えるものがありません。',
 			'offline.syncService' => 'Ham2K LoFi 同期',
 			'offline.retryInFlight' => 'すでに試行中です。しばらくお待ちください。',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。参照コードのあるアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートが別々になっています。エクスポート種別ごとに、独自のデフォルトやカスタム設定を持たせることができます。',
 			'exportSettings.referenceActivities' => '参照コードのあるアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',

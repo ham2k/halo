@@ -437,6 +437,17 @@ class _RadioBKeyingStation implements KeyingStation {
   };
 
   @override
+  VoiceKeyingSource get voiceSource => switch (_cat.radio2) {
+    final uuid? => _cat.voiceSourceFor(radio: uuid),
+    null => VoiceKeyingSource.radio,
+  };
+
+  @override
+  Future<void> setVoiceSource(VoiceKeyingSource source) async {
+    if (_cat.radio2 case final uuid?) await _cat.setVoiceSourceFor(source, radio: uuid);
+  }
+
+  @override
   bool get peerKeyIsInUse => false;
 
   @override

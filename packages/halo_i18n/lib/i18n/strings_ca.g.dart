@@ -3464,7 +3464,6 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Tanca el slice';
 	@override String get flexSliceInvalid => 'Tria un dels slices de la ràdio, de la A a la H';
 	@override String flexSliceMissing({required Object letter}) => 'El slice ${letter} no s\'utilitza en aquesta ràdio: tria\'n un altre o crea\'l a SmartSDR';
-	@override String get listenToAudio => 'Escolta l\'àudio';
 	@override String get fullDuplex => 'Full Duplex';
 	@override String get fullDuplexOn => 'Els altres slices de la ràdio continuen rebent mentre transmet';
 	@override String get fullDuplexOff => 'Els altres slices de la ràdio se silencien mentre transmet';
@@ -3474,10 +3473,7 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String get audioOutput => 'Sortida';
 	@override String get audioOutputDefault => 'La sortida per defecte del sistema';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (no s\'han pogut llistar els dispositius)';
-	@override String get audioOnThisComputer => 'En aquest ordinador';
-	@override String get audioOnThisDevice => 'En aquest dispositiu';
 	@override String get audioOnTheRadio => 'A la ràdio';
-	@override String audioThroughCard({required Object name}) => 'A través de ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'E';
@@ -8675,7 +8671,6 @@ extension on TranslationsCa {
 			'settings.station.flexCloseSlice' => 'Tanca el slice',
 			'settings.station.flexSliceInvalid' => 'Tria un dels slices de la ràdio, de la A a la H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'El slice ${letter} no s\'utilitza en aquesta ràdio: tria\'n un altre o crea\'l a SmartSDR',
-			'settings.station.listenToAudio' => 'Escolta l\'àudio',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'Els altres slices de la ràdio continuen rebent mentre transmet',
 			'settings.station.fullDuplexOff' => 'Els altres slices de la ràdio se silencien mentre transmet',
@@ -8685,10 +8680,7 @@ extension on TranslationsCa {
 			'settings.station.audioOutput' => 'Sortida',
 			'settings.station.audioOutputDefault' => 'La sortida per defecte del sistema',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (no s\'han pogut llistar els dispositius)',
-			'settings.station.audioOnThisComputer' => 'En aquest ordinador',
-			'settings.station.audioOnThisDevice' => 'En aquest dispositiu',
 			'settings.station.audioOnTheRadio' => 'A la ràdio',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'A través de ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'E',
@@ -9063,12 +9055,12 @@ extension on TranslationsCa {
 			'settings.station.ic705Troubleshooting' => 'La ràdio té una **única** sessió de control remot. Quan s\'ignora l\'inici de sessió, gairebé sempre és perquè alguna altra cosa l\'està fent servir.\n\n- **Tanca qualsevol altre client.** wfview o RS-BA1 connectats a la mateixa ràdio ocupen aquesta única sessió, i mentrestant l\'inici de sessió d\'aquí simplement s\'ignora.\n- **Comprova la configuració de xarxa de la ràdio.** La WLAN ha d\'estar activada, la ràdio ha de ser a la mateixa xarxa i la seva funció de control remot (Network) ha d\'estar activada.\n- **Els ports han de coincidir** amb el Control Port i el Serial Port (UDP) de la ràdio, o amb els ports redirigits cap a aquests. Un port equivocat només rep silenci, igual que una ràdio apagada.\n- **Apaga i torna a encendre la WLAN de la ràdio** si continua encallada. Això allibera de manera fiable una sessió encallada a la ràdio.\n\nUna **contrasenya incorrecta es rebutja explícitament**, no es respon amb silenci. Si has arribat aquí en lloc de rebre un missatge de "rebutjat", el problema no és la contrasenya.',
 			'settings.station.icomLanTroubleshooting' => 'La ràdio té una **única** sessió de control remot. Quan s\'ignora l\'inici de sessió, gairebé sempre és perquè alguna altra cosa l\'està fent servir.\n\n- **Tanca qualsevol altre client.** wfview, RS-BA1 o el Remote Utility d\'Icom connectats a la mateixa ràdio ocupen aquesta única sessió, i mentrestant l\'inici de sessió d\'aquí simplement s\'ignora.\n- **Comprova la configuració de xarxa de la ràdio.** El seu port LAN ha d\'estar connectat a la mateixa xarxa que aquest dispositiu, el seu **Network Control** ha d\'estar activat, i l\'usuari i la contrasenya han d\'estar configurats com a usuari de xarxa a la ràdio.\n- **Els ports han de coincidir** amb el Control Port i el Serial Port (UDP) de la ràdio, o amb els ports redirigits cap a aquests. Un port equivocat només rep silenci, igual que una ràdio apagada.\n- **Si es connecta però no respon mai**, l\'adreça CI-V d\'aquí ha de coincidir amb el menú CI-V ADDRESS de la ràdio. Aquesta entrada ja porta l\'adreça amb què el model surt de fàbrica.\n- **Apaga i torna a encendre la ràdio** si continua encallada.',
 			'settings.station.statusStale' => 'No respon',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Sense connexió',
 			'settings.station.statusConnecting' => 'Connectant…',
 			'settings.station.statusDisconnecting' => 'Desconnectant…',
 			'settings.station.statusError' => 'La connexió ha fallat',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Configuració actual de la ràdio',
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Tipus d\'antena',
@@ -9577,12 +9569,12 @@ extension on TranslationsCa {
 			'commands.settingOn' => 'Activat',
 			'commands.settingOff' => 'Desactivat',
 			'commands.settingEmpty' => '(buit)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(establert)',
 			'commands.settingSecretUnset' => '(sense establir)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} seleccionats',
 			'commands.settingExpectsOnOff' => 'on o off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'un d\'aquests: ${choices}',
 			'commands.settingExpectsNumber' => 'un número',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” ja no està disponible',
@@ -10091,12 +10083,12 @@ extension on TranslationsCa {
 			'offline.retryReached' => 'Torna a haver-hi connexió.',
 			'offline.retryUnreachable' => 'Encara sense resposta.',
 			'offline.retryNotAttempted' => 'Ara mateix no hi ha res per enviar.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'S\'acaba d\'intentar: espera un moment.',
 			'offline.retryDisabled' => 'La sincronització està desactivada, així que no hi ha res amb què comprovar-ho.',
 			'offline.syncService' => 'Sincronització de Ham2K LoFi',
 			'offline.retryInFlight' => 'Ja s\'està intentant: espera un moment.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',

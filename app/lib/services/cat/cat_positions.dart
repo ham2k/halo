@@ -152,4 +152,36 @@ mixin _Positions on _So2rAudio {
     notifyListeners();
     _radioPicked(null);
   }
+
+  /// Where [radio]'s position plays its phone messages from — a local transceiver's uuid, or
+  /// radio1's — as [designatedFor] reads a pick: each radio's its own, so a FLEX alone and its
+  /// second slice as Radio B each keep theirs (audio.md § 11.4). The radio's own memories until
+  /// the operator picks otherwise: they are what a radio that has them played before this app
+  /// could play anything.
+  VoiceKeyingSource voiceSourceFor({String? radio}) {
+    final stored = _positions.slotsOf(_ownerOf(radio))?[kSlotVoiceSource];
+    return VoiceKeyingSource.values.firstWhereOrNull((source) => source.name == stored) ?? VoiceKeyingSource.radio;
+  }
+
+  /// [uuid]'s Data answer (audio.md § 11.3): true for modems on this computer, false for none,
+  /// null where it was never answered, which reads the radio while it is heard (modems.md § 7).
+  bool? dataAnswer(String uuid) => switch (_positions.slotsOf(LocalRadio(uuid))?[kSlotData]) {
+    kDataOn => true,
+    kDataOff => false,
+    _ => null,
+  };
+
+  /// Radio1's ([voiceSourceFor]), as its keyer reads it.
+  @override
+  VoiceKeyingSource get voiceSource => voiceSourceFor();
+
+  @override
+  Future<void> setVoiceSource(VoiceKeyingSource source) => setVoiceSourceFor(source);
+
+  /// Stores [source] as [radio]'s, as [voiceSourceFor] reads it.
+  Future<void> setVoiceSourceFor(VoiceKeyingSource source, {String? radio}) async {
+    _positions.slotsFor(_ownerOf(radio))[kSlotVoiceSource] = source.name;
+    await _save();
+    notifyListeners();
+  }
 }

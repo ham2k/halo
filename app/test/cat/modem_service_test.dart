@@ -27,6 +27,13 @@ import '../support/ft4_on_air.dart';
 import '../support/wait_for.dart';
 
 class _Cat extends Fake with ChangeNotifier implements CatService {
+  /// The radio's Data answer: never answered, as a station that predates the question, until a
+  /// test answers it.
+  bool? data;
+
+  @override
+  bool? dataAnswer(String uuid) => data;
+
   VfoReading vfo = const VfoReading(freqKHz: 14070, mode: 'USB');
 
   @override
@@ -355,6 +362,21 @@ void main() {
 
     // The radio's audio closes with every reconnect: a watch that kept its
     // modem on the old endpoint would read silence from then on.
+    // The trap: Data answered None and the modems reading on anyway, as long as the operator
+    // listens here. None is the operator saying no modem works this radio.
+    test('reads nothing of a radio whose Data is None, and reads it again once answered', () async {
+      final watch = modems.watch('a', DecoderKind.cw);
+      addTearDown(watch.release);
+      heard = engine.addPushed();
+      cat.data = false;
+      cat.changed();
+      expect(watch.problem, ModemProblem.dataOff, reason: "the operator's None, not missing audio to go and fix");
+
+      cat.data = true;
+      cat.changed();
+      expect(watch.problem, isNull);
+    });
+
     test('reads the radio again when its audio comes back', () async {
       final watch = modems.watch('a', DecoderKind.cw);
       addTearDown(watch.release);

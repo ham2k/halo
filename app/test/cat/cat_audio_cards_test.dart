@@ -17,6 +17,7 @@ import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
+import 'package:ham2k_logger/services/cat/station_positions.dart';
 import 'package:ham2k_logger/services/cat/transport.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -192,7 +193,7 @@ void main() {
 
     test('only while its radio is a logging set\'s, and from the moment it becomes one', () async {
       // A slice the operator moved away from stays heard otherwise, with no
-      // choice left to quiet it: Listen to Audio is a set's.
+      // choice left to quiet it: Receive Audio is a set's.
       final rig = await aRig();
       final spare = await cat.addNode(typeKey: 'rig-type');
       await cat.setRadio1(LocalRadio(rig.uuid));
@@ -223,6 +224,31 @@ void main() {
       await pumpEventQueue();
       expect(audio.hearsCard(b.uuid), isFalse);
       await settings.setExperimentEnabled('so2r', true);
+      await pumpEventQueue();
+      expect(audio.hearsCard(b.uuid), isTrue);
+    });
+
+    test("Radio B follows Audio Routing as the current radio changes, without leaving its set", () async {
+      // Audio Routing is the current radio's, so picking another one can move Radio B's audio
+      // in or out of this computer while Radio B stays where it is. Following only the radios
+      // that change sets leaves its card playing against the new answer, or silent for it.
+      await settings.setExperimentEnabled('so2r', true);
+      await pumpEventQueue();
+      final onRadio = await aRig();
+      final here = await aRig();
+      final b = await cat.addNode(typeKey: 'rig-type');
+      await cat.setRadio1(LocalRadio(onRadio.uuid));
+      await cat.setOperatorAudio(OperatorAudio.radio);
+      await cat.setRadio1(LocalRadio(here.uuid));
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      await cat.setRadio2(b.uuid);
+      await cat.setHeardCard(b.uuid, codec);
+      await cat.connect(b.uuid);
+      expect(audio.hearsCard(b.uuid), isTrue);
+      await cat.setRadio1(LocalRadio(onRadio.uuid));
+      await pumpEventQueue();
+      expect(audio.hearsCard(b.uuid), isFalse, reason: 'All on the radio, for the current radio');
+      await cat.setRadio1(LocalRadio(here.uuid));
       await pumpEventQueue();
       expect(audio.hearsCard(b.uuid), isTrue);
     });

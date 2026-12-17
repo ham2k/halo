@@ -3464,7 +3464,6 @@ class _Translations$settings$station$de extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Slice schließen';
 	@override String get flexSliceInvalid => 'Wähle einen der Slices des Funkgeräts, A bis H';
 	@override String flexSliceMissing({required Object letter}) => 'Slice ${letter} wird auf diesem Funkgerät nicht verwendet – wähle einen anderen Slice oder erstelle ihn in SmartSDR';
-	@override String get listenToAudio => 'Audio hören';
 	@override String get fullDuplex => 'Full Duplex';
 	@override String get fullDuplexOn => 'Die anderen Slices des Funkgeräts empfangen weiter, während es sendet';
 	@override String get fullDuplexOff => 'Die anderen Slices des Funkgeräts sind stummgeschaltet, während es sendet';
@@ -3474,10 +3473,7 @@ class _Translations$settings$station$de extends Translations$settings$station$en
 	@override String get audioOutput => 'Ausgang';
 	@override String get audioOutputDefault => 'Standardausgang des Systems';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (Geräte konnten nicht aufgelistet werden)';
-	@override String get audioOnThisComputer => 'Auf diesem Computer';
-	@override String get audioOnThisDevice => 'Auf diesem Gerät';
 	@override String get audioOnTheRadio => 'Am Funkgerät';
-	@override String audioThroughCard({required Object name}) => 'Über ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'L';
@@ -8675,7 +8671,6 @@ extension on TranslationsDe {
 			'settings.station.flexCloseSlice' => 'Slice schließen',
 			'settings.station.flexSliceInvalid' => 'Wähle einen der Slices des Funkgeräts, A bis H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} wird auf diesem Funkgerät nicht verwendet – wähle einen anderen Slice oder erstelle ihn in SmartSDR',
-			'settings.station.listenToAudio' => 'Audio hören',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'Die anderen Slices des Funkgeräts empfangen weiter, während es sendet',
 			'settings.station.fullDuplexOff' => 'Die anderen Slices des Funkgeräts sind stummgeschaltet, während es sendet',
@@ -8685,10 +8680,7 @@ extension on TranslationsDe {
 			'settings.station.audioOutput' => 'Ausgang',
 			'settings.station.audioOutputDefault' => 'Standardausgang des Systems',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (Geräte konnten nicht aufgelistet werden)',
-			'settings.station.audioOnThisComputer' => 'Auf diesem Computer',
-			'settings.station.audioOnThisDevice' => 'Auf diesem Gerät',
 			'settings.station.audioOnTheRadio' => 'Am Funkgerät',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Über ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
@@ -9063,12 +9055,12 @@ extension on TranslationsDe {
 			'settings.station.ic705Troubleshooting' => 'Das Funkgerät hat nur eine **einzige** Fernsteuerungssitzung. Wird die Anmeldung ignoriert, ist sie fast immer schon anderweitig belegt.\n\n- **Schließe alle anderen Clients.** Ist wfview oder RS-BA1 mit demselben Funkgerät verbunden, belegt es diese eine Sitzung, und die Anmeldung hier wird so lange einfach ignoriert.\n- **Prüfe die Netzwerkeinstellungen des Funkgeräts.** WLAN muss eingeschaltet sein, das Funkgerät muss im selben Netzwerk sein, und seine Fernsteuerungsfunktion (Network) muss aktiviert sein.\n- **Die Ports müssen passen**: zu Control Port und Serial Port (UDP) des Funkgeräts oder zu den Ports, die dorthin weitergeleitet werden. Bei einem falschen Port kommt keine Antwort, genau wie bei einem ausgeschalteten Funkgerät.\n- **Schalte das WLAN des Funkgeräts aus und wieder ein**, wenn es weiter hängt. Das löst zuverlässig eine Sitzung, die am Funkgerät hängen geblieben ist.\n\nEin **falsches Passwort wird ausdrücklich abgelehnt** und nicht einfach ignoriert. Wenn du hier gelandet bist und keine Meldung „abgelehnt“ bekommen hast, liegt es nicht am Passwort.',
 			'settings.station.icomLanTroubleshooting' => 'Das Funkgerät hat nur eine **einzige** Fernsteuerungssitzung. Wird die Anmeldung ignoriert, ist sie fast immer schon anderweitig belegt.\n\n- **Schließe alle anderen Clients.** Ist wfview, RS-BA1 oder Icoms Remote Utility mit demselben Funkgerät verbunden, belegt es diese eine Sitzung, und die Anmeldung hier wird so lange einfach ignoriert.\n- **Prüfe die Netzwerkeinstellungen des Funkgeräts.** Sein LAN-Port muss mit demselben Netzwerk verbunden sein wie dieses Gerät, **Network Control** muss eingeschaltet sein, und Benutzername und Passwort müssen am Funkgerät als Netzwerkbenutzer eingerichtet sein.\n- **Die Ports müssen passen**: zu Control Port und Serial Port (UDP) des Funkgeräts oder zu den Ports, die dorthin weitergeleitet werden. Bei einem falschen Port kommt keine Antwort, genau wie bei einem ausgeschalteten Funkgerät.\n- **Wenn es sich verbindet, aber nie antwortet**, muss die CI-V-Adresse hier mit dem Menü CI-V ADDRESS des Funkgeräts übereinstimmen. Dieser Eintrag ist mit der Werksadresse des Modells vorbelegt.\n- **Schalte das Funkgerät aus und wieder ein**, wenn es weiter hängt.',
 			'settings.station.statusStale' => 'Reagiert nicht',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Nicht verbunden',
 			'settings.station.statusConnecting' => 'Verbinde…',
 			'settings.station.statusDisconnecting' => 'Trenne…',
 			'settings.station.statusError' => 'Verbindung fehlgeschlagen',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Aktuelle Funkgerät-Einstellungen',
 			'settings.station.antennaBands' => 'Bänder',
 			'settings.station.antennaType' => 'Antennentyp',
@@ -9577,12 +9569,12 @@ extension on TranslationsDe {
 			'commands.settingOn' => 'Ein',
 			'commands.settingOff' => 'Aus',
 			'commands.settingEmpty' => '(leer)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(gesetzt)',
 			'commands.settingSecretUnset' => '(nicht gesetzt)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} ausgewählt',
 			'commands.settingExpectsOnOff' => 'on oder off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'eines von: ${choices}',
 			'commands.settingExpectsNumber' => 'eine Zahl',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ ist nicht mehr verfügbar',
@@ -10091,12 +10083,12 @@ extension on TranslationsDe {
 			'offline.retryReached' => 'Wieder online.',
 			'offline.retryUnreachable' => 'Immer noch keine Antwort.',
 			'offline.retryNotAttempted' => 'Gerade nichts zu senden.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Gerade erst versucht – einen Moment Geduld.',
 			'offline.retryDisabled' => 'Sync ist ausgeschaltet, daher gibt es nichts, womit geprüft werden kann.',
 			'offline.syncService' => 'Ham2K LoFi Sync',
 			'offline.retryInFlight' => 'Versuche es bereits – einen Moment.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Grundeinstellungen für alle Exporte, mit getrennten Dateinamen- und Titelvorlagen für Referenzaktivitäten und andere Aktivitäten. Jede Exportart kann eigene Standardwerte oder benutzerdefinierte Einstellungen mitbringen.',
 			'exportSettings.referenceActivities' => 'Referenzaktivitäten',
 			'exportSettings.otherActivities' => 'Andere Aktivitäten',

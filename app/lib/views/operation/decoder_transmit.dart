@@ -290,6 +290,7 @@ class FtxControlsState extends State<FtxControls> {
     if (problem != null && problem != FtxTransmitProblem.stopped) {
       final text = switch (problem) {
         FtxTransmitProblem.noComputerAudio => t.noComputerAudio,
+        FtxTransmitProblem.dataOff => t.dataOff,
         FtxTransmitProblem.refused => tx.keyerProblem == null ? t.refused : computerVoiceProblemText(context, tx.keyerProblem!),
         FtxTransmitProblem.unsendable => t.unsendable,
         FtxTransmitProblem.busy => t.busy,

@@ -3464,7 +3464,6 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Sluit slice';
 	@override String get flexSliceInvalid => 'Kies een van de slices van de radio, A tot en met H';
 	@override String flexSliceMissing({required Object letter}) => 'Slice ${letter} is niet in gebruik op deze radio — kies een andere slice, of maak hem aan in SmartSDR';
-	@override String get listenToAudio => 'Luister naar audio';
 	@override String get fullDuplex => 'Full duplex';
 	@override String get fullDuplexOn => 'De andere slices van de radio blijven ontvangen terwijl hij zendt';
 	@override String get fullDuplexOff => 'De andere slices van de radio zijn gedempt terwijl hij zendt';
@@ -3474,10 +3473,7 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String get audioOutput => 'Uitgang';
 	@override String get audioOutputDefault => 'De standaarduitgang van het systeem';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (apparaten konden niet worden opgehaald)';
-	@override String get audioOnThisComputer => 'Op deze computer';
-	@override String get audioOnThisDevice => 'Op dit apparaat';
 	@override String get audioOnTheRadio => 'Op de radio';
-	@override String audioThroughCard({required Object name}) => 'Via ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'L';
@@ -8675,7 +8671,6 @@ extension on TranslationsNl {
 			'settings.station.flexCloseSlice' => 'Sluit slice',
 			'settings.station.flexSliceInvalid' => 'Kies een van de slices van de radio, A tot en met H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} is niet in gebruik op deze radio — kies een andere slice, of maak hem aan in SmartSDR',
-			'settings.station.listenToAudio' => 'Luister naar audio',
 			'settings.station.fullDuplex' => 'Full duplex',
 			'settings.station.fullDuplexOn' => 'De andere slices van de radio blijven ontvangen terwijl hij zendt',
 			'settings.station.fullDuplexOff' => 'De andere slices van de radio zijn gedempt terwijl hij zendt',
@@ -8685,10 +8680,7 @@ extension on TranslationsNl {
 			'settings.station.audioOutput' => 'Uitgang',
 			'settings.station.audioOutputDefault' => 'De standaarduitgang van het systeem',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (apparaten konden niet worden opgehaald)',
-			'settings.station.audioOnThisComputer' => 'Op deze computer',
-			'settings.station.audioOnThisDevice' => 'Op dit apparaat',
 			'settings.station.audioOnTheRadio' => 'Op de radio',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Via ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
@@ -9063,12 +9055,12 @@ extension on TranslationsNl {
 			'settings.station.ic705Troubleshooting' => 'De radio heeft **één enkele** sessie voor bediening op afstand. Als de login wordt genegeerd, gebruikt bijna altijd iets anders die sessie.\n\n- **Sluit elke andere client.** wfview of RS-BA1 verbonden met dezelfde radio houdt die ene sessie bezet, en de login hier wordt zolang gewoon genegeerd.\n- **Controleer de netwerkinstellingen van de radio.** WLAN moet aan staan, de radio moet op hetzelfde netwerk zitten, en de functie voor bediening op afstand (Network) moet ingeschakeld zijn.\n- **De poorten moeten overeenkomen** met de Control Port en Serial Port (UDP) van de radio, of met de poorten die ernaar zijn doorgestuurd. Een verkeerde poort wordt met stilte beantwoord, net als een radio die uit staat.\n- **Zet de WLAN van de radio uit en weer aan** als het vast blijft hangen. Dat ruimt een vastgelopen sessie op de radio betrouwbaar op.\n\nEen **verkeerd wachtwoord wordt expliciet geweigerd**, niet met stilte beantwoord. Als je hier terechtkwam in plaats van bij een melding "geweigerd", is het wachtwoord niet het probleem.',
 			'settings.station.icomLanTroubleshooting' => 'De radio heeft **één enkele** sessie voor bediening op afstand. Als de login wordt genegeerd, gebruikt bijna altijd iets anders die sessie.\n\n- **Sluit elke andere client.** wfview, RS-BA1 of de Remote Utility van Icom verbonden met dezelfde radio houdt die ene sessie bezet, en de login hier wordt zolang gewoon genegeerd.\n- **Controleer de netwerkinstellingen van de radio.** De LAN-poort moet op hetzelfde netwerk zijn aangesloten als dit apparaat, **Network Control** moet aan staan, en de gebruikersnaam en het wachtwoord moeten als netwerkgebruiker op de radio zijn ingesteld.\n- **De poorten moeten overeenkomen** met de Control Port en Serial Port (UDP) van de radio, of met de poorten die ernaar zijn doorgestuurd. Een verkeerde poort wordt met stilte beantwoord, net als een radio die uit staat.\n- **Als hij verbindt maar nooit antwoordt**, moet het CI-V-adres hier overeenkomen met het CI-V ADDRESS-menu van de radio. Deze optie vult het adres in waarmee het model wordt geleverd.\n- **Zet de radio uit en weer aan** als het vast blijft hangen.',
 			'settings.station.statusStale' => 'Reageert niet',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Niet verbonden',
 			'settings.station.statusConnecting' => 'Verbinden…',
 			'settings.station.statusDisconnecting' => 'Verbinding verbreken…',
 			'settings.station.statusError' => 'Verbinding mislukt',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Huidige radio-instellingen',
 			'settings.station.antennaBands' => 'Banden',
 			'settings.station.antennaType' => 'Antennetype',
@@ -9577,12 +9569,12 @@ extension on TranslationsNl {
 			'commands.settingOn' => 'Aan',
 			'commands.settingOff' => 'Uit',
 			'commands.settingEmpty' => '(leeg)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(ingesteld)',
 			'commands.settingSecretUnset' => '(niet ingesteld)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} geselecteerd',
 			'commands.settingExpectsOnOff' => 'on of off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'een van: ${choices}',
 			'commands.settingExpectsNumber' => 'een getal',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is niet meer beschikbaar',
@@ -10091,12 +10083,12 @@ extension on TranslationsNl {
 			'offline.retryReached' => 'Weer online.',
 			'offline.retryUnreachable' => 'Nog steeds geen reactie.',
 			'offline.retryNotAttempted' => 'Nu niets te verzenden.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Net geprobeerd — even geduld.',
 			'offline.retryDisabled' => 'Synchronisatie staat uit, dus er is niets om mee te testen.',
 			'offline.syncService' => 'Ham2K LoFi-synchronisatie',
 			'offline.retryInFlight' => 'Al bezig — even geduld.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
 			'exportSettings.otherActivities' => 'Andere activiteiten',

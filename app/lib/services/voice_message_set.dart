@@ -147,20 +147,13 @@ extension VoiceMessageSetSettings on SettingsService {
     ];
   }
 
-  /// Where radio1's phone messages come from — [voiceKeyingSourceFor] `A`.
-  VoiceKeyingSource get voiceKeyingSource => voiceKeyingSourceFor('A');
-
-  /// Where [radio]'s (`A` or `B`) phone messages come from. The radio's own
-  /// memories until the operator picks otherwise: they are what a radio that
-  /// has them played before this app could play anything. Per radio, like
-  /// [voiceMessageLabel]: each rig has a sound card of its own, or none.
+  /// Where set [radio]'s (`A` or `B`) phone messages came from in builds before the pick was each
+  /// position's (`CatService.voiceSourceFor`): read once, to move it there, and kept for an older
+  /// build to read.
   VoiceKeyingSource voiceKeyingSourceFor(String radio) {
     final stored = _voiceSettings.group[VoiceMessageSet.sourceKeyFor(radio)];
     return VoiceKeyingSource.values.where((source) => source.name == stored).firstOrNull ?? VoiceKeyingSource.radio;
   }
-
-  Future<void> setVoiceKeyingSource(VoiceKeyingSource source, {String radio = 'A'}) =>
-      updateSettingsGroup(SettingsService.radioGroup, {VoiceMessageSet.sourceKeyFor(radio): source.name});
 
   /// The set in use: one of the operator's, or one an extension offers. The
   /// default set for a stored id whose set is gone, or whose extension is

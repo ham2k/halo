@@ -45,11 +45,26 @@ extension _EquipmentStore on CatService {
     }
     _moveLoggedKeys();
     _moveAudioChoices();
+    if (stored[_voiceSourcesMovedKey] != true) _moveVoiceSources();
     _loadWiring(stored);
     if (stored['so2rSwitch'] case final String pick when pick == so2rSwitchRadios || pick == so2rSwitchComputer || _nodes.containsKey(pick)) {
       _so2rSwitch = pick;
     }
     if (stored['gpsSource'] case final String pick when pick == gpsSourceSystem || _nodes.containsKey(pick)) _gpsSource = pick;
+  }
+
+  /// The Phone Keying picks builds before positions held them kept per set, A and B, among the
+  /// settings: each goes to the radio its set logs from now. Moved once, marked by
+  /// [_voiceSourcesMovedKey], and only where that radio's position has none, so a choice made
+  /// since is never undone; the old keys stay for an older build to read. Without the mark, a
+  /// radio that fills a set later would take that set's old pick at the next launch.
+  void _moveVoiceSources() {
+    for (final (set, role) in [(kSetA, 'A'), (kSetB, 'B')]) {
+      final position = _positions.positionOfSet(set);
+      if (position == null || position.slots.containsKey(kSlotVoiceSource)) continue;
+      final stored = _settings.voiceKeyingSourceFor(role);
+      if (stored != VoiceKeyingSource.radio) position.slots[kSlotVoiceSource] = stored.name;
+    }
   }
 
   /// A paddle stored as a radio's CW Keying pick, as builds before the
@@ -150,6 +165,9 @@ extension _EquipmentStore on CatService {
   /// node, which that build reads as linked to nothing.
   static const _legacySdrRadioNone = 'none';
 
+  /// Written with every save: the per-set Phone Keying picks have moved ([_moveVoiceSources]).
+  static const _voiceSourcesMovedKey = 'voiceSourcesMoved';
+
   /// What a build from before positions reads (version 3), written beside
   /// the positions so a station opened in one keeps its radios and every
   /// radio's picks. That build saves without the positions, and this one
@@ -168,6 +186,7 @@ extension _EquipmentStore on CatService {
       for (final position in _positions.all)
         if (position.slots.isNotEmpty) _legacyOwnerKey(position.radio): position.slots,
     },
+    _voiceSourcesMovedKey: true,
   };
 
   /// [node] as stored. An SDR also carries the radio it shows the spectrum

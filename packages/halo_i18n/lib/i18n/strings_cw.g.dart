@@ -2197,8 +2197,9 @@ class _Translations$operation$decoder$cw extends Translations$operation$decoder$
 	@override String get pitchHz => '·——· ·· — —·—· ···· / —·——· ···· ——·· —·——·—';
 	@override String get markHz => '—— ·— ·—· —·— / —·——· ···· ——·· —·——·—';
 	@override String get noRadio => '—· ——— / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / ··—· ——— ·—· / ·—·· ——— ——· ——· ·· —· ——· ·—·—·—';
-	@override String get noAudio => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ·—· · ·— —·—· ···· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ··· · — / ·—·· ·· ··· — · —· / — ——— / ·— ··— —·· ·· ——— / — ——— / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / ··—· ——— ·—· / ·· — ·—·—·—';
+	@override String get noAudio => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ·—· · ·— —·—· ···· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ·——· ·· —·—· —·— / ·· — ··· / ·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ——— / ··— —· —·· · ·—· / ·— ··— —·· ·· ——— ——··—— / —·—· ·—— / ·— —· —·· / —·· ·— — ·— ·—·—·—';
 	@override String get failed => '··· ——— —— · — ···· ·· —· ——· / ·—— · —· — / ·—— ·—· ——— —· ——· / ··· · —· —·· ·· —· ——· / ·· — ·—·—·—';
+	@override String get dataOff => '—·· ·— — ·— / ·· ··· / —· ——— —· · / ··—· ——— ·—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— ———··· / ··· · — / ·· — / — ——— / —— ——— —·· · —— ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / ··— —· —·· · ·—· / ·— ··— —·· ·· ——— ——··—— / —·—· ·—— / ·— —· —·· / —·· ·— — ·— ·—·—·—';
 	@override String listening({required Object mode}) => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / ${mode} …';
 	@override String pitch({required Object hz}) => '${hz} / ···· ——··';
 	@override String speed({required Object wpm}) => '${wpm} / ·—— ·——· ——';
@@ -3538,7 +3539,6 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get flexCloseSlice => '—·—· ·—·· ——— ··· · / ··· ·—·· ·· —·—· ·';
 	@override String get flexSliceInvalid => '·——· ·· —·—· —·— / ——— —· · / ——— ··—· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·—·· ·· —·—· · ··· ——··—— / ·— / — ···· ·—· ——— ··— ——· ···· / ····';
 	@override String flexSliceMissing({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter} / ·· ··· / —· ——— — / ·· —· / ··— ··· · / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — / ·——· ·· —·—· —·— / ·— —· ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ——··—— / ——— ·—· / —·—· ·—· · ·— — · / ·· — / ·· —· / ··· —— ·— ·—· — ··· —·· ·—·';
-	@override String get listenToAudio => '·—·· ·· ··· — · —· / — ——— / ·— ··— —·· ·· ———';
 	@override String get fullDuplex => '··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—';
 	@override String get fullDuplexOn => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / —·— · · ·——· / ·—· · —·—· · ·· ···— ·· —· ——· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···';
 	@override String get fullDuplexOff => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···';
@@ -3555,20 +3555,31 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String audioSetupPlusCw({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ···· · ·—· ·';
 	@override String audioSetupPlusVoice({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·';
 	@override String audioSetupPlusCwVoice({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ·— —· —·· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·';
-	@override String get audioSetupYou => '—·—— ——— ··—';
+	@override String get audioSetupYou => '—·—— ——— ··— ·—· / ·— ··— —·· ·· ———';
 	@override String get audioSetupTwoRadios => '— ·—— ——— / ·—· ·— —·· ·· ——— ···';
 	@override String get audioSetupCw => '—·—· ·——';
 	@override String get audioSetupVoice => '···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ···';
 	@override String get audioSetupDevices => '—·· · ···— ·· —·—· · ···';
 	@override String get audioSetupMoreReceivers => '—— ——— ·—· · / ·—· · —·—· · ·· ···— · ·—· ···';
+	@override String get audioSetupYourAudio => '·— ··— —·· ·· ——— / ·—· ——— ··— — ·· —· ——·';
+	@override String get audioSetupYourAudioQuestion => '·—— ···· · ·—· · / —·· ——— / —·—— ——— ··— / ·—— ·— —· — / ·— ··— —·· ·· ——— / — ——— / —·—· ——— —— · / ··—· ·—· ——— —— ··——··';
+	@override String get audioSetupAnswerRadio => '·— ·—·· ·—·· / ——— —· / — ···· · / ·—· ·— —·· ·· ———';
+	@override String get audioSetupAnswerListen => '·—·· ·· ··· — · —· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / —— ·· —·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———';
+	@override String get audioSetupAnswerHere => '·— ·—·· ·—·· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String get audioSetupAnswerCustom => '—·—· ··— ··· — ——— ——';
+	@override String get audioSetupData => '—·· ·— — ·—';
+	@override String get audioSetupDataNone => '—· ——— —· ·';
+	@override String get audioSetupDataHere => '—— ——— —·· · —— ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
 	@override String get audioVolume => '···— ——— ·—·· ··— —— ·';
 	@override String get audioOutput => '——— ··— — ·——· ··— —';
 	@override String get audioOutputDefault => '— ···· · / ··· —·—— ··· — · —— ·————· ··· / —·· · ··—· ·— ··— ·—·· — / ——— ··— — ·——· ··— —';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} / —·——· —·· · ···— ·· —·—· · ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—·· ·· ··· — · —·· —·——·—';
-	@override String get audioOnThisComputer => '——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
-	@override String get audioOnThisDevice => '——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
 	@override String get audioOnTheRadio => '——— —· / — ···· · / ·—· ·— —·· ·· ———';
-	@override String audioThroughCard({required Object name}) => '— ···· ·—· ——— ··— ——· ···· / ${name}';
+	@override String get receiveAudio => '·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ———';
+	@override String get transmitAudio => '— ·—· ·— —· ··· —— ·· — / ·— ··— —·· ·· ———';
+	@override String get audioDirectFromRadio => '—·· ·· ·—· · —·—· — / ··—· ·—· ——— —— / — ···· · / ·—· ·— —·· ·· ———';
+	@override String get audioNotUsed => '—· ——— — / ··— ··· · —··';
+	@override String get audioPickDevice => '·——· ·· —·—· —·— / ·— / —·· · ···— ·· —·—· ·';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set} ———··· / ${name}';
 
 	/// ·— / ··· ·—·· ·· —·· · ·—· / ·· —· / — ···· · / ·— ··— —·· ·· ——— / —— ·· —··— / ··—· ——— ·—· / ·— / ·—· ·— —·· ·· ——— ·————· ··· / ——— ·—— —· / — ·—· ·— —· ··· —— ·· — / —— ——— —· ·· — ——— ·—· ———··· / ···· ——— ·—— / ·—·· ——— ··— —·· / — ···· · / ——— ·——· · ·—· ·— — ——— ·—· / ···· · ·— ·—· ··· / — ···· · ·· ·—· / ——— ·—— —· / ··· ·· ——· —· ·— ·—·· ——··—— / ···— ——— ·· —·—· · / ——— ·—· / —·—· ·—— / ··· ·· —·· · — ——— —· · ——··—— / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —— ——— —· / —·—· ——— —· — ·—· ——— ·—·· / ··· · — ··· / ·· — ·—·—·—
@@ -3822,8 +3833,8 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get phoneKeying => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·';
 	@override String get phoneKeyingNone => '—· ——— —· ·';
 	@override String phoneKeyingRadio({required Object radio}) => '—— · —— ——— ·—· ·· · ··· / ·· —· / ${radio}';
-	@override String get phoneKeyingComputer => '·— ··— —·· ·· ——— / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
-	@override String get phoneKeyingComputerWords => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String get phoneKeyingComputer => '·— ··— —·· ·· ——— / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
+	@override String get phoneKeyingComputerWords => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·';
 	@override String get phoneKeyingOff => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——· / ·· ··· / ——— ··—· ··—·';
 	@override String get computerVoiceSettings => '—·—· ——— —— ·——· ··— — · ·—· / ·— ··— —·· ·· ———';
 	@override String get cwKeyingOptions => '—·—· ·—— / —·— · —·—— ·· —· ——· / ——— ·——· — ·· ——— —· ···';
@@ -7106,8 +7117,9 @@ extension on TranslationsCw {
 			'operation.decoder.pitchHz' => '·——· ·· — —·—· ···· / —·——· ···· ——·· —·——·—',
 			'operation.decoder.markHz' => '—— ·— ·—· —·— / —·——· ···· ——·· —·——·—',
 			'operation.decoder.noRadio' => '—· ——— / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / ··—· ——— ·—· / ·—·· ——— ——· ——· ·· —· ——· ·—·—·—',
-			'operation.decoder.noAudio' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ·—· · ·— —·—· ···· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ··· · — / ·—·· ·· ··· — · —· / — ——— / ·— ··— —·· ·· ——— / — ——— / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / ··—· ——— ·—· / ·· — ·—·—·—',
+			'operation.decoder.noAudio' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ·—· · ·— —·—· ···· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ·——· ·· —·—· —·— / ·· — ··· / ·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ——— / ··— —· —·· · ·—· / ·— ··— —·· ·· ——— ——··—— / —·—· ·—— / ·— —· —·· / —·· ·— — ·— ·—·—·—',
 			'operation.decoder.failed' => '··· ——— —— · — ···· ·· —· ——· / ·—— · —· — / ·—— ·—· ——— —· ——· / ··· · —· —·· ·· —· ——· / ·· — ·—·—·—',
+			'operation.decoder.dataOff' => '—·· ·— — ·— / ·· ··· / —· ——— —· · / ··—· ——— ·—· / — ···· ·· ··· / ·—· ·— —·· ·· ——— ———··· / ··· · — / ·· — / — ——— / —— ——— —·· · —— ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / ··— —· —·· · ·—· / ·— ··— —·· ·· ——— ——··—— / —·—· ·—— / ·— —· —·· / —·· ·— — ·— ·—·—·—',
 			'operation.decoder.listening' => ({required Object mode}) => '·—·· ·· ··· — · —· ·· —· ——· / ··—· ——— ·—· / ${mode} …',
 			'operation.decoder.pitch' => ({required Object hz}) => '${hz} / ···· ——··',
 			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} / ·—— ·——· ——',
@@ -7148,9 +7160,9 @@ extension on TranslationsCw {
 			'operation.spotKeysWrappedUp' => '·—— ·—· ·— ·——· ·——· · —·· / ·— ·—· ——— ··— —· —·· / — ——— / — ···· · / —··· ——— — — ——— —— / ——— ··—· / — ···· · / —··· ·— —· —··',
 			'operation.spotKeysWrappedDown' => '·—— ·—· ·— ·——· ·——· · —·· / ·— ·—· ——— ··— —· —·· / — ——— / — ···· · / — ——— ·——· / ——— ··—· / — ···· · / —··· ·— —· —··',
 			'operation.generalOperation' => '——· · —· · ·—· ·— ·—·· / ——— ·——· · ·—· ·— — ·· ——— —·',
-			'operation.lifecycle.paused' => '·——· ·— ··— ··· · —··',
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.paused' => '·——· ·— ··— ··· · —··',
 			'operation.lifecycle.pausedFor' => ({required Object time}) => '·——· ·— ··— ··· · —·· / ··—· ——— ·—· / ${time}',
 			'operation.lifecycle.completed' => '——— ·——· · ·—· ·— — ·· ——— —· / —·—· ——— —— ·——· ·—·· · — · —··',
 			'operation.lifecycle.start' => '—— ·— ·—· —·— / — ···· · / ··· — ·— ·—· —',
@@ -7662,9 +7674,9 @@ extension on TranslationsCw {
 			'map.outlineIssue.link' => '·· ··· ··· ··— · ··· ··——··',
 			'map.outlineIssue.title' => '·—· · ·——· ——— ·—· — / ·— —· / ——— ··— — ·—·· ·· —· · / ·· ··· ··· ··— ·',
 			'map.outlineIssue.reference' => '·—— ···· ·· —·—· ···· / ——— ··— — ·—·· ·· —· ·',
-			'map.outlineIssue.severity' => '···· ——— ·—— / —··· ·— —·· / ·· ··· / ·· — ··——··',
 			_ => null,
 		} ?? switch (path) {
+			'map.outlineIssue.severity' => '···· ——— ·—— / —··· ·— —·· / ·· ··· / ·· — ··——··',
 			'map.outlineIssue.minor' => '—— ·· —· ——— ·—· / —· ·· —',
 			'map.outlineIssue.major' => '—··· ·· ——· / —·· · ·— ·—··',
 			'map.outlineIssue.explanation' => '·—— ···· ·— — ·————· ··· / ·—— ·—· ——— —· ——· / ·—— ·· — ···· / ·· — ··——··',
@@ -8176,9 +8188,9 @@ extension on TranslationsCw {
 			'settings.catServer.description' => '·— ·—·· ·—·· ——— ·—— / ——— — ···· · ·—· / ·— ·——· ·——· ··· / —·——· ·—— ··· ·——— — —····— —··— ——··—— / ·—·· ——— ——· ——· · ·—· ··· ——··—— / · — —·—· —·——·— / — ——— / —·—· ——— —· — ·—· ——— ·—·· / — ···· · / ·—· ·— —·· ·· ——— / — ···· ·—· ——— ··— ——· ···· / ···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· ·—·—·—',
 			'settings.catServer.protocol' => '·——· ·—· ——— — ——— —·—· ——— ·—··',
 			'settings.catServer.protocolOpts.off' => '—·· ·· ··· ·— —··· ·—·· · —··',
-			'settings.catServer.protocolOpts.rigctld' => '···· ·— —— ·—·· ·· —··· / ·—· ·· ——· —·—· — ·—·· —··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.catServer.protocolOpts.rigctld' => '···· ·— —— ·—·· ·· —··· / ·—· ·· ——· —·—· — ·—·· —··',
 			'settings.catServer.protocolOpts.flrig' => '··—· ·—·· ·—· ·· ——·',
 			'settings.catServer.protocolOpts.hrd' => '···· ·— —— / ·—· ·— —·· ·· ——— / —·· · ·—·· ··— —··— · ®',
 			'settings.catServer.protocolOpts.n3fjp' => '—· ···—— ··—· ·——— ·——·',
@@ -8690,9 +8702,9 @@ extension on TranslationsCw {
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => '·—·· ——— ——· / —· ——— — / —··· ·— —·—· —·— · —·· / ··— ·——· / ··· ·· —· —·—· · / ${time}',
 			'settings.syncPanel.stuckText' => '··· —·—— —· —·—· / —·— · · ·——· ··· / ··—· ·— ·· ·—·· ·· —· ——· ·—·—·— / ·—— ···· ·— — / —·—— ——— ··— / ·—·· ——— ——· / ··· — ·— —·—— ··· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··— —· — ·· ·—·· / ·· — / ——· · — ··· / — ···· ·—· ——— ··— ——· ···· ·—·—·—',
 			'settings.syncPanel.openSettings' => '——— ·——· · —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ···',
-			'settings.accounts.title' => '·— —·—· —·—· ——— ··— —· — ··· ——··—— / ··· · ·—· ···— ·· —·—· · ··· / ·—··· / —·· ·— — ·— / ··· ——— ··— ·—· —·—· · ···',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.title' => '·— —·—· —·—· ——— ··— —· — ··· ——··—— / ··· · ·—· ···— ·· —·—· · ··· / ·—··· / —·· ·— — ·— / ··· ——— ··— ·—· —·—· · ···',
 			'settings.accounts.none' => '—· ——— / ·— —·—· — ·· ···— · / · —··— — · —· ··· ·· ——— —· ··· / ·—— ·· — ···· / ·— —·—· —·—· ——— ··— —· — ···',
 			'settings.accounts.notConfigured' => '—· ——— — / —·—· ——— —· ··—· ·· ——· ··— ·—· · —··',
 			'settings.accounts.connected' => '—·—· ——— —· —· · —·—· — · —··',
@@ -8863,7 +8875,6 @@ extension on TranslationsCw {
 			'settings.station.flexCloseSlice' => '—·—· ·—·· ——— ··· · / ··· ·—·· ·· —·—· ·',
 			'settings.station.flexSliceInvalid' => '·——· ·· —·—· —·— / ——— —· · / ——— ··—· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·—·· ·· —·—· · ··· ——··—— / ·— / — ···· ·—· ——— ··— ——· ···· / ····',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => '··· ·—·· ·· —·—· · / ${letter} / ·· ··· / —· ——— — / ·· —· / ··— ··· · / ——— —· / — ···· ·· ··· / ·—· ·— —·· ·· ——— / — / ·——· ·· —·—· —·— / ·— —· ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ——··—— / ——— ·—· / —·—· ·—· · ·— — · / ·· — / ·· —· / ··· —— ·— ·—· — ··· —·· ·—·',
-			'settings.station.listenToAudio' => '·—·· ·· ··· — · —· / — ——— / ·— ··— —·· ·· ———',
 			'settings.station.fullDuplex' => '··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—',
 			'settings.station.fullDuplexOn' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / —·— · · ·——· / ·—· · —·—· · ·· ···— ·· —· ——· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···',
 			'settings.station.fullDuplexOff' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···',
@@ -8877,20 +8888,31 @@ extension on TranslationsCw {
 			'settings.station.audioSetupPlusCw' => ({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ···· · ·—· ·',
 			'settings.station.audioSetupPlusVoice' => ({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·',
 			'settings.station.audioSetupPlusCwVoice' => ({required Object audio}) => '${audio} ——··—— / ·——· ·—·· ··— ··· / —·—· ·—— / ·— —· —·· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· / ···· · ·—· ·',
-			'settings.station.audioSetupYou' => '—·—— ——— ··—',
+			'settings.station.audioSetupYou' => '—·—— ——— ··— ·—· / ·— ··— —·· ·· ———',
 			'settings.station.audioSetupTwoRadios' => '— ·—— ——— / ·—· ·— —·· ·· ——— ···',
 			'settings.station.audioSetupCw' => '—·—· ·——',
 			'settings.station.audioSetupVoice' => '···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ···',
 			'settings.station.audioSetupDevices' => '—·· · ···— ·· —·—· · ···',
 			'settings.station.audioSetupMoreReceivers' => '—— ——— ·—· · / ·—· · —·—· · ·· ···— · ·—· ···',
+			'settings.station.audioSetupYourAudio' => '·— ··— —·· ·· ——— / ·—· ——— ··— — ·· —· ——·',
+			'settings.station.audioSetupYourAudioQuestion' => '·—— ···· · ·—· · / —·· ——— / —·—— ——— ··— / ·—— ·— —· — / ·— ··— —·· ·· ——— / — ——— / —·—· ——— —— · / ··—· ·—· ——— —— ··——··',
+			'settings.station.audioSetupAnswerRadio' => '·— ·—·· ·—·· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
+			'settings.station.audioSetupAnswerListen' => '·—·· ·· ··· — · —· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / —— ·· —·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
+			'settings.station.audioSetupAnswerHere' => '·— ·—·· ·—·· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'settings.station.audioSetupAnswerCustom' => '—·—· ··— ··· — ——— ——',
+			'settings.station.audioSetupData' => '—·· ·— — ·—',
+			'settings.station.audioSetupDataNone' => '—· ——— —· ·',
+			'settings.station.audioSetupDataHere' => '—— ——— —·· · —— ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
 			'settings.station.audioVolume' => '···— ——— ·—·· ··— —— ·',
 			'settings.station.audioOutput' => '——— ··— — ·——· ··— —',
 			'settings.station.audioOutputDefault' => '— ···· · / ··· —·—— ··· — · —— ·————· ··· / —·· · ··—· ·— ··— ·—·· — / ——— ··— — ·——· ··— —',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} / —·——· —·· · ···— ·· —·—· · ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—·· ·· ··· — · —·· —·——·—',
-			'settings.station.audioOnThisComputer' => '——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
-			'settings.station.audioOnThisDevice' => '——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
 			'settings.station.audioOnTheRadio' => '——— —· / — ···· · / ·—· ·— —·· ·· ———',
-			'settings.station.audioThroughCard' => ({required Object name}) => '— ···· ·—· ——— ··— ——· ···· / ${name}',
+			'settings.station.receiveAudio' => '·—· · —·—· · ·· ···— · / ·— ··— —·· ·· ———',
+			'settings.station.transmitAudio' => '— ·—· ·— —· ··· —— ·· — / ·— ··— —·· ·· ———',
+			'settings.station.audioDirectFromRadio' => '—·· ·· ·—· · —·—· — / ··—· ·—· ——— —— / — ···· · / ·—· ·— —·· ·· ———',
+			'settings.station.audioNotUsed' => '—· ——— — / ··— ··· · —··',
+			'settings.station.audioPickDevice' => '·——· ·· —·—· —·— / ·— / —·· · ···— ·· —·—· ·',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set} ———··· / ${name}',
 			'settings.station.audioMonitor' => '—— ——— —· ·· — ——— ·—·',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} / ${channel}',
@@ -9194,6 +9216,8 @@ extension on TranslationsCw {
 			'settings.station.keyerNotSupported' => '—· ——— — / ··· ··— ·——· ·——· ——— ·—· — · —·· / —··· —·—— / —·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———',
 			'settings.station.catControlPreferences' => '—·—· ·— — / —·—· ——— —· — ·—· ——— ·—·· / ·——· ·—· · ··—· · ·—· · —· —·—· · ···',
 			'settings.station.chooseTransceiver' => '—·—· ···· ——— ——— ··· · / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.configurationSection' => '—— ——— ·—· · / —·· · — ·— ·· ·—·· ···',
 			'settings.station.noTransceiverSelected' => '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· / ··· · ·—·· · —·—· — · —··',
 			'settings.station.makeMainVfo' => ({required Object name}) => '··— ··· · / ${name} / ··—· ——— ·—· / — ···· · / —— ·— ·· —· / ···— ··—· ———',
@@ -9205,8 +9229,6 @@ extension on TranslationsCw {
 			'settings.station.equipmentInUse' => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···',
 			'settings.station.noTransceiver' => '—· ——— —· ·',
 			'settings.station.peerRadioNotAvailable' => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => '——— —· / ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} / ·· ··· / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· ·',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· / — ——— / ${device} ·—·—·— / ·· — ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·— —· —·· / ··· · — — ·· —· ——· ··· / ·— ·—· · / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ——— —· / — ···· ·— — / —·· · ···— ·· —·—· · ·—·—·—',
@@ -9238,8 +9260,8 @@ extension on TranslationsCw {
 			'settings.station.phoneKeying' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·',
 			'settings.station.phoneKeyingNone' => '—· ——— —· ·',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => '—— · —— ——— ·—· ·· · ··· / ·· —· / ${radio}',
-			'settings.station.phoneKeyingComputer' => '·— ··— —·· ·· ——— / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
-			'settings.station.phoneKeyingComputerWords' => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'settings.station.phoneKeyingComputer' => '·— ··— —·· ·· ——— / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
+			'settings.station.phoneKeyingComputerWords' => '·— ··— —·· ·· ——— / ·— —· —·· / ·—— ——— ·—· —·· ··· / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
 			'settings.station.phoneKeyingOff' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——· / ·· ··· / ——— ··—· ··—·',
 			'settings.station.computerVoiceSettings' => '—·—· ——— —— ·——· ··— — · ·—· / ·— ··— —·· ·· ———',
 			'settings.station.cwKeyingOptions' => '—·—· ·—— / —·— · —·—— ·· —· ——· / ——— ·——· — ·· ——— —· ···',
@@ -9708,6 +9730,8 @@ extension on TranslationsCw {
 			'settings.developer.catalogSearchBleeding' => '—··· ·—·· · · —·· ·· —· ——· / ——— ·—· / —··· · — — · ·—·',
 			'settings.about.notices' => '—· ——— — ·· —·—· · ··· / ·—··· / —— · ··· ··· ·— ——· · ···',
 			'settings.about.noticesDescription' => '·— —· —· ——— ··— —· —·—· · —— · —· — ··· / ·— —· —·· / ··· — ·— — ··— ··· / —— · ··· ··· ·— ——· · ···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.about.releaseNotes' => '·—· · ·—·· · ·— ··· · / —· ——— — · ···',
 			'settings.about.copiedVersion' => '—·—· ——— ·——· ·· · —·· / ···— · ·—· ··· ·· ——— —· / —·· · — ·— ·· ·—·· ··· / — ——— / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
 			'settings.about.credits' => '—·—· ·—· · —·· ·· — ···',
@@ -9719,8 +9743,6 @@ extension on TranslationsCw {
 			'settings.credits.teamPoLo' => '— · ·— —— / ·——· ——— ·—·· ———',
 			'settings.credits.creator' => '—·—· ·—· · ·— — ——— ·—· / ·—··· / ·—·· · ·— —·· / —·· · ···— · ·—·· ——— ·——· · ·—·',
 			'settings.credits.developer' => '—·· · ···— · ·—·· ——— ·——· · ·—·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.credits.leadSupport' => '·—·· · ·— —·· / ··· ··— ·——· ·——· ——— ·—· — / ·—··· / —·· ——— —·—· ··— —— · —· — ·— — ·· ——— —·',
 			'settings.credits.moreContributors' => '—— ——— ·—· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ···',
 			'settings.credits.codeContributor' => ({required Object contributions}) => '—·—· ——— —·· · / —·—· ——— —· — ·—· ·· —··· ··— — ——— ·—· ———··· / ${contributions}',
@@ -10222,6 +10244,8 @@ extension on TranslationsCw {
 			'confirmDevice.linkIt' => '·—·· ·· —· —·— / —·· · ···— ·· —·—· ·',
 			'switchAccounts.noAccountDetails' => '—· ——— / ·— —·—· —·—· ——— ··— —· — / —·· · — ·— ·· ·—·· ··· / —·—— · —',
 			'switchAccounts.currentAccount' => '—·—· ··— ·—· ·—· · —· — / ·— —·—· —·—· ——— ··— —· —',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => '——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — ···',
 			'switchAccounts.linkToAnother' => '·—·· ·· —· —·— / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· —',
 			'switchAccounts.linkWithSibling' => '·—·· ·· —· —·— / ·—— ·· — ···· / ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——·',
@@ -10233,8 +10257,6 @@ extension on TranslationsCw {
 			'switchAccounts.siblingOpenFailed' => ({required Object app}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ${app} ·—·—·—',
 			'switchAccounts.siblingLinkRenewed' => ({required Object app}) => '— ···· · / ·—·· ·· —· —·— / · —··— ·——· ·· ·—· · —·· / ·— —· —·· / ·— / —· · ·—— / ——— —· · / ·· ··· / ·—· · ·— —·· —·—— / — / ——— ·——· · —· / ${app} / ·— ——· ·— ·· —· ·—·—·—',
 			'switchAccounts.tryAgain' => '— ·—· —·—— / ·— ——· ·— ·· —·',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.linkWithQr' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— / ——·— ·—· / —·—· ——— —·· ·',
 			'switchAccounts.linkWithQrDescription' => '··· —·—· ·— —· / ·· — / ··—· ·—· ——— —— / ·— / —·· · ···— ·· —·—· · / ·— ·—·· ·—· · ·— —·· —·—— / ··— ··· ·· —· ——· / — ···· · / ·— —·—· —·—· ——— ··— —· —',
 			'switchAccounts.linkWithEmail' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— —· / · —— ·— ·· ·—·· / ·— —·· —·· ·—· · ··· ···',

@@ -182,7 +182,7 @@ void main() {
     await cat.setRadio1(LocalRadio(node.uuid));
     await cat.setDesignated(kCategoryKey, node.uuid);
     final session = driver.sessions.single;
-    await services.settings.setVoiceKeyingSource(VoiceKeyingSource.radio);
+    await cat.selectVoiceKeyingSource(VoiceKeyingSource.radio);
     final keyer = cat.keyer('A');
     expect(keyer.canKeyCw, isTrue);
     expect(keyer.canPtt, isTrue);
@@ -243,7 +243,7 @@ void main() {
     await cat.setRadio1(LocalRadio(node.uuid));
     await cat.setDesignated(kCategoryKey, node.uuid);
     final session = driver.sessions.single;
-    await services.settings.setVoiceKeyingSource(VoiceKeyingSource.radio);
+    await cat.selectVoiceKeyingSource(VoiceKeyingSource.radio);
     final keyer = cat.keyer('A');
     session.cwSidetoneOnly = 'VOX is off for CW';
 

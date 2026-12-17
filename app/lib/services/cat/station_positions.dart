@@ -39,6 +39,43 @@ const kSlotReceiveAntenna = 'rxAntenna';
 const kSlotSecondReceiverFollows = 'rx2Follows';
 const kFollowsNone = 'none', kFollowsRx = 'rx', kFollowsTx = 'tx';
 
+/// Where a position's phone messages come from (`VoiceKeyingSource.name`): a word, not a pick.
+/// Absent is the radio's own memories (audio.md § 11.4).
+const kSlotVoiceSource = 'voiceSource';
+
+/// How the operator works the arrangement's radios (audio.md § 11.3, Audio Routing), kept on radio1's
+/// position as an [OperatorAudio] name and shared by SO2R's Radio B. Absent is [OperatorAudio.custom]:
+/// each radio's own picks, as before the question was asked.
+const kSlotOperatorAudio = 'operatorAudio';
+
+/// A position's Data answer (audio.md § 11.3): [kDataOn] for modems on this computer, [kDataOff]
+/// for none. Absent, never answered, reads the radio while it is heard (modems.md § 7).
+const kSlotData = 'data';
+const kDataOn = 'on', kDataOff = 'off';
+
+/// The answers to Audio Routing: whether each direction goes through this computer.
+enum OperatorAudio {
+  /// Heard on the radio, and the radio's own microphone.
+  radio(receive: false, transmit: false),
+
+  /// Heard here, and the radio's own microphone.
+  listen(receive: true, transmit: false),
+
+  /// Heard here, and the operator's microphone here.
+  here(receive: true, transmit: true),
+
+  /// Each radio's picks as they are.
+  custom(receive: null, transmit: null);
+
+  const OperatorAudio({required this.receive, required this.transmit});
+
+  /// Whether receive goes through this computer; null where the radio's pick decides.
+  final bool? receive;
+
+  /// Whether transmit goes through this computer; null where the radio's pick decides.
+  final bool? transmit;
+}
+
 /// The operator's microphone and headphones (station-model.md § 6.1): one
 /// of each however many positions they work, so picked beside them.
 const kOperatorMicrophone = 'microphone';
@@ -200,6 +237,9 @@ class StationPositions {
           for (final MapEntry(key: kind, value: picked) in slots.entries) {
             if (kind == kSlotSecondReceiverFollows) {
               if (const {kFollowsNone, kFollowsRx, kFollowsTx}.contains(picked)) position.slots[kSlotSecondReceiverFollows] = picked as String;
+            } else if (kind == kSlotVoiceSource || kind == kSlotOperatorAudio || kind == kSlotData) {
+              // A word the reader checks, not a node: an unknown one reads as the default.
+              if (picked is String) position.slots['$kind'] = picked;
             } else if (picked == null || (picked is String && _onStation(picked, hasNode))) {
               position.slots['$kind'] = picked as String?;
             }

@@ -176,7 +176,7 @@ void main() {
   // the dialog, and Backspace leaving the bad takes behind.
   testWidgets('Record All plays each word just read apart, Space takes it and asks for the next, Backspace records it again', (tester) async {
     // Messages from this computer: what records on the desk's microphone.
-    await services.settings.setVoiceKeyingSource(VoiceKeyingSource.words);
+    await services.cat.selectVoiceKeyingSource(VoiceKeyingSource.words);
     services.cat.keyer('A').voicedWords!.root();
     await tester.runAsync(pumpEventQueue);
     final words = services.cat.keyer('A').voicedWords!;

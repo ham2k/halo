@@ -537,17 +537,19 @@ extension _SetRows on StationPanel {
   /// said once, as it happens, with nothing on any row to show for it.
   void _flexSliceNotice(String text) => services.statusBar.showNotice(key: 'flex:slice', icon: 'radio', text: text, persist: false);
 
-  /// Where the set's radio is heard, and where its microphone is: in HaLo,
-  /// or on the radio itself. Chosen per set's radio, since a slice of a
-  /// Flex is a receiver the radio's editor does not reach.
+  /// The devices the set's radio's audio comes and goes through: the radio's
+  /// own stream, or one of this computer's sound cards (a radio on a USB codec).
+  /// Chosen per set's radio, since a slice of a Flex is a receiver the radio's
+  /// editor does not reach. Where the audio goes is Audio Routing's answer, so
+  /// On the radio is a device only under Custom, and a direction the answer
+  /// keeps on the radio reads Not used (audio.md § 11.4); Data on asks receive's
+  /// device too, for the modems.
   Widget? _radioAudioRow(BuildContext context, String? uuid, {required EdgeInsets inset}) {
     if (uuid == null) return null;
     final st = context.t.settings.station;
-    final here = isMobilePlatform ? st.audioOnThisDevice : st.audioOnThisComputer;
     const onRadio = 'radio', onHere = 'here', cardPrefix = 'card:';
-    // On the radio, through the radio's own audio, or through one of this
-    // computer's sound cards (a radio on a USB codec): a card picked that is
-    // not listed now stays shown by its name, rather than reading as None.
+    // A card picked that is not listed now stays shown by its name, rather
+    // than reading as nothing picked.
     Widget choice(
       String label, {
       required bool own,
@@ -556,39 +558,56 @@ extension _SetRows on StationPanel {
       required ({String? id, String? name})? picked,
       required Future<void> Function(bool on) setOwn,
       required Future<void> Function(AudioDevice card) setCard,
+      required bool? through,
     }) {
+      if (through == false) {
+        return DropdownButtonFormField<String>(
+          key: ValueKey('$label:$uuid:unused'),
+          isExpanded: true,
+          icon: dropdownTrailingIcon,
+          decoration: poloFieldDecoration(context, label),
+          disabledHint: Text(st.audioNotUsed, overflow: TextOverflow.ellipsis),
+          items: const [],
+          onChanged: null,
+        );
+      }
       final value = switch (picked) {
         (:final id, name: _)? => '$cardPrefix$id',
         null => ownPicked ? onHere : onRadio,
       };
+      // Under an answer that sends this direction through here, On the radio
+      // is no device to pick: nothing picked yet reads as a prompt to pick one.
+      final shown = through == true && value == onRadio ? null : value;
       final listed = {for (final card in cards) card.key};
       return DropdownButtonFormField<String>(
         key: ValueKey('$label:$uuid:$value'),
         isExpanded: true,
-        initialValue: value,
+        initialValue: shown,
         icon: dropdownTrailingIcon,
         decoration: poloFieldDecoration(context, label),
+        hint: Text(st.audioPickDevice, overflow: TextOverflow.ellipsis),
         menuMaxHeight: dropdownMenuMaxHeight(context),
         items: [
           if (own || ownPicked)
             DropdownMenuItem(
               value: onHere,
-              child: Text(here, overflow: TextOverflow.ellipsis),
+              child: Text(st.audioDirectFromRadio, overflow: TextOverflow.ellipsis),
             ),
           for (final card in cards)
             DropdownMenuItem(
               value: '$cardPrefix${card.key}',
-              child: Text(st.audioThroughCard(name: card.name ?? card.key), overflow: TextOverflow.ellipsis),
+              child: Text(card.name ?? card.key, overflow: TextOverflow.ellipsis),
             ),
           if (picked case (:final id, :final name)? when !listed.contains(id))
             DropdownMenuItem(
               value: value,
-              child: Text(st.audioThroughCard(name: name ?? id ?? ''), overflow: TextOverflow.ellipsis),
+              child: Text(name ?? id ?? '', overflow: TextOverflow.ellipsis),
             ),
-          DropdownMenuItem(
-            value: onRadio,
-            child: Text(st.audioOnTheRadio, overflow: TextOverflow.ellipsis),
-          ),
+          if (through == null)
+            DropdownMenuItem(
+              value: onRadio,
+              child: Text(st.audioOnTheRadio, overflow: TextOverflow.ellipsis),
+            ),
         ],
         onChanged: (pick) {
           if (pick == null || pick == value) return;
@@ -606,26 +625,31 @@ extension _SetRows on StationPanel {
     final heardCards = _cat.computerCards(input: true);
     final talkCards = _cat.takesCardMicrophone(uuid) ? _cat.computerCards(input: false) : const <Capability>[];
     final heard = _cat.heardCard(uuid), talked = _cat.talkCard(uuid);
+    final answer = _cat.operatorAudio;
+    final forModems = _cat.dataAnswer(uuid) != false && services.settings.experimentEnabled('modem') /* stored key, see experiments.yaml */;
+    final receive = answer.receive == false && forModems ? true : answer.receive;
     final choices = [
       if (_cat.offersReceiveAudio(uuid) || heardCards.isNotEmpty || heard != null)
         choice(
-          st.listenToAudio,
+          st.receiveAudio,
           own: _cat.offersReceiveAudio(uuid),
           ownPicked: _cat.hearsInHalo(uuid),
           cards: heardCards,
           picked: heard,
           setOwn: (on) => _cat.setHearsInHalo(uuid, on),
           setCard: (card) => _cat.setHeardCard(uuid, card),
+          through: receive,
         ),
       if (_cat.offersTalkAudio(uuid) || talkCards.isNotEmpty || talked != null)
         choice(
-          st.microphone,
+          st.transmitAudio,
           own: _cat.offersTalkAudio(uuid),
           ownPicked: _cat.talksThroughHalo(uuid),
           cards: talkCards,
           picked: talked,
           setOwn: (on) => _cat.setTalksThroughHalo(uuid, on),
           setCard: (card) => _cat.setTalkCard(uuid, card),
+          through: answer.transmit,
         ),
     ];
     if (choices.isEmpty) return null;

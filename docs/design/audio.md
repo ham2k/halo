@@ -256,9 +256,9 @@ switcher owes its restores, is still to do. The radio keeps playing its own
 headphone mix to the GUI client; the operator mutes that there.
 
 **The operator asks for it per receiver**, under the `audio` experiment:
-each set's details offer **Listen to Audio** and **Microphone**, each **On
-This Computer** (**On This Device** on a phone or tablet) or **On The
-Radio**, for a radio whose `audio` brings channels in or sends them out
+the Audio, CW and Data dialog's Devices offer each set's radio **Receive
+Audio** and **Transmit Audio**: **Direct from the radio**, a sound card, or
+(under Custom, § 11.3) **On The Radio**, for a radio whose `audio` brings channels in or sends them out
 (station-model.md § 4). They are its position's `rxAudio` and `txAudio`
 slots, picking the radio's own audio or None (station-model.md § 5.1). Per
 receiver because a slice of a Flex is an entry of its own, which the radio's
@@ -590,13 +590,12 @@ on behaves differently with two members than with three.
 
 ## 11. The operator's setup: Audio, CW and Data
 
-Status: stage 1 built (§ 11.5); the rest is design. The row and the dialog
-hold today's settings: a set's Listen to Audio and Microphone, two dropdowns
-listing every sound card on the computer beside the radio's own audio, and
-the CW key, the phone keying and the SO2R switcher around them. The operator
-is still asked for devices the connection already names. The later stages
-make the dialog ask how the station is operated, and name devices only where
-nothing else does.
+Status: stages 1 and 2 built (§ 11.6); the rest is design. The dialog asks
+Audio Routing and Data, and they decide what is heard, sent and run; Devices
+lists a set's Receive Audio and Transmit Audio, two dropdowns of every sound
+card on the computer beside the radio's own audio. The operator is still
+asked for devices the connection already names, and CW and Voice messages
+are still their pickers. Stage 3 names devices only where nothing else does.
 
 ### 11.1 What the radio's connection already says
 
@@ -638,10 +637,11 @@ dialog.
 The questions come in the order each informs the next, and a group shows only
 when an earlier answer makes it relevant:
 
-1. **Your audio**: All on the radio; Listen on this computer, mic on the
-   radio; All on this computer; Custom. The operator's choice, for the whole
-   station.
-2. **You**, when the operator listens here: Headphones, and Microphone when
+1. **Audio Routing** ("Where do you want audio to come from?"): All on the radio; Listen on this computer, mic on the
+   radio; All on this computer; Custom. The operator's choice for the
+   arrangement in use (§ 11.4). Absent without the audio experiment, where
+   only All on the radio is possible.
+2. **Your Audio**, when the operator listens here: Headphones, and Microphone when
    they talk here too. These are the operator's own picks
    (station-model.md § 6.1), and replace the Audio Mixing row's Output and
    Microphone pickers; the row keeps its mixing.
@@ -653,6 +653,14 @@ when an earlier answer makes it relevant:
 5. **Voice messages**: the radio's message memories; played from this
    computer; or none.
 6. **Data**: none; or modems on this computer, which receive and transmit.
+   On, the radio's receive audio is opened for the modems even while the
+   operator listens on the radio, muted in the mix; off, no modem runs on it
+   and none transmits, and the modem panel says Data is None. On until the
+   operator answers. Shown only under the modems' experiment. Transmitting
+   goes through the radio's transmit audio, which is also the operator's
+   microphone on PTT, so until stage 3 separates the two, FT8 and the
+   computer's voice messages send only where the operator talks through this
+   computer (All on this computer, or Custom).
 7. **Devices**, always shown, so the setup reads as what it is: per radio,
    Receive Audio, Transmit Audio, its voice and data input, and PTT; for this
    computer, Monitor and Voice recording. Each is stated where the
@@ -667,8 +675,30 @@ when an earlier answer makes it relevant:
 Answers that carry audio through the computer are offered only where the
 engine is (§ 1), and behind its experiment until it ships.
 
-The keying answers are the station's. A set whose radio keys differently from
-the other (Radio B on its own keyer) is one of the things Custom opens.
+### 11.4 Where the answers live
+
+The answers follow the radio picked as the current one, as its antennas and
+its audio devices already do (station-model.md § 5): selecting the FLEX brings
+back its setup, selecting the FT-891 brings back the 891's, and a radio added
+on a port of a switch the FLEX already uses inherits everything upstream of
+it, since the wiring is the station's, not a radio's (station-model.md § 7).
+
+- **CW, Voice messages and Data are each position's.** CW is the position's
+  key in use and Voice messages its phone keying source, shown as answers
+  over the picks they always were; neither is stored twice. The phone keying
+  source moves from the set (A, B) to the position, so a FLEX alone and its
+  second slice working as Radio B each keep their own.
+- **Audio Routing is the arrangement's**, stored on the current radio's position
+  until station modes (SO2R, satellite cross-band) make the mode part of what
+  an arrangement is keyed by, and named station configurations bundle them.
+  Under SO2R both sets share it: either both radios are heard through this
+  computer, or both through the SO2R device. Radio B holds no answer of its
+  own.
+- **Devices are each radio's**, under whatever Audio Routing says: which sound
+  device, which channel, which input.
+- **The headphones and the microphone are this computer's**, the operator's
+  own picks beside the positions (station-model.md § 6.1), whichever radio is
+  current.
 
 **The radio's input follows the use.** A radio that selects its transmit
 input (a Flex's MIC, BAL, LINE, ACC and PC; an Icom's DATA MOD; a Yaesu's data
@@ -683,7 +713,7 @@ the modems still take the radio's receive audio, and Devices says so.
 **CW sidetone stays on the radio's**: it is the one that matches what is sent,
 and network audio would put latency between the paddle and the ear.
 
-### 11.4 What moves
+### 11.5 What moves
 
 - Full Duplex goes to the Flex's own editor, where its other radio-wide
   settings are.
@@ -695,17 +725,23 @@ and network audio would put latency between the paddle and the ear.
   Configuration: it is a logging choice, not a setup.
 - More Details, left with nothing, goes.
 
-### 11.5 Stages
+### 11.6 Stages
 
 1. **The row and the dialog over today's settings.** Built
    (`station_panel_setup.dart`): everything above that exists today is in
    the dialog, More Details is gone, and the second line is said from the
    existing picks.
-2. **The answers drive the keying.** Your audio, CW, Voice messages and Data
-   are stored and decide what is keyed and routed.
+2. **The answers drive the keying.** Built: Audio Routing and Data are
+   stored on the position (§ 11.4) and decide what is heard, sent and run;
+   the phone keying source moves from the set to the position; Devices lists
+   devices only, with On The Radio under Custom and Not used where the
+   answer keeps a direction on the radio.
 3. **Devices stated or asked.** The pairing's audio read as in § 11.1, the
    channel asked only where ambiguous, and the radio's input switched with
-   the use.
+   the use, which also lets data and the computer's voice messages transmit
+   while the operator's microphone stays on the radio; CW and Voice messages
+   asked as answers over their picks; Audio Routing's SO2R form (through this
+   computer or the SO2R device).
 4. **More receivers.** Deferred.
 
 ## 12. What changes in the code

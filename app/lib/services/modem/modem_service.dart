@@ -29,9 +29,12 @@ bool modemsAvailable(SettingsService settings) => settings.experimentEnabled('mo
 
 /// Why a [ModemWatch] reads nothing.
 enum ModemProblem {
-  /// The radio's receive audio does not reach this device: its set's Listen
-  /// to Audio is not On This Computer, or it is not connected.
+  /// The radio's receive audio does not reach this device: no Receive Audio
+  /// is picked for it, or it is not connected.
   noAudio,
+
+  /// The radio's Data answer is None: the operator keeps modems off it.
+  dataOff,
 
   /// The modem would not open on that audio.
   failed,
@@ -290,6 +293,10 @@ class ModemService {
 
   final _watches = <String, ModemWatch>{};
 
+  /// Whether [radio]'s Data answer is None (audio.md § 11.3): no modem reads it and none sends
+  /// on it. Never answered reads it while it is heard, as before the question was asked.
+  bool _dataOff(String radio) => cat.dataAnswer(radio) == false;
+
   /// A lease on the [kind] modem on [radio] (a station node's uuid).
   /// Release it when done; the modem closes with the last.
   ModemWatch watch(String radio, DecoderKind kind) {
@@ -415,7 +422,8 @@ class ModemWatch extends ChangeNotifier {
       return FtxTransmitter(
         kind,
         heard,
-        player: () => _service._player(radio),
+        player: () => _service._dataOff(radio) ? null : _service._player(radio),
+        dataOff: () => _service._dataOff(radio),
         siblings: () => [
           for (final other in _service._watches.values)
             if (other != this && other.radio == radio) ?other._transmitter,
@@ -444,7 +452,7 @@ class ModemWatch extends ChangeNotifier {
 
   void _onCat() {
     _noteDial();
-    final source = _service._receiveAudio(radio);
+    final source = _service._dataOff(radio) ? null : _service._receiveAudio(radio);
     if (source != null && identical(source, _source) && _modem != null && !_modem!.isClosed) {
       _restamp();
       _reverse();
@@ -454,7 +462,7 @@ class ModemWatch extends ChangeNotifier {
     final hadStreams = _streams.isNotEmpty;
     _close();
     if (source == null) {
-      _setProblem(ModemProblem.noAudio);
+      _setProblem(_service._dataOff(radio) ? ModemProblem.dataOff : ModemProblem.noAudio);
       return;
     }
     try {
@@ -538,11 +546,11 @@ class ModemWatch extends ChangeNotifier {
         // on, and nothing the station reports would say so.
         final stopped = _source;
         _close();
-        final again = _service._receiveAudio(radio);
+        final again = _service._dataOff(radio) ? null : _service._receiveAudio(radio);
         if (again != null && !identical(again, stopped)) {
           _onCat();
         } else {
-          _setProblem(ModemProblem.noAudio);
+          _setProblem(_service._dataOff(radio) ? ModemProblem.dataOff : ModemProblem.noAudio);
         }
       case ModemLostEvent():
         // Its events backed up past what it holds: the copy has a hole, a

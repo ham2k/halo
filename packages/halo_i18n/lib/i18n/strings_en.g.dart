@@ -4796,11 +4796,14 @@ class Translations$operation$decoder$en {
 	/// en: 'No radio is connected for logging.'
 	String get noRadio => 'No radio is connected for logging.';
 
-	/// en: 'The radio's receive audio does not reach this device. Set Listen to Audio to On This Computer for it.'
-	String get noAudio => 'The radio\'s receive audio does not reach this device. Set Listen to Audio to On This Computer for it.';
+	/// en: 'The radio's receive audio does not reach this device. Pick its Receive Audio under Audio, CW and Data.'
+	String get noAudio => 'The radio\'s receive audio does not reach this device. Pick its Receive Audio under Audio, CW and Data.';
 
 	/// en: 'Something went wrong sending it.'
 	String get failed => 'Something went wrong sending it.';
+
+	/// en: 'Data is None for this radio: set it to Modems on this computer under Audio, CW and Data.'
+	String get dataOff => 'Data is None for this radio: set it to Modems on this computer under Audio, CW and Data.';
 
 	/// en: 'Listening for ${mode}…'
 	String listening({required Object mode}) => 'Listening for ${mode}…';
@@ -7804,9 +7807,6 @@ class Translations$settings$station$en {
 	/// en: 'Slice ${letter} is not in use on this radio — pick another slice, or create it in SmartSDR'
 	String flexSliceMissing({required Object letter}) => 'Slice ${letter} is not in use on this radio — pick another slice, or create it in SmartSDR';
 
-	/// en: 'Listen to Audio'
-	String get listenToAudio => 'Listen to Audio';
-
 	/// en: 'Full Duplex'
 	String get fullDuplex => 'Full Duplex';
 
@@ -7848,8 +7848,8 @@ class Translations$settings$station$en {
 	/// en: '${audio}, plus CW and voice messages here'
 	String audioSetupPlusCwVoice({required Object audio}) => '${audio}, plus CW and voice messages here';
 
-	/// en: 'You'
-	String get audioSetupYou => 'You';
+	/// en: 'Your Audio'
+	String get audioSetupYou => 'Your Audio';
 
 	/// en: 'Two Radios'
 	String get audioSetupTwoRadios => 'Two Radios';
@@ -7866,6 +7866,33 @@ class Translations$settings$station$en {
 	/// en: 'More Receivers'
 	String get audioSetupMoreReceivers => 'More Receivers';
 
+	/// en: 'Audio Routing'
+	String get audioSetupYourAudio => 'Audio Routing';
+
+	/// en: 'Where do you want audio to come from?'
+	String get audioSetupYourAudioQuestion => 'Where do you want audio to come from?';
+
+	/// en: 'All on the radio'
+	String get audioSetupAnswerRadio => 'All on the radio';
+
+	/// en: 'Listen on this computer, mic on the radio'
+	String get audioSetupAnswerListen => 'Listen on this computer, mic on the radio';
+
+	/// en: 'All on this computer'
+	String get audioSetupAnswerHere => 'All on this computer';
+
+	/// en: 'Custom'
+	String get audioSetupAnswerCustom => 'Custom';
+
+	/// en: 'Data'
+	String get audioSetupData => 'Data';
+
+	/// en: 'None'
+	String get audioSetupDataNone => 'None';
+
+	/// en: 'Modems on this computer'
+	String get audioSetupDataHere => 'Modems on this computer';
+
 	/// en: 'Volume'
 	String get audioVolume => 'Volume';
 
@@ -7878,17 +7905,23 @@ class Translations$settings$station$en {
 	/// en: '${name} (devices could not be listed)'
 	String audioDevicesUnlisted({required Object name}) => '${name} (devices could not be listed)';
 
-	/// en: 'On This Computer'
-	String get audioOnThisComputer => 'On This Computer';
-
-	/// en: 'On This Device'
-	String get audioOnThisDevice => 'On This Device';
-
 	/// en: 'On The Radio'
 	String get audioOnTheRadio => 'On The Radio';
 
-	/// en: 'Through ${name}'
-	String audioThroughCard({required Object name}) => 'Through ${name}';
+	/// en: 'Receive Audio'
+	String get receiveAudio => 'Receive Audio';
+
+	/// en: 'Transmit Audio'
+	String get transmitAudio => 'Transmit Audio';
+
+	/// en: 'Direct from the radio'
+	String get audioDirectFromRadio => 'Direct from the radio';
+
+	/// en: 'Not used'
+	String get audioNotUsed => 'Not used';
+
+	/// en: 'Pick a device'
+	String get audioPickDevice => 'Pick a device';
 
 	/// en: '${set}: ${name}'
 	String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
@@ -8600,11 +8633,11 @@ class Translations$settings$station$en {
 	/// en: 'Memories in ${radio}'
 	String phoneKeyingRadio({required Object radio}) => 'Memories in ${radio}';
 
-	/// en: 'Audio on this computer'
-	String get phoneKeyingComputer => 'Audio on this computer';
+	/// en: 'Audio from this computer'
+	String get phoneKeyingComputer => 'Audio from this computer';
 
-	/// en: 'Audio and words on this computer'
-	String get phoneKeyingComputerWords => 'Audio and words on this computer';
+	/// en: 'Audio and words from this computer'
+	String get phoneKeyingComputerWords => 'Audio and words from this computer';
 
 	/// en: 'Phone keying is off'
 	String get phoneKeyingOff => 'Phone keying is off';
@@ -15011,8 +15044,9 @@ extension on Translations {
 			'operation.decoder.pitchHz' => 'Pitch (Hz)',
 			'operation.decoder.markHz' => 'Mark (Hz)',
 			'operation.decoder.noRadio' => 'No radio is connected for logging.',
-			'operation.decoder.noAudio' => 'The radio\'s receive audio does not reach this device. Set Listen to Audio to On This Computer for it.',
+			'operation.decoder.noAudio' => 'The radio\'s receive audio does not reach this device. Pick its Receive Audio under Audio, CW and Data.',
 			'operation.decoder.failed' => 'Something went wrong sending it.',
+			'operation.decoder.dataOff' => 'Data is None for this radio: set it to Modems on this computer under Audio, CW and Data.',
 			'operation.decoder.listening' => ({required Object mode}) => 'Listening for ${mode}…',
 			'operation.decoder.pitch' => ({required Object hz}) => '${hz} Hz',
 			'operation.decoder.speed' => ({required Object wpm}) => '${wpm} WPM',
@@ -15053,9 +15087,9 @@ extension on Translations {
 			'operation.spotKeysWrappedUp' => 'Wrapped around to the bottom of the band',
 			'operation.spotKeysWrappedDown' => 'Wrapped around to the top of the band',
 			'operation.generalOperation' => 'General Operation',
-			'operation.lifecycle.paused' => 'Paused',
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.paused' => 'Paused',
 			'operation.lifecycle.pausedFor' => ({required Object time}) => 'Paused for ${time}',
 			'operation.lifecycle.completed' => 'Operation Completed',
 			'operation.lifecycle.start' => 'Mark the start',
@@ -15567,9 +15601,9 @@ extension on Translations {
 			'map.outlineIssue.link' => 'Issues?',
 			'map.outlineIssue.title' => 'Report an outline issue',
 			'map.outlineIssue.reference' => 'Which outline',
-			'map.outlineIssue.severity' => 'How bad is it?',
 			_ => null,
 		} ?? switch (path) {
+			'map.outlineIssue.severity' => 'How bad is it?',
 			'map.outlineIssue.minor' => 'Minor nit',
 			'map.outlineIssue.major' => 'Big deal',
 			'map.outlineIssue.explanation' => 'What\'s wrong with it?',
@@ -16081,9 +16115,9 @@ extension on Translations {
 			'settings.catServer.description' => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Power Logger.',
 			'settings.catServer.protocol' => 'Protocol',
 			'settings.catServer.protocolOpts.off' => 'Disabled',
-			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
 			_ => null,
 		} ?? switch (path) {
+			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'Ham Radio Deluxe®',
 			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
@@ -16595,9 +16629,9 @@ extension on Translations {
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'Log not backed up since ${time}',
 			'settings.syncPanel.stuckText' => 'Sync keeps failing. What you log stays on this device until it gets through.',
 			'settings.syncPanel.openSettings' => 'Open Sync settings',
-			'settings.accounts.title' => 'Accounts, Services & Data Sources',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.title' => 'Accounts, Services & Data Sources',
 			'settings.accounts.none' => 'No active extensions with accounts',
 			'settings.accounts.notConfigured' => 'Not configured',
 			'settings.accounts.connected' => 'Connected',
@@ -16768,7 +16802,6 @@ extension on Translations {
 			'settings.station.flexCloseSlice' => 'Close Slice',
 			'settings.station.flexSliceInvalid' => 'Pick one of the radio\'s slices, A through H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} is not in use on this radio — pick another slice, or create it in SmartSDR',
-			'settings.station.listenToAudio' => 'Listen to Audio',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'The radio\'s other slices keep receiving while it transmits',
 			'settings.station.fullDuplexOff' => 'The radio\'s other slices are muted while it transmits',
@@ -16782,20 +16815,31 @@ extension on Translations {
 			'settings.station.audioSetupPlusCw' => ({required Object audio}) => '${audio}, plus CW here',
 			'settings.station.audioSetupPlusVoice' => ({required Object audio}) => '${audio}, plus voice messages here',
 			'settings.station.audioSetupPlusCwVoice' => ({required Object audio}) => '${audio}, plus CW and voice messages here',
-			'settings.station.audioSetupYou' => 'You',
+			'settings.station.audioSetupYou' => 'Your Audio',
 			'settings.station.audioSetupTwoRadios' => 'Two Radios',
 			'settings.station.audioSetupCw' => 'CW',
 			'settings.station.audioSetupVoice' => 'Voice Messages',
 			'settings.station.audioSetupDevices' => 'Devices',
 			'settings.station.audioSetupMoreReceivers' => 'More Receivers',
+			'settings.station.audioSetupYourAudio' => 'Audio Routing',
+			'settings.station.audioSetupYourAudioQuestion' => 'Where do you want audio to come from?',
+			'settings.station.audioSetupAnswerRadio' => 'All on the radio',
+			'settings.station.audioSetupAnswerListen' => 'Listen on this computer, mic on the radio',
+			'settings.station.audioSetupAnswerHere' => 'All on this computer',
+			'settings.station.audioSetupAnswerCustom' => 'Custom',
+			'settings.station.audioSetupData' => 'Data',
+			'settings.station.audioSetupDataNone' => 'None',
+			'settings.station.audioSetupDataHere' => 'Modems on this computer',
 			'settings.station.audioVolume' => 'Volume',
 			'settings.station.audioOutput' => 'Output',
 			'settings.station.audioOutputDefault' => 'The system\'s default output',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (devices could not be listed)',
-			'settings.station.audioOnThisComputer' => 'On This Computer',
-			'settings.station.audioOnThisDevice' => 'On This Device',
 			'settings.station.audioOnTheRadio' => 'On The Radio',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Through ${name}',
+			'settings.station.receiveAudio' => 'Receive Audio',
+			'settings.station.transmitAudio' => 'Transmit Audio',
+			'settings.station.audioDirectFromRadio' => 'Direct from the radio',
+			'settings.station.audioNotUsed' => 'Not used',
+			'settings.station.audioPickDevice' => 'Pick a device',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMonitor' => 'Monitor',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
@@ -17099,6 +17143,8 @@ extension on Translations {
 			'settings.station.keyerNotSupported' => 'Not supported by current radio',
 			'settings.station.catControlPreferences' => 'CAT Control Preferences',
 			'settings.station.chooseTransceiver' => 'Choose transceiver',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.configurationSection' => 'More details',
 			'settings.station.noTransceiverSelected' => 'No transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'Use ${name} for the Main VFO',
@@ -17110,8 +17156,6 @@ extension on Translations {
 			'settings.station.equipmentInUse' => 'Radio Controls',
 			'settings.station.noTransceiver' => 'None',
 			'settings.station.peerRadioNotAvailable' => 'Not available',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.peerRadioOnDevice' => ({required Object device}) => 'On ${device}',
 			'settings.station.peerRadioElsewhereTitle' => ({required Object radio}) => '${radio} is on another device',
 			'settings.station.peerRadioElsewhereMessage' => ({required Object device}) => 'This radio is connected to ${device}. Its connection and settings are configured on that device.',
@@ -17143,8 +17187,8 @@ extension on Translations {
 			'settings.station.phoneKeying' => 'Phone Keying',
 			'settings.station.phoneKeyingNone' => 'None',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'Memories in ${radio}',
-			'settings.station.phoneKeyingComputer' => 'Audio on this computer',
-			'settings.station.phoneKeyingComputerWords' => 'Audio and words on this computer',
+			'settings.station.phoneKeyingComputer' => 'Audio from this computer',
+			'settings.station.phoneKeyingComputerWords' => 'Audio and words from this computer',
 			'settings.station.phoneKeyingOff' => 'Phone keying is off',
 			'settings.station.computerVoiceSettings' => 'Computer Audio',
 			'settings.station.cwKeyingOptions' => 'CW Keying Options',
@@ -17613,6 +17657,8 @@ extension on Translations {
 			'settings.developer.catalogSearchBleeding' => 'Bleeding or better',
 			'settings.about.notices' => 'Notices & Messages',
 			'settings.about.noticesDescription' => 'Announcements and status messages',
+			_ => null,
+		} ?? switch (path) {
 			'settings.about.releaseNotes' => 'Release Notes',
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
 			'settings.about.credits' => 'Credits',
@@ -17624,8 +17670,6 @@ extension on Translations {
 			'settings.credits.teamPoLo' => 'Team PoLo',
 			'settings.credits.creator' => 'Creator & Lead Developer',
 			'settings.credits.developer' => 'Developer',
-			_ => null,
-		} ?? switch (path) {
 			'settings.credits.leadSupport' => 'Lead Support & Documentation',
 			'settings.credits.moreContributors' => 'More contributors',
 			'settings.credits.codeContributor' => ({required Object contributions}) => 'Code Contributor: ${contributions}',
@@ -18127,6 +18171,8 @@ extension on Translations {
 			'confirmDevice.linkIt' => 'Link Device',
 			'switchAccounts.noAccountDetails' => 'No account details yet',
 			'switchAccounts.currentAccount' => 'Current account',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => 'Other accounts',
 			'switchAccounts.linkToAnother' => 'Link to another account',
 			'switchAccounts.linkWithSibling' => 'Link with other Ham2K App',
@@ -18138,8 +18184,6 @@ extension on Translations {
 			'switchAccounts.siblingOpenFailed' => ({required Object app}) => 'Could not open ${app}.',
 			'switchAccounts.siblingLinkRenewed' => ({required Object app}) => 'The link expired and a new one is ready — open ${app} again.',
 			'switchAccounts.tryAgain' => 'Try again',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.linkWithQr' => 'Link with a QR code',
 			'switchAccounts.linkWithQrDescription' => 'Scan it from a device already using the account',
 			'switchAccounts.linkWithEmail' => 'Link with an email address',

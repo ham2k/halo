@@ -18,6 +18,13 @@ abstract class KeyingStation {
   /// name ([peerKeyIsInUse]).
   String? get keyInUse;
 
+  /// Where this keyer's radio plays its phone messages from: its position's pick
+  /// (`CatService.voiceSourceFor`).
+  VoiceKeyingSource get voiceSource;
+
+  /// Stores [source] as this keyer's radio's.
+  Future<void> setVoiceSource(VoiceKeyingSource source);
+
   /// Whether what keys for the radio in use is the PEER's own key: its radio
   /// fills radio1, and this operator either never chose a key for it or
   /// chose that radio itself. An explicit None means None — a default does

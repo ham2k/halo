@@ -3387,7 +3387,6 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String get flexCloseSlice => '关闭 Slice';
 	@override String get flexSliceInvalid => '请选择电台的某个 Slice，A 到 H';
 	@override String flexSliceMissing({required Object letter}) => '此电台未使用 Slice ${letter}——请选择其他 Slice，或在 SmartSDR 中创建';
-	@override String get listenToAudio => '收听音频';
 	@override String get fullDuplex => '全双工';
 	@override String get fullDuplexOn => '电台发射时，其他 Slice 继续接收';
 	@override String get fullDuplexOff => '电台发射时，其他 Slice 静音';
@@ -3397,10 +3396,7 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String get audioOutput => '输出';
 	@override String get audioOutputDefault => '系统默认输出';
 	@override String audioDevicesUnlisted({required Object name}) => '${name}（无法列出设备）';
-	@override String get audioOnThisComputer => '在此电脑上';
-	@override String get audioOnThisDevice => '在此设备上';
 	@override String get audioOnTheRadio => '在电台上';
-	@override String audioThroughCard({required Object name}) => '通过 ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}：${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => '左';
@@ -8532,7 +8528,6 @@ extension on TranslationsZh {
 			'settings.station.flexCloseSlice' => '关闭 Slice',
 			'settings.station.flexSliceInvalid' => '请选择电台的某个 Slice，A 到 H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => '此电台未使用 Slice ${letter}——请选择其他 Slice，或在 SmartSDR 中创建',
-			'settings.station.listenToAudio' => '收听音频',
 			'settings.station.fullDuplex' => '全双工',
 			'settings.station.fullDuplexOn' => '电台发射时，其他 Slice 继续接收',
 			'settings.station.fullDuplexOff' => '电台发射时，其他 Slice 静音',
@@ -8542,10 +8537,7 @@ extension on TranslationsZh {
 			'settings.station.audioOutput' => '输出',
 			'settings.station.audioOutputDefault' => '系统默认输出',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name}（无法列出设备）',
-			'settings.station.audioOnThisComputer' => '在此电脑上',
-			'settings.station.audioOnThisDevice' => '在此设备上',
 			'settings.station.audioOnTheRadio' => '在电台上',
-			'settings.station.audioThroughCard' => ({required Object name}) => '通过 ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}：${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => '左',
@@ -8920,12 +8912,12 @@ extension on TranslationsZh {
 			'settings.station.ic705Troubleshooting' => '电台只有**一个**远程控制会话。登录被忽略时，几乎总是有其他程序在使用它。\n\n- **关闭任何其他客户端。** 连接到同一电台的 wfview 或 RS-BA1 会占用这个会话，在此期间这里的登录会被直接忽略。\n- **检查电台的网络设置。** 必须开启 WLAN，电台必须在同一网络上，并且必须启用其远程控制（Network）功能。\n- **端口必须一致**：与电台的 Control Port 和 Serial Port（UDP）一致，或与转发到它们的端口一致。端口错误时电台毫无回应，和没开机一样。\n- 如果一直卡住，**请将电台的 WLAN 关闭再打开**。这样可以可靠地清除卡在电台上的会话。\n\n**密码错误会被明确拒绝**，而不是毫无回应。如果您看到的是这里而不是“被拒绝”的消息，问题就不在密码。',
 			'settings.station.icomLanTroubleshooting' => '电台只有**一个**远程控制会话。登录被忽略时，几乎总是有其他程序在使用它。\n\n- **关闭任何其他客户端。** 连接到同一电台的 wfview、RS-BA1 或 Icom 的 Remote Utility 会占用这个会话，在此期间这里的登录会被直接忽略。\n- **检查电台的网络设置。** 其 LAN 端口必须与此设备连接到同一网络，必须开启其 **Network Control**，并且用户名和密码必须已在电台上设置为网络用户。\n- **端口必须一致**：与电台的 Control Port 和 Serial Port（UDP）一致，或与转发到它们的端口一致。端口错误时电台毫无回应，和没开机一样。\n- **如果能连接但始终没有应答**，这里的 CI-V 地址必须与电台的 CI-V ADDRESS 菜单一致。此条目预填了该型号的出厂地址。\n- 如果一直卡住，**请将电台关机再开机**。',
 			'settings.station.statusStale' => '无响应',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => '未连接',
 			'settings.station.statusConnecting' => '正在连接…',
 			'settings.station.statusDisconnecting' => '正在断开连接…',
 			'settings.station.statusError' => '连接失败',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => '当前电台设置',
 			'settings.station.antennaBands' => '波段',
 			'settings.station.antennaType' => '天线类型',
@@ -9434,12 +9426,12 @@ extension on TranslationsZh {
 			'commands.settingOn' => '已开启',
 			'commands.settingOff' => '已关闭',
 			'commands.settingEmpty' => '（空）',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '（已设置）',
 			'commands.settingSecretUnset' => '（未设置）',
 			'commands.settingSelectedCount' => ({required Object count}) => '已选择 ${count} 个',
 			'commands.settingExpectsOnOff' => 'on 或 off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '以下之一：${choices}',
 			'commands.settingExpectsNumber' => '一个数字',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”已不再可用',
@@ -9948,12 +9940,12 @@ extension on TranslationsZh {
 			'offline.retryReached' => '已恢复在线。',
 			'offline.retryUnreachable' => '仍然没有响应。',
 			'offline.retryNotAttempted' => '目前没有需要发送的内容。',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => '刚刚尝试过——请稍等片刻。',
 			'offline.retryDisabled' => '同步已关闭，因此没有可用于探测的服务。',
 			'offline.syncService' => 'Ham2K LoFi 同步',
 			'offline.retryInFlight' => '正在尝试——请稍候。',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',

@@ -36,6 +36,9 @@ enum FtxTransmitProblem {
   /// or takes no key from here.
   noComputerAudio,
 
+  /// The radio's Data answer is None: the operator keeps modems off it.
+  dataOff,
+
   /// The radio's keyer would not play it ([FtxTransmitter.keyerProblem]).
   refused,
 
@@ -60,10 +63,12 @@ class FtxTransmitter extends ChangeNotifier {
     this.kind,
     Stream<ModemHeard> heard, {
     required this._player,
+    bool Function()? dataOff,
     Iterable<FtxTransmitter> Function()? siblings,
     String Function(Float32List samples)? writeAudio,
     Float32List Function(String kind, String message, double audioHz)? synthesize,
-  }) : _siblings = siblings ?? (() => const []),
+  }) : _dataOff = dataOff ?? (() => false),
+       _siblings = siblings ?? (() => const []),
        _writeAudio = writeAudio ?? _writeTemp,
        _synthesize = synthesize ?? ((kind, message, audioHz) => Modem.synthesize(kind, message, audioHz: audioHz)) {
     _heard = heard.listen(_onHeard);
@@ -71,6 +76,12 @@ class FtxTransmitter extends ChangeNotifier {
 
   final DecoderKind kind;
   final MadeMessagePlayer? Function() _player;
+
+  /// Whether the radio's Data answer keeps modems off it, which [_player] then finds nothing for.
+  final bool Function() _dataOff;
+
+  /// Why nothing plays, once [_player] found nothing: the operator's None, or no audio.
+  FtxTransmitProblem get _noPlayer => _dataOff() ? FtxTransmitProblem.dataOff : FtxTransmitProblem.noComputerAudio;
 
   /// The radio's transmitters of the other kinds: one keyer plays for them
   /// all, so the radio holds one transmission at a time among them.
@@ -142,7 +153,7 @@ class FtxTransmitter extends ChangeNotifier {
     _keyerProblem = null;
     _qso = qso;
     if (_player() == null) {
-      _problem = FtxTransmitProblem.noComputerAudio;
+      _problem = _noPlayer;
       qso.stop();
     } else {
       _schedule(_firstSlot(qso.parity), qso: qso);
@@ -156,7 +167,7 @@ class FtxTransmitter extends ChangeNotifier {
   /// while anything else holds the radio.
   Future<FtxTransmitProblem?> sendOnce(String message, {int? parity, double? audioHz, Object? owner}) {
     if (_disposed || _radioBusy) return Future.value(FtxTransmitProblem.busy);
-    if (_player() == null) return Future.value(FtxTransmitProblem.noComputerAudio);
+    if (_player() == null) return Future.value(_noPlayer);
     final done = Completer<FtxTransmitProblem?>();
     _schedule(_firstSlot(parity), message: message, done: done, audioHz: audioHz, owner: owner);
     notifyListeners();
@@ -257,7 +268,7 @@ class FtxTransmitter extends ChangeNotifier {
     final message = qso == null ? due.message : qso.message;
     if (message == null) return _end(due, FtxTransmitProblem.stopped);
     final player = _player();
-    if (player == null) return _end(due, FtxTransmitProblem.noComputerAudio);
+    if (player == null) return _end(due, _noPlayer);
     try {
       final Float32List samples;
       try {

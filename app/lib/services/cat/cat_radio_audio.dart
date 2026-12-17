@@ -65,7 +65,8 @@ extension _RadioAudioLinks on CatService {
     microphone: () => operatorMicrophone,
     output: () => operatorHeadphones,
     volume: () => _settings.stationVolumeMuted ? 0 : (_mixVolume ?? _settings.stationVolume),
-    level: (radio) => _settings.radioMuted(radio) ? 0 : (_mixLevels[radio] ?? _settings.radioLevel(radio)),
+    // A radio opened for the modems alone is in the mix silent: the operator hears it on its speaker.
+    level: (radio) => _settings.radioMuted(radio) || !operatorHears(radio) ? 0 : (_mixLevels[radio] ?? _settings.radioLevel(radio)),
     balance: mixBalance,
     ear: earInMix,
     onOutputGone: () => unawaited(_routeHeardAgain()),
@@ -119,21 +120,33 @@ extension _RadioAudioLinks on CatService {
   /// left connected: its CAT, scope and meters are no reason to drop, and
   /// its stream goes at its next connect.
   void _audioFollowsSets(void Function() change) {
+    // A radio staying in its set still follows: Audio Routing is the current radio's, so
+    // a new current radio can move the other set's own audio in or out of this computer.
+    ({String own, String? card}) routes(String uuid) =>
+        (own: '${_ownAudioPick(uuid, kSlotReceiveAudio)}|${_ownAudioPick(uuid, kSlotTransmitAudio)}', card: _cardPick(uuid, kSlotReceiveAudio)?.toString());
     final before = {
       for (final node in _nodes.values)
-        if (_inASet(node.uuid)) node.uuid,
+        if (_inASet(node.uuid)) node.uuid: routes(node.uuid),
     };
     change();
     final after = {
       for (final node in _nodes.values)
-        if (_inASet(node.uuid)) node.uuid,
+        if (_inASet(node.uuid)) node.uuid: routes(node.uuid),
     };
-    final moved = before.union(after).difference(before.intersection(after));
-    if (moved.isEmpty) return;
+    final moved = {...before.keys, ...after.keys}.where((uuid) => before.containsKey(uuid) != after.containsKey(uuid)).toSet();
+    final rerouted = {
+      for (final MapEntry(:key, :value) in after.entries)
+        if (before[key] case final was? when was != value) key,
+    };
+    if (moved.isEmpty && rerouted.isEmpty) return;
     scheduleMicrotask(() {
       if (_disposed) return;
       for (final uuid in moved) {
-        if (after.contains(uuid) && hearsInHalo(uuid)) _reconnectForAudio(uuid);
+        if (after.containsKey(uuid) && hearsInHalo(uuid)) _reconnectForAudio(uuid);
+        _cardHeardFollows(uuid);
+      }
+      for (final uuid in rerouted) {
+        if (before[uuid]!.own != after[uuid]!.own) _reconnectForAudio(uuid);
         _cardHeardFollows(uuid);
       }
       _radioAudio?.applyGains();
@@ -155,10 +168,40 @@ extension _RadioAudioLinks on CatService {
     });
   }
 
+  /// [slot]'s audio on [uuid]'s position as the arrangement's Audio Routing has it (audio.md § 11.4):
+  /// none where the answer keeps that direction on the radio; where it sends it through this
+  /// computer, the radio's pick, or its own audio while nothing is picked; and under Custom the pick
+  /// as it is. What the operator hears and talks through; [_audioSlot] adds what the modems need.
+  String? _operatorAudioSlot(String uuid, String slot) {
+    final picked = _positions.slotsOf(LocalRadio(uuid))?[slot];
+    final answer = operatorAudio;
+    final through = slot == kSlotReceiveAudio ? answer.receive : answer.transmit;
+    if (through == null) return picked;
+    if (!through) return null;
+    if (picked != null) return picked;
+    final offered = slot == kSlotReceiveAudio ? offersReceiveAudio(uuid) : offersTalkAudio(uuid);
+    return offered ? _ownAudioAddress(uuid) : null;
+  }
+
+  /// [slot]'s audio on [uuid]'s position as the engine takes it: the operator's
+  /// ([_operatorAudioSlot]), and for receive, where Data is on and the operator hears the radio
+  /// on its speaker, the radio's pick or its own audio for the modems alone, silent in the mix
+  /// (audio.md § 11.3). The one place an audio slot is read, so routing and every surface agree.
+  String? _audioSlot(String uuid, String slot) {
+    final operator = _operatorAudioSlot(uuid, slot);
+    if (operator != null || slot != kSlotReceiveAudio || !_dataOpensReceive(uuid)) return operator;
+    final picked = _positions.slotsOf(LocalRadio(uuid))?[slot];
+    return picked ?? (offersReceiveAudio(uuid) ? _ownAudioAddress(uuid) : null);
+  }
+
+  /// Whether [uuid]'s receive audio is opened for the modems: its Data answer on, or never given
+  /// (modems are on until the operator says None), under the modems' experiment.
+  bool _dataOpensReceive(String uuid) => dataAnswer(uuid) != false && _settings.experimentEnabled('modem') /* stored key, see experiments.yaml */;
+
   /// [slot]'s pick on [uuid]'s position, while it is a sound card on this
   /// computer.
   CapabilityAddress? _cardPick(String uuid, String slot) {
-    final picked = _positions.slotsOf(LocalRadio(uuid))?[slot];
+    final picked = _audioSlot(uuid, slot);
     final address = picked == null ? null : CapabilityAddress.parse(picked);
     return address != null && address.device == kComputerDevice && address.kind == kCapabilityAudio ? address : null;
   }
@@ -181,7 +224,7 @@ extension _RadioAudioLinks on CatService {
   /// [slot]'s pick on [uuid]'s position, while it is the radio's own audio:
   /// the one thing an audio slot picks before the mixer routes sound cards.
   String? _ownAudioPick(String uuid, String slot) {
-    final picked = _positions.slotsOf(LocalRadio(uuid))?[slot];
+    final picked = _audioSlot(uuid, slot);
     final address = picked == null ? null : CapabilityAddress.parse(picked);
     return address != null && address.device == uuid && address.kind == kCapabilityAudio ? picked : null;
   }
@@ -306,6 +349,45 @@ extension _RadioAudioLinks on CatService {
 /// per receiver, since a slice of a Flex is an entry of its own, which the
 /// radio's editor does not reach.
 extension CatRadioAudioChoices on CatService {
+  /// The arrangement's Audio Routing (audio.md § 11.4): radio1's position's, which SO2R's Radio B
+  /// shares. [OperatorAudio.custom] until the operator answers.
+  OperatorAudio get operatorAudio {
+    final stored = _positions.slotsOf(_radio1)?[kSlotOperatorAudio];
+    return OperatorAudio.values.firstWhereOrNull((answer) => answer.name == stored) ?? OperatorAudio.custom;
+  }
+
+  /// Whether the operator hears [uuid] through this computer, as against its audio opened only for
+  /// the modems (Data on).
+  bool operatorHears(String uuid) => _operatorAudioSlot(uuid, kSlotReceiveAudio) != null;
+
+  /// Answers Data for [uuid]: its receive audio opened for the modems, or let go of where the
+  /// operator does not hear it, which a radio streaming its own takes by reconnecting.
+  Future<void> setDataAnswer(String uuid, bool on) async {
+    final before = _ownAudioPick(uuid, kSlotReceiveAudio);
+    _positions.slotsFor(LocalRadio(uuid))[kSlotData] = on ? kDataOn : kDataOff;
+    await _save();
+    _changed();
+    if (_ownAudioPick(uuid, kSlotReceiveAudio) != before) _reconnectForAudio(uuid);
+    _cardHeardFollows(uuid);
+    _radioAudio?.applyGains();
+  }
+
+  /// Answers Audio Routing for the arrangement: each set's radio whose own audio moves in or out of
+  /// this computer reconnects to take it, and a sound card starts or stops being heard.
+  Future<void> setOperatorAudio(OperatorAudio answer) async {
+    final radios = [?_localRadio1, ?radio2];
+    String own(String uuid) => '${_ownAudioPick(uuid, kSlotReceiveAudio)}|${_ownAudioPick(uuid, kSlotTransmitAudio)}';
+    final before = {for (final uuid in radios) uuid: own(uuid)};
+    _positions.slotsFor(_radio1)[kSlotOperatorAudio] = answer.name;
+    await _save();
+    _changed();
+    for (final uuid in radios) {
+      if (own(uuid) != before[uuid]) _reconnectForAudio(uuid);
+      _cardHeardFollows(uuid);
+    }
+    _radioAudio?.applyGains();
+  }
+
   /// Whether [uuid] could be heard in HaLo: its `audio` brings channels in,
   /// which it offers only under the experiment with an engine on this
   /// device ([CatService.capabilitiesOf]).
@@ -452,7 +534,8 @@ extension CatRadioAudioChoices on CatService {
   /// set's radio, its own audio carried here (the experiment on, and the
   /// radio's driver carrying it) or from a sound card here. What has a level
   /// of its own in the mix.
-  bool heardThroughComputer(String uuid) => _inASet(uuid) && ((hearsInHalo(uuid) && offersReceiveAudio(uuid)) || (heardCard(uuid) != null && _audioOffered));
+  bool heardThroughComputer(String uuid) =>
+      _inASet(uuid) && operatorHears(uuid) && ((hearsInHalo(uuid) && offersReceiveAudio(uuid)) || (heardCard(uuid) != null && _audioOffered));
 
   /// [uuid]'s gain in each ear of the mix, as the engine is built here.
   @visibleForTesting

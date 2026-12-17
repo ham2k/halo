@@ -3464,7 +3464,6 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Lukk slice';
 	@override String get flexSliceInvalid => 'Velg en av radioens slicer, A til H';
 	@override String flexSliceMissing({required Object letter}) => 'Slice ${letter} er ikke i bruk på denne radioen — velg en annen slice, eller opprett den i SmartSDR';
-	@override String get listenToAudio => 'Lytt til lyd';
 	@override String get fullDuplex => 'Full dupleks';
 	@override String get fullDuplexOn => 'Radioens andre slicer fortsetter å motta mens den sender';
 	@override String get fullDuplexOff => 'Radioens andre slicer dempes mens den sender';
@@ -3474,10 +3473,7 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String get audioOutput => 'Utgang';
 	@override String get audioOutputDefault => 'Systemets standardutgang';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (enhetene kunne ikke listes opp)';
-	@override String get audioOnThisComputer => 'På denne datamaskinen';
-	@override String get audioOnThisDevice => 'På denne enheten';
 	@override String get audioOnTheRadio => 'På radioen';
-	@override String audioThroughCard({required Object name}) => 'Gjennom ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'V';
@@ -8675,7 +8671,6 @@ extension on TranslationsNb {
 			'settings.station.flexCloseSlice' => 'Lukk slice',
 			'settings.station.flexSliceInvalid' => 'Velg en av radioens slicer, A til H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} er ikke i bruk på denne radioen — velg en annen slice, eller opprett den i SmartSDR',
-			'settings.station.listenToAudio' => 'Lytt til lyd',
 			'settings.station.fullDuplex' => 'Full dupleks',
 			'settings.station.fullDuplexOn' => 'Radioens andre slicer fortsetter å motta mens den sender',
 			'settings.station.fullDuplexOff' => 'Radioens andre slicer dempes mens den sender',
@@ -8685,10 +8680,7 @@ extension on TranslationsNb {
 			'settings.station.audioOutput' => 'Utgang',
 			'settings.station.audioOutputDefault' => 'Systemets standardutgang',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (enhetene kunne ikke listes opp)',
-			'settings.station.audioOnThisComputer' => 'På denne datamaskinen',
-			'settings.station.audioOnThisDevice' => 'På denne enheten',
 			'settings.station.audioOnTheRadio' => 'På radioen',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Gjennom ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'V',
@@ -9063,12 +9055,12 @@ extension on TranslationsNb {
 			'settings.station.ic705Troubleshooting' => 'Radioen har **én enkelt** fjernstyringsøkt. Når innloggingen ignoreres, er det nesten alltid noe annet som bruker den.\n\n- **Lukk alle andre klienter.** wfview eller RS-BA1 koblet til samme radio holder på den ene økten, og innloggingen her blir rett og slett ignorert så lenge.\n- **Sjekk radioens nettverksinnstillinger.** WLAN må være på, radioen må være på samme nettverk, og fjernstyringsfunksjonen (Network) må være aktivert.\n- **Portene må samsvare** med radioens Control Port og Serial Port (UDP), eller portene som er videresendt til dem. Feil port blir møtt med stillhet, akkurat som en radio som er av.\n- **Slå radioens WLAN av og på** hvis den blir hengende. Det rydder pålitelig bort en økt som har hengt seg opp på radioen.\n\nEt **feil passord blir uttrykkelig avvist**, ikke møtt med stillhet. Hvis du havnet her i stedet for å få en "avvist"-melding, er ikke passordet problemet.',
 			'settings.station.icomLanTroubleshooting' => 'Radioen har **én enkelt** fjernstyringsøkt. Når innloggingen ignoreres, er det nesten alltid noe annet som bruker den.\n\n- **Lukk alle andre klienter.** wfview, RS-BA1 eller Icoms Remote Utility koblet til samme radio holder på den ene økten, og innloggingen her blir rett og slett ignorert så lenge.\n- **Sjekk radioens nettverksinnstillinger.** LAN-porten må være koblet til samme nettverk som denne enheten, **Network Control** må være på, og brukernavnet og passordet må være satt opp som en nettverksbruker på radioen.\n- **Portene må samsvare** med radioens Control Port og Serial Port (UDP), eller portene som er videresendt til dem. Feil port blir møtt med stillhet, akkurat som en radio som er av.\n- **Hvis den kobler til, men aldri svarer**, må CI-V-adressen her samsvare med radioens CI-V ADDRESS-meny. Denne oppføringen fyller inn adressen modellen leveres med.\n- **Slå radioen av og på** hvis den blir hengende.',
 			'settings.station.statusStale' => 'Svarer ikke',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Ikke tilkoblet',
 			'settings.station.statusConnecting' => 'Kobler til…',
 			'settings.station.statusDisconnecting' => 'Kobler fra…',
 			'settings.station.statusError' => 'Tilkoblingen mislyktes',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Gjeldende radioinnstillinger',
 			'settings.station.antennaBands' => 'Bånd',
 			'settings.station.antennaType' => 'Antennetype',
@@ -9577,12 +9569,12 @@ extension on TranslationsNb {
 			'commands.settingOn' => 'På',
 			'commands.settingOff' => 'Av',
 			'commands.settingEmpty' => '(tom)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(angitt)',
 			'commands.settingSecretUnset' => '(ikke angitt)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} valgt',
 			'commands.settingExpectsOnOff' => 'on eller off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'en av: ${choices}',
 			'commands.settingExpectsNumber' => 'et tall',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” er ikke lenger tilgjengelig',
@@ -10091,12 +10083,12 @@ extension on TranslationsNb {
 			'offline.retryReached' => 'Tilkoblet igjen.',
 			'offline.retryUnreachable' => 'Fortsatt ikke noe svar.',
 			'offline.retryNotAttempted' => 'Ingenting å sende akkurat nå.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Prøvde nettopp — vent litt.',
 			'offline.retryDisabled' => 'Synkronisering er slått av, så det finnes ingenting å teste med.',
 			'offline.syncService' => 'Ham2K LoFi-synkronisering',
 			'offline.retryInFlight' => 'Prøver allerede — vent litt.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standardinnstillinger eller tilpassede innstillinger.',
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',

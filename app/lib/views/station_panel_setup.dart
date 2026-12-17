@@ -36,18 +36,23 @@ extension _AudioSetup on StationPanel {
   /// differ are a custom mix.
   String _audioSetupSummary(BuildContext context) {
     final st = context.t.settings.station;
-    bool heard(String uuid) => _cat.hearsInHalo(uuid) || _cat.heardCard(uuid) != null;
+    // Under Custom the radios' own picks say it; a radio opened only for the modems is not heard.
     bool talked(String uuid) => _cat.talksThroughHalo(uuid) || _cat.talkCard(uuid) != null;
-    final shapes = {for (final uuid in _setupRadios) (heard(uuid), talked(uuid))};
-    final audio = switch (shapes.length) {
-      0 => st.audioSetupAllOnRadio,
-      1 => switch (shapes.single) {
-        (false, false) => st.audioSetupAllOnRadio,
-        (true, false) => st.audioSetupListenHere,
-        (true, true) => st.audioSetupAllHere,
-        (false, true) => st.audioSetupCustom,
+    final shapes = {for (final uuid in _setupRadios) (_cat.operatorHears(uuid), talked(uuid))};
+    final audio = switch (_cat.operatorAudio) {
+      OperatorAudio.radio => st.audioSetupAllOnRadio,
+      OperatorAudio.listen => st.audioSetupListenHere,
+      OperatorAudio.here => st.audioSetupAllHere,
+      OperatorAudio.custom => switch (shapes.length) {
+        0 => st.audioSetupAllOnRadio,
+        1 => switch (shapes.single) {
+          (false, false) => st.audioSetupAllOnRadio,
+          (true, false) => st.audioSetupListenHere,
+          (true, true) => st.audioSetupAllHere,
+          (false, true) => st.audioSetupCustom,
+        },
+        _ => st.audioSetupCustom,
       },
-      _ => st.audioSetupCustom,
     };
     // A key on the radio's own device (another slice, a K4's Sub) is still the radio keying.
     final keyer = _cat.designatedKeyerNode;
@@ -94,8 +99,37 @@ extension _AudioSetup on StationPanel {
     final offersPhoneB = _cat.keyer('B').offersVoiceMemories || _cat.computerVoiceAudio != null;
     String named(String set, String name) => radio2 == null ? name : st.so2rRadioName(radio: set, name: name);
 
+    final answer = _cat.operatorAudio;
+    // The arrangement's answer (audio.md § 11.4): asked only where audio can come through here.
+    final yourAudio = [
+      if (radioAudioAvailable(services.settings))
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.md),
+          child: DropdownButtonFormField<OperatorAudio>(
+            key: ValueKey('operatorAudio:$answer'),
+            isExpanded: true,
+            initialValue: answer,
+            icon: dropdownTrailingIcon,
+            decoration: poloFieldDecoration(context, st.audioSetupYourAudioQuestion),
+            menuMaxHeight: dropdownMenuMaxHeight(context),
+            items: [
+              for (final (option, label) in [
+                (OperatorAudio.radio, st.audioSetupAnswerRadio),
+                (OperatorAudio.listen, st.audioSetupAnswerListen),
+                (OperatorAudio.here, st.audioSetupAnswerHere),
+                (OperatorAudio.custom, st.audioSetupAnswerCustom),
+              ])
+                DropdownMenuItem(
+                  value: option,
+                  child: Text(label, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (picked) => picked == null || picked == answer ? null : unawaited(_cat.setOperatorAudio(picked)),
+          ),
+        ),
+    ];
     final you = [
-      if (_cat.radiosThroughComputer.isNotEmpty)
+      if (answer.receive != false && _cat.radiosThroughComputer.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: Space.md),
           child: Row(
@@ -134,6 +168,29 @@ extension _AudioSetup on StationPanel {
           child: _phoneKeyingLine(context, radio: 'B'),
         ),
     ];
+    // Each set's radio its own answer: the modems on this computer read and send on it, or none do.
+    final data = [
+      if (services.settings.experimentEnabled('modem') /* stored key, see experiments.yaml */ )
+        for (final (set, uuid) in [('A', radio1), ('B', radio2)])
+          if (uuid != null)
+            if (_cat.nodeFor(uuid) case final node?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: DropdownButtonFormField<bool>(
+                  key: ValueKey('data:$uuid:${_cat.dataAnswer(uuid)}'),
+                  isExpanded: true,
+                  initialValue: _cat.dataAnswer(uuid) ?? true,
+                  icon: dropdownTrailingIcon,
+                  decoration: poloFieldDecoration(context, named(set, _displayName(node))),
+                  menuMaxHeight: dropdownMenuMaxHeight(context),
+                  items: [
+                    DropdownMenuItem(value: false, child: Text(st.audioSetupDataNone, overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: true, child: Text(st.audioSetupDataHere, overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (on) => on == null ? null : unawaited(_cat.setDataAnswer(uuid, on)),
+                ),
+              ),
+    ];
     // Each set's radio under its own name: where it is heard and where its microphone is.
     final devices = [
       for (final (set, uuid) in [('A', radio1), ('B', radio2)])
@@ -156,10 +213,12 @@ extension _AudioSetup on StationPanel {
 
     return [
       for (final (title, rows) in [
+        (st.audioSetupYourAudio, yourAudio),
         (st.audioSetupYou, you),
         (st.audioSetupTwoRadios, twoRadios),
         (st.audioSetupCw, cw),
         (st.audioSetupVoice, voice),
+        (st.audioSetupData, data),
         (st.audioSetupDevices, devices),
         (st.audioSetupMoreReceivers, receivers),
       ])

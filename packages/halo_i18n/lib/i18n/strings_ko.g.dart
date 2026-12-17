@@ -3387,7 +3387,6 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String get flexCloseSlice => '슬라이스 닫기';
 	@override String get flexSliceInvalid => '무전기의 슬라이스 A부터 H 중 하나를 선택하세요';
 	@override String flexSliceMissing({required Object letter}) => '이 무전기에서 슬라이스 ${letter}을(를) 사용하고 있지 않습니다. 다른 슬라이스를 선택하거나 SmartSDR에서 만드세요';
-	@override String get listenToAudio => '오디오 듣기';
 	@override String get fullDuplex => '풀 듀플렉스';
 	@override String get fullDuplexOn => '무전기가 송신하는 동안에도 다른 슬라이스는 계속 수신합니다';
 	@override String get fullDuplexOff => '무전기가 송신하는 동안 다른 슬라이스는 음소거됩니다';
@@ -3397,10 +3396,7 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String get audioOutput => '오디오 출력';
 	@override String get audioOutputDefault => '시스템 기본 출력';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (기기 목록을 불러올 수 없음)';
-	@override String get audioOnThisComputer => '이 컴퓨터에서';
-	@override String get audioOnThisDevice => '이 기기에서';
 	@override String get audioOnTheRadio => '무전기에서';
-	@override String audioThroughCard({required Object name}) => '${name} 경유';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'L';
@@ -8532,7 +8528,6 @@ extension on TranslationsKo {
 			'settings.station.flexCloseSlice' => '슬라이스 닫기',
 			'settings.station.flexSliceInvalid' => '무전기의 슬라이스 A부터 H 중 하나를 선택하세요',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => '이 무전기에서 슬라이스 ${letter}을(를) 사용하고 있지 않습니다. 다른 슬라이스를 선택하거나 SmartSDR에서 만드세요',
-			'settings.station.listenToAudio' => '오디오 듣기',
 			'settings.station.fullDuplex' => '풀 듀플렉스',
 			'settings.station.fullDuplexOn' => '무전기가 송신하는 동안에도 다른 슬라이스는 계속 수신합니다',
 			'settings.station.fullDuplexOff' => '무전기가 송신하는 동안 다른 슬라이스는 음소거됩니다',
@@ -8542,10 +8537,7 @@ extension on TranslationsKo {
 			'settings.station.audioOutput' => '오디오 출력',
 			'settings.station.audioOutputDefault' => '시스템 기본 출력',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (기기 목록을 불러올 수 없음)',
-			'settings.station.audioOnThisComputer' => '이 컴퓨터에서',
-			'settings.station.audioOnThisDevice' => '이 기기에서',
 			'settings.station.audioOnTheRadio' => '무전기에서',
-			'settings.station.audioThroughCard' => ({required Object name}) => '${name} 경유',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
@@ -8920,12 +8912,12 @@ extension on TranslationsKo {
 			'settings.station.ic705Troubleshooting' => '이 무전기의 원격 제어 세션은 **하나뿐**입니다. 로그인이 무시된다면 거의 항상 다른 무언가가 그 세션을 사용 중입니다.\n\n- **다른 클라이언트를 모두 닫으세요.** 같은 무전기에 연결된 wfview나 RS-BA1이 하나뿐인 세션을 점유하고 있으면, 그동안 여기서의 로그인은 그냥 무시됩니다.\n- **무전기의 네트워크 설정을 확인하세요.** WLAN이 켜져 있고, 무전기가 같은 네트워크에 있으며, 원격 제어 (Network) 기능이 활성화되어 있어야 합니다.\n- **포트가 일치해야 합니다.** 무전기의 Control Port 및 Serial Port (UDP), 또는 그 포트로 포워딩된 포트와 같아야 합니다. 포트가 틀리면 꺼져 있는 무전기와 마찬가지로 아무 응답이 없습니다.\n- 계속 멈춰 있다면 **무전기의 WLAN을 껐다 켜세요.** 무전기에 걸려 있는 세션이 확실하게 해제됩니다.\n\n**비밀번호가 틀리면 명시적으로 거부**되며, 무응답이 되지는 않습니다. "거부됨" 메시지가 아니라 이 화면을 보고 있다면 비밀번호 문제가 아닙니다.',
 			'settings.station.icomLanTroubleshooting' => '이 무전기의 원격 제어 세션은 **하나뿐**입니다. 로그인이 무시된다면 거의 항상 다른 무언가가 그 세션을 사용 중입니다.\n\n- **다른 클라이언트를 모두 닫으세요.** 같은 무전기에 연결된 wfview, RS-BA1 또는 Icom의 Remote Utility가 하나뿐인 세션을 점유하고 있으면, 그동안 여기서의 로그인은 그냥 무시됩니다.\n- **무전기의 네트워크 설정을 확인하세요.** 무전기의 LAN 포트가 이 기기와 같은 네트워크에 연결되어 있고, **Network Control**이 켜져 있으며, 사용자 이름과 비밀번호가 무전기에 네트워크 사용자로 등록되어 있어야 합니다.\n- **포트가 일치해야 합니다.** 무전기의 Control Port 및 Serial Port (UDP), 또는 그 포트로 포워딩된 포트와 같아야 합니다. 포트가 틀리면 꺼져 있는 무전기와 마찬가지로 아무 응답이 없습니다.\n- **연결은 되는데 응답이 전혀 없다면**, 여기의 CI-V 주소가 무전기의 CI-V ADDRESS 메뉴와 일치해야 합니다. 이 항목에는 해당 모델의 출고 시 주소가 미리 입력되어 있습니다.\n- 계속 멈춰 있다면 **무전기를 껐다 켜세요.**',
 			'settings.station.statusStale' => '응답 없음',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => '연결되지 않음',
 			'settings.station.statusConnecting' => '연결 중…',
 			'settings.station.statusDisconnecting' => '연결 해제 중…',
 			'settings.station.statusError' => '연결 실패',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => '현재 무전기 설정',
 			'settings.station.antennaBands' => '밴드',
 			'settings.station.antennaType' => '안테나 유형',
@@ -9434,12 +9426,12 @@ extension on TranslationsKo {
 			'commands.settingOn' => '켜짐',
 			'commands.settingOff' => '꺼짐',
 			'commands.settingEmpty' => '(비어 있음)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(설정됨)',
 			'commands.settingSecretUnset' => '(설정되지 않음)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count}개 선택됨',
 			'commands.settingExpectsOnOff' => 'on 또는 off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '다음 중 하나: ${choices}',
 			'commands.settingExpectsNumber' => '숫자',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”을(를) 더 이상 사용할 수 없습니다',
@@ -9948,12 +9940,12 @@ extension on TranslationsKo {
 			'offline.retryReached' => '다시 온라인 상태입니다.',
 			'offline.retryUnreachable' => '여전히 응답이 없습니다.',
 			'offline.retryNotAttempted' => '지금은 보낼 것이 없습니다.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => '방금 시도했습니다. 잠시만 기다리세요.',
 			'offline.retryDisabled' => '동기화가 꺼져 있어 연결을 확인할 방법이 없습니다.',
 			'offline.syncService' => 'Ham2K LoFi 동기화',
 			'offline.retryInFlight' => '이미 시도 중입니다. 잠시만 기다리세요.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => '모든 내보내기에 적용되는 기본 설정으로, 레퍼런스 활동과 기타 활동에 각각 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 둘 수 있습니다.',
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',

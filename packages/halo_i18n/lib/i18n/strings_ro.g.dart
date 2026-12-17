@@ -3541,7 +3541,6 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String get flexCloseSlice => 'Închide Slice-ul';
 	@override String get flexSliceInvalid => 'Alege unul dintre slice-urile radioului, de la A la H';
 	@override String flexSliceMissing({required Object letter}) => 'Slice ${letter} nu este folosit pe acest radio — alege alt slice sau creează-l în SmartSDR';
-	@override String get listenToAudio => 'Ascultă Audio';
 	@override String get fullDuplex => 'Full Duplex';
 	@override String get fullDuplexOn => 'Celelalte slice-uri ale radioului continuă să recepționeze în timpul emisiei';
 	@override String get fullDuplexOff => 'Celelalte slice-uri ale radioului sunt amuțite în timpul emisiei';
@@ -3551,10 +3550,7 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String get audioOutput => 'Ieșire';
 	@override String get audioOutputDefault => 'Ieșirea implicită a sistemului';
 	@override String audioDevicesUnlisted({required Object name}) => '${name} (dispozitivele nu au putut fi listate)';
-	@override String get audioOnThisComputer => 'Pe Acest Calculator';
-	@override String get audioOnThisDevice => 'Pe Acest Dispozitiv';
 	@override String get audioOnTheRadio => 'Pe Radio';
-	@override String audioThroughCard({required Object name}) => 'Prin ${name}';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
 	@override String get audioBalanceLeftShort => 'S';
@@ -8818,7 +8814,6 @@ extension on TranslationsRo {
 			'settings.station.flexCloseSlice' => 'Închide Slice-ul',
 			'settings.station.flexSliceInvalid' => 'Alege unul dintre slice-urile radioului, de la A la H',
 			'settings.station.flexSliceMissing' => ({required Object letter}) => 'Slice ${letter} nu este folosit pe acest radio — alege alt slice sau creează-l în SmartSDR',
-			'settings.station.listenToAudio' => 'Ascultă Audio',
 			'settings.station.fullDuplex' => 'Full Duplex',
 			'settings.station.fullDuplexOn' => 'Celelalte slice-uri ale radioului continuă să recepționeze în timpul emisiei',
 			'settings.station.fullDuplexOff' => 'Celelalte slice-uri ale radioului sunt amuțite în timpul emisiei',
@@ -8828,10 +8823,7 @@ extension on TranslationsRo {
 			'settings.station.audioOutput' => 'Ieșire',
 			'settings.station.audioOutputDefault' => 'Ieșirea implicită a sistemului',
 			'settings.station.audioDevicesUnlisted' => ({required Object name}) => '${name} (dispozitivele nu au putut fi listate)',
-			'settings.station.audioOnThisComputer' => 'Pe Acest Calculator',
-			'settings.station.audioOnThisDevice' => 'Pe Acest Dispozitiv',
 			'settings.station.audioOnTheRadio' => 'Pe Radio',
-			'settings.station.audioThroughCard' => ({required Object name}) => 'Prin ${name}',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'S',
@@ -9206,12 +9198,12 @@ extension on TranslationsRo {
 			'settings.station.ic705Troubleshooting' => 'Radioul are o **singură** sesiune de control la distanță. Când autentificarea este ignorată, aproape întotdeauna altceva o folosește.\n\n- **Închide orice alt client.** wfview sau RS-BA1 conectat la același radio ocupă acea sesiune, iar autentificarea de aici este pur și simplu ignorată cât timp o ocupă.\n- **Verifică setările de rețea ale radioului.** WLAN trebuie să fie activ, radioul trebuie să fie în aceeași rețea, iar funcția lui de control la distanță (Network) trebuie să fie activată.\n- **Porturile trebuie să corespundă** cu Control Port și Serial Port (UDP) ale radioului sau cu porturile redirecționate către ele. Un port greșit primește doar tăcere, la fel ca un radio oprit.\n- **Oprește și repornește WLAN-ul radioului** dacă rămâne blocat. Asta eliberează sigur o sesiune blocată pe radio.\n\nO **parolă greșită este refuzată explicit**, nu primește tăcere. Dacă ai ajuns aici în loc de un mesaj „respins”, parola nu este problema.',
 			'settings.station.icomLanTroubleshooting' => 'Radioul are o **singură** sesiune de control la distanță. Când autentificarea este ignorată, aproape întotdeauna altceva o folosește.\n\n- **Închide orice alt client.** wfview, RS-BA1 sau Remote Utility de la Icom conectat la același radio ocupă acea sesiune, iar autentificarea de aici este pur și simplu ignorată cât timp o ocupă.\n- **Verifică setările de rețea ale radioului.** Portul său LAN trebuie să fie conectat la aceeași rețea ca acest dispozitiv, **Network Control** trebuie să fie activat, iar numele de utilizator și parola trebuie să fie configurate pe radio ca utilizator de rețea.\n- **Porturile trebuie să corespundă** cu Control Port și Serial Port (UDP) ale radioului sau cu porturile redirecționate către ele. Un port greșit primește doar tăcere, la fel ca un radio oprit.\n- **Dacă se conectează, dar nu răspunde niciodată**, adresa CI-V de aici trebuie să corespundă cu meniul CI-V ADDRESS al radioului. Această intrare completează adresa cu care vine modelul din fabrică.\n- **Oprește și pornește radioul** dacă rămâne blocat.',
 			'settings.station.statusStale' => 'Nu răspunde',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.statusDisconnected' => 'Neconectat',
 			'settings.station.statusConnecting' => 'Se conectează…',
 			'settings.station.statusDisconnecting' => 'Se deconectează…',
 			'settings.station.statusError' => 'Conectarea a eșuat',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Setările curente ale radioului',
 			'settings.station.antennaBands' => 'Benzi',
 			'settings.station.antennaType' => 'Tip de antenă',
@@ -9720,12 +9712,12 @@ extension on TranslationsRo {
 			'commands.settingOn' => 'Pornit',
 			'commands.settingOff' => 'Oprit',
 			'commands.settingEmpty' => '(gol)',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingSecretSet' => '(setat)',
 			'commands.settingSecretUnset' => '(nesetat)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selectate',
 			'commands.settingExpectsOnOff' => 'on sau off',
+			_ => null,
+		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'una dintre: ${choices}',
 			'commands.settingExpectsNumber' => 'un număr',
 			'commands.settingVanished' => ({required Object label}) => '„${label}” nu mai este disponibil',
@@ -10234,12 +10226,12 @@ extension on TranslationsRo {
 			'offline.retryReached' => 'Din nou online.',
 			'offline.retryUnreachable' => 'Încă niciun răspuns.',
 			'offline.retryNotAttempted' => 'Nimic de trimis acum.',
-			_ => null,
-		} ?? switch (path) {
 			'offline.retryThrottled' => 'Tocmai s-a încercat — mai așteaptă puțin.',
 			'offline.retryDisabled' => 'Sincronizarea este dezactivată, așa că nu există nimic cu care să se testeze conexiunea.',
 			'offline.syncService' => 'Sincronizare Ham2K LoFi',
 			'offline.retryInFlight' => 'Se încearcă deja — mai așteaptă puțin.',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Setări de bază pentru toate exporturile, cu șabloane separate de nume de fișier și titlu pentru activitățile de referință și pentru alte activități. Fiecare tip de export poate avea propriile valori implicite sau setări personalizate.',
 			'exportSettings.referenceActivities' => 'Activități de Referință',
 			'exportSettings.otherActivities' => 'Alte Activități',
