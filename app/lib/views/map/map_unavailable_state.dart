@@ -6,8 +6,9 @@
 // indistinguishable from an operation with no locatable QSOs.
 //
 // It states the condition and nothing else. The causes reaching it
-// ('style-timeout', a page or WebGL failure, or the map simply not having
-// drawn within MapReadyWatchdog's grace horizon) are evidence for
+// ('style-timeout', a stuck basemap swap's 'style-swap-timeout', a page or
+// WebGL failure, or the map simply not having drawn within
+// MapReadyWatchdog's grace horizon) are evidence for
 // ErrorPolicy, not for the operator: they name machinery no operator can act
 // on. Raising this is not itself a report — the grace horizon tells the
 // operator and reports nothing, because at that point a slow map and a

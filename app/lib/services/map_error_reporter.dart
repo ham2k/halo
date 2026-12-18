@@ -61,6 +61,14 @@ class MapErrorReporter {
   /// Distinct messages reported per (backend, kind) per session.
   static const maxPerKind = 3;
 
+  /// Whether a GL script event of [kind] leaves the pane with no map, so the
+  /// backend shows its empty state until a 'recovered' arrives: the payload
+  /// watchdog's 'style-timeout', and the 'style-swap-timeout' of a basemap
+  /// swap whose new style never came, the old one being gone the moment the
+  /// swap starts. Every other kind is a degraded map, and covering one that
+  /// still draws would be the worse error.
+  static bool meansNoMap(String kind) => kind == 'style-timeout' || kind == 'style-swap-timeout';
+
   static void report({required String backend, required String kind, required String message, StackTrace? stack}) {
     final error = MapError(backend: backend, kind: kind, message: message);
     // The offline stamp is part of the key: an error first seen offline is

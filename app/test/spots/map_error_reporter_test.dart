@@ -66,6 +66,17 @@ void main() {
     ConnectivityService.resetForTesting();
   });
 
+  // A basemap swap removes the old style the moment it starts, so one whose
+  // new style never comes leaves nothing on screen; treated as a degraded
+  // map, it leaves a blank pane with no word to the operator.
+  test('a stuck style swap is a pane with no map, like a stuck first style', () {
+    expect(MapErrorReporter.meansNoMap('style-timeout'), isTrue);
+    expect(MapErrorReporter.meansNoMap('style-swap-timeout'), isTrue);
+    for (final degraded in ['gl-error', 'deferred-update', 'marker-drift', 'recovered']) {
+      expect(MapErrorReporter.meansNoMap(degraded), isFalse, reason: degraded);
+    }
+  });
+
   test('a repeated message uploads once', () {
     // A broken style re-fails on every rebuild; each repeat carries no new
     // information, and unthrottled they would bury the crashes worth reading.

@@ -534,6 +534,154 @@ void main() {
     });
   });
 
+  // What the host sends before the style has parsed waits in the script. The
+  // basemap's tiles are not part of that wait.
+  group('a payload sent before the style is in', () {
+    String line(String id) =>
+        '{"opacity":1,"features":[{"type":"Feature","properties":{"id":"$id"},"geometry":{"type":"LineString","coordinates":[[0,0],[1,1]]}}]}';
+    String shape(String id) =>
+        '{"features":[{"type":"Feature","properties":{"id":"$id"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}}]}';
+    String marker(String id) => jsonEncode(
+      mapMarkersPayload([
+        MapMarkerData(
+          id: id,
+          latitude: 40,
+          longitude: -74,
+          label: id,
+          kind: MapMarkerKind.qso,
+          color: const Color(0xFFFF0000),
+          strokeColor: const Color(0xFF000000),
+        ),
+      ]),
+    );
+
+    // A style still parsing refuses sources, as MapLibre's does, and reads
+    // as unloaded until every tile of the first view is in, as MapLibre's
+    // isStyleLoaded() does — which the tiles stay out of until a test says
+    // otherwise.
+    void unparsedStyle() {
+      page = GlPage(framed: false);
+      page.run("""
+        var parsed = false;
+        var addSourceParsed = fakeMap.addSource;
+        fakeMap.addSource = function (id, spec) { if (!parsed) throw new Error('Style is not done loading'); addSourceParsed(id, spec); };
+        fakeMap.isStyleLoaded = function () { return parsed && sourcesLoaded; };
+        fakeMap.setProjection = function (p) { calls.push('setProjection ' + p.type); };
+        sourcesLoaded = false;
+      """);
+    }
+
+    // A swap whose new style has not parsed yet: setStyle has already
+    // dropped the old one.
+    void startSwap() => page.run('handle.setDark(!window.swappedDark); window.swappedDark = !window.swappedDark; parsed = false;');
+
+    // Held for every tile, it outlasts the payload watchdog on a slow tile
+    // server, which then calls the style stuck and puts the empty state over
+    // a basemap that is drawing.
+    test('lands when the style does, not when the tiles have', () {
+      unparsedStyle();
+      page.run("handle.setLinesJson('${line('a')}')");
+      page.run("handle.setProjection('globe')");
+      page.run('parsed = true');
+      page.run("fakeMap.fire('style.load')");
+      expect(page.takeCalls(), contains('setProjection globe'));
+      expect(page.run("String(fakeMap.getSource('polo-lines').sets)"), '1');
+      page.run('advance(11000)');
+      expect(page.takeEvents('style-timeout'), isEmpty);
+    });
+
+    // The older payload stays in its slot while the newer one goes to the
+    // swap: replayed at the swap's load, it lands over the newer one, and the
+    // next patch merges into the wrong set.
+    for (final (name, source, payload) in [('lines', 'polo-lines', line), ('markers', 'polo-markers', marker), ('shapes', 'polo-shapes', shape)]) {
+      final setter = 'set${name[0].toUpperCase()}${name.substring(1)}Json';
+      test('$name are superseded by newer ones sent while a style swap is under way', () {
+        unparsedStyle();
+        page.run('handle.$setter(${jsonEncode(payload('older'))})');
+        startSwap();
+        page.run('handle.$setter(${jsonEncode(payload('newer'))})');
+        page.run('parsed = true');
+        page.run("fakeMap.fire('style.load')");
+        final shown = page.run("JSON.stringify(fakeMap.getSource('$source').data)");
+        expect(shown, contains('newer'));
+        expect(shown, isNot(contains('older')));
+      });
+    }
+
+    // A timer left from a wait that already ended would judge the next one
+    // on what remains of its own grace, raising the empty state part way
+    // into a swap that still has time to land.
+    test('each wait gets the whole grace', () {
+      unparsedStyle();
+      page.run("handle.setProjection('globe')");
+      page.run('advance(1000); parsed = true;');
+      page.run("fakeMap.fire('style.load')");
+      page.run('advance(2000)');
+      startSwap();
+      page.run("handle.setProjection('mercator')");
+      page.run('advance(7500)');
+      expect(page.takeEvents('style-timeout'), isEmpty);
+      page.run('advance(3000)');
+      expect(page.takeEvents('style-timeout'), hasLength(1));
+    });
+
+    // A flush that cannot land its payload queues it again; a fresh grace for
+    // each such flush would never run out on a style that never lands.
+    test('a payload queued again by its own flush keeps the grace it had', () {
+      unparsedStyle();
+      page.run("handle.setLinesJson('${line('a')}')");
+      page.run('advance(6000)');
+      page.run("fakeMap.fire('idle')");
+      page.run('advance(4500)');
+      expect(page.takeEvents('style-timeout'), hasLength(1));
+    });
+
+    // A swap whose setStyle throws has already set the guard that holds every
+    // later payload for the swap; with no watchdog to clear it, they are held
+    // for good and nothing says so.
+    test('a swap whose setStyle throws is still given up on', () {
+      unparsedStyle();
+      page.run('parsed = true');
+      page.run("fakeMap.fire('style.load')");
+      page.run("fakeMap.setStyle = function () { throw new Error('bad style'); };");
+      page.run('try { handle.setDark(true); } catch (e) {}');
+      page.run('advance(10500)');
+      expect(page.takeEvents('style-swap-timeout'), hasLength(1));
+      page.run("handle.setLinesJson('${line('after')}')");
+      expect(page.run("JSON.stringify(fakeMap.getSource('polo-lines').data)"), contains('after'));
+    });
+
+    // Payloads that went to a style swap empty their slots under a timer
+    // already running. Finding them empty it says nothing, rightly, but a
+    // payload queued after it must still be watched, or a style that never
+    // comes leaves the map blank with nothing reported.
+    test('a payload queued after an emptied wait is still watched', () {
+      unparsedStyle();
+      page.run("handle.setLinesJson('${line('a')}')");
+      startSwap();
+      page.run("handle.setLinesJson('${line('b')}')");
+      page.run('advance(10500)');
+      expect(page.takeEvents('style-timeout'), isEmpty);
+      page.run("handle.setLinesJson('${line('c')}')");
+      page.run('advance(10500)');
+      expect(page.takeEvents('style-timeout'), hasLength(1));
+    });
+
+    // The swap's new style can still come after the swap's watchdog gave up
+    // on it; the pane's empty state has to go when it does, data or none.
+    test('a stuck swap whose style lands late clears the empty state', () {
+      unparsedStyle();
+      page.run('parsed = true');
+      page.run("fakeMap.fire('style.load')");
+      startSwap();
+      page.run('advance(10500)');
+      expect(page.takeEvents('style-swap-timeout'), hasLength(1));
+      page.run('parsed = true');
+      page.run("fakeMap.fire('style.load')");
+      expect(page.takeEvents('recovered'), hasLength(1));
+    });
+  });
+
   // Flutter web injects the script once per Dart lifetime, and a hot restart
   // starts a new one on the same page: kept, the first copy would pair the
   // new Dart with a script missing every call added since it loaded.

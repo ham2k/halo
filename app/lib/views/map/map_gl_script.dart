@@ -39,13 +39,11 @@
 // ErrorPolicy (via MapErrorReporter) instead of a console nobody reads in a
 // release build. Kinds: 'gl-error' (the map's own error event),
 // 'style-timeout' (the pending-payload watchdog — the "map stays blank"
-// signal, and the ONLY kind here that means the operator has no map, so it
-// is the one the backends also surface as their empty state),
-// 'style-swap-timeout' (a swap that never completed, leaving the PREVIOUS
-// style up with the data restored onto it — evidence, but the operator still
-// has a working map, so it must never raise that empty state),
-// 'recovered' (a payload applied after a style-timeout: not an error, it
-// clears the empty state), 'deferred-update' and 'marker-drift'. Without a
+// signal) and 'style-swap-timeout' (a swap that never completed: the
+// replaced style is already gone, so the pane is as blank) — the two kinds
+// here that mean the operator has no map, so the ones the backends also
+// surface as their empty state — 'recovered' (a payload or a stuck swap's
+// style landing after either: not an error, it clears the empty state), 'deferred-update' and 'marker-drift'. Without a
 // callback the script falls back to the console, which is where a bare
 // devtools session still looks.
 
@@ -473,7 +471,7 @@ window.poloMapGl = {
     // True between setDark's setStyle call and its 'style.load' handler —
     // while true, setMarkers/setLines only update lastMarkersData/lastLinesData
     // and leave applying them to that handler, rather than also queuing
-    // through the pending/idle flush below: two independent appliers racing
+    // through the pending flush below: two independent appliers racing
     // to be the one that actually lands the data is how a dark-mode toggle
     // could end up with the OLD colors stuck on screen.
     let styleSwapInFlight = false;
@@ -482,12 +480,17 @@ window.poloMapGl = {
     // is already queued. Latest-wins rather than one queued replay per call:
     // the highlight moves on every keystroke, and `idle` arrives at least a
     // frame after the style finishes loading, so a replay carrying the payload
-    // it was queued with would put stale markers back over newer ones.
+    // it was queued with would put stale markers back over newer ones. For
+    // the same reason each data setter empties its own slot on every call,
+    // whether it then applies, queues again, or leaves the payload to a style
+    // swap. (The projection needs no such step: it applies directly only
+    // once styleLoaded is set, in the same 'style.load' that flushes.)
     let pendingMarkers = null;
     let pendingLines = null;
     let pendingShapes = null;
     let pendingProjection = null;
     let flushQueued = false;
+    let payloadTimer = null;
 
     // Whether the watchdog has declared the style stuck — a later successful
     // apply emits 'recovered' exactly once, so the host's notice can clear.
@@ -529,12 +532,10 @@ window.poloMapGl = {
       if (url === appliedStyleUrl) return;
       appliedStyleUrl = url;
       const swapId = ++styleSwapId;
-      // 'style.load' (not 'idle', which the pending/flush machinery above
-      // uses for the initial, possibly offline, load) fires as soon as the
-      // new style itself is usable — addSource/addLayer don't need its
-      // basemap tiles downloaded too, so waiting on a full idle here would
-      // strand the markers for as long as the new tile server takes, or
-      // forever if it never settles.
+      // 'style.load' (not 'idle') fires as soon as the new style itself is
+      // usable — addSource/addLayer don't need its basemap tiles downloaded
+      // too, so waiting on a full idle here would strand the markers for as
+      // long as the new tile server takes, or forever if it never settles.
       styleSwapInFlight = true;
       // What the replaced style failed to fetch is no longer on screen to
       // recover; this swap's own failures re-arm the reload.
@@ -549,6 +550,7 @@ window.poloMapGl = {
         if (swapId !== styleSwapId) return;
         clearTimeout(styleSwapTimer);
         styleSwapInFlight = false;
+        clearTimeoutState();
         restoreAfterStyle('the style swap');
         try {
           if (lastProjection) applyProjection(lastProjection);
@@ -563,11 +565,15 @@ window.poloMapGl = {
       // fired: the markers go, the swap never completes, and every payload
       // after it is dropped by the styleSwapInFlight guard until the map is
       // rebuilt from scratch.
-      map.setStyle(url, { diff: false });
       // A style that never loads (offline, a dead tile server) would strand
       // that guard just as permanently, and nothing else would say so: the
       // payloads are waiting here, not in the pending slots the other
-      // watchdog reads.
+      // watchdog reads. setStyle has already removed the replaced style, so
+      // there is nothing to put the data back on: it stays in the last-set
+      // slots for this swap's 'style.load' above, should the style come, and
+      // what is sent from here on queues like any payload awaiting a style.
+      // Armed before setStyle, which can throw: armed after, a throw would
+      // leave the guard above set with nothing to clear it.
       styleSwapTimer = setTimeout(function () {
         if (!styleSwapInFlight || swapId !== styleSwapId) return;
         styleSwapInFlight = false;
@@ -575,9 +581,9 @@ window.poloMapGl = {
         // isn't swallowed by the guard above as "already showing".
         appliedStyleUrl = null;
         styleTimedOut = true;
-        report('style-swap-timeout', 'a style swap never completed; putting the map data back on the style still up');
-        restoreAfterStyle('the stuck style swap');
+        report('style-swap-timeout', 'a style swap never completed; the map has no style until it does');
       }, STYLE_GRACE_MS);
+      map.setStyle(url, { diff: false });
     }
 
     /// Everything setStyle throws away, put back. Runs from a map listener
@@ -586,9 +592,8 @@ window.poloMapGl = {
     /// it (same reasoning as the deferred flush below).
     //
     // No projection here: applyProjection THROWS until the style has parsed,
-    // and the caller that most needs this — the watchdog, firing on a style
-    // that never finished — is exactly when it would. A style that lands
-    // late still restores it through the 'style.load' handler above.
+    // which the reload path does not wait for; the swap's 'style.load'
+    // handler above puts it back itself.
     function restoreAfterStyle(what) {
       try {
         applySky();
@@ -903,14 +908,38 @@ $mapGlPillScript
       applyOpacities();
     }
 
-    // 'idle' (not 'load') because 'load' fires only once ever: a call landing
-    // while isStyleLoaded() is transiently false after that would queue on an
-    // event that never comes again.
+    // On 'style.load', when the style a payload waits for has parsed: what is
+    // queued needs nothing more (see ensureLayers), and waiting for every
+    // tile as well outlasts the watchdog below on a slow tile server, which
+    // then calls a drawing map stuck. 'idle' as well, for a payload queued
+    // while a style that has already loaded is briefly unusable — not 'load',
+    // which fires only once ever.
     function flushWhenReady() {
+      // Armed by the first payload to wait and disarmed by the flush that
+      // lands it, so each wait gets the whole grace: a timer left over from a flush that
+      // already landed would judge the next wait on what remains of its own.
+      // Not tied to flushQueued: a timer that found the slots emptied (their
+      // payloads went to a style swap) leaves the next payload to arm its own.
+      if (!payloadTimer) {
+        payloadTimer = setTimeout(function () {
+          payloadTimer = null;
+          // Still holding a payload long after the nudge below: the style
+          // never finished. Nothing else would say so — the map just stays
+          // empty (or, when only a projection waits, the toggle silently does
+          // nothing while the button shows the new state).
+          if (pendingMarkers || pendingLines || pendingShapes || pendingProjection) {
+            styleTimedOut = true;
+            report('style-timeout', 'the style never finished loading; markers and lines are still waiting');
+          }
+        }, STYLE_GRACE_MS);
+      }
       if (flushQueued) return;
       flushQueued = true;
-      map.once('idle', function () {
+      function flush() {
+        if (!flushQueued) return;
         flushQueued = false;
+        map.off('style.load', flush);
+        map.off('idle', flush);
         const markers = pendingMarkers;
         const lines = pendingLines;
         const shapes = pendingShapes;
@@ -938,22 +967,21 @@ $mapGlPillScript
         } catch (err) {
           report('deferred-update', 'deferred map update failed: ' + ((err && err.message) || err));
         }
-      });
+        // Only a wait that ended: a payload this flush had to queue again is
+        // the same wait, and a fresh grace per flush would never run out on
+        // one that never lands.
+        if (!(pendingMarkers || pendingLines || pendingShapes || pendingProjection)) {
+          clearTimeout(payloadTimer);
+          payloadTimer = null;
+        }
+      }
+      map.once('style.load', flush);
+      map.once('idle', flush);
       // 'idle' is fired from a render frame, and the loop schedules another
       // frame only while something is dirty. A style that stops half-loaded —
       // offline, a broken tile server — leaves nothing dirty and never goes
       // idle, so without this nudge the payload waits for a frame that never comes.
       map.triggerRepaint();
-      setTimeout(function () {
-        // Still holding a payload long after the nudge: the style never
-        // finished. Nothing else would say so — the map just stays empty
-        // (or, when only a projection waits, the toggle silently does
-        // nothing while the button shows the new state).
-        if (pendingMarkers || pendingLines || pendingShapes || pendingProjection) {
-          styleTimedOut = true;
-          report('style-timeout', 'the style never finished loading; markers and lines are still waiting');
-        }
-      }, STYLE_GRACE_MS);
     }
 
     // A successful apply after the watchdog fired means the style did load
@@ -1003,6 +1031,7 @@ $mapGlSpreadScript
 
     function setMarkers(data) {
       lastMarkersData = data;
+      pendingMarkers = null;
       if (styleSwapInFlight) return;
       if (!ensureLayers()) { pendingMarkers = data; flushWhenReady(); return; }
       clearTimeoutState();
@@ -1134,6 +1163,7 @@ $mapGlSpreadScript
 
     function setLines(data) {
       lastLinesData = data;
+      pendingLines = null;
       if (styleSwapInFlight) return;
       if (!ensureLayers()) { pendingLines = data; flushWhenReady(); return; }
       clearTimeoutState();
@@ -1143,6 +1173,7 @@ $mapGlSpreadScript
 
     function setShapes(data) {
       lastShapesData = data;
+      pendingShapes = null;
       if (styleSwapInFlight) return;
       if (!ensureLayers()) { pendingShapes = data; flushWhenReady(); return; }
       clearTimeoutState();
@@ -1337,6 +1368,7 @@ $mapGlSnapshotScript
         cancelAnimationFrame(spreadFrame);
         cancelAnimationFrame(orientationFrame);
         clearTimeout(styleSwapTimer);
+        clearTimeout(payloadTimer);
         pendingMarkers = null;
         pendingLines = null;
         pendingShapes = null;

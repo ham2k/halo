@@ -178,64 +178,43 @@ class MapboxWebviewMapView extends StatefulWidget {
   <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
   <script>
     ${suppressWindowBlur ? "window.addEventListener('blur', function (e) { e.stopImmediatePropagation(); }, true);" : ''}
+    // Every call to the host goes through here: before the bridge exists it
+    // waits, in order, and goes once the plugin says the bridge is up. The
+    // first moments of the page — an uncaught error, the map's own first
+    // error, the startup phases, a first frame drawn from a cached style —
+    // are exactly when it may not be, and a call made then is otherwise lost.
+    window.__poloPendingCalls = [];
+    function __poloCall() {
+      var args = Array.prototype.slice.call(arguments);
+      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+        window.flutter_inappwebview.callHandler.apply(window.flutter_inappwebview, args);
+      } else {
+        window.__poloPendingCalls.push(args);
+      }
+    }
+    window.addEventListener('flutterInAppWebViewPlatformReady', function () {
+      var pending = window.__poloPendingCalls;
+      window.__poloPendingCalls = [];
+      pending.forEach(function (args) { __poloCall.apply(null, args); });
+    });
     // Installed before anything can fail: an uncaught page error (the GL
     // script missing so create() throws ReferenceError, WebGL init failing)
     // happens before the map's own error channel exists, and onConsoleMessage
-    // never sees uncaught exceptions. Buffered until the bridge is ready —
-    // these errors tend to fire exactly in the window where it isn't yet.
-    window.__poloPendingErrors = [];
-    function __poloPageError(text) {
-      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
-        window.flutter_inappwebview.callHandler('poloMapEvent', 'page-error', text);
-      } else {
-        window.__poloPendingErrors.push(text);
-      }
-    }
+    // never sees uncaught exceptions.
     window.onerror = function (message, source, line) {
-      __poloPageError(message + ' (' + source + ':' + line + ')');
+      __poloCall('poloMapEvent', 'page-error', message + ' (' + source + ':' + line + ')');
       return false;
     };
     // How far the page got, and when: each phase goes to the host as it
     // passes, so a map that is late or never ready says which step it was
-    // stuck on. Milliseconds since the page's navigation began; buffered like
-    // the errors above, since the first phases pass before the bridge exists.
-    window.__poloPendingPhases = [];
+    // stuck on. Milliseconds since the page's navigation began.
     function __poloPhase(name) {
-      window.__poloPendingPhases.push([name, Math.round(performance.now())]);
-      __poloSendPhases();
+      __poloCall('poloMapPhase', name, Math.round(performance.now()));
     }
-    function __poloSendPhases() {
-      if (!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler)) return;
-      var pending = window.__poloPendingPhases;
-      window.__poloPendingPhases = [];
-      pending.forEach(function (phase) {
-        window.flutter_inappwebview.callHandler('poloMapPhase', phase[0], phase[1]);
-      });
-    }
-    // Ready, held the same way: a style served from cache can draw its first
-    // frame before the bridge exists, and that frame is reported only once.
-    window.__poloReadyPending = false;
-    function __poloReady() {
-      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
-        window.flutter_inappwebview.callHandler('poloMapReady');
-      } else {
-        window.__poloReadyPending = true;
-      }
-    }
-    window.addEventListener('flutter_inappwebviewready', function () {
-      var pending = window.__poloPendingErrors;
-      window.__poloPendingErrors = [];
-      pending.forEach(__poloPageError);
-      __poloSendPhases();
-      if (window.__poloReadyPending) {
-        window.__poloReadyPending = false;
-        __poloReady();
-      }
-    });
     __poloPhase('page started');
   </script>
   <script>$glSource</script>
-  <script>__poloPhase('library evaluated');</script>
+  <script>__poloPhase(window.maplibregl ? 'library evaluated' : 'library missing');</script>
   <style>$glCss</style>
   <style>
     body, html, #map { margin: 0; padding: 0; height: 100%; width: 100%; }
@@ -250,9 +229,7 @@ class MapboxWebviewMapView extends StatefulWidget {
     const handle = window.poloMapGl.create(
       document.getElementById('map'), '$styleUrl', '$styleUrlDark',
       $isDark,
-      function (kind, message) {
-        window.flutter_inappwebview.callHandler('poloMapEvent', kind, message);
-      }, $notifyClicks, ${frame == null ? 'null' : jsonEncode({...frame.camera.toJson(), 'width': frame.width, 'height': frame.height, 'background': mapLibreSpaceBackgroundCss()})});
+      function (kind, message) { __poloCall('poloMapEvent', kind, message); }, $notifyClicks, ${frame == null ? 'null' : jsonEncode({...frame.camera.toJson(), 'width': frame.width, 'height': frame.height, 'background': mapLibreSpaceBackgroundCss()})});
     window.poloSetMarkers = handle.setMarkers;
     window.poloSetLines = handle.setLines;
     window.poloPatchMarkers = handle.patchMarkers;
@@ -288,11 +265,14 @@ class MapboxWebviewMapView extends StatefulWidget {
     // Ready is the first frame drawn with the style in: the basemap is up and
     // filling in. Not MapLibre's 'load', which also waits for every tile of
     // the first view and so measures the tile server rather than the map.
+    // So a tile server that never answers leaves a ready basemap and no empty
+    // state, deliberately: the map came up, and a tile that fails outright is
+    // reported as the map's own error.
     handle.once('style.load', function () {
       __poloPhase('style loaded');
       handle.once('render', function () {
         __poloPhase('first render');
-        __poloReady();
+        __poloCall('poloMapReady');
       });
     });
     handle.once('load', function () { __poloPhase('tiles loaded'); });
@@ -382,17 +362,13 @@ class _MapboxWebviewMapViewState extends State<MapboxWebviewMapView> with Widget
       return;
     }
     // Which kinds mean the operator has NO map, as opposed to a degraded
-    // one: 'style-timeout' is the payload watchdog (markers waiting on a
-    // style that never parsed), and a 'page-error' before ready is the page
-    // dying before the map object exists — the same condition the web
-    // backend catches synchronously as 'gl-load'. Without the second, that
-    // failure is known within a second and shown only when the grace timer
-    // gets to it.
-    //
-    // Deliberately NOT here: 'style-swap-timeout' (the previous style is
-    // still up with the data restored onto it — a working map), and a
-    // 'page-error' after ready, which must not blank a map already drawn.
-    final noMap = kind == 'style-timeout' || (kind == 'page-error' && !_mapReady);
+    // one: the script's own (MapErrorReporter.meansNoMap), and a 'page-error'
+    // before ready — the page dying before the map object exists, the same
+    // condition the web backend catches synchronously as 'gl-load'. Without
+    // that one, the failure is known within a second and shown only when the
+    // grace timer gets to it. A 'page-error' after ready must not blank a map
+    // already drawn.
+    final noMap = MapErrorReporter.meansNoMap(kind) || (kind == 'page-error' && !_mapReady);
     if (noMap && mounted && !_unavailable) setState(() => _unavailable = true);
     MapErrorReporter.report(backend: 'webview', kind: kind, message: message);
   }
@@ -430,8 +406,8 @@ class _MapboxWebviewMapViewState extends State<MapboxWebviewMapView> with Widget
   /// Both halves of "is this map being painted", ANDed the way every other
   /// visibility-gated pane in the app does it (website, spots, solar,
   /// weather, remote screen): a pane can stop being painted because its tab
-  /// was deselected OR because the whole app went away, and MapLibre's `load`
-  /// is equally impossible either way. Without the second half, a screen that
+  /// was deselected OR because the whole app went away, and the first frame
+  /// that ready waits for is equally impossible either way. Without the second half, a screen that
   /// locks while the style is still fetching reports a map that was never
   /// given a frame to draw in.
   bool _appVisible = true;

@@ -213,11 +213,7 @@ class _MapboxWebMapViewState extends State<MapboxWebMapView> {
       if (mounted && _unavailable) setState(() => _unavailable = false);
       return;
     }
-    // 'style-timeout' is the payload watchdog — markers waiting on a style
-    // that never parsed, so the pane is blank. 'style-swap-timeout' is
-    // deliberately absent: there the previous style is still up with the data
-    // restored onto it, and covering a working map would be the worse error.
-    if (kind == 'style-timeout' && mounted && !_unavailable) setState(() => _unavailable = true);
+    if (MapErrorReporter.meansNoMap(kind) && mounted && !_unavailable) setState(() => _unavailable = true);
     MapErrorReporter.report(backend: 'web', kind: kind, message: message);
   }
 

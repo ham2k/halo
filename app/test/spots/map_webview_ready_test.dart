@@ -7,6 +7,7 @@
 // widget hands the webview, so nothing else in the suite runs them.
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_quickjs/halo_quickjs.dart';
@@ -25,11 +26,39 @@ window.addEventListener = function (type, fn) { (windowListeners[type] = windowL
 function fireWindow(type) { (windowListeners[type] || []).forEach(function (fn) { fn({}); }); }
 document.getElementById = function () { var c = document.createElement('div'); c.clientWidth = 270; c.clientHeight = 480; return c; };
 var hostCalls = [];
-function bridgeUp() {
+function bridgeUp(readyEvent) {
   window.flutter_inappwebview = { callHandler: function () { hostCalls.push(Array.prototype.slice.call(arguments)); return Promise.resolve(); } };
-  fireWindow('flutter_inappwebviewready');
+  fireWindow(readyEvent);
 }
 ''';
+
+/// The event each platform plugin's bridge script fires once
+/// `window.flutter_inappwebview` is usable: the desktop ones from the patched
+/// plugins in this repo, the mobile ones from the pub versions the app
+/// resolves. A page waiting on any other name holds what it buffered for
+/// good, and a fake bridge firing a name of the test's own choosing passes
+/// either way.
+final _bridgeScripts = [
+  '../packages/flutter_inappwebview_windows_patched/windows/plugin_scripts_js/javascript_bridge_js.h',
+  '../packages/flutter_inappwebview_macos_patched/macos/flutter_inappwebview_macos/Sources/flutter_inappwebview_macos/PluginScriptsJS/JavaScriptBridgeJS.swift',
+  _inPackage(
+    'flutter_inappwebview_android',
+    'android/src/main/java/com/pichillilorenzo/flutter_inappwebview_android/plugin_scripts_js/JavaScriptBridgeJS.java',
+  ),
+  _inPackage('flutter_inappwebview_ios', 'ios/flutter_inappwebview_ios/Sources/flutter_inappwebview_ios/PluginScriptsJS/JavaScriptBridgeJS.swift'),
+];
+
+/// [path] inside [package] as this app resolves it.
+String _inPackage(String package, String path) {
+  final config = File('.dart_tool/package_config.json');
+  final packages = (jsonDecode(config.readAsStringSync()) as Map)['packages'] as List;
+  final root = packages.cast<Map>().firstWhere((p) => p['name'] == package)['rootUri'] as String;
+  return config.absolute.uri.resolve(root.endsWith('/') ? root : '$root/').resolve(path).toFilePath();
+}
+
+String _readyEventIn(String path) => RegExp(r"dispatchEvent\(new Event\('(\w+)'\)\)").firstMatch(File(path).readAsStringSync())!.group(1)!;
+
+final _readyEvent = _readyEventIn(_bridgeScripts.first);
 
 class _Page {
   final _js = HaloQuickJs();
@@ -61,10 +90,14 @@ class _Page {
 }
 
 void main() {
+  test('every platform plugin announces its bridge with the same event', () {
+    expect({for (final path in _bridgeScripts) _readyEventIn(path)}, {_readyEvent});
+  });
+
   late _Page page;
   setUp(() {
     page = _Page();
-    page.run('bridgeUp();');
+    page.run("bridgeUp('$_readyEvent');");
   });
   tearDown(() => page.dispose());
 
@@ -106,8 +139,19 @@ void main() {
     addTearDown(early.dispose);
     early.fire('style.load');
     early.fire('render');
-    early.run('bridgeUp();');
+    early.run("bridgeUp('$_readyEvent');");
     expect(early.take('poloMapReady'), hasLength(1));
+  });
+
+  // A style URL that fails at once fails before the bridge is up; sent
+  // straight away, the map's own account of why it is blank would go to a
+  // console no release build has.
+  test("the map's own first error reaches the host once the bridge is up", () {
+    final early = _Page();
+    addTearDown(early.dispose);
+    early.fire('error');
+    early.run("bridgeUp('$_readyEvent');");
+    expect(early.take('poloMapEvent').map((e) => e.first), ['gl-error']);
   });
 
   // The phases are what make a late or never-ready report say WHICH step was
@@ -118,7 +162,7 @@ void main() {
     final bridgeless = _Page();
     addTearDown(bridgeless.dispose);
     bridgeless.run('advance(900);');
-    bridgeless.run('bridgeUp();');
+    bridgeless.run("bridgeUp('$_readyEvent');");
     expect(bridgeless.take('poloMapPhase'), [
       ['page started', 0],
       ['library evaluated', 0],
