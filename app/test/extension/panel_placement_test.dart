@@ -4,6 +4,8 @@
 // `onPlacement`: where a placed pane stands, told to its extension whether
 // or not the pane ever renders.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -24,20 +26,42 @@ class _Source extends FakePanelExtensions implements PanelPlacementSink {
   int renders = 0;
   final told = <Map<String, dynamic>>[];
 
+  /// Whether the runtime offers the Skimmer panel: false once its extension
+  /// has left it.
+  bool offersSkim = true;
+
+  /// Whether the panels are answered as the runtime does, a timer turn
+  /// later, rather than at once as setUp needs.
+  bool answersLater = false;
+
+  /// Holds the panels' answer until it completes, as a slow bridge would.
+  Future<void>? answerWhen;
+
+  /// False as a runtime whose panels could not be read.
+  bool answers = true;
+
   @override
-  Future<List<Map<String, dynamic>>?> getExtensionPanels() async => [
-    {
-      'hookKey': 'test',
-      'key': 'skim',
-      'title': 'Skimmer',
-      'multiple': true,
-      'hearsPlacement': true,
-      'form': [
-        {'key': 'band', 'type': 'field'},
-      ],
-    },
-    {'hookKey': 'test', 'key': 'note', 'title': 'Note'},
-  ];
+  Future<List<Map<String, dynamic>>?> getExtensionPanels() async {
+    // An answer from across the bridge comes after the turn that asked.
+    if (answersLater) await Future<void>(() {});
+    if (answerWhen case final gate?) await gate;
+    if (!answers) return null;
+    return [
+      if (offersSkim) _skim,
+      {'hookKey': 'test', 'key': 'note', 'title': 'Note'},
+    ];
+  }
+
+  static const _skim = {
+    'hookKey': 'test',
+    'key': 'skim',
+    'title': 'Skimmer',
+    'multiple': true,
+    'hearsPlacement': true,
+    'form': [
+      {'key': 'band', 'type': 'field'},
+    ],
+  };
 
   @override
   Future<Map<String, dynamic>?> renderPanel({required String hookKey, required String panelKey, required Map<String, dynamic> args}) async {
@@ -177,5 +201,73 @@ void main() {
     source.runtimeGeneration.value++;
     await _settle(tester);
     expect(source.standings, [(true, true, false), (true, true, false)]);
+  });
+
+  // Turning an extension off (or its experiment) restarts the runtime
+  // without it. Told from the panels the old runtime offered, its pane
+  // would be told to a hook that is gone, and the failure reported as the
+  // operator's problem.
+  testWidgets("a restart that leaves a panel's extension out tells its pane nothing", (tester) async {
+    await _show(tester, [_pane(panels)]);
+    await _settle(tester);
+    source.offersSkim = false;
+    source.answersLater = true;
+    source.runtimeGeneration.value++;
+    await _settle(tester);
+    expect(source.standings, [(true, true, false)]);
+  });
+
+  // The operation view coming back to the top, a resize, or the pane's
+  // removal places it again while the new runtime's panels are still on the
+  // bridge:
+  // told then, from the old set's, a pane whose extension the restart
+  // left out is told to a hook that is gone.
+  testWidgets("a pane placed again before a restarted runtime's panels are read waits for them", (tester) async {
+    await _show(tester, [_pane(panels)]);
+    await _settle(tester);
+    source.offersSkim = false;
+    final answer = Completer<void>();
+    source.answerWhen = answer.future;
+    source.runtimeGeneration.value++;
+    await _show(tester, [_pane(panels, visible: false)]);
+    await _settle(tester);
+    await _show(tester, []);
+    await _settle(tester);
+    expect(source.standings, [(true, true, false)], reason: 'nothing told while the new panels are on the bridge');
+    answer.complete();
+    await _settle(tester);
+    expect(source.standings, [(true, true, false)]);
+  });
+
+  // Told from the old set's panels when the new runtime's could not be
+  // read, every later pass would tell a gone hook and report again; never
+  // told, a placed pane would never start what it runs.
+  testWidgets("a restarted runtime whose panels could not be read is asked again, and its panes told then", (tester) async {
+    await _show(tester, [_pane(panels)]);
+    await _settle(tester);
+    source.answers = false;
+    source.runtimeGeneration.value++;
+    await _settle(tester);
+    expect(source.standings, hasLength(1), reason: 'nothing told from the old panels');
+    source.answers = true;
+    await tester.pump(const Duration(seconds: 2));
+    await _settle(tester);
+    expect(source.standings, [(true, true, false), (true, true, false)]);
+  });
+
+  // Held while the new panels are read, a pane whose extension is still
+  // there must be told where it stands once they are, not dropped as told.
+  testWidgets("a pane moved while a restarted runtime's panels are read is told where it stands once they are", (tester) async {
+    await _show(tester, [_pane(panels)]);
+    await _settle(tester);
+    final answer = Completer<void>();
+    source.answerWhen = answer.future;
+    source.runtimeGeneration.value++;
+    await _show(tester, [_pane(panels, visible: false)]);
+    await _settle(tester);
+    expect(source.standings, hasLength(1));
+    answer.complete();
+    await _settle(tester);
+    expect(source.standings, [(true, true, false), (true, false, false)]);
   });
 }

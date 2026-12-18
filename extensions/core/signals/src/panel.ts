@@ -598,6 +598,9 @@ function noteOf(session: SignalsSession, t: T): string | null {
     return t("couldNotStart")
   }
   const state = session.state
+  // A modem running reads on; with none open, the pane has nothing to show
+  // but why.
+  if (session.unread && !session.open) return t("cannotReadRadio")
   if (state == null) return t("starting")
   switch (state.problem) {
     case "noAudio":

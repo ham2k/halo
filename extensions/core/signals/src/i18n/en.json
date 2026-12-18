@@ -17,6 +17,7 @@
   "noRadio": "No radio is connected for logging.",
   "unavailable": "This device cannot read a radio's audio.",
   "couldNotStart": "The modem could not start on this radio's audio.",
+  "cannotReadRadio": "The logging radio could not be read.",
   "listening": "Listening for {{mode}}…",
   "pitch": "{{hz}} Hz",
   "speed": "{{wpm}} WPM",

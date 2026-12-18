@@ -779,15 +779,25 @@ class PanelService extends ChangeNotifier {
 
   /// A fresh runtime carries a different set of extensions, so the panels it
   /// offers have to be re-read rather than served from the old set's answer.
-  /// Without this a view that stays mounted across a trip to Settings only
-  /// notices a newly enabled extension's panels when something else happens
-  /// to ask — which, before this, meant opening the Layout Setup sheet.
+  /// Without this a view that stays mounted across a trip to Settings would
+  /// notice a newly enabled extension's panels only when something else
+  /// asks, such as the Layout Setup sheet opening.
   void _onRuntimeReplaced() {
-    unawaited(refreshExtensionPanels());
-    // A runtime that starts knows of no placement: every one placed is told again.
+    // A runtime that starts knows of no placement: every one placed is told
+    // again, once the panels it offers are read. Told from the old set's
+    // answer, an extension the restart left out (turned off, or its
+    // experiment) would be told of a pane it has no hook for any more.
     _toldPlacements.clear();
-    _schedulePlacements();
+    _catalogStale = true;
+    unawaited(refreshExtensionPanels());
   }
+
+  /// Whether the catalog is the answer of a runtime since replaced: no
+  /// placement is told until the new one's is read.
+  bool _catalogStale = false;
+
+  /// The next ask after a replaced runtime's panels could not be read.
+  Timer? _staleRetry;
 
   /// Each mounted pane's own standing, by the pane.
   final _mounts = <Object, ({String id, bool visible, bool fullSize})>{};
@@ -854,7 +864,7 @@ class PanelService extends ChangeNotifier {
 
   Future<void> _tellPlacementsNow() async {
     final source = extensions;
-    if (source is! PanelPlacementSink || _disposed) return;
+    if (source is! PanelPlacementSink || _disposed || _catalogStale) return;
     for (final id in {..._toldPlacements.keys, for (final mount in _mounts.values) mount.id}) {
       final now = placementOf(id);
       final was = _toldPlacements[id] ?? _unplaced;
@@ -877,6 +887,12 @@ class PanelService extends ChangeNotifier {
         continue;
       }
       if (_disposed) return;
+      if (_catalogStale) {
+        // The runtime was replaced while the config was read: this panel
+        // may be gone from it, and the new catalog's pass tells it.
+        _forgetTold(id, told: now, was: was);
+        return;
+      }
       unawaited(
         (source as PanelPlacementSink)
             .panelPlacement(
@@ -910,6 +926,7 @@ class PanelService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _staleRetry?.cancel();
     extensions.runtimeGeneration.removeListener(_onRuntimeReplaced);
     super.dispose();
   }
@@ -1009,6 +1026,14 @@ class PanelService extends ChangeNotifier {
       // for every extension panel just because a call failed.
       debugPrint('[panels] could not read extension panels; keeping what the catalog had');
       notifyListeners();
+      // A replaced runtime's placements wait on its panels: asked again
+      // rather than told from the old set's.
+      if (_catalogStale) {
+        _staleRetry ??= Timer(const Duration(seconds: 2), () {
+          _staleRetry = null;
+          if (!_disposed) unawaited(refreshExtensionPanels());
+        });
+      }
       return;
     }
     final panels = <PanelDefinition>[];
@@ -1031,6 +1056,7 @@ class PanelService extends ChangeNotifier {
       panels.add(panel);
     }
     _extensionPanels = panels;
+    _catalogStale = false;
     notifyListeners();
     // A panel that hears placements now may not have before.
     _schedulePlacements();

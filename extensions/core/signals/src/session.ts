@@ -158,6 +158,11 @@ export class SignalsSession {
   /// its dial: asked again once either changes, or the operator picks a
   /// kind, never on every follow.
   private refused: string | null = null
+  /// Whether the last follow to land could not read the radio.
+  unread = false
+  /// The follows asked, and the latest whose read has landed.
+  private followed = 0
+  private landed = 0
   /// When our next slot goes without the other side's having been read.
   private deadline: unknown = null
   /// The app clock less the real one, as the modem's last slot said: slots
@@ -185,8 +190,33 @@ export class SignalsSession {
   /// operator's tone and an FT8 watch's spots.
   async follow(): Promise<void> {
     if (this.closed) return
-    const [wanted, radio] = await Promise.all([this.host.kindFor(), this.host.radio()])
-    if (this.closed) return
+    const seq = ++this.followed
+    let read: [Kind | null, { dialKHz: number | null }] | null = null
+    let problem: unknown = null
+    try {
+      read = await Promise.all([this.host.kindFor(), this.host.radio()])
+    } catch (e) {
+      problem = e
+    }
+    // A read slower than the next follow lands after it: what it says is
+    // older than what that one said, streak and dial alike.
+    if (this.closed || seq < this.landed) return
+    this.landed = seq
+    if (read == null) {
+      // Said once until a read succeeds: asked every two seconds, a radio
+      // that cannot be read would fill the console, and the pane would say
+      // Starting for good.
+      if (!this.unread) this.host.report(problem)
+      this.unread = true
+      this.host.changed()
+      // The operator's pick needs nothing from the radio; Auto has no kind
+      // to open until it says one.
+      if (this.chosen == null) return
+    } else if (this.unread) {
+      this.unread = false
+      this.host.changed()
+    }
+    const [wanted, radio] = read ?? [null, { dialKHz: this.dialKHz }]
     this.dialKHz = radio.dialKHz
     // The pick as it stands now: one made while this follow waited holds.
     const kind = this.chosen ?? wanted ?? this.kind

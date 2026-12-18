@@ -567,3 +567,66 @@ test("the modem closed by the app ends the QSO", async () => {
   assert.equal(h.session.busy, false)
   assert.equal(h.timers.size, 0)
 })
+
+// Followed every two seconds, a radio that cannot be read would report
+// each time and leave the pane on Starting with no reason given.
+test("a radio that cannot be read is said once, in the pane, until it can be", async () => {
+  const h = harness({ reports: true })
+  const host = (h.session as unknown as { host: SessionHost }).host
+  const radio = host.radio
+  host.radio = async () => {
+    throw new Error("no answer")
+  }
+  await h.session.follow()
+  await h.session.follow()
+  assert.equal(h.reports.length, 1)
+  const view = { scroll: 0, following: true, maxScroll: 0, rows: new Map() }
+  assert.ok(sceneOf(h.session, view, env, t).layers.some((l) => l.text?.literal === t("cannotReadRadio")))
+  host.radio = radio
+  await h.session.follow()
+  assert.equal(h.modems.length, 1, "read again: the modem opens")
+  const texts = sceneOf(h.session, view, env, t).layers.map((l) => l.text?.literal)
+  assert.ok(texts.includes(t("starting")))
+  assert.ok(!texts.includes(t("cannotReadRadio")), "read, it no longer says it cannot be")
+  host.radio = async () => {
+    throw new Error("no answer")
+  }
+  await h.session.follow()
+  assert.equal(h.reports.length, 2, "a new streak is said again")
+})
+
+// The operator's pick needs nothing from the radio: blocked on the read,
+// the pane would say it cannot read the radio and never open what was picked.
+test("a kind picked while the radio cannot be read opens", async () => {
+  const h = harness({ reports: true })
+  const host = (h.session as unknown as { host: SessionHost }).host
+  host.radio = async () => {
+    throw new Error("no answer")
+  }
+  await h.session.follow()
+  assert.equal(h.modems.length, 0, "Auto has no kind to open")
+  await h.session.choose("ft8")
+  assert.deepEqual(
+    h.modems.map((m) => m.kind),
+    ["ft8"],
+  )
+})
+
+// Followed every two seconds, a read slower than that lands after the next
+// one: an old failure must not say a radio read since cannot be read.
+test("a read that lands after a newer one is not heard", async () => {
+  const h = harness({ reports: true })
+  const host = (h.session as unknown as { host: SessionHost }).host
+  const reads: { resolve: (r: { dialKHz: number | null; operating: boolean }) => void; reject: (e: unknown) => void }[] = []
+  host.radio = () => new Promise((resolve, reject) => reads.push({ resolve, reject }))
+  const older = h.session.follow()
+  const newer = h.session.follow()
+  await settle()
+  reads[1].resolve({ dialKHz: 14_074, operating: true })
+  await newer
+  reads[0].reject(new Error("timed out"))
+  await older
+  assert.equal(h.session.unread, false)
+  assert.equal(h.reports.length, 0)
+  assert.equal(h.modems.length, 1)
+})
