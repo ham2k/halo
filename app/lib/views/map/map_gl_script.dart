@@ -13,7 +13,7 @@
 // `setLinesJson`, `setShapesJson`, `setOverlaysJson`, `setGraylineJson`, `setCreditLabelsJson`, `patchMarkersJson`, `patchLinesJson`,
 // `setCreditsSide`, `setProjection`, `moveTo`, `fitToJson`, `refit`, `resetNorth`, `camera`, `snapshot`, `reload`/`cancelReload`
 // (the host's word that the app is back online, or offline again), and
-// `remove`. Data crosses as JSON strings —
+// `remove`, and `once(type, callback)` for a map event. Data crosses as JSON strings —
 // both callers already have the payload serialized, and strings keep the
 // interop layer trivial on each side. A patch (`{upsert, removeIds}`, see
 // `mapLinesPatchPayload`) is what a caller sends when a few of thousands of
@@ -1273,12 +1273,16 @@ $mapGlSnapshotScript
       setZoomFadesJson: function (json) { setZoomFades(JSON.parse(json)); },
       setFocusJson: function (json) { setFocus(JSON.parse(json)); },
       setCreditLabelsJson: function (json) { setCreditLabels(JSON.parse(json)); },
+      // On the script's own styleLoaded, not map.isStyleLoaded(): MapLibre's
+      // setProjection needs only the style parsed, and the stricter check
+      // would hold a projection sent at ready behind every tile of the first
+      // view, long enough for the payload watchdog to call the style stuck.
       setProjection: function (name) {
-        if (map.isStyleLoaded()) { applyProjection(name); return; }
+        if (styleLoaded) { applyProjection(name); return; }
         pendingProjection = name;
         flushWhenReady();
       },
-      onLoad: function (callback) { map.on('load', callback); },
+      once: function (type, callback) { map.once(type, callback); },
       resize: function () { map.resize(); },
       zoomIn: function () { map.zoomIn(); },
       // A camera move only — it changes nothing about the data, so it never

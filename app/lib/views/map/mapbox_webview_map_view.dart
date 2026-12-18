@@ -195,13 +195,47 @@ class MapboxWebviewMapView extends StatefulWidget {
       __poloPageError(message + ' (' + source + ':' + line + ')');
       return false;
     };
+    // How far the page got, and when: each phase goes to the host as it
+    // passes, so a map that is late or never ready says which step it was
+    // stuck on. Milliseconds since the page's navigation began; buffered like
+    // the errors above, since the first phases pass before the bridge exists.
+    window.__poloPendingPhases = [];
+    function __poloPhase(name) {
+      window.__poloPendingPhases.push([name, Math.round(performance.now())]);
+      __poloSendPhases();
+    }
+    function __poloSendPhases() {
+      if (!(window.flutter_inappwebview && window.flutter_inappwebview.callHandler)) return;
+      var pending = window.__poloPendingPhases;
+      window.__poloPendingPhases = [];
+      pending.forEach(function (phase) {
+        window.flutter_inappwebview.callHandler('poloMapPhase', phase[0], phase[1]);
+      });
+    }
+    // Ready, held the same way: a style served from cache can draw its first
+    // frame before the bridge exists, and that frame is reported only once.
+    window.__poloReadyPending = false;
+    function __poloReady() {
+      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+        window.flutter_inappwebview.callHandler('poloMapReady');
+      } else {
+        window.__poloReadyPending = true;
+      }
+    }
     window.addEventListener('flutter_inappwebviewready', function () {
       var pending = window.__poloPendingErrors;
       window.__poloPendingErrors = [];
       pending.forEach(__poloPageError);
+      __poloSendPhases();
+      if (window.__poloReadyPending) {
+        window.__poloReadyPending = false;
+        __poloReady();
+      }
     });
+    __poloPhase('page started');
   </script>
   <script>$glSource</script>
+  <script>__poloPhase('library evaluated');</script>
   <style>$glCss</style>
   <style>
     body, html, #map { margin: 0; padding: 0; height: 100%; width: 100%; }
@@ -251,9 +285,17 @@ class MapboxWebviewMapView extends StatefulWidget {
     window.poloUpdateStyles = handle.updateStyles;
     window.poloReload = handle.reload;
     window.poloCancelReload = handle.cancelReload;
-    handle.onLoad(function () {
-      window.flutter_inappwebview.callHandler('poloMapReady');
+    // Ready is the first frame drawn with the style in: the basemap is up and
+    // filling in. Not MapLibre's 'load', which also waits for every tile of
+    // the first view and so measures the tile server rather than the map.
+    handle.once('style.load', function () {
+      __poloPhase('style loaded');
+      handle.once('render', function () {
+        __poloPhase('first render');
+        __poloReady();
+      });
     });
+    handle.once('load', function () { __poloPhase('tiles loaded'); });
   </script>
 </body>
 </html>
@@ -679,6 +721,13 @@ class _MapboxWebviewMapViewState extends State<MapboxWebviewMapView> with Widget
             if (widget.graylineAt != null) _applyGrayline();
             if (widget.zoomController?.lastFit case final points?) _fitTo(points);
             if (widget.zoomController?.lastPan case final at?) _panTo(at.latitude, at.longitude);
+            return null;
+          },
+        );
+        controller.addJavaScriptHandler(
+          handlerName: 'poloMapPhase',
+          callback: (List<dynamic> args) {
+            ErrorReportingService.breadcrumb('map page ${args.firstOrNull} at ${args.elementAtOrNull(1)} ms', category: 'webview');
             return null;
           },
         );

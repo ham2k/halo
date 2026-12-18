@@ -23,8 +23,8 @@ import '../../services/map_error_reporter.dart';
 ///
 /// A single timer conflates two different findings: a map that arrives at 20
 /// seconds was SLOW, one that never arrives is BROKEN, and counting them
-/// together is what makes the rate unreadable. A cold webview start fetching
-/// the GL script off a CDN, then a style, then tiles, can pass [grace] on a
+/// together is what makes the rate unreadable. A cold webview start
+/// evaluating the GL library, then fetching a style, can pass [grace] on a
 /// working connection and still turn up.
 ///
 /// So the operator is told at [grace] — a blank pane with no explanation is
@@ -34,7 +34,7 @@ import '../../services/map_error_reporter.dart';
 /// of the two is ever sent, so a session cannot be counted in both.
 ///
 /// Both horizons count only time the map was actually on screen, because
-/// MapLibre's `load` waits for the first RENDER and a pane that is laid out
+/// ready waits for the first RENDER and a pane that is laid out
 /// but never painted (a dock group's `IndexedStack`, an unselected tab, a
 /// backgrounded app) cannot produce one. A map never given a frame has not
 /// failed at anything.
@@ -49,8 +49,8 @@ import '../../services/map_error_reporter.dart';
 /// the spell against the map.
 ///
 /// The native map is owed less: its engine is in the app, and it is ready
-/// once its style and HaLo's layers are in, with no script to fetch first and
-/// no tiles to wait for.
+/// once its style and HaLo's layers are in, with no webview to start and no
+/// library to evaluate first.
 class MapReadyWatchdog {
   /// When the pane stops claiming a map is coming. Operator-facing only.
   static const grace = Duration(seconds: 15);
