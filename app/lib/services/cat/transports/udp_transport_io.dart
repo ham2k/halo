@@ -30,6 +30,26 @@ const _addressInUse = {48, 98, 10048};
 const _bindAttempts = 5;
 const _bindRetryDelay = Duration(milliseconds: 100);
 
+/// EHOSTDOWN and EHOSTUNREACH on macOS and iOS, on Linux and Android, and on
+/// Windows. A host that stops answering ARP gives either, alternating as
+/// the OS's neighbour entry ages, so they are one cause to the log.
+const _hostUnreachable = {64, 65, 112, 113, 10064, 10065};
+
+/// What makes two socket errors the same outage to the log: the OS's error,
+/// with a host that does not answer counted as one, whichever code says so.
+@visibleForTesting
+String udpErrorCause(Object error) {
+  final code = switch (error) {
+    SocketException(osError: final os?) => os.errorCode,
+    OSError(:final errorCode) => errorCode,
+    _ => null,
+  };
+  if (_hostUnreachable.contains(code)) return 'host unreachable';
+  return osErrorDetail(error) ?? '${error.runtimeType}';
+}
+
+String _socketErrors(int count) => count == 1 ? '1 socket error' : '$count socket errors';
+
 class UdpTransport extends EquipmentTransport with UdpTransportConfig {
   const UdpTransport({required this.portConfigKey, this.replyPortOffset});
 
@@ -40,6 +60,13 @@ class UdpTransport extends EquipmentTransport with UdpTransportConfig {
   final int? replyPortOffset;
 
   static const transportKey = 'udp';
+
+  /// How long with no socket error ends an outage for the log, so the next
+  /// error starts a new one: a host whose sends are accepted but never
+  /// answered — the PC awake, PstRotator not running — gives no reply to
+  /// end it by.
+  @visibleForTesting
+  static Duration outageQuietGap = const Duration(minutes: 1);
 
   @override
   String get key => transportKey;
@@ -141,6 +168,16 @@ class _UdpConnection implements EquipmentConnection, ExplainsClose {
   bool _open = true;
   bool _rebinding = false;
 
+  /// The outage the log is following: the socket errors since it began,
+  /// its cause ([udpErrorCause]) and how long since the last error. A host
+  /// that is down refuses every poll for as long as it is down, and a line
+  /// a poll buries every other line in the log: an outage gets one line as
+  /// it starts, and one as a reply, a new cause, a quiet gap or the close
+  /// ends it.
+  int _errors = 0;
+  String? _cause;
+  final _sinceError = Stopwatch();
+
   @override
   String? closeReason;
 
@@ -160,6 +197,10 @@ class _UdpConnection implements EquipmentConnection, ExplainsClose {
             debugPrint('[cat] udp reply from $from dropped: not one of the host\'s addresses (${_peers.join(', ')})');
           }
           return;
+        }
+        if (_errors > 0) {
+          debugPrint('[cat] udp replies again from $from, after ${_socketErrors(_errors)} ($_cause)');
+          _errors = 0;
         }
         _dataController.add(datagram.data);
       },
@@ -182,7 +223,7 @@ class _UdpConnection implements EquipmentConnection, ExplainsClose {
     if (!_open || _rebinding) return;
     _rebinding = true;
     final why = osErrorDetail(error) ?? '${error.runtimeType}';
-    debugPrint('[cat] udp socket error ($why), binding the reply port again');
+    _noteError(error, why);
     _socket.close();
     try {
       final socket = await _bindReplyPort(_replyPort);
@@ -199,8 +240,24 @@ class _UdpConnection implements EquipmentConnection, ExplainsClose {
     }
   }
 
+  void _noteError(Object error, String why) {
+    final cause = udpErrorCause(error);
+    if (_errors > 0 && cause == _cause && _sinceError.elapsed < UdpTransport.outageQuietGap) {
+      _errors++;
+    } else {
+      final before = _errors > 0 ? '; before it, ${_socketErrors(_errors)} ($_cause) and no reply' : '';
+      debugPrint('[cat] udp socket error ($why), binding the reply port again, here and on each like it until a reply$before');
+      _errors = 1;
+      _cause = cause;
+    }
+    _sinceError
+      ..reset()
+      ..start();
+  }
+
   void _markClosed([String? reason]) {
     if (!_open) return;
+    if (_errors > 0) debugPrint('[cat] udp closed after ${_socketErrors(_errors)} ($_cause) and no reply');
     _open = false;
     closeReason = reason;
     if (!_closedCompleter.isCompleted) _closedCompleter.complete();

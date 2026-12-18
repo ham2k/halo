@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/cat/transport.dart';
 import 'package:ham2k_logger/services/cat/transports/udp_transport_io.dart';
@@ -25,6 +26,23 @@ Future<int> _freePort() async {
   // The IO service releases a closed socket's port after `close` returns.
   await Future<void>.delayed(const Duration(milliseconds: 50));
   return port;
+}
+
+/// Every [debugPrint] line until the test ends, and no further.
+List<String> _captureDebugPrint() {
+  final logged = <String>[];
+  final previousDebugPrint = debugPrint;
+  debugPrint = (message, {wrapWidth}) => logged.add(message ?? '');
+  addTearDown(() => debugPrint = previousDebugPrint);
+  return logged;
+}
+
+/// A send to the broadcast address, which the OS refuses, then long enough
+/// for the reply port to be bound again even through every in-use retry: a
+/// send made mid-rebind goes to the closed socket and counts for nothing.
+Future<void> _refusedSend(EquipmentConnection connection) async {
+  connection.send(ascii.encode('<PST>AZ?</PST>'));
+  await Future<void>.delayed(const Duration(milliseconds: 800));
 }
 
 void main() {
@@ -63,6 +81,75 @@ void main() {
       await subscription.cancel();
       await connection.close();
     }
+  });
+
+  // A host that is down refuses every poll for as long as it is down, and a
+  // line per refusal buries every other line in the log. Folding without
+  // ending the outage on a reply would leave the next one unlogged, and its
+  // count added to this one's.
+  test('an outage is logged as it starts and as a reply ends it, and the next one afresh', () async {
+    final replyPort = await _freePort();
+    UdpTransport.debugReplyAddresses = (_, dialled) async => {dialled.address, InternetAddress.loopbackIPv4.address};
+    final logged = _captureDebugPrint();
+    final connection = await transport.connect({'host': '255.255.255.255', 'port': 9, 'replyPort': replyPort}, cancel: CatCancelToken());
+    final subscription = connection.data.listen((_) {});
+    try {
+      await _refusedSend(connection);
+      await _refusedSend(connection);
+      expect(logged.where((line) => line.contains('udp socket error')), hasLength(1), reason: logged.join('\n'));
+
+      final sender = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      sender.send(ascii.encode('AZ:12.0\r'), InternetAddress.loopbackIPv4, replyPort);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      sender.close();
+      expect(logged.where((line) => line.contains('udp replies again')).single, matches(RegExp(r'after [12] socket errors? \(')));
+
+      await _refusedSend(connection);
+      final errors = logged.where((line) => line.contains('udp socket error')).toList();
+      expect(errors, hasLength(2), reason: logged.join('\n'));
+      expect(errors.last, isNot(contains('before it')));
+    } finally {
+      await subscription.cancel();
+      await connection.close();
+    }
+    // An outage still on at the close says how long it ran.
+    expect(logged.last, contains('udp closed after 1 socket error ('));
+  });
+
+  // A host that accepts sends but never answers — the PC awake, PstRotator
+  // not running — gives no reply to end an outage by. Without the quiet gap
+  // the next outage, hours later, is never logged at all.
+  test('a quiet gap ends an outage, so the next error starts a new one', () async {
+    final replyPort = await _freePort();
+    final gap = UdpTransport.outageQuietGap;
+    UdpTransport.outageQuietGap = const Duration(milliseconds: 300);
+    addTearDown(() => UdpTransport.outageQuietGap = gap);
+    final logged = _captureDebugPrint();
+    final connection = await transport.connect({'host': '255.255.255.255', 'port': 9, 'replyPort': replyPort}, cancel: CatCancelToken());
+    final subscription = connection.data.listen((_) {});
+    try {
+      await _refusedSend(connection);
+      await _refusedSend(connection);
+      final errors = logged.where((line) => line.contains('udp socket error')).toList();
+      expect(errors, hasLength(2), reason: logged.join('\n'));
+      expect(errors.last, contains('before it, 1 socket error ('));
+    } finally {
+      await subscription.cancel();
+      await connection.close();
+    }
+  });
+
+  // A host that stops answering ARP gives EHOSTDOWN and EHOSTUNREACH by
+  // turns as the neighbour entry ages: told apart, one outage logs a line
+  // at every turn. Any other error is a cause of its own, which the log
+  // must name rather than fold into the first.
+  test('host down and no route to host are one cause; another error is its own', () {
+    final down = udpErrorCause(const SocketException('Send failed', osError: OSError('Host is down', 64)));
+    final noRoute = udpErrorCause(const SocketException('Send failed', osError: OSError('No route to host', 65)));
+    final denied = udpErrorCause(const SocketException('Send failed', osError: OSError('Permission denied', 13)));
+    expect(noRoute, down);
+    expect(denied, isNot(down));
+    expect(denied, contains('Permission denied'));
   });
 
   // Anyone who can reach the reply port could otherwise set the heading the
