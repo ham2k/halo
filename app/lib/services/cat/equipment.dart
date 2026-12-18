@@ -923,6 +923,16 @@ class AmplifierStatus {
       '${warning == null ? '' : ', warning ${warning!.name}'}${alarm == null ? '' : ', alarm ${alarm!.name}'})';
 }
 
+/// One of a radio's own audio outputs whose level its CAT reads and sets: the one volume most
+/// radios have ([volume], their AF gain), or a FlexRadio's two, its line-out to the speaker and its
+/// headphone jack.
+enum RadioVolume { volume, speaker, headphones }
+
+/// One receiver's audio on the radio's own speaker or headphones, as the radio mixes it: a
+/// FlexRadio slice's. [level] is 0…1; [balance] -1 (left) to 1 (right); [muted] null for a
+/// receiver with no mute of its own.
+typedef ReceiverAudio = ({double level, double balance, bool? muted});
+
 /// Everything the UI needs to know about one node's connection.
 @immutable
 class EquipmentState {
@@ -971,6 +981,18 @@ class EquipmentState {
   /// The radio's transmit monitor level for its current mode, 0…1, when its
   /// driver reads one — see [MonitorLevelSink]. Null for a driver that cannot.
   final double? monitorLevel;
+
+  /// The radio's own volume, per output, 0…1, as its driver reads it — see [RadioVolumeSink].
+  /// Empty for a driver that cannot, and until it has read one.
+  final Map<RadioVolume, double> radioVolumes;
+
+  /// Which of [radioVolumes]' outputs the radio has muted — see [RadioVolumeMuteSink]. An output
+  /// with no key has no mute of its own.
+  final Map<RadioVolume, bool> radioVolumeMutes;
+
+  /// This node's receiver as the radio mixes it on its own speaker — see [ReceiverAudioSink].
+  /// Null for a driver that cannot, and until it has read it.
+  final ReceiverAudio? receiverAudio;
 
   /// The radio's own antenna ports, when its driver reads them — see
   /// [RadioAntennaSink]. Not an antenna switch's: those are [switchAntennas].
@@ -1072,6 +1094,9 @@ class EquipmentState {
     this.tuner,
     this.passband,
     this.monitorLevel,
+    this.radioVolumes = const {},
+    this.radioVolumeMutes = const {},
+    this.receiverAudio,
     this.antennas,
     this.stale = false,
     this.diagnostic,
@@ -1103,6 +1128,10 @@ class EquipmentState {
     bool clearPassband = false,
     double? monitorLevel,
     bool clearMonitorLevel = false,
+    Map<RadioVolume, double>? radioVolumes,
+    Map<RadioVolume, bool>? radioVolumeMutes,
+    ReceiverAudio? receiverAudio,
+    bool clearReceiverAudio = false,
     RadioAntennas? antennas,
     bool clearAntennas = false,
     bool? stale,
@@ -1140,6 +1169,9 @@ class EquipmentState {
     tuner: clearTuner ? null : (tuner ?? this.tuner),
     passband: clearPassband ? null : (passband ?? this.passband),
     monitorLevel: clearMonitorLevel ? null : (monitorLevel ?? this.monitorLevel),
+    radioVolumes: radioVolumes ?? this.radioVolumes,
+    radioVolumeMutes: radioVolumeMutes ?? this.radioVolumeMutes,
+    receiverAudio: clearReceiverAudio ? null : receiverAudio ?? this.receiverAudio,
     antennas: clearAntennas ? null : (antennas ?? this.antennas),
     stale: stale ?? this.stale,
     // Needs its own flag rather than a null argument: a driver saying

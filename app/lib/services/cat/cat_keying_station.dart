@@ -25,6 +25,11 @@ abstract class KeyingStation {
   /// Stores [source] as this keyer's radio's.
   Future<void> setVoiceSource(VoiceKeyingSource source);
 
+  /// [uuid]'s node config as the computer's voice keyer reads it: its own, with the output
+  /// Transmit Audio picks where Audio Routing sends the radio's transmit through this computer
+  /// (`CatService.voiceOutputFollowsTransmit`).
+  Map<String, dynamic> voiceKeyerConfigFor(String uuid);
+
   /// Whether what keys for the radio in use is the PEER's own key: its radio
   /// fills radio1, and this operator either never chose a key for it or
   /// chose that radio itself. An explicit None means None — a default does

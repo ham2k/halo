@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // An Icom's transmit audio over its network link (icom_lan_audio.dart, and
-// the audio session in icom_network_transport_io.dart).
+// the audio session in icom_network_transport_io.dart), and its source
+// switched to USB for a message played into its own codec
+// (icom_civ_computer_audio.dart).
 //
 // The traps are a radio that drops what it is sent without a word — a header
 // field in the wrong byte order, samples in the wrong format — a radio that
@@ -478,6 +480,131 @@ void main() {
       final icoms = EquipmentRegistry().types.where((type) => type.driver is IcomCivDriver);
       for (final type in icoms) {
         expect(type.overrides[civLanModConfigKey], expected[type.key], reason: type.key);
+      }
+      expect(icoms.map((type) => type.key), containsAll(expected.keys));
+    });
+  });
+
+  group('DATA OFF MOD to USB', () {
+    late _Sink sink;
+    late IcomCivSession session;
+    const usbMod = [0x01, 0x18, 1];
+    const codec = 'Speakers (USB Audio CODEC)';
+
+    setUp(IcomLanModSwitch.forgetOwed);
+
+    IcomCivSession connect({Object? mod = usbMod, int source = 0}) {
+      sink = _Sink()..source = source;
+      session = IcomCivSession(sink, radioAddress: ic705, controllerAddress: us, config: {civUsbModConfigKey: mod, 'port': '/dev/cu.usbmodem1'});
+      sink.session = session;
+      return session;
+    }
+
+    List<int> menu(List<int> data) => buildCivFrame(to: ic705, from: us, command: 0x1A, data: [0x05, 0x01, 0x18, ...data]);
+    final key = buildSetTransmitFrame(to: ic705, from: us, on: true);
+    final unkey = buildSetTransmitFrame(to: ic705, from: us, on: false);
+    final readMod = menu(const []);
+
+    // Left on MIC, the radio sends the operator's mic and not the recording played into its codec;
+    // left on USB after it, the operator's next over goes out silent.
+    test('a message into the codec switches to USB ahead of the key, and the operator\'s source comes back after', () {
+      fakeAsync((async) {
+        connect();
+        session.computerAudioDevice = (name: codec, radiosOwn: true);
+        expect(session.switchesToComputerAudio, isTrue);
+        session.setPttWithComputerAudio(true);
+        async.flushMicrotasks();
+        expect(sink.sent, [
+          readMod,
+          menu([1]),
+          key,
+          readMod,
+        ], reason: 'USB before the key, or the start goes out on the mic, and read back to see it took');
+        expect(sink.source, 1);
+        sink.sent.clear();
+
+        session.setPttWithComputerAudio(false);
+        async.flushMicrotasks();
+        expect(sink.sent, [
+          unkey,
+          menu([0]),
+          readMod,
+        ]);
+        expect(sink.source, 0);
+        expect(sink.diagnostics, isEmpty);
+      });
+    });
+
+    // USB takes the radio's audio from its codec: a message played into an interface on its jacks
+    // would go out as silence.
+    test('played into another sound device, or with no source pinned, the key is a plain one', () {
+      fakeAsync((async) {
+        connect();
+        session.computerAudioDevice = (name: 'Digirig Audio', radiosOwn: true);
+        expect(session.switchesToComputerAudio, isFalse);
+        session.setPttWithComputerAudio(true);
+        session.setPttWithComputerAudio(false);
+        expect(sink.sent, [key, unkey]);
+
+        // A SignaLink or RigBlaster on the same chip calls itself the same: no pick names it, and
+        // another device shares its name.
+        session.computerAudioDevice = (name: codec, radiosOwn: false);
+        expect(session.switchesToComputerAudio, isFalse);
+        expect(sink.diagnostics.single, contains('may not be this radio'));
+
+        connect(mod: null);
+        session.computerAudioDevice = (name: codec, radiosOwn: true);
+        expect(session.switchesToComputerAudio, isFalse);
+      });
+    });
+
+    // An entry shared by siblings that number the item differently: the IC-7300's item set on an
+    // IC-7610 changes some other menu of the operator's.
+    test('a source pinned for another radio address is not used on this one', () {
+      connect(mod: [0x01, 0x18, 1, 0x94]);
+      session.computerAudioDevice = (name: codec, radiosOwn: true);
+      expect(session.switchesToComputerAudio, isFalse);
+      connect(mod: [0x01, 0x18, 1, ic705]);
+      session.computerAudioDevice = (name: codec, radiosOwn: true);
+      expect(session.switchesToComputerAudio, isTrue);
+    });
+
+    // Keyed anyway, the operator's mic goes out under the recording for the whole message.
+    test('a USB set the radio does not take unkeys and stops the message, and later ones key plainly', () {
+      fakeAsync((async) {
+        connect();
+        sink.refuseSets = true;
+        session.computerAudioDevice = (name: codec, radiosOwn: true);
+        var refused = 0;
+        session.setPttWithComputerAudio(true, refused: () => refused++);
+        async.flushMicrotasks();
+        expect(refused, 1);
+        expect(sink.sent.last, unkey);
+        expect(sink.diagnostics.single, startsWith('the radio read DATA OFF MOD as 0 after the USB set'));
+        session.setPttWithComputerAudio(false);
+        async.elapse(const Duration(seconds: 3));
+        sink.sent.clear();
+
+        session.setPttWithComputerAudio(true);
+        session.setPttWithComputerAudio(false);
+        expect(sink.sent, [key, unkey]);
+      });
+    });
+
+    // A network entry plays over LAN, and USB there would take the radio's audio from a codec
+    // nothing plays into.
+    test('every USB Icom with a codec pins its own source, and no network one does', () {
+      final expected = {
+        'ic705-serial': [0x01, 0x18, 1],
+        'ic7300-serial': [0x00, 0x66, 3, 0x94],
+        'ic7300mk2-serial': [0x00, 0x84, 3],
+        'ic7610-serial': [0x00, 0x91, 3],
+        'ic9700-serial': [0x01, 0x15, 3],
+      };
+      final icoms = EquipmentRegistry().types.where((type) => type.driver is IcomCivDriver);
+      for (final type in icoms) {
+        if (expected.containsKey(type.key)) expect(type.overrides[civUsbModConfigKey], expected[type.key], reason: type.key);
+        if (type.key.endsWith('-network')) expect(type.overrides[civUsbModConfigKey], isNull, reason: type.key);
       }
       expect(icoms.map((type) => type.key), containsAll(expected.keys));
     });

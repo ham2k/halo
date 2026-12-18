@@ -278,10 +278,13 @@ class FlexRadioSession
         RawCommandSession,
         ReceiveLevelSession,
         MonitorLevelSession,
+        RadioVolumeMuteSession,
+        ReceiverAudioSession,
         TransmitGatedSession,
         TalkPttSession,
         TransmitTimingSession,
-        FullDuplexSession {
+        FullDuplexSession,
+        RadioAudioChannelSession {
   final EquipmentSink _sink;
 
   /// Which slice this node reads from and tunes. Symmetric on purpose: a
@@ -348,6 +351,15 @@ class FlexRadioSession
     final to? => t.settings.station.flexSliceLabel(letter: _radio._slices[to]?.label ?? FlexRadioDriver.sliceLabel(to)),
     null => null,
   };
+
+  @override
+  String? get receiveAudioChannel => switch (_daxRx?.claimed) {
+    final channel? => t.settings.station.flexDaxChannel(channel: channel),
+    null => null,
+  };
+
+  @override
+  String? get talkAudioChannel => _talk == null ? null : t.settings.station.flexDaxTransmit;
 
   /// Why this slice's audio does not go through this computer: the radio's
   /// socket, its receive audio, its microphone ([_reportAudioProblem]).
@@ -469,6 +481,8 @@ class FlexRadioSession
     final reading = VfoReading(freqKHz: whole ? status?.freqKHz : freqKHz, mode: whole ? status?.mode : mode, split: split?.$1, txFreqKHz: split?.$2);
     if (!reading.isEmpty) _sink.report(reading);
     _reportMonitor();
+    // A slice joining a radio already running hears no slice status until something changes.
+    if (whole) _reportReceiverAudio();
     // `filter_lo=100 filter_hi=2800`, as RadioRoom (FLEX-6600, 4.2.20) states
     // them: already Hz from the slice frequency, the convention [Passband] uses.
     if (status case _SliceStatus(:final filterLo?, :final filterHi?) when filterLo < filterHi) {
@@ -627,9 +641,7 @@ class FlexRadioSession
   ReceiveLevels get receiveLevels => (af: true, rf: false, mute: true);
 
   @override
-  void setAfGain(double level) {
-    if (slice >= 0) _radio._sendCommand('slice set $slice audio_level=${receiveLevelOn(level, 100)}');
-  }
+  void setAfGain(double level) => setReceiverLevel(level);
 
   @override
   void setRfGain(double level) {}
@@ -638,8 +650,40 @@ class FlexRadioSession
   bool? get audioMuted => _radio._slices[slice]?.audioMute;
 
   @override
-  void setMute(bool muted) {
-    if (slice >= 0) _radio._sendCommand('slice set $slice audio_mute=${muted ? 1 : 0}');
+  void setMute(bool muted) => setReceiverMuted(muted);
+
+  /// SmartSDR's slice level, pan and mute. The radio tells its other clients, never the one that
+  /// set it, so each is taken as the slice's own once the radio accepts it.
+  @override
+  void setReceiverLevel(double level) {
+    final value = '${receiveLevelOn(level, 100)}';
+    if (slice >= 0) _changeSlice('slice set $slice audio_level=$value', {'audio_level': value});
+  }
+
+  @override
+  void setReceiverBalance(double balance) {
+    final value = '${((balance.clamp(-1, 1) + 1) * 50).round()}';
+    if (slice >= 0) _changeSlice('slice set $slice audio_pan=$value', {'audio_pan': value});
+  }
+
+  @override
+  void setReceiverMuted(bool muted) {
+    final value = muted ? '1' : '0';
+    if (slice >= 0) _changeSlice('slice set $slice audio_mute=$value', {'audio_mute': value});
+  }
+
+  ReceiverAudio? _receiverAudio;
+
+  /// The slice's level, pan and mute, once the radio has said its level and pan.
+  void _reportReceiverAudio() {
+    final status = _radio._slices[slice];
+    final ReceiverAudio? audio = switch ((status?.audioLevel, status?.audioPan)) {
+      (final level?, final pan?) => (level: level.clamp(0, 100) / 100, balance: (pan.clamp(0, 100) - 50) / 50, muted: status?.audioMute),
+      _ => null,
+    };
+    if (audio == _receiverAudio) return;
+    _receiverAudio = audio;
+    if (_sink case final ReceiverAudioSink sink) sink.reportReceiverAudio(audio);
   }
 
   /// The slice's receive and transmit antennas, each its own setting.
@@ -659,6 +703,14 @@ class FlexRadioSession
     if (cw == null) return;
     if (_sink case final MonitorLevelSink sink) sink.reportMonitorLevel(_radio._monitorLevel(cw: cw));
   }
+
+  /// The radio's line-out and headphone gains, one each for every slice: SmartSDR's speaker and
+  /// headphone sliders. It has no single volume of its own.
+  @override
+  void setRadioVolume(RadioVolume output, double level) => _radio._setRadioVolume(output, level);
+
+  @override
+  void setRadioVolumeMuted(RadioVolume output, bool muted) => _radio._setRadioVolumeMuted(output, muted);
 
   @override
   void setMonitorLevel(double level) {
@@ -798,6 +850,12 @@ class FlexRadioSession
           return;
         }
         _reportRefusal(command, code);
+        // The slider moved before the radio answered: back to what the slice last read, unless a
+        // later change of it is still on its way, which would snap it back under the drag.
+        if (current.keys.any((key) => key.startsWith('audio_'))) {
+          _receiverAudio = null;
+          _reportReceiverAudio();
+        }
         if (current.containsKey('RF_frequency') && _radio._slices[slice]?.freqKHz != null) {
           _sink.report(VfoReading(freqKHz: _radio._slices[slice]!.freqKHz));
         }

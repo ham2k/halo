@@ -415,20 +415,21 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
           );
         },
       ),
-      // Last, at the bar's right end: the audio mix, while any radio is heard through this
-      // computer. Its menu line holds the mix's sliders, so a level is set without leaving the
+      // Last, at the bar's right end: the audio mix, while any radio is heard, through this
+      // computer or on its own speaker. Its menu line holds the mix's sliders, so a level is set without leaving the
       // log; the line itself opens Station Configuration, where Audio Mixing has the devices too.
       StatusBarPermaSource(
         changes: _mixChanges,
         resolve: (context) {
           final cat = widget.services.cat;
-          if (!AudioMixingRow.anyInMix(cat)) return null;
+          if (!AudioMixingRow.onStatusBar(widget.services)) return null;
           final st = context.t.settings.station;
+          final muted = AudioMixingRow.allMuted(cat);
           return StatusBarPermaData(
             key: 'audio',
-            icon: cat.mixVolumeMuted ? MdiIcons.volumeOff : MdiIcons.volumeHigh,
-            text: cat.mixVolumeMuted ? st.audioMixAllMuted : st.audioMixing,
-            alert: cat.mixVolumeMuted,
+            icon: muted ? MdiIcons.volumeOff : MdiIcons.volumeHigh,
+            text: muted ? st.audioMixAllMuted : st.audioMixing,
+            alert: muted,
             onTap: () {
               final navigatorContext = navigatorKey.currentContext;
               if (navigatorContext == null) {

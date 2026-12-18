@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The station's Audio, CW and Data: one row in Current Configuration saying
+// The station's Audio, Band Scope, Keying & Data: one row in Current Configuration saying
 // how the station is operated, and the dialog behind it holding every choice
 // of where the sets' radios are heard and keyed (docs/design/audio.md § 11).
 
@@ -59,11 +59,18 @@ extension _AudioSetup on StationPanel {
     final radio1 = _cat.localRadio1;
     final cw = keyer != null && (radio1 == null || _cat.deviceEntryFor(keyer.uuid) != _cat.deviceEntryFor(radio1));
     final voice = _cat.voiceMessagesAreLocal && _cat.computerVoiceAudio != null && _cat.keyer('A').voiceKeyingSource.fromComputer;
-    return switch ((cw, voice)) {
-      (true, true) => st.audioSetupPlusCwVoice(audio: audio),
-      (true, false) => st.audioSetupPlusCw(audio: audio),
-      (false, true) => st.audioSetupPlusVoice(audio: audio),
-      (false, false) => audio,
+    // Data is on until a radio's answer says None (audio.md § 11.3).
+    final data =
+        services.settings.experimentEnabled('modem') /* stored key, see experiments.yaml */ && _setupRadios.any((uuid) => _cat.dataAnswer(uuid) != false);
+    return switch ((cw, voice, data)) {
+      (true, true, true) => st.audioSetupPlusCwVoiceData(audio: audio),
+      (true, true, false) => st.audioSetupPlusCwVoice(audio: audio),
+      (true, false, true) => st.audioSetupPlusCwData(audio: audio),
+      (true, false, false) => st.audioSetupPlusCw(audio: audio),
+      (false, true, true) => st.audioSetupPlusVoiceData(audio: audio),
+      (false, true, false) => st.audioSetupPlusVoice(audio: audio),
+      (false, false, true) => st.audioSetupPlusData(audio: audio),
+      (false, false, false) => audio,
     };
   }
 
@@ -113,9 +120,11 @@ extension _AudioSetup on StationPanel {
             decoration: poloFieldDecoration(context, st.audioSetupYourAudioQuestion),
             menuMaxHeight: dropdownMenuMaxHeight(context),
             items: [
+              // Under SO2R both radios answer as one: their audio meets either here or in the
+              // SO2R device that switches the headphones and mic between them (audio.md § 11.4).
               for (final (option, label) in [
-                (OperatorAudio.radio, st.audioSetupAnswerRadio),
-                (OperatorAudio.listen, st.audioSetupAnswerListen),
+                (OperatorAudio.radio, radio2 == null ? st.audioSetupAnswerRadio : st.audioSetupAnswerSo2rDevice),
+                (OperatorAudio.listen, radio2 == null ? st.audioSetupAnswerListen : st.audioSetupAnswerSo2rListen),
                 (OperatorAudio.here, st.audioSetupAnswerHere),
                 (OperatorAudio.custom, st.audioSetupAnswerCustom),
               ])
@@ -150,11 +159,11 @@ extension _AudioSetup on StationPanel {
         Padding(
           padding: const EdgeInsets.only(bottom: Space.md),
           child: _keyingLine(
-            picker: cwKeyPicker(context, services, keys: keys, label: named('A', st.keyInUse)),
+            picker: cwKeyPicker(context, services, keys: keys, label: named('A', st.audioSetupKeyer)),
             controls: [cwKeyingOptionsButton(context)],
           ),
         ),
-      if (radio2 != null && keys.isNotEmpty) _radio2PickRow(context, kCategoryKey, keys, inset: inset, label: named('B', st.keyInUse)),
+      if (radio2 != null && keys.isNotEmpty) _radio2PickRow(context, kCategoryKey, keys, inset: inset, label: named('B', st.audioSetupKeyer)),
     ];
     final voice = [
       if (offersPhone)
@@ -191,31 +200,36 @@ extension _AudioSetup on StationPanel {
                 ),
               ),
     ];
-    // Each set's radio under its own name: where it is heard and where its microphone is.
+    // Each set's radio under its own name: where it is heard, where its microphone is, and how it
+    // is keyed.
     final devices = [
       for (final (set, uuid) in [('A', radio1), ('B', radio2)])
         if (uuid != null)
-          if (_radioAudioRow(context, uuid, inset: inset) case final row?) ...[
+          if ([?_radioAudioRow(context, uuid, inset: inset), ?_pttRow(context, uuid, inset: inset)] case final rows when rows.isNotEmpty) ...[
             if (_cat.nodeFor(uuid) case final node?) _setupSubheading(context, named(set, _displayName(node))),
-            row,
+            ...rows,
           ],
     ];
-    final receivers = [
+    // Per set's radio, under its name only when there are two: where its spectrum comes from, and
+    // the receivers heard beside it.
+    List<Widget> perRadio(List<Widget> Function(String uuid, String? radio) rowsFor) => [
       for (final (set, radio, uuid) in [('A', null, radio1), ('B', radio2, radio2)])
         if (uuid != null)
-          if ([?_scopeRow(context, uuid, radio: radio, inset: inset), ..._secondReceiverRows(context, uuid, radio: radio, inset: inset)] case final rows
-              when rows.isNotEmpty) ...[
+          if (rowsFor(uuid, radio) case final rows when rows.isNotEmpty) ...[
             if (radio2 != null)
               if (_cat.nodeFor(uuid) case final node?) _setupSubheading(context, named(set, _displayName(node))),
             ...rows,
           ],
     ];
+    final scope = perRadio((uuid, radio) => [?_scopeRow(context, uuid, radio: radio, inset: inset)]);
+    final receivers = perRadio((uuid, radio) => _secondReceiverRows(context, uuid, radio: radio, inset: inset));
 
     return [
       for (final (title, rows) in [
         (st.audioSetupYourAudio, yourAudio),
         (st.audioSetupYou, you),
         (st.audioSetupTwoRadios, twoRadios),
+        (st.audioSetupBandScope, scope),
         (st.audioSetupCw, cw),
         (st.audioSetupVoice, voice),
         (st.audioSetupData, data),

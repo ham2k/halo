@@ -41,7 +41,7 @@ void main() {
     child: MaterialApp(home: Scaffold(body: child)),
   );
 
-  // The keying lines sit in the Audio, CW and Data dialog, behind its row in Current
+  // The keying lines sit in the Audio, Band Scope, Keying & Data dialog, behind its row in Current
   // Configuration: a finder sees none of them before it opens.
   Future<void> openAudioSetup(WidgetTester tester) async {
     await tester.ensureVisible(find.text(t.settings.station.audioSetup));
@@ -262,7 +262,7 @@ void main() {
       await tester.pumpAndSettle();
       await openAudioSetup(tester);
 
-      expect(find.text('CW Keying'), findsOneWidget);
+      expect(find.text('Keyer'), findsOneWidget);
       expect(find.text("Key on VE1SK's iPad"), findsOneWidget);
       expect(find.text('None selected'), findsNothing);
     });
@@ -529,11 +529,35 @@ void main() {
       await tester.pumpAndSettle();
 
       await openAudioSetup(tester);
-      expect(find.text('CW Keying'), findsOneWidget);
+      expect(find.text('Keyer'), findsOneWidget);
       expect(find.text('Automatically adjust bandscope', skipOffstage: false), findsNothing, reason: "the radio's editor holds it, never this dialog");
     });
 
-    testWidgets('the logged key sits beside the antenna while it is tracked; CW Keying stays in Audio, CW and Data', (tester) async {
+    // The trap: Radio Volume only where the mix already is. An operator hearing the radio on its own
+    // speaker has no mix, and so no volume, in the app.
+    testWidgets("a radio heard on its own speaker shows its Radio Volume, with nothing through this computer, and it sets the radio's", (tester) async {
+      final rig = await services.cat.addNode(typeKey: 'placeholder-radio', name: 'Bench Rig', config: placeholderRadioModel.variants.single.defaultConfig);
+      await tester.runAsync(() => services.cat.connect(rig.uuid));
+      addTearDown(() => services.cat.disconnect(rig.uuid));
+      await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+      await tester.pumpAndSettle();
+      expect(services.cat.stateFor(rig.uuid).radioVolumes, {RadioVolume.volume: 0.5});
+      expect(find.text('Radio Volume'), findsNothing, reason: 'under the audio experiment, with the rest of Audio Mixing');
+
+      await services.settings.setExperimentEnabled('audio', true);
+      await tester.pumpAndSettle();
+      expect(services.cat.radiosThroughComputer, isEmpty);
+      expect(find.text('Radio Volume'), findsOneWidget);
+      expect(find.text('Volume'), findsNothing, reason: "the mix's own volume waits for a radio heard through it");
+
+      final row = find.ancestor(of: find.text('Radio Volume'), matching: find.byType(Row)).first;
+      final track = tester.getRect(find.descendant(of: row, matching: find.byType(Slider)));
+      await tester.tapAt(Offset(track.left + track.width * 0.9, track.center.dy));
+      await tester.pumpAndSettle();
+      expect(services.cat.stateFor(rig.uuid).radioVolumes[RadioVolume.volume], greaterThan(0.7), reason: 'the tap set the radio, and it read back');
+    });
+
+    testWidgets('the logged key sits beside the antenna while it is tracked; CW Keying stays in Audio, Band Scope, Keying & Data', (tester) async {
       // The trap: one pick for both, where recording the Bencher stops the
       // radio keying, or keying through the radio logs no key. A paddle keys
       // nothing: it is the key a contact logs, and shows only while logged.
@@ -543,7 +567,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Key in Use'), findsNothing, reason: 'not logged, so not asked');
       await openAudioSetup(tester);
-      expect(find.text('CW Keying'), findsOneWidget);
+      expect(find.text('Keyer'), findsOneWidget);
       expect(find.text('Bencher'), findsNothing, reason: 'a paddle is no keyer');
       await tester.tap(find.text(t.common.done).last);
       await tester.pumpAndSettle();
@@ -554,7 +578,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Key in Use'), findsOneWidget, reason: 'out of the fold, with nothing opened');
       expect(find.text('Bencher'), findsOneWidget, reason: 'the newest paddle is the one logged');
-      expect(find.text('CW Keying'), findsNothing, reason: 'what keys is no station info, so it stays in the dialog');
+      expect(find.text('Keyer'), findsNothing, reason: 'what keys is no station info, so it stays in the dialog');
     });
   });
 

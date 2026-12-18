@@ -287,6 +287,9 @@ for it need not grow a method:
 | `TunerSink` | `.tuner` | the radio's antenna tuner: in line, bypassed, tuning, or failed; null for a radio that answered it has none |
 | `PassbandSink` | `.passband` | the receive filter's edges in Hz from the tuned frequency; null once it cannot be known (a mode the driver cannot read it in) |
 | `MonitorLevelSink` | `.monitorLevel` | the radio's own transmit monitor level for its mode, 0…1 — voice monitor in phone and data, sidetone in CW; 0 while it is switched off; null where the driver cannot read it for the mode (§ The transmit monitor) |
+| `RadioVolumeMuteSink` | `.radioVolumeMutes` | which of those outputs the radio has muted, for one with a mute of its own; the level is kept while muted (§ The radio's own volume) |
+| `ReceiverAudioSink` | `.receiverAudio` | the node's receiver as the radio mixes it on its own outputs: a FlexRadio slice's `audio_level`, `audio_pan` and `audio_mute`, as 0…1, -1…1 and a mute (§ The radio's own volume) |
+| `RadioVolumeSink` | `.radioVolumes` | the radio's own volume per output, 0…1: its AF gain, or a FlexRadio's speaker and headphones; an output absent until read, and gone once it cannot be (§ The radio's own volume) |
 | `RadioAntennaSink` | `.antennas` | the transceiver's own antenna ports and which it uses — not an antenna switch's, which are `reportSwitchState` |
 
 **A problem is not a connection error.** `EquipmentStatus.error` feeds the retry ladder, and the
@@ -2015,7 +2018,7 @@ recordings on this computer, or those and words). A control that came and went w
 would move under the operator every time the radio blinked. Keyer speed and the two message dialogs
 are the keyer area's, not the Station dialog's: the dialog picks what keys, and the keyer is where it
 is used. The two message dialogs open with the same picker as their first row (keying_pickers.dart).
-CW Keying is in the Audio, CW and Data dialog (audio.md § 11). The key a QSO logs sits beside the
+CW Keying is in the Audio, Band Scope, Keying & Data dialog (audio.md § 11). The key a QSO logs sits beside the
 antenna in Current Configuration when the operator tracks it in station info
 (`stationInfoTrackedFields`), and nowhere otherwise: what keys is no station info.
 
@@ -2880,6 +2883,25 @@ IC-7300 MK2 `0084` = 5, IC-7610 `0091` = 5, IC-7760 `0129` = 9, IC-9700 `0115` =
 `0126` = 3, IC-7850/7851 `0063` = 9. The LAN MOD level, the setting before each, is left as the
 radio has it.
 
+**An Icom on USB switches DATA OFF MOD to USB** for a message played into its own codec
+(icom_civ_computer_audio.dart), the same switch as LAN's: read, set ahead of the key, read back
+after it, restored after the unkey and owed across a teardown. The keyer tells the session which
+device each message plays into before it keys, and clears it after the unkey, so it never
+decides the source for the operator's own key through a sound card. Only one whose name holds `USB
+Audio CODEC`, the built-in codec's, switches, and only when it is the radio's own: the device picked
+as its Receive or Transmit Audio, or, with neither picked, the only device of that name. Interfaces
+on the radio's jacks built on the same chip (a SignaLink, some RigBlasters) call themselves the
+same, and USB takes nothing from them, so a message played there keys plainly, with a diagnostic
+saying so. Refused, the session unkeys at once rather than leave the mic on
+the air for the message, the keyer stops it and says the radio would not switch, and later messages
+on the connection key plainly; the refusal is reported as `icom:usb-mod-refused`, naming the item a
+model's entry may pin wrong. Each USB entry with a codec pins its item and USB value
+(`civUsbMod`), from the manuals and CI-V references, not yet met on hardware: IC-705 `0118` = 1,
+IC-7300 `0066` = 3, IC-7610 `0091` = 3, IC-9700 `0115` = 3, and the IC-7300 MK2 `0084` = 3, inferred
+from its LAN item's list. A fourth byte names the CI-V address the item is for, where a sibling
+reached through the same entry numbers it differently (the IC-7300's, at `0x94`). A model with no
+pin keys plainly, and the operator sets the source on the radio.
+
 **An Elecraft K4 over USB or its LAN CAT port plays the recording from its own sound card**
 (k4_setting_switch.dart). Not yet met on hardware; the commands are from Elecraft's K4 Programmer's
 Reference. In the voice modes the K4 transmits what `MI` picks — the front or rear mic, LINE IN, or
@@ -3007,10 +3029,10 @@ on the computer's default output, unkeyed, so the operator hears what they recor
 it on the air.
 
 **Elsewhere, the radio must take its transmit audio from the sound device.** Where the session
-cannot switch it (above), a CAT key does not say where the audio comes from: an Icom on a serial
-port, in SSB, transmits its microphone unless DATA OFF MOD includes USB, and a Yaesu needs its SSB mod source on
-REAR/USB — both from the manuals, neither yet met on hardware. The pane says so; per-brand notes
-and further switching sessions follow hardware time.
+cannot switch it (above), a CAT key does not say where the audio comes from: an Icom whose entry
+pins no USB item, in SSB, transmits its microphone unless DATA OFF MOD includes USB, and a Yaesu
+needs its SSB mod source on REAR/USB — from the manuals, not yet met on hardware. The pane says so;
+per-brand notes and further switching sessions follow hardware time.
 
 **halo_audio** (`packages/halo_audio`) is miniaudio compiled into the plugin through a flat C shim,
 arranged like halo_quickjs ([js-engine.md](js-engine.md) § 7): statically linked into the macOS app,
@@ -4531,6 +4553,42 @@ only when its mode moves to another of the three classes.
 The TS-480, TS-2000, FT-710, FTDX1200, the FT-2000's and FTDX5000's switch, IC-705, IC-7610, IC-7760 and IC-785x rows come from hamlib and
 wfview, not a manufacturer's reference, and none of the table but the FlexRadio's reads has been
 seen on a radio.
+
+### The radio's own volume
+
+`RadioVolumeSession.setRadioVolume` and `RadioVolumeSink.reportRadioVolume` carry the volume the
+operator hears a radio at on its own speaker or headphones, for Audio Mixing's Radio Volume
+([audio.md](audio.md) § 6). Most radios have one (`RadioVolume.volume`): their AF gain, the same
+level a MIDI controller's AF row sets, so `setAfGain` goes through it and the slider shows where
+the knob put it. A FlexRadio has no single volume but two outputs, `RadioVolume.speaker` and
+`.headphones`: the radio status's `lineout_gain` and `headphone_gain`, 0–100, set with `mixer lineout
+gain` and `mixer headphone gain`; a slice's own `audio_level` is the slice's, not the radio's.
+The FlexRadio announces a change to every client subscribed to `radio` except the one that set
+it; every other driver reads it at every state poll, since none of those protocols announces a
+turn of the knob. Each reports it only on a change, and reports a set at once, so a drag does not snap back to the last poll's answer. A read
+the radio refuses is given up for the connection, as the monitor's is, and the slider with it.
+
+| Driver | Read and set | Range |
+| --- | --- | --- |
+| FlexRadio | `radio lineout_gain=`, `headphone_gain=`; `mixer lineout gain`, `mixer headphone gain` | 0–100 |
+| Icom CI-V | `0x14 0x01` | 0–255 |
+| Yaesu | `AG0` | 0–255 |
+| Kenwood | `AG0`, on the TS-590SG and TS-480 (`receiveLevels`); Elecraft's and Lab599's take other ranges and have none | 0–255 |
+| flrig | `rig.get_volume`, `rig.set_volume`; a fault retires the read | 0–100 |
+| rigctld | `AF` | 0…1 |
+
+A FlexRadio also mutes each output apart from its gain (`lineout_mute`, `headphone_mute`, set
+with `mixer lineout mute 1`), and the panel offers that mute beside its slider: a muted output
+still states its gain, which alone would show a level nobody hears. Each slice is mixed on the
+radio too: `RadioVolumeMuteSession` and `ReceiverAudioSession` carry the outputs' mutes and the
+slice's `audio_level`, `audio_pan` (0 left, 100 right) and `audio_mute`, which Audio Mixing shows
+as that slice's level, balance and mute while the radio is heard on its own. The AF gain a
+controller sets is the slice's `audio_level`, the same level. A slice's set is taken as its own
+once the radio answers `R|0`, as an antenna's is, since the radio tells only its other clients.
+
+Only the FlexRadio's has been tried on a radio: RadioRoom (FLEX-6600, 4.3.16) states both gains
+and their `lineout_mute` and `headphone_mute`, answers both `mixer` sets `R|0`, and sends the new
+gain to its other clients; a slice states `audio_level=50 audio_pan=45 audio_mute=0`.
 
 ## Software intermediaries
 

@@ -15,6 +15,9 @@ class _NodeSink
         TuneCarrierSink,
         PassbandSink,
         MonitorLevelSink,
+        RadioVolumeSink,
+        RadioVolumeMuteSink,
+        ReceiverAudioSink,
         CwBreakInSink,
         RadioAntennaSink,
         RotatorSink,
@@ -57,6 +60,9 @@ class _NodeSink
   final void Function(bool) onTuneCarrier;
   final void Function(Passband?) onPassband;
   final void Function(double?) onMonitorLevel;
+  final void Function(RadioVolume, double?) onRadioVolume;
+  final void Function(RadioVolume, bool?) onRadioVolumeMuted;
+  final void Function(ReceiverAudio?) onReceiverAudio;
   final void Function(RadioAntennas?) onAntennas;
   final void Function(RotatorPosition) onRotator;
   final void Function(GpsReading) onGps;
@@ -95,6 +101,9 @@ class _NodeSink
     required this.onTuneCarrier,
     required this.onPassband,
     required this.onMonitorLevel,
+    required this.onRadioVolume,
+    required this.onRadioVolumeMuted,
+    required this.onReceiverAudio,
     required this.onAntennas,
     required this.onRotator,
     required this.onGps,
@@ -209,6 +218,15 @@ class _NodeSink
 
   @override
   void reportMonitorLevel(double? level) => onMonitorLevel(level);
+
+  @override
+  void reportRadioVolume(RadioVolume output, double? level) => onRadioVolume(output, level);
+
+  @override
+  void reportRadioVolumeMuted(RadioVolume output, bool? muted) => onRadioVolumeMuted(output, muted);
+
+  @override
+  void reportReceiverAudio(ReceiverAudio? audio) => onReceiverAudio(audio);
 
   @override
   void reportAntennas(RadioAntennas? antennas) => onAntennas(antennas);

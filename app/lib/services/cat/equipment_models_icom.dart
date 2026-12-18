@@ -214,6 +214,9 @@ const ic7300Model = EquipmentModel(
         // IC-7300's own address: the MK2 keeps its sidetone at 0218, so an
         // MK2 on this entry would have another setting written.
         civSidetoneConfigKey: [0x01, 0x58, 0x94],
+        // DATA OFF MOD is its CI-V reference's 0066, whose USB is 3, at the IC-7300's own
+        // address: the MK2 keeps it at 0084.
+        civUsbModConfigKey: [0x00, 0x66, 3, 0x94],
       },
       notes: _ic7300SerialNotes,
     ),
@@ -267,7 +270,13 @@ const ic7300mk2Model = EquipmentModel(
       driver: IcomCivDriver(),
       transport: SerialTransport(),
       defaultConfig: {'civAddress': 'B6', 'baudRate': _icomUsbBaud},
-      overrides: {..._ic7300mk2Overrides, 'baudRate': _icomUsbBaud},
+      // DATA OFF MOD 0084 lists MIC, ACC, MIC+ACC, USB, MIC+USB and LAN, as the IC-7610's and
+      // IC-9700's do: USB is 3. Inferred from that shared shape, unlike theirs.
+      overrides: {
+        ..._ic7300mk2Overrides,
+        'baudRate': _icomUsbBaud,
+        civUsbModConfigKey: [0x00, 0x84, 3],
+      },
       // Unlike the original IC-7300's single bridge, the MK2 presents two
       // USB serial ports of Icom's own (0c26:0052).
       restrictions: {'port': _icomCatPort},
@@ -419,7 +428,12 @@ const ic7610Model = EquipmentModel(
       driver: IcomCivDriver(),
       transport: SerialTransport(),
       defaultConfig: {'civAddress': '98', 'baudRate': _icomUsbBaud},
-      overrides: {..._ic7610Overrides, 'baudRate': _icomUsbBaud},
+      // DATA OFF MOD 0091: MIC, ACC, MIC+ACC, USB, MIC+USB, LAN — USB is 3.
+      overrides: {
+        ..._ic7610Overrides,
+        'baudRate': _icomUsbBaud,
+        civUsbModConfigKey: [0x00, 0x91, 3],
+      },
       restrictions: {'port': _icomCatPort},
       notes: _ic7610SerialNotes,
     ),
@@ -527,7 +541,11 @@ const ic9700Model = EquipmentModel(
       driver: IcomCivDriver(),
       transport: SerialTransport(),
       defaultConfig: {'civAddress': 'A2', 'baudRate': 19200},
-      overrides: _ic9700Overrides,
+      // DATA OFF MOD 0115: MIC, ACC, MIC+ACC, USB, MIC+USB, LAN — USB is 3.
+      overrides: {
+        ..._ic9700Overrides,
+        civUsbModConfigKey: [0x01, 0x15, 3],
+      },
       restrictions: {'port': _icomCatPort},
       notes: _civSerialNotes,
     ),
@@ -865,6 +883,8 @@ const ic705Model = EquipmentModel(
         civScopeEdgeRangesConfigKey: civScopeEdgeRangesIc705,
         voiceCeilingConfigKey: _icomVoiceSeconds,
         civMonitorConfigKey: true,
+        // DATA OFF MOD 0118: MIC, USB, MIC+USB, WLAN — USB is 1.
+        civUsbModConfigKey: [0x01, 0x18, 1],
       },
       // The radio [_icomCatPort] was actually observed on: two ports under
       // one name, nothing but their order to tell them apart.

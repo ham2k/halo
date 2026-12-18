@@ -282,7 +282,7 @@ extension ComputerVoiceKeying on CatKeying {
       _computerKeyers[uuid] = ComputerVoiceKeyer(
         ptt: session,
         audio: voiceAudio!,
-        config: () => station.nodeFor(uuid)?.config ?? const {},
+        config: () => station.voiceKeyerConfigFor(uuid),
         fileFor: _voiceFile,
         recordable: _recordable,
         report: (activity) => noteVoiceActivity(uuid, activity),

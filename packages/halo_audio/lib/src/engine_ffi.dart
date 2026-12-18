@@ -24,6 +24,9 @@ final _engineDisconnect = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int3
 final _engineSetGain = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int32, Float, Float), int Function(Pointer<Void>, int, double, double)>(
   'halo_audio_engine_set_gain',
 );
+final _engineSetSourceChannel = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int32, Int32), int Function(Pointer<Void>, int, int)>(
+  'halo_audio_engine_set_source_channel',
+);
 final _engineSetGate = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int32, Int32), int Function(Pointer<Void>, int, int)>('halo_audio_engine_set_gate');
 final _enginePush = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int32, Pointer<Float>, Int32), int Function(Pointer<Void>, int, Pointer<Float>, int)>(
   'halo_audio_engine_push',
@@ -437,6 +440,17 @@ class AudioRoute {
   void setGain(double left, double right) {
     if (_engineSetGain(engine._live, id, left, right) != 0) throw StateError('halo_audio: route $id is not connected');
   }
+
+  /// Which of a stereo source's channels the route carries, into both of the sink's: a codec
+  /// carrying a radio's two receivers, one heard. A mono source is unchanged.
+  set sourceChannel(AudioChannel channel) {
+    if (_engineSetSourceChannel(engine._live, id, channel.index) != 0) throw StateError('halo_audio: route $id is not connected');
+    _sourceChannel = channel;
+  }
+
+  /// The channel last given to [sourceChannel]: both, until one is.
+  AudioChannel get sourceChannel => _sourceChannel;
+  AudioChannel _sourceChannel = AudioChannel.both;
 
   AudioRouteStats get stats {
     final out = malloc<Double>(_routeStatCount);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The operator's headphones and microphone, picked in Current Configuration's
-// Audio, CW and Data from the devices this computer lists, and the row's
+// Audio, Band Scope, Keying & Data from the devices this computer lists, and the row's
 // account of where the station is heard, talked through and keyed.
 
 import 'package:flutter_test/flutter_test.dart';
@@ -93,6 +93,29 @@ void main() {
     await says(st.audioSetupAllHere);
   });
 
+  // The trap: modems running on the radio with the row silent about them. Data is on until
+  // answered, so a station with the modems' experiment sends data from here before anyone
+  // opens the dialog, and the row must say so.
+  testWidgets("the row says data goes through here while a radio's Data is on, and not once it is None", (tester) async {
+    final harness = await makeHaLoServices();
+    final services = harness.services;
+    await harness.settings.setExperimentEnabled('modem', true);
+    final rig = await services.cat.addNode(typeKey: 'ic7300-serial', name: 'Main Radio');
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(body: StationPanel(services: services)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final st = t.settings.station;
+    expect(find.text(st.audioSetupPlusData(audio: st.audioSetupAllOnRadio), skipOffstage: false), findsOneWidget);
+    await services.cat.setDataAnswer(rig.uuid, false);
+    await tester.pumpAndSettle();
+    expect(find.text(st.audioSetupAllOnRadio, skipOffstage: false), findsOneWidget);
+  });
+
   // The trap: the answer asked and the device rows left as they were. Under All on the radio a
   // Receive Audio row still naming its card would offer to hear the radio here against the answer
   // just given; the pick itself must survive, for the answer that uses it again.
@@ -101,7 +124,7 @@ void main() {
     final services = harness.services;
     await harness.settings.setExperimentEnabled('audio', true);
     final rig = await services.cat.addNode(typeKey: 'ic7300-serial', name: 'Main Radio');
-    final card = HaloAudio.playbackDevices().single;
+    final card = HaloAudio.captureDevices().single;
     await services.cat.setHeardCard(rig.uuid, card);
     await tester.pumpWidget(
       TranslationProvider(
@@ -115,8 +138,9 @@ void main() {
     await tester.ensureVisible(find.text(st.audioSetup));
     await tester.tap(find.text(st.audioSetup));
     await tester.pumpAndSettle();
-    expect(find.text(card.name, skipOffstage: false), findsOneWidget);
-    expect(find.text(st.audioNotUsed, skipOffstage: false), findsNothing);
+    final over = st.audioOverDevice(device: card.name);
+    expect(find.text(over, skipOffstage: false), findsOneWidget);
+    expect(find.text(st.audioSpeakerOnRadio, skipOffstage: false), findsNothing);
 
     Future<void> answer(String label) async {
       await tester.tap(find.byType(DropdownButtonFormField<OperatorAudio>));
@@ -127,12 +151,29 @@ void main() {
 
     await answer(st.audioSetupAnswerRadio);
     expect(services.cat.operatorAudio, OperatorAudio.radio);
-    expect(find.text(card.name, skipOffstage: false), findsNothing);
-    expect(find.text(st.audioNotUsed, skipOffstage: false), findsOneWidget);
+    expect(find.text(over, skipOffstage: false), findsNothing);
+    // Kept on the radio, each direction says where it is, even one with no device to pick.
+    expect(find.text(st.audioSpeakerOnRadio, skipOffstage: false), findsOneWidget);
+    expect(find.text(st.audioMicrophoneOnRadio, skipOffstage: false), findsOneWidget);
 
     await answer(st.audioSetupAnswerListen);
-    expect(find.text(card.name, skipOffstage: false), findsOneWidget, reason: 'the card picked before is back');
+    // Settled by the pick, the device is said as where the audio goes, and still opens to the
+    // cards: a pairing made on its own can be the wrong one.
+    final stated = find.byKey(ValueKey('${st.receiveAudio}:${rig.uuid}:card:${card.id}:stated'), skipOffstage: false);
+    expect(
+      find.descendant(of: stated, matching: find.text(over)),
+      findsOneWidget,
+      reason: 'the card picked before is back',
+    );
+    await tester.ensureVisible(stated);
+    await tester.tap(stated);
+    await tester.pumpAndSettle();
+    expect(find.text(card.name), findsWidgets, reason: 'the cards to change it to');
+    await tester.tap(find.text(card.name).last);
+    await tester.pumpAndSettle();
     expect(find.text(st.audioOnTheRadio, skipOffstage: false), findsNothing, reason: 'On the radio is no device under an answer');
     expect(find.text(st.audioSetupListenHere, skipOffstage: false), findsOneWidget, reason: "the row behind says the answer");
+    // There is no other way to key it to offer: said, not asked.
+    expect(find.text(st.audioPttOverCat(transport: st.transports.usbSerial), skipOffstage: false), findsOneWidget);
   });
 }

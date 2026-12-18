@@ -62,6 +62,7 @@ part 'kenwood_lab599.dart';
 part 'kenwood_meters.dart';
 part 'kenwood_monitor.dart';
 part 'kenwood_split.dart';
+part 'kenwood_volume.dart';
 
 /// How many state polls go by between reads of the tuner: at the default
 /// idle poll, one every fifteen seconds. The tuner moves when someone presses
@@ -79,7 +80,7 @@ const kenwoodPassbandReadEvery = 5;
 const kenwoodAntennaReadEvery = 5;
 
 class KenwoodSession
-    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor
+    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor, _KenwoodVolume
     implements
         ReadBackSession,
         SplitSession,
@@ -378,6 +379,7 @@ class KenwoodSession
     _requestPassband();
     _requestAntennas();
     _requestMonitor();
+    _requestVolume();
   }
 
   /// The last `AC` answer, and with it the receive-side AT [setTuner] hands
@@ -434,23 +436,8 @@ class KenwoodSession
   final KenwoodPassbandDialect? passbandDialect;
 
   /// See [KenwoodDriver.receiveLevelsKey].
+  @override
   final bool setsReceiveLevels;
-
-  @override
-  ReceiveLevels get receiveLevels => (af: setsReceiveLevels, rf: setsReceiveLevels, mute: false);
-
-  @override
-  void setAfGain(double level) {
-    if (setsReceiveLevels) _send(buildKenwoodSetAfGainCommand(receiveLevelOn(level, 255)));
-  }
-
-  @override
-  void setRfGain(double level) {
-    if (setsReceiveLevels) _send(buildKenwoodSetRfGainCommand(receiveLevelOn(level, 255)));
-  }
-
-  @override
-  void setMute(bool muted) {}
 
   /// The filter as the radio last answered, in the mode now in use: width
   /// (`BW`, or `FW` in CW on the TS-590SG), AF centre (`IS`) and the TS-590SG's
@@ -652,6 +639,7 @@ class KenwoodSession
       _passbandRead.heardRefusal();
       _antennaRead.heardRefusal();
       _monitorRead.heardRefusal();
+      _volumeRead.heardRefusal();
     }
     final commands = _framer.add(text);
     if (_defersStatePoll(commands)) _poller.noteData();
@@ -771,6 +759,8 @@ class KenwoodSession
         _handleK3Vox(command.params);
       case 'AR' when antennaDialect == KenwoodAntennaDialect.k3:
         _handleK3RxAntenna(command.params);
+      case 'AG' when setsReceiveLevels:
+        _volumeAnswered(command.params);
       case 'ML' || 'MO' when _monitored:
         _handleMonitor(command.command, command.params);
 

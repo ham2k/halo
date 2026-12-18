@@ -14,11 +14,13 @@ import 'package:halo_audio/halo_audio.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/audio/radio_audio.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/computer_voice_keyer.dart' show voiceOutputRadio;
 import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/cat/station_positions.dart';
 import 'package:ham2k_logger/services/cat/transport.dart';
+import 'package:ham2k_logger/services/cat/transports/serial_transport.dart' show SerialTransport;
 import 'package:ham2k_logger/services/radio_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,8 +42,10 @@ class _Connection implements EquipmentConnection {
 }
 
 class _Transport extends EquipmentTransport {
+  _Transport([this.key = 'fake']);
+
   @override
-  String get key => 'fake';
+  final String key;
   @override
   Future<EquipmentConnection> connect(Map<String, dynamic> target, {required CatCancelToken cancel}) async => _Connection();
 }
@@ -101,6 +105,28 @@ class _RigDriver extends EquipmentDriver {
   }
 }
 
+/// A radio that takes the computer's audio over its own network link, as a Flex or an IC-705
+/// does, until the link refuses it.
+class _NetRig extends _Rig implements NetworkTransmitAudioSession {
+  bool sends = true;
+  @override
+  bool get sendsTransmitAudio => sends;
+  @override
+  AudioOutput? openTransmitAudio(PcmDecoder decode) => null;
+}
+
+class _NetRigDriver extends _RigDriver {
+  _NetRigDriver(super.made);
+  @override
+  int get talkAudioChannels => 1;
+  @override
+  EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
+    final rig = _NetRig();
+    made.add(rig);
+    return rig;
+  }
+}
+
 void main() {
   late SettingsService settings;
   late CatService cat;
@@ -128,6 +154,7 @@ void main() {
     rigs = [];
     listed = [codec];
     final transport = _Transport();
+    final serial = _Transport(SerialTransport.transportKey);
     audio = RadioAudio(outputs: () => listed, inputs: () => listed, ear: (radio) => cat.earInMix(radio));
     cat = CatService(
       settings,
@@ -139,10 +166,14 @@ void main() {
             key: 'rig',
             category: kCategoryTransceiver,
             name: () => 'Rig',
-            variants: [EquipmentVariant(key: 'rig-type', driver: _RigDriver(rigs), transport: transport)],
+            variants: [
+              EquipmentVariant(key: 'rig-type', driver: _RigDriver(rigs), transport: transport),
+              EquipmentVariant(key: 'rig-serial', driver: _RigDriver(rigs), transport: serial),
+              EquipmentVariant(key: 'rig-net', driver: _NetRigDriver(rigs), transport: transport),
+            ],
           ),
         ],
-        transports: {'fake': transport},
+        transports: {'fake': transport, SerialTransport.transportKey: serial},
       ),
     );
     addTearDown(cat.dispose);
@@ -153,6 +184,93 @@ void main() {
     await cat.setRadio1(LocalRadio(node.uuid));
     return node;
   }
+
+  // A radio on a USB serial port brings its codec with it: asked to pick it, the operator picks
+  // the one device the radio just plugged in. With two of that name, which is the radio's is
+  // theirs to say, and under Custom every pick is.
+  group('paired with its codec on its own', () {
+    Future<EquipmentNode> aSerialRig() async {
+      final node = await cat.addNode(typeKey: 'rig-serial');
+      await cat.setRadio1(LocalRadio(node.uuid));
+      return node;
+    }
+
+    test("when it connects, under an answer that hears it here, from this computer's one codec", () async {
+      final rig = await aSerialRig();
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      expect(cat.heardCard(rig.uuid), isNull, reason: 'not before it connects');
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), (id: codec.id, name: codec.name));
+    });
+
+    // Unanswered, a pick makes the answer Custom, and Custom hears every pick: paired for the
+    // modems, the radio would play in the operator's ears with nobody having asked.
+    test('never while Audio Routing is unanswered, and for the modems once it is', () async {
+      await settings.setExperimentEnabled('modem', true);
+      final rig = await aSerialRig();
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), isNull);
+      expect(cat.operatorAudio, OperatorAudio.radio, reason: 'still reads All on the radio');
+
+      await cat.setOperatorAudio(OperatorAudio.radio);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), (id: codec.id, name: codec.name), reason: 'the modems take receive from the codec');
+      expect(cat.operatorHears(rig.uuid), isFalse);
+    });
+
+    test('not with two codecs, nor under Custom, nor on a radio not on a serial port', () async {
+      listed = [codec, const AudioDevice(id: '5165', name: 'USB Audio CODEC', channels: 2)];
+      final rig = await aSerialRig();
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), isNull, reason: 'two of that name');
+      await cat.disconnect(rig.uuid);
+
+      listed = [codec];
+      await cat.setOperatorAudio(OperatorAudio.custom);
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), isNull, reason: 'Custom');
+      await cat.disconnect(rig.uuid);
+
+      final network = await aRig();
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      await cat.connect(network.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(network.uuid), isNull, reason: 'not on a serial port');
+    });
+  });
+
+  // Two serial radios in SO2R and one codec: given to both, each would be heard from the other's.
+  test("paired with no codec another set's radio has", () async {
+    await settings.setExperimentEnabled('so2r', true);
+    await pumpEventQueue();
+    final b = await cat.addNode(typeKey: 'rig-type');
+    await cat.setRadio2(b.uuid);
+    await cat.setHeardCard(b.uuid, codec);
+    final a = await cat.addNode(typeKey: 'rig-serial');
+    await cat.setRadio1(LocalRadio(a.uuid));
+    await cat.setOperatorAudio(OperatorAudio.listen);
+    await cat.connect(a.uuid);
+    await pumpEventQueue();
+    expect(cat.heardCard(a.uuid), isNull);
+  });
+
+  // An IC-705 whose LAN switch was refused cannot take the message over its link: followed there
+  // anyway, every message would be refused for no output, with no output picker to choose another.
+  test("voice messages follow the radio's own stream only while it can carry them", () async {
+    final rig = await cat.addNode(typeKey: 'rig-net');
+    await cat.setRadio1(LocalRadio(rig.uuid));
+    await cat.setOperatorAudio(OperatorAudio.here);
+    await cat.setTalksThroughHalo(rig.uuid, true);
+    await cat.connect(rig.uuid);
+    expect(cat.voiceOutputFollowsTransmit(rig.uuid), voiceOutputRadio);
+    (rigs.last as _NetRig).sends = false;
+    expect(cat.voiceOutputFollowsTransmit(rig.uuid), isNull, reason: "the keyer's own pick applies");
+  });
 
   group('heard through a sound card', () {
     test('while its radio is connected, and not once it is not', () async {
@@ -165,6 +283,22 @@ void main() {
       expect(audio.hearsCard(rig.uuid), isTrue);
       await cat.disconnect(rig.uuid);
       expect(audio.hearsCard(rig.uuid), isFalse);
+    });
+
+    // A codec carries the main receiver left and the sub right: the operator who wants the main
+    // alone picks its channel, and the radio is heard from it at once.
+    test('from one of its channels, kept with the pick and heard at once', () async {
+      final rig = await aRig();
+      await cat.setHeardCard(rig.uuid, codec);
+      await cat.connect(rig.uuid);
+      final before = audio.cardInput(rig.uuid);
+      await cat.setHeardChannel(rig.uuid, AudioChannel.right);
+      expect(cat.heardChannel(rig.uuid), AudioChannel.right);
+      expect(cat.heardCard(rig.uuid), (id: 'c0dec0', name: 'USB Audio CODEC'), reason: 'still named');
+      expect(audio.cardInput(rig.uuid), isNot(same(before)), reason: 'opened again for the channel');
+      expect(audio.cardChannel(rig.uuid), AudioChannel.right, reason: 'stored but never given to the route, the operator hears both');
+      await cat.setHeardCard(rig.uuid, codec);
+      expect(cat.heardChannel(rig.uuid), AudioChannel.both, reason: 'a card picked anew is heard as it is');
     });
 
     test('is heard through this computer, and counts for its mixer', () async {

@@ -136,6 +136,7 @@ void main() {
     // The device is its Main, not the connection id: that is the Sub's old
     // id, which names the Sub now.
     expect(cat.logicalDeviceIdFor('$main/rx:sub'), main);
+    expect(cat.outputDeviceOf('$main/rx:sub'), cat.outputDeviceOf(main), reason: "the Sub plays on the Main's speaker");
     expect(main, isNot('k4-sub'));
     expect(cat.nodes.map((node) => node.uuid), [main, '$main/rx:sub']);
     expect(cat.radio1, LocalRadio('$main/rx:sub'));
@@ -215,6 +216,9 @@ void main() {
       expect(cat.nodeFor('flex-b')?.uuid, 'flex-a/rx:1', reason: 'a layout holding the old id finds the slice');
       expect(cat.radioNameFor(cat.nodeFor('flex-a/rx:1')!), 'Shack Flex · Slice B');
       expect(cat.entriesOf('flex-a'), ['flex-a', 'flex-a/rx:1']);
+      // Both sets play on the radio's one speaker and headphones: Audio Mixing shows them once.
+      expect(cat.outputDeviceOf('flex-a/rx:1'), cat.outputDeviceOf('flex-a'));
+      expect(cat.outputDeviceOf('paddle'), 'paddle');
     });
 
     test('with no node on slice A get one made from the address, the same at every load', () async {

@@ -191,7 +191,7 @@ class PlaceholderRadioDriver extends EquipmentDriver {
   }
 }
 
-class PlaceholderRadioSession implements TransceiverSession, CwKeyerSession, VoiceKeyerSession, PttSession, ReceiveLevelSession {
+class PlaceholderRadioSession implements TransceiverSession, CwKeyerSession, VoiceKeyerSession, PttSession, ReceiveLevelSession, RadioVolumeSession {
   final EquipmentSink _sink;
 
   /// How long a set takes to come back as a reading. Zero reports
@@ -328,6 +328,7 @@ class PlaceholderRadioSession implements TransceiverSession, CwKeyerSession, Voi
     _sink.reportDiagnostic(t.settings.station.placeholderDiagnostic);
     _reportVfo();
     _afterDelay(() => _sink.reportPower(_watts));
+    _afterDelay(_reportVolume);
     _afterDelay(() => _sink.reportKeyerSpeed(_keyerSpeed));
     // Said out loud, rather than left unknown: this rig KNOWS it is not
     // transmitting, and the difference is what the antenna-switch gate and
@@ -379,7 +380,22 @@ class PlaceholderRadioSession implements TransceiverSession, CwKeyerSession, Voi
   ReceiveLevels get receiveLevels => (af: true, rf: true, mute: true);
 
   @override
-  void setAfGain(double level) => debugPrint('[cat] placeholder: AF gain ${receiveLevelOn(level, 100)}%');
+  void setAfGain(double level) => setRadioVolume(RadioVolume.volume, level);
+
+  /// One volume, the AF gain, so Audio Mixing's Radio Volume can be tried on a bench with no radio.
+  double _volume = 0.5;
+
+  void _reportVolume() {
+    if (_sink case final RadioVolumeSink sink) sink.reportRadioVolume(RadioVolume.volume, _volume);
+  }
+
+  @override
+  void setRadioVolume(RadioVolume output, double level) {
+    if (output != RadioVolume.volume) return;
+    _volume = level;
+    debugPrint('[cat] placeholder: AF gain ${receiveLevelOn(level, 100)}%');
+    _afterDelay(_reportVolume);
+  }
 
   @override
   void setRfGain(double level) => debugPrint('[cat] placeholder: RF gain ${receiveLevelOn(level, 100)}%');

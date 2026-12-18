@@ -30,7 +30,14 @@ import '../support/fake_serial_ports.dart';
 /// Just long enough for the radio's silence to count as no answer.
 final _pastAnswerTimeout = civAnswerTimeout + const Duration(milliseconds: 10);
 
-class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, MonitorLevelSink {
+class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, MonitorLevelSink, RadioVolumeSink {
+  final volumes = <double?>[];
+  @override
+  void reportRadioVolume(RadioVolume output, double? level) {
+    expect(output, RadioVolume.volume, reason: 'an Icom has one volume');
+    volumes.add(level);
+  }
+
   final monitorLevels = <double?>[];
   @override
   void reportMonitorLevel(double? level) => monitorLevels.add(level);
@@ -450,7 +457,7 @@ void main() {
         sink.sent.clear();
         sink.answer = session.handleData;
         feed(_fromRadio([0xFB]));
-        expect(sink.sent.length, lessThan(8));
+        expect(sink.sent.length, lessThan(9), reason: "one of each question, the poll's eight at most");
         session.teardown();
       });
     });
@@ -838,7 +845,7 @@ void main() {
     test('polls for frequency and mode, and stops when told', () {
       fakeAsync((async) {
         session.startUpdates();
-        expect(sink.sent, hasLength(8), reason: 'asks once immediately, the keyer speed, the tuner and the split included');
+        expect(sink.sent, hasLength(9), reason: 'asks once immediately, the keyer speed, the tuner, the split and the AF gain included');
         sink.sent.clear();
 
         // Counted apart from the TX watch, which runs on its own much
@@ -846,7 +853,7 @@ void main() {
         // any count of the state poll.
         async.elapse(const Duration(seconds: 5));
         final state = sink.sent.where((f) => !_isTxWatch(f)).toList();
-        expect(state, hasLength(7), reason: 'the keyer speed is not polled; the tuner and the split are');
+        expect(state, hasLength(8), reason: 'the keyer speed is not polled; the tuner, the split and the AF gain are');
 
         sink.sent.clear();
         session.stopUpdates();
@@ -1592,6 +1599,40 @@ void main() {
   // the monitor does not carry, and which only a menu item numbered per model
   // sets. Reading the wrong one moves a slider the operator hears nothing
   // change on; writing the wrong item changes some other setting.
+  // The Audio Mixing panel's Radio Volume is the AF knob: a slider that does not follow a turn of the
+  // knob on the radio shows a level the operator is not hearing.
+  group('the radio volume', () {
+    final readAf = [0xFE, 0xFE, ic705, us, 0x14, 0x01, 0xFD];
+    bool sentRead() => sink.sent.any((f) => listEquals(f, readAf));
+
+    test('is read as the session starts and at every state poll, and reported only on a change', () {
+      fakeAsync((async) {
+        session.startUpdates();
+        expect(sentRead(), isTrue);
+        feed(_fromRadio([0x14, 0x01, 0x01, 0x28]));
+        expect(sink.volumes, [128 / 255]);
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 5));
+        expect(sentRead(), isTrue);
+        feed(_fromRadio([0x14, 0x01, 0x01, 0x28]));
+        expect(sink.volumes, [128 / 255], reason: 'the poll restates it every few seconds');
+        feed(_fromRadio([0x14, 0x01, 0x00, 0x64]));
+        expect(sink.volumes.last, 64 / 255);
+        session.teardown();
+      });
+    });
+
+    test('is set as the AF gain, and shows where a MIDI knob put it', () {
+      session.setRadioVolume(RadioVolume.volume, 1);
+      expect(sink.sent.last, [0xFE, 0xFE, ic705, us, 0x14, 0x01, 0x02, 0x55, 0xFD]);
+      expect(sink.volumes.last, 1, reason: 'a set is answered with a bare ACK; the next poll reads it back');
+      session.setAfGain(0);
+      expect(sink.volumes.last, 0);
+      session.setRadioVolume(RadioVolume.speaker, 0.5);
+      expect(sink.sent.last, [0xFE, 0xFE, ic705, us, 0x14, 0x01, 0x00, 0x00, 0xFD], reason: 'an Icom has no speaker of its own');
+    });
+  });
+
   group('the transmit monitor', () {
     const ic7300 = 0x94;
     List<int> fromRadio(List<int> payload) => [0xFE, 0xFE, us, ic7300, ...payload, 0xFD];

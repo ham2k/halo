@@ -92,6 +92,11 @@ String buildReadPowerCommand() => 'PC;';
 /// `AG0nnn;` and `RG0nnn;`: the main receiver's AF and RF gain, 000–255 —
 /// the same across the ASCII line from the FT-450 to the FTX-1.
 String buildSetAfGainCommand(int value) => 'AG0${value.clamp(0, 255).toString().padLeft(3, '0')};';
+String buildReadAfGainCommand() => 'AG0;';
+
+/// `0128` → 128, the main receiver's AF gain. Null for anything else.
+int? parseAfGainParams(String params) => RegExp(r'^0\d{3}$').hasMatch(params) ? int.parse(params.substring(1)).clamp(0, 255) : null;
+
 String buildSetRfGainCommand(int value) => 'RG0${value.clamp(0, 255).toString().padLeft(3, '0')};';
 
 /// `PC100;` → 100. Null unless it's exactly three digits.

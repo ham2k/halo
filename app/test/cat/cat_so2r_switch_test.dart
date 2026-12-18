@@ -382,6 +382,9 @@ void main() {
       await cat.setSo2rSwitch(so2rSwitchRadios);
       await pumpEventQueue();
       expect([of(a).ears.last, of(b).ears.last], [So2rEar.both, So2rEar.muted]);
+      // Audio Mixing leaves the slices' mute and pan to the switcher while it switches: set there,
+      // they would fight it, and be undone as it stops.
+      expect([cat.so2rSwitchesOnRadio(a.uuid), cat.so2rSwitchesOnRadio(b.uuid)], [true, true]);
       await settings.setSo2rStereo(true);
       await pumpEventQueue();
       expect([of(a).ears.last, of(b).ears.last], [So2rEar.left, So2rEar.right]);
@@ -389,6 +392,7 @@ void main() {
       await pumpEventQueue();
       expect([of(a).ears.last, of(b).ears.last], [null, null], reason: 'each slice back to what the operator had it at');
       expect(cat.so2rAudio.value, isNull);
+      expect(cat.so2rSwitchesOnRadio(a.uuid), isFalse, reason: "the slice's mute and pan the operator's again");
     });
 
     test('SO2R turned off gives the audio back too', () async {

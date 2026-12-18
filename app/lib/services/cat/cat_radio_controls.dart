@@ -133,6 +133,86 @@ mixin _RadioControls {
     hold();
   }
 
+  /// Sets [uuid]'s own [output] volume — see [RadioVolumeSession] — paced as a Monitor drag is
+  /// ([setNodeMonitorLevel]). A no-op for a radio whose driver cannot.
+  void setNodeRadioVolume(String uuid, RadioVolume output, double level) {
+    _paced(uuid, 'volume:${output.name}', () => _sendRadioVolume(uuid, output, level));
+    if (!stateFor(uuid).radioVolumes.containsKey(output)) return;
+    _setState(uuid, stateFor(uuid).copyWith(radioVolumes: {...stateFor(uuid).radioVolumes, output: level}));
+  }
+
+  /// Sets the level of [uuid]'s receiver on the radio's own speaker — see [ReceiverAudioSession] —
+  /// paced as [setNodeRadioVolume] is, and shown at once: the radio confirms it only on its reply.
+  void setNodeReceiverLevel(String uuid, double level) {
+    _paced(uuid, 'receiver:level', () => _sendReceiverAudio(uuid, (session) => session.setReceiverLevel(level)));
+    if (stateFor(uuid).receiverAudio case final audio?) {
+      _setState(uuid, stateFor(uuid).copyWith(receiverAudio: (level: level, balance: audio.balance, muted: audio.muted)));
+    }
+  }
+
+  /// Sets where [uuid]'s receiver sits between the ears, -1 to 1, paced as its level is.
+  void setNodeReceiverBalance(String uuid, double balance) {
+    _paced(uuid, 'receiver:balance', () => _sendReceiverAudio(uuid, (session) => session.setReceiverBalance(balance)));
+    if (stateFor(uuid).receiverAudio case final audio?) {
+      _setState(uuid, stateFor(uuid).copyWith(receiverAudio: (level: audio.level, balance: balance, muted: audio.muted)));
+    }
+  }
+
+  void setNodeReceiverMuted(String uuid, bool muted) => _sendReceiverAudio(uuid, (session) => session.setReceiverMuted(muted));
+
+  void _sendReceiverAudio(String uuid, void Function(ReceiverAudioSession session) send) {
+    final session = connectedSession(uuid);
+    if (session is! ReceiverAudioSession) return;
+    try {
+      send(session);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:set-receiver-audio');
+    }
+  }
+
+  /// Runs [send] at once, or, while a send under [key] is held, after it, the latest replacing
+  /// the rest: at most one per [_monitorSetEvery], the last always sent. The caller shows its
+  /// value meanwhile.
+  void _paced(String uuid, String key, void Function() send) {
+    final runtime = _runtimes[uuid];
+    if (runtime == null) return;
+    if (runtime.pacedTimers.containsKey(key)) {
+      runtime.pacedPending[key] = send;
+      return;
+    }
+    send();
+    void hold() => runtime.pacedTimers[key] = Timer(_monitorSetEvery, () {
+      runtime.pacedTimers.remove(key);
+      final pending = runtime.pacedPending.remove(key);
+      if (pending == null) return;
+      pending();
+      hold();
+    });
+    hold();
+  }
+
+  /// Mutes or unmutes [uuid]'s own [output] — see [RadioVolumeMuteSession]. A no-op for a radio
+  /// whose driver cannot.
+  void setNodeRadioVolumeMuted(String uuid, RadioVolume output, bool muted) {
+    final session = connectedSession(uuid);
+    if (session is! RadioVolumeMuteSession) return;
+    try {
+      session.setRadioVolumeMuted(output, muted);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:set-radio-volume-muted');
+    }
+  }
+
+  void _sendRadioVolume(String uuid, RadioVolume output, double level) {
+    final session = connectedSession(uuid);
+    if (session is! RadioVolumeSession) return;
+    try {
+      session.setRadioVolume(output, level);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:set-radio-volume');
+    }
+  }
+
   void _sendMonitorLevel(String uuid, double level) {
     final session = connectedSession(uuid);
     if (session is! MonitorLevelSession) return;

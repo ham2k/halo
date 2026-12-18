@@ -26,7 +26,11 @@ import 'package:ham2k_logger/services/cat/drivers/yaesu_cat_codec.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import '../support/fake_clock.dart';
 
-class _FakeSink implements EquipmentSink, TunerSink, PassbandSink {
+class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, RadioVolumeSink {
+  final volumes = <double?>[];
+  @override
+  void reportRadioVolume(RadioVolume output, double? level) => volumes.add(level);
+
   final problems = <String?>[];
   final tunerReports = <TunerStatus?>[];
   final passbandReports = <Passband?>[];
@@ -206,6 +210,53 @@ void main() {
     setUp(() {
       sink = _FakeSink();
       session = _stateOnlySession(sink);
+    });
+
+    // The Audio Mixing panel's Radio Volume is the AF knob: a slider that does not follow a turn of
+    // the knob on the radio shows a level the operator is not hearing.
+    group('the radio volume', () {
+      test('is read at every poll, and reported only on a change', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          expect(sink.sent, contains('AG0;'));
+          session.feed('AG0128;');
+          expect(sink.volumes, [128 / 255]);
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 5));
+          expect(sink.sent, contains('AG0;'));
+          session.feed('AG0128;');
+          expect(sink.volumes, [128 / 255], reason: 'the poll restates it every few seconds');
+          session.feed('AG0064;');
+          expect(sink.volumes.last, 64 / 255);
+          session.teardown();
+        });
+      });
+
+      test('is set as the AF gain, and shows where a MIDI knob put it', () {
+        session.setRadioVolume(RadioVolume.volume, 1);
+        expect(sink.sent.last, 'AG0255;');
+        expect(sink.volumes.last, 1, reason: 'a set is answered with nothing; the next poll reads it back');
+        session.setAfGain(0);
+        expect(sink.volumes.last, 0);
+      });
+
+      // A refused command at every poll for the life of the connection, and a slider for a level
+      // nobody reads.
+      test('a radio that refuses AG is not asked again, and the slider goes', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          session.feed('AG0100;');
+          for (var i = 0; i < 4; i++) {
+            session.feed('?;');
+            async.elapse(const Duration(seconds: 5));
+          }
+          expect(sink.volumes.last, isNull);
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 20));
+          expect(sink.sent, isNot(contains('AG0;')));
+          session.teardown();
+        });
+      });
     });
 
     group('split', () {
@@ -575,7 +626,7 @@ void main() {
         // `KS;` once here and never in the poll below: the keyer speed
         // only moves when someone turns the knob.
         // `ID;` once too: which radio answers decides its filter tables.
-        expect(sink.sent, ['AI1;', 'ID;', 'FA;', 'MD0;', 'PC;', 'AC;', 'ST;', 'KS;']);
+        expect(sink.sent, ['AI1;', 'ID;', 'FA;', 'MD0;', 'PC;', 'AC;', 'AG0;', 'ST;', 'KS;']);
         session.teardown();
         async.flushTimers();
       });
@@ -587,7 +638,7 @@ void main() {
         sink.sent.clear();
 
         async.elapse(const Duration(seconds: 5));
-        expect(sink.sent, ['FA;', 'MD0;', 'PC;', 'ST;']);
+        expect(sink.sent, ['FA;', 'MD0;', 'PC;', 'AG0;', 'ST;']);
 
         sink.sent.clear();
         session.stopUpdates();

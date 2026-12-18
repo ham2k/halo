@@ -15,7 +15,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import '../services/audio/radio_audio.dart';
 import '../services/cat/driver.dart' show EquipmentDriver, splitMixKey;
 import '../services/cat/cat_service.dart';
-import '../services/cat/equipment.dart' show EquipmentNode;
+import '../services/cat/equipment.dart' show EquipmentNode, RadioVolume;
 import 'station_rows.dart' show CurrentRowFrame;
 import '../services/halo_services.dart';
 
@@ -83,8 +83,13 @@ class AudioMixingRow extends StatelessWidget {
     final mutedRadios = [
       for (final radio in _bySet(cat))
         if (cat.mixMuted(radio.uuid)) _mixName(context, services, radio),
+      for (final radio in _outputsHeard(services))
+        for (final MapEntry(key: output, value: muted) in cat.stateFor(radio.uuid).radioVolumeMutes.entries)
+          if (muted && cat.stateFor(radio.uuid).radioVolumes.containsKey(output)) _radioVolumeName(context, services, radio, output),
+      for (final radio in _heardOnTheRadio(services))
+        if ((cat.stateFor(radio.uuid).receiverAudio?.muted ?? false) && !cat.so2rSwitchesOnRadio(radio.uuid)) _mixName(context, services, radio),
     ];
-    final muted = cat.mixVolumeMuted
+    final muted = allMuted(cat)
         ? st.audioMixAllMuted
         : mutedRadios.isEmpty
         ? null
@@ -124,6 +129,19 @@ class AudioMixingRow extends StatelessWidget {
     return cat.radio2 != null || vfo.txFreq == null ? set : (vfo.listensOnB != splitSide ? 'B' : 'A');
   }
 
+  /// [output]'s slider, named by its set's letter under SO2R, where two radios may each have one;
+  /// not when both sets are on one radio, whose outputs are one.
+  static String _radioVolumeName(BuildContext context, HaLoServices services, EquipmentNode radio, RadioVolume output) {
+    final st = context.t.settings.station;
+    final name = switch (output) {
+      RadioVolume.volume => st.audioRadioVolume,
+      RadioVolume.speaker => st.audioRadioSpeaker,
+      RadioVolume.headphones => st.audioRadioHeadphones,
+    };
+    final shared = _heardOnTheRadio(services).where((other) => services.cat.outputDeviceOf(other.uuid) == services.cat.outputDeviceOf(radio.uuid)).length > 1;
+    return services.cat.radio2 == null || shared ? name : st.audioMixRadioInSet(set: _mixLetter(services, radio), name: name);
+  }
+
   /// [key]'s balance in the mix, as [_MixSlider] moves it.
   static _Balance _balanceOf(CatService cat, String key) => (
     value: cat.mixBalance(key),
@@ -131,9 +149,40 @@ class AudioMixingRow extends StatelessWidget {
     onChangeEnd: (balance) => unawaited(cat.setMixBalance(key, balance, store: true)),
   );
 
-  /// Whether any radio is in the mix: what the mix's controls, here and on the status bar, wait
-  /// on.
-  static bool anyInMix(CatService cat) => _bySet(cat).isNotEmpty;
+  /// Whether the status bar holds the mix: a radio heard through this computer, or one heard on
+  /// its own speaker at a volume its driver reads. A radio only talked to through this computer
+  /// leaves it nothing to hear.
+  static bool onStatusBar(HaLoServices services) => _bySet(services.cat).isNotEmpty || _heardOnTheRadio(services).isNotEmpty;
+
+  /// Whether the mix is muted as a whole, as the operator can see and undo it: only while its
+  /// Volume slider is there, since nothing heard on a radio's own speaker goes through the mix.
+  static bool allMuted(CatService cat) => cat.mixVolumeMuted && cat.radiosThroughComputer.isNotEmpty;
+
+  /// Whether Audio Mixing has anything to hold: a radio whose audio can come through this computer,
+  /// or a set's radio heard on its own speaker whose volume or receiver audio its driver reads.
+  static bool shows(HaLoServices services) => services.cat.radiosThroughComputer.isNotEmpty || _heardOnTheRadio(services).isNotEmpty;
+
+  /// The sets' radios heard on their own speaker or headphones, whose volume or receiver audio their driver reads,
+  /// set A's first: the volume the operator hears them at is the radio's, not the mix's. Under the
+  /// audio experiment, with the rest of Audio Mixing, until it ships.
+  static List<EquipmentNode> _heardOnTheRadio(HaLoServices services) => [
+    if (services.settings.experimentEnabled('audio') /* stored key, see experiments.yaml */ )
+      for (final uuid in [?services.cat.localRadio1, ?services.cat.radio2])
+        if (services.cat.nodeFor(uuid) case final radio?
+            when (services.cat.stateFor(uuid).radioVolumes.isNotEmpty || services.cat.stateFor(uuid).receiverAudio != null) &&
+                !services.cat.heardThroughComputer(uuid))
+          radio,
+  ];
+
+  /// [_heardOnTheRadio], one per radio: two sets on one radio (two slices of a Flex) hear the same
+  /// speaker and headphones, and get one set of controls for them.
+  static List<EquipmentNode> _outputsHeard(HaLoServices services) {
+    final seen = <String>{};
+    return [
+      for (final radio in _heardOnTheRadio(services))
+        if (seen.add(services.cat.outputDeviceOf(radio.uuid))) radio,
+    ];
+  }
 
   /// The radios in the mix, set A's first.
   static List<EquipmentNode> _bySet(CatService cat) => [
@@ -150,18 +199,21 @@ class AudioMixingRow extends StatelessWidget {
     // The sliders sit close, one group; the device pickers below keep their gap.
     Widget row(Widget child) => Padding(padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, 0), child: child);
     return [
-      row(
-        _MixSlider(
-          label: context.t.settings.station.audioVolume,
-          strong: true,
-          roomForBalance: balances,
-          muted: cat.mixVolumeMuted,
-          onMuted: (muted) => unawaited(cat.setMixVolumeMuted(muted)),
-          value: cat.mixVolume,
-          onChanged: (volume) => unawaited(cat.setMixVolume(volume)),
-          onChangeEnd: (volume) => unawaited(cat.setMixVolume(volume, store: true)),
+      // The mix's own volume, only where a radio's audio can come through it: beside Radio Volume
+      // alone it would move nothing the operator hears.
+      if (cat.radiosThroughComputer.isNotEmpty)
+        row(
+          _MixSlider(
+            label: context.t.settings.station.audioVolume,
+            strong: true,
+            roomForBalance: balances,
+            muted: cat.mixVolumeMuted,
+            onMuted: (muted) => unawaited(cat.setMixVolumeMuted(muted)),
+            value: cat.mixVolume,
+            onChanged: (volume) => unawaited(cat.setMixVolume(volume)),
+            onChangeEnd: (volume) => unawaited(cat.setMixVolume(volume, store: true)),
+          ),
         ),
-      ),
       for (final radio in _bySet(cat))
         row(
           _MixSlider(
@@ -190,6 +242,46 @@ class AudioMixingRow extends StatelessWidget {
               roomForBalance: balances,
             ),
           ),
+      // Each radio heard on its own speaker, at its own volume: one slider, or a Flex's two. Set on
+      // the radio, so it has no balance of the mix's, and a mute only where the radio has one.
+      for (final radio in _outputsHeard(services))
+        for (final output in RadioVolume.values)
+          if (cat.stateFor(radio.uuid).radioVolumes[output] case final level?)
+            row(
+              _MixSlider(
+                label: _radioVolumeName(context, services, radio, output),
+                icon: output == RadioVolume.headphones ? MdiIcons.headphones : MdiIcons.volumeHigh,
+                value: level,
+                muted: cat.stateFor(radio.uuid).radioVolumeMutes[output] ?? false,
+                onMuted: cat.stateFor(radio.uuid).radioVolumeMutes.containsKey(output)
+                    ? (muted) => cat.setNodeRadioVolumeMuted(radio.uuid, output, muted)
+                    : null,
+                onChanged: (level) => cat.setNodeRadioVolume(radio.uuid, output, level),
+                roomForBalance: balances,
+              ),
+            ),
+      // Then each radio's receiver as the radio mixes it — a Flex slice's level, pan and mute. While
+      // SO2R switches the slices on the radio, their mute and pan are its, and only the level is
+      // the operator's.
+      for (final radio in _heardOnTheRadio(services))
+        if (cat.stateFor(radio.uuid).receiverAudio case final audio?)
+          row(
+            _MixSlider(
+              label: _mixName(context, services, radio),
+              value: audio.level,
+              muted: !cat.so2rSwitchesOnRadio(radio.uuid) && (audio.muted ?? false),
+              onMuted: audio.muted == null || cat.so2rSwitchesOnRadio(radio.uuid) ? null : (muted) => cat.setNodeReceiverMuted(radio.uuid, muted),
+              onChanged: (level) => cat.setNodeReceiverLevel(radio.uuid, level),
+              balance: balances && !cat.so2rSwitchesOnRadio(radio.uuid)
+                  ? (
+                      value: audio.balance,
+                      onChanged: (balance) => cat.setNodeReceiverBalance(radio.uuid, balance),
+                      onChangeEnd: (balance) => cat.setNodeReceiverBalance(radio.uuid, balance),
+                    )
+                  : null,
+              roomForBalance: balances,
+            ),
+          ),
       // Each radio's own transmit monitor, last, for a radio whose driver reads it: set on the
       // radio, so it has no mute or balance of the mix's.
       for (final radio in _bySet(cat))
@@ -203,7 +295,7 @@ class AudioMixingRow extends StatelessWidget {
               roomForBalance: balances,
             ),
           ),
-      if (pickers)
+      if (pickers && cat.radiosThroughComputer.isNotEmpty)
         Padding(
           padding: EdgeInsets.fromLTRB(inset.left, Space.md, inset.right, Space.md),
           child: Row(

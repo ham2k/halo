@@ -212,7 +212,8 @@ class RigctldSession
         VoiceKeyerSession,
         RawCommandSession,
         ReceiveLevelSession,
-        MonitorLevelSession {
+        MonitorLevelSession,
+        RadioVolumeSession {
   final EquipmentSink _sink;
 
   RigctldSession(this._sink, [this._config = const {}]);
@@ -378,6 +379,9 @@ class RigctldSession
     _send('+f$_vfo');
     _send('+m$_vfo');
     if (++_monitorPolls % _monitorReadEvery == 0) _readMonitor();
+    // The radio's volume knob: a turn of it shows at the next poll. A backend without `AF` answers
+    // `RPRT -11` and is not asked again.
+    _readLevel(_volumeLevel);
     if (_splitRefused) return;
     _send('+s$_vfo');
     // The transmit frequency only while split: some backends read it by swapping VFOs, which a
@@ -459,6 +463,12 @@ class RigctldSession
           _refusedLevels[pending] = code;
           _reportDiagnostic();
           if (pending == _monitorGainLevel || pending == _monitorFunc) _reportMonitor();
+          // Given up, as cat.md's radio volume says, with its slider: one a set put there shows a
+          // level no read will move again.
+          if (pending == _volumeLevel && _volumeShown != null) {
+            _volumeShown = null;
+            if (_sink case final RadioVolumeSink sink) sink.reportRadioVolume(RadioVolume.volume, null);
+          }
         }
         return;
       }
@@ -597,6 +607,8 @@ class RigctldSession
         _sink.reportMeter(RadioMeter.alc, value.clamp(0.0, 1.0));
       case 'VD_METER':
         _sink.reportMeter(RadioMeter.supplyVolts, value);
+      case _volumeLevel:
+        _reportVolume(value.clamp(0.0, 1.0));
       case _monitorGainLevel:
         _monitorGain = value.clamp(0.0, 1.0);
         _reportMonitor();
@@ -686,8 +698,29 @@ class RigctldSession
   @override
   ReceiveLevels get receiveLevels => (af: true, rf: true, mute: true);
 
+  /// The same level as Radio Volume, which then shows where a MIDI knob put it.
   @override
-  void setAfGain(double level) => _send('L$_vfo AF ${level.clamp(0, 1).toStringAsFixed(3)}');
+  void setAfGain(double level) => setRadioVolume(RadioVolume.volume, level);
+
+  static const _volumeLevel = 'AF';
+  double? _volumeShown;
+
+  /// Only on a change: the poll restates it every few seconds.
+  void _reportVolume(double level) {
+    if (level == _volumeShown) return;
+    _volumeShown = level;
+    if (_sink case final RadioVolumeSink sink) sink.reportRadioVolume(RadioVolume.volume, level);
+  }
+
+  /// Reported as set at once, or a drag snaps back to the last poll's answer.
+  @override
+  void setRadioVolume(RadioVolume output, double level) {
+    // Hamlib sets and reads a level separately: a backend that cannot read AF may still set it.
+    if (output != RadioVolume.volume) return;
+    final volume = level.clamp(0.0, 1.0);
+    _send('L$_vfo $_volumeLevel ${volume.toStringAsFixed(3)}');
+    if (!_refusedLevels.containsKey(_volumeLevel)) _reportVolume(volume);
+  }
 
   @override
   void setRfGain(double level) => _send('L$_vfo RF ${level.clamp(0, 1).toStringAsFixed(3)}');

@@ -386,6 +386,9 @@ class EquipmentType {
   /// which is visible enough to get fixed rather than silently blank.
   String get transportLabel => transportLabelFor(transportKey) ?? transportKey;
 
+  /// Whether this connects over a USB serial port, the cable a radio's own USB audio codec rides.
+  bool get onSerialPort => transportKey == SerialTransport.transportKey;
+
   /// See [transportIconNameFor]. Null for a transport with no glyph, so the
   /// UI can leave the slot empty rather than draw a wrong one.
   String? get transportIconName => transportIconNameFor(transportKey);

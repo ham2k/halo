@@ -3465,6 +3465,11 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get civAddressDescription => 'HEX, AS SHOWN IN THE RADIO\'S CI-V MENU. THE IC-705 SHIPS AS A4.';
 	@override String get civAddressInvalid => 'A CI-V ADDRESS IS TWO HEX DIGITS, 01 TO FF';
 	@override String flexSliceLabel({required Object letter}) => 'SLICE ${letter}';
+	@override String flexDaxChannel({required Object channel}) => 'DAX ${channel}';
+
+	/// A FLEXRADIO'S DAX TRANSMIT CHANNEL THE COMPUTER'S AUDIO GOES OUT ON, AS SMARTSDR NAMES IT; SHOWN AFTER OVER NETWORK IN THE DEVICE CONFIGURATION ROWS.
+	@override String get flexDaxTransmit => 'DAX TX';
+
 	@override String flexSliceOnThisApp({required Object letter}) => 'SLICE ${letter} ON THIS APP';
 	@override String flexSliceOnApp({required Object letter, required Object app}) => 'SLICE ${letter} ON ${app}';
 	@override String flexSliceOnAppAt({required Object letter, required Object app, required Object station}) => 'SLICE ${letter} ON ${app} AT ${station}';
@@ -3503,8 +3508,8 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get fullDuplexRefused => 'THE RADIO WOULD NOT CHANGE FULL DUPLEX';
 	@override String get audioMixing => 'AUDIO MIXING';
 
-	/// A ROW IN STATION CONFIGURATION, AND THE DIALOG IT OPENS, HOLDING WHERE THE RADIOS ARE HEARD AND TALKED THROUGH AND WHAT KEYS CW AND VOICE MESSAGES.
-	@override String get audioSetup => 'AUDIO, CW AND DATA';
+	/// A ROW IN STATION CONFIGURATION, AND THE DIALOG IT OPENS, HOLDING WHERE THE RADIOS ARE HEARD AND TALKED THROUGH, WHERE THEIR BAND SCOPE COMES FROM, WHAT KEYS CW AND VOICE MESSAGES, AND WHETHER MODEMS RUN ON THEM.
+	@override String get audioSetup => 'AUDIO, BAND SCOPE, KEYING & DATA';
 
 	@override String get audioSetupAllOnRadio => 'ALL ON THE RADIO';
 	@override String get audioSetupListenHere => 'LISTENING HERE, MIC ON THE RADIO';
@@ -3513,11 +3518,25 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String audioSetupPlusCw({required Object audio}) => '${audio}, PLUS CW HERE';
 	@override String audioSetupPlusVoice({required Object audio}) => '${audio}, PLUS VOICE MESSAGES HERE';
 	@override String audioSetupPlusCwVoice({required Object audio}) => '${audio}, PLUS CW AND VOICE MESSAGES HERE';
+	@override String audioSetupPlusData({required Object audio}) => '${audio}, PLUS DATA HERE';
+	@override String audioSetupPlusCwData({required Object audio}) => '${audio}, PLUS CW AND DATA HERE';
+	@override String audioSetupPlusVoiceData({required Object audio}) => '${audio}, PLUS VOICE MESSAGES AND DATA HERE';
+	@override String audioSetupPlusCwVoiceData({required Object audio}) => '${audio}, PLUS CW, VOICE MESSAGES AND DATA HERE';
 	@override String get audioSetupYou => 'YOUR AUDIO';
 	@override String get audioSetupTwoRadios => 'TWO RADIOS';
-	@override String get audioSetupCw => 'CW';
+	@override String get audioSetupCw => 'CW KEYING';
+
+	/// THE PICKER UNDER THE CW KEYING HEADING IN THE AUDIO, BAND SCOPE, KEYING & DATA DIALOG: WHAT KEYS CW, THE RADIO'S OWN KEYER OR ONE OF THE STATION'S KEYERS.
+	@override String get audioSetupKeyer => 'KEYER';
+
 	@override String get audioSetupVoice => 'VOICE MESSAGES';
-	@override String get audioSetupDevices => 'DEVICES';
+
+	/// A HEADING IN THE AUDIO, BAND SCOPE, KEYING & DATA DIALOG: PER RADIO, THE DEVICES ITS AUDIO COMES AND GOES THROUGH AND HOW IT IS KEYED.
+	@override String get audioSetupDevices => 'DEVICE CONFIGURATION';
+
+	/// A HEADING IN THE AUDIO, BAND SCOPE, KEYING & DATA DIALOG: WHERE EACH RADIO'S SPECTRUM DISPLAY COMES FROM, ITS OWN SCOPE OR ANOTHER RECEIVER OR SDR.
+	@override String get audioSetupBandScope => 'BAND SCOPE';
+
 	@override String get audioSetupMoreReceivers => 'MORE RECEIVERS';
 	@override String get audioSetupYourAudio => 'AUDIO ROUTING';
 	@override String get audioSetupYourAudioQuestion => 'WHERE DO YOU WANT AUDIO TO COME FROM?';
@@ -3525,6 +3544,8 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get audioSetupAnswerListen => 'LISTEN ON THIS COMPUTER, MIC ON THE RADIO';
 	@override String get audioSetupAnswerHere => 'ALL ON THIS COMPUTER';
 	@override String get audioSetupAnswerCustom => 'CUSTOM';
+	@override String get audioSetupAnswerSo2rDevice => 'ALL THROUGH THE SO2R DEVICE';
+	@override String get audioSetupAnswerSo2rListen => 'LISTEN ON THIS COMPUTER, MIC THROUGH THE SO2R DEVICE';
 	@override String get audioSetupData => 'DATA';
 	@override String get audioSetupDataNone => 'NONE';
 	@override String get audioSetupDataHere => 'MODEMS ON THIS COMPUTER';
@@ -3535,13 +3556,60 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get audioOnTheRadio => 'ON THE RADIO';
 	@override String get receiveAudio => 'RECEIVE AUDIO';
 	@override String get transmitAudio => 'TRANSMIT AUDIO';
-	@override String get audioDirectFromRadio => 'DIRECT FROM THE RADIO';
-	@override String get audioNotUsed => 'NOT USED';
+
+	/// RECEIVE OR TRANSMIT AUDIO IN DEVICE CONFIGURATION: THE RADIO'S AUDIO COMES AND GOES AS A STREAM OVER THE NETWORK CONNECTION, WITH NOTHING MORE KNOWN ABOUT IT.
+	@override String get audioOverNetwork => 'OVER NETWORK';
+
+	@override String audioOverNetworkOn({required Object channel}) => 'OVER NETWORK, ${channel}';
+	@override String audioOverDevice({required Object device}) => 'OVER ${device}';
+
+	/// WHAT RECEIVE AUDIO READS UNDER DEVICE CONFIGURATION WHEN THE RADIO'S AUDIO IS HEARD ON THE RADIO ITSELF, FROM ITS SPEAKER OR A HEADSET PLUGGED INTO IT.
+	@override String get audioSpeakerOnRadio => 'SPEAKER/HEADSET ON RADIO';
+
+	/// WHAT TRANSMIT AUDIO READS UNDER DEVICE CONFIGURATION WHEN THE OPERATOR TALKS INTO THE RADIO'S OWN MICROPHONE.
+	@override String get audioMicrophoneOnRadio => 'MICROPHONE ON RADIO';
+
 	@override String get audioPickDevice => 'PICK A DEVICE';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
 
 	/// A SLIDER IN THE AUDIO MIX FOR A RADIO'S OWN TRANSMIT MONITOR: HOW LOUD THE OPERATOR HEARS THEIR OWN SIGNAL, VOICE OR CW SIDETONE, AS THE RADIO'S MON CONTROL SETS IT.
 	@override String get audioMonitor => 'MONITOR';
+
+	/// LABEL OF THE PICKER FOR WHICH CHANNEL OF A STEREO SOUND CARD THE RADIO'S RECEIVE AUDIO IS HEARD FROM, IN THE DEVICE CONFIGURATION SECTION OF AUDIO, BAND SCOPE, KEYING & DATA.
+	@override String get audioChannel => 'CHANNEL';
+
+	/// CHANNEL OPTION: BOTH CHANNELS OF THE SOUND CARD, AS THEY ARE.
+	@override String get audioChannelBoth => 'STEREO';
+
+	/// CHANNEL OPTION: ONLY THE SOUND CARD'S LEFT CHANNEL, HEARD IN BOTH EARS.
+	@override String get audioChannelLeft => 'LEFT';
+
+	/// CHANNEL OPTION: ONLY THE SOUND CARD'S RIGHT CHANNEL, HEARD IN BOTH EARS.
+	@override String get audioChannelRight => 'RIGHT';
+
+	/// A SOUND CARD AND THE ONE CHANNEL THE RADIO IS HEARD FROM, AS A DEVICES ROW STATES IT, E.G. 'USB AUDIO CODEC · LEFT'.
+	@override String audioCardChannel({required Object name, required Object channel}) => '${name} · ${channel}';
+
+	/// LABEL OF THE ROW SAYING HOW A RADIO IS KEYED TO TRANSMIT, IN THE DEVICES SECTION OF AUDIO, BAND SCOPE, KEYING & DATA.
+	@override String get audioPtt => 'PTT';
+
+	/// THE RADIO IS KEYED BY A COMMAND OVER ITS CONTROL CONNECTION; TRANSPORT IS HOW IT IS CONNECTED, E.G. 'USB SERIAL' OR 'NETWORK'.
+	@override String audioPttOverCat({required Object transport}) => 'OVER CAT, ${transport}';
+
+	/// THE RADIO IS KEYED BY A COMMAND OVER ITS CONTROL CONNECTION.
+	@override String get audioPttOverCatPlain => 'OVER CAT';
+
+	/// HOW THE RADIO IS KEYED, THEN THE CW KEYER (E.G. A WINKEYER) THAT KEYS ITS PTT ITSELF WHEN SENDING CW.
+	@override String audioPttKeyerForCw({required Object how, required Object keyer}) => '${how}; ${keyer} KEYS IT FOR CW';
+
+	/// A SLIDER IN AUDIO MIXING: THE VOLUME KNOB OF A RADIO THE OPERATOR HEARS ON ITS OWN SPEAKER OR HEADPHONES, SET OVER CAT.
+	@override String get audioRadioVolume => 'RADIO VOLUME';
+
+	/// A SLIDER IN AUDIO MIXING, FOR A RADIO WITH SEPARATE SPEAKER AND HEADPHONE LEVELS (A FLEXRADIO): ITS SPEAKER OUTPUT'S VOLUME.
+	@override String get audioRadioSpeaker => 'RADIO SPEAKER';
+
+	/// A SLIDER IN AUDIO MIXING, FOR A RADIO WITH SEPARATE SPEAKER AND HEADPHONE LEVELS (A FLEXRADIO): ITS HEADPHONE JACK'S VOLUME.
+	@override String get audioRadioHeadphones => 'RADIO HEADPHONES';
 
 	/// A RADIO IN THE AUDIO MIX WITH THE RECEIVER IT IS HEARD ON: 'FLEX-6600 SLICE C', 'K4 SUB'.
 	@override String audioMixRadioChannel({required Object name, required Object channel}) => '${name} ${channel}';
@@ -3775,6 +3843,10 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override late final _Translations$settings$station$systemLocation$qro systemLocation = _Translations$settings$station$systemLocation$qro._(_root);
 	@override String get scopeInUse => 'SPECTRUM FROM';
 	@override String get scopeRadiosOwn => 'THE RADIO\'S OWN SCOPE';
+
+	/// THE SPECTRUM FROM CHOICE FOR A RADIO THAT OFFERS NO SCOPE OR IQ DATA OF ITS OWN: PICKING IT SHOWS NO SPECTRUM.
+	@override String get scopeRadioHasNone => 'THIS RADIO HAS NO SPECTRUM DATA';
+
 	@override String get split => 'SPLIT';
 	@override String get splitSwap => 'SWAP A/B';
 	@override String get splitCopy => 'COPY A TO B';
@@ -5994,6 +6066,7 @@ class _Translations$settings$radio$voiceMessages$qro extends Translations$settin
 	@override String outputFor({required Object radio}) => 'SEND AUDIO FOR RADIO ${radio} TO';
 	@override String get input => 'RECORD FROM';
 	@override String get outputRadio => 'SEND TO RADIO OVER NETWORK';
+	@override String outputAsTransmit({required Object device}) => '${device}, AS TRANSMIT AUDIO';
 	@override String get inputDefault => 'SYSTEM DEFAULT';
 	@override String get pickDevice => 'CHOOSE A SOUND DEVICE';
 	@override String deviceMissing({required Object name}) => '${name} (NOT CONNECTED)';
@@ -8332,6 +8405,7 @@ extension on TranslationsQro {
 			'settings.radio.voiceMessages.outputFor' => ({required Object radio}) => 'SEND AUDIO FOR RADIO ${radio} TO',
 			'settings.radio.voiceMessages.input' => 'RECORD FROM',
 			'settings.radio.voiceMessages.outputRadio' => 'SEND TO RADIO OVER NETWORK',
+			'settings.radio.voiceMessages.outputAsTransmit' => ({required Object device}) => '${device}, AS TRANSMIT AUDIO',
 			'settings.radio.voiceMessages.inputDefault' => 'SYSTEM DEFAULT',
 			'settings.radio.voiceMessages.pickDevice' => 'CHOOSE A SOUND DEVICE',
 			'settings.radio.voiceMessages.deviceMissing' => ({required Object name}) => '${name} (NOT CONNECTED)',
@@ -8659,9 +8733,9 @@ extension on TranslationsQro {
 			'settings.accounts.saveFailed' => ({required Object error}) => 'SAVE FAILED: ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => 'LOGIN FAILED: ${error}',
 			'settings.accounts.lookupFailed' => 'ACCOUNTS ARE UNAVAILABLE RIGHT NOW — TRY AGAIN IN A MOMENT',
-			'settings.accounts.browserLoginTitle' => 'FINISH SIGNING IN WITH YOUR WEB BROWSER',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.browserLoginTitle' => 'FINISH SIGNING IN WITH YOUR WEB BROWSER',
 			'settings.accounts.relayLoginWaiting' => 'WAITING FOR YOU TO FINISH SIGNING IN — THIS WILL CONTINUE AUTOMATICALLY ONCE YOU DO.',
 			'settings.accounts.loginNoResponse' => 'THE SIGN-IN HASN\'T RESPONDED TO THIS DEVICE YET. IF YOU ALREADY FINISHED IN YOUR BROWSER, CANCEL AND TRY CONNECTING AGAIN.',
 			'settings.accounts.relayLoginNotOpened' => 'HAM2K POWER LOGGER COULD NOT OPEN YOUR BROWSER AUTOMATICALLY. USE THE BUTTON BELOW TO OPEN THE LOGIN PAGE YOURSELF.',
@@ -8767,6 +8841,8 @@ extension on TranslationsQro {
 			'settings.station.civAddressDescription' => 'HEX, AS SHOWN IN THE RADIO\'S CI-V MENU. THE IC-705 SHIPS AS A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V ADDRESS IS TWO HEX DIGITS, 01 TO FF',
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'SLICE ${letter}',
+			'settings.station.flexDaxChannel' => ({required Object channel}) => 'DAX ${channel}',
+			'settings.station.flexDaxTransmit' => 'DAX TX',
 			'settings.station.flexSliceOnThisApp' => ({required Object letter}) => 'SLICE ${letter} ON THIS APP',
 			'settings.station.flexSliceOnApp' => ({required Object letter, required Object app}) => 'SLICE ${letter} ON ${app}',
 			'settings.station.flexSliceOnAppAt' => ({required Object letter, required Object app, required Object station}) => 'SLICE ${letter} ON ${app} AT ${station}',
@@ -8804,7 +8880,7 @@ extension on TranslationsQro {
 			'settings.station.fullDuplexOff' => 'THE RADIO\'S OTHER SLICES ARE MUTED WHILE IT TRANSMITS',
 			'settings.station.fullDuplexRefused' => 'THE RADIO WOULD NOT CHANGE FULL DUPLEX',
 			'settings.station.audioMixing' => 'AUDIO MIXING',
-			'settings.station.audioSetup' => 'AUDIO, CW AND DATA',
+			'settings.station.audioSetup' => 'AUDIO, BAND SCOPE, KEYING & DATA',
 			'settings.station.audioSetupAllOnRadio' => 'ALL ON THE RADIO',
 			'settings.station.audioSetupListenHere' => 'LISTENING HERE, MIC ON THE RADIO',
 			'settings.station.audioSetupAllHere' => 'LISTENING AND TALKING HERE',
@@ -8812,11 +8888,17 @@ extension on TranslationsQro {
 			'settings.station.audioSetupPlusCw' => ({required Object audio}) => '${audio}, PLUS CW HERE',
 			'settings.station.audioSetupPlusVoice' => ({required Object audio}) => '${audio}, PLUS VOICE MESSAGES HERE',
 			'settings.station.audioSetupPlusCwVoice' => ({required Object audio}) => '${audio}, PLUS CW AND VOICE MESSAGES HERE',
+			'settings.station.audioSetupPlusData' => ({required Object audio}) => '${audio}, PLUS DATA HERE',
+			'settings.station.audioSetupPlusCwData' => ({required Object audio}) => '${audio}, PLUS CW AND DATA HERE',
+			'settings.station.audioSetupPlusVoiceData' => ({required Object audio}) => '${audio}, PLUS VOICE MESSAGES AND DATA HERE',
+			'settings.station.audioSetupPlusCwVoiceData' => ({required Object audio}) => '${audio}, PLUS CW, VOICE MESSAGES AND DATA HERE',
 			'settings.station.audioSetupYou' => 'YOUR AUDIO',
 			'settings.station.audioSetupTwoRadios' => 'TWO RADIOS',
-			'settings.station.audioSetupCw' => 'CW',
+			'settings.station.audioSetupCw' => 'CW KEYING',
+			'settings.station.audioSetupKeyer' => 'KEYER',
 			'settings.station.audioSetupVoice' => 'VOICE MESSAGES',
-			'settings.station.audioSetupDevices' => 'DEVICES',
+			'settings.station.audioSetupDevices' => 'DEVICE CONFIGURATION',
+			'settings.station.audioSetupBandScope' => 'BAND SCOPE',
 			'settings.station.audioSetupMoreReceivers' => 'MORE RECEIVERS',
 			'settings.station.audioSetupYourAudio' => 'AUDIO ROUTING',
 			'settings.station.audioSetupYourAudioQuestion' => 'WHERE DO YOU WANT AUDIO TO COME FROM?',
@@ -8824,6 +8906,8 @@ extension on TranslationsQro {
 			'settings.station.audioSetupAnswerListen' => 'LISTEN ON THIS COMPUTER, MIC ON THE RADIO',
 			'settings.station.audioSetupAnswerHere' => 'ALL ON THIS COMPUTER',
 			'settings.station.audioSetupAnswerCustom' => 'CUSTOM',
+			'settings.station.audioSetupAnswerSo2rDevice' => 'ALL THROUGH THE SO2R DEVICE',
+			'settings.station.audioSetupAnswerSo2rListen' => 'LISTEN ON THIS COMPUTER, MIC THROUGH THE SO2R DEVICE',
 			'settings.station.audioSetupData' => 'DATA',
 			'settings.station.audioSetupDataNone' => 'NONE',
 			'settings.station.audioSetupDataHere' => 'MODEMS ON THIS COMPUTER',
@@ -8834,11 +8918,26 @@ extension on TranslationsQro {
 			'settings.station.audioOnTheRadio' => 'ON THE RADIO',
 			'settings.station.receiveAudio' => 'RECEIVE AUDIO',
 			'settings.station.transmitAudio' => 'TRANSMIT AUDIO',
-			'settings.station.audioDirectFromRadio' => 'DIRECT FROM THE RADIO',
-			'settings.station.audioNotUsed' => 'NOT USED',
+			'settings.station.audioOverNetwork' => 'OVER NETWORK',
+			'settings.station.audioOverNetworkOn' => ({required Object channel}) => 'OVER NETWORK, ${channel}',
+			'settings.station.audioOverDevice' => ({required Object device}) => 'OVER ${device}',
+			'settings.station.audioSpeakerOnRadio' => 'SPEAKER/HEADSET ON RADIO',
+			'settings.station.audioMicrophoneOnRadio' => 'MICROPHONE ON RADIO',
 			'settings.station.audioPickDevice' => 'PICK A DEVICE',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMonitor' => 'MONITOR',
+			'settings.station.audioChannel' => 'CHANNEL',
+			'settings.station.audioChannelBoth' => 'STEREO',
+			'settings.station.audioChannelLeft' => 'LEFT',
+			'settings.station.audioChannelRight' => 'RIGHT',
+			'settings.station.audioCardChannel' => ({required Object name, required Object channel}) => '${name} · ${channel}',
+			'settings.station.audioPtt' => 'PTT',
+			'settings.station.audioPttOverCat' => ({required Object transport}) => 'OVER CAT, ${transport}',
+			'settings.station.audioPttOverCatPlain' => 'OVER CAT',
+			'settings.station.audioPttKeyerForCw' => ({required Object how, required Object keyer}) => '${how}; ${keyer} KEYS IT FOR CW',
+			'settings.station.audioRadioVolume' => 'RADIO VOLUME',
+			'settings.station.audioRadioSpeaker' => 'RADIO SPEAKER',
+			'settings.station.audioRadioHeadphones' => 'RADIO HEADPHONES',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
 			'settings.station.audioBalanceRightShort' => 'R',
@@ -9148,6 +9247,8 @@ extension on TranslationsQro {
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} STATION CONTROL DEVICE', other: '${count} STATION CONTROL DEVICES', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ANTENNA', other: '${count} ANTENNAS', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OTHER DEVICE', other: '${count} OTHER DEVICES', ), 
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.equipmentInventory' => 'EQUIPMENT INVENTORY',
 			'settings.station.equipmentInUse' => 'RADIO CONTROLS',
 			'settings.station.noTransceiver' => 'NONE',
@@ -9166,6 +9267,7 @@ extension on TranslationsQro {
 			'settings.station.systemLocation.device' => 'DEVICE LOCATION',
 			'settings.station.scopeInUse' => 'SPECTRUM FROM',
 			'settings.station.scopeRadiosOwn' => 'THE RADIO\'S OWN SCOPE',
+			'settings.station.scopeRadioHasNone' => 'THIS RADIO HAS NO SPECTRUM DATA',
 			'settings.station.split' => 'SPLIT',
 			'settings.station.splitSwap' => 'SWAP A/B',
 			'settings.station.splitCopy' => 'COPY A TO B',
@@ -9174,8 +9276,6 @@ extension on TranslationsQro {
 			'settings.station.splitNormalDetail' => 'NORMAL (RX ON A, TX AND TUNING ON B)',
 			'settings.station.splitRunning' => 'RUNNING',
 			'settings.station.splitRunningDetail' => 'RUNNING (RX AND TUNING ON A, TX ON B)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.secondReceiver' => 'SECOND RECEIVER',
 			'settings.station.secondReceiverFollows' => 'SECOND RECEIVER FOLLOWS',
 			'settings.station.secondReceiverFollowsNothing' => 'NOTHING, TUNED ON ITS OWN',
@@ -9661,6 +9761,8 @@ extension on TranslationsQro {
 			'settings.about.creditsDescription' => 'THE PEOPLE WHO MAKE THIS APP',
 			'settings.credits.title' => 'CREDITS',
 			'settings.credits.createdBy' => ({required Object callsign}) => 'CREATED BY ${callsign}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.credits.openSource' => ({required Object app}) => '${app} IS OPEN SOURCE',
 			'settings.credits.checkOutCode' => 'CHECK OUT THE CODE AND CONTRIBUTE ON GITHUB!',
 			'settings.credits.teamPoLo' => 'TEAM POLO',
@@ -9688,8 +9790,6 @@ extension on TranslationsQro {
 			'settings.panels.station' => 'STATION CONFIGURATION',
 			'settings.panels.stationDescription' => 'CAT CONTROL AND MORE OPTIONS',
 			'settings.panels.peers' => 'PEER DEVICES',
-			_ => null,
-		} ?? switch (path) {
 			'settings.panels.peersDescription' => 'CONNECT TO OTHER DEVICES NEARBY',
 			'settings.showMoreSettings' => 'SHOW MORE SETTINGS',
 			'settings.gridPrecision' => 'GRID PRECISION',
@@ -10175,6 +10275,8 @@ extension on TranslationsQro {
 			'switchAccounts.linkWithSibling' => 'LINK WITH OTHER HAM2K APP',
 			'switchAccounts.linkWithPolo' => 'LINK WITH ACCOUNT IN OLDER VERSION',
 			'switchAccounts.linkWithSiblingDescription' => 'YOU HAVE ANOTHER HAM2K APP INSTALLED. LINK WITH THE ACCOUNT IN USE THERE.',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'APPROVE THE REQUEST IN ${app}, THEN COME BACK HERE.',
 			'switchAccounts.openSiblingAgain' => ({required Object app}) => 'OPEN ${app} AGAIN',
 			'switchAccounts.siblingNoGrant' => 'DIDN\'T WORK? OPEN IT AGAIN, OR GO BACK AND LINK ANOTHER WAY.',
@@ -10202,8 +10304,6 @@ extension on TranslationsQro {
 			'switchAccounts.serverRejected' => ({required Object error}) => 'THE SYNC SERVER REJECTED THE REQUEST: ${error}',
 			'switchAccounts.noLinkCode' => 'THE SYNC SERVER DID NOT RETURN A LINK CODE. TRY AGAIN LATER.',
 			'switchAccounts.noConfirmationCode' => 'THE SYNC SERVER DID NOT SEND A CONFIRMATION CODE. TRY AGAIN LATER.',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.switchNotAccepted' => 'THAT ACCOUNT DID NOT ACCEPT THE SWITCH. TRY LINKING IT WITH AN EMAIL ADDRESS INSTEAD.',
 			'switchAccounts.requestFailed' => 'SOMETHING WENT WRONG TALKING TO THE SYNC SERVER. TRY AGAIN LATER.',
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO', other: '${count} QSOS', ), 

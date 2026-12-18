@@ -42,7 +42,9 @@ import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
 
 part 'icom_civ_monitor.dart';
+part 'icom_civ_volume.dart';
 part 'icom_civ_scope.dart';
+part 'icom_civ_computer_audio.dart';
 part 'icom_civ_tuning.dart';
 
 /// Transceive makes the radio announce changes on its own, but it is a
@@ -238,6 +240,7 @@ class IcomCivDriver extends EquipmentDriver with _CivScopeOffer, _CivMonitorOffe
     civAntennaPortsConfigKey,
     civBandMaxWattsConfigKey,
     civLanModConfigKey,
+    civUsbModConfigKey,
   };
 
   @override
@@ -305,7 +308,7 @@ class IcomCivDriver extends EquipmentDriver with _CivScopeOffer, _CivMonitorOffe
 }
 
 class IcomCivSession
-    with _CivScope, _CivTuning, _CivMonitor
+    with _CivScope, _CivTuning, _CivMonitor, _CivVolume, _CivComputerAudio
     implements
         ReadBackSession,
         SplitSession,
@@ -497,6 +500,7 @@ class IcomCivSession
   /// an IC-7300 answers the last of five queries and drops the other four —
   /// the frequency read among them, forever, since it is first. hamlib keeps
   /// the same discipline.
+  @override
   final _outbox = Queue<List<int>>();
   Timer? _answerTimer;
   bool _warnedUnanswered = false;
@@ -634,14 +638,14 @@ class IcomCivSession
   }
 
   /// The reads a radio may lack — see [OptionalRead].
-  late final List<OptionalRead> _optionalReads = [_dataModeSupport, _tunerSupport, _filterWidthSupport, _antennaSupport, ..._monitorReads];
+  late final List<OptionalRead> _optionalReads = [_dataModeSupport, _tunerSupport, _filterWidthSupport, _antennaSupport, ..._monitorReads, _volumeSupport];
 
   /// The [OptionalRead] that [frame] asks, if it is one of them.
   OptionalRead? _optionalReadFor(List<int>? frame) {
     if (frame == null) return null;
     if (listEquals(frame, _dataModeRead)) return _dataModeSupport;
     if (listEquals(frame, _tunerRead)) return _tunerSupport;
-    if (_splitReadFor(frame) ?? _monitorReadFor(frame) case final read?) return read;
+    if (_splitReadFor(frame) ?? _monitorReadFor(frame) ?? _volumeReadFor(frame) case final read?) return read;
     if (listEquals(frame, _filterWidthRead)) return _filterWidthSupport;
     if (listEquals(frame, _antennaRead)) return _antennaSupport;
     return null;
@@ -796,10 +800,13 @@ class IcomCivSession
       if (!_telemetry.transmitting) _optionalReadFor(answeringFrame)?.refused();
       // A model without the menu item its entry pins refuses every read and
       // the LAN set: its mic would go out under every recording.
-      if (answeringFrame != null) _lanMod?.nakked(answeringFrame);
+      if (answeringFrame != null) {
+        _lanMod?.nakked(answeringFrame);
+        _usbMod?.nakked(answeringFrame);
+      }
       return;
     }
-    if (frame.isAck || _monitorHeard(frame)) return;
+    if (frame.isAck || _monitorHeard(frame) || _volumeHeard(frame)) return;
 
     // The radio announcing on its own settles a question nothing in CI-V
     // lets us ask: whether transceive is on. From here the dial is reported
@@ -868,6 +875,7 @@ class IcomCivSession
         _otherVfoAnswered(frame.data);
       case CivCommand.settings:
         if (_lanMod?.heard(frame.data, answering: answeringFrame) ?? false) return;
+        if (_usbMod?.heard(frame.data, answering: answeringFrame) ?? false) return;
         if (parseFilterWidthData(frame.data, sub: _filterWidthSub) case final index?) {
           _filterWidthSupport.reset();
           _filterWidthIndex = index;
@@ -1036,9 +1044,9 @@ class IcomCivSession
   @override
   ReceiveLevels get receiveLevels => (af: true, rf: true, mute: false);
 
+  /// The same level as Radio Volume, which then shows where a MIDI knob put it.
   @override
-  void setAfGain(double level) =>
-      _send(buildSetLevelFrame(to: radioAddress, from: controllerAddress, level: civLevelAfGain, value: receiveLevelOn(level, 255)));
+  void setAfGain(double level) => setRadioVolume(RadioVolume.volume, level);
 
   @override
   void setRfGain(double level) =>
@@ -1115,6 +1123,7 @@ class IcomCivSession
   void setPtt(bool on) => _setPtt(on);
 
   /// [ahead] goes out before the key, ahead of the queue with it.
+  @override
   void _setPtt(bool on, {List<List<int>> ahead = const []}) {
     // Set before a key and cleared only after an unkey: either one that
     // throws leaves [teardown] an unkey to send.
@@ -1129,90 +1138,6 @@ class IcomCivSession
       ahead: ahead,
     );
     _keyedByUs = on;
-  }
-
-  /// See [civLanModConfigKey]; null where the entry pins none, so no LAN
-  /// audio is offered.
-  late final IcomLanModSwitch? _lanMod = IcomLanModSwitch.fromConfig(
-    _config[civLanModConfigKey],
-    to: radioAddress,
-    from: controllerAddress,
-    send: _send,
-    diagnose: _sink.reportDiagnostic,
-    refused: _lanRefused,
-    host: _config['host'] as String?,
-  );
-
-  /// The LAN set did not take on this connection: the radio is no longer
-  /// offered as the voice keyer's output, which then asks for a sound device.
-  bool _lanUnavailable = false;
-
-  /// The message stops with its output, and the keyer's unkey puts the
-  /// source back.
-  void _lanRefused(int? source) {
-    _lanUnavailable = true;
-    final what = source == null ? 'refused DATA OFF MOD' : 'read DATA OFF MOD as $source after the LAN set';
-    _sink.reportDiagnostic('the radio $what: network audio is not offered again on this connection');
-    // The Phone Keyer pane says the radio is not taking the audio.
-    ErrorReportingService.report(IcomLanModRefused(source), StackTrace.current, context: 'icom:lan-mod-refused', told: true);
-    _lanOutput?.lost();
-  }
-
-  TransmitAudioConnection? get _audioConnection => switch (_sink) {
-    final TransmitAudioSink sink => sink.transmitAudio,
-    _ => null,
-  };
-
-  /// The output [openTransmitAudio] last opened.
-  IcomLanAudioOutput? _lanOutput;
-
-  /// Over the network, on a model whose LAN source is known: a serial port
-  /// carries no audio, and a radio whose source cannot be switched would
-  /// transmit its mic over the recording.
-  @override
-  bool get sendsTransmitAudio => _lanMod != null && !_lanUnavailable && _audioConnection != null;
-
-  @override
-  AudioOutput? openTransmitAudio(PcmDecoder decode) {
-    final connection = _audioConnection;
-    if (_lanMod == null || _lanUnavailable || connection == null) return null;
-    _lanOutput?.close();
-    // Read now, so the key that follows needs no question first.
-    _lanMod.read();
-    return _lanOutput = IcomLanAudioOutput(
-      link: connection.openTransmitAudio(),
-      decode: decode,
-      diagnose: (what) => _sink.reportDiagnostic('Icom LAN audio: $what'),
-    );
-  }
-
-  /// While the recording goes over the network — played into a sound device
-  /// instead, LAN would take the radio's audio from nothing — and while a
-  /// restore is owed, so the unkey after an output that died mid-message
-  /// still puts the source back.
-  @override
-  bool get switchesToComputerAudio => _lanMod != null && (_playsToLan || _lanMod.owesRestore);
-
-  bool get _playsToLan => _lanOutput?.isAlive ?? false;
-
-  @override
-  void setPttWithComputerAudio(bool on, {void Function()? refused}) {
-    final lanMod = _lanMod;
-    if (lanMod == null) return setPtt(on);
-    if (on) {
-      if (!_playsToLan) return setPtt(true);
-      // A restore still queued from the last message would put the source
-      // back under this one.
-      _outbox.removeWhere(lanMod.owns);
-      final ahead = lanMod.beforeKey();
-      _setPtt(true, ahead: ahead);
-      // CI-V's ACK and NAK name no command, so whether the set took is read:
-      // refused, the radio's mic is on the air under the recording.
-      if (ahead.isNotEmpty) _send(lanMod.verifyFrame());
-    } else {
-      setPtt(false);
-      lanMod.afterUnkey();
-    }
   }
 
   /// Given up for the rest of the session by a radio that refuses or ignores
@@ -1427,12 +1352,15 @@ class IcomCivSession
     // when it opens (CatService.refreshKeyerSpeed) rather than the poll
     // carrying a question the radio almost never has a new answer to.
     _send(buildReadKeyerSpeedFrame(to: radioAddress, from: controllerAddress));
+    _followVolume();
     _pollTimer ??= Timer.periodic(_pollInterval, (_) {
       _requestFrequencyAndMode();
+      _followVolume();
       _reviveSilentScope();
     });
     _telemetry.start();
     _lanMod?.settle();
+    _usbMod?.settle();
   }
 
   /// Asks the radio for its keyer speed again — see [startUpdates].
@@ -1482,6 +1410,7 @@ class IcomCivSession
       _sink.send(buildSetTransmitFrame(to: radioAddress, from: controllerAddress, on: false));
     }
     _lanMod?.teardown(_sink.send, keyed: keyed);
+    _usbMod?.teardown(_sink.send, keyed: keyed);
     _lanOutput?.close();
     _answerTimer?.cancel();
     _outbox.clear();

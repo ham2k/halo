@@ -55,7 +55,29 @@ const _dvkStatusLines = [
   'S7C1A8533|dvk added id=12 name="Recording 12" duration=1952',
 ];
 
-class _FakeSink implements EquipmentSink, TunerSink, TuneCarrierSink, PassbandSink, RadioAntennaSink, MonitorLevelSink {
+class _FakeSink
+    implements
+        EquipmentSink,
+        TunerSink,
+        TuneCarrierSink,
+        PassbandSink,
+        RadioAntennaSink,
+        MonitorLevelSink,
+        RadioVolumeSink,
+        RadioVolumeMuteSink,
+        ReceiverAudioSink {
+  final mutes = <RadioVolume, bool?>{};
+  @override
+  void reportRadioVolumeMuted(RadioVolume output, bool? muted) => mutes[output] = muted;
+
+  final receiverAudio = <ReceiverAudio?>[];
+  @override
+  void reportReceiverAudio(ReceiverAudio? audio) => receiverAudio.add(audio);
+
+  final volumes = <RadioVolume, double?>{};
+  @override
+  void reportRadioVolume(RadioVolume output, double? level) => volumes[output] = level;
+
   final monitorLevels = <double?>[];
   @override
   void reportMonitorLevel(double? level) => monitorLevels.add(level);
@@ -1305,6 +1327,161 @@ void main() {
       expect(sentAny('transmit set mon_gain_sb=0'), isTrue);
       expect(sentAny('mon=0'), isFalse);
       expect(sink.monitorLevels.last, 0);
+    });
+  });
+
+  // SmartSDR's speaker and headphone sliders are the radio's two outputs, apart from any slice's
+  // own level: one read as the other, the operator turns down the speaker they are not hearing.
+  group('the radio volume', () {
+    test("reads the speaker and the headphones from the radio's status, each as it changes", () {
+      session.feed('S5AC2F980|radio slices=3 lineout_gain=60 headphone_gain=35 nickname=RadioRoom\n');
+      expect(sink.volumes, {RadioVolume.speaker: 0.6, RadioVolume.headphones: 0.35});
+      session.feed('S5AC2F980|radio headphone_gain=20\n');
+      expect(sink.volumes, {RadioVolume.speaker: 0.6, RadioVolume.headphones: 0.2});
+    });
+
+    test('sets each with its own mixer command, and has no single volume', () {
+      session.setRadioVolume(RadioVolume.speaker, 0.5);
+      session.setRadioVolume(RadioVolume.headphones, 0.25);
+      expect(sentAny('mixer lineout gain 50'), isTrue);
+      expect(sentAny('mixer headphone gain 25'), isTrue);
+      expect(sink.volumes[RadioVolume.headphones], 0.25, reason: 'reported at once, or a drag snaps back to the last status');
+      session.setRadioVolume(RadioVolume.volume, 0.5);
+      expect(sentAny('slice set 0 audio_level'), isFalse);
+      expect(sink.volumes.containsKey(RadioVolume.volume), isFalse);
+    });
+
+    // A muted output still states its gain: read without its mute, the slider shows a level the
+    // operator cannot hear.
+    test('reads and sets each output\'s mute apart from its gain', () {
+      // As RadioRoom (FLEX-6600, 4.3.16) states them.
+      session.feed('S5AC2F980|radio lineout_gain=52 lineout_mute=1 headphone_gain=81 headphone_mute=0\n');
+      expect(sink.mutes, {RadioVolume.speaker: true, RadioVolume.headphones: false});
+      expect(sink.volumes[RadioVolume.speaker], 0.52, reason: 'the gain is kept while muted');
+      session.setRadioVolumeMuted(RadioVolume.headphones, true);
+      expect(sentAny('mixer headphone mute 1'), isTrue);
+      expect(sink.mutes[RadioVolume.headphones], isTrue, reason: 'the radio tells the client that set it nothing');
+      session.setRadioVolumeMuted(RadioVolume.volume, true);
+      expect(sink.mutes.containsKey(RadioVolume.volume), isFalse);
+    });
+
+    // The radio pushes nothing to the client whose set it refused: without going back, the slider
+    // keeps a level the radio never took.
+    test('a set the radio refuses goes back to what it last stated, and says why', () {
+      session.feed('S5AC2F980|radio lineout_gain=52 lineout_mute=1\n');
+      session.setRadioVolume(RadioVolume.speaker, 0.9);
+      session.setRadioVolumeMuted(RadioVolume.speaker, false);
+      expect((sink.volumes[RadioVolume.speaker], sink.mutes[RadioVolume.speaker]), (0.9, false));
+      session.feed('R${seqOf('mixer lineout gain 90')}|50000016|\nR${seqOf('mixer lineout mute 0')}|50000016|\n');
+      expect((sink.volumes[RadioVolume.speaker], sink.mutes[RadioVolume.speaker]), (0.52, true));
+      expect(sink.diagnostics.whereType<String>().where((d) => d.contains('mixer lineout')), hasLength(2));
+    });
+
+    // The radio tells the client that set a level nothing, taken or refused: a refusal after one it
+    // took must go back to that one, not to what it stated before the operator moved it.
+    test('a refused set goes back to the last one the radio took', () {
+      session.feed('S5AC2F980|radio lineout_gain=52 lineout_mute=1\n');
+      session.setRadioVolume(RadioVolume.speaker, 0.3);
+      session.feed('R${seqOf('mixer lineout gain 30')}|0|\n');
+      session.setRadioVolume(RadioVolume.speaker, 0.4);
+      session.feed('R${seqOf('mixer lineout gain 40')}|50000016|\n');
+      expect(sink.volumes[RadioVolume.speaker], 0.3);
+    });
+  });
+
+  group("the slice's own audio", () {
+    test('is its level, pan and mute, each moved once the radio takes it', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        // As RadioRoom (FLEX-6600, 4.3.16) states slice A.
+        session.feed('S0|slice 0 in_use=1 audio_level=50 audio_pan=45 audio_mute=0\n');
+        expect(sink.receiverAudio.last, (level: 0.5, balance: -0.1, muted: false));
+        final reports = sink.receiverAudio.length;
+        session.feed('S0|slice 0 RF_frequency=14.075000\n');
+        expect(sink.receiverAudio.length, reports, reason: 'reported only when it changes');
+
+        session.setReceiverBalance(1);
+        expect(sentAny('slice set 0 audio_pan=100'), isTrue);
+        session.feed('R${seqOf('audio_pan=100')}|0|\n');
+        expect(sink.receiverAudio.last?.balance, 1);
+        session.setReceiverLevel(0.3);
+        session.feed('R${seqOf('audio_level=30')}|0|\n');
+        expect(sink.receiverAudio.last?.level, 0.3);
+        session.setReceiverMuted(true);
+        session.feed('R${seqOf('audio_mute=1')}|0|\n');
+        expect(sink.receiverAudio.last?.muted, isTrue);
+        // A refused one brings no push either, and stays where it was read.
+        session.setReceiverLevel(0.9);
+        session.feed('R${seqOf('audio_level=90')}|50000004|\n');
+        expect(sink.receiverAudio.last?.level, 0.3);
+        // The panel shows a set before the radio answers, so a refusal is said again even unchanged.
+        final before = sink.receiverAudio.length;
+        session.setReceiverBalance(-1);
+        session.feed('R${seqOf('audio_pan=0')}|50000016|\n');
+        expect(sink.receiverAudio.length, before + 1);
+        expect(sink.receiverAudio.last?.balance, 1);
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    // A quiet radio states no slice again until something changes: a slice whose node connects to
+    // a radio already running would show no level, pan or mute row until somebody tuned.
+    test('is said as the slice starts on a radio that described it before', () {
+      fakeAsync((async) {
+        void say(FlexRadio radio, String lines) => radio.handleData(Uint8List.fromList(utf8.encode(lines)));
+        final radio = FlexRadio(send: sink.send, meterHost: '10.0.0.5', openMeterSocket: (host, onData, onError) async => _FakeMeterSocket());
+        final sliceA = radio.attach(_FakeSink(), receiver: '0') as FlexRadioSession;
+        sliceA.startUpdates();
+        say(radio, '${_handshakeLines.join('\n')}\n');
+        async.flushMicrotasks();
+        say(radio, 'S5AC2F980|slice 1 in_use=1 audio_level=50 audio_pan=45 audio_mute=0\n');
+        final sinkB = _FakeSink();
+        final sliceB = radio.attach(sinkB, receiver: '1') as FlexRadioSession;
+        sliceB.startUpdates();
+        async.flushMicrotasks();
+        expect(sinkB.receiverAudio.lastOrNull, (level: 0.5, balance: -0.1, muted: false));
+        sliceA.teardown();
+        sliceB.teardown();
+        radio.teardown();
+        async.flushTimers();
+      });
+    });
+
+    // Paced while dragged, two levels can be in flight: the earlier one refused must not snap the
+    // slider back to the old level under the operator's finger.
+    test('a refused set goes back only when no later one is on its way', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('S0|slice 0 in_use=1 audio_level=50 audio_pan=45 audio_mute=0\n');
+        session.setReceiverLevel(0.6);
+        final first = seqOf('audio_level=60');
+        session.setReceiverLevel(0.7);
+        final reports = sink.receiverAudio.length;
+        session.feed('R$first|50000004|\n');
+        expect(sink.receiverAudio.length, reports, reason: 'a later level is on its way: nothing said back');
+        session.feed('R${seqOf('audio_level=70')}|0|\n');
+        expect(sink.receiverAudio.last?.level, 0.7);
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    test("is the AF gain a controller's knob moves, and its mute", () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('S0|slice 0 in_use=1 audio_level=50 audio_pan=50 audio_mute=0\n');
+        session.setAfGain(0.7);
+        session.feed('R${seqOf('audio_level=70')}|0|\n');
+        session.setMute(true);
+        session.feed('R${seqOf('audio_mute=1')}|0|\n');
+        expect(sink.receiverAudio.last, (level: 0.7, balance: 0.0, muted: true), reason: 'the panel follows a knob turned on a controller');
+        session.teardown();
+        async.flushTimers();
+      });
     });
   });
 

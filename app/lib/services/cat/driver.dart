@@ -473,6 +473,18 @@ abstract interface class SplitAudioSession {
   String? get splitSideChannel;
 }
 
+/// A session that carries its radio's audio itself, naming where on the radio it does: what the
+/// operator reads beside "Over network" for that radio.
+abstract interface class RadioAudioChannelSession {
+  /// The radio's name for the channel its receive audio comes in on ("DAX 1"); null while it has
+  /// none.
+  String? get receiveAudioChannel;
+
+  /// The radio's name for the channel the station's microphone goes out on ("DAX TX"); null while
+  /// it has none.
+  String? get talkAudioChannel;
+}
+
 /// The mix's key for [radio]'s split transmit side ([SplitAudioSink]): muted
 /// until the operator unmutes it, and then as they leave it.
 String splitMixKey(String radio) => '$radio$_splitMixSuffix';
@@ -604,6 +616,45 @@ abstract class MonitorLevelSink {
 /// switches on a monitor that is off; 0 only turns it down.
 abstract class MonitorLevelSession implements EquipmentSession {
   void setMonitorLevel(double level);
+}
+
+/// Where a session that reads its radio's own volume reports it — a sink of its own, as
+/// [MonitorLevelSink] is. Each level is 0…1 of the radio's own range; null when that output's
+/// level stops being knowable. Reports only the outputs the radio has: one with a single volume
+/// never reports [RadioVolume.speaker].
+abstract class RadioVolumeSink {
+  void reportRadioVolume(RadioVolume output, double? level);
+}
+
+/// A transceiver whose CAT sets the [RadioVolumeSink] levels it reports, for the Audio Mixing
+/// panel's Radio Volume while the operator hears the radio on its own speaker or headphones.
+abstract class RadioVolumeSession implements EquipmentSession {
+  void setRadioVolume(RadioVolume output, double level);
+}
+
+/// Where a session reports its receiver's [ReceiverAudio]; null when it stops being knowable.
+abstract class ReceiverAudioSink {
+  void reportReceiverAudio(ReceiverAudio? audio);
+}
+
+/// A transceiver whose CAT sets its receiver's [ReceiverAudio], for the Audio Mixing panel while
+/// the operator hears the radio on its own speaker or headphones. Each set is reported at once.
+abstract class ReceiverAudioSession implements EquipmentSession {
+  void setReceiverLevel(double level);
+  void setReceiverBalance(double balance);
+  void setReceiverMuted(bool muted);
+}
+
+/// Where a session whose radio mutes an output apart from its [RadioVolumeSink] level reports
+/// that mute; null when it stops being knowable. Reports only the outputs with a mute of their own.
+abstract class RadioVolumeMuteSink {
+  void reportRadioVolumeMuted(RadioVolume output, bool? muted);
+}
+
+/// A transceiver whose CAT sets the [RadioVolumeMuteSink] mutes it reports. Its level is kept
+/// while muted.
+abstract class RadioVolumeMuteSession implements RadioVolumeSession {
+  void setRadioVolumeMuted(RadioVolume output, bool muted);
 }
 
 /// Which receive levels a [ReceiveLevelSession] takes.
@@ -1009,6 +1060,22 @@ abstract class ComputerAudioPttSession implements PttSession {
   /// session that carries the audio itself loses its output instead
   /// ([NetworkTransmitAudioSession]).
   void setPttWithComputerAudio(bool on, {void Function()? refused});
+}
+
+/// What an Icom's built-in USB audio codec calls itself to the computer, inside whatever the
+/// system wraps around it ("Speakers (USB Audio CODEC)"): the device the USB source plays from.
+/// Interfaces on the radio's jacks built on the same chip call themselves the same, so the name
+/// alone does not make a device the radio's ([SoundCardTransmitSession]).
+const icomUsbCodecName = 'USB Audio CODEC';
+
+/// A [ComputerAudioPttSession] whose switch depends on the sound device the computer's voice
+/// keyer plays into: a radio's own USB codec takes another source than an interface on its jacks,
+/// which the switch must leave alone.
+abstract interface class SoundCardTransmitSession {
+  /// The sound device the next message plays into, and whether it is the radio's own rather than
+  /// another of the same name; null for none, or for the radio's own network stream. Told before
+  /// each key, and cleared after the unkey.
+  set computerAudioDevice(({String name, bool radiosOwn})? device);
 }
 
 /// An output the radio has to be fed for as long as it is keyed, silence

@@ -302,6 +302,7 @@ class RadioAudio {
       _noteRole(source, LoopRole.receive, radio);
       _heardThrough.removeWhere((endpoint, _) => endpoint.isClosed);
       _heardThrough[source] = route;
+      if (_channelOf[source] case final channel?) route.sourceChannel = channel;
       final gains = _gainsFor(radio);
       final (left, right) = gains;
       if (left != 1 || right != 1) route.setGain(left, right);
@@ -325,9 +326,10 @@ class RadioAudio {
   /// Plays [card], a sound card on this computer, into the operator's
   /// headphones as [radio]'s receive audio: a radio on a USB codec. Opened
   /// in stereo, as a codec carries a radio's two receivers left and right;
-  /// one with a single channel is heard in both ears.
-  void hearCard(String radio, ({String? id, String? name}) card, void Function(String reason) why) {
-    final key = card.id ?? card.name ?? '';
+  /// one with a single channel is heard in both ears. [channel] takes one of its two into both
+  /// ears: a codec's main receiver alone, or an interface wired to one side.
+  void hearCard(String radio, ({String? id, String? name}) card, void Function(String reason) why, {AudioChannel channel = AudioChannel.both}) {
+    final key = '${card.id ?? card.name ?? ''}|${channel.name}';
     if (_cardInputs[radio]?.card == key) return;
     dropCard(radio);
     final reasons = <String>[];
@@ -338,7 +340,9 @@ class RadioAudio {
         reasons.add(t.settings.station.audioProblemReceiveCard(name: card.name ?? card.id ?? ''));
       } else {
         input = engine.openInput(deviceId: device.id, channels: 2);
+        if (channel != AudioChannel.both) _channelOf[input] = channel;
         if (_hear(radio, _cardDelayMs, input, reasons.add) == null) {
+          _channelOf.remove(input);
           input.close();
           input = null;
         }
@@ -364,12 +368,25 @@ class RadioAudio {
   @visibleForTesting
   AudioEndpoint? cardInput(String radio) => _cardInputs[radio]?.input;
 
+  /// The channel [radio]'s sound card is heard from, as its route carries it: null while it is not
+  /// heard.
+  @visibleForTesting
+  AudioChannel? cardChannel(String radio) => _heardThrough[cardInput(radio)]?.sourceChannel;
+
   /// Whether an over is going out through a sound card now.
   @visibleForTesting
   bool get talksToCard => _cardOver != null;
 
   /// Stops hearing [radio]'s sound card: its route goes with its input.
-  void dropCard(String radio) => _cardInputs.remove(radio)?.input?.close();
+  void dropCard(String radio) {
+    final input = _cardInputs.remove(radio)?.input;
+    _channelOf.remove(input);
+    input?.close();
+  }
+
+  /// The channel a stereo source is heard from, where it is not both: kept with the source, so
+  /// a route made again to a new output hears the same one.
+  final _channelOf = <AudioEndpoint, AudioChannel>{};
 
   /// The over going out through a sound card ([speakToCard]): the
   /// microphone and the card, closed together after it.
@@ -525,6 +542,7 @@ class RadioAudio {
     _applied.clear();
     _cardOver = null;
     _cardInputs.clear();
+    _channelOf.clear();
     _open.clear();
     _routes.clear();
     _engine?.close();

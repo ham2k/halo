@@ -237,6 +237,10 @@ class _NodeRuntime {
   Timer? monitorSetTimer;
   double? monitorSetPending;
 
+  /// The same, per Radio Volume slider and per receiver level or balance, by what each sets.
+  final pacedTimers = <String, Timer>{};
+  final pacedPending = <String, void Function()>{};
+
   void stopQuietSweeps() {
     spectrumQuiet?.cancel();
     spectrumQuiet = null;

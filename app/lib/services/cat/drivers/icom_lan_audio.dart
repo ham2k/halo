@@ -91,6 +91,7 @@ class IcomLanModSwitch {
     required this.diagnose,
     required this.refused,
     this.host,
+    this.source = 'LAN',
   }) : _earlier = host == null ? null : _owedByHost[host];
 
   /// [civLanModConfigKey]'s value, or null when it does not describe one.
@@ -102,10 +103,21 @@ class IcomLanModSwitch {
     required void Function(String what) diagnose,
     required void Function(int? source) refused,
     String? host,
+    String source = 'LAN',
   }) {
     if (raw is! List || raw.length != 3 || raw.any((b) => b is! int || b < 0 || b > 0x99)) return null;
     final bytes = raw.cast<int>();
-    return IcomLanModSwitch(item: [bytes[0], bytes[1]], lan: bytes[2], to: to, from: from, send: send, diagnose: diagnose, refused: refused, host: host);
+    return IcomLanModSwitch(
+      item: [bytes[0], bytes[1]],
+      lan: bytes[2],
+      to: to,
+      from: from,
+      send: send,
+      diagnose: diagnose,
+      refused: refused,
+      host: host,
+      source: source,
+    );
   }
 
   final List<int> item;
@@ -123,6 +135,10 @@ class IcomLanModSwitch {
   /// The radio's address, which a restore still owed is kept by; null when
   /// the session has none.
   final String? host;
+
+  /// What [lan] is called on the radio, for what the diagnostics say: LAN, WLAN's value on an
+  /// IC-705, or USB where the source is the radio's codec ([civUsbModConfigKey]).
+  final String source;
 
   /// Sources this app set to LAN and has not seen put back, by the radio's
   /// address, for the whole launch: a link that drops mid-message hands the
@@ -246,15 +262,15 @@ class IcomLanModSwitch {
     if (owed == null) {
       // The source was never read: there is nothing known to put back.
       _switched = false;
-      diagnose('DATA OFF MOD left on LAN: its setting before the message was never read');
+      diagnose('DATA OFF MOD left on $source: its setting before the message was never read');
       return;
     }
     if (_tries >= _maxTries) {
       _switched = false;
       _restoreSent = false;
       _forget();
-      diagnose('DATA OFF MOD left on LAN after $_tries restores');
-      ErrorReportingService.report(const IcomLanModLeftOn(), StackTrace.current, context: 'icom:lan-mod-restore');
+      diagnose('DATA OFF MOD left on $source after $_tries restores');
+      ErrorReportingService.report(IcomLanModLeftOn(source), StackTrace.current, context: 'icom:${source.toLowerCase()}-mod-restore');
       return;
     }
     _tries++;
@@ -315,20 +331,26 @@ class IcomLanModSwitch {
 /// every restore it sent: the radio transmits no mic until the operator sets
 /// it back in the radio's menu.
 class IcomLanModLeftOn implements Exception {
-  const IcomLanModLeftOn();
+  /// The source it was left on ([IcomLanModSwitch.source]).
+  final String source;
+
+  const IcomLanModLeftOn([this.source = 'LAN']);
 
   @override
-  String toString() => 'IcomLanModLeftOn: DATA OFF MOD left on LAN after the restores sent did not take';
+  String toString() => 'IcomLanModLeftOn: DATA OFF MOD left on $source after the restores sent did not take';
 }
 
-/// The LAN set refused just after the key — the model's item may not be the
-/// one its entry pins — and the radio read [source] instead.
+/// The LAN or USB set refused just after the key — the model's item may not
+/// be the one its entry pins — and the radio read [source] instead.
 class IcomLanModRefused implements Exception {
   /// What it read instead; null for a radio that refused the item outright.
   final int? source;
 
-  const IcomLanModRefused(this.source);
+  /// The source it was set to: `LAN` or `USB`.
+  final String to;
+
+  const IcomLanModRefused(this.source, [this.to = 'LAN']);
 
   @override
-  String toString() => 'IcomLanModRefused: ${source == null ? 'DATA OFF MOD refused' : 'DATA OFF MOD read $source after the LAN set'}';
+  String toString() => 'IcomLanModRefused: ${source == null ? 'DATA OFF MOD refused' : 'DATA OFF MOD read $source after the $to set'}';
 }

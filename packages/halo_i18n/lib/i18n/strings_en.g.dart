@@ -7605,6 +7605,14 @@ class Translations$settings$station$en {
 	/// en: 'Slice ${letter}'
 	String flexSliceLabel({required Object letter}) => 'Slice ${letter}';
 
+	/// en: 'DAX ${channel}'
+	String flexDaxChannel({required Object channel}) => 'DAX ${channel}';
+
+	/// A FlexRadio's DAX transmit channel the computer's audio goes out on, as SmartSDR names it; shown after Over network in the Device Configuration rows.
+	///
+	/// en: 'DAX TX'
+	String get flexDaxTransmit => 'DAX TX';
+
 	/// en: 'Slice ${letter} on this app'
 	String flexSliceOnThisApp({required Object letter}) => 'Slice ${letter} on this app';
 
@@ -7716,10 +7724,10 @@ class Translations$settings$station$en {
 	/// en: 'Audio Mixing'
 	String get audioMixing => 'Audio Mixing';
 
-	/// A row in Station Configuration, and the dialog it opens, holding where the radios are heard and talked through and what keys CW and voice messages.
+	/// A row in Station Configuration, and the dialog it opens, holding where the radios are heard and talked through, where their band scope comes from, what keys CW and voice messages, and whether modems run on them.
 	///
-	/// en: 'Audio, CW and Data'
-	String get audioSetup => 'Audio, CW and Data';
+	/// en: 'Audio, Band Scope, Keying & Data'
+	String get audioSetup => 'Audio, Band Scope, Keying & Data';
 
 	/// en: 'All on the radio'
 	String get audioSetupAllOnRadio => 'All on the radio';
@@ -7742,20 +7750,44 @@ class Translations$settings$station$en {
 	/// en: '${audio}, plus CW and voice messages here'
 	String audioSetupPlusCwVoice({required Object audio}) => '${audio}, plus CW and voice messages here';
 
+	/// en: '${audio}, plus data here'
+	String audioSetupPlusData({required Object audio}) => '${audio}, plus data here';
+
+	/// en: '${audio}, plus CW and data here'
+	String audioSetupPlusCwData({required Object audio}) => '${audio}, plus CW and data here';
+
+	/// en: '${audio}, plus voice messages and data here'
+	String audioSetupPlusVoiceData({required Object audio}) => '${audio}, plus voice messages and data here';
+
+	/// en: '${audio}, plus CW, voice messages and data here'
+	String audioSetupPlusCwVoiceData({required Object audio}) => '${audio}, plus CW, voice messages and data here';
+
 	/// en: 'Your Audio'
 	String get audioSetupYou => 'Your Audio';
 
 	/// en: 'Two Radios'
 	String get audioSetupTwoRadios => 'Two Radios';
 
-	/// en: 'CW'
-	String get audioSetupCw => 'CW';
+	/// en: 'CW Keying'
+	String get audioSetupCw => 'CW Keying';
+
+	/// The picker under the CW Keying heading in the Audio, Band Scope, Keying & Data dialog: what keys CW, the radio's own keyer or one of the station's keyers.
+	///
+	/// en: 'Keyer'
+	String get audioSetupKeyer => 'Keyer';
 
 	/// en: 'Voice Messages'
 	String get audioSetupVoice => 'Voice Messages';
 
-	/// en: 'Devices'
-	String get audioSetupDevices => 'Devices';
+	/// A heading in the Audio, Band Scope, Keying & Data dialog: per radio, the devices its audio comes and goes through and how it is keyed.
+	///
+	/// en: 'Device Configuration'
+	String get audioSetupDevices => 'Device Configuration';
+
+	/// A heading in the Audio, Band Scope, Keying & Data dialog: where each radio's spectrum display comes from, its own scope or another receiver or SDR.
+	///
+	/// en: 'Band Scope'
+	String get audioSetupBandScope => 'Band Scope';
 
 	/// en: 'More Receivers'
 	String get audioSetupMoreReceivers => 'More Receivers';
@@ -7777,6 +7809,12 @@ class Translations$settings$station$en {
 
 	/// en: 'Custom'
 	String get audioSetupAnswerCustom => 'Custom';
+
+	/// en: 'All through the SO2R device'
+	String get audioSetupAnswerSo2rDevice => 'All through the SO2R device';
+
+	/// en: 'Listen on this computer, mic through the SO2R device'
+	String get audioSetupAnswerSo2rListen => 'Listen on this computer, mic through the SO2R device';
 
 	/// en: 'Data'
 	String get audioSetupData => 'Data';
@@ -7808,11 +7846,26 @@ class Translations$settings$station$en {
 	/// en: 'Transmit Audio'
 	String get transmitAudio => 'Transmit Audio';
 
-	/// en: 'Direct from the radio'
-	String get audioDirectFromRadio => 'Direct from the radio';
+	/// Receive or Transmit Audio in Device Configuration: the radio's audio comes and goes as a stream over the network connection, with nothing more known about it.
+	///
+	/// en: 'Over network'
+	String get audioOverNetwork => 'Over network';
 
-	/// en: 'Not used'
-	String get audioNotUsed => 'Not used';
+	/// en: 'Over network, ${channel}'
+	String audioOverNetworkOn({required Object channel}) => 'Over network, ${channel}';
+
+	/// en: 'Over ${device}'
+	String audioOverDevice({required Object device}) => 'Over ${device}';
+
+	/// What Receive Audio reads under Device Configuration when the radio's audio is heard on the radio itself, from its speaker or a headset plugged into it.
+	///
+	/// en: 'Speaker/Headset on radio'
+	String get audioSpeakerOnRadio => 'Speaker/Headset on radio';
+
+	/// What Transmit Audio reads under Device Configuration when the operator talks into the radio's own microphone.
+	///
+	/// en: 'Microphone on radio'
+	String get audioMicrophoneOnRadio => 'Microphone on radio';
 
 	/// en: 'Pick a device'
 	String get audioPickDevice => 'Pick a device';
@@ -7824,6 +7877,66 @@ class Translations$settings$station$en {
 	///
 	/// en: 'Monitor'
 	String get audioMonitor => 'Monitor';
+
+	/// Label of the picker for which channel of a stereo sound card the radio's receive audio is heard from, in the Device Configuration section of Audio, Band Scope, Keying & Data.
+	///
+	/// en: 'Channel'
+	String get audioChannel => 'Channel';
+
+	/// Channel option: both channels of the sound card, as they are.
+	///
+	/// en: 'Stereo'
+	String get audioChannelBoth => 'Stereo';
+
+	/// Channel option: only the sound card's left channel, heard in both ears.
+	///
+	/// en: 'Left'
+	String get audioChannelLeft => 'Left';
+
+	/// Channel option: only the sound card's right channel, heard in both ears.
+	///
+	/// en: 'Right'
+	String get audioChannelRight => 'Right';
+
+	/// A sound card and the one channel the radio is heard from, as a Devices row states it, e.g. 'USB Audio CODEC · Left'.
+	///
+	/// en: '${name} · ${channel}'
+	String audioCardChannel({required Object name, required Object channel}) => '${name} · ${channel}';
+
+	/// Label of the row saying how a radio is keyed to transmit, in the Devices section of Audio, Band Scope, Keying & Data.
+	///
+	/// en: 'PTT'
+	String get audioPtt => 'PTT';
+
+	/// The radio is keyed by a command over its control connection; transport is how it is connected, e.g. 'USB Serial' or 'Network'.
+	///
+	/// en: 'Over CAT, ${transport}'
+	String audioPttOverCat({required Object transport}) => 'Over CAT, ${transport}';
+
+	/// The radio is keyed by a command over its control connection.
+	///
+	/// en: 'Over CAT'
+	String get audioPttOverCatPlain => 'Over CAT';
+
+	/// How the radio is keyed, then the CW keyer (e.g. a WinKeyer) that keys its PTT itself when sending CW.
+	///
+	/// en: '${how}; ${keyer} keys it for CW'
+	String audioPttKeyerForCw({required Object how, required Object keyer}) => '${how}; ${keyer} keys it for CW';
+
+	/// A slider in Audio Mixing: the volume knob of a radio the operator hears on its own speaker or headphones, set over CAT.
+	///
+	/// en: 'Radio Volume'
+	String get audioRadioVolume => 'Radio Volume';
+
+	/// A slider in Audio Mixing, for a radio with separate speaker and headphone levels (a FlexRadio): its speaker output's volume.
+	///
+	/// en: 'Radio Speaker'
+	String get audioRadioSpeaker => 'Radio Speaker';
+
+	/// A slider in Audio Mixing, for a radio with separate speaker and headphone levels (a FlexRadio): its headphone jack's volume.
+	///
+	/// en: 'Radio Headphones'
+	String get audioRadioHeadphones => 'Radio Headphones';
 
 	/// A radio in the audio mix with the receiver it is heard on: 'FLEX-6600 Slice C', 'K4 Sub'.
 	///
@@ -8478,6 +8591,11 @@ class Translations$settings$station$en {
 
 	/// en: 'The radio's own scope'
 	String get scopeRadiosOwn => 'The radio\'s own scope';
+
+	/// The Spectrum From choice for a radio that offers no scope or IQ data of its own: picking it shows no spectrum.
+	///
+	/// en: 'This radio has no spectrum data'
+	String get scopeRadioHasNone => 'This radio has no spectrum data';
 
 	/// en: 'Split'
 	String get split => 'Split';
@@ -13128,6 +13246,9 @@ class Translations$settings$radio$voiceMessages$en {
 	/// en: 'Send to radio over network'
 	String get outputRadio => 'Send to radio over network';
 
+	/// en: '$device, as Transmit Audio'
+	String outputAsTransmit({required Object device}) => '${device}, as Transmit Audio';
+
 	/// en: 'System default'
 	String get inputDefault => 'System default';
 
@@ -16195,6 +16316,7 @@ extension on Translations {
 			'settings.radio.voiceMessages.outputFor' => ({required Object radio}) => 'Send audio for Radio ${radio} to',
 			'settings.radio.voiceMessages.input' => 'Record from',
 			'settings.radio.voiceMessages.outputRadio' => 'Send to radio over network',
+			'settings.radio.voiceMessages.outputAsTransmit' => ({required Object device}) => '${device}, as Transmit Audio',
 			'settings.radio.voiceMessages.inputDefault' => 'System default',
 			'settings.radio.voiceMessages.pickDevice' => 'Choose a sound device',
 			'settings.radio.voiceMessages.deviceMissing' => ({required Object name}) => '${name} (not connected)',
@@ -16522,9 +16644,9 @@ extension on Translations {
 			'settings.accounts.saveFailed' => ({required Object error}) => 'Save failed: ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts are unavailable right now — try again in a moment',
-			'settings.accounts.browserLoginTitle' => 'Finish signing in with your web browser',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.browserLoginTitle' => 'Finish signing in with your web browser',
 			'settings.accounts.relayLoginWaiting' => 'Waiting for you to finish signing in — this will continue automatically once you do.',
 			'settings.accounts.loginNoResponse' => 'The sign-in hasn\'t responded to this device yet. If you already finished in your browser, cancel and try connecting again.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Power Logger could not open your browser automatically. Use the button below to open the login page yourself.',
@@ -16630,6 +16752,8 @@ extension on Translations {
 			'settings.station.civAddressDescription' => 'Hex, as shown in the radio\'s CI-V menu. The IC-705 ships as A4.',
 			'settings.station.civAddressInvalid' => 'A CI-V address is two hex digits, 01 to FF',
 			'settings.station.flexSliceLabel' => ({required Object letter}) => 'Slice ${letter}',
+			'settings.station.flexDaxChannel' => ({required Object channel}) => 'DAX ${channel}',
+			'settings.station.flexDaxTransmit' => 'DAX TX',
 			'settings.station.flexSliceOnThisApp' => ({required Object letter}) => 'Slice ${letter} on this app',
 			'settings.station.flexSliceOnApp' => ({required Object letter, required Object app}) => 'Slice ${letter} on ${app}',
 			'settings.station.flexSliceOnAppAt' => ({required Object letter, required Object app, required Object station}) => 'Slice ${letter} on ${app} at ${station}',
@@ -16667,7 +16791,7 @@ extension on Translations {
 			'settings.station.fullDuplexOff' => 'The radio\'s other slices are muted while it transmits',
 			'settings.station.fullDuplexRefused' => 'The radio would not change Full Duplex',
 			'settings.station.audioMixing' => 'Audio Mixing',
-			'settings.station.audioSetup' => 'Audio, CW and Data',
+			'settings.station.audioSetup' => 'Audio, Band Scope, Keying & Data',
 			'settings.station.audioSetupAllOnRadio' => 'All on the radio',
 			'settings.station.audioSetupListenHere' => 'Listening here, mic on the radio',
 			'settings.station.audioSetupAllHere' => 'Listening and talking here',
@@ -16675,11 +16799,17 @@ extension on Translations {
 			'settings.station.audioSetupPlusCw' => ({required Object audio}) => '${audio}, plus CW here',
 			'settings.station.audioSetupPlusVoice' => ({required Object audio}) => '${audio}, plus voice messages here',
 			'settings.station.audioSetupPlusCwVoice' => ({required Object audio}) => '${audio}, plus CW and voice messages here',
+			'settings.station.audioSetupPlusData' => ({required Object audio}) => '${audio}, plus data here',
+			'settings.station.audioSetupPlusCwData' => ({required Object audio}) => '${audio}, plus CW and data here',
+			'settings.station.audioSetupPlusVoiceData' => ({required Object audio}) => '${audio}, plus voice messages and data here',
+			'settings.station.audioSetupPlusCwVoiceData' => ({required Object audio}) => '${audio}, plus CW, voice messages and data here',
 			'settings.station.audioSetupYou' => 'Your Audio',
 			'settings.station.audioSetupTwoRadios' => 'Two Radios',
-			'settings.station.audioSetupCw' => 'CW',
+			'settings.station.audioSetupCw' => 'CW Keying',
+			'settings.station.audioSetupKeyer' => 'Keyer',
 			'settings.station.audioSetupVoice' => 'Voice Messages',
-			'settings.station.audioSetupDevices' => 'Devices',
+			'settings.station.audioSetupDevices' => 'Device Configuration',
+			'settings.station.audioSetupBandScope' => 'Band Scope',
 			'settings.station.audioSetupMoreReceivers' => 'More Receivers',
 			'settings.station.audioSetupYourAudio' => 'Audio Routing',
 			'settings.station.audioSetupYourAudioQuestion' => 'Where do you want audio to come from?',
@@ -16687,6 +16817,8 @@ extension on Translations {
 			'settings.station.audioSetupAnswerListen' => 'Listen on this computer, mic on the radio',
 			'settings.station.audioSetupAnswerHere' => 'All on this computer',
 			'settings.station.audioSetupAnswerCustom' => 'Custom',
+			'settings.station.audioSetupAnswerSo2rDevice' => 'All through the SO2R device',
+			'settings.station.audioSetupAnswerSo2rListen' => 'Listen on this computer, mic through the SO2R device',
 			'settings.station.audioSetupData' => 'Data',
 			'settings.station.audioSetupDataNone' => 'None',
 			'settings.station.audioSetupDataHere' => 'Modems on this computer',
@@ -16697,11 +16829,26 @@ extension on Translations {
 			'settings.station.audioOnTheRadio' => 'On The Radio',
 			'settings.station.receiveAudio' => 'Receive Audio',
 			'settings.station.transmitAudio' => 'Transmit Audio',
-			'settings.station.audioDirectFromRadio' => 'Direct from the radio',
-			'settings.station.audioNotUsed' => 'Not used',
+			'settings.station.audioOverNetwork' => 'Over network',
+			'settings.station.audioOverNetworkOn' => ({required Object channel}) => 'Over network, ${channel}',
+			'settings.station.audioOverDevice' => ({required Object device}) => 'Over ${device}',
+			'settings.station.audioSpeakerOnRadio' => 'Speaker/Headset on radio',
+			'settings.station.audioMicrophoneOnRadio' => 'Microphone on radio',
 			'settings.station.audioPickDevice' => 'Pick a device',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMonitor' => 'Monitor',
+			'settings.station.audioChannel' => 'Channel',
+			'settings.station.audioChannelBoth' => 'Stereo',
+			'settings.station.audioChannelLeft' => 'Left',
+			'settings.station.audioChannelRight' => 'Right',
+			'settings.station.audioCardChannel' => ({required Object name, required Object channel}) => '${name} · ${channel}',
+			'settings.station.audioPtt' => 'PTT',
+			'settings.station.audioPttOverCat' => ({required Object transport}) => 'Over CAT, ${transport}',
+			'settings.station.audioPttOverCatPlain' => 'Over CAT',
+			'settings.station.audioPttKeyerForCw' => ({required Object how, required Object keyer}) => '${how}; ${keyer} keys it for CW',
+			'settings.station.audioRadioVolume' => 'Radio Volume',
+			'settings.station.audioRadioSpeaker' => 'Radio Speaker',
+			'settings.station.audioRadioHeadphones' => 'Radio Headphones',
 			'settings.station.audioMixRadioChannel' => ({required Object name, required Object channel}) => '${name} ${channel}',
 			'settings.station.audioBalanceLeftShort' => 'L',
 			'settings.station.audioBalanceRightShort' => 'R',
@@ -17011,6 +17158,8 @@ extension on Translations {
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} other device', other: '${count} other devices', ), 
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.equipmentInventory' => 'Equipment Inventory',
 			'settings.station.equipmentInUse' => 'Radio Controls',
 			'settings.station.noTransceiver' => 'None',
@@ -17029,6 +17178,7 @@ extension on Translations {
 			'settings.station.systemLocation.device' => 'Device Location',
 			'settings.station.scopeInUse' => 'Spectrum From',
 			'settings.station.scopeRadiosOwn' => 'The radio\'s own scope',
+			'settings.station.scopeRadioHasNone' => 'This radio has no spectrum data',
 			'settings.station.split' => 'Split',
 			'settings.station.splitSwap' => 'Swap A/B',
 			'settings.station.splitCopy' => 'Copy A to B',
@@ -17037,8 +17187,6 @@ extension on Translations {
 			'settings.station.splitNormalDetail' => 'Normal (RX on A, TX and tuning on B)',
 			'settings.station.splitRunning' => 'Running',
 			'settings.station.splitRunningDetail' => 'Running (RX and tuning on A, TX on B)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.secondReceiver' => 'Second Receiver',
 			'settings.station.secondReceiverFollows' => 'Second Receiver Follows',
 			'settings.station.secondReceiverFollowsNothing' => 'Nothing, tuned on its own',
@@ -17524,6 +17672,8 @@ extension on Translations {
 			'settings.about.creditsDescription' => 'The people who make this app',
 			'settings.credits.title' => 'Credits',
 			'settings.credits.createdBy' => ({required Object callsign}) => 'Created by ${callsign}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.credits.openSource' => ({required Object app}) => '${app} is Open Source',
 			'settings.credits.checkOutCode' => 'Check out the code and contribute on GitHub!',
 			'settings.credits.teamPoLo' => 'Team PoLo',
@@ -17551,8 +17701,6 @@ extension on Translations {
 			'settings.panels.station' => 'Station Configuration',
 			'settings.panels.stationDescription' => 'CAT control and more options',
 			'settings.panels.peers' => 'Peer Devices',
-			_ => null,
-		} ?? switch (path) {
 			'settings.panels.peersDescription' => 'Connect to other devices nearby',
 			'settings.showMoreSettings' => 'Show more settings',
 			'settings.gridPrecision' => 'Grid Precision',
@@ -18038,6 +18186,8 @@ extension on Translations {
 			'switchAccounts.linkWithSibling' => 'Link with other Ham2K App',
 			'switchAccounts.linkWithPolo' => 'Link with account in older version',
 			'switchAccounts.linkWithSiblingDescription' => 'You have another Ham2K app installed. Link with the account in use there.',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'Approve the request in ${app}, then come back here.',
 			'switchAccounts.openSiblingAgain' => ({required Object app}) => 'Open ${app} again',
 			'switchAccounts.siblingNoGrant' => 'Didn\'t work? Open it again, or go back and link another way.',
@@ -18065,8 +18215,6 @@ extension on Translations {
 			'switchAccounts.serverRejected' => ({required Object error}) => 'The sync server rejected the request: ${error}',
 			'switchAccounts.noLinkCode' => 'The sync server did not return a link code. Try again later.',
 			'switchAccounts.noConfirmationCode' => 'The sync server did not send a confirmation code. Try again later.',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.switchNotAccepted' => 'That account did not accept the switch. Try linking it with an email address instead.',
 			'switchAccounts.requestFailed' => 'Something went wrong talking to the sync server. Try again later.',
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO', other: '${count} QSOs', ), 

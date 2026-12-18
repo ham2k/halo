@@ -392,6 +392,7 @@ typedef struct Route {
   int32_t source;
   int32_t sink;
   int source_channels;
+  volatile ma_uint32 source_channel;  // 0 both, 1 left, 2 right; set by the control side
   Bridge bridge;
   volatile ma_uint32 gain_left;  // f32, set by the control side
   volatile ma_uint32 gain_right;
@@ -691,11 +692,14 @@ static void mix_route(Endpoint* sink, Route* route, int frames) {
   float target_left = load_f32(&route->gain_left), target_right = load_f32(&route->gain_right);
   float step_left = ramp_step(route->current_left, target_left), step_right = ramp_step(route->current_right, target_right);
   int sc = route->source_channels;
+  ma_uint32 channel = sc == 2 ? ma_atomic_load_32(&route->source_channel) : 0;
   for (int i = 0; i < frames; i++) {
     route->current_left = ramp(route->current_left, target_left, step_left);
     route->current_right = ramp(route->current_right, target_right, step_right);
     float l = sink->scratch[i * sc];
     float r = sc == 2 ? sink->scratch[i * sc + 1] : l;
+    if (channel == 1) r = l;
+    if (channel == 2) l = r;
     if (sink->channels == 2) {
       sink->mix[i * 2] += l * route->current_left;
       sink->mix[i * 2 + 1] += r * route->current_right;
@@ -1150,6 +1154,13 @@ int halo_audio_engine_set_gain(HaloAudioEngine* engine, int32_t route, float lef
   if (r == NULL) return -1;
   store_f32(&r->gain_left, left);
   store_f32(&r->gain_right, right);
+  return 0;
+}
+
+int halo_audio_engine_set_source_channel(HaloAudioEngine* engine, int32_t route, int channel) {
+  Route* r = find_route(engine, route);
+  if (r == NULL || channel < 0 || channel > 2) return -1;
+  ma_atomic_store_32(&r->source_channel, (ma_uint32)channel);
   return 0;
 }
 

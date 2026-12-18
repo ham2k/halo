@@ -22,11 +22,11 @@ import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
 import 'add_equipment_dialog.dart';
 import 'midi_controller_pane.dart';
-import 'package:halo_audio/halo_audio.dart' show AudioDevice;
+import 'package:halo_audio/halo_audio.dart' show AudioChannel, AudioDevice;
 
 import '../services/cat/capability.dart';
 import '../services/cat/cat_amplifier.dart';
-import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession;
+import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession, KeyerPttSession, RadioAudioChannelSession;
 import '../services/cat/equipment.dart';
 import '../services/cat/telemetry_poller.dart';
 import '../services/cat/transports/everyware_transport.dart' show EverywareDeviceTransport;
@@ -62,6 +62,7 @@ import '../settings/core_settings_groups.dart' show moreStationSettingsKey, stat
 import '../services/split_settings.dart';
 
 part 'station_panel_amplifier.dart';
+part 'station_panel_devices.dart';
 part 'station_panel_annotations.dart';
 part 'station_panel_sets.dart';
 part 'station_panel_setup.dart';
@@ -1079,7 +1080,7 @@ class StationPanel extends StatelessWidget {
                 ),
               // The station's audio mixing, once a radio's audio goes through
               // this computer: the volume on its row, the rest folded.
-              if (_cat.radiosThroughComputer.isNotEmpty) ...[
+              if (AudioMixingRow.shows(services)) ...[
                 SectionedSlivers(
                   slivers: [
                     SliverToBoxAdapter(
@@ -1231,7 +1232,7 @@ class StationPanel extends StatelessWidget {
               ],
               // The mix's levels first, as Audio Mixing has them without its devices; then power and
               // mode, then split, a gap between each.
-              if (compact && _cat.radiosThroughComputer.isNotEmpty) ...[
+              if (compact && AudioMixingRow.shows(services)) ...[
                 ...AudioMixingRow.details(context, services, inset: rowInset, pickers: false),
                 const SizedBox(height: Space.md),
               ],

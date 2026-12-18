@@ -87,6 +87,10 @@ class AudioRoute {
 
   void setGain(double left, double right) {}
 
+  set sourceChannel(AudioChannel channel) {}
+
+  AudioChannel get sourceChannel => AudioChannel.both;
+
   AudioRouteStats get stats => throw UnsupportedError('halo_audio: no audio on this platform');
 
   void disconnect() {}

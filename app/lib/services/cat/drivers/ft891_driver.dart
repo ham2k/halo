@@ -49,6 +49,8 @@ import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
 import 'yaesu_cat_codec.dart';
 
+part 'yaesu_volume.dart';
+
 /// Belt-and-suspenders resync:
 /// `AI1;` *should* push a status line whenever the VFO changes, but the CAT
 /// manual doesn't spell out the unsolicited format beyond "reports change of
@@ -370,6 +372,7 @@ const yaesuMonitorReadEvery = 5;
 const yaesuSsbPassbandCentreHz = 1500;
 
 class Ft891Session
+    with _YaesuVolume
     implements
         ReadBackSession,
         SplitRefusingSession,
@@ -382,6 +385,7 @@ class Ft891Session
         RawCommandSession,
         ReceiveLevelSession,
         MonitorLevelSession {
+  @override
   final EquipmentSink _sink;
   final _framer = AsciiCatFramer();
 
@@ -625,6 +629,7 @@ class Ft891Session
   /// could only infer it from timing.
   Duration get pollInterval => _poller.interval;
 
+  @override
   void _send(String command) => _sink.send(ascii.encode(command));
 
   /// An extension's raw commands, written as given: every answer names the
@@ -869,6 +874,8 @@ class Ft891Session
       _pollsUntilMonitorRead = yaesuMonitorReadEvery - 1;
       _readMonitor();
     }
+    // Never while transmitting — [_readPassband]'s reason.
+    if (!_telemetry.transmitting) _readVolume();
     _readSplit();
   }
 
@@ -970,6 +977,7 @@ class Ft891Session
       _antennaRead.heardRefusal();
       _splitRead.heardRefusal();
       _monitorRead.heardRefusal();
+      _volumeRead.heardRefusal();
     }
     for (final command in _framer.add(text)) {
       _handle(command);
@@ -1108,6 +1116,9 @@ class Ft891Session
         _passbandRead.reset();
         _reportPassband(_passbandFor(index));
 
+      case 'AG':
+        _volumeAnswered(command.params);
+
       // The same reasoning as `AN`.
       case 'ML' when _monitorRange != null && _monitorRead.available:
         final answer = parseMonitorParams(command.params);
@@ -1199,8 +1210,9 @@ class Ft891Session
   @override
   ReceiveLevels get receiveLevels => (af: true, rf: true, mute: false);
 
+  /// The same level as Radio Volume, which then shows where a MIDI knob put it.
   @override
-  void setAfGain(double level) => _send(buildSetAfGainCommand(receiveLevelOn(level, 255)));
+  void setAfGain(double level) => setRadioVolume(RadioVolume.volume, level);
 
   @override
   void setRfGain(double level) => _send(buildSetRfGainCommand(receiveLevelOn(level, 255)));

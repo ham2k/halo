@@ -112,6 +112,12 @@ String buildKenwoodReadInfoCommand() => 'IF;';
 /// higher, such as the TS-480HX's `PC005`–`PC200`.
 String buildKenwoodSetPowerCommand(num watts, {num maxWatts = 100}) => 'PC${watts.round().clamp(0, maxWatts.round()).toString().padLeft(3, '0')};';
 
+/// `AG0;`: the AF gain asked for, answered as [buildKenwoodSetAfGainCommand] sets it.
+String buildKenwoodReadAfGainCommand() => 'AG0;';
+
+/// `0128` → 128. Null for anything else.
+int? parseKenwoodAfGainParams(String params) => RegExp(r'^0\d{3}$').hasMatch(params) ? int.parse(params.substring(1)).clamp(0, 255) : null;
+
 /// `AG0nnn;` and `RGnnn;`: the TS-590SG's and TS-480's AF and RF gain,
 /// 000–255. Elecraft's and Lab599's take other ranges, and are not sent
 /// these (KenwoodDriver.receiveLevelsKey).

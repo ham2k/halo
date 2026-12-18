@@ -253,6 +253,9 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
 
   bool _stopScheduled() => scheduledKeying.fold(false, (stopped, stop) => stop() | stopped);
 
+  @override
+  Map<String, dynamic> voiceKeyerConfigFor(String uuid) => (this as CatService).computerVoiceConfigFor(uuid);
+
   /// What plays a message made for [uuid] on this computer, FT8's and
   /// FT4's: its computer voice keyer while it plays its voice messages from
   /// here, else one of its own while the radio is connected and takes the
@@ -276,7 +279,7 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
     return _madeKeyers[uuid] = ComputerVoiceKeyer(
       ptt: session,
       audio: audio,
-      config: () => nodeFor(uuid)?.config ?? const {},
+      config: () => voiceKeyerConfigFor(uuid),
       // It plays only messages made for it, never a memory.
       fileFor: (_) => '',
       report: (_) {},
@@ -457,6 +460,9 @@ class _RadioBKeyingStation implements KeyingStation {
   bool isKeyerNode(EquipmentNode node) => _cat.isKeyerNode(node);
 
   @override
+  Map<String, dynamic> voiceKeyerConfigFor(String uuid) => _cat.computerVoiceConfigFor(uuid);
+
+  @override
   bool get keyInUseShared => _cat.keyInUseShared;
 
   @override
@@ -595,6 +601,13 @@ class RadioKeyer {
   }
 
   bool get voiceKeyingRadioTakesAudio => _k.voiceKeyingRadioTakesAudio;
+
+  /// The output this radio's voice messages play into by Audio Routing's answer, which its own
+  /// pick then does not ask for (`CatService.voiceOutputFollowsTransmit`); null where it asks.
+  Object? get voiceOutputFollowsTransmit => switch (_uuid) {
+    final String uuid => _cat.voiceOutputFollowsTransmit(uuid),
+    null => null,
+  };
   int get voiceMemoryCount => _k.voiceMemoryCount;
   bool get canRecordVoice => _k.canRecordVoice;
   bool get voiceMessagesAreLocal => _k.voiceMessagesAreLocal;

@@ -132,7 +132,7 @@ class FlrigDriver extends EquipmentDriver {
 /// What kind of answer the outstanding request will produce — the only
 /// correlation an XML-RPC response offers is "it answers the oldest
 /// unanswered question".
-enum _Ask { frequency, mode, modes, setMode, power, split, vfoB, transmitting, meterPower, meterSwr, ptt, ignored, raw }
+enum _Ask { frequency, mode, modes, setMode, power, volume, split, vfoB, transmitting, meterPower, meterSwr, ptt, ignored, raw }
 
 /// An XML-RPC scalar: bare text, which the spec reads as a string, or text
 /// inside one type element. flrig sends both — `rig.get_vfo` answers bare,
@@ -140,7 +140,7 @@ enum _Ask { frequency, mode, modes, setMode, power, split, vfoB, transmitting, m
 /// the bare form loses every typed answer without a trace.
 final _scalar = RegExp(r'<value>(?:<(i4|int|double|string|boolean)>([^<]*)</\1>|([^<]*))</value>');
 
-class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession, RawCommandSession, ReceiveLevelSession {
+class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession, RawCommandSession, ReceiveLevelSession, RadioVolumeSession {
   final EquipmentSink _sink;
 
   FlrigSession(this._sink, [this._config = const {}]);
@@ -255,6 +255,9 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
     _call(_Ask.frequency, 'rig.get_vfo');
     _call(_Ask.mode, 'rig.get_mode');
     _call(_Ask.power, 'rig.get_power');
+    // The radio's volume knob, 0–100, which flrig reads from the radio: a turn of it shows at the next
+    // poll. An flrig that faults it is not asked again.
+    if (!_volumeFaulted) _call(_Ask.volume, 'rig.get_volume');
     if (_splitFaulted) return;
     _call(_Ask.split, 'rig.get_split');
     // VFO B is where a split transmits; asked only while split.
@@ -367,6 +370,11 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
     // A fault answers the question with nothing; the next poll re-asks.
     if (body.contains('<fault>')) {
       if (ask == _Ask.split) _splitFaulted = true;
+      if (ask == _Ask.volume && !_volumeFaulted) {
+        _volumeFaulted = true;
+        _sink.reportDiagnostic('flrig faulted rig.get_volume: the radio volume is not read again on this connection');
+        if (_sink case final RadioVolumeSink sink) sink.reportRadioVolume(RadioVolume.volume, null);
+      }
       return;
     }
     final match = _scalar.firstMatch(body);
@@ -388,6 +396,8 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
         // passing it on would reset the operator's power on every poll.
         final watts = double.tryParse(value);
         if (watts != null && watts > 0) _sink.reportPower(watts);
+      case _Ask.volume:
+        if (int.tryParse(value) case final volume?) _reportVolume(volume.clamp(0, 100) / 100);
       case _Ask.split:
         final split = int.tryParse(value);
         if (split == null) return;
@@ -490,7 +500,26 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
   ReceiveLevels get receiveLevels => (af: true, rf: true, mute: false);
 
   @override
-  void setAfGain(double level) => _call(_Ask.ignored, 'rig.set_volume', '<param><value><i4>${receiveLevelOn(level, 100)}</i4></value></param>');
+  void setAfGain(double level) => setRadioVolume(RadioVolume.volume, level);
+
+  bool _volumeFaulted = false;
+  double? _volumeShown;
+
+  /// Only on a change: the poll restates it every few seconds.
+  void _reportVolume(double level) {
+    if (level == _volumeShown) return;
+    _volumeShown = level;
+    if (_sink case final RadioVolumeSink sink) sink.reportRadioVolume(RadioVolume.volume, level);
+  }
+
+  /// Reported as set at once, or a drag snaps back to the last poll's answer.
+  @override
+  void setRadioVolume(RadioVolume output, double level) {
+    if (output != RadioVolume.volume) return;
+    final volume = receiveLevelOn(level, 100);
+    _call(_Ask.ignored, 'rig.set_volume', '<param><value><i4>$volume</i4></value></param>');
+    _reportVolume(volume / 100);
+  }
 
   @override
   void setRfGain(double level) => _call(_Ask.ignored, 'rig.set_rfgain', '<param><value><i4>${receiveLevelOn(level, 100)}</i4></value></param>');

@@ -7,6 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/computer_voice_keyer.dart';
 import 'package:ham2k_logger/services/cat/station_positions.dart';
 
 import '../support/halo_test_support.dart';
@@ -45,6 +46,22 @@ void main() {
 
     await cat.setOperatorAudio(OperatorAudio.here);
     expect(cat.talkCard(rig.uuid), isNotNull);
+  });
+
+  // The trap: never answered read as Custom alone. A radio with nothing picked routes as All on the
+  // radio, which the row says, so a dialog answering Custom contradicts its own row and offers the
+  // Custom device pickers for a setup nobody customised.
+  test("never answered, a radio with nothing picked reads All on the radio, and one with a pick Custom", () async {
+    final harness = await makeHaLoServices();
+    final cat = harness.services.cat;
+    await harness.settings.setExperimentEnabled('audio', true);
+    final rig = await cat.addNode(typeKey: 'kenwood-serial', name: 'Main Radio');
+    await cat.setRadio1(LocalRadio(rig.uuid));
+    expect(cat.operatorAudio, OperatorAudio.radio);
+
+    await cat.setHeardCard(rig.uuid, HaloAudio.playbackDevices().single);
+    expect(cat.operatorAudio, OperatorAudio.custom, reason: 'the pick as it is');
+    expect(cat.heardCard(rig.uuid), isNotNull, reason: 'Custom keeps it, where All on the radio would drop it');
   });
 
   // The trap: the answer kept per radio. Under SO2R one radio heard here and the other on its
@@ -105,5 +122,32 @@ void main() {
     expect(cat.hearsInHalo(flex.uuid), isTrue, reason: 'its audio reaches the engine, for the modems');
     expect(cat.operatorHears(flex.uuid), isFalse);
     expect(cat.heardThroughComputer(flex.uuid), isFalse, reason: 'no level of its own in the mix');
+  });
+
+  // The trap: two answers for one audio. Under All on this computer the operator already said
+  // where the radio's transmit goes; a keyer playing into its own older pick would send the
+  // messages somewhere else than their microphone, and asking again would let the two disagree.
+  test("the computer's voice messages follow Transmit Audio under All on this computer, and ask otherwise", () async {
+    final harness = await makeHaLoServices();
+    final cat = harness.services.cat;
+    await harness.settings.setExperimentEnabled('audio', true);
+    final rig = await cat.addNode(
+      typeKey: 'kenwood-serial',
+      name: 'Main Radio',
+      config: {voiceOutputConfigKey: voiceDeviceToConfig(const AudioDevice(id: 'speakers', name: 'Speakers'))},
+    );
+    await cat.setRadio1(LocalRadio(rig.uuid));
+    final codec = HaloAudio.captureDevices().single;
+    await cat.setTalkCard(rig.uuid, codec);
+
+    await cat.setOperatorAudio(OperatorAudio.here);
+    expect(voiceDeviceFromConfig(cat.computerVoiceConfigFor(rig.uuid)[voiceOutputConfigKey])?.id, codec.id);
+    expect(cat.keyer('A').voiceOutputFollowsTransmit, isNotNull);
+    // What tells the radio's own codec from an interface on its jacks of the same name.
+    expect(cat.computerVoiceConfigFor(rig.uuid)[radioAudioDevicesConfigKey], [codec.id]);
+
+    await cat.setOperatorAudio(OperatorAudio.listen);
+    expect(voiceDeviceFromConfig(cat.computerVoiceConfigFor(rig.uuid)[voiceOutputConfigKey])?.id, 'speakers', reason: "the keyer's own pick");
+    expect(cat.keyer('A').voiceOutputFollowsTransmit, isNull);
   });
 }

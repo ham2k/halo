@@ -142,6 +142,10 @@ mixin _So2rAudio on _So2r {
   /// stops but the ears it took.
   final _so2rComputerEars = <String, So2rEar>{};
 
+  /// Whether SO2R switches [uuid]'s audio on the radio itself now: its receiver's mute and pan are
+  /// the switcher's, and set by hand they would fight it, and be undone as it stops.
+  bool so2rSwitchesOnRadio(String uuid) => _so2rEars.containsKey(connectedSession(uuid));
+
   /// [uuid]'s ears in the computer's mixer: null for both.
   So2rEar? so2rComputerEar(String uuid) => _so2rComputerEars[uuid];
 

@@ -156,16 +156,43 @@ extension _RadioAudioLinks on CatService {
   /// [uuid] heard from its sound card while it is connected, and not once it
   /// is not: a radio switched off is not heard as its codec's hiss. Called
   /// at each change of its state.
-  void _cardHeardFollows(String uuid) {
+  /// [pair] false for a change that cannot make a pairing possible: the pairing probes every
+  /// sound device, and a radio's state changes with each meter report.
+  void _cardHeardFollows(String uuid, {bool pair = true}) {
+    if (pair) _pairCodec(uuid);
     final card = _audioOffered && _inASet(uuid) && stateFor(uuid).status == EquipmentStatus.connected ? heardCard(uuid) : null;
     if (card == null) {
       _radioAudio?.dropCard(uuid);
       return;
     }
-    _engineAudio.hearCard(uuid, card, (reason) {
+    _engineAudio.hearCard(uuid, card, channel: heardChannel(uuid), (reason) {
       trafficLog?.note(_logLabel(uuid), 'audio: $reason');
       _setState(uuid, stateFor(uuid).copyWith(audioProblem: reason));
     });
+  }
+
+  /// A connected radio on a USB serial port, under an Audio Routing answered to hear it through
+  /// this computer (or Data on, for the modems) with nothing picked for it, is heard from this
+  /// computer's one `USB Audio CODEC` — the codec built into the radio, or the one interface on its
+  /// jacks — unless another set's radio is. With two or more, which is the radio's is the
+  /// operator's to say. Receive only: the microphone into a card is the operator's own pick. Never
+  /// while Audio Routing is unanswered, where a pick would make the answer Custom and put the radio
+  /// in the operator's ears. Stored, as a pick made by hand is.
+  void _pairCodec(String uuid) {
+    if (!_audioOffered || !_inASet(uuid) || stateFor(uuid).status != EquipmentStatus.connected) return;
+    final node = _nodes[uuid];
+    final answer = _answeredOperatorAudio;
+    if (node == null || answer == null || answer == OperatorAudio.custom || typeFor(node)?.onSerialPort != true) return;
+    if (!(answer.receive == true || _dataOpensReceive(uuid)) || offersReceiveAudio(uuid)) return;
+    if (_cardPick(uuid, kSlotReceiveAudio) != null || _ownAudioPick(uuid, kSlotReceiveAudio) != null) return;
+    final codecs = [
+      for (final card in computerCards(input: true))
+        if (card.name?.contains(icomUsbCodecName) ?? false) card,
+    ];
+    if (codecs.length != 1) return;
+    final codec = codecs.single;
+    if ([?_localRadio1, ?radio2].any((other) => other != uuid && heardCard(other)?.id == codec.key)) return;
+    unawaited(_setCardPick(uuid, kSlotReceiveAudio, AudioDevice(id: codec.key, name: codec.name ?? codec.key)));
   }
 
   /// [slot]'s audio on [uuid]'s position as the arrangement's Audio Routing has it (audio.md § 11.4):
@@ -174,7 +201,7 @@ extension _RadioAudioLinks on CatService {
   /// as it is. What the operator hears and talks through; [_audioSlot] adds what the modems need.
   String? _operatorAudioSlot(String uuid, String slot) {
     final picked = _positions.slotsOf(LocalRadio(uuid))?[slot];
-    final answer = operatorAudio;
+    final answer = _answeredOperatorAudio ?? OperatorAudio.custom;
     final through = slot == kSlotReceiveAudio ? answer.receive : answer.transmit;
     if (through == null) return picked;
     if (!through) return null;
@@ -276,12 +303,17 @@ extension _RadioAudioLinks on CatService {
   }
 
   /// [card] for [slot] on [uuid]'s position, kept with its name beside.
-  Future<void> _setCardPick(String uuid, String slot, AudioDevice card) async {
-    final address = '${CapabilityAddress(kComputerDevice, kCapabilityAudio, key: card.id)}';
+  Future<void> _setCardPick(String uuid, String slot, AudioDevice card, {AudioChannel channel = AudioChannel.both}) async {
+    final capability = CapabilityAddress(kComputerDevice, kCapabilityAudio, key: card.id);
+    final address = switch (channel) {
+      AudioChannel.both => '$capability',
+      AudioChannel.left => '${CapabilityAddress.input(kComputerDevice, kCapabilityAudio, card.id, '0')}',
+      AudioChannel.right => '${CapabilityAddress.input(kComputerDevice, kCapabilityAudio, card.id, '1')}',
+    };
     if (_positions.slotsOf(LocalRadio(uuid))?[slot] == address) return;
     final wasOwn = _ownAudioPick(uuid, slot) != null;
     _positions.slotsFor(LocalRadio(uuid))[slot] = address;
-    _positions.names[address] = card.name;
+    _positions.names['$capability'] = card.name;
     await _save();
     _changed();
     if (wasOwn) _reconnectForAudio(uuid);
@@ -350,10 +382,21 @@ extension _RadioAudioLinks on CatService {
 /// radio's editor does not reach.
 extension CatRadioAudioChoices on CatService {
   /// The arrangement's Audio Routing (audio.md § 11.4): radio1's position's, which SO2R's Radio B
-  /// shares. [OperatorAudio.custom] until the operator answers.
+  /// shares. Until the operator answers, routing takes each radio's own picks as they are (Custom),
+  /// and this says [OperatorAudio.radio] while the sets' radios have none, which routes the same:
+  /// otherwise the dialog answers Custom beside a row saying All on the radio.
   OperatorAudio get operatorAudio {
+    if (_answeredOperatorAudio case final answer?) return answer;
+    final picked = [
+      for (final uuid in [?_localRadio1, ?radio2])
+        for (final slot in [kSlotReceiveAudio, kSlotTransmitAudio]) ?_positions.slotsOf(LocalRadio(uuid))?[slot],
+    ];
+    return picked.isEmpty ? OperatorAudio.radio : OperatorAudio.custom;
+  }
+
+  OperatorAudio? get _answeredOperatorAudio {
     final stored = _positions.slotsOf(_radio1)?[kSlotOperatorAudio];
-    return OperatorAudio.values.firstWhereOrNull((answer) => answer.name == stored) ?? OperatorAudio.custom;
+    return OperatorAudio.values.firstWhereOrNull((answer) => answer.name == stored);
   }
 
   /// Whether the operator hears [uuid] through this computer, as against its audio opened only for
@@ -519,9 +562,31 @@ extension CatRadioAudioChoices on CatService {
   /// The sound card [uuid] is heard from (a radio on a USB codec), as the
   /// engine matches it: null for none.
   ({String? id, String? name})? heardCard(String uuid) => switch (_cardPick(uuid, kSlotReceiveAudio)) {
-    final address? => (id: address.key, name: _positions.names['$address']),
+    final address? => (id: address.key, name: _positions.names['${address.capability}']),
     null => null,
   };
+
+  /// Which of [uuid]'s sound card's channels it is heard from: the pick's port, `0` left and `1`
+  /// right, or both.
+  AudioChannel heardChannel(String uuid) => switch (_cardPick(uuid, kSlotReceiveAudio)?.port) {
+    '0' => AudioChannel.left,
+    '1' => AudioChannel.right,
+    _ => AudioChannel.both,
+  };
+
+  /// Hears [uuid] from [channel] of the sound card it is heard from.
+  Future<void> setHeardChannel(String uuid, AudioChannel channel) async {
+    final card = heardCard(uuid);
+    final id = card?.id;
+    if (card == null || id == null) return;
+    await _setCardPick(
+      uuid,
+      kSlotReceiveAudio,
+      AudioDevice(id: id, name: card.name ?? id),
+      channel: channel,
+    );
+    _cardHeardFollows(uuid);
+  }
 
   /// Hears [uuid] from [card], a sound card on this computer: at once if
   /// it is connected.
@@ -536,6 +601,16 @@ extension CatRadioAudioChoices on CatService {
   /// of its own in the mix.
   bool heardThroughComputer(String uuid) =>
       _inASet(uuid) && operatorHears(uuid) && ((hearsInHalo(uuid) && offersReceiveAudio(uuid)) || (heardCard(uuid) != null && _audioOffered));
+
+  /// The radio whose own speaker and headphones [uuid] plays on: a FlexRadio slice's radio, a K4
+  /// receiver's, else [uuid] itself. Two sets on one radio share its outputs, and one set of
+  /// controls for them.
+  String outputDeviceOf(String uuid) {
+    if (_nodes[uuid] case final node? when _isFlex(node)) {
+      if (_flexAddressOf(node) case final address?) return _flexDeviceOf(address) ?? address;
+    }
+    return logicalDeviceIdFor(uuid) ?? uuid;
+  }
 
   /// [uuid]'s gain in each ear of the mix, as the engine is built here.
   @visibleForTesting
@@ -577,7 +652,7 @@ extension CatRadioAudioChoices on CatService {
   /// The sound card [uuid] takes the operator's microphone from (a radio on
   /// a USB codec), as the engine matches it: null for none.
   ({String? id, String? name})? talkCard(String uuid) => switch (_cardPick(uuid, kSlotTransmitAudio)) {
-    final address? => (id: address.key, name: _positions.names['$address']),
+    final address? => (id: address.key, name: _positions.names['${address.capability}']),
     null => null,
   };
 
@@ -588,4 +663,28 @@ extension CatRadioAudioChoices on CatService {
   /// Sends the operator's microphone to [uuid] through HaLo, or leaves the
   /// radio on its own microphone.
   Future<void> setTalksThroughHalo(String uuid, bool on) => _setOwnAudioPick(uuid, kSlotTransmitAudio, on);
+
+  /// Where the computer's voice keyer plays into [uuid] while Audio Routing sends its transmit
+  /// through this computer: the device Transmit Audio picks, as the keyer's output config holds
+  /// it. Null where the answer keeps the microphone on the radio, nothing is picked, or the radio's
+  /// own stream is picked and cannot carry audio now (its LAN switch refused): the keyer asks for
+  /// its own output there (audio.md § 11.3).
+  Object? voiceOutputFollowsTransmit(String uuid) {
+    if (operatorAudio.transmit != true) return null;
+    if (talkCard(uuid) case (:final id?, :final name)) return voiceDeviceToConfig(AudioDevice(id: id, name: name ?? id));
+    final sends = switch (connectedSession(uuid)) {
+      final NetworkTransmitAudioSession session => session.sendsTransmitAudio,
+      _ => false,
+    };
+    return talksThroughHalo(uuid) && sends ? voiceOutputRadio : null;
+  }
+
+  /// [uuid]'s node config, its voice output replaced by [voiceOutputFollowsTransmit] where that
+  /// says one: what the computer's voice keyer reads at every play.
+  Map<String, dynamic> computerVoiceConfigFor(String uuid) {
+    final config = nodeFor(uuid)?.config ?? const <String, dynamic>{};
+    final follows = voiceOutputFollowsTransmit(uuid);
+    final own = [?heardCard(uuid)?.id, ?talkCard(uuid)?.id];
+    return {...config, voiceOutputConfigKey: ?follows ?? config[voiceOutputConfigKey], radioAudioDevicesConfigKey: own};
+  }
 }

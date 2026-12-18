@@ -39,6 +39,10 @@ const voiceInputConfigKey = 'voiceInput';
 /// into when no output is picked.
 const voiceOutputRadio = {'radio': true};
 
+/// The ids of the sound devices picked as the radio's own Receive and Transmit Audio: what tells
+/// the radio's codec from another device of the same name ([SoundCardTransmitSession]).
+const radioAudioDevicesConfigKey = 'radioAudioDevices';
+
 bool voiceOutputIsRadio(Object? raw) => raw is Map && raw['radio'] == true;
 
 /// Milliseconds from keying to the first sample, and from the last sample to
@@ -1195,11 +1199,32 @@ class ComputerVoiceKeyer implements VoiceKeyer, MadeMessagePlayer {
   /// can do that: keyed plainly, a radio set up for its mic sends the mic.
   void _setPtt(bool on) {
     final session = ptt;
+    // Which device the message plays into decides which source a codec radio switches to.
+    if (session case final SoundCardTransmitSession sounds when on) {
+      sounds.computerAudioDevice = _toRadio ? null : _playingInto();
+    }
     if (session is ComputerAudioPttSession && session.switchesToComputerAudio) {
       session.setPttWithComputerAudio(on, refused: on ? _sourceRefused : null);
     } else {
       session?.setPtt(on);
     }
+    // The device is this message's alone: left set, it would decide the source for the
+    // operator's own key through a sound card too.
+    if (session case final SoundCardTransmitSession sounds when !on) sounds.computerAudioDevice = null;
+  }
+
+  /// The device this message plays into, and whether it is the radio's own: the output picked as
+  /// its Receive or Transmit Audio, or, with no output picked, the only output of its name.
+  /// Interfaces built on one chip share a name, and the radio's codec is one of them. A capture
+  /// device picked says nothing about outputs where a system gives a card's two sides two ids.
+  ({String name, bool radiosOwn})? _playingInto() {
+    final wanted = voiceDeviceFromConfig(config()[voiceOutputConfigKey]);
+    final name = wanted?.name;
+    if (wanted == null || name == null) return null;
+    final outputs = _outputs ?? const <AudioDevice>[];
+    final own = {...?(config()[radioAudioDevicesConfigKey] as List?)?.whereType<String>()};
+    final radiosOwn = outputs.any((device) => own.contains(device.id)) ? own.contains(wanted.id) : outputs.where((device) => device.name == name).length == 1;
+    return (name: name, radiosOwn: radiosOwn);
   }
 
   /// The radio would not switch its transmit audio to the computer, and the

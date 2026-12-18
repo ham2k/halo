@@ -383,6 +383,31 @@ void main() {
       expect(sink.pull(240).every((s) => (s - 0.5).abs() < 1e-5), isTrue, reason: '${route.stats}');
     });
 
+    // A codec carries a radio's main receiver left and its sub right: heard as they are, one
+    // receiver sits in each ear, and the operator who wants one hears it in only one.
+    test("a stereo source's one channel goes into both ears", () {
+      // Left 0.25, right 0.5, interleaved.
+      final samples = Float32List(512);
+      for (var i = 0; i < 512; i += 2) {
+        samples[i] = 0.25;
+        samples[i + 1] = 0.5;
+      }
+      List<double> heard(AudioChannel channel) {
+        final source = engine.addPushed(channels: 2);
+        final sink = engine.addPulled(channels: 2);
+        engine.connect(source, sink).sourceChannel = channel;
+        for (var i = 0; i < 20; i++) {
+          source.push(samples);
+        }
+        sink.pull(2400);
+        return sink.pull(240);
+      }
+
+      expect(heard(AudioChannel.both).take(2), [closeTo(0.25, 1e-5), closeTo(0.5, 1e-5)]);
+      expect(heard(AudioChannel.left).every((s) => (s - 0.25).abs() < 1e-5), isTrue);
+      expect(heard(AudioChannel.right).every((s) => (s - 0.5).abs() < 1e-5), isTrue);
+    });
+
     test('refuses a route the wrong way round', () {
       final source = engine.addPushed();
       final sink = engine.addPulled();

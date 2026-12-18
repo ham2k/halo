@@ -90,6 +90,11 @@ HALO_AUDIO_API int halo_audio_engine_disconnect(HaloAudioEngine* engine, int32_t
 /// mono sink hears their mean). Ramped over 5 ms. 0, or -1.
 HALO_AUDIO_API int halo_audio_engine_set_gain(HaloAudioEngine* engine, int32_t route, float left, float right);
 
+/// Which of a stereo source's channels [route] carries: 0 both, as they are; 1 its left and 2 its
+/// right, each into both of the sink's — a codec carrying a radio's two receivers, one heard. A
+/// mono source is unchanged. 0, or -1 for a route that is not connected or a channel out of range.
+HALO_AUDIO_API int halo_audio_engine_set_source_channel(HaloAudioEngine* engine, int32_t route, int channel);
+
 /// Opens or shuts [sink]'s gate, ramped over 5 ms. Opening drops whatever
 /// its routes held while it was shut, so what was said before the key never
 /// goes out after it. 0, or -1.

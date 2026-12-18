@@ -23,7 +23,11 @@ import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import '../support/fake_clock.dart';
 
-class _FakeSink implements EquipmentSink, MonitorLevelSink {
+class _FakeSink implements EquipmentSink, MonitorLevelSink, RadioVolumeSink {
+  final volumes = <double?>[];
+  @override
+  void reportRadioVolume(RadioVolume output, double? level) => volumes.add(level);
+
   final problems = <String?>[];
   final monitorLevels = <double?>[];
 
@@ -270,7 +274,7 @@ void main() {
           ..feed('get_split_vfo:\nRPRT -11\n');
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, ['+f\n', '+m\n']);
+        expect(sink.sent, ['+f\n', '+m\n', '+l AF\n']);
         expect(sink.readings.where((r) => r.split != null), isEmpty);
         session.teardown();
       });
@@ -357,7 +361,7 @@ void main() {
       // `f` answers with a bare number indistinguishable from a plain `m`'s
       // passband line without order bookkeeping.
       session.feed('ChkVFO: 0\n');
-      expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
+      expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
       session.teardown();
     });
 
@@ -368,7 +372,7 @@ void main() {
         session.startUpdates();
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, ['+f\n', '+m\n', '+s\n']);
+        expect(sink.sent, ['+f\n', '+m\n', '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -399,10 +403,10 @@ void main() {
         session.feed('ChkVFO: 1\n');
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, ['+f currVFO\n', '+m currVFO\n', '+s currVFO\n']);
+        expect(sink.sent, ['+f currVFO\n', '+m currVFO\n', '+l currVFO AF\n', '+s currVFO\n']);
         session.setFrequency(14250);
         session.setMode('CW-R');
-        expect(sink.sent.sublist(3), ['F currVFO 14250000\n', 'M currVFO CWR -1\n']);
+        expect(sink.sent.sublist(4), ['F currVFO 14250000\n', 'M currVFO CWR -1\n']);
         session.teardown();
       });
     });
@@ -428,7 +432,7 @@ void main() {
         final session = _stateOnlySession(sink);
         session.startUpdates();
         session.feed('RPRT -4\n');
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -443,7 +447,7 @@ void main() {
         async.elapse(const Duration(milliseconds: 1900));
         expect(sink.sent, ['+\\chk_vfo\n']);
         async.elapse(const Duration(milliseconds: 200));
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -519,7 +523,7 @@ void main() {
         session.startUpdates();
         expect(sink.sent, ['+\\chk_vfo\n'], reason: 'asked again, not assumed from the last connection');
         session.feed('ChkVFO: 0\n');
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+s\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -1136,6 +1140,61 @@ void main() {
       });
     });
   });
+  // The Audio Mixing panel's Radio Volume is Hamlib's `AF`, the radio's volume knob: a slider that
+  // does not follow a turn of the knob shows a level the operator is not hearing.
+  group('the radio volume', () {
+    test('is read every poll, and reported only on a change', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\n');
+        for (final level in ['0.400000', '0.400000', '0.250000']) {
+          sink.sent.clear();
+          async.elapse(kPollSlow + const Duration(milliseconds: 10));
+          expect(sink.sent, contains('+l AF\n'));
+          session.feed('get_level: AF\n$level\nRPRT 0\n');
+        }
+        expect(sink.volumes, [0.4, 0.25]);
+        session.teardown();
+      });
+    });
+
+    test('is set as AF, and shows where a MIDI knob put it', () {
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink);
+      session.setRadioVolume(RadioVolume.volume, 0.3);
+      expect(sink.sent.last, 'L AF 0.300\n');
+      expect(sink.volumes.last, 0.3);
+      session.setAfGain(0.7);
+      expect(sink.volumes.last, 0.7);
+      session.teardown();
+    });
+
+    // A refused read asked at every poll for the life of the connection; and Hamlib reads and sets
+    // a level separately, so a backend that cannot read AF still takes a MIDI knob's set.
+    test('a backend that refuses reading AF is not asked again, still has it set, and has no slider', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\n');
+        // A MIDI knob's set put the slider there before the read was refused.
+        session.setAfGain(0.3);
+        async.elapse(kPollSlow + const Duration(milliseconds: 10));
+        session.feed('get_level: AF\nRPRT -11\n');
+        expect(sink.volumes.last, isNull, reason: 'given up with the read: no read would move it again');
+        sink.sent.clear();
+        async.elapse(kPollSlow + const Duration(milliseconds: 10));
+        expect(sink.sent.where((c) => c.contains('l AF')), isEmpty);
+        session.setAfGain(0.5);
+        expect(sink.sent.last, 'L AF 0.500\n');
+        expect(sink.volumes.last, isNull, reason: 'set, and not shown');
+        session.teardown();
+      });
+    });
+  });
+
   group('the transmit monitor', () {
     test('MONITOR_GAIN is the level, and 0 while MON is off', () {
       // The gain alone would show a level the operator cannot hear while the

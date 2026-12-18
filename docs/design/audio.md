@@ -256,8 +256,8 @@ switcher owes its restores, is still to do. The radio keeps playing its own
 headphone mix to the GUI client; the operator mutes that there.
 
 **The operator asks for it per receiver**, under the `audio` experiment:
-the Audio, CW and Data dialog's Devices offer each set's radio **Receive
-Audio** and **Transmit Audio**: **Direct from the radio**, a sound card, or
+the Audio, Band Scope, Keying & Data dialog's Device Configuration offers each set's radio **Receive
+Audio** and **Transmit Audio**: the radio's own stream (**Over network**), a sound card, or
 (under Custom, § 11.3) **On The Radio**, for a radio whose `audio` brings channels in or sends them out
 (station-model.md § 4). They are its position's `rxAudio` and `txAudio`
 slots, picking the radio's own audio or None (station-model.md § 5.1). Per
@@ -285,7 +285,23 @@ Mac, whose Window menu's Minimize has no key. Last come the radios' own
 transmit monitors (`A: Monitor`), each for a radio whose driver reads it for
 the mode it is in: the radio's level, set on the radio and followed when
 it changes there, with no mute or balance of the mix's
-([cat.md](cat.md) § The transmit monitor). While a
+([cat.md](cat.md) § The transmit monitor). A set's radio the operator hears
+on its own speaker or headphones, not through this computer, has its own
+volume there instead, for a driver that reads it: **Radio Volume**, or a
+FlexRadio's **Radio Speaker** and **Radio Headphones** (`A: Radio Volume`
+under SO2R, once for both sets when they are two slices or receivers of one
+radio, whose outputs are one), set on the radio and followed when it changes there, with a
+mute where the radio has one (a FlexRadio's outputs) and no balance. Under
+them, a radio that mixes its receivers itself — a FlexRadio's slices — has
+a row for its own, named as in the mix, with the slice's level, pan and
+mute ([cat.md](cat.md) § The radio's own volume); while SO2R switches the
+slices on the radio, their mute and pan are the switcher's, and the row
+holds the level alone. Audio Mixing
+shows for them alone, under the audio experiment, even with nothing
+through this computer; the mix's own Volume and the devices wait for a
+radio that is, and so does "All muted": the mix's mute silences nothing
+heard on a radio's speaker. The status bar holds the mix while a radio is
+heard, here or on its speaker, not for one only talked to through here. While a
 radio heard in HaLo is split, the side it transmits on is a row of its own
 under it (`B: FLEX-6600 Slice D`, its letter the radio's VFO), mixed under
 `splitMixKey` and in the radio's ear: muted until the operator unmutes it,
@@ -588,11 +604,11 @@ Unproven until a spike: Safari's AudioWorklet and WebRTC timing; how far
 the browser's own jitter buffer adds to HaLo's; whether a meeting with P2P
 on behaves differently with two members than with three.
 
-## 11. The operator's setup: Audio, CW and Data
+## 11. The operator's setup: Audio, Band Scope, Keying & Data
 
 Status: stages 1 and 2 built (§ 11.6); the rest is design. The dialog asks
-Audio Routing and Data, and they decide what is heard, sent and run; Devices
-lists a set's Receive Audio and Transmit Audio, two dropdowns of every sound
+Audio Routing and Data, and they decide what is heard, sent and run; Device
+Configuration lists a set's Receive Audio and Transmit Audio, two dropdowns of every sound
 card on the computer beside the radio's own audio. The operator is still
 asked for devices the connection already names, and CW and Voice messages
 are still their pickers. Stage 3 names devices only where nothing else does.
@@ -623,7 +639,7 @@ equipment the antennas depend on (switches, rotators, amplifiers), as if the
 audio routing were one more piece of equipment:
 
 ```
-Audio, CW and Data
+Audio, Band Scope, Keying & Data
 On the radio, plus CW and data here
 ```
 
@@ -648,29 +664,58 @@ when an earlier answer makes it relevant:
 3. **Two radios**, under SO2R: the switcher, and how the headphones follow
    the sets. Before the keying groups, since the switcher decides what can
    key both sets (an OTRSP box routes one keyer to either radio).
-4. **CW**: the radio's own keyer; a keyer of its own (a WinKeyer), with its
+4. **Band Scope**: where each radio's spectrum and waterfall come from. A
+   radio with a scope of its own, or an IQ feed the app reads (a Flex's
+   panadapter, an IC-705's scope over the network), shows that, and the
+   question is only asked when there is something else to pick. A radio
+   without one, or an operator who prefers another, picks another receiver
+   on the station: an SDR, or a Flex's panadapter, tuned to follow the radio
+   (Spectrum From, behind the `fall` experiment). Room is left here for what
+   that pick raises next: which antenna the SDR hears, how it follows the
+   radio's frequency and band, and whether its IQ also feeds a modem or a
+   skimmer.
+5. **CW Keying**: the radio's own keyer; a keyer of its own (a WinKeyer), with its
    options; or, once built, direct keying on a serial port's lines.
-5. **Voice messages**: the radio's message memories; played from this
+6. **Voice messages**: the radio's message memories; played from this
    computer; or none.
-6. **Data**: none; or modems on this computer, which receive and transmit.
+7. **Data**: none; or modems on this computer, which receive and transmit.
    On, the radio's receive audio is opened for the modems even while the
    operator listens on the radio, muted in the mix; off, no modem runs on it
    and none transmits, and the modem panel says Data is None. On until the
-   operator answers. Shown only under the modems' experiment. Transmitting
-   goes through the radio's transmit audio, which is also the operator's
-   microphone on PTT, so until stage 3 separates the two, FT8 and the
-   computer's voice messages send only where the operator talks through this
-   computer (All on this computer, or Custom).
-7. **Devices**, always shown, so the setup reads as what it is: per radio,
-   Receive Audio, Transmit Audio, its voice and data input, and PTT; for this
-   computer, Monitor and Voice recording. Each is stated where the
-   connection or a known device settles it ("Direct from radio · DAX 1",
-   "USB Audio CODEC · Left", "Over CAT"), a picker in the warning color where
-   nothing does, and "Not used" where no answer needs it. Under Custom every
-   row is a picker, including the ones the connection settled, and the
-   per-direction choice of where receive and transmit go is made here.
-8. **More receivers**, reserved: another radio or SDR added for a bandscope
-   or for a modem's IQ data.
+   operator answers. Shown only under the modems' experiment. The modems send
+   as the computer's voice messages do, through the radio's voice-keyer
+   output (the radio's own stream, or the device its editor names), switching
+   the radio's input for each transmission where its session can (cat.md
+   § The computer's voice keyer): never the operator's microphone, which goes
+   to the radio only on their own key.
+8. **Device Configuration**, always shown, so the setup reads as what it is:
+   per radio, Receive Audio and Transmit Audio, the channel a stereo card is
+   heard from, and PTT. Outside Custom, a direction the answer sends through
+   this computer reads as where its audio goes once the connection settles
+   it: the radio's own stream is stated as "Over network", with the radio's
+   channel for it where the session names one ("Over network, DAX 1"); a card
+   picked or paired on its own reads "Over" its name, with its channel when
+   it is one ("Over USB Audio CODEC · Left"), and still opens to the cards,
+   since a pairing can be the wrong one. A radio on a USB serial port is
+   heard on its own from this computer's one `USB Audio CODEC` once Audio
+   Routing is answered to hear it here (or Data is on, for the modems), with
+   nothing picked and no other set's radio heard from it; with two of that
+   name, which is the radio's is the operator's to say. Never while Audio
+   Routing is unanswered, where a pick would read as Custom and put the radio
+   in the operator's ears, and never the microphone, which is the operator's
+   own pick. It is tried as the radio connects and as the answers change. A direction nothing settles, or any while the radio
+   reports a problem with its audio, is a picker in the caution color, so
+   the dialog agrees with the radio's row. One the answer keeps on the radio
+   says so: "Speaker/Headset on radio", "Microphone on radio", shown even
+   where there is no device to pick. Under Custom every direction is a
+   picker. A stereo card heard here has a Channel picker:
+   Stereo, or its Left or Right alone in both ears (a codec's main receiver,
+   or an interface wired to one side), kept as the pick's port. PTT is stated:
+   over CAT and its connection, and the keyer that keys it for CW where one
+   does. This computer's Monitor and Voice recording stay where they are.
+9. **More receivers**: another of the station's receivers heard beside a
+   set's radio and never logged from (station-model.md § 5.2), and later an
+   SDR added for a modem's IQ data.
 
 Answers that carry audio through the computer are offered only where the
 engine is (§ 1), and behind its experiment until it ships.
@@ -692,9 +737,10 @@ it, since the wiring is the station's, not a radio's (station-model.md § 7).
   until station modes (SO2R, satellite cross-band) make the mode part of what
   an arrangement is keyed by, and named station configurations bundle them.
   Under SO2R both sets share it: either both radios are heard through this
-  computer, or both through the SO2R device. Radio B holds no answer of its
-  own.
-- **Devices are each radio's**, under whatever Audio Routing says: which sound
+  computer, or both through the SO2R device, which the answers then name:
+  "All through the SO2R device", "Listen on this computer, mic through the
+  SO2R device". Radio B holds no answer of its own.
+- **Device Configuration is each radio's**, under whatever Audio Routing says: which sound
   device, which channel, which input.
 - **The headphones and the microphone are this computer's**, the operator's
   own picks beside the positions (station-model.md § 6.1), whichever radio is
@@ -704,11 +750,12 @@ it, since the wiring is the station's, not a radio's (station-model.md § 7).
 input (a Flex's MIC, BAL, LINE, ACC and PC; an Icom's DATA MOD; a Yaesu's data
 port) is set by the app: voice from the operator's input when the operator
 talks on the radio, data from the computer when the app keys data. Shown in
-Devices, and a picker only under Custom.
+Device Configuration, and a picker only under Custom.
 
 **One receive stream serves the operator and the modems.** Listening here with
 data on, the decoders hear what the operator hears; listening on the radio,
-the modems still take the radio's receive audio, and Devices says so.
+the modems still take the radio's receive audio, and Device Configuration
+says so.
 
 **CW sidetone stays on the radio's**: it is the one that matches what is sent,
 and network audio would put latency between the paddle and the ear.
@@ -738,11 +785,16 @@ and network audio would put latency between the paddle and the ear.
    answer keeps a direction on the radio.
 3. **Devices stated or asked.** The pairing's audio read as in § 11.1, the
    channel asked only where ambiguous, and the radio's input switched with
-   the use, which also lets data and the computer's voice messages transmit
-   while the operator's microphone stays on the radio; CW and Voice messages
+   the use where the session cannot yet (an Icom over USB, a Yaesu); the
+   keyer's output asked in Voice messages where the operator's microphone
+   stays on the radio, and Transmit Audio where it does not, while the
+   radio's own stream can carry it (asked again in Voice messages when its
+   link refuses it); CW and Voice messages
    asked as answers over their picks; Audio Routing's SO2R form (through this
    computer or the SO2R device).
-4. **More receivers.** Deferred.
+4. **Band Scope and more receivers.** Deferred. Band Scope holds Spectrum
+   From today; the questions an SDR standing in for a radio's own scope
+   raises (§ 11.3 item 4) come here, with an SDR's IQ for the modems.
 
 ## 12. What changes in the code
 

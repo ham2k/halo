@@ -44,8 +44,9 @@ const kFollowsNone = 'none', kFollowsRx = 'rx', kFollowsTx = 'tx';
 const kSlotVoiceSource = 'voiceSource';
 
 /// How the operator works the arrangement's radios (audio.md § 11.3, Audio Routing), kept on radio1's
-/// position as an [OperatorAudio] name and shared by SO2R's Radio B. Absent is [OperatorAudio.custom]:
-/// each radio's own picks, as before the question was asked.
+/// position as an [OperatorAudio] name and shared by SO2R's Radio B. Absent routes as [OperatorAudio.custom]:
+/// each radio's own picks, as before the question was asked. The dialog shows it as
+/// [OperatorAudio.radio] while the sets' radios have none, which routes the same.
 const kSlotOperatorAudio = 'operatorAudio';
 
 /// A position's Data answer (audio.md § 11.3): [kDataOn] for modems on this computer, [kDataOff]

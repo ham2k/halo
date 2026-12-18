@@ -28,7 +28,11 @@ import 'package:ham2k_logger/services/cat/drivers/kenwood_cat_codec.dart';
 import 'package:ham2k_logger/services/cat/drivers/kenwood_driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/meter_calibration.dart';
 
-class _FakeSink implements EquipmentSink, CwBreakInSink, MonitorLevelSink {
+class _FakeSink implements EquipmentSink, CwBreakInSink, MonitorLevelSink, RadioVolumeSink {
+  final volumes = <double?>[];
+  @override
+  void reportRadioVolume(RadioVolume output, double? level) => volumes.add(level);
+
   final monitorLevels = <double?>[];
   @override
   void reportMonitorLevel(double? level) => monitorLevels.add(level);
@@ -224,6 +228,38 @@ void main() {
         async.elapse(const Duration(seconds: 30));
         expect(sink.sent, containsAll(['FA;', 'MD;', 'IF;']));
         polled.stopUpdates();
+      });
+    });
+
+    // Radio Volume is the AF knob on a model whose range is pinned (the TS-590SG's and TS-480's
+    // 000–255). Elsewhere `AG` takes another range, and a slider would set the wrong level.
+    group('the radio volume', () {
+      test('is read at every poll on a model with its levels pinned, and reported only on a change', () {
+        fakeAsync((async) {
+          final ts590 = KenwoodSession(sink, setsReceiveLevels: true)..startUpdates();
+          expect(sink.sent, contains('AG0;'));
+          ts590.handleData(Uint8List.fromList(ascii.encode('AG0128;')));
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 30));
+          expect(sink.sent, contains('AG0;'));
+          ts590.handleData(Uint8List.fromList(ascii.encode('AG0128;AG0064;')));
+          expect(sink.volumes, [128 / 255, 64 / 255]);
+          ts590.setAfGain(1);
+          expect(sink.sent.last, 'AG0255;');
+          expect(sink.volumes.last, 1, reason: 'a MIDI knob moves the slider too');
+          ts590.stopUpdates();
+        });
+      });
+
+      test('is neither read nor set on a model without', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          async.elapse(const Duration(seconds: 30));
+          session.setRadioVolume(RadioVolume.volume, 0.5);
+          expect(sink.sent.where((c) => c.startsWith('AG')), isEmpty);
+          expect(sink.volumes, isEmpty);
+          session.stopUpdates();
+        });
       });
     });
 

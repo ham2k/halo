@@ -16,7 +16,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
-import 'package:halo_audio/halo_audio.dart' show AudioDevice, AudioEngine, AudioPlayback, HaloAudio;
+import 'package:halo_audio/halo_audio.dart' show AudioChannel, AudioDevice, AudioEngine, AudioPlayback, HaloAudio;
 import 'package:halo_core/halo_core.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
@@ -1135,7 +1135,7 @@ class CatService extends ChangeNotifier
     final runtime = _runtimeFor(uuid), before = runtime.state;
     runtime.state = state;
     if (isRadio1(uuid)) _updateEquipmentTag();
-    _cardHeardFollows(uuid);
+    _cardHeardFollows(uuid, pair: before.status != state.status);
     _antennasHeard(uuid, before, state);
     if (notify) notifyListeners();
   }

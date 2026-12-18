@@ -850,24 +850,44 @@ class _ComputerVoiceFieldsState extends State<_ComputerVoiceFields> {
           onChanged: (choice) => choice == null ? null : onChanged(choice),
         );
 
+    final outputLabel = widget.so2r ? m.outputFor(radio: widget.keyer.radio) : m.output;
+    // Audio Routing sends this radio's transmit through here: the messages go where Transmit Audio
+    // says, stated rather than asked again (audio.md § 11.3).
+    final follows = widget.keyer.voiceOutputFollowsTransmit;
+    final followed = switch (follows) {
+      null => null,
+      _ when voiceOutputIsRadio(follows) => m.outputRadio,
+      _ => m.outputAsTransmit(device: voiceDeviceFromConfig(follows)?.name ?? ''),
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _deviceField(
-          label: widget.so2r ? m.outputFor(radio: widget.keyer.radio) : m.output,
-          devices: _outputs,
-          stored: voiceDeviceFromConfig(config[voiceOutputConfigKey]),
-          // No default for the output: the system's default device is
-          // the computer's speakers far more often than the radio.
-          defaultLabel: null,
-          // First, and what nothing picked means, on a radio that takes its
-          // audio over the network: no sound device between them.
-          radioLabel: widget.keyer.voiceKeyingRadioTakesAudio ? m.outputRadio : null,
-          radioPicked: config[voiceOutputConfigKey] == null || voiceOutputIsRadio(config[voiceOutputConfigKey]),
-          build: dropdown,
-          onChanged: (device) => _set({voiceOutputConfigKey: device == null ? null : voiceDeviceToConfig(device)}),
-          onRadio: () => _set({voiceOutputConfigKey: voiceOutputRadio}),
-        ),
+        if (followed != null)
+          DropdownButtonFormField<String>(
+            key: ValueKey('$outputLabel:follows'),
+            isExpanded: true,
+            icon: dropdownTrailingIcon,
+            decoration: decoration.copyWith(labelText: outputLabel),
+            disabledHint: Text(followed, overflow: TextOverflow.ellipsis),
+            items: const [],
+            onChanged: null,
+          )
+        else
+          _deviceField(
+            label: outputLabel,
+            devices: _outputs,
+            stored: voiceDeviceFromConfig(config[voiceOutputConfigKey]),
+            // No default for the output: the system's default device is
+            // the computer's speakers far more often than the radio.
+            defaultLabel: null,
+            // First, and what nothing picked means, on a radio that takes its
+            // audio over the network: no sound device between them.
+            radioLabel: widget.keyer.voiceKeyingRadioTakesAudio ? m.outputRadio : null,
+            radioPicked: config[voiceOutputConfigKey] == null || voiceOutputIsRadio(config[voiceOutputConfigKey]),
+            build: dropdown,
+            onChanged: (device) => _set({voiceOutputConfigKey: device == null ? null : voiceDeviceToConfig(device)}),
+            onRadio: () => _set({voiceOutputConfigKey: voiceOutputRadio}),
+          ),
         const SizedBox(height: Space.md),
         _deviceField(
           label: m.input,

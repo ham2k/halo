@@ -32,6 +32,9 @@ class _SliceStatus {
   final String? rxant, txant;
   final List<String>? rxPorts, txPorts;
 
+  /// `audio_level` (0–100) on the radio's own outputs, as Audio Mixing sets it.
+  final int? audioLevel;
+
   /// `audio_pan` (0 left, 100 right) and `audio_mute`: what SO2R switches.
   final int? audioPan;
   final bool? audioMute;
@@ -53,6 +56,7 @@ class _SliceStatus {
     this.txant,
     this.rxPorts,
     this.txPorts,
+    this.audioLevel,
     this.audioPan,
     this.audioMute,
     this.dax,

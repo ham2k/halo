@@ -1,6 +1,10 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 
+/// Which of a stereo source's channels a route carries: [both] as they are, or [left] or [right]
+/// alone, into both of the sink's. The index is the engine's.
+enum AudioChannel { both, left, right }
+
 /// A sound device as the system lists it. [id] is miniaudio's per-backend
 /// identifier written as hex; it survives a reboot on CoreAudio and WASAPI
 /// but not on every Linux backend, which is why [matchAudioDevice] falls

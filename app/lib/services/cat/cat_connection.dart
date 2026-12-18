@@ -498,6 +498,20 @@ extension _Connection on CatService {
         if (runtime.connection != connection || stateFor(uuid).monitorLevel == level) return;
         _setState(uuid, stateFor(uuid).copyWith(monitorLevel: level, clearMonitorLevel: level == null));
       },
+      onRadioVolume: (output, level) {
+        final volumes = stateFor(uuid).radioVolumes;
+        if (runtime.connection != connection || volumes[output] == level) return;
+        _setState(uuid, stateFor(uuid).copyWith(radioVolumes: {...volumes, output: ?level}..removeWhere((key, _) => key == output && level == null)));
+      },
+      onRadioVolumeMuted: (output, muted) {
+        final mutes = stateFor(uuid).radioVolumeMutes;
+        if (runtime.connection != connection || mutes[output] == muted) return;
+        _setState(uuid, stateFor(uuid).copyWith(radioVolumeMutes: {...mutes, output: ?muted}..removeWhere((key, _) => key == output && muted == null)));
+      },
+      onReceiverAudio: (audio) {
+        if (runtime.connection != connection || stateFor(uuid).receiverAudio == audio) return;
+        _setState(uuid, stateFor(uuid).copyWith(receiverAudio: audio, clearReceiverAudio: audio == null));
+      },
       onAntennas: (antennas) {
         if (runtime.connection != connection || stateFor(uuid).antennas == antennas) return;
         _setState(uuid, stateFor(uuid).copyWith(antennas: antennas, clearAntennas: antennas == null));
@@ -943,6 +957,11 @@ extension _Connection on CatService {
     runtime.monitorSetTimer?.cancel();
     runtime.monitorSetTimer = null;
     runtime.monitorSetPending = null;
+    for (final timer in runtime.pacedTimers.values) {
+      timer.cancel();
+    }
+    runtime.pacedTimers.clear();
+    runtime.pacedPending.clear();
     final connection = runtime.connection;
     await _closeSession(runtime);
     if (connection != null) {

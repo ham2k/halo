@@ -64,6 +64,23 @@ class _FakeComputerAudioPtt extends _FakePtt implements ComputerAudioPttSession 
   }
 }
 
+/// An Icom on USB: it switches its source only for a message played into its own codec, so it must
+/// hear which device before it is asked whether it switches.
+class _FakeCodecPtt extends _FakePtt implements ComputerAudioPttSession, SoundCardTransmitSession {
+  ({String name, bool radiosOwn})? device;
+  final told = <({String name, bool radiosOwn})?>[];
+  final withComputerAudio = <bool>[];
+
+  @override
+  set computerAudioDevice(({String name, bool radiosOwn})? device) => told.add(this.device = device);
+
+  @override
+  bool get switchesToComputerAudio => device?.name == codec.name && device!.radiosOwn;
+
+  @override
+  void setPttWithComputerAudio(bool on, {void Function()? refused}) => withComputerAudio.add(on);
+}
+
 class _FedOutput extends FakeOutput implements SilenceFedOutput {
   _FedOutput(this.events) : super('radio');
 
@@ -743,6 +760,66 @@ void main() {
       playThrough(async);
       expect(plain.sent, [true, false]);
       expect(plain.withComputerAudio, isEmpty);
+      keyer.dispose();
+    });
+  });
+
+  // Told after it is asked, or not at all, a USB radio keys on its mic under a message played into its
+  // codec; told the codec for one played elsewhere, its source takes nothing.
+  test('a radio on USB hears which device a message plays into before it keys', () {
+    fakeAsync((async) {
+      final usb = _FakeCodecPtt();
+      keyer = ComputerVoiceKeyer(ptt: usb, audio: audio, config: () => config, fileFor: (n) => '/v/$n.wav', report: reports.add);
+      playThrough(async);
+      expect(usb.withComputerAudio, [true, false]);
+      expect(usb.sent, isEmpty);
+
+      config[voiceOutputConfigKey] = voiceDeviceToConfig(speakers);
+      usb.withComputerAudio.clear();
+      playThrough(async);
+      expect(usb.told.reversed.skip(1).first?.name, speakers.name, reason: 'told before the key');
+      expect(usb.sent, [true, false], reason: 'played into the speakers, the key is a plain one');
+      expect(usb.withComputerAudio, isEmpty);
+      expect(usb.device, isNull, reason: "left set, it would choose the source for the operator's own key through a sound card");
+      keyer.dispose();
+    });
+  });
+
+  // A SignaLink on the radio's jacks calls itself USB Audio CODEC too: switched to USB for a
+  // message into it, the radio sends its codec's silence.
+  test("a device of the codec's name is the radio's only when its pick names it, or it is the only one", () {
+    fakeAsync((async) {
+      const signalink = AudioDevice(id: '5165', name: 'USB Audio CODEC');
+      audio.outputDevices = [speakers, codec, signalink];
+      final usb = _FakeCodecPtt();
+      keyer = ComputerVoiceKeyer(ptt: usb, audio: audio, config: () => config, fileFor: (n) => '/v/$n.wav', report: reports.add);
+      playThrough(async);
+      expect(usb.told.first, (name: codec.name, radiosOwn: false));
+      expect(usb.withComputerAudio, isEmpty, reason: 'keyed plainly');
+
+      config[radioAudioDevicesConfigKey] = [codec.id];
+      usb.told.clear();
+      playThrough(async);
+      expect(usb.told.first, (name: codec.name, radiosOwn: true));
+      config[radioAudioDevicesConfigKey] = [signalink.id];
+      usb.told.clear();
+      playThrough(async);
+      expect(usb.told.first, (name: codec.name, radiosOwn: false));
+      keyer.dispose();
+    });
+  });
+
+  // Windows and PulseAudio give a card's capture side an id of its own: a codec paired as Receive
+  // Audio, taken as deciding outputs, would make the radio's own codec "not the radio's", and its
+  // messages would go out on its microphone.
+  test("a capture device picked does not decide which output is the radio's", () {
+    fakeAsync((async) {
+      audio.outputDevices = [speakers, codec];
+      final usb = _FakeCodecPtt();
+      keyer = ComputerVoiceKeyer(ptt: usb, audio: audio, config: () => config, fileFor: (n) => '/v/$n.wav', report: reports.add);
+      config[radioAudioDevicesConfigKey] = ['capture-side'];
+      playThrough(async);
+      expect(usb.told.first, (name: codec.name, radiosOwn: true), reason: 'the only output of its name');
       keyer.dispose();
     });
   });

@@ -127,6 +127,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
   Iterable<FlexRadioSession> get _active => _sessions.where((session) => session._active);
 
   /// [last] hears it after every other slice: see [_voice].
+  @override
   void _remember(String key, void Function(EquipmentSink sink) report, {FlexRadioSession? last}) {
     _remembered[key] = report;
     final sessions = _sessions.toList();
@@ -139,6 +140,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
     }
   }
 
+  @override
   void _broadcast(void Function(EquipmentSink sink) report) {
     for (final session in _sessions.toList()) {
       report(session._sink);
@@ -409,6 +411,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
       final fields = _parseFields(radio[1]!);
       if (int.tryParse(fields['slices'] ?? '') case final free?) freeSlices = free;
       if (fields['full_duplex_enabled'] case final on?) fullDuplex.value = on == '1';
+      _radioVolumeStatus(fields);
     }
     final sliceMatch = _slicePattern.firstMatch(line);
     if (sliceMatch != null) {
@@ -662,6 +665,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
         txant: fields['txant'] ?? previous?.txant,
         rxPorts: fields['ant_list']?.split(',').where((p) => p.isNotEmpty).toList() ?? previous?.rxPorts,
         txPorts: fields['tx_ant_list']?.split(',').where((p) => p.isNotEmpty).toList() ?? previous?.txPorts,
+        audioLevel: int.tryParse(fields['audio_level'] ?? '') ?? previous?.audioLevel,
         audioPan: int.tryParse(fields['audio_pan'] ?? '') ?? previous?.audioPan,
         audioMute: fields['audio_mute'] != null ? fields['audio_mute'] == '1' : previous?.audioMute,
         dax: int.tryParse(fields['dax'] ?? '') ?? previous?.dax,
@@ -676,6 +680,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
     }
     for (final session in _sessions.toList()) {
       session._updateAudioStreams();
+      session._reportReceiverAudio();
     }
     _sweeps.sliceHeard(index);
     _bindTrackedClient();
