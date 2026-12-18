@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:halo_core/halo_core.dart';
 
 import '../edition_keychain.dart';
 import '../error_reporting_service.dart';
@@ -11,15 +12,27 @@ import '../settings_service.dart';
 /// A node the operator can pick by name.
 @immutable
 class ClusterNode {
-  const ClusterNode(this.name, this.host, this.port, {this.description});
+  const ClusterNode(this.name, this.host, this.port, {this.grid, this.location, this.software});
 
   /// The node's own callsign, as `show/configuration` names it.
   final String name;
   final String host;
   final int port;
 
-  /// Where it is and what it runs, for the picker.
-  final String? description;
+  /// Where it is, for the picker's distance: its locator, from the node
+  /// directory it was picked from.
+  final String? grid;
+
+  GridLocation? get position => gridToLocation(grid);
+
+  /// Where it is, for the picker: a town, and a state, province or country.
+  final String? location;
+
+  /// The cluster program it runs, for the picker.
+  final String? software;
+
+  /// [location] and [software] on one line, for a plain-text label.
+  String get description => [location, software].nonNulls.join(' · ');
 
   /// What a password is stored under: per host and port, so switching to
   /// another node and back keeps the first one's.
@@ -32,14 +45,36 @@ class ClusterNode {
   int get hashCode => Object.hash(host, port);
 }
 
-/// Well-linked nodes, each seen to forward a user's spot to the whole network
+/// Linked nodes open to any call's spot, North America first, then by region
 /// (docs/design/cluster.md § Choosing a node). The first is the default.
 const knownClusterNodes = [
-  ClusterNode('K3LR', 'dx.k3lr.com', 23, description: 'West Middlesex, PA · AR-Cluster'),
-  ClusterNode('K1TTT', 'k1ttt.net', 7373, description: 'Peru, MA · AR-Cluster'),
-  ClusterNode('W3LPL', 'dxc.w3lpl.net', 7373, description: 'Glenwood, MD · DXSpider'),
-  ClusterNode('NC7J', 'dxc.nc7j.com', 7373, description: 'Syracuse, UT · AR-Cluster'),
-  ClusterNode('VE7CC-1', 've7cc.net', 23, description: 'Whonnock, BC · CC Cluster'),
+  ClusterNode('K3LR', 'dx.k3lr.com', 23, grid: 'EN91se', location: 'West Middlesex, PA, USA', software: 'AR-Cluster'),
+  ClusterNode('K1TTT', 'k1ttt.net', 7373, grid: 'FN32ll', location: 'Peru, MA, USA', software: 'AR-Cluster'),
+  ClusterNode('W3LPL', 'dxc.w3lpl.net', 7373, grid: 'FM19lg', location: 'Glenwood, MD, USA', software: 'DXSpider'),
+  ClusterNode('VA3MW-7', 'va3mw.dxcluster.net', 41112, grid: 'FN03hu', location: 'Thornhill, ON, Canada', software: 'DXSpider'),
+  ClusterNode('K5DX', 'dxc.tdxs.net', 7373, grid: 'EM20ge', location: 'Houston, TX, USA', software: 'AR-Cluster'),
+  ClusterNode('K0XM-5', 'dxc.k0xm.net', 7300, grid: 'EM29ua', location: 'Blue Springs, MO, USA', software: 'CC Cluster'),
+  ClusterNode('NC7J', 'dxc.nc7j.com', 7373, grid: 'DN31xb', location: 'Syracuse, UT, USA', software: 'AR-Cluster'),
+  ClusterNode('N6WS-6', 'n6ws.ddns.net', 7300, grid: 'CM95ra', location: 'Nipomo, CA, USA', software: 'DXSpider'),
+  ClusterNode('K7AR', 'k7ar.net', 7374, grid: 'CN85sp', location: 'Vancouver, WA, USA', software: 'AR-Cluster'),
+  ClusterNode('VE7CC-1', 've7cc.net', 23, grid: 'CN89re', location: 'Whonnock, BC, Canada', software: 'CC Cluster'),
+  ClusterNode('PY1TSP-1', 'cluster.riodxgroup.com', 7000, grid: 'GG87mo', location: 'Teresópolis, Brazil', software: 'DXSpider'),
+  ClusterNode('PY3NZ-8', 'dxc.baependi.com.br', 8000, grid: 'GF49kw', location: 'Porto Alegre, Brazil', software: 'DXSpider'),
+  ClusterNode('CX2SA-8', 'cx2sa.net', 7300, grid: 'GF18ao', location: 'Salto, Uruguay', software: 'DXSpider'),
+  ClusterNode('GB7DJK', 'gb7djk.dxcluster.net', 7300, grid: 'IO90px', location: 'Midhurst, England', software: 'DXSpider'),
+  ClusterNode('DA0BCC-7', 'dx.da0bcc.de', 7300, grid: 'JN58td', location: 'Munich, Germany', software: 'DXSpider'),
+  ClusterNode('S50CLX', 's50clx.si', 41112, grid: 'JN66xd', location: 'Cerkno, Slovenia', software: 'DXSpider'),
+  ClusterNode('OK2CQR-1', 'hamqth.com', 7300, grid: 'JO70gg', location: 'Neratovice, Czechia', software: 'DXSpider'),
+  ClusterNode('R5ACQ-1', 'dxc.r5acq.ru', 7373, grid: 'KO85', location: 'Moscow, Russia', software: 'DXSpider'),
+  ClusterNode('UA0APV-1', 'ua0apv.i234.me', 7300, grid: 'NO66la', location: 'Krasnoyarsk, Russia', software: 'DXSpider'),
+  ClusterNode('ZS2EZ-3', 'cluster.zs2ez.co.za', 7373, grid: 'KF26ta', location: 'Gqeberha, South Africa', software: 'CC Cluster'),
+  ClusterNode('JG1VGX-9', '5925.jp', 7300, grid: 'PM95', location: 'Tokyo, Japan', software: 'DXSpider'),
+  ClusterNode('JH1RFM-9', 'jh1rfm.ddo.jp', 7300, grid: 'PM96xk', location: 'Tochigi, Japan', software: 'DXSpider'),
+  ClusterNode('6L0NJ', 'dxc.dx.or.kr', 23, grid: 'PM35jd', location: 'Gwangju, South Korea', software: 'AR-Cluster'),
+  ClusterNode('9M2PJU-2', '9m2pju.hamradio.my', 7300, grid: 'OJ03', location: 'Kuala Lumpur, Malaysia', software: 'DXSpider'),
+  ClusterNode('VK2AZ-2', 'dx.vkspotter.com', 7300, grid: 'QF56if', location: 'Penrith, Australia', software: 'DXSpider'),
+  ClusterNode('VK4SE-1', 'vk4se.radio', 7300, grid: 'QG62pc', location: 'Upper Coomera, Australia', software: 'DXSpider'),
+  ClusterNode('ZL2ARN-10', 'zl2arn.ddns.net', 7300, grid: 'RE79md', location: 'Waikanae, New Zealand', software: 'DXSpider'),
 ];
 
 /// Where the cluster connection's settings live, in their own group.

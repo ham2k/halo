@@ -2905,6 +2905,7 @@ class _Translations$settings$cluster$cw extends Translations$settings$cluster$en
 	@override String get consoleDescription => '·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· ——··—— / ·— —· —·· / ·— / ·——· ·—·· ·— —·—· · / — ——— / — —·—— ·——· · / —·—· ——— —— —— ·— —· —·· ···';
 	@override String get consoleTitle => '—·—· ·—·· ··— ··· — · ·—· / —·—· ——— —· ··· ——— ·—·· ·';
 	@override String get consoleConnect => '—·—· ——— —· —· · —·—· —';
+	@override String get consoleAutoConnect => '·—— ·· ·—·· ·—·· / —·—· ——— —· —· · —·—· — / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— / ·—— ···· · —· / ·— —· / · —··— — · —· ··· ·· ——— —· / —· · · —·· ··· / ·· —';
 	@override String get consoleDisconnect => '—·· ·· ··· —·—· ——— —· —· · —·—· —';
 	@override String get consoleCommand => '—·—· ——— —— —— ·— —· —··';
 	@override String get consoleEmpty => '—· ——— — ···· ·· —· ——· / —·—— · — ·—·—·— / —·—· ——— —· —· · —·—· — ——··—— / ——— ·—· / ·—— ·— ·· — / ··—· ——— ·—· / ·— —· / · —··— — · —· ··· ·· ——— —· / — ——— / ··— ··· · / — ···· · / —·—· ·—·· ··— ··· — · ·—· ·—·—·—';
@@ -2913,6 +2914,12 @@ class _Translations$settings$cluster$cw extends Translations$settings$cluster$en
 	@override String get server => '—·—· ·—·· ··— ··· — · ·—· / ··· · ·—· ···— · ·—·';
 	@override String get selectServer => '··· · ·—·· · —·—· — / ··· · ·—· ···— · ·—·';
 	@override String get serverOther => '——— — ···· · ·—·';
+	@override String get sortBy => '··· ——— ·—· — / —··· —·——';
+	@override String get sortName => '—· ·— —— ·';
+	@override String get sortDistance => '—·· ·· ··· — ·— —· —·—· ·';
+	@override String get sortPing => '·——· ·· —· ——· / — ·· —— ·';
+	@override String pingTime({required Object ms}) => '${ms} / —— ···';
+	@override String get pingNone => '—· ——— / ·— —· ··· ·—— · ·—·';
 	@override String serverOtherIncomplete({required Object node}) => '—· ——— / ···· ——— ··· — / · —· — · ·—· · —·· / —·—— · — ——··—— / ··· ——— / ··· ·——· ——— — ··· / ——· ——— / — ——— / ${node}';
 	@override String get customHost => '··· · ·—· ···— · ·—·';
 	@override String get customPort => '·——· ——— ·—· —';
@@ -8131,6 +8138,7 @@ extension on TranslationsCw {
 			'settings.cluster.consoleDescription' => '·—— ···· ·— — / — ···· · / —·—· ·—·· ··— ··· — · ·—· / ··· · —· —·· ··· ——··—— / ·— —· —·· / ·— / ·——· ·—·· ·— —·—· · / — ——— / — —·—— ·——· · / —·—· ——— —— —— ·— —· —·· ···',
 			'settings.cluster.consoleTitle' => '—·—· ·—·· ··— ··· — · ·—· / —·—· ——— —· ··· ——— ·—·· ·',
 			'settings.cluster.consoleConnect' => '—·—· ——— —· —· · —·—· —',
+			'settings.cluster.consoleAutoConnect' => '·—— ·· ·—·· ·—·· / —·—· ——— —· —· · —·—· — / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— / ·—— ···· · —· / ·— —· / · —··— — · —· ··· ·· ——— —· / —· · · —·· ··· / ·· —',
 			'settings.cluster.consoleDisconnect' => '—·· ·· ··· —·—· ——— —· —· · —·—· —',
 			'settings.cluster.consoleCommand' => '—·—· ——— —— —— ·— —· —··',
 			'settings.cluster.consoleEmpty' => '—· ——— — ···· ·· —· ——· / —·—— · — ·—·—·— / —·—· ——— —· —· · —·—· — ——··—— / ——— ·—· / ·—— ·— ·· — / ··—· ——— ·—· / ·— —· / · —··— — · —· ··· ·· ——— —· / — ——— / ··— ··· · / — ···· · / —·—· ·—·· ··— ··· — · ·—· ·—·—·—',
@@ -8138,9 +8146,15 @@ extension on TranslationsCw {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => '—· ——— — / ··· · —· — ———··· / ${command} / —·——· ${reason} —·——·—',
 			'settings.cluster.server' => '—·—· ·—·· ··— ··· — · ·—· / ··· · ·—· ···— · ·—·',
 			'settings.cluster.selectServer' => '··· · ·—·· · —·—· — / ··· · ·—· ···— · ·—·',
-			'settings.cluster.serverOther' => '——— — ···· · ·—·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.serverOther' => '——— — ···· · ·—·',
+			'settings.cluster.sortBy' => '··· ——— ·—· — / —··· —·——',
+			'settings.cluster.sortName' => '—· ·— —— ·',
+			'settings.cluster.sortDistance' => '—·· ·· ··· — ·— —· —·—· ·',
+			'settings.cluster.sortPing' => '·——· ·· —· ——· / — ·· —— ·',
+			'settings.cluster.pingTime' => ({required Object ms}) => '${ms} / —— ···',
+			'settings.cluster.pingNone' => '—· ——— / ·— —· ··· ·—— · ·—·',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => '—· ——— / ···· ——— ··· — / · —· — · ·—· · —·· / —·—— · — ——··—— / ··· ——— / ··· ·——· ——— — ··· / ——· ——— / — ——— / ${node}',
 			'settings.cluster.customHost' => '··· · ·—· ···— · ·—·',
 			'settings.cluster.customPort' => '·——· ——— ·—· —',
@@ -8646,6 +8660,8 @@ extension on TranslationsCw {
 			'settings.accounts.loginFailed' => ({required Object error}) => '·—·· ——— ——· ·· —· / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'settings.accounts.lookupFailed' => '·— —·—· —·—· ——— ··— —· — ··· / ·— ·—· · / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·—· ·· ——· ···· — / —· ——— ·—— / — / — ·—· —·—— / ·— ——· ·— ·· —· / ·· —· / ·— / —— ——— —— · —· —',
 			'settings.accounts.browserLoginTitle' => '··—· ·· —· ·· ··· ···· / ··· ·· ——· —· ·· —· ——· / ·· —· / ·—— ·· — ···· / —·—— ——— ··— ·—· / ·—— · —··· / —··· ·—· ——— ·—— ··· · ·—·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.relayLoginWaiting' => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / —·—— ——— ··— / — ——— / ··—· ·· —· ·· ··· ···· / ··· ·· ——· —· ·· —· ——· / ·· —· / — / — ···· ·· ··· / ·—— ·· ·—·· ·—·· / —·—· ——— —· — ·· —· ··— · / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— / ——— —· —·—· · / —·—— ——— ··— / —·· ——— ·—·—·—',
 			'settings.accounts.loginNoResponse' => '— ···· · / ··· ·· ——· —· —····— ·· —· / ···· ·— ··· —· ·————· — / ·—· · ··· ·——· ——— —· —·· · —·· / — ——— / — ···· ·· ··· / —·· · ···— ·· —·—· · / —·—— · — ·—·—·— / ·· ··—· / —·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ··—· ·· —· ·· ··· ···· · —·· / ·· —· / —·—— ——— ··— ·—· / —··· ·—· ——— ·—— ··· · ·—· ——··—— / —·—· ·— —· —·—· · ·—·· / ·— —· —·· / — ·—· —·—— / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— ——· ·— ·· —· ·—·—·—',
 			'settings.accounts.relayLoginNotOpened' => '···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· / —·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / —·—— ——— ··— ·—· / —··· ·—· ——— ·—— ··· · ·—· / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— ·—·—·— / ··— ··· · / — ···· · / —··· ··— — — ——— —· / —··· · ·—·· ——— ·—— / — ——— / ——— ·——· · —· / — ···· · / ·—·· ——— ——· ·· —· / ·——· ·— ——· · / —·—— ——— ··— ·—· ··· · ·—·· ··—· ·—·—·—',
@@ -8653,8 +8669,6 @@ extension on TranslationsCw {
 			'settings.accounts.loginIncompleteResponse' => '— ···· ·— — / ·—·· ——— ——· ·· —· / ·— — — · —— ·——· — / —·· ·· —·· —· ·————· — / —·—· ——— —— ·——· ·—·· · — · / —·—· ——— ·—· ·—· · —·—· — ·—·· —·—— ·—·—·— / ·——· ·—·· · ·— ··· · / — ·—· —·—— / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— ——· ·— ·· —· ·—·—·—',
 			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·—— ——— ··— ·—·· —·· / —· ——— — / · —··— —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —·· · / —·——· ···· — — ·——· / ${status} —·——·—',
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·—— ——— ··— ·—·· —·· / —· ——— — / · —··— —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —·· · / —·——· ···· — — ·——· / ${status} ———··· / ${code} —·——·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.tokenReplyUnreadable' => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·— —· ··· ·—— · ·—· · —·· / ·—— ·· — ···· ——— ··— — / — ···· · / — ——— —·— · —· ···',
 			'settings.accounts.noKeyringTitle' => '·— —·—· —·—· ——— ··— —· — / ·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —··',
 			'settings.accounts.noKeyringText' => '···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· / —·—· ·— —· ’ — / ·—· · ·— —·—· ···· / ·— / —·— · —·—— ·—· ·· —· ——· / ··· · ·—· ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ··· ——— / ·— —·—· —·—· ——— ··— —· — / ·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· — ——— ·—· · —·· / ——— ·—· / ·—· · ·— —·· / — / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— —· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· ·—·· ·—·· / ··—· ·— ·· ·—·· / ··— —· — ·· ·—·· / — ···· ·· ··· / ·· ··· / ··· ——— ·—· — · —·· ·—·—·— / ·· —· ··· — ·— ·—·· ·—·· / ·— —· —·· / ··· — ·— ·—· — / ** ——· —· ——— —— · —····— —·— · —·—— ·—· ·· —· ——· ** ——··—— / ** —·— ·—— ·— ·—·· ·—·· · — ** / ——— ·—· / ** —·— · · ·——· ·— ··· ··· —··— —·—· ** ——··—— / ——— ·—· / ··— —· ·—·· ——— —·—· —·— / — ···· · / —·— · —·—— ·—· ·· —· ——· / —·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · ——··—— / — ···· · —· / ·—· · ··· — ·— ·—· — ·—·—·— / ·—·· ——— ——· ——· ·· —· ——· ——··—— / · —··— ·——· ——— ·—· — ··· / ·— —· —·· / —·· ·— — ·— / ··—· ·· ·—·· · ··· / ·— ·—· · / ··— —· ·— ··—· ··—· · —·—· — · —·· —·—·—· / ·—·· ——— ——· / ··· —·—— —· —·—· / ··· — ·— —·—— ··· / ——— ··—· ··—· / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·—·· ·— ··· — ··· ·—·—·—',
@@ -9160,6 +9174,8 @@ extension on TranslationsCw {
 			'settings.station.splitNormalDetail' => '—· ——— ·—· —— ·— ·—·· / —·——· ·—· —··— / ——— —· / ·— ——··—— / — —··— / ·— —· —·· / — ··— —· ·· —· ——· / ——— —· / —··· —·——·—',
 			'settings.station.splitRunning' => '·—· ··— —· —· ·· —· ——·',
 			'settings.station.splitRunningDetail' => '·—· ··— —· —· ·· —· ——· / —·——· ·—· —··— / ·— —· —·· / — ··— —· ·· —· ——· / ——— —· / ·— ——··—— / — —··— / ——— —· / —··· —·——·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.secondReceiver' => '··· · —·—· ——— —· —·· / ·—· · —·—· · ·· ···— · ·—·',
 			'settings.station.secondReceiverFollows' => '··· · —·—· ——— —· —·· / ·—· · —·—· · ·· ···— · ·—· / ··—· ——— ·—·· ·—·· ——— ·—— ···',
 			'settings.station.secondReceiverFollowsNothing' => '—· ——— — ···· ·· —· ——· ——··—— / — ··— —· · —·· / ——— —· / ·· — ··· / ——— ·—— —·',
@@ -9167,8 +9183,6 @@ extension on TranslationsCw {
 			'settings.station.secondReceiverFollowsTransmit' => '— ···· · / — ·—· ·— —· ··· —— ·· — / ··—· ·—· · ——·— ··— · —· —·—· —·——',
 			'settings.station.keyInUse' => '—·—· ·—— / —·— · —·—— ·· —· ——·',
 			'settings.station.phoneKeying' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.phoneKeyingNone' => '—· ——— —· ·',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => '—— · —— ——— ·—· ·· · ··· / ·· —· / ${radio}',
 			'settings.station.phoneKeyingComputer' => '·— ··— —·· ·· ——— / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
@@ -9674,6 +9688,8 @@ extension on TranslationsCw {
 			'settings.panels.station' => '··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —·',
 			'settings.panels.stationDescription' => '—·—· ·— — / —·—· ——— —· — ·—· ——— ·—·· / ·— —· —·· / —— ——— ·—· · / ——— ·——· — ·· ——— —· ···',
 			'settings.panels.peers' => '·——· · · ·—· / —·· · ···— ·· —·—· · ···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.panels.peersDescription' => '—·—· ——— —· —· · —·—· — / — ——— / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ··· / —· · ·— ·—· —··· —·——',
 			'settings.showMoreSettings' => '··· ···· ——— ·—— / —— ——— ·—· · / ··· · — — ·· —· ——· ···',
 			'settings.gridPrecision' => '——· ·—· ·· —·· / ·——· ·—· · —·—· ·· ··· ·· ——— —·',
@@ -9681,8 +9697,6 @@ extension on TranslationsCw {
 			'settings.gridPrecisionOpts.eight' => '———·· / —·· ·· ——· ·· — ··· / —·——· ··—· —· ···—— ·———— ·——· ·—· ····· ····· —·——·—',
 			'settings.gridPrecisionDescription.six' => '—···· / —·· ·· ——· ·· — ···',
 			'settings.gridPrecisionDescription.eight' => '———·· / —·· ·· ——· ·· — ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.systemLists.currentRadio' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => '·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}',
 			'settings.systemLists.currentRadioPhrase' => '— ···· · / —— ·— ·· —· / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ·—· ·— —·· ·· ———',
@@ -10188,6 +10202,8 @@ extension on TranslationsCw {
 			'switchAccounts.serverRejected' => ({required Object error}) => '— ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·—· · ·——— · —·—· — · —·· / — ···· · / ·—· · ——·— ··— · ··· — ———··· / ${error}',
 			'switchAccounts.noLinkCode' => '— ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / —·· ·· —·· / —· ——— — / ·—· · — ··— ·—· —· / ·— / ·—·· ·· —· —·— / —·—· ——— —·· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ·—·—·—',
 			'switchAccounts.noConfirmationCode' => '— ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / —·· ·· —·· / —· ——— — / ··· · —· —·· / ·— / —·—· ——— —· ··—· ·· ·—· —— ·— — ·· ——— —· / —·—· ——— —·· · ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.switchNotAccepted' => '— ···· ·— — / ·— —·—· —·—· ——— ··— —· — / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· · / ··· ·—— ·· — —·—· ···· ·—·—·— / — ·—· —·—— / ·—·· ·· —· —·— ·· —· ——· / ·· — / ·—— ·· — ···· / ·— —· / · —— ·— ·· ·—·· / ·— —·· —·· ·—· · ··· ··· / ·· —· ··· — · ·— —·· ·—·—·—',
 			'switchAccounts.requestFailed' => '··· ——— —— · — ···· ·· —· ——· / ·—— · —· — / ·—— ·—· ——— —· ——· / — ·— ·—·· —·— ·· —· ——· / — ——— / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ·—·—·—',
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ———', other: '${count} / ——·— ··· ——— ···', ), 
@@ -10195,8 +10211,6 @@ extension on TranslationsCw {
 			'qsonImport.title' => '·· —— ·——· ——— ·—· — / ——·— ··· ——— —· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'qsonImport.description' => '—·—· ·—· · ·— — · / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ·— ··· / —·· · ···— · ·—·· ——— ·——· · ·—· / —— ——— —·· · / · —··— ·——· ——— ·—· — ··· / ——— —· · / ···· · ·—· · / ——— ·—· / ·· —· / ·——· ——— ·—·· ——— ·—·—·—',
 			'qsonImport.importing' => ({required Object filename}) => '·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} …',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ·— / ··—· ·· ·—·· · / — ——— / ·· —— ·——· ——— ·—· — ———··· / ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ··— — ··—· —····— ———·· / — · —··— — ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',

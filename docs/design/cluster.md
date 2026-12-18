@@ -209,20 +209,76 @@ strongest one declared:
 
 ## Choosing a node
 
-Settings offers five nodes, each seen to forward a spot to the whole network:
+Settings offers the nodes below, North America first and then by region, so
+an operator anywhere finds one nearby. K3LR, K1TTT, W3LPL, NC7J and VE7CC-1
+were each seen to forward a spot to the whole network. The rest are listed as linked and
+reachable in the [dxcluster.info](https://www.dxcluster.info/telnet/index.php)
+directory, answered with a login prompt the app recognises, and ask no
+registration before a spot. A node that tells callers to go elsewhere (JA2YYF)
+or that requires registration (VK5GR-2) is left out.
 
 | Node | Address | Software |
 |---|---|---|
 | K3LR | `dx.k3lr.com:23` | AR-Cluster 6.6, linked to W3LPL |
 | K1TTT | `k1ttt.net:7373` | AR-Cluster 6.6 |
 | W3LPL | `dxc.w3lpl.net:7373` | DXSpider 1.57, a current build |
+| VA3MW-7 | `va3mw.dxcluster.net:41112` | DXSpider 1.57, Contest Club Ontario, Toronto |
+| K5DX | `dxc.tdxs.net:7373` | AR-Cluster 4.4, Texas DX Society |
+| K0XM-5 | `dxc.k0xm.net:7300` | CC Cluster, Missouri |
 | NC7J | `dxc.nc7j.com:7373` | AR-Cluster 6.6 |
+| N6WS-6 | `n6ws.ddns.net:7300` | DXSpider 1.57, California |
+| K7AR | `k7ar.net:7374` | AR-Cluster 6.0, Willamette Valley DX Club, Washington |
 | VE7CC-1 | `ve7cc.net:23` | CC Cluster |
+| PY1TSP-1 | `cluster.riodxgroup.com:7000` | DXSpider 1.57, Brazil |
+| PY3NZ-8 | `dxc.baependi.com.br:8000` | DXSpider 1.54, Brazil |
+| CX2SA-8 | `cx2sa.net:7300` | DXSpider 1.57, Uruguay |
+| GB7DJK | `gb7djk.dxcluster.net:7300` | DXSpider 1.57, its reference site, England |
+| DA0BCC-7 | `dx.da0bcc.de:7300` | DXSpider 1.57, Germany |
+| S50CLX | `s50clx.si:41112` | DXSpider 1.57, Slovenia |
+| OK2CQR-1 | `hamqth.com:7300` | DXSpider 1.55, HamQTH's node, Czechia |
+| R5ACQ-1 | `dxc.r5acq.ru:7373` | DXSpider 1.57, European Russia |
+| UA0APV-1 | `ua0apv.i234.me:7300` | DXSpider 1.57, Asiatic Russia |
+| ZS2EZ-3 | `cluster.zs2ez.co.za:7373` | CC Cluster, South Africa |
+| JG1VGX-9 | `5925.jp:7300` | DXSpider 1.57, Japan |
+| JH1RFM-9 | `jh1rfm.ddo.jp:7300` | DXSpider 1.55, Japan |
+| 6L0NJ | `dxc.dx.or.kr:23` | AR-Cluster 4.4, South Korea |
+| 9M2PJU-2 | `9m2pju.hamradio.my:7300` | DXSpider 1.57, Malaysia |
+| VK2AZ-2 | `dx.vkspotter.com:7300` | DXSpider 1.55, Australia |
+| VK4SE-1 | `vk4se.radio:7300` | DXSpider 1.57, Australia |
+| ZL2ARN-10 | `zl2arn.ddns.net:7300` | DXSpider 1.57, New Zealand |
 
-K3LR is the default. Settings shows the choice as a Cluster Server row, which
-opens a Select Server dialog listing these five and Other; picking Other adds
-a server and port row to the same dialog. Other with no server typed keeps the
-previous choice.
+K3LR is the default. Settings shows the choice as a Cluster Server row, and
+the Console as the node's name in its top row (Console, below); both open the
+same Select Server dialog. It lists each node as its call in bold with where it
+is across from it, and its program below in a smaller face, then Other, with
+a check left of the one in use; picking
+Other adds a server and port row to the same dialog. Other with no server typed
+keeps the previous choice.
+
+**Sort by**, at the right of the dialog's title, orders the rows by name,
+distance or ping time. The rows move only when that choice is made, or when
+the answer it waits for arrives, so none moves from under a click.
+
+- **Distance** orders the rows, and each row shows how far its node is. A
+  node's position is its locator from the node directory. The operator's is
+  the first of: the operation in front, Chasing's location, the device's last
+  fix. The dialog holds its rows back until those have answered, and opens by
+  distance when one did. When none did, it opens by name and looks the
+  operator's call up — its grid or coordinates, else its state's centre (US,
+  Canada, Australia), else its country's centre unless the country is too big
+  for that to mean anything. That can take seconds, so its answer only fills
+  the distances in and lets Distance be picked; no row moves for it. The
+  distance is rounded, since the location may be no finer than a state.
+- **Ping time** opens a connection to every node at once and closes each the
+  moment it opens, before any login; nothing is sent. Each row shows how long
+  its node took, name lookup included, or No answer after three seconds; the
+  rows take that order once every node has answered or timed out, with No
+  answer last; until then the rows keep the order they had, and picking it
+  again during a run is that same run. It is greyed out with Connect to
+  cluster off, which keeps the app off every node.
+
+A session that something wants — a subscriber, or the open Console — moves
+to a newly picked node at once, without waiting out the reconnect delay.
 
 A node that requires registration refuses an unregistered call's spot.
 Registration is per node and is the operator's to arrange with its sysop.
@@ -245,6 +301,12 @@ commands and spots; never the password), each change of state, and each
 command sent again or given up on, with why. It keeps as many entries as the
 scrollback keeps lines. A command typed there goes out like an extension's,
 retries included.
+
+Its top row names the node, the setting Settings' Cluster Server row
+changes, and opens the same Select Server dialog. Beside Connect it says
+nothing while the session is connected or connecting, since the transcript
+shows it; that an extension's need brings it up while it is idle; and why it
+failed once it has.
 
 Opening it connects nothing. **Connect** logs in and keeps the session up —
 reconnecting it if it drops — while the console is open; closing the console

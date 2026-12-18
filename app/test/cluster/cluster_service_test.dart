@@ -984,6 +984,58 @@ void main() {
     });
   });
 
+  test('picking another node while the console holds the session logs into it at once', () {
+    runOnFakeClock((async) async {
+      await start();
+      await service.stayConnected();
+      expect(nodes.single.host, 'dx.k3lr.com', reason: 'the precondition: the default node');
+
+      // Waiting out the reconnect delay would leave the operator watching a
+      // console that says nothing for seconds after they picked the node.
+      await settings.setSettingValue(ClusterSettings.group, ClusterSettings.nodeKey, 'W3LPL');
+      expect(service.reconnectDelays.first, greaterThan(const Duration(seconds: 1)), reason: 'the precondition: the wait below is shorter than the delay');
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(nodes.first.closed, isTrue, reason: 'the old node is left');
+      expect(nodes, hasLength(2));
+      expect(nodes.last.host, 'dxc.w3lpl.net');
+      expect(service.status.state, ClusterState.connected);
+      expect(service.status.node.name, 'W3LPL');
+    });
+  });
+
+  test('picking another node while a connect is under way dials it at once, and logs nothing into the old one', () {
+    runOnFakeClock((async) async {
+      await start();
+      dialTime = const Duration(seconds: 3);
+      unawaited(service.stayConnected());
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await settings.setSettingValue(ClusterSettings.group, ClusterSettings.nodeKey, 'W3LPL');
+      // Waiting out K3LR's connect would log it in for nothing, then fail
+      // and add the reconnect delay before W3LPL is even dialled: well past
+      // W3LPL's own three seconds.
+      await Future<void>.delayed(const Duration(seconds: 4));
+      final k3lr = nodes.where((node) => node.host == 'dx.k3lr.com').single;
+      expect(k3lr.received, isEmpty, reason: 'the old node gets no login');
+      expect(k3lr.closed, isTrue);
+      expect(service.status.node.name, 'W3LPL');
+      expect(service.status.state, ClusterState.connected);
+      await Future<void>.delayed(service.reconnectDelays.last * 2);
+      expect(nodes, hasLength(2), reason: 'the superseded attempt schedules no reconnect of its own');
+    }, limit: const Duration(hours: 1));
+  });
+
+  test('picking another node after Disconnect stays disconnected', () {
+    runOnFakeClock((async) async {
+      await start();
+      await service.stayConnected();
+      service.disconnect();
+      await settings.setSettingValue(ClusterSettings.group, ClusterSettings.nodeKey, 'W3LPL');
+      await Future<void>.delayed(service.reconnectDelays.last * 2);
+      expect(nodes, hasLength(1), reason: 'Disconnect holds until something next asks for the session, and a new node is not that');
+      expect(service.status.node.name, 'W3LPL');
+    }, limit: const Duration(hours: 1));
+  });
+
   test('closing the console lets a held session idle out', () {
     runOnFakeClock((async) async {
       await start();

@@ -15,6 +15,8 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../services/cluster/cluster_service.dart';
+import '../services/cluster/cluster_settings.dart';
+import 'cluster_server_dialog.dart';
 import 'cluster_settings_group.dart';
 
 /// How many characters of a line the console shows before wrapping, where
@@ -49,7 +51,9 @@ class ClusterConsole extends StatefulWidget {
 class _ClusterConsoleState extends State<ClusterConsole> {
   final _input = TextEditingController();
   final _inputFocus = FocusNode();
-  late final _changes = Listenable.merge([widget.cluster, widget.cluster.transcript]);
+  // The settings for the picker's label: another server with no host yet
+  // changes it while the node, and so the session, stays the same.
+  late final _changes = Listenable.merge([widget.cluster, widget.cluster.transcript, widget.cluster.settings]);
 
   @override
   void dispose() {
@@ -89,12 +93,25 @@ class _ClusterConsoleState extends State<ClusterConsole> {
                 padding: const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.md, Space.sm),
                 child: Row(
                   children: [
-                    Expanded(child: Text(clusterStatusText(status), style: theme.textTheme.bodyMedium)),
+                    Flexible(child: _ServerPicker(cluster: widget.cluster)),
                     const SizedBox(width: Space.md),
                     TextButton(
                       onPressed: !usable ? null : (live ? widget.cluster.disconnect : () => unawaited(widget.cluster.stayConnected())),
                       child: Text(live ? s.consoleDisconnect : s.consoleConnect),
                     ),
+                    // Connected or connecting needs no words: the transcript
+                    // below shows the session. Idle, what brings it up; failed,
+                    // why, since the transcript may have scrolled it away; with
+                    // the cluster off or unavailable, that nothing will.
+                    if (!live) ...[
+                      const SizedBox(width: Space.md),
+                      Flexible(
+                        child: Text(
+                          usable && status.state == ClusterState.idle ? s.consoleAutoConnect : clusterStatusText(status),
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -142,6 +159,50 @@ class _ClusterConsoleState extends State<ClusterConsole> {
           ),
         );
       },
+    );
+  }
+}
+
+/// The node the session logs into, the same setting as Settings' Cluster
+/// Server row, picked in the same Select Server dialog: picking another one
+/// while the console holds the session moves it there at once
+/// (docs/design/cluster.md § Console).
+class _ServerPicker extends StatelessWidget {
+  const _ServerPicker({required this.cluster});
+
+  final ClusterService cluster;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = cluster.settings;
+    final other = settings.settingValue(ClusterSettings.group, ClusterSettings.nodeKey) == ClusterSettings.custom;
+    // Another server reads as its address once it has one.
+    final label = other ? clusterServerText(settings) : ClusterSettings.node(settings).name;
+    return Semantics(
+      label: context.t.settings.cluster.server,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Space.xs),
+        mouseCursor: SystemMouseCursors.click,
+        onTap: () => unawaited(
+          showHaloDialog<void>(
+            context: context,
+            builder: (_) => ClusterServerDialog(settings: settings, cluster: cluster),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Another server's address, or the sentence for one with no host
+              // yet, can outgrow a phone's row.
+              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              dropdownTrailingIcon,
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

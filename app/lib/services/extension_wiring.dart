@@ -7,6 +7,7 @@
 
 import 'dart:async';
 
+import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 
 import '../settings/cluster_settings_group.dart';
@@ -14,7 +15,10 @@ import '../settings/settings_command.dart';
 import '../settings/spotting_settings_group.dart';
 import '../views/dock_host.dart' show DockLayoutControl, DockPanelModals;
 import '../views/settings/accounts_panel.dart';
+import '../tools/distance_format.dart' show kLargeEntities;
 import 'cat/equipment.dart';
+import 'chase_station.dart';
+import 'location_service.dart' show LocationStatus;
 import 'checklists_for_extensions.dart';
 import 'cat/cat_service.dart' show CatAddresses, CatDevices, CatService, CatServiceFlexFollow;
 import 'cluster/cluster_service.dart';
@@ -140,16 +144,20 @@ void _wireCluster(HaLoServices services) {
   final settings = services.settings;
   final passwords = ClusterPasswords();
   ClusterService? cluster;
+  // The operator of the operation in front, or the profile's with none open.
+  String operatorCall() {
+    final call = services.frontOperationContext?.operatorCall ?? '';
+    return call.isNotEmpty ? call : settings.activeProfile.operatorCall;
+  }
+
   ClusterService clusterService() => cluster ??= services.closedOnExit<ClusterService>(
     'cluster',
     ClusterService(
       settings: settings,
-      // The operator of the operation in front, or the profile's with none open.
-      loginCall: () {
-        final operatorCall = services.frontOperationContext?.operatorCall ?? '';
-        return operatorCall.isNotEmpty ? operatorCall : settings.activeProfile.operatorCall;
-      },
+      loginCall: operatorCall,
       password: passwords.read,
+      operatorLocation: () => _operatorLocationHeld(services),
+      operatorLocationLookup: () => _operatorLocationLookedUp(services, operatorCall()),
     )..deliver = (subscriber, lines) => extensions.deliverClusterLines(subscriber, [for (final line in lines) line.toJson()]),
     (cluster) => cluster.closeForExit(),
   );
@@ -161,6 +169,35 @@ void _wireCluster(HaLoServices services) {
     offered: () => extensions.clusterCalls.offered,
     changes: () => extensions.runtimeGeneration,
   );
+}
+
+/// Where the operator is, from what the app holds, best first: the operation
+/// in front, Chasing's location, the device's last fix
+/// (docs/design/cluster.md § Choosing a node).
+Future<GridLocation?> _operatorLocationHeld(HaLoServices services) async {
+  final front = services.frontOperationContext;
+  final operation = front == null || front.chasing ? null : await services.operations.get(front.uuid);
+  return operation?.location ??
+      chasingStandIn(services.settings).location ??
+      (services.location.status == LocationStatus.available ? services.location.location : null);
+}
+
+/// Where the operator is by a lookup of [call]: its grid or coordinates, or
+/// failing those its state's or country's centre. Null when the best of
+/// those is the centre of a country too big for it to mean anything.
+Future<GridLocation?> _operatorLocationLookedUp(HaLoServices services, String call) async {
+  if (call.isEmpty) return null;
+  final guess = asQsonMap((await services.extensions.lookupCall(call, qso: const {}, operation: const {}))?['guess']);
+  if (guess == null) return null;
+  final entity = asQsonString(guess['entityPrefix']);
+  final found = locationForQsoInfoWithSource(
+    exact: locationFromGuess(guess),
+    grid: asQsonString(guess['grid']),
+    entityPrefix: entity,
+    state: asQsonString(guess['state']),
+  );
+  if (found == null || (found.source == QsoLocationSource.entity && kLargeEntities.contains(entity))) return null;
+  return found.location;
 }
 
 /// [SystemLists.equipment] for [cat]'s station: its equipment of one kind (`radio`, `rotator`,

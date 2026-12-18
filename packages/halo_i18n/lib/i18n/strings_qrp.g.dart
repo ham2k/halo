@@ -2905,6 +2905,7 @@ class _Translations$settings$cluster$qrp extends Translations$settings$cluster$e
 	@override String get consoleDescription => 'what the cluster sends, and a place to type commands';
 	@override String get consoleTitle => 'cluster console';
 	@override String get consoleConnect => 'connect';
+	@override String get consoleAutoConnect => 'will connect automatically when an extension needs it';
 	@override String get consoleDisconnect => 'disconnect';
 	@override String get consoleCommand => 'command';
 	@override String get consoleEmpty => 'nothing yet. connect, or wait for an extension to use the cluster.';
@@ -2913,6 +2914,12 @@ class _Translations$settings$cluster$qrp extends Translations$settings$cluster$e
 	@override String get server => 'cluster server';
 	@override String get selectServer => 'select server';
 	@override String get serverOther => 'other';
+	@override String get sortBy => 'sort by';
+	@override String get sortName => 'name';
+	@override String get sortDistance => 'distance';
+	@override String get sortPing => 'ping time';
+	@override String pingTime({required Object ms}) => '${ms} ms';
+	@override String get pingNone => 'no answer';
 	@override String serverOtherIncomplete({required Object node}) => 'no host entered yet, so spots go to ${node}';
 	@override String get customHost => 'server';
 	@override String get customPort => 'port';
@@ -8131,6 +8138,7 @@ extension on TranslationsQrp {
 			'settings.cluster.consoleDescription' => 'what the cluster sends, and a place to type commands',
 			'settings.cluster.consoleTitle' => 'cluster console',
 			'settings.cluster.consoleConnect' => 'connect',
+			'settings.cluster.consoleAutoConnect' => 'will connect automatically when an extension needs it',
 			'settings.cluster.consoleDisconnect' => 'disconnect',
 			'settings.cluster.consoleCommand' => 'command',
 			'settings.cluster.consoleEmpty' => 'nothing yet. connect, or wait for an extension to use the cluster.',
@@ -8138,9 +8146,15 @@ extension on TranslationsQrp {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => 'not sent: ${command} (${reason})',
 			'settings.cluster.server' => 'cluster server',
 			'settings.cluster.selectServer' => 'select server',
-			'settings.cluster.serverOther' => 'other',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.serverOther' => 'other',
+			'settings.cluster.sortBy' => 'sort by',
+			'settings.cluster.sortName' => 'name',
+			'settings.cluster.sortDistance' => 'distance',
+			'settings.cluster.sortPing' => 'ping time',
+			'settings.cluster.pingTime' => ({required Object ms}) => '${ms} ms',
+			'settings.cluster.pingNone' => 'no answer',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'no host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'server',
 			'settings.cluster.customPort' => 'port',
@@ -8646,6 +8660,8 @@ extension on TranslationsQrp {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'accounts are unavailable right now — try again in a moment',
 			'settings.accounts.browserLoginTitle' => 'finish signing in with your web browser',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.relayLoginWaiting' => 'waiting for you to finish signing in — this will continue automatically once you do.',
 			'settings.accounts.loginNoResponse' => 'the sign-in hasn\'t responded to this device yet. if you already finished in your browser, cancel and try connecting again.',
 			'settings.accounts.relayLoginNotOpened' => 'ham2k power logger could not open your browser automatically. use the button below to open the login page yourself.',
@@ -8653,8 +8669,6 @@ extension on TranslationsQrp {
 			'settings.accounts.loginIncompleteResponse' => 'that login attempt didn\'t complete correctly. please try connecting again.',
 			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => 'the sign-in service would not exchange the code (http ${status})',
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (http ${status}: ${code})',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'ham2k power logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. install and start **gnome-keyring**, **kwallet** or **keepassxc**, or unlock the keyring you already have, then restart. logging, exports and data files are unaffected; log sync stays off while this lasts.',
@@ -9160,6 +9174,8 @@ extension on TranslationsQrp {
 			'settings.station.splitNormalDetail' => 'normal (rx on a, tx and tuning on b)',
 			'settings.station.splitRunning' => 'running',
 			'settings.station.splitRunningDetail' => 'running (rx and tuning on a, tx on b)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.secondReceiver' => 'second receiver',
 			'settings.station.secondReceiverFollows' => 'second receiver follows',
 			'settings.station.secondReceiverFollowsNothing' => 'nothing, tuned on its own',
@@ -9167,8 +9183,6 @@ extension on TranslationsQrp {
 			'settings.station.secondReceiverFollowsTransmit' => 'the transmit frequency',
 			'settings.station.keyInUse' => 'cw keying',
 			'settings.station.phoneKeying' => 'phone keying',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.phoneKeyingNone' => 'none',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'memories in ${radio}',
 			'settings.station.phoneKeyingComputer' => 'audio from this computer',
@@ -9674,6 +9688,8 @@ extension on TranslationsQrp {
 			'settings.panels.station' => 'station configuration',
 			'settings.panels.stationDescription' => 'cat control and more options',
 			'settings.panels.peers' => 'peer devices',
+			_ => null,
+		} ?? switch (path) {
 			'settings.panels.peersDescription' => 'connect to other devices nearby',
 			'settings.showMoreSettings' => 'show more settings',
 			'settings.gridPrecision' => 'grid precision',
@@ -9681,8 +9697,6 @@ extension on TranslationsQrp {
 			'settings.gridPrecisionOpts.eight' => '8 digits (fn31pr55)',
 			'settings.gridPrecisionDescription.six' => '6 digits',
 			'settings.gridPrecisionDescription.eight' => '8 digits',
-			_ => null,
-		} ?? switch (path) {
 			'settings.systemLists.currentRadio' => 'current radio',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => 'radio for position ${position}',
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
@@ -10188,6 +10202,8 @@ extension on TranslationsQrp {
 			'switchAccounts.serverRejected' => ({required Object error}) => 'the sync server rejected the request: ${error}',
 			'switchAccounts.noLinkCode' => 'the sync server did not return a link code. try again later.',
 			'switchAccounts.noConfirmationCode' => 'the sync server did not send a confirmation code. try again later.',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.switchNotAccepted' => 'that account did not accept the switch. try linking it with an email address instead.',
 			'switchAccounts.requestFailed' => 'something went wrong talking to the sync server. try again later.',
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso', other: '${count} qsos', ), 
@@ -10195,8 +10211,6 @@ extension on TranslationsQrp {
 			'qsonImport.title' => 'import qson operation',
 			'qsonImport.description' => 'create a new operation from a qson file, as developer mode exports one here or in polo.',
 			'qsonImport.importing' => ({required Object filename}) => 'importing ${filename}…',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => 'could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not utf-8 text, so it is not a qson file',

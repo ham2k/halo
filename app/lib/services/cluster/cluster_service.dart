@@ -186,6 +186,8 @@ class ClusterService extends ChangeNotifier {
     required this.loginCall,
     required this.password,
     this.connect = connectClusterLink,
+    this.operatorLocation,
+    this.operatorLocationLookup,
     this.supported = clusterLinksSupported,
     this.idleTimeout = const Duration(minutes: 5),
     this.connectTimeout = const Duration(seconds: 5),
@@ -213,6 +215,17 @@ class ClusterService extends ChangeNotifier {
   final Future<String?> Function(ClusterNode node) password;
 
   final ClusterConnector connect;
+
+  /// Where the operator is, from what the app already holds — the operation
+  /// in front, the device — for the node picker's distances; null when none
+  /// of it says. Quick: the picker orders its rows by it before showing them.
+  final Future<GridLocation?> Function()? operatorLocation;
+
+  /// Where the operator is by a lookup of their call, for when
+  /// [operatorLocation] is null. Slow: the picker fills its distances in
+  /// with it and never moves a row for it.
+  final Future<GridLocation?> Function()? operatorLocationLookup;
+
   final bool supported;
   final Duration idleTimeout;
 
@@ -271,6 +284,9 @@ class ClusterService extends ChangeNotifier {
   late final transcript = ClusterTranscript(() => ClusterSettings.scrollback(settings));
   _Session? _session;
   Future<_Session>? _connecting;
+
+  /// The node [_connecting] is for.
+  ClusterNode? _connectingTo;
   ClusterState _state = ClusterState.idle;
   String? _error;
   String? _message;
@@ -462,7 +478,7 @@ class ClusterService extends ChangeNotifier {
     try {
       await _ensureSession();
     } on _ClusterFailure {
-      _scheduleReconnect();
+      _retryAfterFailure();
     }
     return status;
   }
@@ -501,6 +517,25 @@ class ClusterService extends ChangeNotifier {
   void retainSubscribers(Set<String> keep) {
     for (final key in [..._subscribers.keys]) {
       if (!keep.contains(key)) unsubscribe(key);
+    }
+  }
+
+  /// How long [node] takes to accept a connection, the name lookup included,
+  /// or null when it does not within [timeout]. Nothing is sent: the
+  /// connection closes the moment it opens, before any login. Off with
+  /// Connect to cluster, which keeps the app off every node.
+  Future<Duration?> ping(ClusterNode node, {Duration timeout = const Duration(seconds: 3)}) async {
+    if (!supported || !_enabled) return null;
+    final watch = Stopwatch()..start();
+    try {
+      final link = await connect(node.host, node.port, timeout);
+      watch.stop();
+      unawaited(link.close());
+      return watch.elapsed;
+    } on Exception {
+      // A refusal, a timeout, a name that does not resolve: the row says No
+      // answer. An Error is a bug, and goes on to be reported.
+      return null;
     }
   }
 
@@ -694,7 +729,10 @@ class ClusterService extends ChangeNotifier {
     final current = _session;
     if (current != null && current.call == call && current.node == node && current.open) return current;
     final pending = _connecting;
-    if (pending != null) {
+    // An attempt at another node is not waited out: it gives up once it sees
+    // the node changed, and waiting would put its whole connect and login,
+    // and a backoff, before this one.
+    if (pending != null && _connectingTo == node) {
       final _Session session;
       try {
         session = until == null ? await pending : await pending.timeout(_left(deadline, until));
@@ -705,10 +743,14 @@ class ClusterService extends ChangeNotifier {
     }
     final attempt = _open(node, call, until);
     _connecting = attempt;
+    _connectingTo = node;
     try {
       return await attempt;
     } finally {
-      if (identical(_connecting, attempt)) _connecting = null;
+      if (identical(_connecting, attempt)) {
+        _connecting = null;
+        _connectingTo = null;
+      }
     }
   }
 
@@ -729,6 +771,12 @@ class ClusterService extends ChangeNotifier {
     if (_parked || !_enabled || _exiting) {
       unawaited(link.close());
       throw _ClusterFailure(_enabled ? 'disconnected' : 'off');
+    }
+    // Another node picked while the connect was under way: this one gets no
+    // login, and the session slot is the new attempt's.
+    if (_node != node) {
+      unawaited(link.close());
+      throw const _ClusterFailure('disconnected', 'The server changed during the connect');
     }
     final session = _Session(node, call, link, onLine: _append, onSent: _sent, onClosed: _onSessionClosed, password: () => password(node));
     _session = session;
@@ -802,8 +850,16 @@ class ClusterService extends ChangeNotifier {
     try {
       await _ensureSession();
     } on _ClusterFailure {
-      _scheduleReconnect();
+      _retryAfterFailure();
     }
+  }
+
+  /// The backoff after a failed connect — unless a newer attempt, under way
+  /// or already logged in, owns what happens next: one superseded by a newly
+  /// picked node fails too, and its backoff would follow the new node's
+  /// login with a pointless reconnect.
+  void _retryAfterFailure() {
+    if (_connecting == null && !(_session?.open ?? false)) _scheduleReconnect();
   }
 
   void _onSettingsChanged() {
@@ -833,16 +889,19 @@ class ClusterService extends ChangeNotifier {
     }
     if (node == _node) return;
     _node = node;
-    final session = _session;
-    if (session == null) {
-      notifyListeners();
-      return;
-    }
     // A subscriber is reading the old node; it reads the new one from here.
-    _closeSession(ClusterState.idle);
+    if (_session != null) {
+      _closeSession(ClusterState.idle);
+    } else {
+      notifyListeners();
+    }
+    // At once, not after the reconnect delay: the operator just picked this
+    // node, often from the console, to watch it log in. A backoff left from
+    // failing on the old node says nothing about the new one.
     if (_wanted) {
       _failures = 0;
-      _scheduleReconnect();
+      _reconnectTimer?.cancel();
+      unawaited(_reconnect());
     }
   }
 

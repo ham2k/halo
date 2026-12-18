@@ -6299,6 +6299,9 @@ class Translations$settings$cluster$en {
 	/// en: 'Connect'
 	String get consoleConnect => 'Connect';
 
+	/// en: 'Will connect automatically when an extension needs it'
+	String get consoleAutoConnect => 'Will connect automatically when an extension needs it';
+
 	/// en: 'Disconnect'
 	String get consoleDisconnect => 'Disconnect';
 
@@ -6322,6 +6325,24 @@ class Translations$settings$cluster$en {
 
 	/// en: 'Other'
 	String get serverOther => 'Other';
+
+	/// en: 'Sort by'
+	String get sortBy => 'Sort by';
+
+	/// en: 'Name'
+	String get sortName => 'Name';
+
+	/// en: 'Distance'
+	String get sortDistance => 'Distance';
+
+	/// en: 'Ping time'
+	String get sortPing => 'Ping time';
+
+	/// en: '$ms ms'
+	String pingTime({required Object ms}) => '${ms} ms';
+
+	/// en: 'No answer'
+	String get pingNone => 'No answer';
 
 	/// en: 'No host entered yet, so spots go to $node'
 	String serverOtherIncomplete({required Object node}) => 'No host entered yet, so spots go to ${node}';
@@ -15980,6 +16001,7 @@ extension on Translations {
 			'settings.cluster.consoleDescription' => 'What the cluster sends, and a place to type commands',
 			'settings.cluster.consoleTitle' => 'Cluster Console',
 			'settings.cluster.consoleConnect' => 'Connect',
+			'settings.cluster.consoleAutoConnect' => 'Will connect automatically when an extension needs it',
 			'settings.cluster.consoleDisconnect' => 'Disconnect',
 			'settings.cluster.consoleCommand' => 'Command',
 			'settings.cluster.consoleEmpty' => 'Nothing yet. Connect, or wait for an extension to use the cluster.',
@@ -15987,9 +16009,15 @@ extension on Translations {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => 'Not sent: ${command} (${reason})',
 			'settings.cluster.server' => 'Cluster Server',
 			'settings.cluster.selectServer' => 'Select Server',
-			'settings.cluster.serverOther' => 'Other',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.serverOther' => 'Other',
+			'settings.cluster.sortBy' => 'Sort by',
+			'settings.cluster.sortName' => 'Name',
+			'settings.cluster.sortDistance' => 'Distance',
+			'settings.cluster.sortPing' => 'Ping time',
+			'settings.cluster.pingTime' => ({required Object ms}) => '${ms} ms',
+			'settings.cluster.pingNone' => 'No answer',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'No host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'Server',
 			'settings.cluster.customPort' => 'Port',
@@ -16495,6 +16523,8 @@ extension on Translations {
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts are unavailable right now — try again in a moment',
 			'settings.accounts.browserLoginTitle' => 'Finish signing in with your web browser',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.relayLoginWaiting' => 'Waiting for you to finish signing in — this will continue automatically once you do.',
 			'settings.accounts.loginNoResponse' => 'The sign-in hasn\'t responded to this device yet. If you already finished in your browser, cancel and try connecting again.',
 			'settings.accounts.relayLoginNotOpened' => 'Ham2K Power Logger could not open your browser automatically. Use the button below to open the login page yourself.',
@@ -16502,8 +16532,6 @@ extension on Translations {
 			'settings.accounts.loginIncompleteResponse' => 'That login attempt didn\'t complete correctly. Please try connecting again.',
 			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => 'the sign-in service would not exchange the code (HTTP ${status})',
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
@@ -17009,6 +17037,8 @@ extension on Translations {
 			'settings.station.splitNormalDetail' => 'Normal (RX on A, TX and tuning on B)',
 			'settings.station.splitRunning' => 'Running',
 			'settings.station.splitRunningDetail' => 'Running (RX and tuning on A, TX on B)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.secondReceiver' => 'Second Receiver',
 			'settings.station.secondReceiverFollows' => 'Second Receiver Follows',
 			'settings.station.secondReceiverFollowsNothing' => 'Nothing, tuned on its own',
@@ -17016,8 +17046,6 @@ extension on Translations {
 			'settings.station.secondReceiverFollowsTransmit' => 'The transmit frequency',
 			'settings.station.keyInUse' => 'CW Keying',
 			'settings.station.phoneKeying' => 'Phone Keying',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.phoneKeyingNone' => 'None',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'Memories in ${radio}',
 			'settings.station.phoneKeyingComputer' => 'Audio from this computer',
@@ -17523,6 +17551,8 @@ extension on Translations {
 			'settings.panels.station' => 'Station Configuration',
 			'settings.panels.stationDescription' => 'CAT control and more options',
 			'settings.panels.peers' => 'Peer Devices',
+			_ => null,
+		} ?? switch (path) {
 			'settings.panels.peersDescription' => 'Connect to other devices nearby',
 			'settings.showMoreSettings' => 'Show more settings',
 			'settings.gridPrecision' => 'Grid Precision',
@@ -17530,8 +17560,6 @@ extension on Translations {
 			'settings.gridPrecisionOpts.eight' => '8 digits (FN31pr55)',
 			'settings.gridPrecisionDescription.six' => '6 digits',
 			'settings.gridPrecisionDescription.eight' => '8 digits',
-			_ => null,
-		} ?? switch (path) {
 			'settings.systemLists.currentRadio' => 'Current Radio',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => 'Radio for Position ${position}',
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
@@ -18037,6 +18065,8 @@ extension on Translations {
 			'switchAccounts.serverRejected' => ({required Object error}) => 'The sync server rejected the request: ${error}',
 			'switchAccounts.noLinkCode' => 'The sync server did not return a link code. Try again later.',
 			'switchAccounts.noConfirmationCode' => 'The sync server did not send a confirmation code. Try again later.',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.switchNotAccepted' => 'That account did not accept the switch. Try linking it with an email address instead.',
 			'switchAccounts.requestFailed' => 'Something went wrong talking to the sync server. Try again later.',
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO', other: '${count} QSOs', ), 
@@ -18044,8 +18074,6 @@ extension on Translations {
 			'qsonImport.title' => 'Import QSON Operation',
 			'qsonImport.description' => 'Create a new operation from a QSON file, as Developer Mode exports one here or in PoLo.',
 			'qsonImport.importing' => ({required Object filename}) => 'Importing ${filename}…',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => 'Could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not UTF-8 text, so it is not a QSON file',

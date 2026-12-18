@@ -64,7 +64,7 @@ class ClusterSettingsGroup extends SettingsGroup {
       case _serverAction:
         await showHaloDialog<void>(
           context: context,
-          builder: (_) => ClusterServerDialog(settings: settings),
+          builder: (_) => ClusterServerDialog(settings: settings, cluster: cluster()),
         );
     }
   }
