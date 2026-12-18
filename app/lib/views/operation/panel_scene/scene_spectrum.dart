@@ -127,7 +127,9 @@ abstract class SceneSpectrumSource {
   /// or null once it shows none: where the span is the app's to choose, the
   /// scope is run wide enough for the widest. A [secondary] control's width
   /// sizes the scope as any does, and moves no other secondary one.
-  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false});
+  /// [pixels] is how many logical pixels wide it draws that width, for a
+  /// scope that can make its sweep as fine as the display shows.
+  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false, int? pixels});
 
   /// Whether a display other than [owner] that may move [uuid]'s scope shows
   /// its sweeps: one a secondary control leaves the scope to. [changes]
@@ -281,8 +283,9 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
   int _rowEpoch = 0;
 
   /// The width last told to a source, which source and node it was told for,
-  /// and whether as a secondary control: see [SceneSpectrumSource.showWidth].
-  (SceneSpectrumSource, String, int, bool)? _shown;
+  /// whether as a secondary control, and how many pixels wide it draws: see
+  /// [SceneSpectrumSource.showWidth].
+  (SceneSpectrumSource, String, int, bool, int)? _shown;
 
   /// The SDR [_followScope] asked to follow this control's radio, drawn or not.
   (SceneSpectrumSource, String)? _scopeFollowed;
@@ -949,7 +952,7 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
     if (_historyIdentity case (:final source, :final uuid)) _restoreNarrowedSweep(source, uuid);
     widget.source?.changes.removeListener(_onSourceChanged);
     _subscription?.cancel();
-    if (_shown case (final source, final uuid, _, _)) source.showWidth(uuid, this, null);
+    if (_shown case (final source, final uuid, _, _, _)) source.showWidth(uuid, this, null);
     if (_scopeFollowed case (final source, final uuid)) source.leaveScope(uuid, this);
     _staleTimer?.cancel();
     _cropTimer?.cancel();
@@ -1072,7 +1075,14 @@ class _SceneSpectrumViewState extends State<SceneSpectrumView> with TickerProvid
           final beside = levels?.over ?? true ? 0.0 : strip;
           final size = turned ? Size(box.maxWidth, box.maxHeight - beside) : Size(box.maxWidth - beside, box.maxHeight);
           _screen = size;
-          _laidOut = _canonical(way, size);
+          final laidOut = _canonical(way, size);
+          // Told after the frame: telling the source may start or resize a scope, which notifies.
+          if (laidOut.width.round() != _laidOut.width.round()) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showWidth();
+            });
+          }
+          _laidOut = laidOut;
           final spectrum = MouseRegion(
             cursor: _overClickable
                 ? SystemMouseCursors.click

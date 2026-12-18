@@ -85,9 +85,13 @@ class _Source extends ChangeNotifier implements SceneSpectrumSource {
   Listenable get equipmentChanges => this;
   final recentered = <int>[];
   final widths = <(String, Object), int>{};
+  final pixelsWide = <(String, Object), int?>{};
   @override
-  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false}) =>
-      widthHz == null ? widths.remove((uuid, owner)) : widths[(uuid, owner)] = widthHz;
+  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false, int? pixels}) {
+    widthHz == null ? widths.remove((uuid, owner)) : widths[(uuid, owner)] = widthHz;
+    widthHz == null ? pixelsWide.remove((uuid, owner)) : pixelsWide[(uuid, owner)] = pixels;
+  }
+
   @override
   bool ledElsewhere(String uuid, Object owner) => false;
   final recenteredRadios = <String>[];
@@ -1807,6 +1811,24 @@ void main() {
     expect(source.widths, isEmpty, reason: 'hidden, it draws nothing');
     await _show(tester, source: source);
     expect(source.widths.values, [0], reason: 'with no span it draws the whole sweep: no width, but a display a radio-set span must not cut');
+  });
+
+  // A scope sizes its bins for the pixels a display draws its width over: told none, or told them
+  // only once, a band scope dragged wider would stretch each bin into a block.
+  testWidgets('a control tells the source how many pixels wide it draws, again as it is resized', (tester) async {
+    final source = _Source();
+    double drawn() => tester
+        .getSize(
+          find.descendant(of: _spectrum('pan'), matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_PanPainter')),
+        )
+        .width;
+    await _show(tester, source: source, spectrum: const {'span': 20000});
+    expect(source.pixelsWide.values.single, drawn().round());
+    final narrow = source.pixelsWide.values.single!;
+    await _show(tester, source: source, spectrum: const {'span': 20000}, size: const Size(800, 300));
+    await tester.pump();
+    expect(source.pixelsWide.values.single, drawn().round());
+    expect(source.pixelsWide.values.single, greaterThan(narrow));
   });
 
   testWidgets('retained receiver views release only their own viewport demand when hidden or replaced', (tester) async {

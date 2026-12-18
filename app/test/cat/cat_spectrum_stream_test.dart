@@ -772,6 +772,67 @@ void main() {
       expect(scope.extras.single.span, 12000);
     });
 
+    // A Flex's DAX IQ at its narrowest rate sweeps 21 kHz in about 900 points; a band scope 720
+    // pixels wide showing 2.6 kHz of it would draw a hundred of them, each a block seven pixels wide.
+    test('a lone display whose crop of the sweep would be too coarse draws one of its own, at bins as fine as its pixels', () async {
+      final scope = driver.sessions.single
+        ..capabilities = const SpectrumCapabilities(spansHz: [10500, 21000, 42000, 84000], refMinDb: 0, refMaxDb: 1, refStepDb: 1, autoSpan: true)
+        ..running = true
+        ..spare = 2
+        ..anySpan = true;
+      final scopeDisplay = Object(), panel = Object(), drawn = <int>[];
+      final a = cat.spectrumFrames(uuid, owner: scopeDisplay).listen((f) => drawn.add(f.lowHz));
+      addTearDown(a.cancel);
+      cat.wantSpectrumWidth(uuid, scopeDisplay, 2600, pixels: 720);
+      // 12 kHz over 720 pixels wants bins no wider than 50 Hz, which the session's 23 Hz points are.
+      cat.wantSpectrumWidth(uuid, panel, 12000, pixels: 720);
+      await pumpEventQueue();
+      expect(scope.extras, isEmpty, reason: "before the session's first sweep there is no telling how coarse it is");
+      scope.sink.reportSpectrum(SpectrumFrame(lowHz: 7000000, highHz: 7021000, levels: Float32List(896), floorDb: 0, ceilingDb: 1, atMillis: 0));
+      await pumpEventQueue();
+      expect(scope.spans.last, 10500, reason: "the session's own still at a span it has");
+      expect(scope.extras.single.span, 1300, reason: 'the narrow display at its own width; the wider one crops');
+      expect(scope.extras.single.requests.last.binHz, closeTo(3 * 2600 / 720, .01), reason: 'three pixels a bin');
+      scope.extras.single.sweep(3);
+      await pumpEventQueue();
+      expect(drawn.last, 3);
+    });
+
+    // On a Flex of HaLo's own each sweep is a pan: asked again for a bin it has no use for, the pan's
+    // width would go to the radio with every step of a zoom and every pixel of a resize.
+    test("a radio's own sweep is not asked again as a display zooms within its span or is resized", () async {
+      final scope = driver.sessions.single
+        ..capabilities = spans
+        ..running = true
+        ..spare = 1;
+      final drawing = cat.spectrumFrames(uuid).listen((_) {});
+      addTearDown(drawing.cancel);
+      final panel = Object();
+      cat.wantSpectrumWidth(uuid, Object(), 160000, pixels: 720);
+      cat.wantSpectrumWidth(uuid, panel, 20000, pixels: 720);
+      await pumpEventQueue();
+      final asked = scope.extras.single.requests.length;
+      cat.wantSpectrumWidth(uuid, panel, 19000, pixels: 720);
+      cat.wantSpectrumWidth(uuid, panel, 19000, pixels: 900);
+      await pumpEventQueue();
+      expect(scope.extras.single.requests, hasLength(asked));
+      expect(scope.extras.single.requests.every((r) => r.binHz == null), isTrue);
+    });
+
+    test('a display that does not say its pixels crops as before', () async {
+      final scope = driver.sessions.single
+        ..capabilities = const SpectrumCapabilities(spansHz: [10500, 21000, 42000, 84000], refMinDb: 0, refMaxDb: 1, refStepDb: 1, autoSpan: true)
+        ..running = true
+        ..spare = 1
+        ..anySpan = true;
+      final drawing = cat.spectrumFrames(uuid).listen((_) {});
+      addTearDown(drawing.cancel);
+      cat.wantSpectrumWidth(uuid, Object(), 2600);
+      scope.sink.reportSpectrum(SpectrumFrame(lowHz: 7000000, highHz: 7021000, levels: Float32List(896), floorDb: 0, ceilingDb: 1, atMillis: 0));
+      await pumpEventQueue();
+      expect(scope.extras, isEmpty);
+    });
+
     test('with no sweep to spare, a narrower display crops the widest', () async {
       final scope = driver.sessions.single
         ..capabilities = spans

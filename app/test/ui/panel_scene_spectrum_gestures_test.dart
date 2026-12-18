@@ -80,7 +80,7 @@ class _Radio extends ChangeNotifier implements SceneSpectrumSource, SceneSpectru
   @override
   Listenable get equipmentChanges => this;
   @override
-  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false}) {
+  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false, int? pixels}) {
     widths.add(widthHz);
     asSecondary.add(secondary);
   }

@@ -192,7 +192,23 @@ class SpectrumRequest {
   /// Allow a narrower hardware sweep when it covers [hardwareWidthHz].
   final bool allowHardwareNarrowing;
 
-  const SpectrumRequest({this.mode, this.spanHz, this.refLevelDb, this.speed, this.centerHz, this.hardwareWidthHz, this.allowHardwareNarrowing = false});
+  /// The widest bin in Hz the displays drawing a sweep can show without
+  /// stretching it, for a sweep that sizes its own transform: it makes its
+  /// bins no wider, as far as its speed lets it reach back in time. Asked
+  /// with [spanHz], whose request it belongs to: null there is no display
+  /// saying, and the sweep's own default.
+  final double? binHz;
+
+  const SpectrumRequest({
+    this.mode,
+    this.spanHz,
+    this.refLevelDb,
+    this.speed,
+    this.centerHz,
+    this.hardwareWidthHz,
+    this.allowHardwareNarrowing = false,
+    this.binHz,
+  });
 }
 
 /// A session whose radio can stream its panadapter.

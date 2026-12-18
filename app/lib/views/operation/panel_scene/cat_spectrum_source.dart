@@ -261,8 +261,8 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
   /// Any panel that draws the scope, commanding the radio or not: the span
   /// it sizes is only ever one that changes nothing on the radio.
   @override
-  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false}) {
-    if (!_standIn(uuid)) cat.wantSpectrumWidth(uuid, owner, widthHz, leads: canCommand && !secondary);
+  void showWidth(String uuid, Object owner, int? widthHz, {bool secondary = false, int? pixels}) {
+    if (!_standIn(uuid)) cat.wantSpectrumWidth(uuid, owner, widthHz, leads: canCommand && !secondary, pixels: pixels);
   }
 
   @override

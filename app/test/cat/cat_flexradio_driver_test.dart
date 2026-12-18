@@ -394,6 +394,15 @@ void main() {
         }
         expect(sinkB.spectrumSettings.last.spanHz, 48000);
         expect(sinkB.spectrumSettings.last.speed, SpectrumSpeed.fast);
+        // The radio resolves a 1024th of the pan: a 2.6 kHz band scope cropping a 24 kHz pan
+        // draws a hundred points, where the radio would give it a thousand of a pan its own width.
+        ownA.setSpectrum(const SpectrumRequest(spanHz: 1300));
+        expect(sink.sent.last.trim(), endsWith('display pan set 0x40000002 bandwidth=0.003000'));
+        // A radio stating a higher floor would refuse that pan, and the display would crop a wider one saying nothing.
+        say(radio, 'S5AC2F980|display pan 0x40000002 min_bw=0.005000\n');
+        expect(ownA.spectrumCapabilities.spansHz.first, 3000);
+        ownA.setSpectrum(const SpectrumRequest(spanHz: 1300));
+        expect(sink.sent.last.trim(), endsWith('display pan set 0x40000002 bandwidth=0.006000'));
         for (final own in [ownA, ownB]) {
           own.teardown();
         }

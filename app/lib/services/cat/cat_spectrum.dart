@@ -8,6 +8,13 @@ part of 'cat_service.dart';
 /// crops the narrowest sweep that covers it.
 const spectrumExtraScopesMax = 3;
 
+/// The most logical pixels one point of a sweep is stretched over: wider, a
+/// signal draws as a block, and a display narrower than its sweep gets one of
+/// its own where the radio's sweeps take any span ([CatService.wantSpectrumWidth]).
+/// The same as a zoom's fit of a radio's own span (`_fitPixelsPerPoint` in
+/// scene_spectrum_gestures.dart): one rule for when a picture is too coarse.
+const spectrumPixelsPerPoint = 3;
+
 /// The wait before a sweep the radio turned down is asked for again, doubling
 /// each time up to [spectrumScopeRetryLongest]: a radio with no panadapter or
 /// channel free is not asked every few seconds for as long as a display wants
@@ -66,18 +73,30 @@ extension CatServiceSpectrum on CatService {
   ///
   /// [leads]: the display may move the scope, being neither secondary nor on
   /// a panel that may not command the radio ([spectrumLedElsewhere]).
-  void wantSpectrumWidth(String uuid, Object owner, int? widthHz, {bool leads = true}) {
+  ///
+  /// [pixels]: how many logical pixels wide the display draws that width.
+  /// Where sweeps beyond the session's own take any span, a display whose
+  /// crop of the session's sweep would stretch each of its points over more
+  /// than [spectrumPixelsPerPoint] pixels gets one of its own, with bins no
+  /// wider than that ([SpectrumRequest.binHz]).
+  void wantSpectrumWidth(String uuid, Object owner, int? widthHz, {bool leads = true, int? pixels}) {
     // A display closing after its radio was removed has nothing to take back.
     final runtime = widthHz == null ? _runtimes[uuid] : _runtimeFor(uuid);
     if (runtime == null) return;
     final (led, leading) = (runtime.spectrumLeaders.contains(owner), widthHz != null && leads);
-    if (runtime.spectrumWidths[owner] == widthHz && led == leading) return;
+    if (widthHz == null || pixels == null || pixels <= 0) pixels = null;
+    if (runtime.spectrumWidths[owner] == widthHz && runtime.spectrumPixels[owner] == pixels && led == leading) return;
     // A display arriving or leaving is a new arrangement, worth asking for again soon; a zoom is not.
     if (runtime.spectrumWidths.containsKey(owner) != (widthHz != null)) _spectrumScopesAfresh(runtime);
     if (widthHz == null) {
       runtime.spectrumWidths.remove(owner);
     } else {
       runtime.spectrumWidths[owner] = widthHz;
+    }
+    if (pixels == null) {
+      runtime.spectrumPixels.remove(owner);
+    } else {
+      runtime.spectrumPixels[owner] = pixels;
     }
     leading ? runtime.spectrumLeaders.add(owner) : runtime.spectrumLeaders.remove(owner);
     // A leader arriving or leaving is what a secondary display reads: told after the frame, as one
@@ -177,8 +196,8 @@ extension CatServiceSpectrum on CatService {
     final look = (settings.speed, settings.refLevelDb);
     if (look == runtime.spectrumLook) return;
     runtime.spectrumLook = look;
-    for (final (:scope, span: _) in runtime.spectrumScopes.values.toList()) {
-      _lookOf(runtime, scope);
+    for (final open in runtime.spectrumScopes.values.toList()) {
+      _lookOf(runtime, open.scope);
     }
   }
 
@@ -503,6 +522,7 @@ extension CatServiceSpectrum on CatService {
     }
     runtime.spectrumStarted = wanted;
     runtime.spectrumSpanAsked = null;
+    runtime.spectrumPointHz = null;
     _closeSpectrumScopes(runtime);
     _allowSpectrumScopes(runtime);
     try {
@@ -542,14 +562,30 @@ extension CatServiceSpectrum on CatService {
     // where it takes any, which a crop of a rounded-up span would spread over few of its points.
     final anySpan = session is MultiScopeSession && session.scopesTakeAnySpan;
     final span = snapped(widths.values.reduce((a, b) => a > b ? a : b));
+    // The widest bin each display that says its width in pixels can show unstretched.
+    final bins = {
+      for (final MapEntry(key: owner, value: pixels) in runtime.spectrumPixels.entries)
+        if (widths[owner] case final width?) owner: spectrumPixelsPerPoint * width / pixels,
+    };
+    // A display narrower than the session's sweep by less than one of its spans would crop it, and
+    // stretch each of its points over many pixels: one of its own where the crop is too coarse.
+    bool cropTooCoarse(Object owner) => switch ((runtime.spectrumPointHz, bins[owner])) {
+      (final has?, final wants?) => has > wants,
+      _ => false,
+    };
     final named = {
       for (final MapEntry(key: owner, value: width) in widths.entries)
         owner: switch (snapped(width)) {
-          final own when anySpan && own < span => (width + 1) ~/ 2,
+          final own when anySpan && (own < span || cropTooCoarse(owner)) => (width + 1) ~/ 2,
           final own => own,
         },
     };
     final spans = [span, ...named.values.where((s) => s < span).toSet().toList()..sort((a, b) => b.compareTo(a))];
+    // Each sweep beyond the session's at bins as fine as the finest of its displays wants.
+    double? binFor(int span) => [
+      for (final MapEntry(key: owner, value: half) in named.entries)
+        if (half == span) ?bins[owner],
+    ].fold<double?>(null, (a, b) => a == null || b < a ? b : a);
     if (runtime.spectrumSpanAsked != span) {
       try {
         if (session.setSpectrum(SpectrumRequest(spanHz: span))) runtime.spectrumSpanAsked = span;
@@ -558,7 +594,9 @@ extension CatServiceSpectrum on CatService {
       }
     }
     final extras = (runtime.spectrumScopeLimit ?? spans.length).clamp(0, spectrumExtraScopesMax);
-    _spectrumScopes(runtime, session, spans.skip(1).take(extras).toList());
+    // Only a sweep transformed here has bins to size: a radio's own sweep, asked again for a bin, is
+    // a pan's width sent again with every step of a zoom.
+    _spectrumScopes(runtime, session, [for (final s in spans.skip(1).take(extras)) (span: s, binHz: anySpan ? binFor(s) : null)]);
     // The narrowest scope at least as wide as each display's span: its own where one runs.
     final running = [(0, span), for (final MapEntry(:key, :value) in runtime.spectrumScopes.entries) (key, value.span ?? span)]
       ..sort((a, b) => a.$2.compareTo(b.$2));
@@ -595,7 +633,7 @@ extension CatServiceSpectrum on CatService {
   /// those already open are given new spans rather than closed and opened
   /// again, since a zoom passes through several, and a sweep is a panadapter
   /// on some radios.
-  void _spectrumScopes(_NodeRuntime runtime, SpectrumSession session, List<int> spans) {
+  void _spectrumScopes(_NodeRuntime runtime, SpectrumSession session, List<({int span, double? binHz})> spans) {
     final open = runtime.spectrumScopes.entries.toList()..sort((a, b) => (b.value.span ?? 0).compareTo(a.value.span ?? 0));
     for (final entry in open.skip(spans.length)) {
       runtime.spectrumScopes.remove(entry.key);
@@ -615,17 +653,19 @@ extension CatServiceSpectrum on CatService {
           return _refuseSpectrumScopes(runtime, null, retry: false);
         }
         if (scope == null) return _refuseSpectrumScopes(runtime, t.settings.station.spectrumNoSweepToSpare, retry: true);
-        runtime.spectrumScopes[key] = (scope: scope, span: null);
+        runtime.spectrumScopes[key] = (scope: scope, span: null, binHz: null);
         // Said while it was being opened, before it was one of the sweeps.
         if (sink.opening case final message?) return _dropSpectrumScope(runtime, key, message);
         sink.opening = null;
         sink.opened = true;
         _lookOf(runtime, scope);
       }
-      final (:scope, :span) = runtime.spectrumScopes[key]!;
-      if (span == spans[i]) continue;
+      final (:scope, :span, :binHz) = runtime.spectrumScopes[key]!;
+      if (span == spans[i].span && binHz == spans[i].binHz) continue;
       try {
-        if (scope.setSpectrum(SpectrumRequest(spanHz: spans[i]))) runtime.spectrumScopes[key] = (scope: scope, span: spans[i]);
+        if (scope.setSpectrum(SpectrumRequest(spanHz: spans[i].span, binHz: spans[i].binHz))) {
+          runtime.spectrumScopes[key] = (scope: scope, span: spans[i].span, binHz: spans[i].binHz);
+        }
       } catch (e, st) {
         ErrorReportingService.report(e, st, context: 'cat:spectrum-span');
       }
@@ -695,8 +735,8 @@ extension CatServiceSpectrum on CatService {
     runtime.spectrumScopes.clear();
     runtime.spectrumScopeOf.clear();
     _setSpectrumCrops(runtime, const {});
-    for (final (:scope, span: _) in open) {
-      _closeSpectrumScope(scope);
+    for (final closing in open) {
+      _closeSpectrumScope(closing.scope);
     }
   }
 
@@ -707,6 +747,7 @@ extension CatServiceSpectrum on CatService {
     _setSpectrumCrops(runtime, const {});
     _allowSpectrumScopes(runtime);
     runtime.spectrumLook = null;
+    runtime.spectrumPointHz = null;
   }
 
   void _closeSpectrumScope(SpectrumScope scope) {
@@ -727,8 +768,18 @@ extension _CatServiceQuietSweeps on CatService {
     // A gap past two seconds is a pause — a transmission, a retune — not how often the scope sweeps.
     final every = gap == null || gap > 2000 ? last?.every : (last?.every == null ? gap : (last!.every! * .8 + gap * .2).round());
     runtime.spectrumLastSweeps[key] = _LastSweep(frame, now, every);
+    if (key == 0 && frame.levels.isNotEmpty) _spectrumPointHz(runtime, (frame.highHz - frame.lowHz) / frame.levels.length);
     runtime.spectrumQuiet ??= Timer.periodic(spectrumQuietEvery, (_) => _quietSweeps(runtime));
     runtime.spectrum?.add((key, frame));
+  }
+
+  /// The session's sweep is as fine as [hz] a point: a display cropping it may now need a sweep of
+  /// its own, or no longer. Weighed again only for a real change, as a rate or span change makes.
+  void _spectrumPointHz(_NodeRuntime runtime, double hz) {
+    final had = runtime.spectrumPointHz;
+    if (had != null && (hz - had).abs() <= had * .01) return;
+    runtime.spectrumPointHz = hz;
+    if (runtime.spectrumPixels.isNotEmpty) _scheduleSpectrumDemand(runtime);
   }
 
   void _quietSweeps(_NodeRuntime runtime) {

@@ -14,7 +14,8 @@ part of 'scene_spectrum.dart';
 /// further, the trace is a few straight strokes — and how far apart they
 /// may be where a zoom ends before the radio's span is narrowed: closer,
 /// the span is left alone, since each change jolts the radio's own screen
-/// and restretches the waterfall.
+/// and restretches the waterfall. The fit is the rule a sweep computed from
+/// IQ is held to as well (`spectrumPixelsPerPoint` in cat_spectrum.dart).
 const _zoomPixelsPerPoint = 10.0, _fitPixelsPerPoint = 3.0;
 
 /// Where a drag, a pinch or a trackpad gesture took hold: whether it zooms,

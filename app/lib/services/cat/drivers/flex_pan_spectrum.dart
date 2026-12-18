@@ -21,8 +21,13 @@ import '../spectrum.dart';
 import '../spectrum_fft.dart';
 import 'flex_spectrum.dart';
 
-/// The half-widths offered: from a single signal to a whole HF sub-band.
-const flexPanSpans = [12000, 24000, 48000, 96000, 192000, 384000];
+/// The half-widths offered: from a single signal to a whole HF sub-band. A
+/// carrier is a 1024th of the pan wide (below), so a display narrower than
+/// the narrowest pan draws few points of it: the narrowest is 3 kHz, short
+/// of the floor RadioRoom states (`min_bw=0.001230`, 4.3.16). A pan stating
+/// a higher one is offered none narrower: asked, it would refuse, and the
+/// display would crop a wider pan saying nothing.
+const flexPanSpans = [1500, 3000, 6000, 12000, 24000, 48000, 96000, 192000, 384000];
 
 /// The window the pan's rows span. Fixed and wide, so a level is never
 /// clipped and the display scales locally, as every other radio's does; at
@@ -114,7 +119,13 @@ class FlexPanSpectrum implements FlexSliceSpectrum, SpectrumScope {
 
   @override
   SpectrumCapabilities get capabilities => SpectrumCapabilities(
-    spansHz: flexPanSpans,
+    spansHz: switch (double.tryParse(_status(_pan)?['min_bw'] ?? '')) {
+      final mhz? => [
+        for (final (i, half) in flexPanSpans.indexed)
+          if (2 * half >= mhz * 1e6 || i == flexPanSpans.length - 1) half,
+      ],
+      null => flexPanSpans,
+    },
     refMinDb: -30,
     refMaxDb: 30,
     refStepDb: 1,

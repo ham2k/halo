@@ -81,6 +81,34 @@ void main() {
     expect(IqSubScope.sizeFor(384000, 5000), 16384, reason: 'no larger, however narrow the span');
   });
 
+  // A bin is as narrow as the window is long: sized for the bins alone, a 2.6 kHz band scope on a
+  // Flex at 24 kHz would reach back over half a second, and smear every dit into the next.
+  test('bins as fine as the display asks, reaching back no further than its speed allows', () {
+    expect(IqSubScope.sizeFor(24000, 1300, binHz: 7.2), 4096, reason: '5.9 Hz bins, 171 ms');
+    expect(IqSubScope.sizeFor(24000, 1300, binHz: 2), 4096, reason: 'mid speed stops at 180 ms');
+    expect(IqSubScope.sizeFor(24000, 1300, binHz: 2, speed: SpectrumSpeed.slow), 8192, reason: 'slow takes 341 ms');
+    expect(IqSubScope.sizeFor(24000, 1300, binHz: 2, speed: SpectrumSpeed.fast), 2048, reason: 'fast stops at 85 ms');
+    expect(IqSubScope.sizeFor(24000, 9000, binHz: 50), 512, reason: 'no finer than asked');
+  });
+
+  // A sweep is given new spans rather than reopened, so the displays drawing it change under it: a
+  // bin kept from one that has gone would hold the transform long for displays that never asked.
+  test('a span asked with no bin goes back to the default bins', () {
+    final sink = _Sink();
+    final scope = IqSubScope(sink: sink, receiverHz: () => null, closed: (_) {}, moveIq: (_) => true)
+      ..setSpectrum(const SpectrumRequest(spanHz: 12000, binHz: 100));
+    int points() {
+      for (var start = 0; start < 2 * 16384; start += 4096) {
+        scope.feed(_carriers(start, 4096, [0]), rate: _rate, iqCenterHz: _iqCenter, visibleHalfWidth: _visible);
+      }
+      return sink.frames.last.levels.length;
+    }
+
+    expect(points(), lessThan(300), reason: '94 Hz bins across 24 kHz');
+    scope.setSpectrum(const SpectrumRequest(spanHz: 12000));
+    expect(points(), greaterThan(1000), reason: 'a thousand points or more across the span');
+  });
+
   test("sits on the receiver, stops at the IQ's clear edge, and goes where a display puts it", () {
     final sink = _Sink();
     var receiver = _iqCenter + 3000;

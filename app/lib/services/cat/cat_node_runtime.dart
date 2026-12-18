@@ -133,8 +133,8 @@ class _NodeRuntime {
   bool get spectrumWanted => (spectrum?.hasListener ?? false) || (iqListeners.isNotEmpty && (session == null || session is IqSession));
 
   /// The sweeps opened beyond the session's own ([MultiScopeSession]), by
-  /// key, with the span each was last asked for.
-  final spectrumScopes = <int, ({SpectrumScope scope, int? span})>{};
+  /// key, with the span and bin each was last asked for.
+  final spectrumScopes = <int, ({SpectrumScope scope, int? span, double? binHz})>{};
   int spectrumScopeKeys = 0;
 
   /// The scope whose sweeps each display draws; absent is the session's own.
@@ -174,6 +174,13 @@ class _NodeRuntime {
   /// The width in Hz each display drawing this scope shows, by display: see
   /// [CatService.wantSpectrumWidth].
   final spectrumWidths = <Object, int>{};
+
+  /// How many logical pixels wide each display in [spectrumWidths] draws it, where it says.
+  final spectrumPixels = <Object, int>{};
+
+  /// The Hz each point of the session's own sweep covers, from its latest: what a
+  /// display cropping it gets, which [CatService.wantSpectrumWidth] weighs.
+  double? spectrumPointHz;
 
   /// The displays in [spectrumWidths] that may move the scope: neither
   /// secondary nor on a panel that may not command the radio

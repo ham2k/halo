@@ -25,19 +25,24 @@ extension _SpectrumWindow on _SceneSpectrumViewState {
   }
 
   /// Tells the source the width this control crops its sweeps to while it
-  /// draws them, 0 for the whole sweep; a [SceneSpectrumSpec.secondary]
-  /// control none, so its width widens no scope.
+  /// draws them, 0 for the whole sweep, and how many pixels wide it draws
+  /// them; a [SceneSpectrumSpec.secondary] control none, so its width widens
+  /// no scope.
   void _showWidth() {
     final (source, uuid, width) = (widget.source, _uuid, (_viewWidth ?? _number(_spec.span))?.round());
     // Whether it is secondary is part of what it tells: the same width asked as the other kind
     // leads, or stops leading, another band map.
-    final now = source == null || uuid == null || _secondary ? null : (source, uuid, width == null || width <= 0 ? 0 : width, _spec.secondary);
+    final now = source == null || uuid == null || _secondary
+        ? null
+        : (source, uuid, width == null || width <= 0 ? 0 : width, _spec.secondary, _laidOut.width.round());
     if (now == _shown) return;
     // A zoom only changes the width: given back first, every display would hear of one leaving and
     // one arriving, several times a second.
-    if (_shown case (final source, final uuid, _, _) when now?.$1 != source || now?.$2 != uuid) source.showWidth(uuid, this, null);
+    if (_shown case (final source, final uuid, _, _, _) when now?.$1 != source || now?.$2 != uuid) source.showWidth(uuid, this, null);
     _shown = now;
-    if (now case (final source, final uuid, final width, final secondary)) source.showWidth(uuid, this, width, secondary: secondary);
+    if (now case (final source, final uuid, final width, final secondary, final pixels)) {
+      source.showWidth(uuid, this, width, secondary: secondary, pixels: pixels > 0 ? pixels : null);
+    }
   }
 
   /// The node this control draws: the SDR its `scope` names, or its radio's scope. Either way only

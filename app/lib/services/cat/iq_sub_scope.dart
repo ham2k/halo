@@ -26,6 +26,12 @@ const _maxSize = 16384;
 
 const _sweepsPerSecond = {SpectrumSpeed.slow: 8, SpectrumSpeed.mid: 15, SpectrumSpeed.fast: 25};
 
+/// How far back in time, in seconds, one sweep's transform may reach. A bin
+/// is as narrow as the window is long, and a window several waterfall rows
+/// long smears keying across them: the speed the operator picks is how much
+/// of that they will take for a finer picture.
+const _longestWindow = {SpectrumSpeed.slow: 0.36, SpectrumSpeed.mid: 0.18, SpectrumSpeed.fast: 0.09};
+
 class IqSubScope implements SpectrumScope {
   final SpectrumSink sink;
 
@@ -46,6 +52,9 @@ class IqSubScope implements SpectrumScope {
   /// The half-width asked of it, where a display put its middle, and the
   /// IQ's centre when it did.
   int? _halfWidth, _askedCenter, _askedAtIq;
+
+  /// The widest bin the displays drawing it can show unstretched ([SpectrumRequest.binHz]).
+  double? _binHz;
   SpectrumSettings _settings = const SpectrumSettings(speed: SpectrumSpeed.mid, refLevelDb: 0);
   bool _closed = false;
 
@@ -59,7 +68,11 @@ class IqSubScope implements SpectrumScope {
   @override
   bool setSpectrum(SpectrumRequest request) {
     if (_closed) return false;
-    if (request.spanHz case final span?) _halfWidth = span;
+    if (request.spanHz case final span?) {
+      _halfWidth = span;
+      // Kept from a display that has gone, a finer bin would hold the transform long for nobody.
+      _binHz = request.binHz;
+    }
     if (request.centerHz case final hz?) {
       _askedCenter = hz;
       _askedAtIq = _iqCenter;
@@ -101,13 +114,16 @@ class IqSubScope implements SpectrumScope {
   }
 
   /// The transform's size for a span [half] either side out of IQ at [rate]:
-  /// the smallest giving the span half [_points] of its own or more, so it is
-  /// drawn unpooled. Twice that is twice the work and twice the time each
-  /// sweep spans, smearing keying across the waterfall's rows.
+  /// the smallest whose bins are no wider than [binHz] — by default, giving
+  /// the span half [_points] of its own or more, so it is drawn unpooled —
+  /// and no longer than [speed] lets a sweep reach back
+  /// ([_longestWindow]). Twice that is twice the work and twice the time
+  /// each sweep spans, smearing keying across the waterfall's rows.
   @visibleForTesting
-  static int sizeFor(int rate, int half) {
+  static int sizeFor(int rate, int half, {double? binHz, SpectrumSpeed speed = SpectrumSpeed.mid}) {
+    final widest = binHz ?? 4 * half / _points, longest = rate * _longestWindow[speed]!;
     var size = 256;
-    while (size < _maxSize && size * 4 * half < _points * rate) {
+    while (size < _maxSize && rate / size > widest && size * 2 <= longest) {
       size <<= 1;
     }
     return size;
@@ -118,7 +134,7 @@ class IqSubScope implements SpectrumScope {
   void feed(Float32List interleaved, {required int rate, required int iqCenterHz, required int visibleHalfWidth}) {
     if (_closed || rate <= 0) return;
     final half = (_halfWidth ?? visibleHalfWidth).clamp(1, visibleHalfWidth);
-    final size = sizeFor(rate, half);
+    final size = sizeFor(rate, half, binHz: _binHz, speed: _settings.speed ?? SpectrumSpeed.mid);
     // A middle a display put before the IQ moved elsewhere goes back to the receiver: held, it
     // would draw an edge of the new band.
     if ((_askedCenter, _askedAtIq) case (final asked?, final at?) when at != iqCenterHz && (asked - iqCenterHz).abs() > visibleHalfWidth - half) {
