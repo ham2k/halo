@@ -1282,10 +1282,12 @@ export interface PanelSceneTextRun {
   color?: string
   /** Drawn behind the run's glyphs, in the same notations as `color`. */
   background?: string
-  /** 100 to 900; omitted, the style's own. */
+  /** 100 to 900; omitted, the style's own. The `mono` face draws 100 to 700. */
   weight?: number
   italic?: boolean
   underline?: boolean
+  /** A line through the run, as for a word struck out. */
+  strikethrough?: boolean
 }
 
 /** A `richText` control (extension API 35). Its `style` is the typography role every run starts from. */

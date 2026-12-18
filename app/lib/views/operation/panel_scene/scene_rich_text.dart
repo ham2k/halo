@@ -106,6 +106,13 @@ class _SceneRichTextViewState extends State<SceneRichTextView> {
     });
   }
 
+  static TextDecoration? _decoration(SceneTextRun run) => switch ((run.underline, run.strikethrough)) {
+    (false, false) => null,
+    (true, false) => TextDecoration.underline,
+    (false, true) => TextDecoration.lineThrough,
+    (true, true) => TextDecoration.combine([TextDecoration.underline, TextDecoration.lineThrough]),
+  };
+
   TextSpan _span(SceneTextRun run, bool clickable) => TextSpan(
     text: run.text,
     mouseCursor: clickable && run.clickable ? SystemMouseCursors.click : MouseCursor.defer,
@@ -113,8 +120,11 @@ class _SceneRichTextViewState extends State<SceneRichTextView> {
       color: run.color,
       backgroundColor: run.background,
       fontWeight: run.weight == null ? null : FontWeight.values[((run.weight! / 100).round() - 1).clamp(0, 8)],
+      // The app's faces are variable fonts: the weight alone picks no
+      // thinner or bolder glyphs, only a synthetic bold.
+      fontVariations: run.weight == null ? null : [FontVariation('wght', run.weight!)],
       fontStyle: run.italic ? FontStyle.italic : null,
-      decoration: run.underline ? TextDecoration.underline : null,
+      decoration: _decoration(run),
     ),
   );
 

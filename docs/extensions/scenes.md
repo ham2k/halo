@@ -1271,8 +1271,8 @@ may add:
 | --- | --- |
 | `text` | The text. `\n` breaks the line |
 | `color`, `background` | `#RRGGBB`, `#AARRGGBB` or a theme color's name; the background is drawn behind the run's glyphs |
-| `weight` | 100 to 900 |
-| `italic`, `underline` | `true` to set them |
+| `weight` | 100 to 900; `mono` is drawn from 100 to 700, so heavier is 700 |
+| `italic`, `underline`, `strikethrough` | `true` to set them |
 | `event` | Sent as the action, with `activate`, when the run is tapped |
 | `menu` | `[{ label, event }]`, up to 32, opened on a right-click or a long press, and on a tap when there is no `event`. Picking an item sends its event |
 | `id` | Sent as the event's `layer`, telling apart two runs that send the same event |

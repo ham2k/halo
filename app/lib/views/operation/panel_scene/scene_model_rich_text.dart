@@ -20,7 +20,7 @@ class SceneTextRun {
 
   /// A CSS weight, 100 to 900.
   final double? weight;
-  final bool italic, underline;
+  final bool italic, underline, strikethrough;
 
   SceneTextRun(Map<dynamic, dynamic> json)
     : text = string(json, 'text'),
@@ -31,7 +31,8 @@ class SceneTextRun {
       background = _color(json, 'background'),
       weight = json['weight'] == null ? null : number(json, 'weight', min: 100, max: 900),
       italic = json['italic'] == true,
-      underline = json['underline'] == true {
+      underline = json['underline'] == true,
+      strikethrough = json['strikethrough'] == true {
     if (menu != null && menu!.isEmpty) throw const FormatException('Invalid scene text run: an empty menu');
   }
 

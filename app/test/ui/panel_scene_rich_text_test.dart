@@ -221,6 +221,32 @@ void main() {
     expect(actions, ['set', 'call']);
   });
 
+  // A decoder tells how sure it is by weight, thinner than the text around a
+  // word as well as bolder, and strikes out a call already worked.
+  testWidgets("a run's weight reaches the variable face, and its decorations combine", (tester) async {
+    await show(
+      tester,
+      copy([
+        cq,
+        {'text': 'K1ABC', 'weight': 300, 'strikethrough': true},
+        {'text': ' '},
+        {'text': 'ZG', 'weight': 700, 'underline': true, 'strikethrough': true},
+      ]),
+    );
+    final styles = <String, TextStyle?>{};
+    tester.renderObject<RenderParagraph>(find.byType(RichText).first).text.visitChildren((span) {
+      if (span is TextSpan && span.text != null) styles[span.text!] = span.style;
+      return true;
+    });
+
+    final thin = styles['K1ABC']!;
+    expect(thin.fontWeight, FontWeight.w300);
+    expect(thin.fontVariations, [const FontVariation('wght', 300)], reason: 'the weight alone picks no thinner glyphs from a variable face');
+    expect(thin.decoration, TextDecoration.lineThrough);
+    expect(styles['ZG']!.decoration, TextDecoration.combine([TextDecoration.underline, TextDecoration.lineThrough]));
+    expect(styles['CQ TEST ']!.fontVariations, isNull, reason: 'a run without a weight keeps the style its role gives it');
+  });
+
   // A row hands its unflexed children no width to fill.
   testWidgets('placed in a row, it is as wide as its text', (tester) async {
     final doc = copy([cq, call]);
