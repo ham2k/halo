@@ -251,6 +251,10 @@ export interface PanelSceneLayer {
  * - `nativeSwitch`, `nativeCheckbox`: a number, 1 or 0. Shows `label` beside it.
  * - `nativeChip`: with `value`, a toggle (1 or 0); without, an action that sends `activate`.
  * - `nativeText`: shows `label`, or its bound value. Sends nothing.
+ * - `richText`: `runs` of styled text, wrapped to the control's width and scrolled within its
+ *   height; a run with an `event` sends it as `activate` when tapped, and one with a `menu` opens
+ *   it on a right-click or long press. Takes no `value` or `event`; see `PanelSceneRichText`.
+ *   Extension API 35.
  * - `bandScope`: a band scope — the radio's spectrum and waterfall, drawn by the host from sweeps
  *   that never reach the extension. Needs `requiresRadioRead`; a host without the feature, or a
  *   radio without a scope, shows why instead. A click sends `commit` with the frequency as `value`.
@@ -284,6 +288,7 @@ export type PanelSceneControlKind =
   | "zoom"
   | "rotatorMap"
   | "map"
+  | "richText"
 
 /** A literal, or the name of a scene value — which a slider with no `event` retunes with no bridge call. */
 export type PanelSceneSpectrumNumber = number | string
@@ -1263,7 +1268,35 @@ export interface PanelSceneMap {
   dwell?: number
 }
 
-export interface PanelSceneControl extends PanelSceneSpectrum, PanelSceneRotatorMap, PanelSceneMap {
+/** One stretch of a `richText` control's text, in one style. */
+export interface PanelSceneTextRun {
+  /** The text; `\n` breaks the line. */
+  text: string
+  /** Sent as the event's `layer`, telling apart two runs that send the same event. */
+  id?: string
+  /** Sent as the action, with `activate`, when the run is tapped. */
+  event?: string
+  /** Opened on a right-click or a long press, and on a tap when the run has no `event`. Picking an item sends its event. */
+  menu?: { label: string; event: string }[]
+  /** `#RRGGBB`, `#AARRGGBB` or a theme color's name; omitted, the text's own. */
+  color?: string
+  /** Drawn behind the run's glyphs, in the same notations as `color`. */
+  background?: string
+  /** 100 to 900; omitted, the style's own. */
+  weight?: number
+  italic?: boolean
+  underline?: boolean
+}
+
+/** A `richText` control (extension API 35). Its `style` is the typography role every run starts from. */
+export interface PanelSceneRichText {
+  /** At most 2,000, holding at most 20,000 characters together. */
+  runs?: PanelSceneTextRun[]
+  /** Keeps the end in view as runs are added, until the operator scrolls back; scrolling to the end again follows again. */
+  followEnd?: boolean
+}
+
+export interface PanelSceneControl extends PanelSceneSpectrum, PanelSceneRotatorMap, PanelSceneMap, PanelSceneRichText {
   id: string
   label: string
   kind: PanelSceneControlKind
@@ -1335,7 +1368,7 @@ export interface PanelSceneControl extends PanelSceneSpectrum, PanelSceneRotator
   icon?: string
   /** `nativeTextField` and `nativeDropdown`: shown while empty. */
   placeholder?: string
-  /** `nativeText` only: a typography role from the render environment. Default `body`. */
+  /** `nativeText` and `richText` only: a typography role from the render environment. Default `body`. */
   style?: "body" | "label" | "title" | "display" | "mono"
   /** `nativeText` only. Default `start`. */
   align?: "start" | "center" | "end"

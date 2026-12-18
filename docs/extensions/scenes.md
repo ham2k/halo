@@ -39,7 +39,7 @@ that must reach an app older than API 5 keeps that name and the lower level.
 | 26 | the map's `globe` projection, its `depth` and `atmosphere` |
 | 28 | the map's `dwell`, and its `dwell` and `dwellEnd` gestures; the band scope's `secondary` |
 | 31 | an event answer's `openUrl`, a page opened in the browser, and an event's `modifiers`; a band scope's `scope` |
-| 35 | an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id; an event answer's `close` |
+| 35 | an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id; an event answer's `close`; the rich text control (`richText`) and an event's `layer` naming its run |
 
 A bundle declares the highest level it uses; an app speaking less refuses it
 at install rather than showing the panel as an unknown kind.
@@ -144,6 +144,7 @@ and never reaches the extension. `value` names what it shows and sets.
 | `bandScope` | | `commit` with the frequency clicked, where the scene hears its tunes; `activate` from an annotation or a layer; `change` and `commit` for a zoom, pan, split or level drag it hears | below |
 | `rotatorMap` | | `commit` with the bearing clicked, where the scene hears its turns; `activate` from a decoration; `commit` for a zoom or pan | below |
 | `map` | | `commit` with the place clicked; `activate` from a marker, a line or a circle; `commit` for a zoom, a pan or a reset | API 25; below |
+| `richText` | | `activate` from a run | `runs`, `followEnd`, `style` (the typography role every run starts from); API 35; [below](#rich-text) |
 | `zoom` | | `commit` with the factor, on release | `min`, `max` (the factors allowed); needs `event`; only with `scroll`; API 12; below |
 
 The three drawn kinds are invisible hit areas over artwork you paint; the
@@ -345,7 +346,7 @@ event: {
   value?: number                    // for a control bound to `values`
   text?: string                     // for a control bound to `strings`
   annotation?: string               // a band scope annotation's id
-  layer?: string                    // a band scope layer's id; API 17; a rotator map decoration's; API 23
+  layer?: string                    // a band scope layer's id; API 17; a rotator map decoration's; API 23; a rich text run's; API 35
   gesture?: "zoom" | "pan" | "split" | "floor" | "range" | "speed"  // a band scope gesture; API 17; a rotator map's zoom or pan; API 23
   at?: {                            // where a band scope annotation or layer was clicked; API 17
     x: number, y: number            // pixels in the control, the ones a layer's `px` measures
@@ -1257,6 +1258,53 @@ them on a `reset`. A render that changes `home` or `zoom.initial` to
 anywhere else moves the view there, and a change of `projection` keeps the
 place in the view's middle; one that leaves them alone leaves the
 operator's view alone.
+
+## Rich text
+
+A `richText` control (API 35) shows `runs` of text, each in a style of its
+own, wrapped to the control's width: a decoder's copy with each callsign
+coloured by how sure it is, a log of what was heard. The control's `style`
+is the typography role they start from (`mono` for copied CW), and each run
+may add:
+
+| Field | |
+| --- | --- |
+| `text` | The text. `\n` breaks the line |
+| `color`, `background` | `#RRGGBB`, `#AARRGGBB` or a theme color's name; the background is drawn behind the run's glyphs |
+| `weight` | 100 to 900 |
+| `italic`, `underline` | `true` to set them |
+| `event` | Sent as the action, with `activate`, when the run is tapped |
+| `menu` | `[{ label, event }]`, up to 32, opened on a right-click or a long press, and on a tap when there is no `event`. Picking an item sends its event |
+| `id` | Sent as the event's `layer`, telling apart two runs that send the same event |
+
+```js
+{ id: "copy", kind: "richText", label: "Copy", style: "mono", followEnd: true,
+  runs: [
+    { text: "CQ TEST " },
+    { text: "9A1A", weight: 700, color: "primary", event: "call", id: "9A1A",
+      menu: [{ label: "Use as call", event: "call" }, { label: "Spot it", event: "spot" }] },
+    { text: " 5NN " },
+    { text: "ZG", weight: 700, color: "tertiary", event: "exchange", id: "ZG" },
+  ] }
+```
+
+- **It fills its height and scrolls what does not fit.** Given a rect, or a
+  `height` or `flex` in a layout, the text scrolls within it; an unflexed
+  child of a column with no `height` is as tall as its text and does not
+  scroll.
+- **`followEnd: true` keeps the newest text in view.** As a render adds
+  runs the control scrolls to the end, until the operator scrolls back from
+  it to read; scrolling to the end again follows again. Without it the
+  scroll stays where the operator left it.
+- **Every click is heard.** Clicks on runs are never folded together, as a
+  slider's movements are, so two calls clicked in quick succession arrive as
+  two events.
+- **A render lays out every run.** At most 2,000 runs, holding at most
+  20,000 characters together; past either the scene is refused. Keep what the
+  operator can scroll back to, not the whole session: a decoder's last few
+  hundred lines.
+- The control takes no `value` and no `event`: its runs carry the events. A
+  disabled one shows its text and sends nothing.
 
 ## Radio values
 

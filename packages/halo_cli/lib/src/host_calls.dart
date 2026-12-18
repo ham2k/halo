@@ -395,7 +395,8 @@ class CliHostCalls {
         ];
 
       case 'scoreCandidates':
-        // Judged against the operation open in front, and a CLI has none.
+      case 'getExchangeFields':
+        // Both read the operation open in front, and a CLI has none.
         return null;
 
       case 'dbLookupFindCalls':

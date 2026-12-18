@@ -55,12 +55,14 @@ class _ExtensionHostCalls {
       'suggestQso' => _suggestQso(params),
       'updateDraft' => _updateDraft(params),
       'logQso' => _logQso(params),
+      'getDraft' => _getDraft(params),
       'updateScene' => _service.sceneUpdates?.call(params['extensionKey'] as String?, params) ?? false,
       'showFullSize' => _service.fullSizeRequests?.call(params['extensionKey'] as String?, params) ?? const {'accepted': false, 'reason': 'missing'},
       'showPanel' => _showPanel(params),
       'getHistoryForCall' => _getHistoryForCall(params),
       'findCalls' => _findCalls(params),
       'scoreCandidates' => _scoreCandidates(params),
+      'getExchangeFields' => _service.exchangeFieldsCall(params),
       'getLocation' => _getLocation(params),
       'getVersionInfo' => _getVersionInfo(),
       'showForm' => _showForm(params),
@@ -486,54 +488,6 @@ class _ExtensionHostCalls {
     };
     final operationUuid = params['operationUuid'] is String ? params['operationUuid'] as String : null;
     return {'accepted': _service.onSuggestQso?.call(suggestion, operationUuid) ?? false};
-  }
-
-  /// Backs `host.updateDraft`: changes the QSO being composed, any field,
-  /// the call included, at any moment — the operator was told so at install
-  /// (`requiresDraftWrite`). A frequency, band or mode moves the radio with
-  /// the fields, so those take `requiresRadioWrite` as well. `extensionKey`
-  /// is the kernel's stamp, not the caller's. Its fields are read as
-  /// [_contactFieldsOf] says; every field is open to the patch.
-  Future<dynamic> _updateDraft(Map<String, dynamic> params) async {
-    final extensionKey = params['extensionKey'] as String?;
-    if (!CapabilityGrant.among(_service.availableExtensions, (info) => info.requiresDraftWrite).allows(extensionKey)) {
-      throw ExtensionHostException("updateDraft blocked: extension '${extensionKey ?? 'unknown'}' does not declare requiresDraftWrite");
-    }
-    final patch = _contactFieldsOf('updateDraft', 'patch', params['patch']);
-    if ((patch.containsKey('freq') || patch.containsKey('band') || patch.containsKey('mode')) && !_service.radioCalls.canWrite(extensionKey)) {
-      throw ExtensionHostException(
-        "updateDraft blocked: a frequency, band or mode moves the radio, and extension '$extensionKey' does not declare requiresRadioWrite",
-      );
-    }
-    final replace = params['replace'] ?? false;
-    if (replace is! bool) throw const FormatException('updateDraft: `replace` must be true or false');
-    if (replace) _needsCall('updateDraft', patch, 'a replacement');
-    final operationUuid = params['operationUuid'] is String ? params['operationUuid'] as String : null;
-    return {'accepted': _service.onUpdateDraft?.call(_gridClearsCoordinate(patch), operationUuid, replace: replace) ?? false};
-  }
-
-  /// Backs `host.logQso`: a contact logged into the operation in front, as
-  /// its Log button logs one (`requiresLogWrite`). Its fields are read as
-  /// [_updateDraft] reads a patch, since the fields may be what logs it; a
-  /// frequency, band or mode moves no radio here, so needs no radio grant.
-  /// Timed now when the extension gives no start.
-  Future<dynamic> _logQso(Map<String, dynamic> params) async {
-    final extensionKey = params['extensionKey'] as String?;
-    if (!CapabilityGrant.among(_service.availableExtensions, (info) => info.requiresLogWrite).allows(extensionKey)) {
-      throw ExtensionHostException("logQso blocked: extension '${extensionKey ?? 'unknown'}' does not declare requiresLogWrite");
-    }
-    var qso = _contactFieldsOf('logQso', 'qso', params['qso']);
-    _needsCall('logQso', qso, 'a contact');
-    if (qso['startAtMillis'] == null) qso = {...qso, 'startAtMillis': nowMillis()};
-    // Logged on its own, it is the extension's (docs/design/data-model.md);
-    // one the logging fields log is the operator's, as their Log button's.
-    qso = {
-      ...qso,
-      qsoHistoryKey: [QsoChangeSource.extension(extensionKey).pendingOrigin()],
-    };
-    final operationUuid = params['operationUuid'] is String ? params['operationUuid'] as String : null;
-    final log = _service.onLogQso;
-    return {'logged': log != null && await log(_gridClearsCoordinate(qso), operationUuid)};
   }
 
   /// [raw], the fields of a contact an extension wrote, read against the

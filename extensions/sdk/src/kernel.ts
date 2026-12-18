@@ -49,6 +49,7 @@ import type {
   FindCallsOptions,
   FoundCall,
   CandidateVerdict,
+  ExchangeField,
   GetSpotsOptions,
   ListOperationsOptions,
   OperationScores,
@@ -1254,6 +1255,11 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
         { candidates, operationUuid: options?.operationUuid ?? operationUuidOf(args) },
         record.extensionKey,
       )) as Record<string, CandidateVerdict> | null) ?? null,
+    // The same operation scoreCandidates defaults to — see
+    // HookContext.getExchangeFields.
+    getExchangeFields: async (qso: Record<string, unknown>, options?: { operationUuid?: string }) =>
+      ((await dispatchHostCall("getExchangeFields", { qso, operationUuid: options?.operationUuid ?? operationUuidOf(args) }, record.extensionKey)) as
+        ExchangeField[] | null) ?? null,
   }
   args = hookArgsForApi(args, apiOf(record.extensionKey))
   if (record.category !== "panel" || method !== "onEvent") return await member.call(record.hook, args, ctx)

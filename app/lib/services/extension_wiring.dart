@@ -82,20 +82,26 @@ void wireExtensions(HaLoServices services) {
     suggest(qso);
     return true;
   };
-  extensions.onUpdateDraft = (patch, operationUuid, {required replace}) {
+  extensions.onUpdateDraft = (patch, operationUuid, {required replace, set}) {
     final front = services.frontOperationContext;
     final update = front?.updateDraft;
     // The operation the extension was called about, or the one in front: a
     // draft in an operation the operator is not looking at is not changed.
     if (update == null || (operationUuid != null && front!.uuid != operationUuid)) return false;
-    return update(patch, replace: replace);
+    return update(patch, replace: replace, set: set);
   };
-  extensions.onLogQso = (qso, operationUuid) async {
+  extensions.onLogQso = (qso, operationUuid, {set}) async {
     final front = services.frontOperationContext;
     final log = front?.logQso;
     // As updateDraft: a contact goes only into the log the operator is in.
     if (log == null || (operationUuid != null && front!.uuid != operationUuid)) return false;
-    return log(qso);
+    return log(qso, set: set);
+  };
+  extensions.onReadDraft = (operationUuid, set) {
+    final front = services.frontOperationContext;
+    final read = front?.readDraft;
+    if (read == null || (operationUuid != null && front!.uuid != operationUuid)) return null;
+    return read(set);
   };
   extensions.frontOperationUuid = () => services.frontOperationContext?.uuid;
   extensions.openOperationUuids = () => services.openOperationUuids;
@@ -106,6 +112,12 @@ void wireExtensions(HaLoServices services) {
     // front, judged against the log that view holds.
     if (score == null || (operationUuid != null && front!.uuid != operationUuid)) return null;
     return score(candidates);
+  };
+  extensions.onExchangeFields = (qso, operationUuid) async {
+    final front = services.frontOperationContext;
+    final fields = front?.exchangeFields;
+    if (fields == null || (operationUuid != null && front!.uuid != operationUuid)) return null;
+    return fields(qso);
   };
   // The boot starts the runtime before the services exist, so one quick to
   // come up has already run its catch-up — and stood it down, with no

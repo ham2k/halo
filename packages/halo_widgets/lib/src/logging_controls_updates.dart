@@ -292,7 +292,7 @@ extension _WidgetUpdates on _LoggingControlsState {
       // mobile without a physical keyboard: there an uninvited virtual
       // keyboard would cover the call info the tap just surfaced
       // (docs/design/logging-fields.md's mobile carve-out).
-      if (!isMobilePlatform || hardwareKeyboardAttached.value) _callFocus.requestFocus();
+      if (widget.session.suggestionTakesFocus && (!isMobilePlatform || hardwareKeyboardAttached.value)) _callFocus.requestFocus();
     }
 
     // A request held back until the edit it had to clear is gone — see

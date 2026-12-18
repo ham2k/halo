@@ -68,6 +68,8 @@ import type {
   Spot,
   SpotMark,
   DraftPatch,
+  LoggingDraft,
+  LoggingSet,
   DraftSuggestion,
   AmplifierKey,
   StationEquipment,
@@ -675,10 +677,12 @@ export const host = {
   /// ref with no `type` or a nested value, a grid that is no locator, a `lat`
   /// without its `lon`); a number written as text is taken as the number. Any field, the call included, whatever the operator is
   /// doing: needs `requiresDraftWrite`, and `requiresRadioWrite` as well for
-  /// `freq`, `band` or `mode`, which move the radio. `accepted` is false with
-  /// no such operation open, or an existing QSO open for editing in its
-  /// place. Extension API 22.
-  async updateDraft(patch: DraftPatch, options: { replace?: boolean; operationUuid?: string } = {}): Promise<{ accepted: boolean }> {
+  /// `freq`, `band` or `mode`, which move the radio. `set` (API 35) names
+  /// the logging set, `A` or SO2R's `B`; left out, the set the keyboard is
+  /// in. `accepted` is false with no such operation open, an existing QSO
+  /// open for editing in its place, or `B` named while SO2R is off.
+  /// Extension API 22.
+  async updateDraft(patch: DraftPatch, options: { replace?: boolean; operationUuid?: string; set?: LoggingSet } = {}): Promise<{ accepted: boolean }> {
     return (await hostCallFn()("updateDraft", { patch, ...options })) as { accepted: boolean }
   },
 
@@ -689,10 +693,22 @@ export const host = {
   /// in too, and a contact they refuse (an exchange a contest still wants)
   /// stays in them; otherwise it is logged on its own, beside whatever the
   /// fields hold. Needs `their.call`; its fields are read as `updateDraft`
-  /// reads a patch, and `startAtMillis`, when left out, is now. `logged` is
-  /// false when nothing was written. Needs `requiresLogWrite`. Extension API 35.
-  async logQso(qso: DraftPatch, options: { operationUuid?: string } = {}): Promise<{ logged: boolean }> {
+  /// reads a patch, and `startAtMillis`, when left out, is now. With `set`,
+  /// only that logging set's fields are asked, and `B` while SO2R is off
+  /// logs nothing. `logged` is false when nothing was written. Needs
+  /// `requiresLogWrite`. Extension API 35.
+  async logQso(qso: DraftPatch, options: { operationUuid?: string; set?: LoggingSet } = {}): Promise<{ logged: boolean }> {
     return (await hostCallFn()("logQso", { qso, ...options })) as { logged: boolean }
+  },
+
+  /// The new contact a logging set holds in the operation in front,
+  /// `operationUuid`'s only when given: `set`'s, `A` or SO2R's `B`, or with
+  /// none the set the keyboard is in. Answers which set it read and its
+  /// contact as it would be logged, `qso` null while its fields hold
+  /// nothing; `null` with no such operation open, a logged QSO open for
+  /// editing, or `B` named while SO2R is off. Extension API 35.
+  async getDraft(options: { set?: LoggingSet; operationUuid?: string } = {}): Promise<LoggingDraft | null> {
+    return (await hostCallFn()("getDraft", { ...options })) as LoggingDraft | null
   },
 
   /// Changes the scene a placement shows, now, with no render: `patch`

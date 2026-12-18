@@ -102,6 +102,10 @@ class LoggingControlsController {
   /// now, not from where it was when the entry was started.
   void restoreEntry(Map<String, dynamic> entry) => _restoreEntry?.call(entry);
 
+  /// The new contact in the fields as it would be logged, or null while
+  /// they hold nothing, or a logged contact open for editing.
+  Map<String, dynamic>? get composing => _composing?.call();
+
   /// Whether a LoggingControls is currently attached.
   bool get isAttached => _setField != null;
 

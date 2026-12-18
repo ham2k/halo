@@ -8,7 +8,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals, visibleForTesting;
 import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent, KeyRepeatEvent;
@@ -18,6 +18,8 @@ import 'package:halo_widgets/halo_widgets.dart';
 import '../config/dev_bridge.dart';
 import '../services/command_actions.dart';
 import '../services/halo_services.dart';
+import '../services/extensions/extension_service.dart' show ControlsResult;
+import '../services/hook_payloads.dart' show operationPayloadFor;
 import '../config/experiments.dart' show kSharedOperationsExperiment;
 import '../services/error_reporting_service.dart';
 import '../services/shared_operations_service.dart';
@@ -258,9 +260,11 @@ class _OperationViewState extends State<OperationView>
   /// link already made. Both entry points must pass the same value: the
   /// offset is a property of where the suggestion came from, never of whether
   /// the operation happened to be open when it arrived.
-  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false}) {
-    _spotKeys.suggested(qso, vfo: _operatorVfo);
+  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false, String? set}) {
+    // Where the named set's own radio landed, not the operator's.
+    _spotKeys.suggested(qso, vfo: set == null ? _operatorVfo : 'vfo$set');
     setState(() {
+      _suggestedQsoSet = set;
       _suggestedQso = measured ? qso : zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
       // A slide peek is the one suggestion the operator has not committed to.
       _suggestedQsoIsTentative = !reveal;
@@ -284,17 +288,23 @@ class _OperationViewState extends State<OperationView>
   /// as a suggestion is, but where the radio already is: no zero-beat offset
   /// and no pick of a spot. A patch goes to the logging panel to lay over
   /// what is typed. Neither reaches a QSO open for editing.
-  bool _updateDraft(Map<String, dynamic> patch, {required bool replace}) {
-    if (!mounted || _selectedQsoUuid != null) return false;
+  bool _updateDraft(Map<String, dynamic> patch, {required bool replace, String? set}) {
+    if (!mounted || _selectedQsoUuid != null || !panelHasSet(_loggingPanelKey, set)) return false;
     if (replace) {
-      _suggestQso(patch, measured: true);
+      _suggestQso(patch, measured: true, set: set);
     } else {
-      setState(() => _draftPatch = (serial: (_draftPatch?.serial ?? 0) + 1, patch: patch));
+      setState(() => _draftPatch = (serial: (_draftPatch?.serial ?? 0) + 1, patch: patch, set: set));
     }
     return true;
   }
 
-  ({int serial, Map<String, dynamic> patch})? _draftPatch;
+  ({int serial, Map<String, dynamic> patch, String? set})? _draftPatch;
+
+  /// The set [_suggestedQso] is for, when an extension named one.
+  String? _suggestedQsoSet;
+
+  ({String set, Map<String, dynamic>? qso})? _readDraft(String? set) =>
+      !mounted || _selectedQsoUuid != null ? null : (_loggingPanelKey.currentState as LoggingPanelEntries?)?.draftOf(set);
 
   /// An extension's candidate contacts judged as the logging fields judge
   /// the one being typed — see [OperationCommandContext.scoreCandidates]:
@@ -320,6 +330,21 @@ class _OperationViewState extends State<OperationView>
     );
   }
 
+  /// The exchange fields the logging row draws for [qso] — see
+  /// [OperationCommandContext.exchangeFields]: the activities asked as the
+  /// row asks them, kept to the ones the operation runs where the contact
+  /// would be logged.
+  Future<List<Map<String, dynamic>>?> _exchangeFields(Map<String, dynamic> qso) async {
+    final operation = _operation;
+    if (!mounted || operation == null) return null;
+    final current = SegmentedOperation.from(operation: operation.data, qsos: _runtime.latestQsos).current;
+    final activeRefTypes = {
+      for (final ref in ((current['refs'] as List?) ?? const []).whereType<Map<dynamic, dynamic>>())
+        if (ref['type'] case final String type) type,
+    };
+    return exchangeFieldsOf(await widget.services.extensions.loggingControls(operationPayloadFor(operation), qso: qso), activeRefTypes);
+  }
+
   /// Takes back a suggestion a slide made — the row that made it has closed.
   /// Only ever a tentative one: a station the operator TAPPED (or typed) is
   /// theirs, and a slide closing somewhere else may not take it away.
@@ -334,6 +359,7 @@ class _OperationViewState extends State<OperationView>
     if (call != null && suggested != null && call.toUpperCase() != suggested.toUpperCase()) return;
     setState(() {
       _suggestedQso = null;
+      _suggestedQsoSet = null;
       _suggestedQsoIsTentative = false;
     });
   }
@@ -371,6 +397,7 @@ class _OperationViewState extends State<OperationView>
     final zeroBeat = zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
     setState(() {
       _suggestedQso = zeroBeat;
+      _suggestedQsoSet = null;
       _logRequest = (serial: (_logRequest?.serial ?? 0) + 1, qso: zeroBeat);
     });
   }
@@ -508,8 +535,10 @@ class _OperationViewState extends State<OperationView>
     _commandContext.suggestQso = (qso) => _suggestQso(qso, measured: true);
     _commandContext.suggestSpot = _suggestQso;
     _commandContext.updateDraft = _updateDraft;
-    _commandContext.logQso = (qso) => logExtensionQso(qso, panelKey: _loggingPanelKey, context: _commandContext);
+    _commandContext.logQso = (qso, {set}) => logExtensionQso(qso, panelKey: _loggingPanelKey, context: _commandContext, set: set);
+    _commandContext.readDraft = _readDraft;
     _commandContext.scoreCandidates = _scoreCandidates;
+    _commandContext.exchangeFields = _exchangeFields;
     // Whether the operator can actually SEE this operation — false with
     // Settings, or another operation, pushed over it. A suggestion delivered
     // to a view nobody is looking at is not lost, but it is invisible, and
@@ -1047,6 +1076,7 @@ class _OperationViewState extends State<OperationView>
                 ourItuRegion: _runtime.ourItuRegion,
                 ourCountryCode: _runtime.ourCountryCode,
                 suggestedQso: _suggestedQso,
+                suggestedQsoSet: _suggestedQsoSet,
                 suggestedQsoIsTentative: _suggestedQsoIsTentative,
                 draftPatch: _draftPatch,
                 suggestionSettledSerial: _suggestionSettledSerial,
@@ -1243,6 +1273,13 @@ class _OperationViewState extends State<OperationView>
     );
   }
 }
+
+/// What `getExchangeFields` answers from the logging row's controls: the
+/// exchange of the activities in [activeRefTypes], or null when an activity
+/// could not be asked — an empty or partial list would read as "no contest".
+@visibleForTesting
+List<Map<String, dynamic>>? exchangeFieldsOf(ControlsResult result, Set<String> activeRefTypes) =>
+    result.loadFailed ? null : exchangeControls(result.controls, activeRefTypes).toList();
 
 /// [qso] with a CW frequency moved a few Hz off the spotted one, so that
 /// everyone answering the same spot isn't transmitting on the same note

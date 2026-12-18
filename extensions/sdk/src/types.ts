@@ -230,7 +230,21 @@ export interface HookContext {
     candidates: Record<string, Record<string, JSONValue>>,
     options?: { operationUuid?: string },
   ): Promise<Record<string, CandidateVerdict> | null>
+  /// The exchange fields the logging row draws for [qso] in the operation
+  /// open in front — by default the `operation` the calling hook was
+  /// handed, and only while it is open: every `text`, `options` and
+  /// `serial` control an activity the operation runs answers with, in the
+  /// order they are sent, each naming the `extensionKey` that answered.
+  /// [qso] is what the activities' `loggingControls` receive, a contact as
+  /// far as it is known (`their.call`, `opStyle`): the fields can follow the
+  /// call. Null when no such operation is open. Extension API 35; absent on
+  /// hosts older than it.
+  getExchangeFields?(qso: Record<string, JSONValue>, options?: { operationUuid?: string }): Promise<ExchangeField[] | null>
 }
+
+/// One field `getExchangeFields` answers with: an activity's logging control
+/// and the extension that declared it.
+export type ExchangeField = LoggingControlDescriptor & { extensionKey: string }
 
 /// `listOperations`' options.
 export interface ListOperationsOptions {
@@ -720,6 +734,16 @@ export interface SpotDisplayIcon {
   icon: string
   iconColor?: string
   kind: "assistant" | "scoring" | "chasing" | "reference"
+}
+
+/// A logging set: `A`, the logging radio's, or `B`, SO2R's Radio B's.
+export type LoggingSet = "A" | "B"
+
+/// What `host.getDraft` answers: the set it read and the new contact its
+/// fields hold, `null` while they hold nothing.
+export interface LoggingDraft {
+  set: LoggingSet
+  qso: Record<string, JSONValue> | null
 }
 
 /// A change to the QSO being composed (`host.updateDraft`): any of its

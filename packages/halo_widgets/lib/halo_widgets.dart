@@ -38,7 +38,7 @@ export 'src/logging_controls_exchange.dart' show exchangeSuggestionsKey;
 export 'src/logging_controls_types.dart';
 export 'src/draft_patch.dart';
 export 'src/draft_suggestions.dart';
-export 'src/logging_controls_metrics.dart' show declaresOurExchange, isOptionalLoggingControl;
+export 'src/logging_controls_metrics.dart' show declaresOurExchange, exchangeControls, isOptionalLoggingControl;
 export 'src/logging_controls_so2r.dart' show So2rSet, So2rLink;
 export 'src/mdi_icons.g.dart';
 export 'src/modal_pane.dart';

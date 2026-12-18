@@ -675,6 +675,17 @@ void main() {
       expect(() => host().call('dbLookupFindCalls', {'category': 'scp', 'call': 'K1AB', 'matches': 'exact'}), throwsFormatException);
     });
 
+    test('getExchangeFields answers null: a CLI has no operation in front to read', () async {
+      expect(
+        await host().call('getExchangeFields', {
+          'qso': {
+            'their': {'call': '9A1A'},
+          },
+        }),
+        isNull,
+      );
+    });
+
     test('scoreCandidates answers null: a CLI has no operation in front to judge against', () async {
       expect(
         await host().call('scoreCandidates', {

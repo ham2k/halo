@@ -10,8 +10,26 @@ part of 'logging_panel.dart';
 
 /// What the operation view asks of its logging panel, through its key.
 abstract interface class LoggingPanelEntries {
-  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds);
+  /// Logs the new contact of [set], or of either set, when [holds] says it is
+  /// the one meant; see [_LoggingPanelDrafts.logIfHolds].
+  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds, {String? set});
+
+  /// Whether the panel has the logging set [set]: `A` always, `B` under SO2R.
+  bool hasSet(String set);
+
+  /// [set]'s new contact, or the set the keyboard is in when [set] is null:
+  /// the set it is, and what its fields hold, null while they hold nothing.
+  /// Null when the panel has no such set.
+  ({String set, Map<String, dynamic>? qso})? draftOf(String? set);
+
+  /// [set]'s command dispatcher, which stamps what it logs as [set]'s: its
+  /// radio, station and operating style.
+  CommandActionsDispatcher? dispatcherFor(String set);
 }
+
+/// Whether the logging panel under [panelKey] has the set an extension
+/// named ([LoggingPanelEntries.hasSet]); any panel when it named none.
+bool panelHasSet(GlobalKey panelKey, String? set) => set == null || ((panelKey.currentState as LoggingPanelEntries?)?.hasSet(set) ?? false);
 
 /// Whether the contact in the logging fields, [entry], is still [qso] as an
 /// extension filled it: the same station, the reports, band and mode [qso]
@@ -38,8 +56,10 @@ bool holdsContact(Map<String, dynamic> entry, Map<String, dynamic> qso) {
 /// button does, while they still hold it, so what the operator added to it
 /// (refs, notes) goes in too; on its own, through [context]'s dispatch,
 /// when the operator has since made the fields another contact, which
-/// stays. Whether it was logged.
-Future<bool> logExtensionQso(Map<String, dynamic> qso, {required GlobalKey panelKey, required OperationCommandContext context}) async {
+/// stays; through [set]'s own when one is named, so the contact is that
+/// set's radio's. Whether it was logged.
+Future<bool> logExtensionQso(Map<String, dynamic> qso, {required GlobalKey panelKey, required OperationCommandContext context, String? set}) async {
+  if (!panelHasSet(panelKey, set)) return false;
   // An extension's last change to the fields reaches them a frame or two
   // after it asks: logging ahead of it would match the contact before it.
   // Bounded: a hidden window draws no frames, and the log must not wait for
@@ -50,9 +70,9 @@ Future<bool> logExtensionQso(Map<String, dynamic> qso, {required GlobalKey panel
   if (panelKey.currentState case final LoggingPanelEntries panel) {
     // Held, it is the fields' to log: refused there (an exchange a scorer
     // wants), it stays in them for the operator to finish.
-    if (await panel.logIfHolds((entry) => holdsContact(entry, qso)) case final logged?) return logged;
+    if (await panel.logIfHolds((entry) => holdsContact(entry, qso), set: set) case final logged?) return logged;
   }
-  final dispatch = context.dispatch;
+  final dispatch = set == null ? context.dispatch : (panelKey.currentState as LoggingPanelEntries?)?.dispatcherFor(set);
   if (panelKey.currentState?.mounted != true || dispatch == null) return false;
   await dispatch([
     {'addQso': qso},
@@ -82,11 +102,26 @@ mixin _LoggingPanelDrafts on State<LoggingPanel> implements LoggingPanelEntries 
 
   /// Logs the set whose new contact [holds] names, as its Log button does,
   /// leaving the keyboard where it is: a contact another surface finished,
-  /// with whatever the operator added to it. Null when no set held it, else
-  /// whether it was logged ([LoggingControlsController.logIfHolds]).
+  /// with whatever the operator added to it. Only [set]'s, when named. Null
+  /// when no set held it, else whether it was logged
+  /// ([LoggingControlsController.logIfHolds]).
   @override
-  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds) async =>
-      await _controllerForSet('A').logIfHolds(holds) ?? await _controllerForSet('B').logIfHolds(holds);
+  Future<bool?> logIfHolds(bool Function(Map<String, dynamic> entry) holds, {String? set}) async {
+    for (final radio in set == null ? const ['A', 'B'] : [set]) {
+      if (await _controllerForSet(radio).logIfHolds(holds) case final logged?) return logged;
+    }
+    return null;
+  }
+
+  @override
+  ({String set, Map<String, dynamic>? qso})? draftOf(String? set) {
+    if (set != null && !hasSet(set)) return null;
+    final radio = set ?? _focusedSet;
+    return (set: radio, qso: _controllerForSet(radio).composing);
+  }
+
+  /// The set the keyboard is in.
+  String get _focusedSet;
 
   @override
   void initState() {

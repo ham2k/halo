@@ -28,6 +28,9 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
   String _setFor(Qso? qso) => _so2r && qso?.ourRadio == 'B' ? 'B' : 'A';
   String get _editingSet => _setFor(_selectedQso);
 
+  /// Whether the panel has [set] for an extension to address.
+  bool hasSet(String set) => set == 'A' || (set == 'B' && _so2r);
+
   /// The set the panel's own keys and focus moves address: the one editing a
   /// loaded row, else the one the keyboard was last in.
   LoggingControlsController get _controller =>
@@ -37,7 +40,7 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
   /// to the set the keyboard is in when it ARRIVES, and stays with it: a
   /// set whose suggestion vanished because the operator moved to the other
   /// would read that as the suggestion being withdrawn.
-  final _suggestions = <String, ({Map<String, dynamic>? qso, bool tentative, int settled})>{};
+  final _suggestions = <String, ({Map<String, dynamic>? qso, bool tentative, int settled, bool focus})>{};
   String _suggestionSet = 'A';
   final _logRequests = <String, ({int serial, Map<String, dynamic> qso})?>{};
 
@@ -52,6 +55,8 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
   /// Each set's command dispatcher; the active set's is the one published
   /// for the ⌘K dialog.
   final _dispatchers = <String, CommandActionsDispatcher?>{};
+
+  CommandActionsDispatcher? dispatcherFor(String set) => _dispatchers[set];
 
   void _publishDispatch() => widget.services.setCommandDispatchFor(
     widget.operation.uuid,

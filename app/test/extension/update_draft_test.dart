@@ -15,7 +15,7 @@ import '../support/halo_test_support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final delivered = <({Map<String, dynamic> patch, String? operationUuid, bool replace})>[];
+  final delivered = <({Map<String, dynamic> patch, String? operationUuid, bool replace, String? set})>[];
 
   ExtensionServiceWithFakeHost harness({bool draftWrite = true, bool radioWrite = false}) {
     final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost({}));
@@ -33,8 +33,8 @@ void main() {
     extensions.debugSetAvailableExtensions(infos);
     // As a runtime start resolves them.
     extensions.radioCalls.allow(infos);
-    extensions.onUpdateDraft = (patch, operationUuid, {required replace}) {
-      delivered.add((patch: patch, operationUuid: operationUuid, replace: replace));
+    extensions.onUpdateDraft = (patch, operationUuid, {required replace, set}) {
+      delivered.add((patch: patch, operationUuid: operationUuid, replace: replace, set: set));
       return true;
     };
     addTearDown(extensions.bandAnnotations.dispose);
@@ -75,6 +75,21 @@ void main() {
     expect(delivered.single.patch, {
       'their': {'call': 'K1ABC'},
     });
+  });
+
+  // Under SO2R a call copied from Radio B is B's: without the set it would
+  // land in whichever entry the keyboard is in.
+  test('carries the logging set named, none when none is; one that is neither A nor B is refused and reaches nothing', () async {
+    final extensions = harness();
+    final patch = {
+      'their': {'call': '9A1A'},
+    };
+    await call(extensions, {'patch': patch, 'set': 'B'});
+    await call(extensions, {'patch': patch});
+    expect(delivered.map((d) => d.set), ['B', null]);
+    await expectLater(call(extensions, {'patch': patch, 'set': 'b'}), throwsFormatException);
+    await expectLater(call(extensions, {'patch': patch, 'set': 2}), throwsFormatException);
+    expect(delivered, hasLength(2));
   });
 
   test('a frequency, band or mode moves the radio, so it also needs requiresRadioWrite', () async {

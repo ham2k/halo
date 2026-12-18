@@ -306,6 +306,7 @@ class LoggingSession {
     this.onLogRequestHeld,
     this.onLogRequestRefused,
     this.suggestedQsoIsTentative = false,
+    this.suggestionTakesFocus = true,
     this.draftPatch,
     this.draftSuggestions,
     this.onCallEdited,
@@ -392,6 +393,12 @@ class LoggingSession {
   /// fields, neither of which may happen behind the operator's back — and put
   /// to them at [suggestionSettledSerial].
   final bool suggestedQsoIsTentative;
+
+  /// Whether applying [suggestedQso] focuses the call field. False for a
+  /// suggestion meant for a set the keyboard is not in: focus entering a set
+  /// makes it the operator's, and their keystrokes and keyer would follow it
+  /// to the other radio.
+  final bool suggestionTakesFocus;
 
   /// The operator has changed the call field themselves — typed into it, or
   /// wiped it. Never fired for a suggestion filling it: a spot arriving is not

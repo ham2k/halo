@@ -49,6 +49,26 @@ mixin _ExtensionActivityCalls {
   List<ExtensionInfo> get availableExtensions;
   Future<T> whenSettled<T>(Future<T> Function() ask);
 
+  /// The exchange fields the logging row of the operation in front —
+  /// [operationUuid]'s only, when given — draws for `qso`
+  /// (`ctx.getExchangeFields`). Null when no such operation is open.
+  Future<List<Map<String, dynamic>>?> Function(Map<String, dynamic> qso, String? operationUuid)? onExchangeFields;
+
+  /// Backs `ctx.getExchangeFields`: the exchange fields the logging row of
+  /// the operation open in front draws for `qso`. Null when no such
+  /// operation is open.
+  Future<dynamic> exchangeFieldsCall(Map<String, dynamic> params) async {
+    final qso = params['qso'];
+    if (qso is! Map) throw ExtensionHostException('getExchangeFields: `qso` must be an object');
+    final operationUuid = params['operationUuid'];
+    if (operationUuid != null && operationUuid is! String) {
+      throw ExtensionHostException('getExchangeFields: `operationUuid` must be a string, got $operationUuid');
+    }
+    final fields = onExchangeFields;
+    if (fields == null) return null;
+    return fields(qso.cast<String, dynamic>(), operationUuid as String?);
+  }
+
   /// Descriptors for controls activities want on the logging panel. `qso` is
   /// the in-progress QSO (including any `their.guess` from the callsign
   /// lookup pipeline) — pass it so an extension can key a QSO-scoped

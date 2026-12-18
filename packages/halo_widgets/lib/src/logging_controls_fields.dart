@@ -56,19 +56,7 @@ extension _EntryFields on _LoggingControlsState {
   /// A control with no `refType` can never match, which is the intended
   /// reading: a primary field writes to a ref, so one that names no ref has
   /// nothing to attach itself to.
-  Iterable<Map<String, dynamic>> get _textControls {
-    final active = _activeRefTypes;
-    return _refs.controls.where((c) {
-      final input = c['input'] as Map?;
-      final kind = input?['kind'];
-      // `options` rides the same pipeline as `text`: it is a typed exchange
-      // field that happens to search a known set, so save, restore, focus
-      // cycling, the suggestion rule and the explicit-blank rule all come free
-      // by joining here rather than by reimplementing any of them.
-      if (kind != 'text' && kind != 'serial' && kind != 'options') return false;
-      return active.contains(input?['refType']);
-    });
-  }
+  Iterable<Map<String, dynamic>> get _textControls => exchangeControls(_refs.controls, _activeRefTypes);
 
   /// Keyboard for the numeric-leaning primary fields (RST, frequency) on iOS.
   /// `numberWithOptions(signed: true)` selects iOS's NumbersAndPunctuation

@@ -527,7 +527,7 @@ alike. It tunes the radio as a
 tap does, and it is refused except from inside your own panel's `onEvent`:
 it answers the operator clicking something, never a timer or a render.
 
-### `host.updateDraft(patch, { replace?, operationUuid? })`
+### `host.updateDraft(patch, { replace?, set?, operationUuid? })`
 
 Extension API 22, `requiresDraftWrite`. Changes the QSO the operator is
 composing in the operation in front, or in `operationUuid`'s only (an
@@ -548,11 +548,12 @@ number. A top-level field the app does not know goes in as it is, except
 never sets or clears. A grid written or cleared without `lat` and `lon`
 clears the coordinates beside it, which would otherwise outrank it.
 `freq`, `band` and `mode` move the radio with the fields, so a patch naming
-any of them also needs `requiresRadioWrite`. Answers `{ accepted }`, false
-when no such operation is open, or an existing QSO is open for editing in
-place of the draft.
+any of them also needs `requiresRadioWrite`. `set` (API 35) names the
+[logging set](#logging-sets) whose contact it changes. Answers
+`{ accepted }`, false when no such operation is open, an existing QSO is
+open for editing in place of the draft, or the set is not there.
 
-### `host.logQso(qso, { operationUuid? })`
+### `host.logQso(qso, { set?, operationUuid? })`
 
 Extension API 35, `requiresLogWrite`. Logs a contact in the operation in
 front, as its Log button logs one, with nobody at the button: an FT8
@@ -568,9 +569,35 @@ other contact being composed stays as it is, and this one is logged
 beside it. `freq`, `band` and `mode` go in the log as written and move no
 radio, so need no radio grant. A contact logged on its own records your
 extension as where it came from, as one your command adds does; one the
-fields log is the operator's, as their Log button's is. Answers
-`{ logged }`, false when it was not: no such operation in front, or left
-in the fields.
+fields log is the operator's, as their Log button's is. With `set`, only
+that [logging set](#logging-sets)'s fields are asked whether they hold it,
+and a contact logged on its own is that set's radio's.
+Answers `{ logged }`, false when it was not: no such operation in front,
+the set not there, or left in the fields.
+
+### `host.getDraft({ set?, operationUuid? })`
+
+Extension API 35. The new contact a [logging set](#logging-sets) holds in
+the operation in front, or in `operationUuid`'s only: what the operator has
+typed, as it would be logged, the exchange on its refs. Answers
+`{ set, qso }`, the set read and its contact, `qso` `null` while the
+set's fields hold nothing; `null` when no such operation is open, an
+existing QSO is open for editing, or the set is not there. Needs no grant:
+it reads what the operator typed, as `observe` hands an assistant.
+
+### Logging sets
+
+Under SO2R the logging panel has two sets of fields, `A` for the logging
+radio and `B` for Radio B, each composing its own contact; without it, `A`
+alone. `updateDraft`, `logQso` and `getDraft` take `set` (API 35) to name
+one: a click on a call a decoder copied from Radio B fills set B's call,
+wherever the keyboard is. Left out, `updateDraft` and `getDraft` take the
+set the keyboard is in, as `operating` marks its radio in
+`host.listRadios`, and `logQso` asks every set whether it holds the
+contact, logging it on its own as the keyboard's set's when none does.
+Naming `B` while SO2R
+is off is answered as no such set, never redirected to `A`; a `set` that
+is neither rejects.
 
 ### `host.updateScene(instanceId, patch)`
 
@@ -932,6 +959,7 @@ older than the feature; call the optional reads as `ctx.getSpots?.()`.
 | `getHistoryForCall?(call, options?)` | The most recent contacts logged with `call` across every operation, newest first, five unless `limit` says otherwise and never more than 50; `[]` for none. Options narrow before ordering: `refType` (a ref on the contact or its operation), `refPrefix` (such a ref whose code starts with it, ignoring case; with `refType`, the same ref must pass both), `refsSegmentAware: true` (read an operation's refs as they stood at each contact, so a rove's second park is seen), `operation`/`excludeOperation`, `band`/`excludeBand`, `mode`/`excludeMode` (`SSB` matches its sidebands, `CW`/`PHONE`/`DATA` their families), whole UTC days `fromDate`/`toDate`, exact instants `fromTime`/`toTime` (both also as `…Millis`); all bounds inclusive. A malformed or unknown option, or an include option with no values (`operation: []`), rejects. Every host at API level 2 or later applies them; an older host may ignore the options and answer the latest five unfiltered, so below level 2 re-check on the results what you rely on; an empty answer there means none among the latest five |
 | `findCalls?(call, options?)` | The callsigns logged before, across every operation, that `call`, the text being typed, could be: the whole call (`exact`), a call it appears inside (`partial`), or one a single edit away (`oneEdit`: a character changed, added or removed, or two neighbors swapped). A `?` in `call` stands for any one character and turns one-edit matching off. Each comes as `{ call, match, count, lastAtMillis }`: how it matched, how many contacts it has, and when the latest started (`null` when none has a start time). Closest matches first, then the most worked, then the most recent; `[]` for none or no log access. Takes `getHistoryForCall`'s filters, which narrow the contacts counted, with `match` (one kind or a list of them, every kind when omitted) and `limit` (20 when omitted, never more than 100). A `call` holding anything but letters, digits, `/` and `?`, or longer than 20 characters, or a malformed or unknown option, rejects. A partial match reads every callsign in the log, about 12 ms on 300,000 contacts. Extension API 25 |
 | `scoreCandidates?(candidates, options?)` | What logging each of `candidates`, an object of QSOs by your own keys, would be in the operation open in front, judged by the scorers that judge the contact being typed: each key's `{ notices, alerts, icons?, value? }`, such as `duplicate` or a new multiplier, absent where no scorer had anything to say. `value` (API 30) is the most points a scorer the operation names gives it, never an `'always'` scorer's nor one a hunted reference brought in; an extension declaring an older API is answered as before, with no `value` and no entry for a candidate a scorer only valued. Each candidate is a QSO as far as it is known: `their.call`, `band`, `mode`, `refs`. The operation is `options.operationUuid`, by default the hook's own `operation`, and only while it is open in front; `null` when it is not, and while the app is still scoring a long log (the first pass after it opens, or a pass running past a second), when asking again shortly answers. In the Chasing view it is always `null`: Chasing judges its spots by the operator's goals, not by scorers. At most 20 candidates a call; more rejects. Extension API 25 |
+| `getExchangeFields?(qso, options?)` | The exchange fields the logging row draws for `qso` in the operation open in front: each `text`, `options` and `serial` control of an activity the operation runs, in the order they are sent, with the `extensionKey` of the extension that declared it. `qso` is a contact as far as it is known, `their.call` and `opStyle`, and reaches the activities' [`loggingControls`](activities.md#controls) as the row's own contact does, so a field that follows the call follows yours: ask about `9A1A` and 9A DX answers its county list, about `DL1ABC` its zone. A decoder reads from them what to expect after `5NN`: an `options` list, a `pattern`, a `numeric` field, a `suggestedValue`. The operation is `options.operationUuid`, by default the hook's own `operation`, and only while it is open in front; `null` when it is not, and when an activity could not be asked, as while extensions restart: ask again later. Extension API 35 |
 | `getSpotsForCall?(call, maxAgeMinutes?)` | The spots the app already holds for `call`, newest first, no older than `maxAgeMinutes` (default 30) by the spot's own time. Reads the cache and never fetches, so it is cheap enough for a lookup |
 | `getSpots?(options?)` | The spots board the app holds, never a fetch. By default the operator's own board, filtered and merged as their Spots Panel shows it, so one spot can stand for several stations (`their.call` comma-joined); `filter: 'all'` starts from every held spot, one per source report, and `filter: 'sources'` (API 19) from those of the sources the operator has on, with none of the panel's other filters. `maxAgeMinutes`, `band`, `mode` (or a family: `SSB`, `Phone`, `CW`, `Digital`) and `source` (a source's hook key, carried on each spot as `hookKey`) narrow it. Each spot carries `annotations` (`worked`, `isSelf`, `notices`) when there is an operation to judge it against (`operationUuid`, or the hook's own `operation`); the verdicts are the ones the app already holds for the operation on screen, so the call never waits on a scorer, and another operation's spots come back unannotated rather than guessed. From API 12 each also carries `display`: `icons`, every icon the row may show as `{ icon, iconColor?, kind }` for `scoring`, `chasing` and `reference` in that order, no icon twice (the panel draws three, at least one of each kind there is while three allow, references giving way first); `icon` and `iconColor`, the first reference's, and all an older host sends; and `emoji`. From API 21 each spot carries its `id` (a merged one its reports' `ids` too), what [`host.spots.mark`](spots.md#spots) names; an assistant's marks come first among `icons` as `kind: "assistant"`, with `display.notes`, `display.boost`, and `display.hidden` on a spot one hid, which only `filter: 'all'` answers with. From API 28 each spot carries `guess`, what the app's offline lookups guess of the station as the operation on screen runs: `state`, `arrlSection`, and `grid` and `lat`/`lon` only where a lookup placed it (never its country's centroid), each part absent where nothing knows it, and the whole until the board has looked the call up, or wherever `annotations` is; the `spots` trigger fires when an answer lands. `annotate: false` returns spots as their sources gave them. The spots the operator makes on this device come under `hookKey: 'local'`: the station being worked, and a call not fully copied (`W1A?`). They are no extension's to push to. The operator's band tags are no spots: `getBandAnnotations` has them. A malformed or unknown option rejects. A panel's `spots` trigger fires whenever this answer may have moved |
 | `getBandAnnotations?({ band, station? })` | What is said about the band: what extensions put with `host.bandAnnotations`, the operator's band tags (`source: 'user'`), and what the `bandAnnotations` hooks answer, for `station`'s location, by default the station of the hook's own `operation`. Never waits on a hook: the first read of a band asks them in the background, and a panel's `spots` trigger fires when they answer or anything put changes. Expired ones are left out. Each carries its `band`, `importance` and `source`. [Spots](spots.md#bandannotations) has the shape. API 20 |

@@ -188,6 +188,23 @@ bool isOptionalLoggingControl(Map<dynamic, dynamic> control) {
   return exchangeFieldChars(input, key: control['key'] as String?).min == 0;
 }
 
+/// The exchange fields among [controls]: each `text`, `options` and `serial`
+/// control writing to a ref of one of [activeRefTypes], the operation's own.
+/// What the logging row draws as primary fields, and what
+/// `ctx.getExchangeFields` answers with.
+///
+/// `options` rides the same pipeline as `text`: it is a typed exchange field
+/// that happens to search a known set, so save, restore, focus cycling, the
+/// suggestion rule and the explicit-blank rule all come free by joining here
+/// rather than by reimplementing any of them.
+Iterable<Map<String, dynamic>> exchangeControls(Iterable<Map<String, dynamic>> controls, Set<String> activeRefTypes) => controls.where((control) {
+  final input = control['input'];
+  if (input is! Map) return false;
+  final kind = input['kind'];
+  if (kind != 'text' && kind != 'serial' && kind != 'options') return false;
+  return activeRefTypes.contains(input['refType']);
+});
+
 /// A control holding our side of the exchange rather than theirs: the serial
 /// the app numbers for us. The row and the keyboard keep it with Sent, apart
 /// from their fields.

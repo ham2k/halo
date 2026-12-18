@@ -16,7 +16,7 @@ import '../support/halo_test_support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final logged = <({Map<String, dynamic> qso, String? operationUuid})>[];
+  final logged = <({Map<String, dynamic> qso, String? operationUuid, String? set})>[];
 
   ExtensionServiceWithFakeHost harness({bool logWrite = true, bool draftWrite = false, bool front = true}) {
     final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost({}));
@@ -34,8 +34,8 @@ void main() {
     extensions.debugSetAvailableExtensions(infos);
     extensions.radioCalls.allow(infos);
     extensions.onLogQso = front
-        ? (qso, operationUuid) async {
-            logged.add((qso: qso, operationUuid: operationUuid));
+        ? (qso, operationUuid, {set}) async {
+            logged.add((qso: qso, operationUuid: operationUuid, set: set));
             return true;
           }
         : null;
@@ -115,6 +115,18 @@ void main() {
       await expectLater(call(extensions, {'qso': qso}), throwsA(isA<FormatException>()), reason: '$qso');
     }
     expect(logged, isEmpty);
+  });
+
+  // A set dropped on the way logs radio B's contact as the keyboard's set's.
+  test('carries the logging set named; one that is neither A nor B is refused and logs nothing', () async {
+    final extensions = harness();
+    final qso = {
+      'their': {'call': '9A1A'},
+    };
+    await call(extensions, {'qso': qso, 'set': 'B'});
+    expect(logged.single.set, 'B');
+    await expectLater(call(extensions, {'qso': qso, 'set': 'C'}), throwsFormatException);
+    expect(logged, hasLength(1));
   });
 
   // Nothing to log into must read as not logged: an extension told it was

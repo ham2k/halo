@@ -46,6 +46,7 @@ part 'logging_panel_so2r.dart';
 part 'logging_panel_membership.dart';
 part 'logging_panel_styles.dart';
 part 'logging_panel_drafts.dart';
+part 'logging_panel_find.dart';
 
 /// Builds the QSO list's day-header/event-row vocabulary for the active
 /// locale. Month/weekday abbreviations come from `intl`'s `DateFormat`
@@ -96,9 +97,14 @@ class LoggingPanel extends StatefulWidget {
 
   final Map<String, dynamic>? suggestedQso;
 
+  /// The set [suggestedQso] is for, as an extension named it; null for the
+  /// set the keyboard is in.
+  final String? suggestedQsoSet;
+
   /// An extension's change to the QSO being composed (`host.updateDraft`),
-  /// for the active set; passed through as [LoggingSession.draftPatch].
-  final ({int serial, Map<String, dynamic> patch})? draftPatch;
+  /// for the set it names, or the active one; passed through as
+  /// [LoggingSession.draftPatch].
+  final ({int serial, Map<String, dynamic> patch, String? set})? draftPatch;
 
   /// All passed straight through to [LoggingControls]'s groups — see their docs.
   final ({int serial, Map<String, dynamic> qso})? logRequest;
@@ -229,6 +235,7 @@ class LoggingPanel extends StatefulWidget {
     this.ourItuRegion,
     this.ourCountryCode,
     this.suggestedQso,
+    this.suggestedQsoSet,
     this.logRequest,
     this.confirmLogOverwrite,
     this.onLogRequestHeld,
@@ -285,6 +292,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
 
   @override
   LoggingControlsController _controllerForSet(String radio) => radio == 'B' ? _loggingControllerB : _loggingController;
+
+  @override
+  String get _focusedSet => _so2r ? _so2rLink.active : 'A';
   late List<String> _controlOrder = widget.services.settings.secondaryControlsOrderFor(widget.scope);
   late Set<String> _hiddenControls = widget.services.settings.hiddenSecondaryControlsFor(widget.scope);
   // Read once, not per build: each getter re-parses the logging prefs JSON,
@@ -401,9 +411,10 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
   void initState() {
     super.initState();
     widget.services.settings.addListener(_onSettingsChanged);
-    _suggestions['A'] = (qso: widget.suggestedQso, tentative: widget.suggestedQsoIsTentative, settled: widget.suggestionSettledSerial);
+    _suggestionSet = _so2r ? widget.suggestedQsoSet ?? 'A' : 'A';
+    _suggestions[_suggestionSet] = (qso: widget.suggestedQso, tentative: widget.suggestedQsoIsTentative, settled: widget.suggestionSettledSerial, focus: true);
     _logRequests['A'] = widget.logRequest;
-    _draftPatches['A'] = widget.draftPatch;
+    if (widget.draftPatch case final patch?) _draftPatches['A'] = (serial: patch.serial, patch: patch.patch);
     _startSo2rLink();
     // The QSO list's empty state warns when the VFO needs attention
     // — rebuild so it clears the moment the operator answers via
@@ -457,10 +468,17 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         (cq.radio == 'B' ? _loggingControllerB : _loggingController).startCq(wipe: wipe);
       });
     }
-    if (!identical(widget.suggestedQso, oldWidget.suggestedQso)) _suggestionSet = _so2r ? _so2rLink.active : 'A';
-    _suggestions[_so2r ? _suggestionSet : 'A'] = (qso: widget.suggestedQso, tentative: widget.suggestedQsoIsTentative, settled: widget.suggestionSettledSerial);
+    if (!identical(widget.suggestedQso, oldWidget.suggestedQso)) _suggestionSet = _so2r ? widget.suggestedQsoSet ?? _so2rLink.active : 'A';
+    _suggestions[_so2r ? _suggestionSet : 'A'] = (
+      qso: widget.suggestedQso,
+      tentative: widget.suggestedQsoIsTentative,
+      settled: widget.suggestionSettledSerial,
+      focus: !_so2r || _suggestionSet == _so2rLink.active,
+    );
     if (widget.logRequest?.serial != oldWidget.logRequest?.serial) _logRequests[_so2r ? _so2rLink.active : 'A'] = widget.logRequest;
-    if (widget.draftPatch?.serial != oldWidget.draftPatch?.serial) _draftPatches[_so2r ? _so2rLink.active : 'A'] = widget.draftPatch;
+    if (widget.draftPatch case final patch? when patch.serial != oldWidget.draftPatch?.serial) {
+      _draftPatches[_so2r ? patch.set ?? _so2rLink.active : 'A'] = (serial: patch.serial, patch: patch.patch);
+    }
     _draftSuggestions.operationUuid = widget.operation.uuid;
     if (!identical(widget.loggingControls, oldWidget.loggingControls) || widget.operation.uuid != oldWidget.operation.uuid) _stylesStale();
   }
@@ -1050,7 +1068,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
     // The set the keyboard is in speaks for the panel: its draft and call
     // info are what the Info pane and the peers see.
     final active = so2r == null || _so2rLink.active == radio;
-    final suggestion = _suggestions[radio] ?? (qso: null, tentative: false, settled: 0);
+    final suggestion = _suggestions[radio] ?? (qso: null, tentative: false, settled: 0, focus: true);
     return LoggingControls(
       key: ValueKey('set-$radio'),
       so2r: so2r,
@@ -1140,6 +1158,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           statusBar.setMessage(key: _notLoggedKey(call), icon: 'alert-circle', text: message, warning: true);
         },
         suggestedQsoIsTentative: suggestion.tentative,
+        suggestionTakesFocus: suggestion.focus,
         suggestionSettledSerial: suggestion.settled,
         onCallEdited: widget.onCallEdited,
         onEditCanceled: () {
@@ -1466,34 +1485,3 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
 /// the rest of `localData`: it describes this operator's session at the
 /// keyboard, not the log.
 const _manualTimeKey = 'manualTimeMillis';
-
-/// What the logging panel's QSO list shows under a find — see
-/// `_LoggingPanelState._shown`.
-class _LogFindView {
-  final List<Qso> source;
-  final LogFindQuery? query;
-
-  /// [source] itself, unless a callsign find narrows it to its matches.
-  final List<Qso> qsos;
-
-  /// The contact a number find names, when the log has one by that number.
-  final Qso? target;
-
-  const _LogFindView._(this.source, this.query, this.qsos, {this.target});
-
-  factory _LogFindView.of(List<Qso> source, LogFindQuery? query) {
-    if (query == null) return _LogFindView._(source, query, source);
-    if (query.number case final number?) {
-      final all = qsoListNumbers(source);
-      for (var i = 0; i < source.length; i++) {
-        if (source[i].isRealContact && all[i] == number) return _LogFindView._(source, query, source, target: source[i]);
-      }
-      return _LogFindView._(source, query, source);
-    }
-    final qsos = [
-      for (final qso in source)
-        if (!qso.isEvent && query.matchesCall(qso.theirCall)) qso,
-    ];
-    return _LogFindView._(source, query, qsos);
-  }
-}

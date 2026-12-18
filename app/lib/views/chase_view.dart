@@ -464,7 +464,8 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
       ..suggestQso = ((qso) => _suggestQso(qso, measured: true))
       ..suggestSpot = _suggestQso
       ..updateDraft = _updateDraft
-      ..logQso = ((qso) => logExtensionQso(qso, panelKey: _loggingPanelKey, context: _commandContext))
+      ..logQso = ((qso, {set}) => logExtensionQso(qso, panelKey: _loggingPanelKey, context: _commandContext, set: set))
+      ..readDraft = _readDraft
       ..isVisible = (() => mounted && (ModalRoute.of(context)?.isCurrent ?? false))
       ..settingsGroups = (() => _loggingSettings);
     _publishCommandContext();
@@ -665,9 +666,11 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
 
   /// [measured] is a `/qso` link's: where the radio already is, so no
   /// zero-beat offset, and no pick of a spot — as in the Operation view.
-  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false}) {
-    _spotKeys.suggested(qso, vfo: _operatorVfo);
+  void _suggestQso(Map<String, dynamic> qso, {bool reveal = true, bool measured = false, String? set}) {
+    // Where the named set's own radio landed, not the operator's.
+    _spotKeys.suggested(qso, vfo: set == null ? _operatorVfo : 'vfo$set');
     setState(() {
+      _suggestedQsoSet = set;
       _suggestedQso = measured ? qso : zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
       _suggestedQsoIsTentative = !reveal;
     });
@@ -680,17 +683,23 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
 
   /// An extension's change to the contact being logged (`host.updateDraft`),
   /// as the Operation view's `_updateDraft`.
-  bool _updateDraft(Map<String, dynamic> patch, {required bool replace}) {
-    if (!mounted || _selectedQsoUuid != null) return false;
+  bool _updateDraft(Map<String, dynamic> patch, {required bool replace, String? set}) {
+    if (!mounted || _selectedQsoUuid != null || !panelHasSet(_loggingPanelKey, set)) return false;
     if (replace) {
-      _suggestQso(patch, measured: true);
+      _suggestQso(patch, measured: true, set: set);
     } else {
-      setState(() => _draftPatch = (serial: (_draftPatch?.serial ?? 0) + 1, patch: patch));
+      setState(() => _draftPatch = (serial: (_draftPatch?.serial ?? 0) + 1, patch: patch, set: set));
     }
     return true;
   }
 
-  ({int serial, Map<String, dynamic> patch})? _draftPatch;
+  ({int serial, Map<String, dynamic> patch, String? set})? _draftPatch;
+
+  /// The set [_suggestedQso] is for, when an extension named one.
+  String? _suggestedQsoSet;
+
+  ({String set, Map<String, dynamic>? qso})? _readDraft(String? set) =>
+      !mounted || _selectedQsoUuid != null ? null : (_loggingPanelKey.currentState as LoggingPanelEntries?)?.draftOf(set);
 
   /// The logging panel, for an extension's contact to be logged through
   /// its fields while they hold it (`host.logQso`).
@@ -715,6 +724,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     if (call != null && suggested != null && call.toUpperCase() != suggested.toUpperCase()) return;
     setState(() {
       _suggestedQso = null;
+      _suggestedQsoSet = null;
       _suggestedQsoIsTentative = false;
     });
   }
@@ -723,6 +733,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     final zeroBeat = zeroBeatSuggestionFor(qso, services: widget.services, offsetter: _zeroBeat);
     setState(() {
       _suggestedQso = zeroBeat;
+      _suggestedQsoSet = null;
       _logRequest = (serial: (_logRequest?.serial ?? 0) + 1, qso: zeroBeat);
     });
   }
@@ -786,6 +797,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
       ourItuRegion: _runtime.ourItuRegion,
       ourCountryCode: _runtime.ourCountryCode,
       suggestedQso: _suggestedQso,
+      suggestedQsoSet: _suggestedQsoSet,
       suggestedQsoIsTentative: _suggestedQsoIsTentative,
       suggestionSettledSerial: _suggestionSettledSerial,
       onCallEdited: () => setState(() => _closeSlidesSerial++),

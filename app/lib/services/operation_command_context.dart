@@ -53,15 +53,22 @@ class OperationCommandContext {
   void Function(Map<String, dynamic> qso)? suggestSpot;
 
   /// An extension's change to the QSO being composed (`host.updateDraft`):
-  /// laid over it, or with [replace] in place of it, as a new contact.
-  /// False when there is no draft to change — an existing QSO is open for
-  /// editing in its place.
-  bool Function(Map<String, dynamic> patch, {required bool replace})? updateDraft;
+  /// laid over it, or with [replace] in place of it, as a new contact; in
+  /// the logging set `set` names, or the one the keyboard is in. False when
+  /// there is no draft to change — an existing QSO is open for editing in
+  /// its place, or the panel has no such set.
+  bool Function(Map<String, dynamic> patch, {required bool replace, String? set})? updateDraft;
 
   /// Logs a contact an extension made (`host.logQso`): through the logging
-  /// fields while they hold it, so what the operator added goes in too, and
-  /// on its own otherwise. Whether a contact was written.
-  Future<bool> Function(Map<String, dynamic> qso)? logQso;
+  /// fields while they hold it — `set`'s only, when named — so what the
+  /// operator added goes in too, and on its own otherwise. Whether a
+  /// contact was written.
+  Future<bool> Function(Map<String, dynamic> qso, {String? set})? logQso;
+
+  /// A logging set's new contact (`host.getDraft`): `set`'s, or the one the
+  /// keyboard is in. Null while an existing QSO is open for editing, or when
+  /// the panel has no such set.
+  ({String set, Map<String, dynamic>? qso})? Function(String? set)? readDraft;
 
   /// An extension's candidate contacts, by key, judged against this
   /// operation's log as the logging fields judge the one being typed
@@ -69,6 +76,12 @@ class OperationCommandContext {
   /// where no scorer had anything to say. Null when nothing ran — always in
   /// Chasing, whose spots are judged by its goals rather than by scorers.
   Future<Map<String, Map<String, dynamic>>?> Function(Map<String, Map<String, dynamic>> candidates)? scoreCandidates;
+
+  /// The exchange fields this operation's logging row draws for `qso`
+  /// (`ctx.getExchangeFields`): the `text`, `options` and `serial` controls
+  /// of the activities it runs, in the order they are sent. Null when the
+  /// operation has not loaded.
+  Future<List<Map<String, dynamic>>?> Function(Map<String, dynamic> qso)? exchangeFields;
 
   /// Whether this operation is the route the operator is actually looking at.
   /// False with Settings, or a nested operation, pushed over it — where a

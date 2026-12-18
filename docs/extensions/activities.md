@@ -118,6 +118,11 @@ draft contact, with `their.guess` from the lookup, supplied again when a
 lookup resolves, so a label or a suggested value can follow who is being
 worked.
 
+Other extensions read your logging controls too: from extension API 35,
+[`ctx.getExchangeFields`](host.md#the-hook-context) hands a decoder the exchange the row
+would draw for a call it copied. So a `qso` may be one nobody is typing,
+holding a call and little else; answer it as you answer the row.
+
 Each logging set asks with the operating style it works in, `qso.opStyle`,
 `run` or `normal` (search and pounce), while the operator tracks styles, or
 `split` while it works split (extension API 34), and

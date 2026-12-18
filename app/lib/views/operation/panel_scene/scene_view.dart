@@ -19,12 +19,14 @@ import 'scene_grid.dart';
 import 'scene_images.dart';
 import 'scene_map.dart';
 import 'scene_model.dart';
+import 'scene_rich_text.dart';
 import 'scene_rotator.dart';
 import 'scene_spectrum.dart';
 import 'scene_gestures.dart';
 
 part 'scene_layer_view.dart';
 part 'scene_view_grid.dart';
+part 'scene_native_control.dart';
 
 /// Sends one control event and answers with the values to show: a patch keyed
 /// by value name, a double for a number and a String for a string.
@@ -289,12 +291,17 @@ class _PanelSceneViewState extends State<PanelSceneView> with WidgetsBindingObse
     };
     // Buttons are disabled while outstanding; repeated control commits keep
     // only their newest desired value. Bound by the scene's 256 controls, and
-    // a spectrum's 64 annotations each.
+    // a spectrum's 64 annotations each, but for rich text: each click on a
+    // run is an entry of its own, as many as the operator makes while the
+    // extension has yet to answer.
     // Move a replacement to the end, preserving commit order across controls
     // that share a value (for example a tuning knob and its band slider).
     // An annotation's click is its own entry: a spot clicked, then the
     // waterfall clicked to tune, are two things the extension must hear.
-    final key = annotation != null
+    final key = control.richText != null
+        // Each click on a run is one the extension must hear, never folded into the next.
+        ? '${control.id}\u0000run:$_sequence'
+        : annotation != null
         ? '${control.id}\u0000$annotation'
         : layer != null
         ? '${control.id}\u0000layer:$layer'
@@ -340,11 +347,12 @@ class _PanelSceneViewState extends State<PanelSceneView> with WidgetsBindingObse
           _failed = true;
           // An action queued behind a refused value would act on the value
           // the extension has, not the one the operator just gave it.
-          // An annotation's click carries its own frequency, so it does not
-          // act on a value the extension refused, and still goes.
+          // An annotation's click carries its own frequency, and a rich text
+          // run's click its own run, so neither acts on a value the
+          // extension refused, and both still go.
           // A scroll or zoom refused moves only the view, and leaves what an action acts on alone.
           if (event['phase'] != 'activate' && !_viewEvent(event)) {
-            _queue.removeWhere((_, queued) => queued['phase'] == 'activate' && queued['annotation'] == null);
+            _queue.removeWhere((key, queued) => queued['phase'] == 'activate' && queued['annotation'] == null && !key.contains('\u0000run:'));
           }
           if (event['sequence'] == _sequence) {
             for (final key in _dirty) {
@@ -429,6 +437,8 @@ class _PanelSceneViewState extends State<PanelSceneView> with WidgetsBindingObse
         ? _rotatorView(control)
         : control.map != null
         ? _mapView(control)
+        : control.richText != null
+        ? _richTextView(control)
         : _nativeView(control),
   );
 
@@ -445,6 +455,13 @@ class _PanelSceneViewState extends State<PanelSceneView> with WidgetsBindingObse
         ? null
         : (gesture, value, at) => _sendControl(control, 'commit', value: value, gesture: gesture, at: at),
     onReadout: (name, value) => setState(() => _values[name] = value),
+  );
+
+  Widget _richTextView(SceneControl control) => SceneRichTextView(
+    key: ValueKey('richText:${control.id}'),
+    control: control,
+    disabled: control.disabled,
+    onRun: (run, action) => _sendControl(control, 'activate', action: action, layer: run.id),
   );
 
   Widget _rotatorView(SceneControl control) => SceneRotatorView(
@@ -530,7 +547,8 @@ class _PanelSceneViewState extends State<PanelSceneView> with WidgetsBindingObse
           false,
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: SizedBox(width: rect.width, child: _native(control)),
+            // Rich text fills its rect, scrolling what does not fit.
+            child: SizedBox(width: rect.width, height: control.richText != null ? rect.height : null, child: _native(control)),
           ),
         ),
       );
@@ -1206,291 +1224,5 @@ class _ControlViewState extends State<_ControlView> {
       ),
     );
     return button ? control : ArrowKeysOwner(owns: !widget.disabled, child: control);
-  }
-}
-
-/// Where a field sits with no width of its own — a row child without `flex`
-/// or `width`. A text field or dropdown is as wide as it is told; told
-/// nothing, Flutter throws rather than guess.
-const _unboundedFieldWidth = 200.0;
-
-/// One `native…` control: a Material widget, themed by the app.
-///
-/// The bound value arrives as [number] or [text]; the widget reports through
-/// the same change/commit pair the drawn controls use, so the queue, the
-/// pending state and the rollback treat both alike.
-class _NativeControlView extends StatefulWidget {
-  final SceneControl control;
-  final double number;
-  final String? text;
-  final bool disabled;
-
-  /// A text field holds edits the document has not heard about yet; while it
-  /// does, a refresh must not overwrite them. [commit] sends them, for an
-  /// action that must not overtake them.
-  final void Function(bool editing, [VoidCallback? commit]) onEditing;
-  final ValueChanged<Object> onChange;
-  final VoidCallback onCommit;
-  final ValueChanged<String> onSelect;
-  const _NativeControlView({
-    super.key,
-    required this.control,
-    required this.number,
-    required this.text,
-    required this.disabled,
-    required this.onEditing,
-    required this.onChange,
-    required this.onCommit,
-    required this.onSelect,
-  });
-  @override
-  State<_NativeControlView> createState() => _NativeControlViewState();
-}
-
-class _NativeControlViewState extends State<_NativeControlView> {
-  TextEditingController? _field;
-  FocusNode? _fieldFocus;
-
-  /// Typed since the last commit, or a slider mid-drag. Focus alone is not
-  /// editing: a field that was only clicked into follows the document, and
-  /// commits nothing on blur.
-  bool _editing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.control.kind == 'nativeTextField') {
-      _field = TextEditingController(text: widget.text);
-      _fieldFocus = FocusNode()
-        ..addListener(() {
-          if (!_fieldFocus!.hasFocus && _editing) _submit();
-        });
-    }
-  }
-
-  @override
-  void didUpdateWidget(_NativeControlView old) {
-    super.didUpdateWidget(old);
-    final field = _field;
-    if (field != null && !_editing && field.text != widget.text) {
-      field.value = TextEditingValue(
-        text: widget.text ?? '',
-        selection: TextSelection.collapsed(offset: widget.text?.length ?? 0),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    // Removed mid-typing or mid-drag (Flutter sends no onChangeEnd to an
-    // unmounted slider): the edit goes with it, and so must the claim on its
-    // value, or no render or patch would ever update that value again.
-    if (_editing) widget.onEditing(false);
-    _field?.dispose();
-    _fieldFocus?.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    _editing = false;
-    widget.onChange(_field!.text);
-    widget.onCommit();
-  }
-
-  void _set(Object value) {
-    widget.onChange(value);
-    widget.onCommit();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.control;
-    final enabled = !widget.disabled;
-    final icon = c.icon == null ? null : Icon(resolveIconName(c.icon));
-    Widget captioned(Widget control, VoidCallback? onTap) => LayoutBuilder(
-      builder: (context, box) {
-        final caption = Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis);
-        return MergeSemantics(
-          child: InkWell(
-            onTap: onTap,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                control,
-                const SizedBox(width: Space.sm),
-                if (box.hasBoundedWidth) Flexible(child: caption) else caption,
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    Widget sized(Widget field) => LayoutBuilder(
-      builder: (context, box) => box.hasBoundedWidth ? field : SizedBox(width: _unboundedFieldWidth, child: field),
-    );
-    final selected = c.options?.map((o) => o.value).where((v) => c.multi ? (widget.text ?? '').split(',').contains(v) : v == widget.text).toSet();
-    switch (c.kind) {
-      case 'nativeButton':
-        Widget button(VoidCallback? onPressed) {
-          final label = Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis);
-          return switch (c.variant) {
-            // The label is still its name, for a screen reader; there are no tooltips to show it.
-            'icon' => IconButton(
-              onPressed: onPressed,
-              icon: Icon(resolveIconName(c.icon), semanticLabel: c.label),
-            ),
-            'tonal' => FilledButton.tonalIcon(onPressed: onPressed, icon: icon, label: label),
-            'outlined' => OutlinedButton.icon(onPressed: onPressed, icon: icon, label: label),
-            'text' => TextButton.icon(onPressed: onPressed, icon: icon, label: label),
-            _ => FilledButton.icon(onPressed: onPressed, icon: icon, label: label),
-          };
-        }
-        if (c.menu == null) return button(enabled ? widget.onCommit : null);
-        return MenuAnchor(
-          menuChildren: [for (final item in c.menu!) MenuItemButton(onPressed: () => widget.onSelect(item.event), child: Text(item.label))],
-          builder: (context, menu, _) => button(enabled ? () => menu.isOpen ? menu.close() : menu.open() : null),
-        );
-      case 'nativeSlider':
-        final steps = ((c.max - c.min) / c.step).round();
-        return MergeSemantics(
-          child: Semantics(
-            label: c.label,
-            child: Slider(
-              value: c.clamp(widget.number),
-              min: c.min,
-              max: c.max,
-              // Past a hundred, tick marks are a grey smear; `_change` still
-              // snaps every value to the step.
-              // Only when the steps divide the range: otherwise the ticks and
-              // `_change`'s snapping disagree and the thumb jumps back.
-              divisions: steps > 0 && steps <= 100 && (steps * c.step - (c.max - c.min)).abs() < 1e-9 * (c.max - c.min) ? steps : null,
-              label: c.valueLabels == null ? null : c.describe(widget.number),
-              onChangeStart: (_) => widget.onEditing(_editing = true),
-              onChanged: enabled ? (v) => widget.onChange(v) : null,
-              onChangeEnd: (_) {
-                _editing = false;
-                widget.onCommit();
-              },
-            ),
-          ),
-        );
-      case 'nativeTextField':
-        return sized(
-          TextField(
-            controller: _field,
-            focusNode: _fieldFocus,
-            enabled: enabled,
-            selectAllOnFocus: false,
-            decoration: poloFieldDecoration(context, c.label, hintText: c.placeholder),
-            inputFormatters: [LengthLimitingTextInputFormatter(sceneStringMaxLength)],
-            onChanged: (text) {
-              if (!_editing) widget.onEditing(_editing = true, _submit);
-              if (c.continuous) widget.onChange(text);
-            },
-            onSubmitted: (_) => _submit(),
-          ),
-        );
-      case 'nativeDropdown':
-        // A DropdownButton, not a DropdownButtonFormField: the value is the
-        // document's, and a FormField keeps one of its own.
-        return sized(
-          InputDecorator(
-            decoration: poloFieldDecoration(context, c.label),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: selected!.firstOrNull,
-                hint: c.placeholder == null ? null : Text(c.placeholder!),
-                isDense: true,
-                isExpanded: true,
-                icon: dropdownTrailingIcon,
-                menuMaxHeight: dropdownMenuMaxHeight(context),
-                items: [
-                  for (final o in c.options!)
-                    DropdownMenuItem(
-                      value: o.value,
-                      child: Text(o.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: enabled ? (v) => v == null ? null : _set(v) : null,
-              ),
-            ),
-          ),
-        );
-      case 'nativeSwitch':
-        final on = widget.number != 0;
-        return captioned(Switch(value: on, onChanged: enabled ? (v) => _set(v ? 1.0 : 0.0) : null), enabled ? () => _set(on ? 0.0 : 1.0) : null);
-      case 'nativeCheckbox':
-        final on = widget.number != 0;
-        return captioned(Checkbox(value: on, onChanged: enabled ? (v) => _set(v == true ? 1.0 : 0.0) : null), enabled ? () => _set(on ? 0.0 : 1.0) : null);
-      case 'nativeRadio':
-        return Semantics(
-          label: c.label,
-          container: true,
-          child: RadioGroup<String>(
-            groupValue: selected!.firstOrNull,
-            onChanged: (v) => v == null || !enabled ? null : _set(v),
-            child: Wrap(
-              spacing: Space.md,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final o in c.options!)
-                  MergeSemantics(
-                    child: InkWell(
-                      onTap: enabled ? () => _set(o.value) : null,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Radio<String>(value: o.value, enabled: enabled),
-                          Text(o.label),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      case 'nativeSegmented':
-        return Semantics(
-          label: c.label,
-          container: true,
-          child: SegmentedButton<String>(
-            // MDI-only UI: no framework check mark on the selected segment.
-            showSelectedIcon: false,
-            segments: [for (final o in c.options!) ButtonSegment(value: o.value, label: Text(o.label))],
-            selected: selected!,
-            multiSelectionEnabled: c.multi,
-            emptySelectionAllowed: c.multi || selected.isEmpty,
-            // Joined in option order, whatever order they were tapped in.
-            onSelectionChanged: enabled ? (picked) => _set(c.options!.map((o) => o.value).where(picked.contains).join(',')) : null,
-          ),
-        );
-      case 'nativeChip':
-        final avatar = icon;
-        if (c.value == null) return ActionChip(avatar: avatar, label: Text(c.label), onPressed: enabled ? widget.onCommit : null);
-        return FilterChip(
-          avatar: avatar,
-          // Material paints the check over the avatar; with an icon, the
-          // selected fill alone says it is on.
-          showCheckmark: avatar == null,
-          label: Text(c.label),
-          selected: widget.number != 0,
-          onSelected: enabled ? (v) => _set(v ? 1.0 : 0.0) : null,
-        );
-      default: // nativeText
-        final n = widget.number;
-        final shown = c.value == null ? c.label : widget.text ?? (n == n.roundToDouble() ? n.toInt().toString() : n.toString());
-        return Text(
-          shown,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: switch (c.align) {
-            'center' => TextAlign.center,
-            'end' => TextAlign.end,
-            _ => TextAlign.start,
-          },
-          style: panelTextRole(context, c.style ?? 'body'),
-        );
-    }
   }
 }

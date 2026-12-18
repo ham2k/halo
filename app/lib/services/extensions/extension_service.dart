@@ -112,6 +112,7 @@ part 'extension_agent_link.dart';
 part 'extension_accounts.dart';
 part 'extension_installs.dart';
 part 'extension_host_calls.dart';
+part 'extension_draft_calls.dart';
 part 'extension_command_gate.dart';
 part 'extension_resolve_calls.dart';
 part 'extension_transfer_calls.dart';
@@ -1135,11 +1136,16 @@ class ExtensionService
   /// Changes the QSO being composed in the operation in front — [operationUuid]'s
   /// only, when given — by [patch], or with [replace] in place of it
   /// (`host.updateDraft`). False when no such operation is open to take it.
-  bool Function(Map<String, dynamic> patch, String? operationUuid, {required bool replace})? onUpdateDraft;
+  bool Function(Map<String, dynamic> patch, String? operationUuid, {required bool replace, String? set})? onUpdateDraft;
 
   /// Logs [qso] into the operation in front — [operationUuid]'s only, when
   /// given (`host.logQso`). Whether a contact was written.
-  Future<bool> Function(Map<String, dynamic> qso, String? operationUuid)? onLogQso;
+  Future<bool> Function(Map<String, dynamic> qso, String? operationUuid, {String? set})? onLogQso;
+
+  /// The new contact of logging set [set], or of the set the keyboard is in,
+  /// in the operation in front — [operationUuid]'s only, when given
+  /// (`host.getDraft`). Null when no such operation or set is open to read.
+  ({String set, Map<String, dynamic>? qso})? Function(String? operationUuid, String? set)? onReadDraft;
 
   /// Judges [candidates] against the operation in front — [operationUuid]'s
   /// only, when given — as its logging fields judge the contact being typed

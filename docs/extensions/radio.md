@@ -519,7 +519,7 @@ follows the radio opens that kind, and asks again when the radio moves.
   time, and ends there. It keys the radio as the operator's voice messages do, and
   takes no `track()` or `search()` handle: CW and RTTY do not transmit.
   The app sends what you give it, uppercased; sequencing a QSO, and
-  logging it ([`host.logQso`](host.md#hostlogqsoqso--operationuuid-)), is
+  logging it ([`host.logQso`](host.md#hostlogqsoqso--set-operationuuid-)), is
   the extension's.
 - **A `cwSkimmer` or `rttySkimmer` reads a band**, from the radio's IQ: an
   SDR's, a Flex's DAX IQ, or one picked as the radio's scope. It is the handle's own, not
