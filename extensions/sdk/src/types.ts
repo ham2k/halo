@@ -4149,7 +4149,7 @@ export interface ModemRange {
 /// or an address such as `set:B` or `tag:hf`, as `host.readRadio` takes,
 /// named once, at the open. Omitted, Radio A. A skimmer also takes its
 /// range, and `maxStreams`, the most stations it reads at once: 1 to 64,
-/// 32 left out. Extension API 35.
+/// 64 left out. Extension API 35.
 export interface ModemOpenOptions extends ModemRange {
   radio?: string
   maxStreams?: number

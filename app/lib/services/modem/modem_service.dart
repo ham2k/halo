@@ -660,7 +660,7 @@ class RadioIq {
 }
 
 /// How many stations a skimmer reads at once unless told otherwise.
-const kSkimmerStreams = 32;
+const kSkimmerStreams = 64;
 
 /// The most stations a skimmer reads at once.
 const kSkimmerStreamsMax = 64;

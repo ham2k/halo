@@ -11,9 +11,17 @@
 // over half a second, and finds the tones that stand clear of the range's
 // median, as the CW kind's own search does across an audio passband: a CW
 // station is one, an RTTY station two, 170 Hz apart. Each station gets a
-// channel: mixed to zero, brought down to 8 kHz, narrowed to a kilohertz,
-// and raised by 1 kHz for a decoder of its own that hears nothing but that
-// one station: CW at a 1 kHz pitch, RTTY with its tones either side of it.
+// channel: mixed to zero, filtered down to its own rate, narrowed to a
+// kilohertz there, brought to 8 kHz, and raised by 1 kHz for a decoder of
+// its own that hears nothing but that one station: CW at a 1 kHz pitch,
+// RTTY with its tones either side of it.
+//
+// The channels share one transform of the front end's stream, filtered by
+// overlap-save: each takes only the bins around its own station, filters
+// them there, and turns them back at its own low rate, so a channel costs
+// what it hears, not the front end's rate. Mixing every channel at the
+// front end's rate instead costs stations times that rate, and a busy band
+// at a wide SDR's rate runs out of time.
 // A channel follows its station as it drifts, and closes when the search
 // has not seen it for fifteen seconds.
 //
@@ -26,9 +34,9 @@
 #define SKIM_RTTY_PAIRING_HZ 20.0    // off the shift, still one station
 #define SKIM_RTTY_PAIR_DB 10.0       // the weaker tone at most this far under the stronger
 #define SKIM_CUTOFF_HZ 500.0         // a channel's own width either side of its carrier
-#define SKIM_CHANNEL_PASS_HZ 2000.0  // the decimating filter's: whatever it lets by, the channel's own takes out
+#define SKIM_CHANNEL_PASS_HZ 2000.0  // the channelizer's: whatever it lets by, the channel's own takes out
 #define SKIM_MAX_CHANNELS 64
-#define SKIM_DEFAULT_CHANNELS 32
+#define SKIM_DEFAULT_CHANNELS 64
 #define SKIM_FRONT_MIN_RATE 16000    // the front end's least: two of a channel's 8 kHz
 #define SKIM_EDGE 0.45               // of the IQ's rate either side of its centre: past it is the radio's own filter's roll-off
 #define SKIM_MAX_WIDTH_HZ 250000.0   // the widest range read; a wider one is read around its middle
@@ -40,12 +48,14 @@
 #define SKIM_SHADOW_DB 25.0
 #define SKIM_DROP_S 15.0
 #define SKIM_MAX_PEAKS 256
-#define SKIM_HALFBAND_TAPS 23
+#define SKIM_HALFBAND_TAPS 23         // 4n + 3: every other tap but the middle one is zero
 #define SKIM_MAX_HALVINGS 12
 #define SKIM_OUT_BLOCK 256
+#define SKIM_CHANNEL_BINS 128         // a channel's share of the transform, and its inverse's size
+#define SKIM_CHANNEL_OVERLAP 16       // of a channel's samples, each block's first: what the filter has not yet filled
 
 typedef struct {
-  float history[2 * SKIM_HALFBAND_TAPS];  // complex, a ring
+  float history[4 * SKIM_HALFBAND_TAPS];  // complex, each sample twice: [taps] apart, so the window is one run
   int at;
   int odd;
 } SkimHalving;
@@ -54,12 +64,10 @@ typedef struct {
   int used;
   int64_t id;
   double hz;                        // the carrier, the radio's
-  double rot_re, rot_im;            // the mixer that puts it at zero, at the front end's rate
-  double step_re, step_im;
-  float* history;                   // the decimator's, complex, each sample twice: [taps] apart, so the window is one run
-  int history_at;
-  int phase;
-  double t;                         // the next 8 kHz output's place between the last two decimated samples
+  int bin;                          // the transform's bin nearest its middle, from the front end's zero
+  double rot_re, rot_im;            // the mixer that puts its middle at zero, at its next sample
+  double step_re, step_im;          // the mixer's turn from one of its samples to the next
+  double t;                         // the next 8 kHz output's place between the last two of its samples
   double prev_re, prev_im;
   double zi[CW_FILTER_STAGES][2], zq[CW_FILTER_STAGES][2];
   int up;                           // the pitch's eighth: 1 kHz at 8 kHz turns an eighth a sample
@@ -97,11 +105,23 @@ typedef struct {
   float halfband[SKIM_HALFBAND_TAPS];
   int64_t front_frames;
 
-  // The channels' decimation to [channel_rate], at least 8 kHz.
+  // The channels: [channel_rate], at least 8 kHz where the front end is,
+  // is the front end's over [channel_decimation], a power of two. The
+  // transform is [SKIM_CHANNEL_BINS] times that, and moves on by all but
+  // [channel_overlap] of it, the filter's length.
   int channel_decimation;
-  int channel_taps;
   double channel_rate;
-  float* channel_coefficients;
+  int channel_size;
+  int channel_overlap;
+  kiss_fft_cfg channel_fft;
+  kiss_fft_cfg channel_ifft;
+  kiss_fft_cpx* channel_in;        // the stream's last [channel_size], the oldest first
+  kiss_fft_cpx* channel_spectrum;
+  int channel_filled;
+  kiss_fft_cpx channel_response[SKIM_CHANNEL_BINS];  // the filter at a channel's bins, in the inverse's order, over the transform's size
+  kiss_fft_cpx channel_turn[SKIM_CHANNEL_BINS];      // a turn in [SKIM_CHANNEL_BINS] steps
+  kiss_fft_cpx channel_bins[SKIM_CHANNEL_BINS];
+  kiss_fft_cpx channel_out[SKIM_CHANNEL_BINS];
   ModemLowpass channel_filter;
   SkimChannel channels[SKIM_MAX_CHANNELS];
 
@@ -155,16 +175,16 @@ static void skim_free_search(Skim* s) {
   free(s->power);
   free(s->smoothed);
   free(s->sorted);
-  free(s->channel_coefficients);
+  free(s->channel_fft);
+  free(s->channel_ifft);
+  free(s->channel_in);
+  free(s->channel_spectrum);
   s->fft = NULL;
   s->fft_in = s->fft_out = NULL;
   s->hann = NULL;
   s->power = s->smoothed = s->sorted = NULL;
-  s->channel_coefficients = NULL;
-  for (int i = 0; i < SKIM_MAX_CHANNELS; i++) {
-    free(s->channels[i].history);
-    s->channels[i].history = NULL;
-  }
+  s->channel_fft = s->channel_ifft = NULL;
+  s->channel_in = s->channel_spectrum = NULL;
 }
 
 static void skim_destroy(void* self) {
@@ -227,8 +247,9 @@ static void skim_tune_channel(Skim* s, SkimChannel* ch, double hz) {
   ch->hz = hz;
   // Its middle down by its offset from the range's, which the front end put
   // at zero: an RTTY station's is half its shift under its mark.
-  double middle = s->rtty ? hz - RTTY_SHIFT_HZ / 2 : hz;
-  skim_step(-(middle - s->mid_hz), s->front_rate, &ch->step_re, &ch->step_im);
+  double offset = (s->rtty ? hz - RTTY_SHIFT_HZ / 2 : hz) - s->mid_hz;
+  ch->bin = (int)lround(offset * s->channel_size / s->front_rate);
+  skim_step(-offset * s->channel_decimation, s->front_rate, &ch->step_re, &ch->step_im);
   ch->emit.hz_offset = hz - (s->rtty ? SKIM_RTTY_MARK_HZ : SKIM_PITCH_HZ);
 }
 
@@ -253,7 +274,9 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   }
   if (from < s->center_hz - edge) from = s->center_hz - edge;
   if (to > s->center_hz + edge) to = s->center_hz + edge;
-  if (to - from < 2 * SKIM_SEPARATION_HZ + (s->rtty ? RTTY_SHIFT_HZ : 0)) {
+  // An IQ slower than twice the channelizer's pass holds no channel: its
+  // filters, designed past their rate's half, would run away.
+  if (to - from < 2 * SKIM_SEPARATION_HZ + (s->rtty ? RTTY_SHIFT_HZ : 0) || s->rate < 2 * SKIM_CHANNEL_PASS_HZ) {
     modem_emit_range(emit, NAN, NAN);
     return;
   }
@@ -277,12 +300,16 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   skim_step(-(s->mid_hz - s->center_hz), s->rate, &s->front_step_re, &s->front_step_im);
   s->front_frames = 0;
 
-  int d = rate / CW_RATE;
-  if (d < 1) d = 1;
+  int d = 1;
+  while (rate / (2 * d) >= CW_RATE) d *= 2;
   s->channel_decimation = d;
   s->channel_rate = (double)rate / d;
-  s->channel_taps = 16 * d + 1;
-  s->channel_coefficients = (float*)calloc((size_t)s->channel_taps, sizeof(float));
+  s->channel_size = SKIM_CHANNEL_BINS * d;
+  s->channel_overlap = SKIM_CHANNEL_OVERLAP * d;
+  s->channel_fft = kiss_fft_alloc(s->channel_size, 0, NULL, NULL);
+  s->channel_ifft = kiss_fft_alloc(SKIM_CHANNEL_BINS, 1, NULL, NULL);
+  s->channel_in = (kiss_fft_cpx*)calloc((size_t)s->channel_size, sizeof(kiss_fft_cpx));
+  s->channel_spectrum = (kiss_fft_cpx*)calloc((size_t)s->channel_size, sizeof(kiss_fft_cpx));
   int size = 1;
   while ((double)rate / size > SKIM_BIN_HZ) size *= 2;
   s->fft_size = size;
@@ -293,28 +320,37 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   s->power = (double*)calloc((size_t)size, sizeof(double));
   s->smoothed = (double*)calloc((size_t)size, sizeof(double));
   s->sorted = (double*)calloc((size_t)size, sizeof(double));
-  int histories = 1;
-  for (int i = 0; i < SKIM_MAX_CHANNELS && histories; i++) {
-    s->channels[i].history = (float*)calloc((size_t)s->channel_taps * 4, sizeof(float));
-    histories = s->channels[i].history != NULL;
-  }
-  if (s->channel_coefficients == NULL || s->fft == NULL || s->fft_in == NULL || s->fft_out == NULL || s->hann == NULL || s->power == NULL ||
-      s->smoothed == NULL || s->sorted == NULL || !histories) {
+  if (s->channel_fft == NULL || s->channel_ifft == NULL || s->channel_in == NULL || s->channel_spectrum == NULL || s->fft == NULL ||
+      s->fft_in == NULL || s->fft_out == NULL || s->hann == NULL || s->power == NULL || s->smoothed == NULL || s->sorted == NULL) {
     skim_free_search(s);
     return;
   }
   for (int i = 0; i < size; i++) s->hann[i] = (float)(0.5 - 0.5 * cos(2 * MODEM_PI * i / (size - 1)));
+  // The channels' low-pass, a Blackman-windowed sinc as long as the overlap
+  // allows, taken to the transform's bins. Past a channel's own bins it is
+  // far down already, so the bins a channel leaves out cut nothing it passes.
+  int taps = s->channel_overlap + 1, n = s->channel_size;
   double cutoff = SKIM_CHANNEL_PASS_HZ / rate, sum = 0;
-  int mid = s->channel_taps / 2;
-  for (int i = 0; i < s->channel_taps; i++) {
-    int k = i - mid;
+  for (int i = 0; i < taps; i++) {
+    int k = i - taps / 2;
     double sinc = k == 0 ? 2 * cutoff : sin(2 * MODEM_PI * cutoff * k) / (MODEM_PI * k);
-    double w = 0.42 - 0.5 * cos(2 * MODEM_PI * i / (s->channel_taps - 1)) + 0.08 * cos(4 * MODEM_PI * i / (s->channel_taps - 1));
-    s->channel_coefficients[i] = (float)(sinc * w);
+    double w = 0.42 - 0.5 * cos(2 * MODEM_PI * i / (taps - 1)) + 0.08 * cos(4 * MODEM_PI * i / (taps - 1));
+    s->channel_in[i].r = (float)(sinc * w);
     sum += sinc * w;
   }
-  for (int i = 0; i < s->channel_taps; i++) s->channel_coefficients[i] = (float)(s->channel_coefficients[i] / sum);
-  modem_lowpass(&s->channel_filter, CW_FILTER_STAGES, SKIM_CUTOFF_HZ, CW_RATE);
+  kiss_fft(s->channel_fft, s->channel_in, s->channel_spectrum);
+  for (int q = 0; q < SKIM_CHANNEL_BINS; q++) {
+    int j = q < SKIM_CHANNEL_BINS / 2 ? q : q - SKIM_CHANNEL_BINS;
+    kiss_fft_cpx h = s->channel_spectrum[(j + n) % n];
+    s->channel_response[q].r = (float)(h.r / sum / n);
+    s->channel_response[q].i = (float)(h.i / sum / n);
+    s->channel_turn[q].r = (float)cos(2 * MODEM_PI * q / SKIM_CHANNEL_BINS);
+    s->channel_turn[q].i = (float)sin(2 * MODEM_PI * q / SKIM_CHANNEL_BINS);
+  }
+  memset(s->channel_in, 0, sizeof(kiss_fft_cpx) * (size_t)n);
+  s->channel_filled = s->channel_overlap;
+  // At the channel's own rate: [SKIM_CUTOFF_HZ] in its turns per sample.
+  modem_lowpass(&s->channel_filter, CW_FILTER_STAGES, SKIM_CUTOFF_HZ * d, rate);
   s->fft_filled = 0;
   s->power_count = 0;
   s->since_search = 0;
@@ -348,12 +384,9 @@ static SkimChannel* skim_open_channel(Skim* s, double hz, ModemEmit* emit) {
   if (cw == NULL && rtty == NULL) return NULL;
   free(ch->cw);
   free(ch->rtty);
-  float* history = ch->history;
   memset(ch, 0, sizeof *ch);
-  ch->history = history;
   ch->cw = cw;
   ch->rtty = rtty;
-  memset(history, 0, sizeof(float) * 4 * (size_t)s->channel_taps);
   if (cw != NULL) cw->initial_wpm = s->wpm;
   // The channel keeps the air's order: the mark, higher on the air, is the
   // higher tone, as an upper sideband hears it.
@@ -361,7 +394,8 @@ static SkimChannel* skim_open_channel(Skim* s, double hz, ModemEmit* emit) {
   ch->used = 1;
   ch->rot_re = 1;
   ch->emit.modem = emit->modem;
-  ch->emit.frame_base = s->input_frame;
+  // Its first sample is the block's first, already in: that far back.
+  ch->emit.frame_base = s->input_frame - (int64_t)(s->channel_filled - s->channel_overlap) * (1 << s->halvings);
   ch->emit.frame_scale = (double)s->rate / CW_RATE;
   skim_tune_channel(s, ch, hz);
   ch->last_seen_s = skim_now_s(s);
@@ -493,52 +527,77 @@ static void skim_flush(SkimChannel* ch) {
   ch->out_n = 0;
 }
 
-// One front-end sample through [ch]: mixed, decimated, brought to 8 kHz,
-// narrowed, and raised to the pitch.
+// One of [ch]'s own samples, its middle at zero: narrowed, brought to
+// 8 kHz, and raised to the pitch.
 static void skim_channel_sample(Skim* s, SkimChannel* ch, double re, double im) {
-  double mixed_re = re * ch->rot_re - im * ch->rot_im;
-  double mixed_im = re * ch->rot_im + im * ch->rot_re;
-  double rot_re = ch->rot_re * ch->step_re - ch->rot_im * ch->step_im;
-  ch->rot_im = ch->rot_re * ch->step_im + ch->rot_im * ch->step_re;
-  ch->rot_re = rot_re;
-  int taps = s->channel_taps;
-  float* history = ch->history;
-  history[2 * ch->history_at] = history[2 * (ch->history_at + taps)] = (float)mixed_re;
-  history[2 * ch->history_at + 1] = history[2 * (ch->history_at + taps) + 1] = (float)mixed_im;
-  if (++ch->history_at == taps) ch->history_at = 0;
-  if (++ch->phase < s->channel_decimation) return;
-  ch->phase = 0;
-  // The oldest first, at [history_at].
-  const float* window = history + 2 * ch->history_at;
-  const float* c = s->channel_coefficients;
-  float acc_re = 0, acc_im = 0;
-  for (int k = 0; k < taps; k++) {
-    acc_re += c[k] * window[2 * k];
-    acc_im += c[k] * window[2 * k + 1];
-  }
-  // To exactly 8 kHz, between the last two samples: what is left after the
-  // decimator is far under its rate, so a straight line between them is near enough.
+  // Narrowed first, at its own rate: a straight line to 8 kHz from a rate
+  // between 8 and 16 kHz folds what lies its rate less 8 kHz off the middle
+  // onto it, only some 30 dB down, and inside the channelizer's 2 kHz that
+  // is a station's neighbour.
+  re = modem_lowpass_run(&s->channel_filter, ch->zi, re);
+  im = modem_lowpass_run(&s->channel_filter, ch->zq, im);
+  // To exactly 8 kHz, between the last two samples: what is left is far
+  // under its rate, so a straight line between them is near enough.
   double step = s->channel_rate / CW_RATE;
   while (ch->t < 1) {
-    double i = ch->prev_re + (acc_re - ch->prev_re) * ch->t;
-    double q = ch->prev_im + (acc_im - ch->prev_im) * ch->t;
-    i = modem_lowpass_run(&s->channel_filter, ch->zi, i);
-    q = modem_lowpass_run(&s->channel_filter, ch->zq, q);
+    double i = ch->prev_re + (re - ch->prev_re) * ch->t;
+    double q = ch->prev_im + (im - ch->prev_im) * ch->t;
     ch->out[ch->out_n++] = (float)(i * g_skim_up_cos[ch->up] - q * g_skim_up_sin[ch->up]);
     ch->up = (ch->up + 1) % 8;
     if (ch->out_n == SKIM_OUT_BLOCK) skim_flush(ch);
     ch->t += step;
   }
   ch->t -= 1;
-  ch->prev_re = acc_re;
-  ch->prev_im = acc_im;
+  ch->prev_re = re;
+  ch->prev_im = im;
+}
+
+// A block of the front end's stream through every channel. Each takes the
+// bins either side of its own, filtered, back to its own rate: that is the
+// stream around its bin, filtered and decimated, at the time of the block's
+// start. Its mixer, at its own rate, takes the rest of the way to its middle
+// and from the block's time to the stream's, all but the turn its bin makes
+// in each of its samples, which [channel_turn] gives back. Its first
+// [SKIM_CHANNEL_OVERLAP] samples are the filter wrapped round, and go;
+// of the rest, [outputs] are said, all of them but in a block cut short.
+static void skim_channel_block(Skim* s, int outputs) {
+  kiss_fft(s->channel_fft, s->channel_in, s->channel_spectrum);
+  int n = s->channel_size, bins = SKIM_CHANNEL_BINS;
+  for (int c = 0; c < SKIM_MAX_CHANNELS; c++) {
+    SkimChannel* ch = &s->channels[c];
+    if (!ch->used) continue;
+    for (int q = 0; q < bins; q++) {
+      int j = q < bins / 2 ? q : q - bins;
+      kiss_fft_cpx x = s->channel_spectrum[((ch->bin + j) % n + n) % n], h = s->channel_response[q];
+      s->channel_bins[q].r = x.r * h.r - x.i * h.i;
+      s->channel_bins[q].i = x.r * h.i + x.i * h.r;
+    }
+    kiss_fft(s->channel_ifft, s->channel_bins, s->channel_out);
+    int turn = (ch->bin % bins + bins) % bins;
+    for (int m = SKIM_CHANNEL_OVERLAP; m < SKIM_CHANNEL_OVERLAP + outputs; m++) {
+      kiss_fft_cpx y = s->channel_out[m], w = s->channel_turn[(turn * m) % bins];
+      double re = (double)y.r * w.r - (double)y.i * w.i;
+      double im = (double)y.r * w.i + (double)y.i * w.r;
+      double mixed_re = re * ch->rot_re - im * ch->rot_im;
+      double mixed_im = re * ch->rot_im + im * ch->rot_re;
+      double rot_re = ch->rot_re * ch->step_re - ch->rot_im * ch->step_im;
+      ch->rot_im = ch->rot_re * ch->step_im + ch->rot_im * ch->step_re;
+      ch->rot_re = rot_re;
+      skim_channel_sample(s, ch, mixed_re, mixed_im);
+    }
+    double norm = sqrt(ch->rot_re * ch->rot_re + ch->rot_im * ch->rot_im);
+    ch->rot_re /= norm;
+    ch->rot_im /= norm;
+  }
+  memmove(s->channel_in, s->channel_in + n - s->channel_overlap, sizeof(kiss_fft_cpx) * (size_t)s->channel_overlap);
+  s->channel_filled = s->channel_overlap;
 }
 
 static void skim_front_sample(Skim* s, double re, double im, ModemEmit* emit) {
   s->front_frames++;
-  for (int i = 0; i < SKIM_MAX_CHANNELS; i++) {
-    if (s->channels[i].used) skim_channel_sample(s, &s->channels[i], re, im);
-  }
+  s->channel_in[s->channel_filled].r = (float)re;
+  s->channel_in[s->channel_filled].i = (float)im;
+  if (++s->channel_filled == s->channel_size) skim_channel_block(s, SKIM_CHANNEL_BINS - SKIM_CHANNEL_OVERLAP);
   s->fft_in[s->fft_filled].r = (float)(re * s->hann[s->fft_filled]);
   s->fft_in[s->fft_filled].i = (float)(im * s->hann[s->fft_filled]);
   if (++s->fft_filled == s->fft_size) {
@@ -571,31 +630,26 @@ static void skim_process(void* self, const float* iq, int n, int64_t first, Mode
       double norm = sqrt(s->front_re * s->front_re + s->front_im * s->front_im);
       s->front_re /= norm;
       s->front_im /= norm;
-      for (int c = 0; c < SKIM_MAX_CHANNELS; c++) {
-        SkimChannel* ch = &s->channels[c];
-        if (!ch->used) continue;
-        double r = sqrt(ch->rot_re * ch->rot_re + ch->rot_im * ch->rot_im);
-        ch->rot_re /= r;
-        ch->rot_im /= r;
-      }
     }
     // Halved, stage by stage: each keeps every other of what it filters.
     int out = 1;
     for (int h = 0; h < s->halvings && out; h++) {
       SkimHalving* hv = &s->halving[h];
-      hv->history[2 * hv->at] = (float)re;
-      hv->history[2 * hv->at + 1] = (float)im;
-      hv->at = (hv->at + 1) % SKIM_HALFBAND_TAPS;
+      hv->history[2 * hv->at] = hv->history[2 * (hv->at + SKIM_HALFBAND_TAPS)] = (float)re;
+      hv->history[2 * hv->at + 1] = hv->history[2 * (hv->at + SKIM_HALFBAND_TAPS) + 1] = (float)im;
+      if (++hv->at == SKIM_HALFBAND_TAPS) hv->at = 0;
       hv->odd = !hv->odd;
       if (hv->odd) {
         out = 0;
         break;
       }
-      double acc_re = 0, acc_im = 0;
-      for (int k = 0; k < SKIM_HALFBAND_TAPS; k++) {
-        int at = (hv->at + k) % SKIM_HALFBAND_TAPS;
-        acc_re += s->halfband[k] * hv->history[2 * at];
-        acc_im += s->halfband[k] * hv->history[2 * at + 1];
+      // The oldest first, at [at]; the taps that count are the even ones, and the middle.
+      const float* window = hv->history + 2 * hv->at;
+      int mid = SKIM_HALFBAND_TAPS / 2;
+      double acc_re = s->halfband[mid] * window[2 * mid], acc_im = s->halfband[mid] * window[2 * mid + 1];
+      for (int k = 0; k < SKIM_HALFBAND_TAPS; k += 2) {
+        acc_re += s->halfband[k] * window[2 * k];
+        acc_im += s->halfband[k] * window[2 * k + 1];
       }
       re = acc_re;
       im = acc_im;
@@ -608,13 +662,21 @@ static void skim_process(void* self, const float* iq, int n, int64_t first, Mode
 }
 
 // Lost IQ: each channel's decoder hears of it as the CW kind does, and its
-// filters start from silence; the search's half second starts again.
+// filters start from silence; the search's half second starts again. What
+// came before it goes through the channels first, silence after it.
 static void skim_gap(void* self, int64_t first, ModemEmit* emit) {
   Skim* s = (Skim*)self;
   (void)emit;
   s->input_frame = first;
   if (!s->reading) return;
+  int pending = (s->channel_filled - s->channel_overlap + s->channel_decimation - 1) / s->channel_decimation;
+  if (pending > 0) {
+    memset(s->channel_in + s->channel_filled, 0, sizeof(kiss_fft_cpx) * (size_t)(s->channel_size - s->channel_filled));
+    skim_channel_block(s, pending);
+  }
   memset(s->halving, 0, sizeof s->halving);
+  memset(s->channel_in, 0, sizeof(kiss_fft_cpx) * (size_t)s->channel_size);
+  s->channel_filled = s->channel_overlap;
   s->fft_filled = 0;
   s->power_count = 0;
   for (int k = 0; k < s->fft_size; k++) s->power[k] = 0;
@@ -622,10 +684,8 @@ static void skim_gap(void* self, int64_t first, ModemEmit* emit) {
     SkimChannel* ch = &s->channels[c];
     if (!ch->used) continue;
     skim_flush(ch);
-    memset(ch->history, 0, sizeof(float) * 4 * (size_t)s->channel_taps);
     memset(ch->zi, 0, sizeof ch->zi);
     memset(ch->zq, 0, sizeof ch->zq);
-    ch->phase = 0;
     ch->t = 0;
     ch->prev_re = ch->prev_im = 0;
     if (ch->rtty != NULL) rtty_gap(ch->rtty, ch->cw_frames, &ch->emit);

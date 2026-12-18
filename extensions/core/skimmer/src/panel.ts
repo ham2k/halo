@@ -85,7 +85,7 @@ export function createSkimmer(host: SkimmerHost, now: () => number = () => Date.
             },
             { type: "field", fieldType: "number", key: "fromKHz", label: t("fromKHz"), description: t("rangeDescription") },
             { type: "field", fieldType: "number", key: "toKHz", label: t("toKHz"), description: t("rangeDescription") },
-            { type: "field", fieldType: "number", key: "maxStreams", label: t("maxStreams"), description: t("maxStreamsDescription"), placeholder: "32" },
+            { type: "field", fieldType: "number", key: "maxStreams", label: t("maxStreams"), description: t("maxStreamsDescription"), placeholder: "64" },
           ],
         },
       ]

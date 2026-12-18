@@ -533,7 +533,7 @@ follows the radio opens that kind, and asks again when the radio moves.
 
   `fromKHz` and `toKHz` are on the air; either omitted is the edge of the
   IQ, and past 250 kHz wide it reads the middle 250. It reads up to
-  `maxStreams` stations at once, 1 to 64, 32 omitted. Its streams always
+  `maxStreams` stations at once, 1 to 64, 64 omitted. Its streams always
   have `rfHz` and never `audioHz`, and are never `tracked`. An RTTY
   station is 45.45 baud at a 170 Hz shift, and its `rfHz` is its mark, the
   higher tone. `setRange()`

@@ -477,11 +477,21 @@ watch reads the radio's audio passband.
     parabola. A peak within 150 Hz of a stronger one and 25 dB under it is
     that one's skirt. A station within 60 Hz of a channel is that
     channel's: none opens closer to another.
-  - **Reading them.** Each carrier gets a channel, up to `streams` (32; 64
-    at most), the nearest channel claiming it, and the channel follows it
-    by half its error each look: mixed to zero, filtered down to 8 kHz,
-    through a 500 Hz Butterworth, and up to a 1000 Hz tone that a `cw`
-    kind of its own reads as one stream (§ 4), starting at `wpm`. A
+  - **Reading them.** Each carrier gets a channel, up to `streams` (64, the
+    most), the nearest channel claiming it, and the channel follows it
+    by half its error each look: mixed to zero, filtered down to its own
+    rate, through a 500 Hz Butterworth there, brought to 8 kHz, and up to
+    a 1000 Hz tone that a `cw`
+    kind of its own reads as one stream (§ 4), starting at `wpm`. The
+    channels share one transform of the front end's stream, filtered by
+    overlap-save: each takes the 128 bins around its own, at least 8 kHz
+    of them, through a 2 kHz Blackman low-pass taken to those bins, and
+    turns them back at its own rate, 8 to 16 kHz, so a channel costs what
+    it hears and not the front end's rate. It is narrowed before it is
+    brought to 8 kHz: the straight line between samples that does that
+    folds what lies the rate less 8 kHz off the middle onto it, a
+    neighbour well inside the 2 kHz. `packages/halo_audio/tool/skim_bench.dart`
+    times the skimmer on a band of keyed stations. A
     channel not seen for 15 s closes, its stream `lost`; a new range or a
     retune closes them all.
   - **RTTY** (`rttyskim`): a station is two clear peaks 170 Hz apart, give

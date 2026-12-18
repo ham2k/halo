@@ -53,9 +53,9 @@ List<(bool, int)> _keying(String text) {
   return runs;
 }
 
-/// [seconds] of IQ holding [stations] and complex noise of [sigma] in each of I and Q.
-Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, int seed = 1}) {
-  final frames = (seconds * iqRate).round();
+/// [seconds] of IQ at [rate] holding [stations] and complex noise of [sigma] in each of I and Q.
+Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, int seed = 1, int rate = iqRate}) {
+  final frames = (seconds * rate).round();
   final out = Float32List(frames * 2);
   final random = math.Random(seed);
   for (var i = 0; i < frames; i++) {
@@ -64,10 +64,10 @@ Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, 
     out[2 * i] = r * math.cos(2 * math.pi * v);
     out[2 * i + 1] = r * math.sin(2 * math.pi * v);
   }
-  final edge = (0.005 * iqRate).round();
+  final edge = (0.005 * rate).round();
   for (final s in stations) {
-    final dot = (1.2 / s.wpm * iqRate).round();
-    var at = (s.lead * iqRate).round();
+    final dot = (1.2 / s.wpm * rate).round();
+    var at = (s.lead * rate).round();
     for (final (on, dots) in _keying(s.text)) {
       final length = dots * dot;
       if (on) {
@@ -77,7 +77,7 @@ Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, 
               : i >= length - edge
               ? 0.5 - 0.5 * math.cos(math.pi * (length - i) / edge)
               : 1.0;
-          final phase = 2 * math.pi * s.offsetHz * (at + i) / iqRate;
+          final phase = 2 * math.pi * s.offsetHz * (at + i) / rate;
           out[2 * (at + i)] += s.amplitude * shape * math.cos(phase);
           out[2 * (at + i) + 1] += s.amplitude * shape * math.sin(phase);
         }
@@ -220,6 +220,38 @@ void main() {
     expect(events.whereType<ModemStreamEvent>(), isEmpty);
   });
 
+  // Halved to 48 kHz around the range's middle, the IQ's far edge lands
+  // 2.5 kHz under it, at +5 kHz on the air: only the half-band filter keeps
+  // a station there out. The station inside the range shows the halving
+  // still reads.
+  test('a station at the IQ\'s far edge does not fold into a narrow range', () {
+    final modem = Modem.offlineIq('cwskim')
+      ..set('from', center)
+      ..set('to', center + 15000);
+    addTearDown(modem.close);
+    final events = modem.feedIq(band([const Station('CQ DE N0DEV K', -43000), const Station('CQ DE K1ABC K', 12000)], 5), rate: iqRate, centerHz: center);
+    expect(opened(events, center + 12000), hasLength(1));
+    expect(opened(events, center + 5000, within: 100), isEmpty);
+  });
+
+  // At 150 kHz a channel runs at 9375 Hz, and is brought to 8 kHz from
+  // there: a station 1375 Hz off a channel lands on its middle unless the
+  // channel is narrowed before it is brought down, and a weak station
+  // beside a strong one is buried under its neighbour.
+  test('reads a weak station beside a strong one, where bringing its channel to 8 kHz would fold the strong one onto it', () {
+    const rate = 150000;
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band([const Station('TEST K1ABC K1ABC', 10000, amplitude: 0.5), const Station('CQ DE N0DEV N0DEV K', 11375, amplitude: 0.008)], 12, rate: rate),
+      rate: rate,
+      centerHz: center,
+    );
+    final ids = opened(events, center + 11375);
+    expect(ids, hasLength(1));
+    expect(heard(events, ids.single), endsWith('N0DEV K'));
+  });
+
   // Two signals closer than a channel's reach are one to the search: a
   // second channel there would read the same keying twice.
   test('opens one stream for two signals closer than 60 Hz', () {
@@ -247,6 +279,16 @@ void main() {
     final outside = events.whereType<ModemRangeEvent>().single;
     expect(outside.fromHz, isNull);
     expect(outside.toHz, isNull);
+    expect(events.whereType<ModemStreamEvent>(), isEmpty);
+  });
+
+  // A channel's filters need its rate: an IQ too slow for them reads no
+  // range, rather than decoders fed a filter that ran away.
+  test('says there is no range in an IQ too slow to hold a channel', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(band(const [], 1, rate: 800), rate: 800, centerHz: center);
+    expect(events.whereType<ModemRangeEvent>().single.fromHz, isNull);
     expect(events.whereType<ModemStreamEvent>(), isEmpty);
   });
 
