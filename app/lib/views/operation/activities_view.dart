@@ -42,6 +42,7 @@ import '../operation_dialogs.dart';
 import '../extensions_panel.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../tools/distance_format.dart';
+import '../../tools/operation_gps_subdivisions.dart';
 import '../../tools/operation_title.dart';
 import '../map/map_zoom_controller.dart';
 import 'activities_results_map.dart';
@@ -244,7 +245,7 @@ class OperationSheetState extends State<OperationSheet>
   /// only when the fix is at that reference ([refNearness]); away from it,
   /// the fix may be the operator's home on the way out, and the park stands.
   void _maybeCaptureFix() {
-    if (!mounted || _locationEditedHere) return;
+    if (!mounted || _locationEditedHere || _editingLocation || _isClosing) return;
     final live = widget.services.location.storableFix;
     if (live == null || _operation.qsoCount > 0) return;
     final source = _operation.data['gridSource'];
@@ -258,9 +259,47 @@ class OperationSheetState extends State<OperationSheet>
     _storeFix(live);
   }
 
-  void _storeFix(({GridLocation fix, double? accuracy}) live) {
+  void _storeFix(({GridLocation fix, double? accuracy}) live, {bool suggestSubdivisions = true}) {
     _capturedAccuracy = live.accuracy ?? double.infinity;
-    _saveOperationData(gpsLocationData(live.fix));
+    final patch = gpsLocationData(live.fix);
+    final capture = ++_gpsCapture;
+    _gpsBoundary = null;
+    _saveOperationData({...patch, ...gpsSubdivisionPatch(_operation.data)});
+    final accuracy = live.accuracy;
+    _pendingGpsSubdivisions = !suggestSubdivisions || followsGps(_operation) || accuracy == null
+        ? null
+        : _fillGpsSubdivisions(live.fix, accuracy, capture, patch);
+  }
+
+  int _gpsCapture = 0;
+  ({String uuid, GridLocation location, List<OperationLocationCandidate> candidates})? _gpsBoundary;
+  @override
+  Future<void>? _pendingGpsSubdivisions;
+
+  @override
+  List<OperationLocationCandidate> get _gpsBoundaryChoices {
+    final boundary = _gpsBoundary;
+    if (boundary == null ||
+        boundary.uuid != _operation.uuid ||
+        boundary.location != _operation.exactLocation ||
+        _operation.data['gridSource'] != gpsGridSource ||
+        _operation.qsoCount > 0) {
+      return const [];
+    }
+    return gpsBoundaryChoicesFor(_operation.data, boundary.candidates);
+  }
+
+  Future<void> _fillGpsSubdivisions(GridLocation fix, double accuracy, int capture, Map<String, dynamic> location) async {
+    final uuid = _operation.uuid;
+    final (:state, :county, :candidates) = await lookupGpsSubdivisions(widget.services.extensions, fix, accuracy);
+    if (!mounted || capture != _gpsCapture) return;
+    _pendingGpsSubdivisions = null;
+    if (uuid != _operation.uuid || _operation.qsoCount > 0 || location.entries.any((entry) => _operation.data[entry.key] != entry.value)) return;
+    if (_operation.exactLocation case final location? when candidates.isNotEmpty) {
+      setState(() => _gpsBoundary = (uuid: uuid, location: location, candidates: candidates));
+    }
+    final patch = gpsSubdivisionPatch(_operation.data, state: state, county: county);
+    if (patch.isNotEmpty) _saveOperationData(patch);
   }
 
   /// Set while [_captureIfAtPlacingRef] measures, so the position updates
@@ -292,7 +331,14 @@ class OperationSheetState extends State<OperationSheet>
         return;
       }
       // The refs may have changed, or the operator answered, while it measured.
-      if (_locationEditedHere || _operation.data['gridSource'] != refsGridSource || !_sameRef(placingRef(_operation.refs), ref)) return;
+      if (_locationEditedHere ||
+          _editingLocation ||
+          _isClosing ||
+          _operation.qsoCount > 0 ||
+          _operation.data['gridSource'] != refsGridSource ||
+          !_sameRef(placingRef(_operation.refs), ref)) {
+        return;
+      }
       _storeFix(live);
     } catch (e, stack) {
       _placingRefCheckFailed = true;
@@ -389,7 +435,16 @@ class OperationSheetState extends State<OperationSheet>
     }
 
     void follow(({GridLocation fix, double? accuracy}) live) {
-      if (_operation.data['gridSource'] != gpsGridSource) _storeFix(live);
+      if (_operation.data['gridSource'] != gpsGridSource) {
+        _storeFix(live, suggestSubdivisions: false);
+      } else if (_capturedAccuracy != null) {
+        // The captured point will move while following. Discard this draft's
+        // inferred values and any lookup that could fill them again.
+        _gpsCapture++;
+        _gpsBoundary = null;
+        _pendingGpsSubdivisions = null;
+        _saveOperationData(gpsSubdivisionPatch(_operation.data));
+      }
       unawaited(_setFollowGps(true));
     }
 
@@ -513,6 +568,7 @@ class OperationSheetState extends State<OperationSheet>
   /// Set once the operator changes the location in this sheet, which ends
   /// capturing for the session.
   bool _locationEditedHere = false;
+  bool _editingLocation = false;
 
   @override
   Future<void> _loadControls() async {
@@ -668,17 +724,34 @@ class OperationSheetState extends State<OperationSheet>
   /// empty state's hint, which point at the same thing.
   @override
   Future<void> _editLocation() async {
-    final patch = await showHaloDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => OperationLocationScreen(services: widget.services, operation: _operation, offerFollowGps: true),
-    );
-    if (patch == null) return;
+    if (_editingLocation || _isClosing) return;
+    _editingLocation = true;
+    Map<String, dynamic>? patch;
+    try {
+      // Let the grid and its inferred fields reach the editor from one draft.
+      if (_pendingGpsSubdivisions case final pending?) await pending;
+      if (!mounted || _isClosing) return;
+      patch = await showHaloDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) =>
+            OperationLocationScreen(services: widget.services, operation: _operation, offerFollowGps: true, gpsBoundaryChoices: _gpsBoundaryChoices),
+      );
+    } finally {
+      _editingLocation = false;
+    }
+    if (patch == null) {
+      _maybeCaptureFix();
+      return;
+    }
     final follow = patch.remove(followGpsKey) == true;
     if (!mounted) {
       // Not the same as cancelling: the operator entered a location and it is
       // going nowhere. Takes a route popping out from under the open editor.
       debugPrint('[activities] location edit discarded: the sheet unmounted while the editor was open');
       return;
+    }
+    if (_operation.qsoCount == 0 && _capturedAccuracy != null && follow && !followsGps(_operation)) {
+      patch.addAll(gpsSubdivisionPatch({..._operation.data, ...patch}));
     }
     _locationEditedHere = true;
     _locationEdits++;

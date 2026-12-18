@@ -3154,6 +3154,15 @@ class Translations$operationLocationScreen$en {
 	/// en: '${grid} now — updated every 5 minutes'
 	String liveGpsNow({required Object grid}) => '${grid} now — updated every 5 minutes';
 
+	/// en: 'Review GPS'
+	String get reviewGps => 'Review GPS';
+
+	/// en: 'Near a boundary'
+	String get nearBoundary => 'Near a boundary';
+
+	/// en: '${county}, ${state}'
+	String boundaryChoice({required Object county, required Object state}) => '${county}, ${state}';
+
 	/// en: 'Locating…'
 	String get locating => 'Locating…';
 
@@ -17925,6 +17934,9 @@ extension on Translations {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'GPS from ${receiver}',
 			'operationLocationScreen.liveGps' => 'Live GPS location',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
+			'operationLocationScreen.reviewGps' => 'Review GPS',
+			'operationLocationScreen.nearBoundary' => 'Near a boundary',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county}, ${state}',
 			'operationLocationScreen.locating' => 'Locating…',
 			'operationLocationScreen.gpsUnavailable' => 'Location unavailable',
 			'operationLocationScreen.permissionDenied' => 'Location permission denied',
@@ -18038,11 +18050,11 @@ extension on Translations {
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} QSO', other: '${count} QSOs', ), 
 			'switchAccounts.operationCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} operation', other: '${count} operations', ), 
 			'qsonImport.title' => 'Import QSON Operation',
+			_ => null,
+		} ?? switch (path) {
 			'qsonImport.description' => 'Create a new operation from a QSON file, as Developer Mode exports one here or in PoLo.',
 			'qsonImport.importing' => ({required Object filename}) => 'Importing ${filename}…',
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.pickerFailed' => ({required Object error}) => 'Could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not UTF-8 text, so it is not a QSON file',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a JSON file, so it is not a QSON file',

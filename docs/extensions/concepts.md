@@ -160,6 +160,7 @@ runs and the error names the budget.
 | Radio commands | 4 of yours queued at once; one that cannot go out within 2 s expires |
 | Candidates scored | 20 per `ctx.scoreCandidates` call |
 | [Transfer pushes](import-export.md#transfer) | 25 records by default, up to 500 (extension API 33) or 2,500 (extension API 35); a larger `chunkSize` is held to the ceiling rather than refused. One minute a call, or 120 ms a record once that is longer, given in `timeLimitMillis`; a call past it stops the push |
+| Operation location lookup | 2 s shared by `operationLocation.resolve` providers |
 | Random bytes | 4,096 per `host.randomBytes` call |
 | Account files | 64 KiB per `file` account field |
 | Panel content | 262,144 characters of markdown, 1,048,576 of SVG, 4,194,304 of HTML |

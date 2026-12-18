@@ -103,7 +103,8 @@ import yazl from "yazl"
 /// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
 /// program's `settings`; 34 `opStyle`'s `split`, and the `themes` hook
 /// category; 35 a command's `setAudioMuted`, the `hdxip` protocol, and
-/// `host.logQso` with its `requiresLogWrite` grant.
+/// `host.logQso` with its `requiresLogWrite` grant, and the
+/// `operationLocation` hook.
 export const H2KEXT_API_VERSION = 35
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
@@ -161,6 +162,9 @@ export const THEME_CONTROL_API_VERSION = 34
 /// refused under an older one: the app would install it and refuse every
 /// contact it hands over.
 export const CAPTURE_API_VERSION = 32
+
+/// The first API that calls `operationLocation` hooks.
+export const OPERATION_LOCATION_API_VERSION = 35
 
 /// The first API with `host.updateDraft`. Refused under an older one for the
 /// same reason as `requiresRadioRaw`: the app would install it and refuse
@@ -641,6 +645,13 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
 
   if (Array.isArray(manifest.hooks) && manifest.hooks.includes("themes") && Number.isInteger(manifest.api) && manifest.api < THEMES_API_VERSION) {
     say(`'themes' needs 'api' ${THEMES_API_VERSION} or later — an app older than that would install this and never call it`)
+  }
+
+  if (Array.isArray(manifest.hooks) && manifest.hooks.includes("operationLocation")) {
+    if (Number.isInteger(manifest.api) && manifest.api < OPERATION_LOCATION_API_VERSION) {
+      say(`'operationLocation' needs 'api' ${OPERATION_LOCATION_API_VERSION} or later`)
+    }
+    if (manifest.requiresLocation !== true) say("'operationLocation' needs 'requiresLocation: true'")
   }
 
   const clusterGrant = ["requiresClusterRead", "requiresClusterSpot", "requiresClusterCommand"].find((grant) => manifest[grant] === true)

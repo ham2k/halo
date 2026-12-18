@@ -1381,6 +1381,9 @@ class _Translations$operationLocationScreen$cw extends Translations$operationLoc
 	@override String receiverGps({required Object receiver}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${receiver}';
 	@override String get liveGps => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·';
 	@override String liveGpsNow({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···';
+	@override String get reviewGps => '·—· · ···— ·· · ·—— / ——· ·——· ···';
+	@override String get nearBoundary => '—· · ·— ·—· / ·— / —··· ——— ··— —· —·· ·— ·—· —·——';
+	@override String boundaryChoice({required Object county, required Object state}) => '${county} ——··—— / ${state}';
 	@override String get locating => '·—·· ——— —·—· ·— — ·· —· ——· …';
 	@override String get gpsUnavailable => '·—·· ——— —·—· ·— — ·· ——— —· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
 	@override String get permissionDenied => '·—·· ——— —·—· ·— — ·· ——— —· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / —·· · —· ·· · —··';
@@ -10078,6 +10081,9 @@ extension on TranslationsCw {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => '——· ·——· ··· / ··—· ·—· ——— —— / ${receiver}',
 			'operationLocationScreen.liveGps' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —·',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} / —· ——— ·—— / — / ··— ·——· —·· ·— — · —·· / · ···— · ·—· —·—— / ····· / —— ·· —· ··— — · ···',
+			'operationLocationScreen.reviewGps' => '·—· · ···— ·· · ·—— / ——· ·——· ···',
+			'operationLocationScreen.nearBoundary' => '—· · ·— ·—· / ·— / —··· ——— ··— —· —·· ·— ·—· —·——',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county} ——··—— / ${state}',
 			'operationLocationScreen.locating' => '·—·· ——— —·—· ·— — ·· —· ——· …',
 			'operationLocationScreen.gpsUnavailable' => '·—·· ——— —·—· ·— — ·· ——— —· / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
 			'operationLocationScreen.permissionDenied' => '·—·· ——— —·—· ·— — ·· ——— —· / ·——· · ·—· —— ·· ··· ··· ·· ——— —· / —·· · —· ·· · —··',
@@ -10191,11 +10197,11 @@ extension on TranslationsCw {
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——·— ··· ———', other: '${count} / ——·— ··· ——— ···', ), 
 			'switchAccounts.operationCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— ·——· · ·—· ·— — ·· ——— —·', other: '${count} / ——— ·——· · ·—· ·— — ·· ——— —· ···', ), 
 			'qsonImport.title' => '·· —— ·——· ——— ·—· — / ——·— ··· ——— —· / ——— ·——· · ·—· ·— — ·· ——— —·',
+			_ => null,
+		} ?? switch (path) {
 			'qsonImport.description' => '—·—· ·—· · ·— — · / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ·— ··· / —·· · ···— · ·—·· ——— ·——· · ·—· / —— ——— —·· · / · —··— ·——· ——— ·—· — ··· / ——— —· · / ···· · ·—· · / ——— ·—· / ·· —· / ·——· ——— ·—·· ——— ·—·—·—',
 			'qsonImport.importing' => ({required Object filename}) => '·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} …',
 			'qsonImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.pickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ·— / ··—· ·· ·—·· · / — ——— / ·· —— ·——· ——— ·—· — ———··· / ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ··— — ··—· —····— ———·· / — · —··— — ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ·— / ·——— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',

@@ -1381,6 +1381,9 @@ class _Translations$operationLocationScreen$qro extends Translations$operationLo
 	@override String receiverGps({required Object receiver}) => 'GPS FROM ${receiver}';
 	@override String get liveGps => 'LIVE GPS LOCATION';
 	@override String liveGpsNow({required Object grid}) => '${grid} NOW — UPDATED EVERY 5 MINUTES';
+	@override String get reviewGps => 'REVIEW GPS';
+	@override String get nearBoundary => 'NEAR A BOUNDARY';
+	@override String boundaryChoice({required Object county, required Object state}) => '${county}, ${state}';
 	@override String get locating => 'LOCATING…';
 	@override String get gpsUnavailable => 'LOCATION UNAVAILABLE';
 	@override String get permissionDenied => 'LOCATION PERMISSION DENIED';
@@ -10078,6 +10081,9 @@ extension on TranslationsQro {
 			'operationLocationScreen.receiverGps' => ({required Object receiver}) => 'GPS FROM ${receiver}',
 			'operationLocationScreen.liveGps' => 'LIVE GPS LOCATION',
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} NOW — UPDATED EVERY 5 MINUTES',
+			'operationLocationScreen.reviewGps' => 'REVIEW GPS',
+			'operationLocationScreen.nearBoundary' => 'NEAR A BOUNDARY',
+			'operationLocationScreen.boundaryChoice' => ({required Object county, required Object state}) => '${county}, ${state}',
 			'operationLocationScreen.locating' => 'LOCATING…',
 			'operationLocationScreen.gpsUnavailable' => 'LOCATION UNAVAILABLE',
 			'operationLocationScreen.permissionDenied' => 'LOCATION PERMISSION DENIED',
@@ -10191,11 +10197,11 @@ extension on TranslationsQro {
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO', other: '${count} QSOS', ), 
 			'switchAccounts.operationCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OPERATION', other: '${count} OPERATIONS', ), 
 			'qsonImport.title' => 'IMPORT QSON OPERATION',
+			_ => null,
+		} ?? switch (path) {
 			'qsonImport.description' => 'CREATE A NEW OPERATION FROM A QSON FILE, AS DEVELOPER MODE EXPORTS ONE HERE OR IN POLO.',
 			'qsonImport.importing' => ({required Object filename}) => 'IMPORTING ${filename}…',
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.pickerFailed' => ({required Object error}) => 'COULD NOT OPEN A FILE TO IMPORT: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} IS NOT UTF-8 TEXT, SO IT IS NOT A QSON FILE',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} IS NOT A JSON FILE, SO IT IS NOT A QSON FILE',

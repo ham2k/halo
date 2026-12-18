@@ -76,6 +76,21 @@ void main() {
       expect(_states(after), ['NY']);
     });
 
+    test('parks that followed GPS ask again while the refined state is unknown', () {
+      final before = {'state': 'NY', 'gpsState': 'NY'};
+      final pending = <String, dynamic>{
+        'refs': [
+          _park('US-4556', state: 'NY'),
+          _park('US-4557', state: 'VT', choices: ['NY', 'VT']),
+        ],
+      };
+      expect(refsFollowOperationState(before, pending), isTrue);
+      expect(_states(pending), [null, 'VT']);
+      final refined = {...pending, 'state': 'PA', 'gpsState': 'PA'};
+      expect(refsFollowOperationState(pending, refined), isTrue);
+      expect(_states(refined), ['PA', 'VT']);
+    });
+
     test('codes match whatever their case, and the park keeps its own spelling', () {
       final after = {
         'state': 'NY',
