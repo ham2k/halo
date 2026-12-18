@@ -156,8 +156,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
   /// here, Chasing feeding none.
   @override
   bool panelWants(String trigger) =>
-      widget.services.integrations.wants(trigger) ||
-      (dockSpec?.collectModules().any((id) => widget.services.panels.triggersFor(id).contains(trigger)) ?? false);
+      widget.services.integrations.wants(trigger) || panelIds.any((id) => widget.services.panels.triggersFor(id).contains(trigger));
 
   @override
   String get dockView => PanelViews.chase;

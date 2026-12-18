@@ -7,12 +7,36 @@
 
 part of 'extension_service.dart';
 
-mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelPlacementSink, PanelConfigSink, PanelSceneUpdateSource {
+mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelPlacementSink, PanelConfigSink, PanelSceneUpdateSource, PanelFullSizeSource {
   /// Where `host.updateScene` calls go: the panel service, once it has one.
   @override
   bool Function(String? extensionKey, Map<String, dynamic> params)? sceneUpdates;
 
+  /// Where `host.showPanel` opens a panel: the views, once one is wired.
+  PanelModals? panelModals;
+
+  /// [extensionKey]'s panel [key] opened over the view in front, on the
+  /// dialog surface and its budget ([dialogs], throwing past it): the
+  /// refusal, or null. Never awaits the pane: the operator action that asks
+  /// for it — a panel's `onEvent`, a command — answers in seconds, and the
+  /// pane stays open for as long as the operator wants. Refused `busy`, not
+  /// queued, while another extension's dialog is up: opened once that one
+  /// closes, it would come over whatever the operator does by then.
+  String? showPanel(String? extensionKey, String key, {String? title}) {
+    final modals = panelModals;
+    if (modals == null || extensionKey == null) return 'unavailable';
+    if (modals.refusal(extensionKey, key) case final reason?) return reason;
+    if (dialogs.heldByOther(extensionKey)) return 'busy';
+    dialogs.show(extensionKey, () => modals.open(extensionKey, key, title: title));
+    return null;
+  }
+
+  /// Where `host.showFullSize` calls go: the panel service, once it has one.
+  @override
+  Map<String, dynamic> Function(String? extensionKey, Map<String, dynamic> params)? fullSizeRequests;
+
   // Owned by the class or by another part of this library.
+  ExtensionDialogGate get dialogs;
   ExtensionHost? get host;
   SettingsService? get settings;
   Future<void>? get _restartFuture;

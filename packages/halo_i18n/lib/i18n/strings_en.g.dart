@@ -2402,6 +2402,9 @@ class Translations$commands$en {
 	/// en: 'Radio audio doesn't play through this app on this device'
 	String get audioUnavailable => 'Radio audio doesn\'t play through this app on this device';
 
+	/// en: 'That panel can't be shown here'
+	String get panelNotShown => 'That panel can\'t be shown here';
+
 	/// en: 'Mute takes true or false, not ${muted}'
 	String audioMutedUnknown({required Object muted}) => 'Mute takes true or false, not ${muted}';
 
@@ -17625,6 +17628,7 @@ extension on Translations {
 			'commands.antennaNoReceive' => 'This radio receives on its transmit antenna',
 			'commands.antennaNoRadioB' => 'Radio B has no radio picked',
 			'commands.audioUnavailable' => 'Radio audio doesn\'t play through this app on this device',
+			'commands.panelNotShown' => 'That panel can\'t be shown here',
 			'commands.audioMutedUnknown' => ({required Object muted}) => 'Mute takes true or false, not ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” did not accept that value',
 			'commandDialog.hint' => 'Search callsigns or type a command',
@@ -18040,9 +18044,9 @@ extension on Translations {
 			'qsonImport.title' => 'Import QSON Operation',
 			'qsonImport.description' => 'Create a new operation from a QSON file, as Developer Mode exports one here or in PoLo.',
 			'qsonImport.importing' => ({required Object filename}) => 'Importing ${filename}…',
-			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => 'Could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not UTF-8 text, so it is not a QSON file',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a JSON file, so it is not a QSON file',

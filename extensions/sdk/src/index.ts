@@ -706,6 +706,32 @@ export const host = {
     return (await hostCallFn()("updateScene", { instanceId, patch })) === true
   },
 
+  /// Opens one of your own panels, by its descriptor's `key`, in a pane over
+  /// the view in front, as the app opens its own detail panes. It renders and
+  /// answers events as a placed pane does, under an `instanceId` of its own,
+  /// and an event answer's `close: true` closes it. Only from your panel's
+  /// `onEvent` answering a click; a command opens one with its `showPanel`
+  /// action. Answers at once, `accepted` or a refusal: `invalid` for no panel
+  /// of yours by that key, `open` while it is already open, `busy` while
+  /// another extension's dialog is up, `unavailable` with no view to open it
+  /// over. Shares the dialog surface
+  /// and budget with `showForm`. Extension API 35.
+  async showPanel(args: { panel: string; title?: string }): Promise<{ accepted: boolean; reason?: "invalid" | "open" | "busy" | "unavailable" }> {
+    return (await hostCallFn()("showPanel", { ...args })) as { accepted: boolean; reason?: "invalid" | "open" | "busy" | "unavailable" }
+  },
+
+  /// Shows a placement of your own panel full size, as the operator's double
+  /// tap on its title does, or with `show: false` puts it back. `instanceId`
+  /// is the placement's, from its render args. Showing is only from your
+  /// panel's `onEvent` answering a click; a command shows one with its
+  /// `showFullSize` action. Refused `missing` when no view in front shows
+  /// it, `editing` while its layout is being edited, `busy` while the
+  /// operator has another pane full size, and `unexpandable` for a panel
+  /// declared `expandable: false`. Extension API 35.
+  async showFullSize(instanceId: string, show = true): Promise<{ accepted: boolean; reason?: "missing" | "editing" | "busy" | "unexpandable" }> {
+    return (await hostCallFn()("showFullSize", { instanceId, show })) as { accepted: boolean; reason?: "missing" | "editing" | "busy" | "unexpandable" }
+  },
+
   /// The contacts the call being typed could be, offered on the line under
   /// the call info: the operator picks one with a tap or Alt-Y, which lays
   /// its `qso` over the contact. `forCall` is the call field's text the list

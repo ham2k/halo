@@ -96,7 +96,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
       ...interpretation,
       'extensionKey': ?extensionKey,
       if (describe is String && describe.isNotEmpty) 'describe': _describedBy(describe, info, name),
-      if (commands is List) 'commands': _withAddedQsoOrigins(commands, extensionKey),
+      if (commands is List) 'commands': _stampedActions(commands, extensionKey),
     };
   }
 
@@ -104,9 +104,11 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   /// its origin (docs/design/data-model.md § A contact's history), in place
   /// of any history the action carried, and an `updateQso` carrying none:
   /// where a contact came from is the app's to say, never the extension's.
-  /// `add` stamps it. Timeline markers keep no history.
+  /// `add` stamps it. Timeline markers keep no history. A `showPanel` or
+  /// `showFullSize` names [extensionKey] as whose panel it is, in place of
+  /// any it claims: an extension opens only its own.
   /// Each action is cleaned on its own: one map may name several.
-  static List<dynamic> _withAddedQsoOrigins(List<dynamic> commands, String? extensionKey) => [
+  static List<dynamic> _stampedActions(List<dynamic> commands, String? extensionKey) => [
     for (final command in commands)
       if (command is Map)
         {
@@ -114,6 +116,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
             key: switch ((key, value)) {
               ('addQso', final Map<dynamic, dynamic> qso) => _originated(qso.cast<String, dynamic>(), extensionKey),
               ('updateQso', final Map<dynamic, dynamic> qso) => _withoutHistory(qso.cast<String, dynamic>()),
+              ('showPanel' || 'showFullSize', final Map<dynamic, dynamic> panel) => {...panel.cast<String, dynamic>(), 'extensionKey': extensionKey},
               _ => value,
             },
         }

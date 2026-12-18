@@ -42,6 +42,10 @@ panel may be placed several times) arrive on scene-capable hosts
 **`onEvent`** answers a scene's controls ([Panel scenes](scenes.md#events-and-results)),
 and the pane's menu: an entry's event, or a file imported there (below).
 
+A panel can also be opened over the view in front, outside any layout,
+with [`host.showPanel`](host.md#hostshowpanel-panel-title-) (API 35): a
+detail, a wizard, a picker the operator closes when done.
+
 **`onPlacement`** (extension API 35) says where a placement stands, each
 time that changes: `placed` while a view's layout holds it, looked at or
 not; `visible` while it is on screen, not behind another tab or under a
@@ -197,8 +201,10 @@ against this operation.
   descriptor title.
 - **`expandable`** (API 27), `false`, keeps the pane from showing full size.
   The operator double-taps a pane's title to see it over most of the window,
-  and back. Leave it on unless your content gains nothing from the room,
-  such as a single line of status that would sit alone in a large card.
+  and back; [`host.showFullSize`](host.md#hostshowfullsizeinstanceid-show)
+  (API 35) does the same for your own placement. Leave it on unless your
+  content gains nothing from the room, such as a single line of status that
+  would sit alone in a large card.
 - **`preview`** is a still image for the list of panels: an SVG document or
   a `data:` URI, never a URL, since the list renders offline.
 - **`config`** (API 23) names keys a placement keeps beyond its `form`'s

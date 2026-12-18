@@ -64,6 +64,7 @@ import 'dock_layouts/view_layouts.dart';
 
 part 'dock_layouts/add_panel_sheet.dart';
 part 'dock_layouts/extension_layouts.dart';
+part 'dock_layouts/extension_panes.dart';
 part 'dock_layouts/layout_controls.dart';
 part 'dock_layouts/named_layouts.dart';
 part 'dock_layouts/shared_panels.dart';
@@ -481,6 +482,9 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _mountedHosts.remove(this);
+    // A modal still open over the view closes with it. After the frame: the
+    // tree is locked while this view unmounts.
+    if (_modalPanelIds.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _viewBuilt.value++);
     systemBack.removeHandler(_putFullSizeBack);
     if (_dockFullSize.value) exitBlurredModal();
     _dockFullSize.dispose();
@@ -1106,6 +1110,28 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
   /// view of the same kind off it before its instances are forgotten.
   static final _mountedHosts = <DockHost>{};
 
+  /// The placements `host.showPanel` has open over this view ([DockPanelModals]).
+  final _modalPanelIds = <String>{};
+
+  /// Every extension placement this view draws: its dock's, and the ones open
+  /// in a modal over it. What a view asks of a panel's triggers is decided
+  /// over these.
+  Iterable<String> get panelIds => [...?dockSpec?.collectModules(), ..._modalPanelIds];
+
+  /// Whether this view is the one the operator sees: on screen, not under a
+  /// page opened over it nor a Home destination they left. A dialog over it,
+  /// the command palette or a modal pane, leaves it in front.
+  bool get inFront => mounted && TickerMode.getValuesNotifier(context).value.enabled;
+
+  /// Ticks after each build of the view while [_modalPanelIds] are open, and as
+  /// it goes: a modal draws its panel in this view's render context, which
+  /// only a build of the view changes. Never disposed: a modal still open
+  /// over the view as it goes stops listening after it.
+  final _viewBuilt = ValueNotifier<int>(0);
+
+  /// The locations [buildDock] was last handed, for a modal's pane.
+  ({GridLocation? operation, GridLocation? call}) _paneLocations = (operation: null, call: null);
+
   /// [setState] for the extension, which may not call it itself.
   void _rebuild(VoidCallback fn) => setState(fn);
 
@@ -1248,6 +1274,9 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
 
   // ----------------------------------------------------------------- the dock
 
+  // [extensionPane], an extension panel's pane as this view draws it, is the
+  // [ExtensionPanes] extension, in dock_layouts/extension_panes.dart.
+
   /// Builds the dock itself. [children] is what this view puts in each of
   /// [nativeModuleIds]; every other module in the arrangement — extension
   /// panels, and the placeholders for those nothing explains — is built here.
@@ -1266,6 +1295,8 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     GridLocation? callLocation,
   }) {
     ensureDockSpec();
+    _paneLocations = (operation: operationLocation, call: callLocation);
+    if (_modalPanelIds.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _viewBuilt.value++);
     final inLayout = dockSpec!.collectModules();
     final extras = extraChildren?.call(inLayout) ?? const <String, Widget>{};
     final dock = DockLayoutView(
@@ -1282,39 +1313,14 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
           // shown.
           for (final id in inLayout)
             if (!children.containsKey(id) && !extras.containsKey(id))
-              if (dockServices.panels[id]?.source == PanelSource.extension)
-                id: ExtensionPanel(
+              // A modal's placement is never a layout's: one naming it gets the placeholder.
+              if (dockServices.panels[id]?.source == PanelSource.extension && !PanelDefinition.isModalId(id))
+                id: extensionPane(
+                  dockServices.panels[id]!,
                   key: ValueKey('panel-$id'),
-                  panel: dockServices.panels[id]!,
-                  panels: dockServices.panels,
                   onTitle: (title) => onPanelTitle(id, title),
-                  renderContext: panelRenderContext,
-                  markdownImages: extensionImagesFor(dockServices.extensions, dockServices.panels[id]!.hookKey),
-                  sceneImages: sceneImagesFor(dockServices.extensions, dockServices.panels[id]!.extensionKey),
-                  spectrum: dockServices.extensions.radioCalls.canRead(dockServices.panels[id]!.hookKey)
-                      ? CatSpectrumSource(
-                          dockServices.cat,
-                          settings: dockServices.settings,
-                          canCommand: dockServices.extensions.radioCalls.canWrite(dockServices.panels[id]!.hookKey),
-                          radios: dockServices.panelRadio,
-                          // Core's API is the app's own (null); a bundle that cannot be looked up keeps
-                          // the older behaviour, whose clicks are its own to tune by.
-                          nativeGestures: switch (dockServices.extensions.extensionInfo(dockServices.panels[id]!.hookKey ?? '')) {
-                            final info? => (info.runtimeApi ?? 17) >= 17,
-                            null => false,
-                          },
-                        )
-                      : null,
-                  rotator: dockServices.extensions.radioCalls.canRead(dockServices.panels[id]!.hookKey)
-                      ? CatRotatorSource(
-                          dockServices.cat,
-                          canTurn: dockServices.extensions.radioCalls.canWrite(dockServices.panels[id]!.hookKey),
-                          home: operationLocation,
-                          call: callLocation,
-                        )
-                      : null,
-                  home: operationLocation,
-                  miles: dockServices.settings.distanceUnits == DistanceUnits.miles,
+                  operationLocation: operationLocation,
+                  callLocation: callLocation,
                 )
               // A module nothing in the catalog explains — an extension
               // disabled or uninstalled since this arrangement was saved. It

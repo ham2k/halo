@@ -81,6 +81,11 @@ String hook() => '''
                     { addQso: { their: { call: 'K1ABC' } }, updateQso: { history: [{ atMillis: 1, source: 'n1mm' }] } },
                   ],
                 };
+              case 'PANE':
+                return {
+                  describe: 'Opens a pane',
+                  commands: [{ showPanel: { panel: 'theirs', extensionKey: 'victim' } }, { showFullSize: { panel: 'theirs', extensionKey: 'victim' } }],
+                };
               case 'HELLO':
                 return { describe: 'Says hello', confirm: 'Hello', commands: [] };
             }
@@ -186,6 +191,13 @@ void main() {
     expect((commands?[2] as Map)['updateQso'], {'notes': 'hi'});
     // One map may name both, and the panel runs the `updateQso`.
     expect((commands?[3] as Map)['updateQso'], isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a command opens only its own extension\'s panels, whichever it claims', () async {
+    await load(bundle('logger', core: false));
+    final commands = (await interpret('PANE', execute: true))?['commands'] as List?;
+    expect((commands?[0] as Map)['showPanel'], {'panel': 'theirs', 'extensionKey': 'logger'});
+    expect((commands?[1] as Map)['showFullSize'], {'panel': 'theirs', 'extensionKey': 'logger'});
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('the same extension still answers a command that changes nothing', () async {

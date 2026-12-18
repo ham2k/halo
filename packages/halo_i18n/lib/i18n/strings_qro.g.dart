@@ -1044,6 +1044,7 @@ class _Translations$commands$qro extends Translations$commands$en {
 	@override String get antennaNoReceive => 'THIS RADIO RECEIVES ON ITS TRANSMIT ANTENNA';
 	@override String get antennaNoRadioB => 'RADIO B HAS NO RADIO PICKED';
 	@override String get audioUnavailable => 'RADIO AUDIO DOESN\'T PLAY THROUGH THIS APP ON THIS DEVICE';
+	@override String get panelNotShown => 'THAT PANEL CAN\'T BE SHOWN HERE';
 	@override String audioMutedUnknown({required Object muted}) => 'MUTE TAKES TRUE OR FALSE, NOT ${muted}';
 	@override String settingNotStored({required Object label}) => '“${label}” DID NOT ACCEPT THAT VALUE';
 }
@@ -9778,6 +9779,7 @@ extension on TranslationsQro {
 			'commands.antennaNoReceive' => 'THIS RADIO RECEIVES ON ITS TRANSMIT ANTENNA',
 			'commands.antennaNoRadioB' => 'RADIO B HAS NO RADIO PICKED',
 			'commands.audioUnavailable' => 'RADIO AUDIO DOESN\'T PLAY THROUGH THIS APP ON THIS DEVICE',
+			'commands.panelNotShown' => 'THAT PANEL CAN\'T BE SHOWN HERE',
 			'commands.audioMutedUnknown' => ({required Object muted}) => 'MUTE TAKES TRUE OR FALSE, NOT ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” DID NOT ACCEPT THAT VALUE',
 			'commandDialog.hint' => 'SEARCH CALLSIGNS OR TYPE A COMMAND',
@@ -10193,9 +10195,9 @@ extension on TranslationsQro {
 			'qsonImport.title' => 'IMPORT QSON OPERATION',
 			'qsonImport.description' => 'CREATE A NEW OPERATION FROM A QSON FILE, AS DEVELOPER MODE EXPORTS ONE HERE OR IN POLO.',
 			'qsonImport.importing' => ({required Object filename}) => 'IMPORTING ${filename}…',
-			'qsonImport.failed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'qsonImport.failed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => 'COULD NOT OPEN A FILE TO IMPORT: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} IS NOT UTF-8 TEXT, SO IT IS NOT A QSON FILE',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} IS NOT A JSON FILE, SO IT IS NOT A QSON FILE',

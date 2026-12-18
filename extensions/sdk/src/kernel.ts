@@ -618,6 +618,8 @@ for (const method of [
   "modemKindFor",
   "suggestQso",
   "updateScene",
+  "showPanel",
+  "showFullSize",
 ]) {
   IDENTITY_HOST_METHODS[method] = true
 }
@@ -631,6 +633,27 @@ for (const method of [
 /// bundle's to rewrite, and the count decides `duringPanelEvent`, which the
 /// host trusts as part of the caller's identity.
 const panelEventsRunning: Record<string, number> = Object.create(null)
+
+/// The calls stamped with `duringPanelEvent` only while the extension answers a click
+/// ([answeringClick]): each puts a pane in front of the operator, which only their own click
+/// asks for. A prototype-less object, as above.
+const OPERATOR_CLICK_HOST_METHODS: Record<string, true> = Object.create(null)
+for (const method of ["showPanel", "showFullSize"]) OPERATOR_CLICK_HOST_METHODS[method] = true
+
+/// How long the host waits for a `panel.onEvent` (extension_panels.dart `panelEvent`): a click
+/// is answered no longer than that, however long the hook's promise stays unsettled.
+const PANEL_EVENT_MILLIS = 5000
+
+/// When each `panel.onEvent` call still answering a click began, by extension. A click is an
+/// event with no `gesture` that is not a drag's `change`, as for an answer's `openUrl`: a zoom,
+/// a pan, a pointer resting on a map or a slider moving is nobody asking for a pane.
+/// Prototype-less, as [panelEventsRunning].
+const panelClicksRunning: Record<string, number[]> = Object.create(null)
+
+function answeringClick(extensionKey: string): boolean {
+  const now = monotonicNow()
+  return (panelClicksRunning[extensionKey] ?? []).some((began) => now - began < PANEL_EVENT_MILLIS)
+}
 
 /// Internal, trusted dispatch — everything on the wire goes through here.
 ///
@@ -723,7 +746,8 @@ function boundHostCallFor(extensionKey: string) {
     // host_budgets.dart). Only the identity methods get `ns` and the rest.
     if (typeof method !== "string") return Promise.reject(new Error("a host call names its method as a string"))
     if (IDENTITY_HOST_METHODS[method] !== true) return dispatchHostCall(method, params, extensionKey)
-    const duringPanelEvent = method === "suggestQso" ? (panelEventsRunning[extensionKey] ?? 0) > 0 : null
+    const duringPanelEvent =
+      method === "suggestQso" ? (panelEventsRunning[extensionKey] ?? 0) > 0 : OPERATOR_CLICK_HOST_METHODS[method] === true ? answeringClick(extensionKey) : null
     const kvKey = method === "getAccount" || method === "setAccountSession" || method === "sign" ? kernel.getAccountKvKey(extensionKey) : null
     if (method === "webSocketOpen" || method === "protocolListen" || method === "modemOpen") {
       // Only an id registerSocket handed out and nobody has opened yet — a
@@ -1234,12 +1258,21 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
   args = hookArgsForApi(args, apiOf(record.extensionKey))
   if (record.category !== "panel" || method !== "onEvent") return await member.call(record.hook, args, ctx)
   panelEventsRunning[record.extensionKey] = (panelEventsRunning[record.extensionKey] ?? 0) + 1
+  const event = (args as { event?: { gesture?: unknown; phase?: unknown } } | null)?.event
+  const click = event != null && event.gesture == null && event.phase !== "change"
+  const clicks = click ? (panelClicksRunning[record.extensionKey] ??= []) : null
+  const began = monotonicNow()
+  clicks?.push(began)
   try {
     return await member.call(record.hook, args, ctx)
   } finally {
     const running = (panelEventsRunning[record.extensionKey] ?? 1) - 1
     if (running > 0) panelEventsRunning[record.extensionKey] = running
     else delete panelEventsRunning[record.extensionKey]
+    if (clicks) {
+      clicks.splice(clicks.indexOf(began), 1)
+      if (clicks.length === 0 && panelClicksRunning[record.extensionKey] === clicks) delete panelClicksRunning[record.extensionKey]
+    }
   }
 }
 

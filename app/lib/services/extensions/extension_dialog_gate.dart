@@ -33,6 +33,10 @@ class ExtensionDialogGate {
   final Map<String, int> _waitingBy = {};
   final Map<String, RateWindow> _opens = {};
 
+  /// Whether another extension than [ns] has the surface: a dialog of [ns]'s
+  /// would wait for theirs to close.
+  bool heldByOther(String ns) => _owner != null && _owner != ns;
+
   /// Opens [ns]'s dialog through [open] — at once while no dialog is up or
   /// its own are, once theirs close while another extension's are — and
   /// completes with the dialog's answer when it closes. Refused with an

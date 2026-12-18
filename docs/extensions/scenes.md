@@ -39,7 +39,7 @@ that must reach an app older than API 5 keeps that name and the lower level.
 | 26 | the map's `globe` projection, its `depth` and `atmosphere` |
 | 28 | the map's `dwell`, and its `dwell` and `dwellEnd` gestures; the band scope's `secondary` |
 | 31 | an event answer's `openUrl`, a page opened in the browser, and an event's `modifiers`; a band scope's `scope` |
-| 35 | an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id |
+| 35 | an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id; an event answer's `close` |
 
 A bundle declares the highest level it uses; an app speaking less refuses it
 at install rather than showing the panel as an unknown kind.
@@ -368,7 +368,11 @@ It answers `{ values, strings? }`, a patch of names already in the scene, and
 may carry the placement's own `config` (API 23, [Panels](panels.md#answering-with-config)) and a
 `patch` to the scene (API 25, [Changing a scene in place](#changing-a-scene-in-place)), shown
 at once, ahead of the render that follows. An answer may also name a page
-for the browser, `openUrl` (API 31), still with its `values`. It must be
+for the browser, `openUrl` (API 31), still with its `values`, and
+`close: true` (API 35), which closes the pane
+[`host.showPanel`](host.md#hostshowpanel-panel-title-) opened once the rest
+of the answer is kept, with no render after it; a placed pane ignores it. A
+page must be
 an `http` or `https` address: any other fails the answer, changing nothing,
 and so does a page nothing on the device opens. Only the answer to a click
 opens one, since the operator's action is what asks for it: an answer to an

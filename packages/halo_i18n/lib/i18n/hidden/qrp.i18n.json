@@ -3736,6 +3736,7 @@
     "antennaNoReceive": "this radio receives on its transmit antenna",
     "antennaNoRadioB": "radio b has no radio picked",
     "audioUnavailable": "radio audio doesn't play through this app on this device",
+    "panelNotShown": "that panel can't be shown here",
     "audioMutedUnknown": "mute takes true or false, not ${muted}",
     "settingNotStored": "“${label}” did not accept that value"
   },

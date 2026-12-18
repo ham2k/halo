@@ -2527,6 +2527,13 @@ export interface CommandAction {
   /// picked, or with an error where nothing matches, the radio has no receive
   /// antenna of its own, or the set has no radio. Extension API 35.
   setAntenna?: { side?: "tx" | "rx"; name?: string; step?: "next" | "prev" }
+  /// One of your own panels, by its descriptor's `key`, opened in a pane over
+  /// the view in front, as `host.showPanel` opens it. Extension API 35.
+  showPanel?: { panel: string; title?: string }
+  /// The placement of your own panel `panel`, by its descriptor's `key`, that
+  /// the view in front shows, full size, as `host.showFullSize` shows it.
+  /// Extension API 35.
+  showFullSize?: { panel: string }
   updateQso?: Record<string, JSONValue>
   addQso?: Record<string, JSONValue>
   /// `target` picks what gets spotted: `'self'` (default) spots the

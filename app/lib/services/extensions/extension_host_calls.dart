@@ -56,6 +56,8 @@ class _ExtensionHostCalls {
       'updateDraft' => _updateDraft(params),
       'logQso' => _logQso(params),
       'updateScene' => _service.sceneUpdates?.call(params['extensionKey'] as String?, params) ?? false,
+      'showFullSize' => _service.fullSizeRequests?.call(params['extensionKey'] as String?, params) ?? const {'accepted': false, 'reason': 'missing'},
+      'showPanel' => _showPanel(params),
       'getHistoryForCall' => _getHistoryForCall(params),
       'findCalls' => _findCalls(params),
       'scoreCandidates' => _scoreCandidates(params),
@@ -1139,6 +1141,23 @@ class _ExtensionHostCalls {
         developerMode: _service.settings?.developerMode ?? false,
       );
     });
+  }
+
+  /// `host.showPanel`: one of the caller's own panels in a pane over the view
+  /// in front. Only while its `panel.onEvent` answers a click
+  /// (`duringPanelEvent`, the kernel's stamp), as the operator asks: from a
+  /// timer, a socket, a render or a gesture it would open over what the
+  /// operator is doing with nothing on screen asking for it. A command opens
+  /// one with its `showPanel` action.
+  Map<String, dynamic> _showPanel(Map<String, dynamic> params) {
+    final extensionKey = params['extensionKey'] as String?;
+    if (params['duringPanelEvent'] != true) {
+      throw ExtensionHostException("showPanel blocked: extension '${extensionKey ?? 'unknown'}' called it outside its panel's onEvent");
+    }
+    final key = params['panel'], title = params['title'];
+    if (key is! String || (title != null && title is! String)) return {'accepted': false, 'reason': 'invalid'};
+    final reason = _service.showPanel(extensionKey, key, title: title as String?);
+    return reason == null ? {'accepted': true} : {'accepted': false, 'reason': reason};
   }
 
   /// A dialog is refused where there is no navigator to show it on, and the

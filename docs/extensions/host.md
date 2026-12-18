@@ -584,6 +584,59 @@ was taken from, in which case it renders the panel again. Rejects, applying
 nothing, when a step cannot apply or the scene it would leave is not a
 valid one. Only your own panels' placements.
 
+### `host.showPanel({ panel, title? })`
+
+Extension API 35. Opens one of your own panels, by its descriptor's `key`,
+in a pane over the view in front: a card at a pane's width on a large
+window, the whole screen on a phone, as the app opens its own detail panes.
+It is that panel as a placed pane is, rendered with the view's render
+arguments, woken by the same triggers and answering events through
+`onEvent`, under an `instanceId` of its own: the panel's id with `#modal`.
+That placement keeps its own config, apart from every pane placed in a
+layout, `host.updateScene` reaches it by that id, and `onPlacement` hears
+it placed while it is open. `title` heads the pane until a render's own
+`title` replaces it, as one replaces a tab's.
+
+It answers the operator, so it is called only from your panel's `onEvent`
+answering a click, and within the five seconds the app gives that answer:
+from a timer, a socket, a render, any other hook, or an event with a
+`gesture` or a drag's `change`, it throws, since it would open over what the
+operator is doing with nothing on screen asking for it. A command opens one
+with its [`showPanel` action](commands.md#interpreting).
+
+It answers at once: `{ accepted: true }`, the pane opening as soon as the
+dialog surface is free, or `{ accepted: false, reason }`: `invalid` for no
+panel of yours by that key, `open` while that panel is already open in a
+pane of this kind, `busy` while another extension's dialog is up, since it
+would otherwise open whenever that one closes, and `unavailable` with no
+view open to open it over. It
+closes when the operator closes it, or when an `onEvent` answer carries
+`close: true` ([Events and results](scenes.md#events-and-results)).
+
+It is a dialog as `host.showForm`'s are, on the same surface and the same
+budget: one extension's at a time, **3 open**, **3 waiting** and **10 a
+minute**, past which the call throws.
+
+### `host.showFullSize(instanceId, show?)`
+
+Extension API 35. Shows a placement of your own panel full size, as the
+operator's double tap on its title does, or with `show` `false` puts it
+back. `instanceId` is the placement's, from its render args. Only the pane
+in the view in front takes it, a dialog or the command palette over that
+view included: one in a view under another, or in the pane `host.showPanel`
+opened, is `missing`.
+
+Showing answers the operator, as `host.showPanel` does: only from your
+panel's `onEvent` answering a click, and from anywhere else it throws. A command shows one
+with its [`showFullSize` action](commands.md#interpreting). Putting a pane
+back takes nothing from the operator, and any hook may.
+
+Answers `{ accepted }`, and a refusal carries a `reason`: `missing` when no
+view in front shows the placement; `editing` while its layout is being
+edited; `busy` while the operator has another pane full size, which is not
+taken from them; and `unexpandable` for a panel declared `expandable:
+false`.
+
 ### `host.draftSuggestions`
 
 Extension API 25, `requiresDraftWrite`. The contacts the call being typed

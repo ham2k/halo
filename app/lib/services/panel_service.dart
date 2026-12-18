@@ -538,6 +538,12 @@ class PanelDefinition {
   /// what keeps every arrangement already on disk working.
   static String instanceIdFor(String descriptorId, int instance) => '$descriptorId#$instance';
 
+  /// The id of the pane `host.showPanel` opens [descriptorId] in: a placement
+  /// of its own, whose config is kept apart from every placed pane's.
+  static String modalIdFor(String descriptorId) => '$descriptorId#modal';
+
+  static bool isModalId(String id) => id.endsWith('#modal');
+
   /// The descriptor an id belongs to — itself, for a panel placed once.
   static String descriptorIdOf(String id) {
     final cut = id.indexOf('#');
@@ -713,6 +719,25 @@ abstract interface class PanelSceneUpdateSource {
   set sceneUpdates(bool Function(String? extensionKey, Map<String, dynamic> params)? handler);
 }
 
+/// Optional capability: a source whose extensions show their placements full
+/// size (`host.showFullSize`), each call handed to [fullSizeRequests] with
+/// the caller's extension as the runtime records it.
+abstract interface class PanelFullSizeSource {
+  set fullSizeRequests(Map<String, dynamic> Function(String? extensionKey, Map<String, dynamic> params)? handler);
+}
+
+/// Where `host.showPanel` opens an extension's panel: a pane over the view in
+/// front, which only the views can build.
+abstract interface class PanelModals {
+  /// Why [extensionKey]'s panel [key] cannot open now (`invalid`, `open`,
+  /// `unavailable`), or null.
+  String? refusal(String? extensionKey, String key);
+
+  /// Opens it, completing once it closes; or at once with the refusal, the
+  /// view in front having gone while the call waited for the dialog surface.
+  Future<String?> open(String? extensionKey, String key, {String? title});
+}
+
 /// Optional capability: a source whose extensions hear where each placement
 /// stands (`onPlacement`), as [PanelService.placementOf] says. Resolves
 /// with whether the extension heard it; a failure is reported there.
@@ -737,6 +762,7 @@ class PanelService extends ChangeNotifier {
   PanelService(this.extensions) {
     extensions.runtimeGeneration.addListener(_onRuntimeReplaced);
     if (extensions case final PanelSceneUpdateSource source) source.sceneUpdates = updateScene;
+    if (extensions case final PanelFullSizeSource source) source.fullSizeRequests = showFullSize;
   }
 
   /// The panes showing each placement, by id, as they take an update to its
@@ -776,6 +802,68 @@ class PanelService extends ChangeNotifier {
     }
     return applied;
   }
+
+  /// The panes showing each placement, by id, as they take a request to show
+  /// it full size or put it back: each answers its refusal, or null.
+  final _fullSizeRequests = <String, List<String? Function(bool show)>>{};
+
+  void listenForFullSize(String id, String? Function(bool show) take) => (_fullSizeRequests[id] ??= []).add(take);
+
+  void stopFullSize(String id, String? Function(bool show) take) {
+    final panes = _fullSizeRequests[id];
+    panes?.remove(take);
+    if (panes != null && panes.isEmpty) _fullSizeRequests.remove(id);
+  }
+
+  /// `host.showFullSize`: placement `instanceId` shown full size, or put back
+  /// with `show: false`, by its pane in the view in front. Showing answers
+  /// the operator, so only while the caller's `panel.onEvent` answers a
+  /// click (`duringPanelEvent`, the kernel's stamp): from a timer, a socket,
+  /// a render or a gesture it would put a pane over what the operator is
+  /// doing with nothing on screen asking for it. Putting one back takes nothing from them, and
+  /// is open to any call. Throws for that, and for a placement whose panel
+  /// another extension registered; answers a refusal otherwise.
+  Map<String, dynamic> showFullSize(String? extensionKey, Map<String, dynamic> params) {
+    final id = params['instanceId'], show = params['show'] ?? true;
+    if (id is! String || show is! bool) throw const FormatException('showFullSize names the placement\'s instanceId, and whether to show it');
+    final panel = this[id];
+    if (panel == null) return _refused('missing');
+    if (panel.extensionKey == null || panel.extensionKey != extensionKey) {
+      throw ExtensionHostException("showFullSize blocked: extension '${extensionKey ?? 'unknown'}' does not own the panel '$id'");
+    }
+    if (show && params['duringPanelEvent'] != true) {
+      throw ExtensionHostException("showFullSize blocked: extension '$extensionKey' called it outside its panel's onEvent");
+    }
+    if (show && !panel.expandable) return _refused('unexpandable');
+    final reason = _takeFullSize([id], show);
+    return reason == null ? {'accepted': true} : _refused(reason);
+  }
+
+  /// A command's `showFullSize` action: [extensionKey]'s panel [panelKey],
+  /// whichever of its placements the view in front shows, full size. The
+  /// operator ran the command, which is what asks. The refusal, or null.
+  String? showPanelFullSize(String? extensionKey, String panelKey) {
+    final panel = _extensionPanels.where((p) => p.extensionKey != null && p.extensionKey == extensionKey && p.panelKey == panelKey).firstOrNull;
+    if (panel == null) return 'missing';
+    if (!panel.expandable) return 'unexpandable';
+    return _takeFullSize(_fullSizeRequests.keys.where((id) => PanelDefinition.descriptorIdOf(id) == panel.id).toList(), true);
+  }
+
+  /// Every pane showing one of [ids] is asked; only the one in a view in
+  /// front, on a dock, takes it. Its refusal wins over the others' `missing`.
+  String? _takeFullSize(List<String> ids, bool show) {
+    String? reason = 'missing';
+    for (final id in ids) {
+      for (final take in [...?_fullSizeRequests[id]]) {
+        final answer = take(show);
+        if (answer == null) return null;
+        if (reason == 'missing') reason = answer;
+      }
+    }
+    return reason;
+  }
+
+  static Map<String, dynamic> _refused(String reason) => {'accepted': false, 'reason': reason};
 
   /// A fresh runtime carries a different set of extensions, so the panels it
   /// offers have to be re-read rather than served from the old set's answer.
@@ -994,7 +1082,9 @@ class PanelService extends ChangeNotifier {
     // naming something this catalog cannot explain, and the pane says so —
     // better than silently serving the descriptor and letting two placements
     // share one config.
-    if (descriptor == null || !descriptor.multiple) return null;
+    if (descriptor == null) return null;
+    final modal = descriptor.source == PanelSource.extension && id == PanelDefinition.modalIdFor(descriptorId);
+    if (!descriptor.multiple && !modal) return null;
     return descriptor.asInstance(id);
   }
 

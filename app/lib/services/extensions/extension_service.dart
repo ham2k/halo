@@ -286,6 +286,7 @@ class ExtensionService
 
   /// The one dialog surface `showForm` and `showMessage` open on, one
   /// extension at a time — see [ExtensionDialogGate].
+  @override
   final dialogs = ExtensionDialogGate();
 
   /// Backs the `getSpotsForCall` host call (HookContext.getSpotsForCall),

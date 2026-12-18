@@ -1044,6 +1044,7 @@ class _Translations$commands$cw extends Translations$commands$en {
 	@override String get antennaNoReceive => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·—· · —·—· · ·· ···— · ··· / ——— —· / ·· — ··· / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—';
 	@override String get antennaNoRadioB => '·—· ·— —·· ·· ——— / —··· / ···· ·— ··· / —· ——— / ·—· ·— —·· ·· ——— / ·——· ·· —·—· —·— · —··';
 	@override String get audioUnavailable => '·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —·· ——— · ··· —· ·————· — / ·——· ·—·· ·— —·—— / — ···· ·—· ——— ··— ——· ···· / — ···· ·· ··· / ·— ·——· ·——· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
+	@override String get panelNotShown => '— ···· ·— — / ·——· ·— —· · ·—·· / —·—· ·— —· ·————· — / —··· · / ··· ···· ——— ·—— —· / ···· · ·—· ·';
 	@override String audioMutedUnknown({required Object muted}) => '—— ··— — · / — ·— —·— · ··· / — ·—· ··— · / ——— ·—· / ··—· ·— ·—·· ··· · ——··—— / —· ——— — / ${muted}';
 	@override String settingNotStored({required Object label}) => '“ ${label} ” / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· ·— — / ···— ·— ·—·· ··— ·';
 }
@@ -9778,6 +9779,7 @@ extension on TranslationsCw {
 			'commands.antennaNoReceive' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / ·—· · —·—· · ·· ···— · ··· / ——— —· / ·· — ··· / — ·—· ·— —· ··· —— ·· — / ·— —· — · —· —· ·—',
 			'commands.antennaNoRadioB' => '·—· ·— —·· ·· ——— / —··· / ···· ·— ··· / —· ——— / ·—· ·— —·· ·· ——— / ·——· ·· —·—· —·— · —··',
 			'commands.audioUnavailable' => '·—· ·— —·· ·· ——— / ·— ··— —·· ·· ——— / —·· ——— · ··· —· ·————· — / ·——· ·—·· ·— —·—— / — ···· ·—· ——— ··— ——· ···· / — ···· ·· ··· / ·— ·——· ·——· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
+			'commands.panelNotShown' => '— ···· ·— — / ·——· ·— —· · ·—·· / —·—· ·— —· ·————· — / —··· · / ··· ···· ——— ·—— —· / ···· · ·—· ·',
 			'commands.audioMutedUnknown' => ({required Object muted}) => '—— ··— — · / — ·— —·— · ··· / — ·—· ··— · / ——— ·—· / ··—· ·— ·—·· ··· · ——··—— / —· ——— — / ${muted}',
 			'commands.settingNotStored' => ({required Object label}) => '“ ${label} ” / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· ·— — / ···— ·— ·—·· ··— ·',
 			'commandDialog.hint' => '··· · ·— ·—· —·—· ···· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· / ——— ·—· / — —·—— ·——· · / ·— / —·—· ——— —— —— ·— —· —··',
@@ -10193,9 +10195,9 @@ extension on TranslationsCw {
 			'qsonImport.title' => '·· —— ·——· ——— ·—· — / ——·— ··· ——— —· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'qsonImport.description' => '—·—· ·—· · ·— — · / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ·— ··· / —·· · ···— · ·—·· ——— ·——· · ·—· / —— ——— —·· · / · —··— ·——· ——— ·—· — ··· / ——— —· · / ···· · ·—· · / ——— ·—· / ·· —· / ·——· ——— ·—·· ——— ·—·—·—',
 			'qsonImport.importing' => ({required Object filename}) => '·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} …',
-			'qsonImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'qsonImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ·— / ··—· ·· ·—·· · / — ——— / ·· —— ·——· ——— ·—· — ———··· / ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ··— — ··—· —····— ———·· / — · —··— — ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ·— / ·——— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',

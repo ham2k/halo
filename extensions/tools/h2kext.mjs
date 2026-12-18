@@ -102,8 +102,9 @@ import yazl from "yazl"
 /// descriptor's `chasing`, the shared-operation calls on the
 /// `syncTransport` hook, a transfer service's `chunkSize`, and a chasing
 /// program's `settings`; 34 `opStyle`'s `split`, and the `themes` hook
-/// category; 35 a command's `setAudioMuted`, the `hdxip` protocol, and
-/// `host.logQso` with its `requiresLogWrite` grant.
+/// category; 35 a command's `setAudioMuted`, the `hdxip` protocol,
+/// `host.logQso` with its `requiresLogWrite` grant, and `host.showPanel` and
+/// `host.showFullSize`.
 export const H2KEXT_API_VERSION = 35
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`

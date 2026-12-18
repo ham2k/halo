@@ -1465,6 +1465,8 @@ export interface PanelSceneEventResult {
   patch?: PanelScenePatch
   /** An `http` or `https` page to open in the browser, as the operator's click asked. Extension API 31. */
   openUrl?: string
+  /** Closes the pane `host.showPanel` opened, once the rest of the answer is kept. A placed pane ignores it. Extension API 35. */
+  close?: boolean
 }
 
 /**

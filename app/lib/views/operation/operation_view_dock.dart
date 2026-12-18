@@ -93,7 +93,7 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
   /// then woken by the next change to one.
   bool _anyPanelWants(String trigger) {
     if (widget.services.assistants.wants(trigger) || widget.services.integrations.wants(trigger)) return true;
-    return dockSpec?.collectModules().any((id) => widget.services.panels.triggersFor(id).contains(trigger)) ?? false;
+    return panelIds.any((id) => widget.services.panels.triggersFor(id).contains(trigger));
   }
 
   /// This operation, as the extensions' assistants and integrations watch it.

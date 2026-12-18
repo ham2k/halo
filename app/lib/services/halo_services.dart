@@ -62,6 +62,7 @@ import 'extensions/extension_force_disable.dart' show applyForceDisabledFlags;
 import 'extensions/extension_installer.dart';
 import 'extensions/capture_host_calls.dart';
 import 'extensions/extension_service.dart';
+import 'extensions/panel_commands.dart';
 import 'opened_files_service.dart';
 import 'geoshape_service.dart';
 import 'outline_grid_service.dart';
@@ -1733,6 +1734,8 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         return keyerCommandAction(this, action, params);
       case 'setAntenna':
         return antennaCommandAction(this, params);
+      case 'showPanel' || 'showFullSize':
+        return panelCommandAction(this, action, params);
       case 'setAudioMuted':
         // MUTE, and the Mute key: the whole mix, each radio's own level and
         // mute kept for the unmute. Answered either way — the key has no

@@ -12,7 +12,7 @@ import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 import '../settings/cluster_settings_group.dart';
 import '../settings/settings_command.dart';
 import '../settings/spotting_settings_group.dart';
-import '../views/dock_host.dart' show DockLayoutControl;
+import '../views/dock_host.dart' show DockLayoutControl, DockPanelModals;
 import '../views/settings/accounts_panel.dart';
 import 'cat/equipment.dart';
 import 'checklists_for_extensions.dart';
@@ -67,6 +67,7 @@ void wireExtensions(HaLoServices services) {
     ..layouts = DockLayoutControl(services)
     ..statusBar = services.statusBar
     ..themesDrawn = (() => services.themes.enabled);
+  extensions.panelModals = DockPanelModals(services);
   extensions.onGetSpots = ExtensionSpotsReader(services).read;
   // Built per call, so wiring constructs neither service before something asks.
   extensions.onGetChecklist = (params) =>

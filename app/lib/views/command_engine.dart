@@ -957,6 +957,10 @@ Future<void> dispatchCommandActions(
       await runAction('setAudioMuted', (map['setAudioMuted'] as Map).cast<String, dynamic>());
     } else if (map['setAntenna'] is Map) {
       await runAction('setAntenna', (map['setAntenna'] as Map).cast<String, dynamic>());
+    } else if (map['showPanel'] is Map) {
+      await runAction('showPanel', (map['showPanel'] as Map).cast<String, dynamic>());
+    } else if (map['showFullSize'] is Map) {
+      await runAction('showFullSize', (map['showFullSize'] as Map).cast<String, dynamic>());
     } else if (map['setOpStyle'] is Map) {
       await runAction('setOpStyle', (map['setOpStyle'] as Map).cast<String, dynamic>());
     } else if (map['swapRadios'] is Map) {

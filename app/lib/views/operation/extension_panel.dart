@@ -76,6 +76,10 @@ class ExtensionPanel extends StatefulWidget {
   /// `sceneImagesFor`. Null shows none.
   final SceneImages? sceneImages;
 
+  /// Closes the pane `host.showPanel` opened this in, for an event answer's
+  /// `close`. Null in a placed pane, which ignores it.
+  final VoidCallback? onClose;
+
   const ExtensionPanel({
     super.key,
     required this.panel,
@@ -88,6 +92,7 @@ class ExtensionPanel extends StatefulWidget {
     this.miles = false,
     this.markdownImages,
     this.sceneImages,
+    this.onClose,
   });
 
   @override
@@ -268,6 +273,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     widget.panels.addListener(_onCatalogChanged);
     widget.panels.extensions.runtimeGeneration.addListener(_onSceneRuntimeChanged);
     widget.panels.listenForSceneUpdates(widget.panel.id, _takeSceneUpdate);
+    widget.panels.listenForFullSize(widget.panel.id, _takeFullSize);
     _startTicker();
     _watchRadio();
   }
@@ -326,6 +332,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     if (old.panels != widget.panels || old.panel.id != widget.panel.id) {
       old.panels.stopSceneUpdates(old.panel.id, _takeSceneUpdate);
       widget.panels.listenForSceneUpdates(widget.panel.id, _takeSceneUpdate);
+      old.panels.stopFullSize(old.panel.id, _takeFullSize);
+      widget.panels.listenForFullSize(widget.panel.id, _takeFullSize);
       old.panels.unplace(this);
       widget.panels.place(this, widget.panel.id, visible: _visible, fullSize: _fullSize);
     }
@@ -731,6 +739,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
   @override
   void dispose() {
     widget.panels.stopSceneUpdates(widget.panel.id, _takeSceneUpdate);
+    widget.panels.stopFullSize(widget.panel.id, _takeFullSize);
     widget.panels.unplace(this);
     widget.panels.removeListener(_onCatalogChanged);
     widget.panels.extensions.runtimeGeneration.removeListener(_onSceneRuntimeChanged);
@@ -741,6 +750,28 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     _radioWatched?.removeListener(_onRadio);
     if (!_environmentReady.isCompleted) _environmentReady.complete();
     super.dispose();
+  }
+
+  /// `host.showFullSize` for this pane: its refusal, or null once done. Only
+  /// a pane on a dock, in the view in front, takes it; one in a view under a
+  /// page opened over it, in a Home destination the operator left, or in the
+  /// pane `host.showPanel` opened, answers `missing`. A dialog over the view
+  /// (the command palette, a modal pane) leaves it in front.
+  String? _takeFullSize(bool show) {
+    if (!mounted) return 'missing';
+    final dock = context.findAncestorStateOfType<DockLayoutViewState>();
+    if (dock == null || !TickerMode.getValuesNotifier(dock.context).value.enabled) return 'missing';
+    final id = widget.panel.id;
+    if (!show) {
+      if (dock.fullSizeModule == id) dock.closeFullSize();
+      return null;
+    }
+    if (dock.fullSizeModule == id) return null;
+    if (dock.widget.editing) return 'editing';
+    // The operator is looking at another pane full size: not swapped from under them.
+    if (dock.fullSizeModule != null) return 'busy';
+    dock.showFullSize(id);
+    return dock.fullSizeModule == id ? null : 'missing';
   }
 
   /// Asks again after a failure, by hand.
@@ -781,6 +812,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     // defaults is a plausible wrong answer. The failure is the config read's
     // and is already reported as one, so it is kept out of the panel's streak.
     var configUnreadable = false;
+    // An answer that closes the pane is followed by no render: nobody will see it.
+    var closing = false;
     try {
       final config = await _readConfig(panel);
       if (config == null) {
@@ -811,6 +844,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       // to a click: a render, an update, a drag still moving, a zoom or a pointer resting on a map
       // opening the browser would be a navigation nobody started.
       final openUrl = result['openUrl'];
+      final close = result['close'];
+      if (close != null && close is! bool) throw const FormatException('A panel event result\'s close is true or false');
       if (openUrl != null) {
         final uri = openUrl is String ? Uri.tryParse(openUrl) : null;
         if (uri == null || !const {'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
@@ -847,6 +882,10 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       }
       final patch = <String, Object>{...values, ...strings};
       ErrorReportingService.recordSuccess('panel:event:${panel.id}');
+      if (close == true && widget.onClose != null) {
+        closing = true;
+        widget.onClose!();
+      }
       return patch;
     } on PanelContentRefusal catch (e) {
       // A budget is the extension's to keep, as a render's is: the console, not a report.
@@ -860,7 +899,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
     } finally {
       // A render started before/during this action cannot replace its result.
       // Request authoritative state again even after a failed command.
-      if (current()) {
+      if (current() && !closing) {
         _sceneRevision++;
         _requestRender('event');
       }
