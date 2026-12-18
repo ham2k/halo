@@ -2,32 +2,50 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Who is calling CQ, read from what a modem heard: a CW or RTTY station's
-// copy, or an FT8 or FT4 message. The Skimmer and Signals panes read it the
-// same way, so a spot from one and the other agree on who calls.
-
-/// The words a CW or RTTY CQ carries between `CQ` and the call.
-const CQ_WORDS = new Set(["CQ", "DE", "TEST", "DX", "POTA", "SOTA", "WWFF", "NA", "EU"])
+// copy, as the Skimmer pane reads it, or an FT8 or FT4 message, as the
+// Signals pane does.
 
 /// The app's own plausibility check for a callsign (halo_core `looksLikeCallsign`).
 const CALLSIGN = /^([A-Z0-9]+\/)?([45]U[A-Z]*|[0-9][A-Z]{1,2}[0-9]|[ACDEHJLOPQSTUVXYZ][0-9]|[A-Z]{1,2}[0-9])[A-Z0-9]+(\/[A-Z0-9]+)*$/
 
-/// The call a station just finished sending in a CQ: the last whole word of
-/// `text`, when it looks like a call and follows `CQ` with nothing but the
-/// CQ words or itself between (`CQ CQ DE K1ABC K1ABC`). Null while the word
-/// is still being read, and once anything else follows it: an old CQ further
-/// up the copy says nothing about who calls now.
-export function cqCallIn(text: string): string | null {
+/// A word saying who a CQ is for, between `CQ` and the call: `POTA`, `TEST`,
+/// `DX`, `NA`, `SKCC`. Letters only, so a call is never one.
+const CQ_FOR = /^[A-Z]{1,6}$/
+
+/// How many words a CQ may carry between its last `CQ` and its call.
+const CQ_REACH = 6
+
+export interface CwCq {
+  call: string
+  /// `CQ` and who it is for, as sent: `CQ POTA`, `CQ TEST`, or `CQ`.
+  cq: string
+}
+
+/// The CQ a station just finished sending: `CQ`, then within a few words of
+/// it, with nothing but `DE` and who it is for between, its call twice, the
+/// last whole words of `text`. `CQ DE K1ABC K1ABC`, `CQ POTA DE K1ABC K1ABC`,
+/// `CQ TEST K1ABC K1ABC`. Null while the second call is still being read,
+/// and once anything else follows it: an old CQ further up the copy says
+/// nothing about who calls now.
+export function cwCqIn(text: string): CwCq | null {
   const words = text.toUpperCase().split(/\s+/)
   // The last is still being read, or empty after the space that ended the
   // one before.
   words.pop()
-  if (words.length === 0) return null
   const call = words[words.length - 1]
-  if (!CALLSIGN.test(call)) return null
-  for (let i = words.length - 2; i >= 0 && i >= words.length - 8; i--) {
+  if (words.length < 3 || words[words.length - 2] !== call || !CALLSIGN.test(call)) return null
+  let i = words.length - 3
+  while (i >= 0 && words[i] === call) i--
+  const between: string[] = []
+  for (; i >= 0 && between.length <= CQ_REACH; i--) {
     const word = words[i]
-    if (word === "CQ") return call
-    if (word !== call && !CQ_WORDS.has(word)) return null
+    if (word === "CQ") {
+      // A lone letter is a misread more often than anyone a CQ is for.
+      const forWhom = [...new Set(between.reverse().filter((w) => w !== "DE" && w !== call && w.length > 1))]
+      return { call, cq: ["CQ", ...forWhom].join(" ") }
+    }
+    if (word !== call && !CQ_FOR.test(word)) return null
+    between.push(word)
   }
   return null
 }

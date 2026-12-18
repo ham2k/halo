@@ -13,7 +13,7 @@ import 'package:collection/collection.dart' show mergeSort, minBy;
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart' show controlForRef, refCodeOf;
 
-import 'local_spots.dart' show isLocalSpotWithoutStation, withLocalSpots;
+import 'local_spots.dart' show isLocalSpotWithoutStation, localSpotSource, ownRadioSpotSources, withLocalSpots;
 import 'settings_service.dart';
 import 'spots_service.dart';
 
@@ -132,13 +132,17 @@ bool defaultGroupByBand(String sortBy) => sortBy != 'time';
 /// Of several rows close enough, the nearest in frequency takes the spot.
 /// The sort is stable, so which of two spots at one time becomes the row,
 /// and so the row's frequency and list key, does not change from poll to
-/// poll.
+/// poll. A row is its newest spot, except that one the station's own radio
+/// heard ([ownRadioSpotSources]) is that spot instead ([_ownRadioTakesOver]).
 /// Public (not `_`-prefixed) so `app/test/spots/spots_panel_merge_test.dart` can
 /// exercise this pure logic directly.
 List<Map<String, dynamic>> mergeSpotsByCallAndFreq(List<Map<String, dynamic>> spots) {
   final sorted = [...spots];
   mergeSort(sorted, compare: (a, b) => _timeOf(b).compareTo(_timeOf(a)));
-  final byCall = <String, List<Map<String, dynamic>>>{};
+  // Each row with where and when its first spot put it: later spots are
+  // matched against that, not the row as a takeover may have moved it, or
+  // one report of the station would match neither and be listed again.
+  final byCall = <String, List<({Map<String, dynamic> row, double? freq, int time})>>{};
   final merged = <Map<String, dynamic>>[];
   for (final spot in sorted) {
     // A call not fully copied is a place on the band, not a station: merged
@@ -160,26 +164,44 @@ List<Map<String, dynamic>> mergeSpotsByCallAndFreq(List<Map<String, dynamic>> sp
     final existing = freq == null
         ? null
         : minBy(
-            (byCall[call] ?? const <Map<String, dynamic>>[]).where((row) {
-              final rowFreq = _freqOf(row);
-              return rowFreq != null && (freq - rowFreq).abs() <= 0.5 && (_timeOf(spot) - _timeOf(row)).abs() <= spotMergeWindowMs;
+            (byCall[call] ?? const <({Map<String, dynamic> row, double? freq, int time})>[]).where((anchor) {
+              final rowFreq = anchor.freq;
+              return rowFreq != null && (freq - rowFreq).abs() <= 0.5 && (_timeOf(spot) - anchor.time).abs() <= spotMergeWindowMs;
             }),
-            (row) => (freq - _freqOf(row)!).abs(),
-          );
+            (anchor) => (freq - anchor.freq!).abs(),
+          )?.row;
     if (existing == null) {
       final copy = {
         ...spot,
         'refs': [..._refsOf(spot)],
         'ids': spotIdsOf(spot),
       };
-      (byCall[call] ??= []).add(copy);
+      (byCall[call] ??= []).add((row: copy, freq: freq, time: _timeOf(spot)));
       merged.add(copy);
     } else {
       addRefsOfSpot(existing['refs'] as List<Map<String, dynamic>>, spot);
       _addIdsOf(existing, spot);
+      _ownRadioTakesOver(existing, spot);
     }
   }
   return merged;
+}
+
+/// [row] becomes [spot] when the station's own radio heard [spot] and the
+/// row is another source's report: where, when and how this station heard
+/// it says more than a spotter elsewhere does, so the other reports keep
+/// only their references on the row (a park or a summit, which the radio
+/// cannot hear) and the ids that mark it. The operator's own local spot,
+/// and another own-radio spot, keep the row.
+void _ownRadioTakesOver(Map<String, dynamic> row, Map<String, dynamic> spot) {
+  if (!ownRadioSpotSources.contains(spot['hookKey']) || row['hookKey'] == localSpotSource || ownRadioSpotSources.contains(row['hookKey'])) return;
+  final refs = row['refs'];
+  final ids = row['ids'];
+  row
+    ..clear()
+    ..addAll(spot)
+    ..['refs'] = refs
+    ..['ids'] = ids;
 }
 
 /// The DXCC entity every operator on [spot] resolves to through [entityOf],

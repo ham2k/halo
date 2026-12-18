@@ -4,20 +4,28 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { cqCallIn, ftxCqOf } from "./modemCq.ts"
+import { cwCqIn, ftxCqOf } from "./modemCq.ts"
 
 // A spot names the station calling: one answering, or one that already
-// signed off, would put a call on the board that is not there to work.
-test("a CQ names the station calling, once its call is whole and nothing else followed", () => {
-  assert.equal(cqCallIn("CQ CQ DE N0DEV "), "N0DEV")
-  assert.equal(cqCallIn("CQ CQ DE N0DEV N0DEV "), "N0DEV")
-  assert.equal(cqCallIn("CQ TEST N0DEV N0DEV "), "N0DEV")
-  assert.equal(cqCallIn("cq pota de n0dev "), "N0DEV")
-  assert.equal(cqCallIn("CQ CQ DE N0DE"), null, "still being read")
-  assert.equal(cqCallIn("CQ DE N0DEV N0DEV K "), null, "done calling")
-  assert.equal(cqCallIn("CQ DE N0DEV K K1ABC "), null, "a station answering is not calling")
-  assert.equal(cqCallIn("TU 5NN N0DEV "), null)
-  assert.equal(cqCallIn(""), null)
+// signed off, would put a call on the board that is not there to work. A
+// call heard once is as likely a misread as a station, so it takes two.
+test("a CQ names the station calling once it has sent its call twice, and nothing else since", () => {
+  assert.deepEqual(cwCqIn("CQ CQ DE N0DEV N0DEV "), { call: "N0DEV", cq: "CQ" })
+  assert.deepEqual(cwCqIn("CQ TEST N0DEV N0DEV "), { call: "N0DEV", cq: "CQ TEST" })
+  assert.deepEqual(cwCqIn("cq pota de n0dev n0dev "), { call: "N0DEV", cq: "CQ POTA" })
+  assert.deepEqual(cwCqIn("CQ POTA CQ POTA DE N0DEV N0DEV N0DEV "), { call: "N0DEV", cq: "CQ POTA" })
+  assert.deepEqual(cwCqIn("CQ DE KI2D/P KI2D/P "), { call: "KI2D/P", cq: "CQ" })
+  assert.deepEqual(cwCqIn("CQ K1ABC DE K1ABC K1ABC "), { call: "K1ABC", cq: "CQ" }, "the call sent before DE too")
+  assert.deepEqual(cwCqIn("CQ CQ E DE N0DEV N0DEV "), { call: "N0DEV", cq: "CQ" }, "a stray letter is a misread, not who the CQ is for")
+  assert.deepEqual(cwCqIn("CQ A B C D E F N0DEV N0DEV "), { call: "N0DEV", cq: "CQ" }, "six words between")
+  assert.equal(cwCqIn("CQ CQ DE N0DEV "), null, "sent once")
+  assert.equal(cwCqIn("CQ CQ DE N0DEV N0DE"), null, "still being read")
+  assert.equal(cwCqIn("CQ DE N0DEV N0DFV "), null, "two calls that disagree")
+  assert.equal(cwCqIn("CQ DE N0DEV N0DEV K "), null, "done calling")
+  assert.equal(cwCqIn("CQ N0DEV K1ABC K1ABC "), null, "a station answering is not calling")
+  assert.equal(cwCqIn("CQ A B C D E F G N0DEV N0DEV "), null, "too far from its CQ")
+  assert.equal(cwCqIn("TU 5NN N0DEV N0DEV "), null)
+  assert.equal(cwCqIn(""), null)
 })
 
 // The spot and the click both go to the call a CQ names: a modifier or a grid

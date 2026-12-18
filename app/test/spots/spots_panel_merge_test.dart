@@ -46,6 +46,65 @@ void main() {
       expect(merged.first['refs'], hasLength(2));
     });
 
+    // The operator asked for the skimmer's word on a station it heard: a
+    // cluster or RBN report folding over it would show a stranger's label
+    // and icon for a signal this radio is hearing.
+    group('a spot the own radio heard', () {
+      Map<String, dynamic> from(String source, {required double freq, required int timeInMillis, String? label, String? icon, Map<String, dynamic>? info}) => {
+        'their': {'call': 'K1ABC'},
+        'freq': freq,
+        'mode': 'CW',
+        'hookKey': source,
+        'icon': ?icon,
+        'spot': {'timeInMillis': timeInMillis, 'source': source, 'label': ?label, 'sourceInfo': ?info},
+      };
+
+      test("takes over a network's row, keeping only the references the network adds", () {
+        const park = {'type': 'pota', 'ref': 'US-1131'};
+        final row = mergeSpotsByCallAndFreq([
+          from('skimmer', freq: 14025.1, timeInMillis: 1000, label: 'Heard 17 dB 24 WPM - CQ POTA', icon: 'ear-hearing'),
+          {
+            ...from('cluster', freq: 14025.0, timeInMillis: 2000, label: 'TNX QSO', icon: 'radio-tower', info: {'spotter': 'W3LPL'}),
+            'refs': [park],
+          },
+        ]).single;
+        expect(row['icon'], 'ear-hearing');
+        expect(row['hookKey'], 'skimmer');
+        expect(row['spot'], {'timeInMillis': 1000, 'source': 'skimmer', 'label': 'Heard 17 dB 24 WPM - CQ POTA'});
+        expect(row['freq'], 14025.1, reason: 'where this radio hears it, not where a spotter elsewhere put it');
+        expect(row['refs'], [park], reason: 'the radio cannot hear the park the station is in');
+      });
+
+      test('leaves one row however far from the network report the radio heard it', () {
+        final rows = mergeSpotsByCallAndFreq([
+          from('cluster', freq: 14025.0, timeInMillis: 3000),
+          from('skimmer', freq: 14025.4, timeInMillis: 2000, label: 'Heard'),
+          from('rbn', freq: 14024.7, timeInMillis: 1000),
+        ]);
+        expect(rows, hasLength(1), reason: 'the RBN report matches the row the cluster made, wherever the skimmer moved it');
+        expect(rows.single['freq'], 14025.4);
+      });
+
+      test("leaves the operator's local spot its row", () {
+        final row = mergeSpotsByCallAndFreq([
+          from('skimmer', freq: 14025.1, timeInMillis: 1000, label: 'Heard 17 dB 24 WPM - CQ', icon: 'ear-hearing'),
+          from('local', freq: 14025.0, timeInMillis: 2000, label: '5NN NY'),
+        ]).single;
+        expect(row['hookKey'], 'local');
+        expect((row['spot'] as Map)['label'], '5NN NY');
+        expect(row.containsKey('icon'), isFalse);
+      });
+
+      test('keeps the newest of two the own radio heard', () {
+        final row = mergeSpotsByCallAndFreq([
+          from('skimmer', freq: 14025.1, timeInMillis: 1000, label: 'older'),
+          from('signals', freq: 14025.0, timeInMillis: 3000, label: 'newest'),
+          from('cluster', freq: 14025.0, timeInMillis: 2000, label: 'network'),
+        ]).single;
+        expect((row['spot'] as Map)['label'], 'newest');
+      });
+    });
+
     test('same call, freq just past the 0.5kHz tolerance stays separate', () {
       final spots = [_spot(call: 'K1ABC', freq: 14285.0, timeInMillis: 1000), _spot(call: 'K1ABC', freq: 14285.51, timeInMillis: 2000)];
 

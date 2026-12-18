@@ -49,5 +49,6 @@
   "refused": "The radio would not send it.",
   "unsendable": "That is not a message FT8 or FT4 can send.",
   "busy": "Something else is sending on this radio.",
-  "sendFailed": "Something went wrong sending it."
+  "sendFailed": "Something went wrong sending it.",
+  "experimental": "Experimental: still being tested, and may change or not work as expected."
 }

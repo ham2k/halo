@@ -24,6 +24,7 @@ import type {
 } from "@ham2k/extension-sdk"
 
 import { CqSpotter } from "../../../shared/cqSpotter.ts"
+import { experimentalBar } from "../../../shared/sceneText.ts"
 import { FTX_TRIES_MAX, ftxPartsOf } from "./ftxQso.ts"
 import { tFor } from "./i18n.ts"
 import {
@@ -126,10 +127,6 @@ export function createSignals(host: SignalsHost, now: () => number = () => Date.
           [decode.cq?.grid, decode.snr != null ? t("snr", { db: decode.snr }) : null, t("pitch", { hz: Math.round(decode.audioHz) })]
             .filter((part) => part != null)
             .join(" · "),
-        stream: (stream) =>
-          [stream.wpm != null ? t("speed", { wpm: Math.round(stream.wpm) }) : null, stream.snr != null ? t("snr", { db: Math.round(stream.snr) }) : null]
-            .filter((part) => part != null)
-            .join(" · "),
       },
     })
     session.chosen = kindOf(config)
@@ -170,7 +167,7 @@ export function createSignals(host: SignalsHost, now: () => number = () => Date.
     async render(args, ctx) {
       t = tFor(ctx)
       const held = args.instanceId != null ? sessions.get(args.instanceId) : undefined
-      if (held == null || args.environment == null) return { kind: "markdown", content: `_${t("starting")}_` }
+      if (held == null || args.environment == null) return { kind: "markdown", content: `> ${t("experimental")}\n\n_${t("starting")}_` }
       placeIn(held.session, args.operation)
       return { kind: "scene", scene: sceneOf(held.session, held.view, args.environment, t) }
     },
@@ -412,7 +409,8 @@ export function sceneOf(session: SignalsSession, view: View, env: PanelEnvironme
     add({ id: "txHz", kind: "nativeTextField", label: strings.txHzLabel, value: "txHz", event: "txHz" }, 80)
     add({ id: "logOn73", kind: "nativeSwitch", label: t("logOn73"), value: "logOn73", event: "logOn73" }, 150)
   }
-  const placed = flow(items, width, PAD)
+  const bar = experimentalBar(t("experimental"), width, env, PAD, LINE)
+  const placed = flow(items, width, bar.height + PAD)
   for (const control of controls) {
     const at = placed.at.get(control.id)!
     const item = items.find((i) => i.id === control.id)!
@@ -421,7 +419,7 @@ export function sceneOf(session: SignalsSession, view: View, env: PanelEnvironme
 
   const layers: PanelSceneLayer[] = []
   const fixedLayers: PanelSceneLayer[] = []
-  let headerHeight = PAD + placed.height + GAP
+  let headerHeight = bar.height + PAD + placed.height + GAP
   const status = ftx ? statusOf(session, t) : null
   if (status != null) {
     fixedLayers.push({
@@ -563,6 +561,8 @@ export function sceneOf(session: SignalsSession, view: View, env: PanelEnvironme
     blocksPointer: true,
     svg: rectSvg(width, headerHeight, env.colors.surface),
   })
+  // Across the top, over the header: what the operator is trying.
+  fixedLayers.push(...bar.layers)
 
   const height = Math.max(env.height, headerHeight + bodyHeight)
   view.maxScroll = Math.max(0, height - env.height)

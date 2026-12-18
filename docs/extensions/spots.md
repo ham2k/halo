@@ -57,7 +57,9 @@ host.spots.remove(keys?, { source? })    // by `key`, or all of them
 by default; its `sourceName` labels the spots, and the operator's source
 filter applies to them. `signals` and `skimmer` are the app's own modem
 panes', shown in an operation without assistance as stations its radio
-heard, and refused to any other extension. A spot's `key` is unique within its source: `put`
+heard, and refused to any other extension. Where the board holds one of
+theirs and another source's report of the same station, the row is
+theirs, and the other report adds only its `refs`. A spot's `key` is unique within its source: `put`
 replaces the spot under the same `key`, and one without a `key` is only
 ever added. A source that also answers `fetchSpots` is replaced by that
 answer at each refresh, with whatever it pushed while the fetch was out

@@ -6,7 +6,7 @@
 
 import type { JSONValue, ModemHandle, ModemKind, ModemOpenOptions, ModemState } from "@ham2k/extension-sdk"
 
-import { cqCallIn } from "../../../shared/modemCq.ts"
+import { cwCqIn } from "../../../shared/modemCq.ts"
 import type { CqSpotter } from "../../../shared/cqSpotter.ts"
 
 /// What a placement's config asks for, as the pane's form keeps it.
@@ -61,8 +61,9 @@ export interface Station {
   /// The copy that stands, then the piece still being read.
   copy: string
   pending: string
-  /// The call it was last heard calling CQ with.
+  /// The call it was last heard calling CQ with, and the CQ: `CQ POTA`.
   call?: string
+  cq?: string
 }
 
 export interface SessionDeps {
@@ -188,12 +189,13 @@ export class SkimmerSession {
   }
 
   private listen(station: Station, heardMillis: number): void {
-    const call = cqCallIn(station.copy + station.pending)
-    if (call == null || station.rfHz == null) return
-    station.call = call
+    const heard = cwCqIn(station.copy + station.pending)
+    if (heard == null || station.rfHz == null) return
+    station.call = heard.call
+    station.cq = heard.cq
     this.deps.spotter.heard({
       owner: this.owner,
-      call,
+      call: heard.call,
       kHz: station.rfHz / 1000,
       mode: this.mode === "rtty" ? "RTTY" : "CW",
       heardMillis,

@@ -10,7 +10,7 @@ import type { ModemHandle, ModemKind, ModemOpenOptions, ModemState } from "@ham2
 
 import { bandFor } from "../../../shared/bands.ts"
 import type { CqSpotter } from "../../../shared/cqSpotter.ts"
-import { cqCallIn, ftxCqOf } from "../../../shared/modemCq.ts"
+import { ftxCqOf } from "../../../shared/modemCq.ts"
 import { FtxQso, ftxPartsOf, type FtxHeard, type FtxStep } from "./ftxQso.ts"
 
 export type Kind = "cw" | "rtty" | "ft8" | "ft4"
@@ -45,14 +45,12 @@ export const TX_HZ_RANGE = { low: 200, high: 3000 }
 /// How many decodes the pane keeps: a busy band's last few minutes.
 export const DECODES_KEPT = 200
 
-/// How much of a station's copy the pane keeps: enough to read a CQ in, and
-/// to show the end of.
+/// How much of a station's copy the pane keeps: more than it shows the end of.
 const COPY_KEPT = 400
 
 export interface Stream {
   id: number
   state: "acquiring" | "locked" | "lost"
-  tracked: boolean
   audioHz?: number
   rfHz?: number
   snr?: number
@@ -105,7 +103,6 @@ export interface SessionHost {
   changed(): void
   label: {
     decode(decode: Decode): string
-    stream(stream: Stream): string
   }
 }
 
@@ -482,9 +479,8 @@ export class SignalsSession {
       if (stream.state === "lost") {
         this.streams.delete(stream.id)
       } else {
-        const known = this.streams.get(stream.id) ?? { id: stream.id, state: stream.state, tracked: false, copy: "", pending: "" }
+        const known = this.streams.get(stream.id) ?? { id: stream.id, state: stream.state, copy: "", pending: "" }
         known.state = stream.state
-        known.tracked = stream.tracked
         known.audioHz = stream.audioHz ?? known.audioHz
         known.rfHz = stream.rfHz ?? known.rfHz
         known.snr = stream.snr ?? known.snr
@@ -505,7 +501,6 @@ export class SignalsSession {
       } else {
         stream.pending = text.text
       }
-      this.spotStream(stream, text.timeMillis)
       this.host.changed()
     }
     handle.ondecode = (event) => {
@@ -584,23 +579,6 @@ export class SignalsSession {
       mode: this.kind === "ft4" ? "FT4" : "FT8",
       heardMillis: decode.timeMillis,
       label: this.host.label.decode(decode),
-    })
-  }
-
-  private spotStream(stream: Stream, heardMillis: number): void {
-    const call = cqCallIn(stream.copy + stream.pending)
-    if (call == null) return
-    // In CW the radio's mode does not place the stream; the one at the
-    // pitch is the station the dial is on.
-    const kHz = stream.rfHz != null ? stream.rfHz / 1000 : stream.tracked ? this.dialKHz : null
-    if (kHz == null) return
-    this.host.spotter.heard({
-      owner: this.owner,
-      call,
-      kHz,
-      mode: this.kind === "rtty" ? "RTTY" : "CW",
-      heardMillis,
-      label: this.host.label.stream(stream),
     })
   }
 

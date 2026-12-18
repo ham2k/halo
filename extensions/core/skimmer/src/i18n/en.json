@@ -28,5 +28,16 @@
   "columnCall": "Call",
   "columnWpm": "WPM",
   "columnDb": "dB",
-  "columnCopy": "Copy"
+  "columnCopy": "Copy",
+  "experimental": "Experimental: still being tested, and may change or not work as expected.",
+  "heard": "Heard {{figures}} - {{cq}}",
+  "heardCq": "Heard {{cq}}",
+  "qsyRow": "Tune to {{kHz}} kHz",
+  "callRow": "Work {{call}}",
+  "qsyRefused": "Could not tune there: {{why}}",
+  "callRefused": "Could not start the contact: no operation is open in front to log it in.",
+  "radioDisconnected": "the radio is not connected.",
+  "radioTransmitting": "the radio is transmitting.",
+  "radioBusy": "the radio is busy. Try again.",
+  "radioRefused": "the radio would not take it."
 }

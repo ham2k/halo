@@ -115,7 +115,7 @@ function harness(options: { kind?: ModemKind | null; operating?: boolean; logged
       reports.push(e)
     },
     changed: () => {},
-    label: { decode: () => "", stream: () => "" },
+    label: { decode: () => "" },
   }
   const session = new SignalsSession("pane", host)
   session.station = { call: "N0DEV", grid: "FN42hn" }
@@ -273,6 +273,17 @@ test("FT8 CQs are spotted at the dial", async () => {
     h.spots.flat().map((s) => [s.their?.call, s.freq, s.mode]),
     [["K1ABC", 14_074, "FT8"]],
   )
+})
+
+// The Skimmer spots CW and RTTY: two panes spotting one CQ, each by its
+// own reading, would put the station on the board twice.
+test("a CW CQ is read but not spotted", async () => {
+  const h = harness({ kind: "cw" })
+  await h.session.follow()
+  h.modems[0].handle.onstream!({ id: 1, state: "locked", tracked: true, audioHz: 600, widthHz: 50, rfHz: 14_030_600 })
+  h.modems[0].handle.ontext!({ streamId: 1, text: "CQ DE K1ABC K1ABC ", final: true, timeMillis: 0, audioHz: 600, rfHz: 14_030_600 })
+  assert.match(h.session.streams.get(1)!.copy, /K1ABC/)
+  assert.deepEqual(h.spots, [])
 })
 
 test("the on-air call is the first station call not marked off", () => {
@@ -629,4 +640,26 @@ test("a read that lands after a newer one is not heard", async () => {
   assert.equal(h.session.unread, false)
   assert.equal(h.reports.length, 0)
   assert.equal(h.modems.length, 1)
+})
+
+// The pane is a trial: an operator who reads it as finished trusts a decode
+// or a sent message it has not earned. The bar stays put over the controls
+// and the rows as they scroll, so it is never scrolled out of sight.
+test("says it is experimental across the top, above the controls, wherever the rows are scrolled", async () => {
+  const h = harness()
+  await h.session.follow()
+  const view = { scroll: 500, following: false, maxScroll: 0, rows: new Map() }
+  const scene = sceneOf(h.session, view, env, t)
+  const words = scene.layers.filter((l) => l.id.startsWith("experimental") && l.text != null)
+  assert.equal(words.map((l) => l.text!.literal).join(" "), t("experimental"), "the bar says it all, on as many lines as it takes")
+  assert.ok(
+    words.every((l) => l.fixed),
+    "it does not scroll away",
+  )
+  const bar = scene.layers.find((l) => l.id === "experimentalBar")!
+  assert.ok(
+    words.every((l) => l.y + l.height <= bar.y + bar.height),
+    "its words sit on the bar",
+  )
+  for (const control of scene.controls!.filter((c) => c.fixed)) assert.ok(control.y! >= bar.y + bar.height, `${control.id} is under the bar`)
 })

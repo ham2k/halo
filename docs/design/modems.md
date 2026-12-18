@@ -308,13 +308,15 @@ it reads another kind, loses its audio or leaves the layout: nothing hears
 then whether they still call. An FT8 or FT4 CQ (`ftxCqOf`: `CQ`, perhaps a
 word such as `DX` or `POTA`, the call, perhaps a grid) is spotted on the
 dial, as any FT8 spot is: every station in the passband is worked from
-there. A CW or RTTY stream is spotted as it finishes sending a call after
-`CQ` (`cqCallIn`), with nothing but CQ's words or the call again between,
-at the stream's frequency, or at the dial for the stream read at the pitch
-in CW mode, where nothing else places it; a stream searched in CW mode is
-not spotted. The sources `signals` and `skimmer` are the app's own: refused
-to any extension that is not, and shown in an operation without
-assistance, as the local spots are: the station's own radio heard them.
+there. It spots no CW or RTTY: the Skimmer pane does (§ 10), and two panes
+spotting one CQ by two readings would put the station up twice. The
+sources `signals` and `skimmer` are the app's own: refused to any
+extension that is not, and shown in an operation without assistance, as
+the local spots are: the station's own radio heard them. Where the board
+meets their spot and another source's report of the same station
+(`mergeSpotsByCallAndFreq`), the row is theirs, its frequency, time, icon
+and label, and the other reports add only their references (a park, a
+summit); the operator's own local spot keeps its row.
 
 ## 8. Extensions: `host.modems`
 
@@ -527,7 +529,17 @@ watch reads the radio's audio passband.
   pane behind a tab keeps spotting. It lists the stations it reads by
   frequency, and spots the ones calling CQ by the Signals pane's rule
   (§ 7), under a source of its own, `skimmer`; a spot goes once no placed
-  pane heard it.
+  pane heard it. A station is calling CQ once it has sent `CQ`, then within
+  six words, with nothing but `DE`, the call and who the CQ is for between,
+  its call twice, and nothing since (`cwCqIn`): `CQ DE K1ABC K1ABC`, `CQ POTA K1ABC
+  K1ABC`. A call heard once is as likely a misread as a station. The spot's
+  label is how it was heard and the CQ, past any lone letter, as likely a
+  misread: `Heard 17 dB 24 WPM - CQ POTA`. The pane says in itself why a
+  click did nothing (the radio transmitting, no operation in front) rather
+  than failing it.
+  A click on a station's frequency tunes the pane's radio there, in the
+  pane's mode where the radio has it; one on its call puts it in the
+  logging fields as a spot's tap does (`host.suggestQso`).
 
 ## 11. Licensing
 

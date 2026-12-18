@@ -4,10 +4,38 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import type { ModemHandle, ModemKind, ModemOpenOptions, ModemRange, Spot } from "@ham2k/extension-sdk"
+import type {
+  ModemHandle,
+  ModemKind,
+  ModemOpenOptions,
+  ModemRange,
+  PanelEnvironment,
+  PanelRadioSet,
+  PanelScene,
+  Spot,
+  SuggestedQso,
+} from "@ham2k/extension-sdk"
 
 import { createSkimmer, type SkimmerHost } from "./panel.ts"
 import { CQ_KEPT_MILLIS, RESPOT_EVERY_MILLIS } from "../../../shared/cqSpotter.ts"
+
+const env = {
+  width: 400,
+  height: 300,
+  colors: { surface: "#ffffff", surfaceContainer: "#eeeeee" },
+  typography: {
+    mono: { fontSize: 14, fontFamily: "RobotoMono" },
+    label: { fontSize: 12, fontFamily: null },
+    body: { fontSize: 14, fontFamily: null },
+  },
+} as unknown as PanelEnvironment
+
+type Rendered = { kind: "scene"; title: string; scene: PanelScene } | { kind: "markdown"; title: string; content: string }
+
+/// Every word a render shows, a scene's text layers a line each.
+function textOf(out: Rendered): string {
+  return out.kind === "markdown" ? out.content : out.scene.layers.flatMap((l) => (l.text?.literal != null ? [l.text.literal] : [])).join("\n")
+}
 
 class FakeHandle {
   onstate: ModemHandle["onstate"] = null
@@ -59,6 +87,10 @@ function fakeHost() {
   const board = new Map<string, Spot>()
   const puts: Spot[] = []
   let interval: (() => void) | null = null
+  const tuned: PanelRadioSet[] = []
+  const suggested: { qso: SuggestedQso; operationUuid?: string }[] = []
+  /// What the radio and the operation answer a click with.
+  const answers: { tune: { accepted: boolean; reason?: string }; work: boolean } = { tune: { accepted: true }, work: true }
   const host: SkimmerHost = {
     modems: {
       open(kind, options = {}) {
@@ -86,8 +118,18 @@ function fakeHost() {
       interval = null
     },
     log: () => {},
+    // Set A works the logging radio, `radio1`; any other id is its own radio.
+    readRadio: async (id) => ({ id: id === "A" ? "radio1" : id, modes: ["USB", "CW", "RTTY"] }) as never,
+    async setRadio(args) {
+      tuned.push(args)
+      return answers.tune as never
+    },
+    async suggestQso(args) {
+      suggested.push(args)
+      return { accepted: answers.work }
+    },
   }
-  return { host, opened, board, puts, expire: () => interval?.() }
+  return { host, opened, board, puts, tuned, suggested, answers, expire: () => interval?.() }
 }
 
 const ctx = {} as never
@@ -142,18 +184,30 @@ describe("skimmer panes", () => {
     assert.deepEqual(spots(), [spot], "fetchSpots answers with what is held, or each refresh clears the pushed spots")
   })
 
+  // A station's CQ says who it wants; the spot carries it, beside how
+  // strong and fast it came in, as a skimmer network's spot does.
+  it("label a spot with how the station was heard and the CQ it sent", async () => {
+    const { host, opened, board } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    await panel.onPlacement!(placement("p", true), ctx)
+    opened[0].hear(1, 14025, "CQ POTA DE K1ABC K1ABC ")
+    opened[0].hear(2, 7030, "CQ DE W1AW W1AW ")
+    assert.equal(board.get("K1ABC 20m CW")!.spot.label, "Heard 12 dB 24 WPM - CQ POTA")
+    assert.equal(board.get("W1AW 40m CW")!.spot.label, "Heard 12 dB 24 WPM - CQ")
+  })
+
   it("put a station calling again at most once a minute, and take it off ten minutes after its last CQ", async () => {
     const { host, opened, board, puts, expire } = fakeHost()
     const { panel, spots } = createSkimmer(host, () => clock.now)
     await panel.onPlacement!(placement("p", true), ctx)
     const start = clock.now
-    opened[0].hear(1, 14025, "CQ K1ABC ")
+    opened[0].hear(1, 14025, "CQ K1ABC K1ABC ")
     clock.now += RESPOT_EVERY_MILLIS / 2
-    opened[0].hear(1, 14025, "CQ K1ABC ")
+    opened[0].hear(1, 14025, "CQ K1ABC K1ABC ")
     assert.equal(puts.length, 1)
     assert.equal(spots()[0].spot.timeInMillis, clock.now, "fetchSpots gives the last CQ's time, or the spot ages while the station calls")
     clock.now += RESPOT_EVERY_MILLIS
-    opened[0].hear(1, 14025, "CQ K1ABC ")
+    opened[0].hear(1, 14025, "CQ K1ABC K1ABC ")
     assert.equal(puts.length, 2)
     clock.now += CQ_KEPT_MILLIS + 1
     expire()
@@ -166,9 +220,9 @@ describe("skimmer panes", () => {
     const { panel } = createSkimmer(host, () => clock.now)
     await panel.onPlacement!(placement("a", true), ctx)
     await panel.onPlacement!(placement("b", true), ctx)
-    opened[0].hear(1, 7012, "CQ K1ABC ")
-    opened[1].hear(1, 7012, "CQ K1ABC ")
-    opened[1].hear(2, 7030, "CQ W1AW ")
+    opened[0].hear(1, 7012, "CQ K1ABC K1ABC ")
+    opened[1].hear(1, 7012, "CQ K1ABC K1ABC ")
+    opened[1].hear(2, 7030, "CQ W1AW W1AW ")
     await panel.onPlacement!(placement("b", false), ctx)
     assert.deepEqual([...board.keys()], ["K1ABC 40m CW"])
   })
@@ -176,23 +230,142 @@ describe("skimmer panes", () => {
   it("show the stations by frequency, with the problem when there is one", async () => {
     const { host, opened } = fakeHost()
     const { panel } = createSkimmer(host, () => clock.now)
-    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: { fromKHz: 7000, toKHz: 7040 }, reason: "initial" }
+    const args = {
+      panelKey: "skimmer",
+      instanceId: "p",
+      operation: {},
+      qsoCount: 0,
+      config: { fromKHz: 7000, toKHz: 7040 },
+      reason: "initial",
+      environment: env,
+    }
     await panel.onPlacement!(placement("p", true, args.config), ctx)
     opened[0].onstate?.({ kind: "cwSkimmer", problem: "noIq" })
-    let out = (await panel.render(args, ctx)) as { title: string; content: string }
+    let out = (await panel.render(args, ctx)) as Rendered
     assert.equal(out.title, "CW Skimmer 7000–7040")
-    assert.match(out.content, /Waiting for IQ/)
+    assert.match(textOf(out), /Waiting for IQ/)
     opened[0].onstate?.({ kind: "cwSkimmer", problem: null, fromKHz: 7000, toKHz: 7040 })
     opened[0].hear(2, 7030, "TEST | `x`")
-    opened[0].hear(1, 7012, "CQ K1ABC ")
-    out = (await panel.render(args, ctx)) as { title: string; content: string }
-    const rows = out.content.split("\n").filter((line) => /^\d/.test(line))
+    opened[0].hear(1, 7012, "CQ K1ABC K1ABC ")
+    out = (await panel.render(args, ctx)) as Rendered
+    assert.equal(out.kind, "scene")
+    const rows = out.kind === "scene" ? out.scene.layers.filter((l) => l.id.startsWith("row")) : []
     assert.deepEqual(
-      rows.map((r) => r.split(" | ")[0]),
+      rows.map((r) => r.text!.literal!.trim().split(/\s+/)[0]),
       ["7012.0", "7030.0"],
     )
-    assert.match(rows[0], /\*\*K1ABC\*\*/)
-    assert.equal(rows[1].split(" | ").length, 5, "a pipe in the copy must not open a cell")
+    assert.match(rows[0].text!.literal!, /K1ABC/)
+    assert.equal(rows[0].text!.fontWeight, 700, "a station with a call stands out")
+    assert.equal(rows[1].text!.fontWeight, undefined)
+    assert.match(rows[1].text!.literal!, /TEST \| `x`$/, "the copy shows as sent")
+  })
+
+  // A frequency is where the radio goes, a call is a contact to start: each
+  // click must reach the station drawn under it, even after the list moved.
+  it("tune the radio to a station's frequency, and start a contact with its call, on a click", async () => {
+    const { host, opened, tuned, suggested } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const args = { panelKey: "skimmer", instanceId: "p", operation: { uuid: "op1" }, qsoCount: 0, config: { radio: "A" }, reason: "tick:2", environment: env }
+    await panel.onPlacement!(placement("p", true, args.config), ctx)
+    opened[0].hear(7, 7012.3, "CQ TEST K1ABC K1ABC ")
+    opened[0].hear(8, 7030, "5NN TU ")
+    const out = (await panel.render(args, ctx)) as Rendered
+    const controls = out.kind === "scene" ? (out.scene.controls ?? []) : []
+    assert.deepEqual(
+      controls.map((c) => [c.event, c.after]),
+      [
+        ["qsy", "row0"],
+        ["call", "row0"],
+        ["qsy", "row1"],
+      ],
+      "painted with its line, under the header's cover, and only a station with a call can be worked",
+    )
+    // A station heard below K1ABC moves it down the list before the click lands.
+    opened[0].hear(9, 7001, "QRL? ")
+    await panel.render(args, ctx)
+    const click = (control: (typeof controls)[number]) =>
+      panel.onEvent!({ ...args, event: { controlId: control.id, action: control.event!, phase: "activate", sequence: 1 } }, ctx)
+    await click(controls[0])
+    assert.deepEqual(tuned, [{ id: "radio1", selection: "radio1", frequencyHz: 7_012_300, mode: "CW" }])
+    await click(controls[1])
+    assert.deepEqual(suggested, [{ qso: { their: { call: "K1ABC" }, freq: 7012.3, band: "40m", mode: "CW" }, operationUuid: "op1" }])
+  })
+
+  // Without a selection the host checks the id against the logging radio,
+  // and refuses a pane skimming any other as `changed`.
+  it("tune the pane's own radio when it is not the logging one", async () => {
+    const { host, opened, tuned } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: { radio: "radio2" }, reason: "tick:2", environment: env }
+    await panel.onPlacement!(placement("p", true, args.config), ctx)
+    opened[0].hear(1, 14025, "TEST ")
+    const out = (await panel.render(args, ctx)) as Rendered
+    const qsy = out.kind === "scene" ? out.scene.controls!.find((c) => c.event === "qsy")! : null
+    await panel.onEvent!({ ...args, event: { controlId: qsy!.id, action: "qsy", phase: "activate", sequence: 1 } }, ctx)
+    assert.deepEqual(tuned, [{ id: "radio2", selection: "radio2", frequencyHz: 14_025_000, mode: "CW" }])
+  })
+
+  // A radio transmitting, or no operation in front, is the station's state,
+  // not a fault: thrown, it would be reported as one and its words lost.
+  it("say in the pane why a click did nothing, for a while", async () => {
+    const { host, opened, answers } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: {}, reason: "tick:2", environment: env }
+    await panel.onPlacement!(placement("p", true), ctx)
+    opened[0].hear(1, 14025, "CQ K1ABC K1ABC ")
+    const controls = ((await panel.render(args, ctx)) as Rendered as { scene: PanelScene }).scene.controls!
+    const click = (event: string) =>
+      panel.onEvent!({ ...args, event: { controlId: controls.find((c) => c.event === event)!.id, action: event, phase: "activate", sequence: 1 } }, ctx)
+    answers.tune = { accepted: false, reason: "transmitting" }
+    await click("qsy")
+    assert.match(textOf((await panel.render(args, ctx)) as Rendered).replace(/\n/g, " "), /Could not tune there: the radio is transmitting\./)
+    answers.work = false
+    await click("call")
+    const said = textOf((await panel.render(args, ctx)) as Rendered).replace(/\n/g, " ")
+    assert.match(said, /no operation is open in front/)
+    assert.doesNotMatch(said, /Could not tune/, "a click says only its own refusal")
+    const start = clock.now
+    clock.now += 10_001
+    assert.doesNotMatch(textOf((await panel.render(args, ctx)) as Rendered), /Could not/)
+    clock.now = start
+  })
+
+  // A scene's text layer draws one line and cuts the rest: a sentence the
+  // operator has to act on must go on as many lines as it takes.
+  it("wrap what it says to a narrow pane, rather than cutting it", async () => {
+    const { host, opened } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const narrow = { ...env, width: 220 } as PanelEnvironment
+    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: {}, reason: "tick:2", environment: narrow }
+    await panel.onPlacement!(placement("p", true), ctx)
+    opened[0].onstate?.({ kind: "cwSkimmer", problem: "outOfRange" })
+    const scene = ((await panel.render(args, ctx)) as Rendered as { scene: PanelScene }).scene
+    const fits = Math.floor((220 - 16) / (12 * 0.6))
+    const lines = scene.layers.filter((l) => l.text?.literal != null && l.text.size === 12)
+    assert.ok(
+      lines.every((l) => l.text!.literal!.length <= fits),
+      "every line fits its pane",
+    )
+    const said = lines.map((l) => l.text!.literal).join(" ")
+    assert.match(said, /Experimental: still being tested, and may change or not work as expected\./)
+    assert.match(said, /Tune the radio's scope there, or change the range\./)
+    const ys = lines.map((l) => l.y)
+    assert.equal(new Set(ys).size, ys.length, "no line drawn over another")
+  })
+
+  it("keep the columns lined up, and the whole call clickable, past a long call", async () => {
+    const { host, opened } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: {}, reason: "tick:2", environment: env }
+    await panel.onPlacement!(placement("p", true), ctx)
+    opened[0].hear(1, 14025, "CQ KH6/K1ABC/P KH6/K1ABC/P ")
+    opened[0].hear(2, 14030, "CQ W1AW W1AW ")
+    const scene = ((await panel.render(args, ctx)) as Rendered as { scene: PanelScene }).scene
+    const rows = scene.layers.filter((l) => l.id.startsWith("row")).map((l) => l.text!.literal!)
+    const columns = scene.layers.find((l) => l.id === "columns")!.text!.literal!
+    for (const row of rows) assert.equal(row.indexOf(" 24  12"), columns.indexOf("WPM"), row)
+    const long = scene.controls!.find((c) => c.label.includes("KH6/K1ABC/P"))!
+    assert.ok(Math.abs(long.width! - "KH6/K1ABC/P".length * 14 * 0.6) < 1e-9)
   })
 
   describe("when something goes wrong", () => {
@@ -203,9 +376,10 @@ describe("skimmer panes", () => {
       qsoCount: 0,
       config,
       reason: "tick:2",
+      environment: env,
     })
     const contentOf = async (panel: ReturnType<typeof createSkimmer>["panel"], instanceId: string, config: Record<string, string | number>) =>
-      ((await panel.render(render(instanceId, config), ctx)) as { content: string }).content
+      textOf((await panel.render(render(instanceId, config), ctx)) as Rendered)
 
     // Opened again on every two-second render, a refusal would show
     // "Starting…" for good and ask the app again and again.
@@ -219,6 +393,31 @@ describe("skimmer panes", () => {
       assert.equal(opened.length, 1)
       await contentOf(panel, "p", { radio: "A" })
       assert.equal(opened.length, 2)
+    })
+
+    // The pane is a trial: an operator who reads it as finished trusts a
+    // station it has not earned. The bar stays put over the stations as they
+    // scroll, so it is never scrolled out of sight.
+    it("says it is experimental across the top, starting, reading or stopped, wherever it is scrolled", async () => {
+      const { host, opened } = fakeHost()
+      const { panel } = createSkimmer(host, () => clock.now)
+      assert.match(await contentOf(panel, "q", {}), /^> Experimental: .*\n\n_Starting…_$/)
+      await panel.onPlacement!(placement("p", true, { radio: "A" }), ctx)
+      for (let i = 0; i < 30; i++) opened[0].hear(i, 7000 + i, "CQ K1ABC K1ABC ")
+      await panel.onEvent!(
+        { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: {}, event: { action: "scrolled", value: 400 } } as never,
+        ctx,
+      )
+      const out = (await panel.render(render("p", { radio: "A" }), ctx)) as Rendered
+      assert.equal(out.kind, "scene")
+      const scene = (out as { scene: PanelScene }).scene
+      assert.ok(scene.values.scroll > 0, "scrolled")
+      const bar = scene.layers.find((l) => l.text?.literal?.startsWith("Experimental:"))
+      assert.ok(bar, "the bar is there")
+      assert.equal(bar.fixed, true, "it does not scroll away")
+      assert.equal(bar.y, Math.min(...scene.layers.filter((l) => l.text != null).map((l) => l.y)), "nothing is above it")
+      opened[0].refuse("no radio A")
+      assert.match(await contentOf(panel, "p", { radio: "A" }), /^Experimental: [^\n]*\n.*stopped: no radio A/s)
     })
 
     it("a range or a count the app would refuse opens nothing and says what to fix", async () => {
@@ -265,7 +464,7 @@ describe("skimmer panes", () => {
       const { host, opened, board } = fakeHost()
       const { panel } = createSkimmer(host, () => clock.now)
       await panel.onPlacement!(placement("p", true, { radio: "A" }), ctx)
-      opened[0].hear(1, 7012, "CQ K1ABC ")
+      opened[0].hear(1, 7012, "CQ K1ABC K1ABC ")
       await contentOf(panel, "p", { radio: "B" })
       assert.equal(board.size, 0)
     })

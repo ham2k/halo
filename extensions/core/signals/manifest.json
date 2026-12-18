@@ -3,7 +3,7 @@
   "name": "Signals",
   "version": "0.1.0",
   "api": 35,
-  "description": "A pane that reads CW, RTTY, FT8 or FT4 from the logging radio, spots the stations calling CQ, and works FT8 and FT4 QSOs",
+  "description": "A pane that reads CW, RTTY, FT8 or FT4 from the logging radio, and spots and works the FT8 and FT4 stations calling CQ",
   "icon": "waveform",
   "experiments": ["modem"],
   "hooks": ["panel", "spots"],
