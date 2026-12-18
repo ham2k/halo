@@ -3465,6 +3465,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get civAddressDescription => 'hex, as shown in the radio\'s ci-v menu. the ic-705 ships as a4.';
 	@override String get civAddressInvalid => 'a ci-v address is two hex digits, 01 to ff';
 	@override String flexSliceLabel({required Object letter}) => 'slice ${letter}';
+
+	/// a flexradio's dax audio channel a slice's receive audio comes over, as the radio and smartsdr name it; shown after over network in the device configuration rows.
 	@override String flexDaxChannel({required Object channel}) => 'dax ${channel}';
 
 	/// a flexradio's dax transmit channel the computer's audio goes out on, as smartsdr names it; shown after over network in the device configuration rows.
@@ -3560,7 +3562,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	/// receive or transmit audio in device configuration: the radio's audio comes and goes as a stream over the network connection, with nothing more known about it.
 	@override String get audioOverNetwork => 'over network';
 
+	/// receive or transmit audio in device configuration: the radio's audio comes and goes over the network, on the radio's channel named ("dax 1").
 	@override String audioOverNetworkOn({required Object channel}) => 'over network, ${channel}';
+
+	/// receive or transmit audio in device configuration: the radio's audio comes and goes through one of this computer's sound devices, named as the computer lists it, with its channel when it is one ("usb audio codec · left").
 	@override String audioOverDevice({required Object device}) => 'over ${device}';
 
 	/// what receive audio reads under device configuration when the radio's audio is heard on the radio itself, from its speaker or a headset plugged into it.

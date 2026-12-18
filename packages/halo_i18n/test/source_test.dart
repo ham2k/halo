@@ -41,4 +41,26 @@ void main() {
     check('', jsonDecode(File('lib/i18n/en.i18n.json').readAsStringSync()));
     expect(offenders, isEmpty);
   });
+
+  test("every note sits beside the string it describes, named as the string is without its parameters", () {
+    // The server matches a note to its string by the string's bare name: `@audioOverDevice` for
+    // `audioOverDevice(device)`. A note named with the parameters, or one whose string was renamed
+    // away, refuses the whole English push, and slang drops it from the doc comments too.
+    final offenders = <String>[];
+    void check(String path, Object? node) {
+      if (node is! Map<String, dynamic>) return;
+      final names = {
+        for (final key in node.keys)
+          if (!key.startsWith('@')) key.split('(').first,
+      };
+      for (final MapEntry(:key, :value) in node.entries) {
+        final child = path.isEmpty ? key : '$path.$key';
+        if (key.startsWith('@') && !names.contains(key.substring(1))) offenders.add(child);
+        check(child, value);
+      }
+    }
+
+    check('', jsonDecode(File('lib/i18n/en.i18n.json').readAsStringSync()));
+    expect(offenders, isEmpty);
+  });
 }

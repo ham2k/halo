@@ -7605,6 +7605,8 @@ class Translations$settings$station$en {
 	/// en: 'Slice ${letter}'
 	String flexSliceLabel({required Object letter}) => 'Slice ${letter}';
 
+	/// A FlexRadio's DAX audio channel a slice's receive audio comes over, as the radio and SmartSDR name it; shown after Over network in the Device Configuration rows.
+	///
 	/// en: 'DAX ${channel}'
 	String flexDaxChannel({required Object channel}) => 'DAX ${channel}';
 
@@ -7851,9 +7853,13 @@ class Translations$settings$station$en {
 	/// en: 'Over network'
 	String get audioOverNetwork => 'Over network';
 
+	/// Receive or Transmit Audio in Device Configuration: the radio's audio comes and goes over the network, on the radio's channel named ("DAX 1").
+	///
 	/// en: 'Over network, ${channel}'
 	String audioOverNetworkOn({required Object channel}) => 'Over network, ${channel}';
 
+	/// Receive or Transmit Audio in Device Configuration: the radio's audio comes and goes through one of this computer's sound devices, named as the computer lists it, with its channel when it is one ("USB Audio CODEC · Left").
+	///
 	/// en: 'Over ${device}'
 	String audioOverDevice({required Object device}) => 'Over ${device}';
 
