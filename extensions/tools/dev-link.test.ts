@@ -340,10 +340,21 @@ test("--app names an edition or a port, and narrows the apps asked to it", () =>
   assert.equal(parseArgs(["--port", "9000"]).portGiven, true)
 })
 
+/// A server holding a port on 127.0.0.1 with [room] ports above it. The OS
+/// hands out ports up to 65535, and a fallback from one near the top has
+/// nowhere to move up to.
+async function holdPort(room = 20) {
+  for (;;) {
+    const holder = createHttpServer()
+    await new Promise<void>((r) => holder.listen(0, "127.0.0.1", () => r()))
+    const taken = (holder.address() as { port: number }).port
+    if (taken + room <= 65535) return { holder, taken }
+    await new Promise<void>((r) => holder.close(() => r()))
+  }
+}
+
 test("a taken port moves the server up when it may, and fails when the port was named", async () => {
-  const holder = createHttpServer()
-  await new Promise<void>((r) => holder.listen(0, "127.0.0.1", () => r()))
-  const taken = (holder.address() as { port: number }).port
+  const { holder, taken } = await holdPort()
   const moved = createHttpServer()
   const strict = createHttpServer()
   try {
@@ -357,9 +368,7 @@ test("a taken port moves the server up when it may, and fails when the port was 
 })
 
 test("a port another server answers on at 127.0.0.1 is taken, even where a wildcard bind beside it would succeed", async () => {
-  const holder = createHttpServer()
-  await new Promise<void>((r) => holder.listen(0, "127.0.0.1", () => r()))
-  const taken = (holder.address() as { port: number }).port
+  const { holder, taken } = await holdPort()
   const wildcard = createHttpServer()
   try {
     // macOS binds 0.0.0.0 beside another process's 127.0.0.1 on the same
