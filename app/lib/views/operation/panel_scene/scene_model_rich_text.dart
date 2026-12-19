@@ -22,6 +22,13 @@ class SceneTextRun {
   final double? weight;
   final bool italic, underline, strikethrough;
 
+  /// The typography role the run is drawn in, in place of the control's.
+  final String? style;
+
+  /// Drawn as a box this wide, in logical pixels: its background a pill
+  /// filling it, its text centred on one line and cut short past it.
+  final double? width;
+
   SceneTextRun(Map<dynamic, dynamic> json)
     : text = string(json, 'text'),
       id = json['id'] == null ? null : string(json, 'id'),
@@ -32,7 +39,9 @@ class SceneTextRun {
       weight = json['weight'] == null ? null : number(json, 'weight', min: 100, max: 900),
       italic = json['italic'] == true,
       underline = json['underline'] == true,
-      strikethrough = json['strikethrough'] == true {
+      strikethrough = json['strikethrough'] == true,
+      style = json['style'] == null ? null : _oneOf(json, 'style', panelTextRoles),
+      width = json['width'] == null ? null : number(json, 'width', min: 1, max: 2000) {
     if (menu != null && menu!.isEmpty) throw const FormatException('Invalid scene text run: an empty menu');
   }
 

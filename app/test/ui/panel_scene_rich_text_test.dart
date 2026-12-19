@@ -103,6 +103,18 @@ void main() {
         ]),
         'a weight no font has',
       );
+      refused(
+        copy([
+          {'text': 'X', 'style': 'tiny'},
+        ]),
+        'a typography role the app does not have',
+      );
+      refused(
+        copy([
+          {'text': 'X', 'width': 0},
+        ]),
+        'a box with no width shows nothing',
+      );
     });
 
     test('past its budget, as a budget', () {
@@ -157,6 +169,35 @@ void main() {
     await tester.tapAt(centerOf(tester, 'CQ'));
     await tester.pumpAndSettle();
     expect(events, hasLength(1), reason: 'blank space and a run with no event send nothing');
+  });
+
+  // A decoder leads each over with a pill naming its station: pills of
+  // their text's own widths leave every over's copy starting somewhere else.
+  testWidgets('a boxed run is as wide as it says whatever its text, in its own role, and a click on it or past it finds its run', (tester) async {
+    final events = <Map<String, dynamic>>[];
+    const pill = {'text': '600 Hz · 28 WPM', 'id': 'pill-1', 'event': 'follow', 'width': 110, 'style': 'label', 'background': '#1686F0'};
+    const short = {'text': 'N0DEV', 'id': 'pill-2', 'event': 'follow', 'width': 110, 'style': 'label', 'background': '#E69119'};
+    await show(
+      tester,
+      copy([pill, cq, call, report, short, county], extra: {'style': 'mono'}),
+      onEvent: (event) async {
+        events.add(event);
+        return {};
+      },
+    );
+
+    Finder box(String text) => find.ancestor(of: find.text(text), matching: find.byType(Container)).first;
+    expect(tester.getSize(box('600 Hz · 28 WPM')).width, 110);
+    expect(tester.getSize(box('N0DEV')).width, 110);
+    final label = Theme.of(tester.element(find.text('N0DEV'))).textTheme.labelSmall!;
+    expect(tester.widget<Text>(find.text('N0DEV')).style!.fontSize, label.fontSize, reason: "the run's role, not the control's mono");
+
+    await tester.tapAt(tester.getCenter(box('N0DEV')));
+    await tester.pumpAndSettle();
+    // Each box is one character of the paragraph: counted as its text, every run after it is found off by that much.
+    await tester.tapAt(centerOf(tester, 'ZG'));
+    await tester.pumpAndSettle();
+    expect(events.map((e) => e['layer']), ['pill-2', 'ZG']);
   });
 
   testWidgets('two runs clicked while the first is still being answered both arrive', (tester) async {

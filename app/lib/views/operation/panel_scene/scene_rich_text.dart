@@ -7,6 +7,7 @@
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:halo_widgets/halo_widgets.dart' show Space;
 
 import '../panel_environment.dart';
 import 'scene_model.dart';
@@ -69,7 +70,8 @@ class _SceneRichTextViewState extends State<SceneRichTextView> {
     final local = paragraph.globalToLocal(global);
     var start = 0;
     for (final run in _spec.runs) {
-      final end = start + run.text.length;
+      // A boxed run is one placeholder in the paragraph's text.
+      final end = start + (run.width != null ? 1 : run.text.length);
       if (run.clickable && end > start) {
         final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: end));
         if (boxes.any((box) => box.toRect().contains(local))) return run;
@@ -113,20 +115,41 @@ class _SceneRichTextViewState extends State<SceneRichTextView> {
     (true, true) => TextDecoration.combine([TextDecoration.underline, TextDecoration.lineThrough]),
   };
 
-  TextSpan _span(SceneTextRun run, bool clickable) => TextSpan(
-    text: run.text,
-    mouseCursor: clickable && run.clickable ? SystemMouseCursors.click : MouseCursor.defer,
-    style: TextStyle(
+  TextStyle _style(SceneTextRun run, {required bool boxed}) {
+    final look = TextStyle(
       color: run.color,
-      backgroundColor: run.background,
+      backgroundColor: boxed ? null : run.background,
       fontWeight: run.weight == null ? null : FontWeight.values[((run.weight! / 100).round() - 1).clamp(0, 8)],
       // The app's faces are variable fonts: the weight alone picks no
       // thinner or bolder glyphs, only a synthetic bold.
       fontVariations: run.weight == null ? null : [FontVariation('wght', run.weight!)],
       fontStyle: run.italic ? FontStyle.italic : null,
       decoration: _decoration(run),
-    ),
-  );
+    );
+    final role = run.style == null ? null : panelTextRole(context, run.style!);
+    return role == null ? look : role.merge(look);
+  }
+
+  InlineSpan _span(SceneTextRun run, bool clickable, TextStyle base) {
+    final cursor = clickable && run.clickable ? SystemMouseCursors.click : MouseCursor.defer;
+    final width = run.width;
+    if (width == null) return TextSpan(text: run.text, mouseCursor: cursor, style: _style(run, boxed: false));
+    // A widget inside the paragraph inherits none of its style: the control's
+    // own goes under the run's.
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: MouseRegion(
+        cursor: cursor,
+        child: Container(
+          width: width,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+          decoration: run.background == null ? null : ShapeDecoration(color: run.background, shape: const StadiumBorder()),
+          child: Text(run.text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: base.merge(_style(run, boxed: true))),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +158,7 @@ class _SceneRichTextViewState extends State<SceneRichTextView> {
     final base = panelTextRole(context, widget.control.style ?? 'body') ?? const TextStyle();
     final text = Text.rich(
       key: _paragraph,
-      TextSpan(style: base, children: [for (final run in spec.runs) _span(run, clickable)]),
+      TextSpan(style: base, children: [for (final run in spec.runs) _span(run, clickable, base)]),
     );
     final tappable = clickable
         ? GestureDetector(

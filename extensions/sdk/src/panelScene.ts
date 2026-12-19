@@ -1290,6 +1290,10 @@ export interface PanelSceneTextRun {
   underline?: boolean
   /** A line through the run, as for a word struck out. */
   strikethrough?: boolean
+  /** The typography role the run is drawn in, in place of the control's. */
+  style?: "body" | "label" | "title" | "display" | "mono"
+  /** Draws the run as a box this many logical pixels wide, on one line: its background a pill filling it, its text centred and cut short past it. */
+  width?: number
 }
 
 /** A `richText` control (extension API 35). Its `style` is the typography role every run starts from. */
