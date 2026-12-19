@@ -18,8 +18,11 @@ import 'package:ham2k_logger/services/cat/equipment_brands.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart' show IqListener;
 import 'package:ham2k_logger/services/modem/modem_service.dart';
+import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/error_reporting_fakes.dart';
+import '../support/fake_secure_storage.dart';
 import '../support/ft4_on_air.dart';
 import '../support/wait_for.dart';
 
@@ -173,6 +176,9 @@ class _RefusingModem implements Modem {
   void set(String key, double value) {}
 
   @override
+  bool hint(Iterable<String> words) => true;
+
+  @override
   void writeIq(Float32List samples, {required int rate, required double centerHz}) {
     writes++;
     throw StateError('halo_audio: no memory to hold IQ at $rate a second');
@@ -306,6 +312,35 @@ void main() {
     expect(cqOf('CQ'), isNull);
   });
 
+  // The operator sets the sensitivity once for a kind and it outlives the
+  // app: a service that only held it would lose it at every launch, and one
+  // keyed on the decoder alone would set the skimmers' with it.
+  test("a kind's least SNR is kept in the settings, read at once, and apart from the skimmer's", () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsService(await SharedPreferences.getInstance(), secureStorage: FakeSecureStorage());
+    final modems = ModemService(cat: _Cat(), receiveAudio: (_) => null, settings: settings);
+    final watch = modems.watch('a', DecoderKind.cw);
+    addTearDown(watch.release);
+
+    modems.setMinSnr('cw', 99);
+    expect(watch.minSnr, kModemMinSnrRange.high, reason: 'clamped');
+    modems.setMinSnr('cwSkimmer', 20);
+    await settings.setSettingValue(SettingsService.radioGroup, 'unrelated', true);
+
+    final relaunched = ModemService(cat: _Cat(), settings: settings);
+    expect(relaunched.minSnr('cw'), kModemMinSnrRange.high);
+    expect(relaunched.minSnr('cwSkimmer'), 20);
+    expect(relaunched.minSnr('rtty'), isNull);
+
+    relaunched.setMinSnr('cw', null);
+    await settings.setSettingValue(SettingsService.radioGroup, 'unrelated', false);
+    expect(
+      ModemService(cat: _Cat(), settings: settings).minSnr('cw'),
+      isNull,
+      reason: "null is the decoder's own",
+    );
+  });
+
   group('a watch on a radio', () {
     late AudioEngine engine;
     late _Cat cat;
@@ -340,6 +375,44 @@ void main() {
         ..vfo = const VfoReading(freqKHz: 14071, mode: 'USB')
         ..changed();
       expect(stream.rfHz, closeTo(14071700, 15));
+    });
+
+    // Left at its pitch when the dial moves, a stream hears nothing, and the
+    // search opens another on its station: the operator's lane for it
+    // starts over, its copy split between the two.
+    test('moves a CW station it found with the dial, the way the sideband runs, and loses it past its range', () async {
+      cat.vfo = const VfoReading(freqKHz: 14030, mode: 'CW');
+      final watch = modems.watch('a', DecoderKind.cw);
+      addTearDown(watch.release);
+      heard = engine.addPushed();
+      cat.changed();
+      await _play(heard!, _cw('CQ DE N0DEV K', hz: 747));
+      await waitFor('the call read', () => watch.streams.any((s) => s.text.contains('N0DEV')));
+      final stream = watch.streams.singleWhere((s) => s.text.contains('N0DEV'));
+      expect(stream.audioHz, closeTo(747, 15));
+
+      // CW's sideband is the upper: the dial 100 Hz down puts the station
+      // 100 Hz higher in the audio.
+      cat
+        ..vfo = const VfoReading(freqKHz: 14029.9, mode: 'CW')
+        ..changed();
+      await _play(heard!, Float32List(AudioEngine.rate ~/ 5));
+      await waitFor('the station moved', () => (stream.audioHz - 847).abs() < 15);
+      expect(watch.streams.map((s) => s.id), [stream.id]);
+
+      cat
+        ..vfo = const VfoReading(freqKHz: 14029.5, mode: 'CW')
+        ..changed();
+      await _play(heard!, Float32List(AudioEngine.rate ~/ 5));
+      await waitFor('the station lost', () => watch.streams.isEmpty);
+    });
+
+    test('a station moves against the dial on an upper sideband and with it on a lower one', () {
+      expect(toneShiftHz('CW', -100), 100);
+      expect(toneShiftHz('USB', 200), -200);
+      expect(toneShiftHz('CW-R', -100), -100);
+      expect(toneShiftHz('LSB', 200), 200);
+      expect(toneShiftHz('AM', 200), isNull);
     });
 
     // The radio's audio closes with every reconnect: a watch that kept its

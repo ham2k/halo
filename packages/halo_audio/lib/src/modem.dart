@@ -41,6 +41,7 @@ class ModemTextEvent extends ModemEvent {
     this.snrDb,
     this.confidence,
     this.wpm,
+    this.voice,
   });
 
   final int streamId;
@@ -59,6 +60,10 @@ class ModemTextEvent extends ModemEvent {
   /// How sure the decoder is of the text, 0 to 1.
   final double? confidence;
   final double? wpm;
+
+  /// Which of the stations taking turns on the stream sent it: an id the
+  /// stream gives each it tells apart, null where the kind does not.
+  final int? voice;
 }
 
 /// A message a framed mode (FT8, FT4) decoded whole, once its slot was read:
@@ -169,6 +174,7 @@ ModemEvent? _event(Map<String, Object?> json) {
         snrDb: _number(json['snr']),
         confidence: _number(json['conf']),
         wpm: _number(json['wpm']),
+        voice: (json['voice'] as num?)?.toInt(),
       );
     case 'decode':
       final text = json['text'];

@@ -142,17 +142,85 @@ close the modem from inside its handler.
 - **Finds its floor and peak.** The floor follows the median of the blocks'
   power in dB (fast while settling, slow while keyed), read 1.6 dB above it.
   The peak rises only on blocks 10 dB over the floor. A stream keys only with
-  10 dB between them.
+  10 dB between them (`set("min_snr", db)`, 3 to 40; 0 is the 10). A peak
+  no block has stood that clear of for 0.8 s is forgotten: one that only
+  decayed would key the noise under it as `E`, `I` and `S`.
 - **Keys** at the peak less half the SNR (6 dB at most), with hysteresis,
   and holds a change for a quarter of a dot.
 - **Learns its speed** from its last 16 marks, split in two clusters (dots
-  and dashes, at least 1.7 apart). Until it has a split, a new station's
+  and dashes, at least 1.7 apart, believed from four marks on), weighed
+  against the speed a station is expected at (`set("wpm", n)`, 20 unless
+  set) and the range one is normally keyed in (`wpm_low`, `wpm_high`, 0.8
+  and 1.25 times it unless set): in log units, the reading weighs by the
+  marks heard since the speed was forgotten (64 at most) over a mark's
+  spread, 0.25 once dots and dashes are apart and 0.6 while every mark is
+  one kind, and the expectation by the range's width on the side the
+  reading falls. A burst of noise's few short marks reads near the
+  expected speed, not at 60 wpm; a station keyed past the range reads at
+  its own speed once it has sent a few words. The range is no limit. Until it has a split, a new station's
   keying is held and replayed once it does, so the first characters read
   right; a first word with no split at all is replayed at its word gap.
   A mark longer than a dash at 5 WPM is a carrier or a tune and is never
-  learnt. Three seconds without a mark forget the speed.
-- **Reads** a character gap at two dots and a word gap at five, and the
-  prosigns `<AR>` `<SK>` `<KN>` `<HH>`.
+  learnt, and so is one longer than six dots at the speed learnt, unless a
+  second comes within 16 marks: then the speed is wrong, not the keying
+  (read too fast, a slow station's dots are dashes and its dashes too
+  long to learn), and it is learnt again from that mark. Three seconds
+  without a mark forget the speed.
+- **Reads mark by mark** a character gap at two dots and a word gap at
+  five, and the prosigns `<AR>` `<SK>` `<KN>` `<HH>` `<BK>` `<AS>` `<SN>`
+  `<CL>`, at the speed it
+  learns, centred once a word is read on the speed of the station that
+  sent the last word. What it reads so is not final: it is said whole as
+  one text that the next replaces.
+- **Reads words.** At a word gap at that speed (or at the gap the last
+  word read needs, at its own), the marks and spaces since the last final
+  word are read again as words, where they part chosen with them: the 24
+  longest spaces two dots or more at the quickest speed heard are tried as
+  word gaps, a word spanning at most 20 of them, and each word between two
+  is read at every speed from half to twice each station's, with its
+  fist, and at 32 from 5 to 60 WPM as a station not heard before, its
+  letters three dots apart or, for 0.5 more, 4.2. Each reading costs 1.5
+  a word, so a word does not part for its pieces' bonuses; what its marks'
+  and spaces' lengths cost against a dot's, a dash's, its fist's letter
+  gap and its word gap (seven dots, or 7/3 of a letter gap past three)
+  (log-normal, spread 0.3; a word gap only under its length; a word gap
+  inside the word 8; a pattern that is no character 6); what its speed
+  costs against its station's (log-normal,
+  spread 0.3), or for a new station past the normal range (nothing inside
+  it, spread 0.25 outside), plus 2 beside a known one; what its level and
+  pitch cost against its station's (spread 6 dB, 8 Hz); less what it
+  earns for looking like CW: 4 for a word of exchanges and QSOs (CQ, TEST,
+  DE, TU, 5NN, 599, AGN, QRZ, POTA...), 5 for one an extension hinted,
+  2.5 for a callsign's shape, 1 for a number, a word under three
+  characters a third of that per character. At each speed the four marks
+  or spaces nearest the line between their two kinds (under 1.5 apart)
+  are read both ways: a gap run short between two letters. A word's
+  confidence is its reading's share of all of them, weighed by their
+  costs, then by its level over the floor (0.6 to 1). The words are read
+  once in each gap five dots long at the speed read mark by mark. A word
+  is final once five characters follow it: a long letter gap read at a
+  wrong speed is a word's end, and only the letters after it show the
+  speed right. A 1.5 s pause makes them all final.
+- **Two stations on a stream.** A stream keeps up to two voices, each a
+  speed, a level and a pitch (the baseband's turn over each mark) from the
+  words it sent, and a fist: its letter gap, learnt from its words (3 to
+  5.5 dots), so a hand fist's long letter gaps stay inside its words. Each
+  word goes to the one that reads it best, or a new one, the least
+  recently heard giving way, and teaches it; a new one within 0.15 of a
+  voice's speed and inside its level and pitch is that voice. Each word is
+  read at its own speed, so a 5NN keyed fast does not move how the rest
+  of the exchange reads. Text events carry the voice's id.
+- **Hinted words.** `halo_modem_hint` gives a CW modem, or each channel
+  of the CW skimmer, the words its operation expects (calls worked and
+  spotted, the exchange), replacing those given before; the app passes on
+  what an extension sets with `setHints`, as it does a speed. A word
+  hinted earns 5 where a callsign's shape earns 2.5, enough to read a call
+  with a dash keyed short as the call rather than one a dot away. The
+  lexicon holds the built-in words and up to 2048 hinted.
+- **Doubts one kind.** A word all dots or all dashes reads as well three
+  times slower (TTT is S): its confidence is 0.4 of what it would be,
+  unless its station's speed is confirmed by eight marks of words that mix
+  the two, and the word is within a fifth of it.
 - **Reports** its figures every 2 s, and falls back from `locked` to
   `acquiring` after 5 s with no character.
 
@@ -165,6 +233,39 @@ where it is; a station no stream claims opens one, however near another
 stream that has its own. A found stream closes after 15 s without a mark.
 Turned on again, the search starts its window afresh. The first character
 of an over can be gone before the spectrum sees the station.
+`set("shift", hz)` moves every found stream that many Hz, as the stations
+move when the dial does, and the search starts its window afresh; a stream
+moved past 300 to 1200 Hz is lost there, its last pitch out of range so a
+reader can tell it was tuned away. A tracked stream stays at its pitch.
+
+Stations in a pile-up call 20 to 40 Hz apart, and one station's keying
+makes a peak beside its own (a sideband, a click, a chirp). The two are
+told apart by **when** they key, not by how far apart they are:
+
+- **Narrowing.** A found stream is 1.4 times as wide as the distance to
+  its nearest neighbour, 40 to 100 Hz.
+- **Blocks in step.** Every stream's 4 ms blocks fall on one clock, and
+  each is read 16 ms late, so it is set against its neighbours' blocks
+  around it. A block a stream within 120 Hz heard 6 dB louder, then or in
+  the 48 ms before, is that neighbour's leaking in: it keys nothing, and
+  the floor only falls on it.
+- **A newcomer is quiet.** A stream the search opens within 120 Hz of
+  another says nothing, and holds its keying, until it has keyed 0.4 s
+  on its own and four marks, with at most half of it while the other was
+  keyed too. Then it shows, its held keying read.
+- **Two in step are one.** Two streams within 120 Hz that each keyed 0.4 s
+  and four marks, three quarters of the quieter's keying with the other's,
+  are one station: the stream the operator tracks stays, or else the one
+  heard louder, and the search opens no stream on the other's peak for
+  10 s.
+- **Clicks.** A loud station's key clicks reach well past 120 Hz, as a
+  mark at each edge of its keying, too short for Morse: Es and Is in step
+  with its copy. A mark on a stream 15 dB under another, starting within
+  12 ms of that one's edge and lasting at most 32 ms, is that one's click.
+  A found stream beside a stream 15 dB louder says nothing until six
+  marks show at most half of them clicks; four clicks in a row close a
+  found stream, its held text unsaid. The search may open a stream there
+  again, judged afresh.
 
 ## 5. RTTY
 
@@ -188,7 +289,8 @@ A stream's frequency is its **mark**, the one a log or a spot gives.
 - **Figures.** SNR is the keyed tone's power over the other's, in its own
   filter, over the last few characters. A character's confidence is its
   least clear bit, weighed by the SNR.
-- **Locks** once three characters in a row frame at 8 dB or more, each bit
+- **Locks** once three characters in a row frame at 8 dB or more
+  (`set("min_snr", db)` as CW's), each bit
   of them with its tones 2.3 to 1 apart, and says them then: noise that
   frames as a station keys up, its last bits the station's mark, would
   otherwise be a character before the first. Locked, it says each that
@@ -278,6 +380,14 @@ twice or garble both. Streams claim and follow stations as CW's do, within
   at that mark until the operator types another. In CW the dial
   is where the radio hears its own CW pitch, which the app does not know,
   so a CW-mode stream shows its pitch instead.
+- **A CW watch moves its stations with the dial.** As the dial moves in a
+  mode that names a sideband, the watch shifts the modem's found streams
+  by as much (`toneShiftHz`): against the dial on an upper sideband, CW's
+  own included, and with it on CW-R, CW-L and the lower ones. Left where
+  they were, they would hear nothing, and the search would open new ones
+  on the same stations. A change of mode moves nothing.
+- **A stream's text** is its final copy and then what is still pending,
+  which each piece that is not final replaces.
 - **An RTTY watch** tells its modem the tones are reversed while the
   radio's mode is USB, DATA-USB, RTTY-R or RTTY-USB, and turns them as the
   mode does.
@@ -295,7 +405,7 @@ controls in a scene. Each placement reads Radio A with the kind
 operator picks one, and asks again every two seconds and as the operation
 changes; while the radio does not say, as through a reconnect, it keeps the
 kind it reads. In CW or RTTY it reads all stations or one at a pitch (a
-mark, in RTTY), a line for each: its frequency or pitch, speed and SNR, and
+mark, in RTTY), at the Min SNR its bar sets (Auto, 6 to 30 dB), a line for each: its frequency or pitch, speed and SNR, and
 the last three lines of its text. In FT8 or FT4 it lists each decode as
 WSJT-X's band activity does — UTC, dB, DT, tone and message, the newest at
 the bottom, a rule between slots, CQs marked out.
@@ -347,6 +457,17 @@ await cw.search()
   steer one modem, as two operators would one radio. `kindFor(radio?)`
   names the kind the watch would read the radio with as tuned
   (`decoderKindFor`), or none while the radio does not say.
+- **How weak a station is read** is the operator's, one setting a kind:
+  `setMinSnr(db)` (3 to 40, null for the decoder's own) sets it for
+  every CW or RTTY modem on every radio, the pane's included, or for
+  every skimmer of that kind, and `ModemService` keeps it in the radio
+  settings (`modemMinSnr`). Each `state` event carries it as `minSnr`.
+- **The CW speed expected** is steering, not a setting: `setSpeed({ wpm,
+  lowWpm?, highWpm? })` (5 to 60, the range either side of `wpm`) sets
+  `ModemWatch.setSpeed` for every reader of the radio's CW modem, the last
+  set holding, or a skimmer's for the channels it opens next; null is the
+  decoder's own. The app keeps none: the extension that wants one sets it
+  as it opens the modem. `state` carries it as `speed`.
 - **FT8 and FT4 decodes** carry WSJT-X's `decode` field names (`time`,
   `snr`, `deltaTime`, `deltaFrequency`, `mode`, `message`), so an extension
   that reads WSJT-X over UDP reads the built-in decoder with the same code;
@@ -526,7 +647,7 @@ watch reads the radio's audio passband.
   more than once) runs one skimmer, on the radio, mode and range its form
   names, from the moment a layout holds it until no layout does: the
   panel's `onPlacement` says so, whether or not the pane is on screen, so a
-  pane behind a tab keeps spotting. It lists the stations it reads by
+  pane behind a tab keeps spotting. Its Min SNR sets every skimmer's of its kind. It lists the stations it reads by
   frequency, and spots the ones calling CQ by the Signals pane's rule
   (§ 7), under a source of its own, `skimmer`; a spot goes once no placed
   pane heard it. A station is calling CQ once it has sent `CQ`, then within

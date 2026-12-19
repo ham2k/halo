@@ -61,6 +61,12 @@ HALO_AUDIO_API int halo_modem_untrack(HaloModem* modem, int64_t stream);
 /// than [out_len] is dropped and counted in the next "lost" event.
 HALO_AUDIO_API int halo_modem_take(HaloModem* modem, char* out, int out_len);
 
+/// Words the kind reads more readily than others, upper case and separated
+/// by spaces: the calls and exchange an operation expects. They replace the
+/// words given before, from the next block on. 0, or -1 for a kind that
+/// takes no words.
+HALO_AUDIO_API int halo_modem_hint(HaloModem* modem, const char* words);
+
 /// Stops the modem's thread, closes its tap and frees it.
 HALO_AUDIO_API void halo_modem_close(HaloModem* modem);
 

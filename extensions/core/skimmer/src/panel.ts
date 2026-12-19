@@ -32,6 +32,7 @@ export const PANEL_KEY = "skimmer"
 
 const PAD = 8
 const LINE = 19
+const CONTROL_HEIGHT = 40
 /// How long the pane says why a click did nothing.
 const NOTICE_MILLIS = 10_000
 
@@ -161,6 +162,10 @@ export function createSkimmer(host: SkimmerHost, now: () => number = () => Date.
       if (view == null) return { values: {} }
       const event = args.event
       if (event.action === "scrolled") view.scroll = event.value ?? view.scroll
+      if (event.action === "minSnr") {
+        await sessions.get(args.instanceId!)?.setMinSnr(event.text === "auto" || event.text == null ? null : Number(event.text))
+        return { values: {} }
+      }
       const row = view.rows.get(event.controlId)
       if (row == null) return { values: {} }
       const { radio, mode } = setupOf(args.config)
@@ -207,6 +212,15 @@ function titleOf(config: Record<string, JSONValue>, t: T): string {
   return fromKHz != null && toKHz != null ? t("titleRange", { title, from: fromKHz, to: toKHz }) : title
 }
 
+/// The least SNRs the operator picks from, in dB: one set elsewhere that is
+/// not among them is shown too.
+const MIN_SNRS = [6, 10, 15, 20, 25, 30]
+
+function minSnrOptions(current: number | undefined, t: T): { label: string; value: string }[] {
+  const dbs = current != null && !MIN_SNRS.includes(Math.round(current)) ? [...MIN_SNRS, Math.round(current)].sort((a, b) => a - b) : MIN_SNRS
+  return [{ label: t("minSnrOwn"), value: "auto" }, ...dbs.map((db) => ({ label: t("snr", { db }), value: String(db) }))]
+}
+
 /// The pane: the experimental bar, what the skimmer is doing and the
 /// columns, all staying put, over the stations by frequency, scrolling.
 export function sceneOf(session: SkimmerSession, view: View, env: PanelEnvironment, t: T, nowMillis: number): PanelScene {
@@ -217,6 +231,26 @@ export function sceneOf(session: SkimmerSession, view: View, env: PanelEnvironme
   const bar = experimentalBar(t("experimental"), width, env, PAD, LINE)
   const fixed: PanelSceneLayer[] = [...bar.layers]
   let headerHeight = bar.height + PAD
+  // Only while a skimmer runs: a pick with none would go nowhere, and the
+  // dropdown would snap back to Auto as if it had been taken.
+  const running = session.state != null && !session.stopped
+  const controls: PanelSceneControl[] = []
+  if (running) {
+    controls.push({
+      id: "minSnr",
+      kind: "nativeDropdown",
+      label: t("minSnr"),
+      value: "minSnr",
+      event: "minSnr",
+      options: minSnrOptions(session.state?.minSnr, t),
+      x: PAD,
+      y: headerHeight,
+      width: 120,
+      height: CONTROL_HEIGHT,
+      fixed: true,
+    })
+    headerHeight += CONTROL_HEIGHT + PAD / 2
+  }
   const say = (id: string, text: string, problem: boolean) => {
     const lines = textLayers(
       id,
@@ -254,7 +288,6 @@ export function sceneOf(session: SkimmerSession, view: View, env: PanelEnvironme
   // the radio there, and its call starts a contact with it.
   const charWidth = mono.fontSize * 0.6
   const chars = Math.floor((width - 2 * PAD) / charWidth)
-  const controls: PanelSceneControl[] = []
   view.rows = new Map()
   stations.forEach((s, i) => {
     const line = rowText(
@@ -338,6 +371,7 @@ export function sceneOf(session: SkimmerSession, view: View, env: PanelEnvironme
     width,
     height,
     values: { scroll: view.scroll },
+    strings: { minSnr: session.state?.minSnr != null ? String(Math.round(session.state.minSnr)) : "auto" },
     layers: [...layers, ...fixed],
     controls,
     scroll: { value: "scroll", event: "scrolled" },

@@ -64,7 +64,24 @@ class ModemStreamView {
   /// how audio maps to it ([rfHzFor]). A skimmer's streams have it always,
   /// and no [audioHz]: they are read from IQ, not heard as a tone.
   double? rfHz;
-  String text = '';
+
+  /// What it has read, latest last: its final copy, then [pending].
+  String get text => _copy + pending;
+  String _copy = '';
+
+  /// What it has read since its final copy, and may still read
+  /// differently: each segment that is not final replaces it.
+  String pending = '';
+
+  void _hear(ModemTextEvent event) {
+    if (!event.isFinal) {
+      pending = event.text;
+      return;
+    }
+    pending = '';
+    final copy = _copy + event.text;
+    _copy = copy.length > kModemTextKept ? copy.substring(copy.length - kModemTextKept) : copy;
+  }
 
   /// Whether it has ever locked: a search opens streams on what only looks
   /// like a station, as FT8's signals do to RTTY's, and shows them once
@@ -99,6 +116,15 @@ double? rfHzFor(double? dialKHz, String? mode, double audioHz, {double markHz = 
     _ => null,
   };
 }
+
+/// How far a station's tone moves when the radio's dial moves [movedHz] in
+/// [mode]: against the dial on an upper sideband, CW's own included, and
+/// with it on a lower one. Null where the mode names no sideband.
+double? toneShiftHz(String? mode, double movedHz) => switch (mode) {
+  'CW' || 'CW-U' || 'USB' || 'DATA-USB' => -movedHz,
+  'CW-R' || 'CW-L' || 'CWR' || 'LSB' || 'DATA-LSB' => movedHz,
+  _ => null,
+};
 
 /// Whether a radio in [mode] hears RTTY's mark above its space: an upper
 /// sideband turns the higher radio frequency, the mark, into the higher
@@ -192,6 +218,33 @@ const kCwPitchHz = 600.0;
 /// How many streams a search opens at most.
 const kModemSearchStreams = 4;
 
+/// The least SNR an operator may ask a CW or RTTY decoder for, and the
+/// most, in dB: under it a decoder reads its own least.
+const kModemMinSnrRange = (low: 3.0, high: 40.0);
+
+/// The CW speed a station is expected at, in wpm, and the range one is
+/// normally keyed in: what the decoder weighs its reading of a station's
+/// speed against, never a limit (docs/design/modems.md § 4). A range left
+/// out is the decoder's own around [wpm].
+typedef ModemSpeed = ({double wpm, double? lowWpm, double? highWpm});
+
+/// The speeds a [ModemSpeed] names, in wpm.
+const kModemSpeedRange = (low: 5.0, high: 60.0);
+
+/// The most words a CW modem or skimmer is told to expect.
+const kModemHintsMax = 2000;
+
+/// The CW decoder's own expected speed, where none is set.
+const kCwDefaultWpm = 20.0;
+
+/// [speed] said to a CW modem or skimmer: the decoder's own for null.
+void _setSpeedOn(Modem modem, ModemSpeed? speed) {
+  modem
+    ..set('wpm', speed?.wpm ?? kCwDefaultWpm)
+    ..set('wpm_low', speed?.lowWpm ?? 0)
+    ..set('wpm_high', speed?.highWpm ?? 0);
+}
+
 /// The tones a [kind] watch may be read at: the 200 to 3000 Hz a receiver
 /// passes, and in RTTY with the space, 170 Hz either side of the mark,
 /// inside it too.
@@ -250,6 +303,7 @@ class ModemService {
     MadeMessagePlayer? Function(String radio)? player,
     AudioEngine? Function()? engine,
     RadioIq? iq,
+    this.settings,
   }) : _receiveAudio = receiveAudio ?? ((radio) => _heardFrom(cat, radio)),
        _manufacturer = manufacturer ?? ((radio) => _madeBy(cat, radio)),
        _player = player ?? ((radio) => cat.computerVoiceKeyerFor(radio)),
@@ -305,6 +359,42 @@ class ModemService {
   }
 
   final _watches = <String, ModemWatch>{};
+  final _skimmers = <SkimmerWatch>{};
+
+  /// Where the operator's least SNR for each decoder kind (`cw`, `rtty`)
+  /// and skimmer kind (`cwSkimmer`, `rttySkimmer`) is kept, in dB, under
+  /// the radio settings' [_minSnrKey]. Read once and written through: a
+  /// settings write lands a while later, and a modem set at once must read
+  /// what was just set.
+  final SettingsService? settings;
+  static const _minSnrKey = 'modemMinSnr';
+  Map<String, dynamic>? _minSnrs;
+
+  Map<String, dynamic> get _storedMinSnrs => _minSnrs ??= switch (settings?.settingValue(SettingsService.radioGroup, _minSnrKey)) {
+    final Map<String, dynamic> byKind => {...byKind},
+    _ => {},
+  };
+
+  /// [kind]'s least SNR, as the operator set it; null for the decoder's own.
+  double? minSnr(String kind) {
+    return (_storedMinSnrs[kind] as num?)?.clamp(kModemMinSnrRange.low, kModemMinSnrRange.high).toDouble();
+  }
+
+  /// Sets [kind]'s least SNR, null for the decoder's own, on every modem or
+  /// skimmer of that kind on every radio, and keeps it for those opened
+  /// later.
+  void setMinSnr(String kind, double? db) {
+    final clamped = db?.clamp(kModemMinSnrRange.low, kModemMinSnrRange.high).toDouble();
+    final byKind = _minSnrs = {..._storedMinSnrs}..remove(kind);
+    if (clamped != null) byKind[kind] = clamped;
+    if (settings case final settings?) unawaited(settings.setSettingValue(SettingsService.radioGroup, _minSnrKey, {...byKind}));
+    for (final watch in [..._watches.values]) {
+      if (watch.kind.id == kind) watch._minSnrChanged();
+    }
+    for (final skimmer in [..._skimmers]) {
+      if (skimmer.minSnrKind == kind) skimmer._minSnrChanged();
+    }
+  }
 
   /// Whether [radio]'s Data answer is None (audio.md § 11.3): no modem reads it and none sends
   /// on it. Never answered reads it while it is heard, as before the question was asked.
@@ -325,7 +415,9 @@ class ModemService {
   /// Release it when done.
   SkimmerWatch skim(String radio, {DecoderKind kind = DecoderKind.cw, double? fromHz, double? toHz, int streams = kSkimmerStreams}) {
     if (kind.framed) throw ArgumentError.value(kind, 'kind', 'a skimmer reads CW or RTTY');
-    return SkimmerWatch._(this, radio, kind, fromHz, toHz, streams: streams);
+    final skimmer = SkimmerWatch._(this, radio, kind, fromHz, toHz, streams: streams);
+    _skimmers.add(skimmer);
+    return skimmer;
   }
 
   void _transmits() {
@@ -413,6 +505,51 @@ class ModemWatch extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The least SNR its decoder reads at, as the operator set it for the
+  /// kind; null for the decoder's own.
+  double? get minSnr => _service.minSnr(kind.id);
+
+  /// Sets the kind's least SNR on every radio ([ModemService.setMinSnr]).
+  void setMinSnr(double? db) => _service.setMinSnr(kind.id, db);
+
+  void _minSnrChanged() {
+    final modem = _modem;
+    if (modem != null && !modem.isClosed && !kind.framed) modem.set('min_snr', minSnr ?? 0);
+    _heard.add(HeardState());
+    notifyListeners();
+  }
+
+  ModemSpeed? _speed;
+
+  /// The CW speed it expects, as the last to steer it set it; null for the
+  /// decoder's own.
+  ModemSpeed? get speed => _speed;
+
+  /// Expects a CW station at [speed], null for the decoder's own: shared
+  /// steering, as [search] and [listenAt] are.
+  void setSpeed(ModemSpeed? speed) {
+    _speed = speed;
+    final modem = _modem;
+    if (modem != null && !modem.isClosed && kind == DecoderKind.cw) _setSpeedOn(modem, speed);
+    _heard.add(HeardState());
+    notifyListeners();
+  }
+
+  List<String> _hints = const [];
+
+  /// The words a CW station is expected to send, as the last to steer it
+  /// set them.
+  List<String> get hints => _hints;
+
+  /// Reads [words] — calls and exchange the operation expects — more
+  /// readily than others, in place of those set before: shared steering, as
+  /// [setSpeed] is.
+  void setHints(List<String> words) {
+    _hints = List.unmodifiable(words);
+    final modem = _modem;
+    if (modem != null && !modem.isClosed && kind == DecoderKind.cw) modem.hint(_hints);
+  }
+
   /// Reads one stream at [hz].
   void listenAt(double hz) {
     _searching = false;
@@ -468,6 +605,7 @@ class ModemWatch extends ChangeNotifier {
     if (source != null && identical(source, _source) && _modem != null && !_modem!.isClosed) {
       _restamp();
       _reverse();
+      _shift();
       return;
     }
     if (source != null && identical(source, _failedOn)) return;
@@ -485,6 +623,8 @@ class ModemWatch extends ChangeNotifier {
       _setProblem(null);
       if (hadStreams) notifyListeners();
       _apply();
+      _streamsDial = null;
+      _shift();
     } on HaloAudioException catch (e, stack) {
       // Whoever holds the watch hears it: the pane shows it, and an
       // extension's handle hears `problem: failed` and words it as it
@@ -504,8 +644,33 @@ class ModemWatch extends ChangeNotifier {
     _reverse();
     if (_tracked case final id?) modem.untrack(id);
     _tracked = null;
+    modem.set('min_snr', minSnr ?? 0);
+    if (kind == DecoderKind.cw) {
+      _setSpeedOn(modem, _speed);
+      modem.hint(_hints);
+    }
     modem.set('search', _searching ? kModemSearchStreams.toDouble() : 0);
     if (!_searching) _tracked = modem.track(_pitchHz);
+  }
+
+  /// The dial the modem's streams were last placed under.
+  ({double kHz, String? mode})? _streamsDial;
+
+  /// A dial move moves the stations under it: the CW modem moves each
+  /// stream it found with its station, and loses one moved out of its
+  /// range. Left where it was, a stream hears nothing, and the search
+  /// opens another on its station, its copy split between the two. A
+  /// change of mode moves nothing: what it does to a tone depends on
+  /// pitches the app does not know.
+  void _shift() {
+    final vfo = _service.cat.stateFor(radio).vfo;
+    final was = _streamsDial;
+    final kHz = vfo.freqKHz;
+    _streamsDial = kHz == null ? null : (kHz: kHz, mode: vfo.mode);
+    final modem = _modem;
+    if (kind != DecoderKind.cw || was == null || kHz == null || was.mode != vfo.mode || modem == null || modem.isClosed) return;
+    final shift = toneShiftHz(vfo.mode, (kHz - was.kHz) * 1000);
+    if (shift != null && shift != 0) modem.set('shift', shift);
   }
 
   /// RTTY's tones the way round the radio's mode hears them, as the mode
@@ -539,8 +704,7 @@ class ModemWatch extends ChangeNotifier {
       case ModemTextEvent():
         final view = _streams[event.streamId];
         if (view == null) return;
-        final text = view.text + event.text;
-        view.text = text.length > kModemTextKept ? text.substring(text.length - kModemTextKept) : text;
+        view._hear(event);
         if (event.wpm != null) view.wpm = event.wpm;
         _heard.add(HeardText(view, event));
       case ModemDecodeEvent():
@@ -693,6 +857,50 @@ class SkimmerWatch extends ChangeNotifier {
   double? get fromHz => _fromHz;
   double? get toHz => _toHz;
 
+  ModemSpeed? _speed;
+
+  /// The CW speed its channels expect; null for the decoder's own.
+  ModemSpeed? get speed => _speed;
+
+  /// Expects a CW station at [speed] on each channel it opens from now on.
+  void setSpeed(ModemSpeed? speed) {
+    _speed = speed;
+    final modem = _modem;
+    if (modem != null && !modem.isClosed && kind == DecoderKind.cw) _setSpeedOn(modem, speed);
+    _heard.add(HeardState());
+    notifyListeners();
+  }
+
+  List<String> _hints = const [];
+
+  /// The words its channels expect a station to send.
+  List<String> get hints => _hints;
+
+  /// Reads [words] more readily than others on every channel, open or
+  /// opened later, in place of those set before.
+  void setHints(List<String> words) {
+    _hints = List.unmodifiable(words);
+    final modem = _modem;
+    if (modem != null && !modem.isClosed && kind == DecoderKind.cw) modem.hint(_hints);
+  }
+
+  /// The kind its least SNR is kept under: a skimmer's own, apart from the
+  /// radio's decoder's.
+  String get minSnrKind => '${kind.id}Skimmer';
+
+  /// The least SNR its decoders read at; null for their own.
+  double? get minSnr => _service.minSnr(minSnrKind);
+
+  /// Sets it for every skimmer of its kind ([ModemService.setMinSnr]).
+  void setMinSnr(double? db) => _service.setMinSnr(minSnrKind, db);
+
+  void _minSnrChanged() {
+    final modem = _modem;
+    if (modem != null && !modem.isClosed) modem.set('min_snr', minSnr ?? 0);
+    _heard.add(HeardState());
+    notifyListeners();
+  }
+
   Modem? _modem;
   StreamSubscription<ModemEvent>? _events;
 
@@ -732,6 +940,7 @@ class SkimmerWatch extends ChangeNotifier {
   }
 
   void release() {
+    _service._skimmers.remove(this);
     _service.cat.removeListener(_onCat);
     _close();
     unawaited(_heard.close());
@@ -773,6 +982,11 @@ class SkimmerWatch extends ChangeNotifier {
         },
       );
       modem.set('streams', maxStreams.toDouble());
+      modem.set('min_snr', minSnr ?? 0);
+      if (kind == DecoderKind.cw) {
+        _setSpeedOn(modem, _speed);
+        modem.hint(_hints);
+      }
       _applyRange();
     } on HaloAudioException catch (e, stack) {
       // Whoever holds the skimmer hears `problem: failed`, and words it.
@@ -849,8 +1063,7 @@ class SkimmerWatch extends ChangeNotifier {
       case ModemTextEvent():
         final view = _streams[event.streamId];
         if (view == null) return;
-        final text = view.text + event.text;
-        view.text = text.length > kModemTextKept ? text.substring(text.length - kModemTextKept) : text;
+        view._hear(event);
         if (event.wpm != null) view.wpm = event.wpm;
         _heard.add(HeardText(view, event));
       case ModemLostEvent():

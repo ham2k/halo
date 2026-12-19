@@ -203,6 +203,9 @@ async function handle(
       if (event.text === "all") await session.search()
       else await session.track(session.state?.audioHz ?? defaultPitch(session.kind))
       return null
+    case "minSnr":
+      await session.setMinSnr(event.text === "auto" ? null : Number(event.text))
+      return null
     case "pitch": {
       const hz = Number(event.text)
       const range = PITCH_RANGE[session.kind === "rtty" ? "rtty" : "cw"]
@@ -328,6 +331,15 @@ function flow(items: Placed[], width: number, y: number): { at: Map<string, { x:
   return { at, height: lineY + lineHeight - y }
 }
 
+/// The least SNRs the operator picks from, in dB: one set elsewhere that is
+/// not among them is shown too.
+const MIN_SNRS = [6, 10, 15, 20, 25, 30]
+
+function minSnrOptions(current: number | undefined, t: T): { label: string; value: string }[] {
+  const dbs = current != null && !MIN_SNRS.includes(Math.round(current)) ? [...MIN_SNRS, Math.round(current)].sort((a, b) => a - b) : MIN_SNRS
+  return [{ label: t("minSnrOwn"), value: "auto" }, ...dbs.map((db) => ({ label: t("snr", { db }), value: String(db) }))]
+}
+
 export function sceneOf(session: SignalsSession, view: View, env: PanelEnvironment, t: T): PanelScene {
   const width = Math.max(env.width, 200)
   const mono = env.typography.mono
@@ -342,6 +354,7 @@ export function sceneOf(session: SignalsSession, view: View, env: PanelEnvironme
     kind: session.chosen ?? "auto",
     reading: searching ? "all" : "pitch",
     pitch: String(Math.round(session.state?.audioHz ?? defaultPitch(kind))),
+    minSnr: session.state?.minSnr != null ? String(Math.round(session.state.minSnr)) : "auto",
     slot: session.run != null && !session.run.qso.over ? (session.run.qso.parity === 0 ? "first" : "second") : session.cqParity === 0 ? "first" : "second",
     txHz: String(session.txHz),
     pitchLabel: rtty ? t("markHz") : t("pitchHz"),
@@ -381,6 +394,7 @@ export function sceneOf(session: SignalsSession, view: View, env: PanelEnvironme
       },
       240,
     )
+    add({ id: "minSnr", kind: "nativeDropdown", label: t("minSnr"), value: "minSnr", event: "minSnr", options: minSnrOptions(session.state?.minSnr, t) }, 110)
     if (!searching) {
       add({ id: "pitchLabel", kind: "nativeText", label: strings.pitchLabel, value: "pitchLabel", style: "label" }, 80, CONTROL_HEIGHT)
       add({ id: "pitch", kind: "nativeTextField", label: strings.pitchLabel, value: "pitch", event: "pitch" }, 80)

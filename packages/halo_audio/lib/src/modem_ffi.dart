@@ -21,6 +21,7 @@ final _modemFeed = _lib.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Flo
 final _modemSet = _lib.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Utf8>, Double), int Function(Pointer<Void>, Pointer<Utf8>, double)>(
   'halo_modem_set',
 );
+final _modemHint = _lib.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Utf8>), int Function(Pointer<Void>, Pointer<Utf8>)>('halo_modem_hint');
 final _modemTrack = _lib.lookupFunction<Int64 Function(Pointer<Void>, Double, Double), int Function(Pointer<Void>, double, double)>('halo_modem_track');
 final _modemUntrack = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int64), int Function(Pointer<Void>, int)>('halo_modem_untrack');
 final _modemTake = _lib.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Utf8>, Int32), int Function(Pointer<Void>, Pointer<Utf8>, int)>('halo_modem_take');
@@ -152,6 +153,18 @@ class Modem {
       }
     } finally {
       malloc.free(k);
+    }
+  }
+
+  /// Words the kind reads more readily than others — the calls and exchange
+  /// an operation expects — in place of those given before, from the next
+  /// block on. False for a kind that takes no words.
+  bool hint(Iterable<String> words) {
+    final w = words.map((word) => word.trim().toUpperCase()).where((word) => word.isNotEmpty && !word.contains(' ')).join(' ').toNativeUtf8();
+    try {
+      return _modemHint(_live, w) == 0;
+    } finally {
+      malloc.free(w);
     }
   }
 

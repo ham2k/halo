@@ -10,6 +10,8 @@
   "atMark": "At Mark",
   "pitchHz": "Pitch (Hz)",
   "markHz": "Mark (Hz)",
+  "minSnr": "Min SNR",
+  "minSnrOwn": "Auto",
   "starting": "Starting…",
   "noAudio": "The radio's receive audio does not reach this device. Pick its Receive Audio under Audio, Band Scope, Keying & Data.",
   "dataOff": "Data is None for this radio: set it to Modems on this computer under Audio, Band Scope, Keying & Data.",

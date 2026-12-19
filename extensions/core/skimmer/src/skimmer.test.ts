@@ -61,6 +61,10 @@ class FakeHandle {
     return { sent: false } as never
   }
   refuseRange: string | null = null
+  readonly minSnrs: (number | null)[] = []
+  async setMinSnr(db: number | null) {
+    this.minSnrs.push(db)
+  }
   async setRange(range: ModemRange) {
     this.ranges.push(range)
     if (this.refuseRange != null) throw new Error(this.refuseRange)
@@ -270,7 +274,7 @@ describe("skimmer panes", () => {
     opened[0].hear(7, 7012.3, "CQ TEST K1ABC K1ABC ")
     opened[0].hear(8, 7030, "5NN TU ")
     const out = (await panel.render(args, ctx)) as Rendered
-    const controls = out.kind === "scene" ? (out.scene.controls ?? []) : []
+    const controls = out.kind === "scene" ? (out.scene.controls ?? []).filter((c) => c.event !== "minSnr") : []
     assert.deepEqual(
       controls.map((c) => [c.event, c.after]),
       [
@@ -289,6 +293,38 @@ describe("skimmer panes", () => {
     assert.deepEqual(tuned, [{ id: "radio1", selection: "radio1", frequencyHz: 7_012_300, mode: "CW" }])
     await click(controls[1])
     assert.deepEqual(suggested, [{ qso: { their: { call: "K1ABC" }, freq: 7012.3, band: "40m", mode: "CW" }, operationUuid: "op1" }])
+  })
+
+  // The operator's sensitivity is the app's, kept for every skimmer of the
+  // mode: the pane shows what the skimmer says, and a pick reaches it.
+  it("show Min SNR as the skimmer says it, and pass a pick on", async () => {
+    const { host, opened } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: {}, reason: "tick:2", environment: env }
+    await panel.onPlacement!(placement("p", true), ctx)
+    opened[0].onstate?.({ kind: "cwSkimmer", problem: null, minSnr: 15 })
+    const scene = ((await panel.render(args, ctx)) as Rendered as { scene: PanelScene }).scene
+    const control = scene.controls!.find((c) => c.event === "minSnr")!
+    assert.equal(scene.strings![control.value!], "15")
+    const pick = (text: string) => panel.onEvent!({ ...args, event: { controlId: control.id, action: "minSnr", text, phase: "activate", sequence: 1 } }, ctx)
+    await pick("20")
+    await pick("auto")
+    assert.deepEqual(opened[0].minSnrs, [20, null])
+  })
+
+  // A pick with no skimmer running would reach nothing and snap back to Auto.
+  it("offer Min SNR only while a skimmer runs", async () => {
+    const { host, opened } = fakeHost()
+    const { panel } = createSkimmer(host, () => clock.now)
+    const args = { panelKey: "skimmer", instanceId: "p", operation: {}, qsoCount: 0, config: {}, reason: "tick:2", environment: env }
+    const offered = async () =>
+      ((await panel.render(args, ctx)) as Rendered as { scene: PanelScene }).scene.controls?.some((c) => c.event === "minSnr") ?? false
+    await panel.onPlacement!(placement("p", true), ctx)
+    assert.equal(await offered(), false, "opened, not yet running")
+    opened[0].onstate?.({ kind: "cwSkimmer", problem: null, minSnr: 15 })
+    assert.equal(await offered(), true)
+    opened[0].onclose?.()
+    assert.equal(await offered(), false, "closed by the app")
   })
 
   // Without a selection the host checks the id against the logging radio,

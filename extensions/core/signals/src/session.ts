@@ -245,6 +245,11 @@ export class SignalsSession {
     await this.handle?.track({ audioHz })
   }
 
+  /// CW and RTTY: read nothing under `db`, or at the decoder's own least.
+  async setMinSnr(db: number | null): Promise<void> {
+    await this.handle?.setMinSnr(db)
+  }
+
   /// The streams it reads, by tone.
   byTone(): Stream[] {
     return [...this.streams.values()].sort((a, b) => (a.audioHz ?? 0) - (b.audioHz ?? 0))

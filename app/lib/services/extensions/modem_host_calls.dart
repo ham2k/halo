@@ -37,7 +37,19 @@ const maxHeldModemEvents = 256;
 class ModemHostCalls {
   ModemHostCalls({required this.bundleOf});
 
-  static const _methods = {'modemOpen', 'modemClose', 'modemTrack', 'modemSearch', 'modemTransmit', 'modemStop', 'modemSetRange', 'modemKindFor'};
+  static const _methods = {
+    'modemOpen',
+    'modemClose',
+    'modemTrack',
+    'modemSearch',
+    'modemTransmit',
+    'modemStop',
+    'modemSetRange',
+    'modemSetMinSnr',
+    'modemSetSpeed',
+    'modemSetHints',
+    'modemKindFor',
+  };
 
   /// The kinds an extension opens a skimmer as, and what each reads.
   static const skimmerKinds = {'cwSkimmer': DecoderKind.cw, 'rttySkimmer': DecoderKind.rtty};
@@ -126,6 +138,9 @@ class ModemHostCalls {
     final handle = _handles[socketId];
     if (handle == null || handle.extensionKey != extensionKey) throw ExtensionHostException('$method: modem $socketId is not open');
     if (method == 'modemClose') return _close(socketId as int);
+    if (method == 'modemSetMinSnr') return _setMinSnr(handle, params['minSnr']);
+    if (method == 'modemSetSpeed') return _setSpeed(handle, params['speed']);
+    if (method == 'modemSetHints') return _setHints(handle, params['words']);
     if (handle.skimmer case final skimmer?) {
       if (method != 'modemSetRange') throw ExtensionHostException('$method: a ${skimmer.kind.id}Skimmer reads every station in its range');
       return _setRange(skimmer, params);
@@ -235,6 +250,67 @@ class ModemHostCalls {
     skimmer.setRange(fromHz: range.from, toHz: range.to);
   }
 
+  /// The least SNR the handle's kind reads at, for every reader of that
+  /// kind on every radio; null for the decoder's own.
+  void _setMinSnr(_Handle handle, Object? minSnr) {
+    final (:low, :high) = kModemMinSnrRange;
+    if (minSnr != null && (minSnr is! num || !minSnr.isFinite || minSnr < low || minSnr > high)) {
+      throw ExtensionHostException('modemSetMinSnr: minSnr must be ${low.round()}-${high.round()} dB, or null for the decoder\'s own');
+    }
+    if (handle.skimmer case final skimmer?) return skimmer.setMinSnr((minSnr as num?)?.toDouble());
+    final watch = handle.watch!;
+    if (watch.kind.framed) throw ExtensionHostException('modemSetMinSnr: ${watch.kind.id} decodes what its slots hold');
+    watch.setMinSnr((minSnr as num?)?.toDouble());
+  }
+
+  /// The CW speed the handle's modem or skimmer expects; null for the
+  /// decoder's own.
+  void _setSpeed(_Handle handle, Object? speed) {
+    final kind = handle.skimmer?.kind ?? handle.watch!.kind;
+    if (kind != DecoderKind.cw) throw ExtensionHostException('modemSetSpeed: ${kind.id} keys at no speed of its own');
+    final parsed = speed == null ? null : _speedOf(speed);
+    if (handle.skimmer case final skimmer?) return skimmer.setSpeed(parsed);
+    handle.watch!.setSpeed(parsed);
+  }
+
+  static final _hintWord = RegExp(r'^[A-Z0-9/?]{1,20}$');
+
+  /// The words the handle's CW modem or skimmer expects a station to send.
+  void _setHints(_Handle handle, Object? words) {
+    final kind = handle.skimmer?.kind ?? handle.watch!.kind;
+    if (kind != DecoderKind.cw) throw ExtensionHostException('modemSetHints: ${kind.id} reads no words');
+    if (words is! List || words.length > kModemHintsMax) throw ExtensionHostException('modemSetHints: words must be a list of at most $kModemHintsMax');
+    final parsed = [
+      for (final word in words)
+        if (word is String && _hintWord.hasMatch(word.toUpperCase()))
+          word.toUpperCase()
+        else
+          throw ExtensionHostException('modemSetHints: "$word" is no word: 1-20 letters, digits, / or ?'),
+    ];
+    if (handle.skimmer case final skimmer?) return skimmer.setHints(parsed);
+    handle.watch!.setHints(parsed);
+  }
+
+  static ModemSpeed _speedOf(Object? raw) {
+    final (:low, :high) = kModemSpeedRange;
+    double? wpm(Object? value, String name, {bool required = false}) {
+      if (value == null && !required) return null;
+      if (value is! num || !value.isFinite || value < low || value > high) {
+        throw ExtensionHostException('modemSetSpeed: $name must be ${low.round()}-${high.round()} wpm');
+      }
+      return value.toDouble();
+    }
+
+    if (raw is! Map) throw ExtensionHostException('modemSetSpeed: speed must be { wpm, lowWpm?, highWpm? }, or null for the decoder\'s own');
+    final speed = (wpm: wpm(raw['wpm'], 'wpm', required: true)!, lowWpm: wpm(raw['lowWpm'], 'lowWpm'), highWpm: wpm(raw['highWpm'], 'highWpm'));
+    if ((speed.lowWpm ?? speed.wpm) > speed.wpm || (speed.highWpm ?? speed.wpm) < speed.wpm) {
+      throw ExtensionHostException('modemSetSpeed: lowWpm and highWpm must lie either side of wpm');
+    }
+    return speed;
+  }
+
+  static Map<String, Object?>? _speedEvent(ModemSpeed? speed) => speed == null ? null : {'wpm': speed.wpm, 'lowWpm': ?speed.lowWpm, 'highWpm': ?speed.highWpm};
+
   void _close(int socketId) {
     _handles.remove(socketId)?.release();
     _send(socketId, {'type': 'close'});
@@ -284,7 +360,8 @@ class ModemHostCalls {
       'type': 'state',
       'kind': watch.kind.id,
       'problem': watch.problem?.name,
-      if (!watch.kind.framed) ...{'searching': watch.searching, 'audioHz': watch.pitchHz},
+      if (!watch.kind.framed) ...{'searching': watch.searching, 'audioHz': watch.pitchHz, 'minSnr': ?watch.minSnr},
+      'speed': ?_speedEvent(watch.speed),
     },
     HeardStream(:final view, :final state, :final tracked) => _streamOf(view, state, tracked: tracked, tone: true),
     HeardText(:final view, :final text) => _textOf(view, text, tone: true),
@@ -309,6 +386,8 @@ class ModemHostCalls {
       'problem': skimmer.problem?.name,
       if (skimmer.fromHz case final hz?) 'fromKHz': hz / 1000,
       if (skimmer.toHz case final hz?) 'toKHz': hz / 1000,
+      'minSnr': ?skimmer.minSnr,
+      'speed': ?_speedEvent(skimmer.speed),
     },
     HeardStream(:final view, :final state) => _streamOf(view, state, tracked: false, tone: false),
     HeardText(:final view, :final text) => _textOf(view, text, tone: false),
@@ -338,6 +417,7 @@ class ModemHostCalls {
     'snr': ?(text.snrDb ?? view.snrDb),
     'confidence': ?text.confidence,
     'wpm': ?(text.wpm ?? view.wpm),
+    'voice': ?text.voice,
   };
 
   /// WSJT-X's `decode`, by its field names, so the code that reads WSJT-X

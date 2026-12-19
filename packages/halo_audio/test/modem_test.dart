@@ -23,6 +23,7 @@ const _morse = {
   'K': '-.-', 'L': '.-..', 'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', //
   'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-', 'Y': '-.--', 'Z': '--..', '0': '-----', '1': '.----', '2': '..---', //
   '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.', '/': '-..-.', '?': '..--..',
+  '<BK>': '-...-.-', '<AS>': '.-...', '<KN>': '-.--.', '<SK>': '...-.-',
 };
 
 /// Keying for [text] at [wpm]: on/off runs in dots, standard spacing.
@@ -30,7 +31,7 @@ List<(bool, int)> _keying(String text) {
   final runs = <(bool, int)>[];
   final words = text.split(' ');
   for (var w = 0; w < words.length; w++) {
-    final chars = words[w].split('');
+    final chars = RegExp(r'<[A-Z]+>|.').allMatches(words[w]).map((m) => m[0]!).toList();
     for (var c = 0; c < chars.length; c++) {
       final pattern = _morse[chars[c]]!;
       for (var e = 0; e < pattern.length; e++) {
@@ -47,16 +48,18 @@ List<(bool, int)> _keying(String text) {
 /// [text] as CW at [hz] and [wpm], [amplitude] at its peak, with half a
 /// second of silence before and [tail] after; each edge a 5 ms raised cosine,
 /// as a transmitter shapes it.
-Float32List cw(String text, {double hz = 700, double wpm = 20, double amplitude = 0.3, double lead = 0.5, double tail = 1.5}) {
+/// [text] keyed at [wpm], or [keying] given whole: each run on or off, in
+/// dots.
+Float32List cw(String text, {double hz = 700, double wpm = 20, double amplitude = 0.3, double lead = 0.5, double tail = 1.5, List<(bool, num)>? keying}) {
   final dot = (1.2 / wpm * rate).round();
-  final runs = _keying(text);
-  final keyed = runs.fold(0, (sum, r) => sum + r.$2) * dot;
+  final runs = keying ?? _keying(text);
+  final keyed = runs.fold(0, (sum, r) => sum + (r.$2 * dot).round());
   final total = ((lead + tail) * rate).round() + keyed;
   final out = Float32List(total);
   final edge = (0.005 * rate).round();
   var at = (lead * rate).round();
   for (final (on, dots) in runs) {
-    final length = dots * dot;
+    final length = (dots * dot).round();
     if (on) {
       for (var i = 0; i < length; i++) {
         final shape = i < edge
@@ -68,6 +71,64 @@ Float32List cw(String text, {double hz = 700, double wpm = 20, double amplitude 
       }
     }
     at += length;
+  }
+  return out;
+}
+
+/// [text] keyed by hand: each mark and space strays from its length by
+/// [jitter] (natural log, spaces a little more), the letters [letter] dots
+/// apart and the words [word], the same every run for a [seed].
+List<(bool, num)> handKeyed(String text, {required int seed, double jitter = 0.12, double letter = 4, double word = 8}) {
+  final random = math.Random(seed);
+  double stray(double dots, [double more = 1]) {
+    final u = 1 - random.nextDouble(), v = random.nextDouble();
+    return dots * math.exp(jitter * more * math.sqrt(-2 * math.log(u)) * math.cos(2 * math.pi * v));
+  }
+
+  final runs = <(bool, num)>[];
+  final words = text.split(' ');
+  for (var w = 0; w < words.length; w++) {
+    for (var c = 0; c < words[w].length; c++) {
+      final pattern = _morse[words[w][c]]!;
+      for (var e = 0; e < pattern.length; e++) {
+        runs.add((true, stray(pattern[e] == '.' ? 1 : 3)));
+        if (e < pattern.length - 1) runs.add((false, stray(1, 1.3)));
+      }
+      if (c < words[w].length - 1) runs.add((false, stray(letter, 1.2)));
+    }
+    if (w < words.length - 1) runs.add((false, stray(word)));
+  }
+  return runs;
+}
+
+/// What a strong station keying [text] at [wpm] puts out at [hz] as it
+/// clicks: a burst [burstSeconds] long at each edge of its keying, timed as
+/// [cw] keys it with the same [lead].
+Float32List clicks(
+  String text, {
+  required double hz,
+  double wpm = 20,
+  double amplitude = 0.01,
+  double lead = 0.5,
+  double tail = 1.5,
+  double burstSeconds = 0.02,
+}) {
+  final dot = (1.2 / wpm * rate).round();
+  final runs = _keying(text);
+  final keyed = runs.fold(0, (sum, r) => sum + r.$2 * dot);
+  final out = Float32List(((lead + tail) * rate).round() + keyed);
+  final burst = (burstSeconds * rate).round();
+  var at = (lead * rate).round();
+  for (final (on, dots) in runs) {
+    if (on) {
+      for (final edge in [at, at + dots * dot]) {
+        for (var i = 0; i < burst && edge + i < out.length; i++) {
+          final shape = math.sin(math.pi * i / burst);
+          out[edge + i] += (amplitude * shape * math.sin(2 * math.pi * hz * (edge + i) / rate)).toDouble();
+        }
+      }
+    }
+    at += dots * dot;
   }
   return out;
 }
@@ -224,10 +285,22 @@ bool useDecimalComma() {
   return false;
 }
 
-/// The text heard on [stream], segments in order, without the word space
-/// that ends it.
-String heard(List<ModemEvent> events, int stream) =>
-    events.whereType<ModemTextEvent>().where((e) => e.streamId == stream).map((e) => e.text).join().trimRight();
+/// The text heard on [stream], without the word space that ends it: its
+/// final segments in order, then the provisional one after them, which
+/// the next segment replaces.
+String heard(List<ModemEvent> events, int stream) {
+  final copy = StringBuffer();
+  var pending = '';
+  for (final e in events.whereType<ModemTextEvent>().where((e) => e.streamId == stream)) {
+    if (e.isFinal) {
+      copy.write(e.text);
+      pending = '';
+    } else {
+      pending = e.text;
+    }
+  }
+  return '$copy$pending'.trimRight();
+}
 
 void main() {
   setUpAll(HaloAudio.useNullBackend);
@@ -251,6 +324,14 @@ void main() {
       expect(heard(events, stream), 'TEST N0DEV 5NN');
     });
 
+    // A prosign is keyed as one character: read as the letters it is made
+    // of, <BK> is a B and a K run together, which no table holds.
+    test('reads prosigns, and the reports a fist sends for 5NN', () {
+      final stream = modem.track(700);
+      final events = modem.feed(cw('R 55N <BK> 57N 599 <AS> <KN> <SK>', wpm: 24));
+      expect(heard(events, stream), 'R 55N <BK> 57N 599 <AS> <KN> <SK>');
+    });
+
     test('learns a slow one too', () {
       final stream = modem.track(700);
       final events = modem.feed(cw('QRL? DE N0DEV', wpm: 12));
@@ -260,8 +341,212 @@ void main() {
     test('reports the speed it reads', () {
       final stream = modem.track(700);
       final events = modem.feed(cw('PARIS PARIS PARIS', wpm: 28));
-      final wpm = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.text != ' ').last.wpm!;
+      final wpm = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').last.wpm!;
       expect(wpm, closeTo(28, 2.5));
+    });
+
+    // A burst of a few short marks, as noise keys, says little of a speed:
+    // taken at its word, it reads as 60 wpm, a speed no one is keying.
+    test('leans on the speed it expects while it has heard few marks', () {
+      modem
+        ..set('wpm', 28)
+        ..set('wpm_low', 25)
+        ..set('wpm_high', 35);
+      final stream = modem.track(700);
+      final events = modem.feed(cw('EE', wpm: 60, tail: 2.5));
+      final read = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').map((e) => e.wpm!).toList();
+      expect(read, isNotEmpty);
+      expect(read.every((wpm) => wpm < 50), isTrue, reason: '$read');
+    });
+
+    // The range is the speeds usual for the operation, not a limit: a
+    // station past it, heard long enough, is read at its own speed.
+    test('reads a station well past the speed it expects at its own, once it has heard enough of it', () {
+      modem.set('wpm', 20);
+      final stream = modem.track(700);
+      final events = modem.feed(cw('TEST N0DEV 5NN TEST N0DEV 5NN TEST N0DEV 5NN', wpm: 40));
+      expect(heard(events, stream), 'TEST N0DEV 5NN TEST N0DEV 5NN TEST N0DEV 5NN');
+      final wpm = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').last.wpm!;
+      expect(wpm, closeTo(40, 3));
+    });
+
+    // Expecting a contest's speed, a slow station's first letters read at
+    // a guess far too fast; said for good as they were read, they would
+    // stay wrong after the speed is learnt.
+    test('reads its provisional text again when the speed it learns moves', () {
+      modem
+        ..set('wpm', 40)
+        ..set('wpm_low', 36)
+        ..set('wpm_high', 44);
+      final stream = modem.track(700);
+      final events = modem.feed(cw('CQ TEST N0DEV', wpm: 16, tail: 2.5));
+      final said = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream).toList();
+      expect(heard(events, stream), 'CQ TEST N0DEV');
+      expect(said.where((e) => e.isFinal).map((e) => e.text).join().trim(), 'CQ TEST N0DEV', reason: 'a pause makes it final');
+      expect(said.where((e) => !e.isFinal).any((e) => !'CQ TEST N0DEV '.startsWith(e.text)), isTrue, reason: 'read wrong at first, then again');
+      // A word held provisional ended at a gap: the next word's letters
+      // after it are another word, not more of it.
+      expect(said.where((e) => !e.isFinal).map((e) => e.text), everyElement(isNot(anyOf(contains('CQT'), contains('TESTN')))));
+    });
+
+    // A run station and its caller take turns well inside a pause, at
+    // their own speeds: read at the caller's, the run station's copy would
+    // turn to nonsense, and the caller's at the run station's.
+    test('reads a run station and a slower caller inside one pause, each at its own speed', () {
+      final stream = modem.track(700);
+      final events = modem.feed(concat([cw('TEST K1ABC K1ABC', wpm: 32, tail: 0.4), cw('N0DEV N0DEV', wpm: 16, lead: 0, tail: 2.5)]));
+      expect(heard(events, stream), 'TEST K1ABC K1ABC N0DEV N0DEV');
+    });
+
+    // A hand fist runs letters together: the gap between TEST's E and S a
+    // little nearer a dot's than a letter's, so its timing alone reads THT.
+    test('reads a known word through a gap run short', () {
+      final stream = modem.track(700);
+      final keying = <(bool, num)>[
+        (true, 3), (false, 3), // T
+        (true, 1), (false, 1.6), // E, and the short gap
+        (true, 1), (false, 1), (true, 1), (false, 1), (true, 1), (false, 3), // S
+        (true, 3), // T
+      ];
+      final events = modem.feed(cw('', keying: keying, tail: 2.5));
+      expect(heard(events, stream), 'TEST');
+    });
+
+    // 9A7DX, the dash of its A keyed 1.6 dots long.
+    const shortDash = <(bool, num)>[
+      (true, 3), (false, 1), (true, 3), (false, 1), (true, 3), (false, 1), (true, 3), (false, 1), (true, 1), (false, 3), // 9
+      (true, 1), (false, 1), (true, 1.6), (false, 3), // A, its dash short
+      (true, 3), (false, 1), (true, 3), (false, 1), (true, 1), (false, 1), (true, 1), (false, 1), (true, 1), (false, 3), // 7
+      (true, 3), (false, 1), (true, 1), (false, 1), (true, 1), (false, 3), // D
+      (true, 3), (false, 1), (true, 1), (false, 1), (true, 1), (false, 1), (true, 3), // X
+    ];
+
+    // A dash keyed short reads as a dot, and 9I7DX is as much a call as
+    // 9A7DX: only the operation's word for the call it expects tells them
+    // apart. Each modem hears the same keying, one told the call first.
+    test('reads a call it was told to expect through a dash keyed short', () {
+      final stream = modem.track(700);
+      expect(heard(modem.feed(cw('', keying: shortDash, tail: 2.5)), stream), '9I7DX', reason: 'its timing alone');
+      final told = Modem.offline('cw');
+      addTearDown(told.close);
+      expect(told.hint(['K1ABC', '9a7dx']), isTrue);
+      final toldStream = told.track(700);
+      expect(heard(told.feed(cw('', keying: shortDash, tail: 2.5)), toldStream), '9A7DX');
+    });
+
+    // A word hinted before and not since is no more expected than any other.
+    test('forgets the words it was told before when told others', () {
+      final stream = modem.track(700);
+      modem.hint(['9A7DX']);
+      // Posted together, the second would replace the first before the
+      // decoder took either: a block between them hands it the first.
+      modem.feed(Float32List(4800));
+      modem.hint(['K1ABC']);
+      expect(heard(modem.feed(cw('', keying: shortDash, tail: 2.5)), stream), '9I7DX');
+    });
+
+    // Contest operators key the 5NN from a macro far faster than the rest:
+    // learnt from, it would read the serial after it at the 5NN's speed.
+    test('reads a 5NN keyed fast at its own speed, and the exchange after it at the station\'s', () {
+      final stream = modem.track(700);
+      final gap = 7 * 1.2 / 24;
+      final events = modem.feed(concat([cw('K1ABC', wpm: 24, tail: gap), cw('5NN', wpm: 38, lead: 0, tail: gap), cw('14 K1ABC', wpm: 24, lead: 0, tail: 2.5)]));
+      expect(heard(events, stream), 'K1ABC 5NN 14 K1ABC');
+      final words = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').toList();
+      expect(words.firstWhere((e) => e.text == '5NN').wpm, closeTo(38, 5));
+      expect(words.firstWhere((e) => e.text == '14').wpm, closeTo(24, 3));
+    });
+
+    // A run station and its caller on one pitch take turns at their own
+    // speeds and levels: one speed for the stream reads each new turn at
+    // the last one's until it relearns, and its first words wrong.
+    test('tells two stations taking turns on its pitch apart, each read at its own speed', () {
+      final stream = modem.track(700);
+      final events = modem.feed(
+        concat([
+          cw('CQ TEST K1ABC', wpm: 32, tail: 0.3),
+          cw('N0DEV', hz: 708, wpm: 18, amplitude: 0.12, lead: 0, tail: 0.3),
+          cw('N0DEV 5NN 14', wpm: 32, lead: 0, tail: 0.3),
+          cw('TU 5NN 7', hz: 708, wpm: 18, amplitude: 0.12, lead: 0, tail: 2.5),
+        ]),
+      );
+      expect(heard(events, stream), 'CQ TEST K1ABC N0DEV N0DEV 5NN 14 TU 5NN 7');
+      final words = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').toList();
+      final voices = [for (final e in words) e.voice];
+      expect(voices.toSet(), hasLength(2), reason: '${[for (final e in words) '${e.text}:${e.voice}@${e.wpm?.round()}']}');
+      expect(voices, [voices[0], voices[0], voices[0], voices[3], voices[0], voices[0], voices[0], voices[3], voices[3], voices[3]]);
+    });
+
+    // A hand fist keys its letters four dots apart, give or take: read
+    // word by word, each long letter gap ends a word, and at the speed
+    // expected, 28 wpm, a 20 wpm station's words part into letters and
+    // TTTs. Read over the letters after it, with the fist learnt, each word
+    // holds together at the station's own speed.
+    for (final seed in [1, 2, 3, 4]) {
+      test('reads a hand fist with long letter gaps whole, at its own speed (keying $seed)', () {
+        const text = 'CQ TEST 9A2AA 9A2AA TEST K1ABC 5NN 15 TU 9A2AA TEST';
+        const amplitude = 0.1;
+        modem.set('wpm', 28);
+        final stream = modem.track(700);
+        final signal = cw(
+          '',
+          amplitude: amplitude,
+          keying: handKeyed(text, seed: seed),
+          tail: 2.5,
+        );
+        final sigma = math.sqrt(amplitude * amplitude * 240 / (2 * math.pow(10, 1.5)));
+        final events = modem.feed(mix([signal, noise(signal.length, sigma, seed: seed)]));
+        expect(heard(events, stream), text);
+        final speeds = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').map((e) => e.wpm!);
+        expect(speeds.every((wpm) => (wpm - 20).abs() <= 4), isTrue, reason: '$speeds');
+      });
+    }
+
+    // Looser still, letters 4.6 dots apart: read a word at a time, or with
+    // nothing against parting a word for its pieces' bonuses, CQ reads as
+    // C Q and OK1RR as OK 1 R R; with the station's letter gap taken from
+    // its first words alone and not learnt as it keys on, 15 reads as 1 5.
+    for (final (text, seed) in [
+      ('CQ TEST 9A2AA 9A2AA TEST K1ABC 5NN 15 TU 9A2AA TEST', 4),
+      ('CQ CQ DE OK1RR OK1RR K', 4),
+      ('CQ TEST 9A2AA 9A2AA TEST K1ABC 5NN 15 TU 9A2AA TEST', 5),
+    ]) {
+      test('reads a looser fist whole: $text (keying $seed)', () {
+        modem.set('wpm', 28);
+        final stream = modem.track(700);
+        final events = modem.feed(cw('', amplitude: 0.1, keying: handKeyed(text, seed: seed, letter: 4.6, jitter: 0.15, word: 9.2), tail: 2.5));
+        expect(heard(events, stream), text);
+      });
+    }
+
+    // Waiting for a pause, a station that never pauses would never be final.
+    test('makes each word final once the gap after it ends it, though the station never pauses', () {
+      final stream = modem.track(700);
+      final events = modem.feed(cw('CQ TEST N0DEV N0DEV TEST K1ABC K1ABC', wpm: 25, tail: 0.5));
+      final finals = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal).map((e) => e.text).join();
+      expect(finals, startsWith('CQ TEST N0DEV '));
+      expect(heard(events, stream), 'CQ TEST N0DEV N0DEV TEST K1ABC K1ABC');
+    });
+
+    // Marks all of one length are dots or dashes at a speed the marks
+    // cannot tell: EEE is as likely a slow station's TTT, and read as
+    // either it is doubted.
+    test('doubts what it reads while every mark is one kind', () {
+      final stream = modem.track(700);
+      final events = modem.feed(concat([cw('EEE EE E EEE', wpm: 20, tail: 2.5), cw('TEST N0DEV TEST', wpm: 20, tail: 2.5)]));
+      final finals = events.whereType<ModemTextEvent>().where((e) => e.streamId == stream && e.isFinal && e.text != ' ').toList();
+      final es = finals.takeWhile((e) => RegExp(r'^[ET]+$').hasMatch(e.text)).toList();
+      expect(es, isNotEmpty);
+      expect(es.every((e) => e.confidence! < 0.5), isTrue, reason: '${es.map((e) => e.confidence)}');
+      expect(finals.last.confidence, greaterThan(0.8));
+    });
+
+    // Learnt too fast, a slow station's dots read as dashes and its dashes
+    // as carriers, which teach the speed nothing: it never recovers.
+    test('learns a slower station again once its dashes are too long for the speed it read', () {
+      final stream = modem.track(700);
+      final events = modem.feed(concat([cw('TEST N0DEV TEST', wpm: 45, tail: 0.6), cw('CQ CQ DE K1ABC K1ABC K', wpm: 16, lead: 0)]));
+      expect(heard(events, stream), endsWith('DE K1ABC K1ABC K'));
     });
 
     // 15 dB in the stream's 100 Hz is about 1 dB in a 2.5 kHz receiver
@@ -273,6 +558,23 @@ void main() {
       final stream = modem.track(700);
       final events = modem.feed(mix([signal, noise(signal.length, sigma)]));
       expect(heard(events, stream), 'CQ DE N0DEV N0DEV K');
+    });
+
+    // The operator's sensitivity: a station read at the kind's own least SNR
+    // is under a raised one, and 0 is the kind's own again.
+    test('reads nothing under a minimum SNR set above the station, and 0 restores its own', () {
+      const amplitude = 0.1;
+      final sigma = math.sqrt(amplitude * amplitude * 240 / (2 * math.pow(10, 1.5)));
+      final signal = cw('CQ DE N0DEV N0DEV K', amplitude: amplitude);
+      String heardAt(double minSnr) {
+        final modem = Modem.offline('cw')..set('min_snr', minSnr);
+        addTearDown(modem.close);
+        final stream = modem.track(700);
+        return heard(modem.feed(mix([signal, noise(signal.length, sigma)])), stream);
+      }
+
+      expect(heardAt(25), isEmpty);
+      expect(heardAt(0), 'CQ DE N0DEV N0DEV K');
     });
 
     test('reads nothing from noise alone', () {
@@ -359,7 +661,8 @@ void main() {
     test('finds each station clear of the band and reads it on a stream of its own', () {
       final modem = Modem.offline('cw')..set('search', 4);
       addTearDown(modem.close);
-      final events = modem.feed(mix([cw('CQ CQ DE N0DEV N0DEV K', hz: 620), cw('CQ TEST K1ABC K1ABC', hz: 940, wpm: 24), noise(rate * 9, 0.01)]));
+      final stations = mix([cw('CQ CQ DE N0DEV N0DEV K', hz: 620), cw('CQ TEST K1ABC K1ABC', hz: 940, wpm: 24)]);
+      final events = modem.feed(mix([stations, noise(stations.length, 0.01)]));
       final opened = {for (final e in events.whereType<ModemStreamEvent>()) e.id: e.audioHz};
       final near620 = opened.entries.where((e) => (e.value - 620).abs() < 30).map((e) => e.key).toList();
       final near940 = opened.entries.where((e) => (e.value - 940).abs() < 30).map((e) => e.key).toList();
@@ -371,16 +674,141 @@ void main() {
       expect(heard(events, near940.single), endsWith('K1ABC K1ABC'));
     });
 
-    // Each stream follows the peak nearest it alone: drawn to every peak
-    // near it, one stream settles between two close stations, and the
-    // weaker never gets its own.
-    test('opens a stream on each of two stations 50 Hz apart', () {
+    // A station keyed fast shows peaks beside its own, its keying's
+    // sidebands, and a strong one shows them clear of the band: each read
+    // on a stream of its own, one station shows as two or three, all
+    // reading the same copy.
+    for (final wpm in [20.0, 28.0, 35.0]) {
+      test('shows one station keyed at ${wpm.round()} wpm as one stream', () {
+        final modem = Modem.offline('cw')..set('search', 4);
+        addTearDown(modem.close);
+        final station = cw('CQ TEST PJ2ND PJ2ND TEST OK2GER 5NN 5NN TU PJ2ND TEST', hz: 600, wpm: wpm);
+        final events = modem.feed(mix([station, noise(station.length, 0.01)]));
+        final shown = events.whereType<ModemStreamEvent>().map((e) => e.id).toSet();
+        expect(shown, hasLength(1));
+        expect(heard(events, shown.single), endsWith('OK2GER 5NN 5NN TU PJ2ND TEST'));
+      });
+    }
+
+    // A loud station's key clicks key a stream of their own beside it, a
+    // mark at each of its edges: read, they are a line of fast Es and Is
+    // in step with its copy.
+    for (final off in [150.0, 400.0]) {
+      test('reads nothing in a loud station\'s clicks ${off.round()} Hz from it', () {
+        final modem = Modem.offline('cw')
+          ..set('search', 4)
+          ..set('wpm', 28);
+        addTearDown(modem.close);
+        const text = 'CQ TEST PJ2ND PJ2ND TEST OK2GER 5NN 5NN TU PJ2ND TEST CQ TEST PJ2ND';
+        final air = mix([cw(text, hz: 700, wpm: 28, amplitude: 0.3), clicks(text, hz: 700 + off, wpm: 28)]);
+        final events = modem.feed(mix([air, noise(air.length, 0.001)]));
+        // Nothing shown, not even provisionally while the stream is judged.
+        final said = events.whereType<ModemTextEvent>().where((e) => e.text.trim().isNotEmpty).map((e) => e.streamId).toSet();
+        final where = {for (final e in events.whereType<ModemStreamEvent>()) e.id: e.audioHz};
+        expect(said.map((id) => where[id]), [closeTo(700, 15)]);
+        expect(heard(events, said.single), endsWith('TU PJ2ND TEST CQ TEST PJ2ND'));
+        // Every stream it said it found, it says it lost once the band goes
+        // quiet: one closed unsaid stays on the Signals pane for good.
+        final after = [...events, ...modem.feed(noise(rate * 20, 0.001, seed: 2))];
+        final lost = after.whereType<ModemStreamEvent>().where((e) => e.state == ModemStreamState.lost).map((e) => e.id).toSet();
+        expect(after.whereType<ModemStreamEvent>().map((e) => e.id).toSet().difference(lost), isEmpty);
+      });
+    }
+
+    // A caller answers the loud station beside it in turn, never keying on
+    // its edges: judged as its clicks, it goes unread. Its stream stays open
+    // when the loud station comes back, and must not read its clicks then,
+    // nor keep the few it heard before the search found the loud station
+    // again: that one's stream, idle while the caller sent, hears only the
+    // caller's own faint clicks, and closed on them it must open again.
+    // At 40 wpm the caller's dots are as short as clicks, and a 5 is five.
+    for (final (text, wpm) in [('DL1ABC DL1ABC', 24.0), ('DL1ABC 5NN', 40.0)]) {
+      test('reads a weak caller 150 Hz from a loud station it answers at ${wpm.round()} wpm, and none of its clicks', () {
+        final modem = Modem.offline('cw')
+          ..set('search', 4)
+          ..set('wpm', 28);
+        addTearDown(modem.close);
+        final run = cw('CQ TEST PJ2ND PJ2ND TEST', hz: 700, wpm: 28, amplitude: 0.3);
+        final call = cw(text, hz: 850, wpm: wpm, amplitude: 0.01, lead: run.length / rate + 0.3);
+        final reply = cw('DL1ABC 5NN 15', hz: 700, wpm: 28, amplitude: 0.3, lead: call.length / rate + 0.3);
+        final air = mix([run, call, reply]);
+        final events = modem.feed(mix([air, noise(air.length, 0.001)]));
+        final caller = events.whereType<ModemStreamEvent>().where((e) => (e.audioHz - 850).abs() < 15).map((e) => e.id).toSet();
+        expect(caller, hasLength(1));
+        // The search takes half a second to find the caller.
+        expect(heard(events, caller.single), endsWith(text.substring(2)));
+        final loud = events.whereType<ModemStreamEvent>().where((e) => (e.audioHz - 700).abs() < 15).map((e) => e.id).toSet();
+        expect(loud.map((id) => heard(events, id)), allOf(contains(endsWith('5NN 15')), everyElement(isNot(contains(RegExp('[EIS5]{3}'))))));
+      });
+    }
+
+    // A weak station sending under the loud one starts some marks on its
+    // edges by chance, its dots too long to be clicks: judged by its edges
+    // alone, its stream closes over and over and reads nothing.
+    test('reads a weak station 250 Hz from a loud one sending at the same time', () {
+      final modem = Modem.offline('cw')
+        ..set('search', 4)
+        ..set('wpm', 28);
+      addTearDown(modem.close);
+      const text = 'CQ TEST PJ2ND PJ2ND TEST OK2GER 5NN 5NN TU PJ2ND TEST CQ TEST PJ2ND';
+      final air = mix([cw(text, hz: 700, wpm: 28), cw('CQ CQ DE DL1ABC DL1ABC K CQ CQ DE DL1ABC DL1ABC K', hz: 950, wpm: 22, amplitude: 0.01, lead: 0.8)]);
+      final events = modem.feed(mix([air, noise(air.length, 0.001)]));
+      final weak = events.whereType<ModemStreamEvent>().where((e) => (e.audioHz - 950).abs() < 15).map((e) => e.id).toSet();
+      expect(weak, hasLength(1));
+      expect(heard(events, weak.single), endsWith('K CQ CQ DE DL1ABC DL1ABC K'));
+    });
+
+    // A pile-up's callers sit 30 Hz from the station they call, and the two
+    // take turns. Each stream must hear its own: one 100 Hz wide hears both
+    // and reads them as one, and an idle station's stream keys its
+    // neighbour.
+    for (final apart in [30.0, 50.0]) {
+      test('reads two stations ${apart.round()} Hz apart taking turns, each on a stream of its own', () {
+        final modem = Modem.offline('cw')..set('search', 4);
+        addTearDown(modem.close);
+        final air = concat([
+          cw('CQ TEST PJ2ND PJ2ND TEST', hz: 600, wpm: 26, amplitude: 0.2, tail: 0.3),
+          cw('OK2GER OK2GER', hz: 600 + apart, wpm: 30, amplitude: 0.15, lead: 0.3, tail: 0.3),
+          cw('OK2GER 5NN TEST', hz: 600, wpm: 26, amplitude: 0.2, lead: 0.2, tail: 0.3),
+          cw('TU 5NN K1ABC', hz: 600 + apart, wpm: 30, amplitude: 0.15, lead: 0.3, tail: 2),
+        ]);
+        final events = modem.feed(mix([air, noise(air.length, 0.01)]));
+        final where = {for (final e in events.whereType<ModemStreamEvent>().where((e) => e.state != ModemStreamState.lost)) e.id: e.audioHz};
+        final low = where.entries.where((e) => (e.value - 600).abs() < 10).map((e) => e.key).toSet();
+        final high = where.entries.where((e) => (e.value - 600 - apart).abs() < 10).map((e) => e.key).toSet();
+        expect(low, hasLength(1));
+        expect(high, hasLength(1));
+        // The search takes half a second to find a station: until it has,
+        // its first characters go unread, or read on its neighbour's stream.
+        final lowText = heard(events, low.single), highText = heard(events, high.single);
+        expect(lowText, allOf(contains('PJ2ND PJ2ND TEST'), endsWith('OK2GER 5NN TEST'), isNot(contains('OK2GER OK2GER')), isNot(contains('K1ABC'))));
+        expect(highText, allOf(endsWith('OK2GER TU 5NN K1ABC'), isNot(contains('TEST'))));
+      });
+    }
+
+    // The dial moved under the stations: each is heard at a new pitch, and
+    // a stream left where it was hears nothing while the search opens
+    // another on its station, its copy lost between the two.
+    test('moves its streams with a shift, and loses one moved out of its range', () {
       final modem = Modem.offline('cw')..set('search', 4);
       addTearDown(modem.close);
-      final events = modem.feed(mix([carrier(3, hz: 600), carrier(3, hz: 650, amplitude: 0.2), noise(rate * 3, 0.01)]));
-      final where = {for (final e in events.whereType<ModemStreamEvent>().where((e) => e.state != ModemStreamState.lost)) e.id: e.audioHz};
-      expect(where.values.where((hz) => (hz - 600).abs() < 10), hasLength(1));
-      expect(where.values.where((hz) => (hz - 650).abs() < 10), hasLength(1));
+      final before = modem.feed(cw('CQ TEST N0DEV', hz: 747, tail: 0.2));
+      final id = before.whereType<ModemStreamEvent>().firstWhere((e) => (e.audioHz - 747).abs() < 15).id;
+      modem.set('shift', -100);
+      final moved = modem.feed(cw('CQ TEST N0DEV', hz: 647, lead: 0, tail: 0.2));
+      expect(moved.whereType<ModemStreamEvent>().where((e) => e.id == id).first.audioHz, closeTo(647, 15));
+      expect(moved.whereType<ModemStreamEvent>().where((e) => e.id != id && e.state != ModemStreamState.lost), isEmpty, reason: 'no second stream on it');
+      expect(heard(moved, id), contains('TEST N0DEV'));
+      modem.set('shift', -200);
+      final again = modem.feed(Float32List(rate ~/ 10));
+      expect(again.whereType<ModemStreamEvent>().where((e) => e.id == id).last.audioHz, closeTo(447, 15));
+      modem.set('shift', -200);
+      final gone = modem.feed(Float32List(rate ~/ 10));
+      // Lost where the move took it, out of range: tuned away, not gone quiet.
+      expect(
+        gone.whereType<ModemStreamEvent>().where((e) => e.id == id).last,
+        isA<ModemStreamEvent>().having((e) => e.state, 'state', ModemStreamState.lost).having((e) => e.audioHz, 'audioHz', closeTo(247, 15)),
+      );
     });
 
     // Turned off, the search stops filling its window: turned on again, it
@@ -451,6 +879,23 @@ void main() {
         final events = modem.feed(mix([signal, noise(signal.length, sigma, seed: seed)]));
         expect(heard(events, stream), 'CQ TEST DE N0DEV N0DEV TEST', reason: 'noise $seed');
       }
+    });
+
+    // The operator's sensitivity, as in CW: a station read at the kind's own
+    // least SNR is under a raised one, and 0 is the kind's own again.
+    test('reads nothing under a minimum SNR set above the station, and 0 restores its own', () {
+      const amplitude = 0.1;
+      final sigma = math.sqrt(amplitude * amplitude / 2 * 24000 / 250 / math.pow(10, 1.2));
+      final signal = rtty('CQ TEST DE N0DEV N0DEV TEST', amplitude: amplitude);
+      String heardAt(double minSnr) {
+        final modem = Modem.offline('rtty')..set('min_snr', minSnr);
+        addTearDown(modem.close);
+        final stream = modem.track(2125);
+        return heard(modem.feed(mix([signal, noise(signal.length, sigma)])), stream);
+      }
+
+      expect(heardAt(30), isEmpty);
+      expect(heardAt(0), 'CQ TEST DE N0DEV N0DEV TEST');
     });
 
     test('reads nothing from noise alone', () {

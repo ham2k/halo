@@ -87,7 +87,9 @@ typedef struct {
   double from_hz, to_hz;
   int max_channels;
   double rise_db;
+  double min_snr_db;  // its decoders' least SNR; 0, their own
   double wpm;
+  double wpm_low, wpm_high;  // the CW kind's normal range; 0, around [wpm]
   int dirty;
 
   // What the IQ is.
@@ -138,6 +140,8 @@ typedef struct {
   double* sorted;
   int since_search;
   int search_every;
+
+  char* hint;  // the words each CW channel reads more readily, or NULL
 } Skim;
 
 static const double g_skim_up_cos[8] = {1, 0.70710678118654752, 0, -0.70710678118654752, -1, -0.70710678118654752, 0, 0.70710678118654752};
@@ -194,6 +198,7 @@ static void skim_destroy(void* self) {
     free(s->channels[i].cw);
     free(s->channels[i].rtty);
   }
+  free(s->hint);
   free(s);
 }
 
@@ -215,12 +220,26 @@ static int skim_set(void* self, const char* key, double value) {
     if (s != NULL) s->rise_db = cw_clamp(value, 3, 40);
     return 0;
   }
+  if (strcmp(key, "min_snr") == 0) {
+    if (s == NULL) return 0;
+    s->min_snr_db = value;
+    for (int i = 0; i < SKIM_MAX_CHANNELS; i++) {
+      if (!s->channels[i].used) continue;
+      if (s->channels[i].cw != NULL) cw_set(s->channels[i].cw, "min_snr", value);
+      if (s->channels[i].rtty != NULL) rtty_set(s->channels[i].rtty, "min_snr", value);
+    }
+    return 0;
+  }
   return -1;
 }
 
 static int skim_set_cw(void* self, const char* key, double value) {
   if (strcmp(key, "wpm") == 0) {
     if (self != NULL) ((Skim*)self)->wpm = cw_clamp(value, 5, 60);
+    return 0;
+  }
+  if (strcmp(key, "wpm_low") == 0 || strcmp(key, "wpm_high") == 0) {
+    if (self != NULL) *(key[4] == 'l' ? &((Skim*)self)->wpm_low : &((Skim*)self)->wpm_high) = value > 0 ? cw_clamp(value, 5, 60) : 0;
     return 0;
   }
   return skim_set(self, key, value);
@@ -387,7 +406,14 @@ static SkimChannel* skim_open_channel(Skim* s, double hz, ModemEmit* emit) {
   memset(ch, 0, sizeof *ch);
   ch->cw = cw;
   ch->rtty = rtty;
-  if (cw != NULL) cw->initial_wpm = s->wpm;
+  if (cw != NULL) {
+    cw->initial_wpm = s->wpm;
+    cw->wpm_low = s->wpm_low;
+    cw->wpm_high = s->wpm_high;
+  }
+  if (cw != NULL) cw_set(cw, "min_snr", s->min_snr_db);
+  if (cw != NULL && s->hint != NULL) cw_hint(cw, s->hint);
+  if (rtty != NULL) rtty_set(rtty, "min_snr", s->min_snr_db);
   // The channel keeps the air's order: the mark, higher on the air, is the
   // higher tone, as an upper sideband hears it.
   if (rtty != NULL) rtty->reverse = 1;
@@ -693,8 +719,20 @@ static void skim_gap(void* self, int64_t first, ModemEmit* emit) {
   }
 }
 
+static void skim_hint(void* self, const char* words) {
+  Skim* s = (Skim*)self;
+  size_t n = strlen(words);
+  char* copy = (char*)malloc(n + 1);
+  if (copy == NULL) return;
+  memcpy(copy, words, n + 1);
+  free(s->hint);
+  s->hint = copy;
+  for (int c = 0; c < SKIM_MAX_CHANNELS; c++)
+    if (s->channels[c].used && s->channels[c].cw != NULL) cw_hint(s->channels[c].cw, words);
+}
+
 static const ModemIqKind g_modem_cwskim = {
-    "cwskim", skim_create_cw, skim_destroy, skim_set_cw, skim_retune, skim_process, skim_gap,
+    "cwskim", skim_create_cw, skim_destroy, skim_set_cw, skim_retune, skim_process, skim_gap, skim_hint,
 };
 
 static const ModemIqKind g_modem_rttyskim = {

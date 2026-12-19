@@ -446,11 +446,11 @@ ft8.ondecode = (d) => {
   // { mode, message, time, timeMillis, snr?, deltaTime, deltaFrequency, dialFrequency?, rfHz? }
   if (d.message.startsWith("CQ ")) host.log(`${d.message} at ${d.dialFrequency} +${d.deltaFrequency} Hz`)
 }
-ft8.onstate = (s) => s.problem && host.log(`FT8: ${s.problem}`) // { kind, problem, searching?, audioHz? }
+ft8.onstate = (s) => s.problem && host.log(`FT8: ${s.problem}`) // { kind, problem, searching?, audioHz?, minSnr?, speed? }
 
 const cw = host.modems.open("cw", { radio: "A" })
 cw.onstream = (s) => {} // { id, state, tracked, audioHz, widthHz, rfHz?, snr?, wpm? }
-cw.ontext = (t) => {}   // { streamId, text, final, timeMillis, audioHz, rfHz?, snr?, confidence?, wpm? }
+cw.ontext = (t) => {}   // { streamId, text, final, timeMillis, audioHz, rfHz?, snr?, confidence?, wpm?, voice? }
 const id = await cw.track({ audioHz: 650 }) // read one station at 650 Hz
 await cw.search()                           // find every station, up to four
 ```
@@ -475,7 +475,14 @@ follows the radio opens that kind, and asks again when the radio moves.
   when the modem stops, as it does when the radio's audio goes away or
   comes in on another device, and a new modem numbers its streams afresh.
   Its text arrives in pieces, `final` once it will not be read again
-  differently. `rfHz` is where the station is on the air while the radio's
+  differently; a piece that is not final replaces the last one that was
+  not. In CW a word is final once five more characters follow it, or the
+  station pauses, read whole at the speed that fits it; until then it,
+  and what was read mark by mark after it, may still read differently. A CW stream tells apart two stations
+  taking turns on it, and its text's `voice` says which sent each word. A
+  CW stream the search found moves with the radio's dial, its
+  `audioHz` following its station, and is `lost` once moved past 300 to
+  1200 Hz. `rfHz` is where the station is on the air while the radio's
   mode says: on USB and LSB, and in RTTY from the mark. With the radio in
   CW mode a stream has none: the app does not know the radio's CW pitch.
 - **FT8 and FT4 read decodes**, one per message, each once its slot has
@@ -486,6 +493,30 @@ follows the radio opens that kind, and asks again when the radio moves.
   WSJT-X writes a symbol. `dialFrequency` is the dial in Hz while the slot
   was heard, and `timeMillis` the slot's start. They take no `track()` or
   `search()`: they read the whole passband.
+- **The operator sets how weak a station is read.** CW and RTTY, and their
+  skimmers, read nothing under a least SNR: `await cw.setMinSnr(15)` reads
+  only stations 15 dB or more over the noise, 3 to 40, and
+  `setMinSnr(null)` goes back to the decoder's own. Noise read as E, I and
+  S at the decoder's own is what a higher one leaves out. It holds for every
+  reader of the kind on every radio, the app's own panes among them, and
+  the app keeps it, a skimmer's apart from its radio's decoder's; `onstate`
+  says it as `minSnr`, left out at the decoder's own.
+- **CW expects a speed.** `await cw.setSpeed({ wpm: 28, lowWpm: 25, highWpm:
+  35 })` has the decoder weigh what a station's marks say of its speed
+  against 28 wpm and a normal range of 25 to 35: a burst of noise, or a
+  station's first letters, leans on it, and a station keyed past the range
+  is read at its own speed once its marks are enough. The range is no
+  limit; left out, it is the decoder's own around `wpm`. `setSpeed(null)`
+  goes back to the decoder's own. It steers as `search()` does, shared by
+  every reader of the radio's CW modem; on a skimmer it holds for the
+  channels it opens from then on. `onstate` says it as `speed`.
+- **CW expects words.** `await cw.setHints(["9A1AA", "K1ABC", "15"])`
+  has the decoder read those words more readily than others: a call
+  keyed with a dash a little short reads as the call expected rather than
+  one a dot away. Give it what the operation expects to hear — the calls
+  worked and spotted, the exchange — upper case, 1 to 20 letters, digits,
+  `/` or `?`, at most 2000; each call replaces the words before, and `[]`
+  clears them. It steers as `setSpeed()` does.
 - **A modem puts nothing on the spot board.** An extension reading one
   spots what it chooses, through its own spots source.
 - **FT8 and FT4 say each slot they read**, after its decodes, with
@@ -527,7 +558,7 @@ follows the radio opens that kind, and asks again when the radio moves.
 
   ```ts
   const skim = host.modems.open("cwSkimmer", { radio: "A", fromKHz: 7000, toKHz: 7040, maxStreams: 32 })
-  skim.ontext = (t) => {} // { streamId, text, final, timeMillis, rfHz, snr?, confidence?, wpm? }
+  skim.ontext = (t) => {} // { streamId, text, final, timeMillis, rfHz, snr?, confidence?, wpm?, voice? }
   await skim.setRange({ fromKHz: 14000, toKHz: 14070 })
   ```
 
@@ -540,7 +571,7 @@ follows the radio opens that kind, and asks again when the radio moves.
   moves it, and the stations it read outside the new range are `lost`, as
   every one is when the radio retunes its IQ. It takes no `track()`,
   `search()` or `transmit()`. While it is open the radio's scope runs, as
-  it does for a display. `onstate` (`{ kind, problem, fromKHz?, toKHz? }`)
+  it does for a display. `onstate` (`{ kind, problem, fromKHz?, toKHz?, minSnr?, speed? }`)
   says `noIq` while there is no IQ to read: the radio is not connected,
   its scope has not started yet or cannot run, or it is one the radio
   sweeps itself. A skimmer just opened often says it for a moment, and it

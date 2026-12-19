@@ -1,7 +1,7 @@
 {
   "key": "signals",
   "name": "Signals",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": 35,
   "description": "A pane that reads CW, RTTY, FT8 or FT4 from the logging radio, and spots and works the FT8 and FT4 stations calling CQ",
   "icon": "waveform",

@@ -4194,6 +4194,22 @@ export interface ModemState extends ModemRange {
   problem: "noAudio" | "dataOff" | "noIq" | "outOfRange" | "failed" | null
   searching?: boolean
   audioHz?: number
+  /// CW and RTTY, and their skimmers: the least SNR a station is read at,
+  /// in dB, as the operator set it; left out for the decoder's own.
+  minSnr?: number
+  /// CW and its skimmer: the speed a station is expected at, as the last to
+  /// steer it set it; left out for the decoder's own. Extension API 35.
+  speed?: ModemSpeed
+}
+
+/// The CW speed a station is expected at, in wpm, and the range one is
+/// normally keyed in, each 5 to 60: what the decoder weighs its reading of
+/// a station's speed against, never a limit. A range left out is the
+/// decoder's own around `wpm`. Extension API 35.
+export interface ModemSpeed {
+  wpm: number
+  lowWpm?: number
+  highWpm?: number
 }
 
 /// One CW or RTTY station a modem follows: found, moved, locked, or `lost`,
@@ -4213,8 +4229,9 @@ export interface ModemStream {
 }
 
 /// A piece of text a CW or RTTY stream read: `final` once it will not be
-/// read again differently. `timeMillis` is when the app read it.
-/// Extension API 35.
+/// read again differently. `timeMillis` is when the app read it. `voice`
+/// says which of the stations taking turns on a CW stream sent it: an id
+/// the stream gives each station it tells apart. Extension API 35.
 export interface ModemText {
   streamId: number
   text: string
@@ -4225,6 +4242,7 @@ export interface ModemText {
   snr?: number
   confidence?: number
   wpm?: number
+  voice?: number
 }
 
 /// An FT8 or FT4 message, by the field names of WSJT-X's `decode`: `time`
@@ -4312,6 +4330,21 @@ export interface ModemHandle {
   /// A skimmer: read `range` from now on; the stations outside it are
   /// lost. Extension API 35.
   setRange(range: ModemRange): Promise<void>
+  /// CW and RTTY, and their skimmers: read nothing under `minSnr` dB, 3 to
+  /// 40, or at the decoder's own least for `null`. It holds for every
+  /// reader of the kind on every radio, the app's own panes among them, and
+  /// is kept: a skimmer's apart from its radio's decoder's. Extension API 35.
+  setMinSnr(minSnr: number | null): Promise<void>
+  /// CW and its skimmer: expect a station at `speed`, or at the decoder's
+  /// own for `null`. Steering, shared as `search()` is: every reader of the
+  /// radio's CW modem reads at the last speed set. A skimmer's channels
+  /// opened from now on expect it. Extension API 35.
+  setSpeed(speed: ModemSpeed | null): Promise<void>
+  /// CW and its skimmer: read `words` — the calls and exchange a station is
+  /// expected to send, each 1 to 20 letters, digits, `/` or `?`, at most
+  /// 2000 — more readily than others, in place of those set before; `[]`
+  /// for none. Steering, shared as `setSpeed()` is. Extension API 35.
+  setHints(words: string[]): Promise<void>
   close(): void
 }
 

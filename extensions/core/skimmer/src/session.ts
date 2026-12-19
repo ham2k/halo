@@ -120,6 +120,12 @@ export class SkimmerSession {
     if (setup.invalid == null) this.start(setup)
   }
 
+  /// Read nothing under `db`, or at the skimmer's own least: for every
+  /// skimmer of this mode, kept by the app.
+  async setMinSnr(db: number | null): Promise<void> {
+    await this.handle?.setMinSnr(db)
+  }
+
   close(): void {
     this.stop()
     this.setup = null

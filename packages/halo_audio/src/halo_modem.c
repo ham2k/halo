@@ -60,13 +60,17 @@ typedef struct {
   // The tap lost the frames up to [first]: what comes next does not follow
   // on from what came before.
   void (*gap)(void* self, int64_t first, ModemEmit* emit);
+  // Words to read more readily, replacing those given before; NULL for a
+  // kind that takes none.
+  void (*hint)(void* self, const char* words);
 } ModemKind;
 
 // A stream's state and figures; NAN for a figure the kind does not have.
 static void modem_emit_stream(ModemEmit* emit, int64_t stream, int state, double hz, double width, double snr_db, double wpm);
-// Text heard on [stream], the first of it at [frame] on the kind's timeline.
+// Text heard on [stream], the first of it at [frame] on the kind's timeline;
+// [voice], which of the stations heard on the stream sent it, or -1.
 static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, int final, int64_t frame, double snr_db, double confidence,
-                            double wpm);
+                            double wpm, int voice);
 // An id for a stream the kind found itself.
 static int64_t modem_new_stream_id(ModemEmit* emit);
 // A message a framed mode decoded whole: its slot's start in UTC
@@ -96,6 +100,7 @@ typedef struct {
   // [n] samples, interleaved I and Q; [first] is x[0]'s index on the input's timeline.
   void (*process)(void* self, const float* iq, int n, int64_t first, ModemEmit* emit);
   void (*gap)(void* self, int64_t first, ModemEmit* emit);
+  void (*hint)(void* self, const char* words);  // as ModemKind's
 } ModemIqKind;
 
 // --- What kinds share ------------------------------------------------------------
@@ -203,9 +208,10 @@ struct HaloModem {
   int has_thread;
   volatile ma_uint32 stop;
 
-  ma_mutex lock;  // controls, events, next_stream
+  ma_mutex lock;  // controls, hint, events, next_stream
   ModemControl controls[MODEM_CONTROLS_MAX];
   int control_count;
+  char* hint;  // the words posted since the last block, or NULL
   char* events;
   size_t event_len;
   size_t event_cap;
@@ -406,7 +412,7 @@ static void modem_emit_stream(ModemEmit* emit, int64_t stream, int state, double
 }
 
 static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, int final, int64_t frame, double snr_db, double confidence,
-                            double wpm) {
+                            double wpm, int voice) {
   HaloModem* m = emit->modem;
   int64_t input_frame = emit->frame_base + llround((double)frame * emit->frame_scale);
   ModemLine l = {{0}, 0};
@@ -417,6 +423,7 @@ static void modem_emit_text(ModemEmit* emit, int64_t stream, const char* text, i
   line_number(&l, "snr", snr_db);
   line_number(&l, "conf", confidence);
   line_number(&l, "wpm", wpm);
+  if (voice >= 0) line_add(&l, ",\"voice\":%d", voice);
   line_add(&l, "}");
   modem_append(m, l.text, l.len);
 }
@@ -509,7 +516,14 @@ static void modem_apply_controls(HaloModem* m) {
   int count = m->control_count;
   memcpy(pending, m->controls, sizeof(ModemControl) * (size_t)count);
   m->control_count = 0;
+  char* hint = m->hint;
+  m->hint = NULL;
   ma_mutex_unlock(&m->lock);
+  if (hint != NULL) {
+    if (m->iq_kind != NULL) m->iq_kind->hint(m->self, hint);
+    else m->kind->hint(m->self, hint);
+    free(hint);
+  }
   for (int i = 0; i < count; i++) {
     ModemControl* c = &pending[i];
     if (m->iq_kind != NULL) {
@@ -655,6 +669,20 @@ int halo_modem_set(HaloModem* m, const char* key, double value) {
   return modem_post_control(m, &c) == 0 ? 0 : -2;
 }
 
+int halo_modem_hint(HaloModem* m, const char* words) {
+  if ((m->iq_kind != NULL ? m->iq_kind->hint : m->kind->hint) == NULL) return -1;
+  size_t n = words == NULL ? 0 : strlen(words);
+  char* copy = (char*)malloc(n + 1);
+  if (copy == NULL) return -1;
+  memcpy(copy, words == NULL ? "" : words, n);
+  copy[n] = '\0';
+  ma_mutex_lock(&m->lock);
+  free(m->hint);
+  m->hint = copy;
+  ma_mutex_unlock(&m->lock);
+  return 0;
+}
+
 int64_t halo_modem_track(HaloModem* m, double audio_hz, double width_hz) {
   if (m->iq_kind != NULL) return -1;  // it finds its own
   ModemControl c;
@@ -719,6 +747,7 @@ void halo_modem_close(HaloModem* m) {
   if (m->iq_kind != NULL) m->iq_kind->destroy(m->self);
   else m->kind->destroy(m->self);
   ma_mutex_uninit(&m->lock);
+  free(m->hint);
   free(m->iq_ring);
   free(m->iq_block);
   free(m->events);

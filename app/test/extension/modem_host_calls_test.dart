@@ -602,6 +602,117 @@ void main() {
     expect(events.firstWhere((e) => e['type'] == 'state'), containsPair('kind', 'rttySkimmer'));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  // The operator's sensitivity: set through any reader of a kind, every
+  // reader of it reads at it, the pane among them; a skimmer, reading a
+  // whole band of weak signals, keeps its own apart.
+  test("a least SNR set through a handle holds for the pane's modem, and a skimmer's is its own", () async {
+    final pane = modems.watch('rig', DecoderKind.cw);
+    addTearDown(pane.release);
+    audio = engine.addPushed();
+    cat.changed();
+    final cw = await open('reader', {'kind': 'cw', 'radio': 'A'});
+    final skim = await open('reader', {'kind': 'cwSkimmer'});
+
+    await call('reader', 'modemSetMinSnr', {'socketId': cw['socketId'], 'minSnr': 18});
+    expect(pane.minSnr, 18);
+    await heardUntil('reader', 'the least on the decoder', (e) => e['type'] == 'state' && e['kind'] == 'cw' && e['minSnr'] == 18);
+    expect(modems.minSnr('cwSkimmer'), isNull);
+
+    await call('reader', 'modemSetMinSnr', {'socketId': skim['socketId'], 'minSnr': 25});
+    await heardUntil('reader', 'the least on the skimmer', (e) => e['type'] == 'state' && e['kind'] == 'cwSkimmer' && e['minSnr'] == 25);
+    expect(pane.minSnr, 18);
+
+    await call('reader', 'modemSetMinSnr', {'socketId': cw['socketId'], 'minSnr': null});
+    expect(pane.minSnr, isNull, reason: "null is the decoder's own");
+    await expectLater(
+      call('reader', 'modemSetMinSnr', {'socketId': cw['socketId'], 'minSnr': 2}),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('3-40 dB'))),
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The expected speed is steering, shared like a search: a pane set to a
+  // contest's speeds and an extension reading the same radio read one
+  // modem, and the last to set it wins. A speed is a weight, so nonsense
+  // that would make it a wall is refused rather than taken.
+  test("a CW handle steers the speed the radio's CW modem expects, and nonsense or another kind is refused", () async {
+    final pane = modems.watch('rig', DecoderKind.cw);
+    addTearDown(pane.release);
+    audio = engine.addPushed();
+    cat.changed();
+    final cw = await open('reader', {'kind': 'cw', 'radio': 'A'});
+
+    await call('reader', 'modemSetSpeed', {
+      'socketId': cw['socketId'],
+      'speed': {'wpm': 28, 'lowWpm': 25, 'highWpm': 35},
+    });
+    expect(pane.speed, (wpm: 28.0, lowWpm: 25.0, highWpm: 35.0));
+    await heardUntil('reader', 'the speed on the decoder', (e) => e['type'] == 'state' && (e['speed'] as Map?)?['wpm'] == 28);
+
+    await call('reader', 'modemSetSpeed', {
+      'socketId': cw['socketId'],
+      'speed': {'wpm': 22},
+    });
+    expect(pane.speed, (wpm: 22.0, lowWpm: null, highWpm: null), reason: 'a range left out is the decoder\'s own');
+    await call('reader', 'modemSetSpeed', {'socketId': cw['socketId'], 'speed': null});
+    expect(pane.speed, isNull);
+
+    for (final bad in [
+      {'wpm': 80},
+      {'wpm': 28, 'lowWpm': 30},
+      {'wpm': 28, 'highWpm': 20},
+      {'lowWpm': 25},
+    ]) {
+      await expectLater(call('reader', 'modemSetSpeed', {'socketId': cw['socketId'], 'speed': bad}), throwsA(isA<ExtensionHostException>()), reason: '$bad');
+    }
+    final rtty = await open('reader', {'kind': 'rtty', 'radio': 'A'});
+    await expectLater(
+      call('reader', 'modemSetSpeed', {
+        'socketId': rtty['socketId'],
+        'speed': {'wpm': 28},
+      }),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('keys at no speed'))),
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // Hints are steering like the speed: the pane and the extension read one
+  // modem. A word the decoder could never hear (a space inside it, a
+  // character CW has no sign for) is refused rather than silently dropped,
+  // so the extension learns its list is wrong.
+  test("a CW handle tells the radio's CW modem the words to expect, and nonsense or another kind is refused", () async {
+    final pane = modems.watch('rig', DecoderKind.cw);
+    addTearDown(pane.release);
+    audio = engine.addPushed();
+    cat.changed();
+    final cw = await open('reader', {'kind': 'cw', 'radio': 'A'});
+
+    await call('reader', 'modemSetHints', {
+      'socketId': cw['socketId'],
+      'words': ['9a1aa', 'K1ABC/P', '15'],
+    });
+    expect(pane.hints, ['9A1AA', 'K1ABC/P', '15'], reason: 'upper case, as the decoder reads');
+    await call('reader', 'modemSetHints', {'socketId': cw['socketId'], 'words': <String>[]});
+    expect(pane.hints, isEmpty);
+
+    for (final bad in [
+      ['K1 ABC'],
+      ['K1ABC', 'ÄÖ'],
+      [''],
+      [42],
+      'K1ABC',
+      List.filled(2001, 'K1ABC'),
+    ]) {
+      await expectLater(call('reader', 'modemSetHints', {'socketId': cw['socketId'], 'words': bad}), throwsA(isA<ExtensionHostException>()), reason: '$bad');
+    }
+    final rtty = await open('reader', {'kind': 'rtty', 'radio': 'A'});
+    await expectLater(
+      call('reader', 'modemSetHints', {
+        'socketId': rtty['socketId'],
+        'words': ['K1ABC'],
+      }),
+      throwsA(isA<ExtensionHostException>().having((e) => '$e', 'message', contains('reads no words'))),
+    );
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   test('a range or a cap a skimmer cannot read is refused, and only a skimmer takes a range', () async {
     await open('reader', {'kind': 'cwSkimmer', 'fromKHz': 7040, 'toKHz': 7000});
     await open('reader', {'kind': 'cwSkimmer', 'maxStreams': 100});

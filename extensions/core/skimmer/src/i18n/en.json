@@ -11,6 +11,8 @@
   "rangeDescription": "Blank reads to the edge of the radio's IQ",
   "maxStreams": "Most Stations",
   "maxStreamsDescription": "Read at once, 1 to 64",
+  "minSnr": "Min SNR",
+  "minSnrOwn": "Auto",
   "spotsSource": "Skimmer",
   "noIq": "Waiting for IQ from the radio's scope.",
   "outOfRange": "None of this range is in the radio's IQ. Tune the radio's scope there, or change the range.",

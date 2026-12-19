@@ -19,6 +19,7 @@ class FakeModem {
   readonly sent: { message: string; options?: ModemTransmitOptions; resolve: (r: ModemTransmitResult) => void }[] = []
   stops = 0
   closed = false
+  readonly minSnrs: (number | null)[] = []
   handle: ModemHandle
 
   constructor(kind: ModemKind) {
@@ -45,6 +46,11 @@ class FakeModem {
         modem.stops++
       },
       async setRange() {},
+      async setSpeed() {},
+      async setHints() {},
+      async setMinSnr(db) {
+        modem.minSnrs.push(db)
+      },
       close() {
         modem.closed = true
       },
@@ -284,6 +290,25 @@ test("a CW CQ is read but not spotted", async () => {
   h.modems[0].handle.ontext!({ streamId: 1, text: "CQ DE K1ABC K1ABC ", final: true, timeMillis: 0, audioHz: 600, rfHz: 14_030_600 })
   assert.match(h.session.streams.get(1)!.copy, /K1ABC/)
   assert.deepEqual(h.spots, [])
+})
+
+// The operator's sensitivity is the app's, kept per kind: the pane shows
+// what the modem says it is, one set elsewhere too, and passes a pick on.
+test("Min SNR shows the modem's, and a pick reaches it", async () => {
+  const h = harness({ kind: "cw" })
+  await h.session.follow()
+  const shown = () => {
+    const scene = sceneOf(h.session, { scroll: 0, maxScroll: 0, rows: new Map() } as never, env, t)
+    const control = scene.controls!.find((c) => c.event === "minSnr")!
+    return { value: scene.strings![control.value!], options: control.options!.map((o) => o.value) }
+  }
+  h.modems[0].handle.onstate!({ kind: "cw", problem: null, searching: true, audioHz: 600 })
+  assert.equal(shown().value, "auto", "the decoder's own")
+  h.modems[0].handle.onstate!({ kind: "cw", problem: null, searching: true, audioHz: 600, minSnr: 12 })
+  assert.deepEqual(shown(), { value: "12", options: ["auto", "6", "10", "12", "15", "20", "25", "30"] })
+  await h.session.setMinSnr(20)
+  await h.session.setMinSnr(null)
+  assert.deepEqual(h.modems[0].minSnrs, [20, null])
 })
 
 test("the on-air call is the first station call not marked off", () => {

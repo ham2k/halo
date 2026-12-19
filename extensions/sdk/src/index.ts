@@ -63,6 +63,7 @@ import type {
   ModemTransmitOptions,
   ModemTransmitResult,
   ModemRange,
+  ModemSpeed,
   ClusterLine,
   ClusterMatch,
   Spot,
@@ -447,6 +448,15 @@ function openModem(call: (method: string, params: Record<string, unknown>) => Pr
     },
     async setRange(range: ModemRange) {
       await live("modemSetRange", { ...range })
+    },
+    async setMinSnr(minSnr: number | null) {
+      await live("modemSetMinSnr", { minSnr })
+    },
+    async setSpeed(speed: ModemSpeed | null) {
+      await live("modemSetSpeed", { speed })
+    },
+    async setHints(words: string[]) {
+      await live("modemSetHints", { words })
     },
     close() {
       if (closed) return

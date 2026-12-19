@@ -169,8 +169,22 @@ List<int> opened(List<ModemEvent> events, double hz, {double within = 20}) => {
     if ((e.audioHz - hz).abs() < within) e.id,
 }.toList();
 
-String heard(List<ModemEvent> events, int stream) =>
-    events.whereType<ModemTextEvent>().where((e) => e.streamId == stream).map((e) => e.text).join().trimRight();
+/// The text heard on [stream], without the word space that ends it: its
+/// final segments in order, then the provisional one after them, which
+/// the next segment replaces.
+String heard(List<ModemEvent> events, int stream) {
+  final copy = StringBuffer();
+  var pending = '';
+  for (final e in events.whereType<ModemTextEvent>().where((e) => e.streamId == stream)) {
+    if (e.isFinal) {
+      copy.write(e.text);
+      pending = '';
+    } else {
+      pending = e.text;
+    }
+  }
+  return '$copy$pending'.trimRight();
+}
 
 void main() {
   setUpAll(HaloAudio.useNullBackend);
@@ -314,6 +328,25 @@ void main() {
     final lost = after.whereType<ModemStreamEvent>().where((e) => e.state == ModemStreamState.lost).map((e) => e.id).toSet();
     expect(lost, where(before).keys.toSet());
     expect(opened(after, center + 15000), hasLength(1));
+  });
+
+  // The operator's sensitivity reaches every channel's decoder, those
+  // open already as well as those the search opens later.
+  test('reads nothing under the minimum SNR it is set to, in channels open and new', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final stations = [const Station('CQ CQ DE N0DEV N0DEV K', 5000), const Station('TEST W2XYZ W2XYZ', 21500, wpm: 18, amplitude: 0.002)];
+    final first = modem.feedIq(band(stations, 17), rate: iqRate, centerHz: center);
+    expect(heard(first, opened(first, center + 21500).single), isNotEmpty);
+    modem.set('min_snr', 35);
+    final later = modem.feedIq(
+      band([...stations, const Station('CQ TEST K1ABC K1ABC', -12000, wpm: 28, amplitude: 0.002)], 17, seed: 2),
+      rate: iqRate,
+      centerHz: center,
+    );
+    expect(heard(later, opened(first, center + 21500).single), isEmpty);
+    expect(later.whereType<ModemTextEvent>().where((e) => opened(later, center - 12000).contains(e.streamId)), isEmpty);
+    expect(heard(later, opened(first, center + 5000).single), endsWith('N0DEV N0DEV K'));
   });
 
   test('opens nothing on noise', () {

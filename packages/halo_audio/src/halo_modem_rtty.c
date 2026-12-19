@@ -99,12 +99,14 @@ typedef struct {
   int64_t samples;
   int64_t last_char;
   int64_t last_report;
+  double min_snr_db;  // below it nothing is said
 } RttyStream;
 
 typedef struct {
   RttyStream streams[RTTY_MAX_STREAMS];
   int reverse;
   int found_max;
+  double min_snr_db;
   ModemLowpass filter;
   int window_from[7], window_to[7];  // each bit's middle half, in samples from the start bit's edge
   float window[RTTY_SEARCH_WINDOWS * RTTY_SEARCH_WINDOW];  // the last half second, a ring
@@ -149,6 +151,7 @@ static void rtty_open(Rtty* rtty, RttyStream* st, int64_t id, double mark_hz, in
   st->bit = -1;
   st->line_start = 1;
   st->state = MODEM_STREAM_ACQUIRING;
+  st->min_snr_db = rtty->min_snr_db;
   rtty_tune(rtty, st, mark_hz);
 }
 
@@ -168,6 +171,7 @@ static void rtty_search_restart(Rtty* rtty) {
 static void* rtty_create(void) {
   Rtty* rtty = (Rtty*)calloc(1, sizeof(Rtty));
   if (rtty == NULL) return NULL;
+  rtty->min_snr_db = RTTY_MIN_SNR_DB;
   modem_lowpass(&rtty->filter, RTTY_FILTER_STAGES, RTTY_FILTER_HZ, RTTY_RATE);
   for (int b = 0; b < 7; b++) {
     rtty->window_from[b] = (int)((b + 0.25) * RTTY_BIT);
@@ -196,6 +200,13 @@ static int rtty_set(void* self, const char* key, double value) {
     // The window stops filling while the search is off: started again, it
     // would read what was heard when it last ran as if it were now.
     if (was == 0 && rtty->found_max > 0) rtty_search_restart(rtty);
+    return 0;
+  }
+  // The least SNR anything is said at; 0, the kind's own.
+  if (strcmp(key, "min_snr") == 0) {
+    if (rtty == NULL) return 0;
+    rtty->min_snr_db = value > 0 ? rtty_clamp(value, 3, 40) : RTTY_MIN_SNR_DB;
+    for (int i = 0; i < RTTY_MAX_STREAMS; i++) rtty->streams[i].min_snr_db = rtty->min_snr_db;
     return 0;
   }
   return -1;
@@ -240,7 +251,7 @@ static void rtty_say(RttyStream* st, const RttyChar* c, ModemEmit* emit) {
     st->line_start = 0;
   }
   char text[2] = {ch, 0};
-  modem_emit_text(emit, st->id, text, 1, c->frame, rtty_snr(st), c->confidence, NAN);
+  modem_emit_text(emit, st->id, text, 1, c->frame, rtty_snr(st), c->confidence, NAN, -1);
 }
 
 static void rtty_lose_lock(RttyStream* st, ModemEmit* emit) {
@@ -254,7 +265,7 @@ static void rtty_lose_lock(RttyStream* st, ModemEmit* emit) {
 // A character's stop bit read: [framed] when it was a mark.
 static void rtty_end_character(RttyStream* st, int framed, ModemEmit* emit) {
   double snr = rtty_snr(st);
-  if (!framed || !(snr >= RTTY_MIN_SNR_DB)) {
+  if (!framed || !(snr >= st->min_snr_db)) {
     st->framed = 0;
     if (st->state != MODEM_STREAM_LOCKED) st->held_count = 0;
     else if (++st->fails >= RTTY_FAILS) rtty_lose_lock(st, emit);

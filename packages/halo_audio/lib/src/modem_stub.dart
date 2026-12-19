@@ -22,6 +22,8 @@ class Modem {
 
   void set(String key, double value) => throw UnsupportedError('halo_audio: no audio on this platform');
 
+  bool hint(Iterable<String> words) => throw UnsupportedError('halo_audio: no audio on this platform');
+
   int track(double audioHz, {double widthHz = 0}) => throw UnsupportedError('halo_audio: no audio on this platform');
 
   void untrack(int stream) => throw UnsupportedError('halo_audio: no audio on this platform');
