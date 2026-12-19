@@ -568,6 +568,24 @@ void main() {
       expect(() => only('bottom'), throwsFormatException, reason: 'the edge depends on the part, which the flow may turn');
     });
 
+    // A worked station's call stays on the band, struck through: dropped instead, the operator
+    // tunes to it again to see who it was.
+    test("an annotation is struck through only when it asks to be", () {
+      SceneSpectrumAnnotation only(Object? struck) => PanelScene(
+        _doc(
+          spectrum: {
+            'annotations': [
+              {'id': 'a', 'text': 'A', 'hz': 1, 'strikethrough': ?struck},
+            ],
+          },
+        ),
+      ).controlsById['pan']!.spectrum!.annotations.single;
+      expect([only(null).strikethrough, only(false).strikethrough, only(true).strikethrough], [false, false, true]);
+      // A mistyped flag ("true", 1) refuses the scene, as a bad baseline does,
+      // rather than drawing the spot unstruck as if it were not worked.
+      expect(() => only('true'), throwsFormatException);
+    });
+
     test('a center with no parts, or false, is no tuned-frequency line', () {
       for (final center in [<String, dynamic>{}, false]) {
         final mark = PanelScene(_doc(spectrum: {'center': center})).controlsById['pan']!.spectrum!.center!;

@@ -231,12 +231,14 @@ void main() {
     }
   });
 
-  test('a band scope takes 512 layers: a busy band\'s spots, each a leader, a dot and a bar, beside the band plan', () {
+  // A contest band holds a few hundred stations, each spot three layers: at 512, the scope runs
+  // out of room for the band's own spots half way up it.
+  test('a band scope takes 1024 layers: a busy band\'s spots, each a leader, a dot and a bar, beside the band plan', () {
     List<Map<String, dynamic>> lines(int n) => [
       for (var i = 0; i < n; i++) {'id': 'l$i', 'kind': 'line', 'x': 'vfo'},
     ];
-    expect(PanelScene(_doc({'layers': lines(512)})), isNotNull);
-    expect(() => PanelScene(_doc({'layers': lines(513)})), throwsFormatException);
+    expect(PanelScene(_doc({'layers': lines(1024)})), isNotNull);
+    expect(() => PanelScene(_doc({'layers': lines(1025)})), throwsFormatException);
   });
 
   test('a layer is refused where it would draw nothing, or a scene could not tell it from another', () {

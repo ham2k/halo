@@ -1168,8 +1168,9 @@ void main() {
   });
 
   // A band map gives every spot a label, a lit outline and a hover strip on
-  // its scale: 128 layers and 64 controls would hold barely thirty spots.
-  test('a scene holds 512 layers and 256 controls, and no more', () {
+  // its scale: 128 layers and 64 controls would hold barely thirty spots, 512 layers a
+  // contest band's half.
+  test('a scene holds 1024 layers and 256 controls, and no more', () {
     Map<String, dynamic> sized({int layers = 1, int controls = 0}) => document()
       ..['layers'] = [
         for (var i = 0; i < layers; i++) {'id': 'l$i', 'x': 0, 'y': 0, 'width': 1, 'height': 1, 'svg': '<svg xmlns="http://www.w3.org/2000/svg"/>'},
@@ -1177,8 +1178,8 @@ void main() {
       ..['controls'] = [
         for (var i = 0; i < controls; i++) {'id': 'c$i', 'label': 'C', 'kind': 'button', 'x': 0, 'y': 0, 'width': 1, 'height': 1},
       ];
-    expect(PanelScene(sized(layers: 512, controls: 256)).controls, hasLength(256));
-    expect(() => PanelScene(sized(layers: 513)), throwsFormatException);
+    expect(PanelScene(sized(layers: 1024, controls: 256)).controls, hasLength(256));
+    expect(() => PanelScene(sized(layers: 1025)), throwsFormatException);
     expect(() => PanelScene(sized(controls: 257)), throwsFormatException);
   });
 

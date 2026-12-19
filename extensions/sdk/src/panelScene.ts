@@ -520,8 +520,8 @@ export interface PanelSceneSpectrum {
   /** Up to 256 pieces of text at frequencies — a spot, a net, a beacon; 64 before extension API 20. */
   annotations?: PanelSceneSpectrumAnnotation[]
   /**
-   * Up to 512 rectangles, lines, text and artwork placed by frequency, over the picture under the
-   * annotations, moving with every zoom and pan. Extension API 17; 128 before API 20.
+   * Up to 1024 rectangles, lines, text and artwork placed by frequency, over the picture under the
+   * annotations, moving with every zoom and pan. Extension API 17; 128 before API 20, 512 before API 35.
    */
   layers?: PanelSceneSpectrumLayer[]
 }
@@ -743,6 +743,8 @@ export interface PanelSceneSpectrumAnnotation {
   size?: PanelSceneSpectrumNumber
   weight?: PanelSceneSpectrumNumber
   italic?: boolean
+  /** A line through the text, as a worked station's call wears one. An app without it draws the text plain. Extension API 35. */
+  strikethrough?: boolean
   color?: string
   background?: string
   borderColor?: string

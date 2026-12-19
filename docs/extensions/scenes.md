@@ -39,7 +39,7 @@ that must reach an app older than API 5 keeps that name and the lower level.
 | 26 | the map's `globe` projection, its `depth` and `atmosphere` |
 | 28 | the map's `dwell`, and its `dwell` and `dwellEnd` gestures; the band scope's `secondary` |
 | 31 | an event answer's `openUrl`, a page opened in the browser, and an event's `modifiers`; a band scope's `scope` |
-| 35 | an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id; an event answer's `close`; the rich text control (`richText`) and an event's `layer` naming its run |
+| 35 | up to 1024 layers, and 1024 of the band scope's `layers`; an annotation's `strikethrough`; an address by role ([Addressing by role](radio.md#addressing-by-role)) wherever a scene names a radio, a rotator or an antenna switch by id; an event answer's `close`; the rich text control (`richText`) and an event's `layer` naming its run |
 
 A bundle declares the highest level it uses; an app speaking less refuses it
 at install rather than showing the panel as an unknown kind.
@@ -52,7 +52,7 @@ at install rather than showing the panel as an unknown kind.
 | `width`, `height` | The artwork's viewBox in scene units. Size it to `environment.width`/`height` and a scene unit is a logical pixel |
 | `values` | `{ name: number }`: what bindings, numeric text and numeric controls read. At most 256 |
 | `strings` | `{ name: string }`: what text fields and choices hold. At most 256, each up to 4,096 characters. A name is in `values` or `strings`, never both |
-| `layers` | Painted in order, each over the ones before: `svg` artwork, `text`, or an `icon`. At most 512 (128 before API 12), and 1,048,576 characters of artwork and text in all. A layer's `svg` is self-contained vector artwork, no `<image>`, `<script>` or `<foreignObject>`, no entity declarations, at most 16,384 elements nested at most 32 deep |
+| `layers` | Painted in order, each over the ones before: `svg` artwork, `text`, or an `icon`. At most 1024 (128 before API 12, 512 before API 35), and 1,048,576 characters of artwork and text in all. A layer's `svg` is self-contained vector artwork, no `<image>`, `<script>` or `<foreignObject>`, no entity declarations, at most 16,384 elements nested at most 32 deep |
 | `controls` | At most 256 (64 before API 12). Drawn or native; below |
 | `layout` | Optional. Where rect-less native controls, cells and the artwork go; omitted, the artwork fills the pane |
 | `cells` | Optional, `[{ id, width, height }]` (API 23): pieces drawn at their own size, below. At most 256. Each needs a `layout` to place it |
@@ -738,7 +738,9 @@ a scope, the control says why instead. Placed like a native control, it takes:
   stands it that far above the noise on any radio, once the app has
   estimated it, and an app without `y` measures from the edge. With
   `borderEdges: "near"` its border is only the edge facing that one, an
-  underline on the spectrum. With `baseline` (API 22) its box runs from the
+  underline on the spectrum. With `strikethrough` (API 35) a line runs
+  through its text in the text's color, as through a worked station's call;
+  an app without it draws the text plain. With `baseline` (API 22) its box runs from the
   tops of the capitals to the baseline rather than over the whole line, so
   `align` and `offset` place those, descenders hanging past it. With
   `stretch` (API 22, `{ from, to }` in Hz from its frequency, a passband) the
@@ -763,7 +765,7 @@ a scope, the control says why instead. Placed like a native control, it takes:
   line or the box, over any annotation it would overlap, which waits
   meanwhile. A click on the line opens it first where nothing hovered (a
   touch), and is a click on the annotation once it is open.
-- `layers` (API 17): up to 512 (128 before API 20) rectangles, lines, text and artwork placed by
+- `layers` (API 17): up to 1024 (128 before API 20, 512 before API 35) rectangles, lines, text and artwork placed by
   frequency, drawn over the picture under the annotations and moving with
   every zoom, pan and glide. Each has an `id` and a `kind` — `rect`, `line`,
   `text` or `svg` — and corners `x`, `y` and `x2`, `y2`: a rect or an svg

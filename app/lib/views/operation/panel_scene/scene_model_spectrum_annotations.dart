@@ -61,6 +61,10 @@ class SceneSpectrumAnnotation {
   /// such as taking it down. API 22; none, a right-click does nothing.
   final String? secondaryEvent;
   final bool italic;
+
+  /// A line through the text: a station worked, still shown. API 35; an app
+  /// without it draws the text plain.
+  final bool strikethrough;
   final Color? color, background, borderColor;
 
   /// The border on only the edge facing the one [offset] measures from — under
@@ -154,6 +158,11 @@ class SceneSpectrumAnnotation {
       menu = sceneMenu(json),
       secondaryEvent = json['secondaryEvent'] == null ? null : string(json, 'secondaryEvent'),
       italic = json['italic'] == true,
+      strikethrough = switch (json['strikethrough']) {
+        null || false => false,
+        true => true,
+        _ => throw const FormatException('Invalid spectrum annotation strikethrough'),
+      },
       color = _color(json, 'color'),
       background = _color(json, 'background'),
       borderColor = _color(json, 'borderColor'),

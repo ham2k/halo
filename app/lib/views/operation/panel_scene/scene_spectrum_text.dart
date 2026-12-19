@@ -211,12 +211,12 @@ InlineSpan spectrumAxisLabel(String mhz, TextStyle style) {
 /// second. Past [limit] the least recently used is let go, one at a time,
 /// never all at once: a paint still holding a painter from an earlier [get]
 /// would otherwise draw a disposed one. The limit is over what one paint
-/// can ask for — 256 annotations, the text of 512 layers, the axis's and
+/// can ask for — 256 annotations, the text of 1024 layers, the axis's and
 /// the level strip's labels — or each paint would let go of what it laid
 /// out a moment before, and lay everything out again every frame.
 @visibleForTesting
 class SpectrumTextCache {
-  static const limit = 1024;
+  static const limit = 2048;
   final _painters = <(String, TextStyle, Object?), TextPainter>{};
 
   /// How many are kept now.
@@ -503,6 +503,9 @@ class _AnnotationPainter extends CustomPainter {
         fontSize: number(a.size),
         fontWeight: _weight(number(a.weight)),
         fontStyle: a.italic ? FontStyle.italic : null,
+        decoration: a.strikethrough ? TextDecoration.lineThrough : null,
+        decorationColor: a.strikethrough ? a.color : null,
+        decorationThickness: a.strikethrough ? 1.5 : null,
         color: a.color,
       );
       // Open, the lines it stands for under its own.

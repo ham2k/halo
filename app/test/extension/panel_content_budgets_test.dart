@@ -215,9 +215,9 @@ void main() {
       // The trap: a cap folded into the shape check ('Invalid scene items')
       // reports an extension's oversized scene as the app's failure and tells
       // its author nothing — the number is the point of a budget.
-      final layers = many(512, (i) => layer('l$i', '<svg/>'));
-      expect(PanelScene(scene(layers: layers)).layers, hasLength(512));
-      expect(() => PanelScene(scene(layers: [...layers, layer('more', '<svg/>')])), refusedFor(PanelBudget.layers, max: 512));
+      final layers = many(1024, (i) => layer('l$i', '<svg/>'));
+      expect(PanelScene(scene(layers: layers)).layers, hasLength(1024));
+      expect(() => PanelScene(scene(layers: [...layers, layer('more', '<svg/>')])), refusedFor(PanelBudget.layers, max: 1024));
       final controls = many(256, (i) => button('c$i'));
       expect(PanelScene(scene(layers: layers, controls: controls)).controls, hasLength(256));
       expect(() => PanelScene(scene(layers: layers, controls: [...controls, button('more')])), refusedFor(PanelBudget.controls, max: 256));
@@ -581,7 +581,7 @@ void main() {
         await withErrorHooks(() async {
           final base = [layer('a', '<svg/>')];
           final cases = <(Map<String, dynamic>, String)>[
-            (scene(layers: many(513, (i) => layer('l$i', '<svg/>'))), 'its scene has more than 512 layers'),
+            (scene(layers: many(1025, (i) => layer('l$i', '<svg/>'))), 'its scene has more than 1,024 layers'),
             (scene(layers: base, controls: many(257, (i) => button('c$i'))), 'its scene has more than 256 controls'),
             (scene(layers: base, values: {for (var i = 0; i < 257; i++) 'v$i': 0.0}), 'part of its scene has more than 256 entries'),
             (scene(layers: base, strings: {'s': 'x' * 4097}), 'a scene string is longer than 4,096 characters'),

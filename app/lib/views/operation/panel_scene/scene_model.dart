@@ -92,7 +92,7 @@ class PanelScene {
       radio = json['radio'] is Map && (json['radio'] as Map)['node'] != null ? string(json['radio'] as Map, 'node') : null,
       sources = SceneSource.parse(json['sources']),
       strings = parseStrings(json['strings'] ?? const {}),
-      layers = [for (final j in items(json['layers'], 512, budget: PanelBudget.layers, what: 'layers')) previous?._layerFrom[j] ?? SceneLayer(j)],
+      layers = [for (final j in items(json['layers'], 1024, budget: PanelBudget.layers, what: 'layers')) previous?._layerFrom[j] ?? SceneLayer(j)],
       controls = [
         for (final j in items(json['controls'] ?? [], 256, budget: PanelBudget.controls, what: 'controls'))
           previous?._controlFrom[j] ?? SceneControl(j, previous: previous?.controlsById[j['id']]),
