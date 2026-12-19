@@ -832,7 +832,8 @@ a scope, the control says why instead. Placed like a native control, it takes:
     it, up and right are higher. Each then goes as `tune` or `pan` says:
     natively, as the extension's event, or nowhere where it is `off`.
   - `tune` is a click, a scroll that tunes, or a drag of the tuned
-    frequency's line (or within a finger's width of it); in a scene that
+    frequency's line (or within a finger's width of it) on a part `center`
+    draws it on, a drag elsewhere panning; in a scene that
     scrolls, a trackpad swipe along its axis scrolls it, while a mouse wheel
     over the band scope still does what `scroll` says.
     Native, the app draws the dial where the

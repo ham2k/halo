@@ -138,6 +138,23 @@ class _Radio extends ChangeNotifier implements SceneSpectrumSource, SceneSpectru
   bool hardwareUnreachable = false;
 }
 
+/// A radio with a split: its transmit VFO beside the dial, at 14.070 MHz.
+class _SplitRadio extends _Radio implements SceneSpectrumOtherVfos {
+  _SplitRadio() : super(recenters: true);
+
+  final besideTunes = <(String, double)>[];
+
+  @override
+  ({SceneVfoMark? own, List<SceneVfoMark> others}) vfosBeside(String uuid) =>
+      (own: (key: 'rx', hz: vfo, tag: 'A', series: null, tx: false), others: [(key: 'tx', hz: 14070000, tag: 'T', series: null, tx: true)]);
+
+  @override
+  bool tuneBeside(String uuid, String key, double hz) {
+    besideTunes.add((key, hz));
+    return true;
+  }
+}
+
 /// 14.000–14.100 MHz in a thousand bins: fine enough to zoom well in.
 SpectrumFrame _sweep({int lowHz = 14000000, int bins = 1000, int width = 100000}) =>
     SpectrumFrame(lowHz: lowHz, highHz: lowHz + width, levels: Float32List(bins), floorDb: 0, ceilingDb: 80, atMillis: 0);
@@ -576,6 +593,61 @@ void main() {
     // On the click's coarse step.
     expect(radio.tunes.single.$1, closeTo(_zoomed + 36788 / 4, 500));
     expect(radio.recentered, isEmpty, reason: 'a window inside the sweep is only a crop');
+  });
+
+  testWidgets('the dial\'s line is taken hold of only on a part it is drawn on: elsewhere a drag at the dial pans', (tester) async {
+    // A waterfall with no line on it, grabbing one there retunes the radio when the operator meant to
+    // move the picture, and nothing under the pointer says why.
+    Future<_Radio> dragAtDial(Map<String, dynamic> center, {required bool onWaterfall}) async {
+      final radio = _Radio(recenters: true);
+      await _show(tester, radio, spectrum: {'center': center});
+      await _zoomIn(tester);
+      final box = _box(tester);
+      final at = onWaterfall ? Offset(box.left + box.width * .5, box.bottom - 40) : _onPan(tester, .5);
+      await tester.dragFrom(at, const Offset(-100, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      return radio;
+    }
+
+    final spectrumOnly = {
+      'spectrum': {'color': '#FF00FF', 'width': 2},
+    };
+    expect((await dragAtDial(spectrumOnly, onWaterfall: true)).tunes, isEmpty, reason: 'no line on the waterfall: the drag pans');
+    expect((await dragAtDial(spectrumOnly, onWaterfall: false)).tunes, isNotEmpty, reason: 'on the spectrum the line is there to drag');
+    final both = {
+      ...spectrumOnly,
+      'waterfall': {'color': '#FF00FF', 'width': 2},
+    };
+    expect((await dragAtDial(both, onWaterfall: true)).tunes, isNotEmpty);
+  });
+
+  testWidgets('the other VFOs\' lines are taken hold of only on a part they are drawn on: elsewhere a drag there pans', (tester) async {
+    // With a split in CW, a drag on the waterfall at the transmit frequency moves the transmit VFO
+    // though nothing there shows a line to take hold of.
+    Future<_SplitRadio> dragAtSplit(Map<String, dynamic> center, {required bool onWaterfall}) async {
+      final radio = _SplitRadio();
+      // A fresh view each time: one kept from the drag before holds the mark where it left it.
+      await tester.pumpWidget(const SizedBox());
+      await _show(tester, radio, spectrum: {'center': center});
+      final box = _box(tester);
+      final at = onWaterfall ? Offset(box.left + box.width * .7, box.bottom - 40) : _onPan(tester, .7);
+      await tester.dragFrom(at, const Offset(-60, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      return radio;
+    }
+
+    final spectrumOnly = {
+      'spectrum': {'color': '#FF00FF', 'width': 2},
+    };
+    final onFall = await dragAtSplit(spectrumOnly, onWaterfall: true);
+    expect(onFall.besideTunes, isEmpty, reason: 'no lines on the waterfall: the drag pans');
+    expect(onFall.recentered, isNotEmpty);
+    expect((await dragAtSplit(spectrumOnly, onWaterfall: false)).besideTunes, isNotEmpty, reason: 'on the spectrum the line is there to drag');
+    final both = {
+      ...spectrumOnly,
+      'waterfall': {'color': '#FF00FF', 'width': 2},
+    };
+    expect((await dragAtSplit(both, onWaterfall: true)).besideTunes, isNotEmpty);
   });
 
   testWidgets('a pan past the sweep moves the scope where the radio lets it, and stops with its middle at the edge where not', (tester) async {

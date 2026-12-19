@@ -113,13 +113,20 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
     return _onAxis(at) ? g.zoom != SceneSpectrumGesture.off : g.pan != SceneSpectrumGesture.off;
   }
 
+  /// Whether the part under [at] draws the dial's line and the other VFOs' beside it: a part the
+  /// scene's `center` leaves without them has none to take hold of, and a drag there pans.
+  bool _linesDrawnAt(Offset at) => switch (_spec.center) {
+    final center? => ((_fallBand?.contains(at) ?? false) ? center.waterfall : center.pan) != null,
+    null => true,
+  };
+
   /// The tuned frequency's line, where [at] is close enough to drag it: off
   /// the axis, which zooms, and only where the wheel would tune.
   _Dial? _dialAt(Offset at) {
     final frame = _frame, uuid = _uuid, width = _laidOut.width;
     if (!_wheelTunes || _onAxis(at) || frame == null || uuid == null || width <= 0 || frame.highHz <= frame.lowHz) return null;
     final vfo = _vfo;
-    if (vfo == null) return null;
+    if (vfo == null || !_linesDrawnAt(at)) return null;
     final x = _canonicalAt(at).dx, offset = x - (vfo - frame.lowHz) / (frame.highHz - frame.lowHz) * width;
     if (offset.abs() > _dialReach) return null;
     return (offset: offset, x: x);
@@ -137,6 +144,7 @@ extension _SpectrumGestures on _SceneSpectrumViewState {
     for (final hit in _besideHits) {
       if (hit.rect.inflate(2).contains(at)) return (key: hit.key, offset: offsetOf(hit.hz));
     }
+    if (!_linesDrawnAt(at)) return null;
     for (final mark in _vfosBeside.others) {
       final offset = offsetOf(mark.hz);
       if (offset.abs() <= _dialReach) return (key: mark.key, offset: offset);
