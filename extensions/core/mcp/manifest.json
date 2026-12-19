@@ -1,8 +1,8 @@
 {
   "key": "mcp",
   "name": "Agent Apps",
-  "version": "0.2.0",
-  "api": 25,
+  "version": "0.3.0",
+  "api": 34,
   "description": "Answers agent apps on this computer over MCP, through the app's agent link",
   "icon": "robot-outline",
   "experiments": ["mcp"],
@@ -11,5 +11,6 @@
   "requiresRadioWrite": true,
   "requiresDraftWrite": true,
   "requiresSettingsWrite": true,
-  "requiresLayoutControl": true
+  "requiresLayoutControl": true,
+  "requiresThemeControl": true
 }

@@ -29,6 +29,7 @@ type Host = Pick<
   | "spots"
   | "bandAnnotations"
   | "layouts"
+  | "themes"
 >
 type Args = Record<string, JSONValue>
 type Schema = Record<string, JSONValue>
@@ -436,6 +437,33 @@ export function changeTools(station: Host): Tool[] {
         return await acted("focus_panel", station.layouts.focus({ panel: String(args.panel), ...(view ? { view } : {}) } as never))
       },
       ["panel"],
+    ),
+    tool(
+      "set_theme_layer",
+      "Lay colors over the theme",
+      "change",
+      "Lays a theme override, under your `key`, over the operator's colors in a whole view, one layout of it, or the pane holding a panel (an instance's id from list_layouts reaches that pane alone). " +
+        "Replaces what you laid under that key before. Held while the app's extensions run, never stored: lay it again after they restart. At most 16 at once.",
+      {
+        key: str("Your name for the layer, 1 to 64 characters."),
+        scope: obj(
+          "{ view: 'operation' | 'logs' | 'chase' | 'home', layout?: a layout's id, panel?: a panel's or an instance's id }. Never both layout and panel.",
+        ),
+        patch: obj(
+          "An override: { theme?: a theme's id, mode?: 'light' | 'dark', colors?: { token: '#RRGGBB' | another token | { from, mix, lighten, darken, saturate, desaturate, alpha } | { light, dark } }, adjust?: { 'token' or 'prefix*': { mix, lighten, darken, saturate, desaturate, alpha } } }.",
+        ),
+      },
+      async (args) => await acted("set_theme_layer", station.themes.override({ key: String(args.key), scope: args.scope, patch: args.patch } as never)),
+      ["key", "scope", "patch"],
+    ),
+    tool(
+      "clear_theme_layer",
+      "Take a color layer away",
+      "change",
+      "Takes away your layer under `key`, if you hold one.",
+      { key: str("The layer's key.") },
+      async (args) => await acted("clear_theme_layer", station.themes.clear(String(args.key))),
+      ["key"],
     ),
   ]
 }

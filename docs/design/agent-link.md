@@ -144,12 +144,14 @@ Each tool is one host call, or a few, made as the `mcp` extension:
 | Access | Tools |
 | --- | --- |
 | watch | `wait_for_events`, `list_operations`, `get_operation`, `get_qsos`, `get_call_history`, `find_calls`, `get_radio`, `list_radios`, `list_equipment`, `get_spots`, `get_band_annotations`, `search_settings`, `list_layouts`, `post_fyi`, `clear_fyi`, `show_notice` |
-| change | `update_draft`, `set_radio`, `set_antenna`, `set_rotator`, `stop_rotator`, `mark_spots`, `unmark_spots`, `annotate_band`, `clear_band_annotations`, `update_setting`, `switch_layout`, `focus_panel` |
+| change | `update_draft`, `set_radio`, `set_antenna`, `set_rotator`, `stop_rotator`, `mark_spots`, `unmark_spots`, `annotate_band`, `clear_band_annotations`, `update_setting`, `switch_layout`, `focus_panel`, `set_theme_layer`, `clear_theme_layer` |
 
 A tool about an operation takes its uuid, and reads the one in front without
 it; which operations exist, and which is in front, comes from
-`ctx.listOperations`. Every argument is checked against the tool's schema,
-and a missing, mistyped or unknown one is refused by name. A change the
+`ctx.listOperations`. A color layer (`set_theme_layer`) is the
+extension's own `host.themes` layer: held while the extensions run and
+never stored, so an agent lays it again after they restart. Every argument
+is checked against the tool's schema, and a missing, mistyped or unknown one is refused by name. A change the
 host refuses (`accepted: false`) comes back to the agent as a failed tool
 call, with the reason, so it is never reported to the operator as done.
 

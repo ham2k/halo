@@ -30,6 +30,7 @@ function station(calls: [string, unknown][], answers: Record<string, unknown> = 
     spots: { mark: record("spots.mark"), unmark: record("spots.unmark") },
     bandAnnotations: { put: record("bandAnnotations.put"), remove: record("bandAnnotations.remove") },
     layouts: { list: record("layouts.list", []), switch: record("layouts.switch"), focus: record("layouts.focus") },
+    themes: { override: record("themes.override"), clear: record("themes.clear") },
   } as never
 }
 
@@ -77,7 +78,17 @@ test("an app allowed to watch may read and talk to the operator, and nothing els
   const watching = tools.filter((t) => t.access === "watch").map((t) => t.name)
   for (const name of ["list_operations", "get_qsos", "get_radio", "get_spots", "wait_for_events", "post_fyi", "show_notice"])
     assert.ok(watching.includes(name), name)
-  for (const name of ["update_draft", "set_radio", "set_antenna", "set_rotator", "mark_spots", "update_setting", "switch_layout"])
+  for (const name of [
+    "update_draft",
+    "set_radio",
+    "set_antenna",
+    "set_rotator",
+    "mark_spots",
+    "update_setting",
+    "switch_layout",
+    "set_theme_layer",
+    "clear_theme_layer",
+  ])
     assert.ok(!watching.includes(name), name)
 })
 
@@ -173,4 +184,19 @@ test("wait_for_events with no time to wait answers at once, held by nobody", asy
   const { call } = setup()
   const result = (await call("wait_for_events", { timeoutSeconds: 0 })).result as Record<string, JSONValue>
   assert.equal(result._meta, undefined)
+})
+
+// A layer the host refuses (a scope naming no layout, a patch that sets
+// nothing) read as done would have the agent tell the operator their colors
+// changed when nothing did.
+test("set_theme_layer hands the layer to the host as given, and a refusal reaches the agent as a failure", async () => {
+  const { calls, call } = setup()
+  const patch = { colors: { primary: "#E53935" } }
+  await call("set_theme_layer", { key: "rainbow-1", scope: { view: "operation", panel: "logging" }, patch })
+  assert.deepEqual(calls, [["themes.override", { key: "rainbow-1", scope: { view: "operation", panel: "logging" }, patch }]])
+
+  const refused = setup({ "themes.override": { accepted: false, reason: "invalid", message: "the patch sets nothing" } })
+  const result = (await refused.call("set_theme_layer", { key: "k", scope: { view: "operation" }, patch: {} })).result as Record<string, JSONValue>
+  assert.equal(result.isError, true)
+  assert.match(String((result.content as Record<string, JSONValue>[])[0].text), /set_theme_layer was refused: invalid: the patch sets nothing/)
 })
