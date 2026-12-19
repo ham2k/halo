@@ -6,6 +6,7 @@
 
 upcoming:
   changes:
+    - "New: Alt-Y in an empty call field takes the station spotted there"
     - "POTA n-fer spots carry every park, whether you post or hunt them"
     - "New antenna wiring: picking an antenna sets your switches for you"
     - "Added Kenwood TS-590S, TS-890S and TS-990S to the radio list"

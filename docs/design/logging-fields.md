@@ -352,7 +352,14 @@ it was before the first pick — the typed text and every field a pick filled �
 with nothing marked. Shift-Alt-Y walks the other way. A tap picks out of
 turn, and Alt-Y carries on from there. The keys are claimed in the logging
 panel whether or not a list shows, as ⌥W is: unclaimed, macOS types ⌥Y into
-the field as "¥". They do nothing while no list shows.
+the field as "¥". They do nothing while no list shows — except that **Alt-Y
+with the call field empty takes the call spotted where the entry is tuned**
+(`LoggingSession.spotAtDial`): the nearest spot on the Spots panel's board,
+its filters applied and none an assistant hid, in the entry's family of
+modes, within 150 Hz in CW or 600 Hz otherwise, the newest of two as near. A
+spot of no stated mode counts as the entry's. It goes in as a pick
+does, with the references the spot names, and the frequency, band and mode
+stay the entry's: the radio does not move.
 
 **An edit ends the cycle.** Anything the operator types in a field — the
 call, a report, the notes, or a grid, state or exchange field they type

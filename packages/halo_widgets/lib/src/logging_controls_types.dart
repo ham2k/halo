@@ -324,6 +324,7 @@ class LoggingSession {
     this.onDraftSpot,
     this.onBandTag,
     this.onClearLocalSpots,
+    this.spotAtDial,
     this.controller,
   });
 
@@ -550,6 +551,12 @@ class LoggingSession {
   /// A lone `!` and Enter: the operator clears the local spots and band tags
   /// at the radio's frequency, band and mode.
   final LocalSpotsCleared? onClearLocalSpots;
+
+  /// The station spotted where the entry is tuned — given its `freq` (kHz)
+  /// and `mode` — as a draft to lay over the contact (`their.call`, and the
+  /// references the spot names), or null where none is. What Alt-Y takes
+  /// with the call field empty.
+  final Map<String, dynamic>? Function(Map<String, dynamic> at)? spotAtDial;
 
   /// Optional imperative handle for driving the controls from outside (set the
   /// call, log, wipe) — used by the app's dev bridge. Attached on mount.

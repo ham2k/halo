@@ -167,6 +167,73 @@ void main() {
     expect(field(tester, 'Their call').text, 'K1ABX');
   });
 
+  group('Alt-Y with the call field empty', () {
+    late List<Map<String, dynamic>> asked;
+    Map<String, dynamic>? atDial;
+    setUp(() {
+      asked = [];
+      atDial = {
+        'their': {'call': '9A1A'},
+      };
+    });
+
+    Future<void> mounted(WidgetTester tester) async {
+      await tester.pumpWidget(
+        host(
+          session: LoggingSession(
+            draftSuggestions: suggestions,
+            spotAtDial: (at) {
+              asked.add(at);
+              return atDial;
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.widgetWithText(TextField, 'Their call'));
+      await tester.pump();
+    }
+
+    // Asked with the entry's own frequency and mode: a lookup keyed to
+    // anything else finds the station on some other frequency.
+    testWidgets('takes the call spotted where the entry is tuned', (tester) async {
+      await mounted(tester);
+
+      await altY(tester);
+      expect(field(tester, 'Their call').text, '9A1A');
+      expect(asked.single, {'freq': 14285.0, 'mode': 'SSB'});
+    });
+
+    testWidgets('a call already typed is not replaced, and the dial is not asked', (tester) async {
+      await mounted(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'K1A');
+      await tester.pump();
+
+      await altY(tester);
+      expect(field(tester, 'Their call').text, 'K1A');
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('with nothing spotted there, the key is still claimed and the field stays empty', (tester) async {
+      atDial = null;
+      await mounted(tester);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      final claimed = await tester.sendKeyEvent(LogicalKeyboardKey.keyY);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump();
+      expect(claimed, isTrue, reason: 'unclaimed, macOS types Option+Y into the field');
+      expect(field(tester, 'Their call').text, isEmpty);
+      expect(asked, hasLength(1));
+    });
+
+    testWidgets('Shift-Alt-Y does not take it', (tester) async {
+      await mounted(tester);
+      await altY(tester, shift: true);
+      expect(field(tester, 'Their call').text, isEmpty);
+      expect(asked, isEmpty);
+    });
+  });
+
   // A LoggingControls remounted over the same set — the controls moved above
   // the log — wires its tap before the old one's dispose runs.
   test("a panel going unwires only its own tap, and a tap reaches it only for the list it was drawn from", () {

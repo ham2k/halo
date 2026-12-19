@@ -14,7 +14,7 @@ import 'package:halo_widgets/halo_widgets.dart' show DockGroup;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
-import 'package:ham2k_logger/services/spot_board.dart' show spotCandidateKey;
+import 'package:ham2k_logger/services/spot_board.dart' show spotCandidateKey, spotDraftAtDial;
 import 'package:ham2k_logger/views/operation/spot_keys.dart';
 import 'package:ham2k_logger/views/operation/spots_panel.dart' show suggestedQsoFromSpot;
 import 'package:ham2k_logger/views/operation_view.dart';
@@ -148,6 +148,54 @@ void main() {
     });
   });
 
+  // Alt-Y with the call field empty takes what this finds, so a wrong pick
+  // puts another station's call on the contact the operator is about to log.
+  group('the spot at the dial', () {
+    String? at(List<Map<String, dynamic>> spots, double freq, {String mode = 'SSB'}) =>
+        (spotDraftAtDial(spots, freq: freq, mode: mode)?['their'] as Map?)?['call'] as String?;
+
+    test('the nearest within reach, the newer of two as near', () {
+      final older = spot('S50A', 14200.3, mode: 'SSB')..['spot'] = {'timeInMillis': 1000};
+      final newer = spot('S51B', 14199.7, mode: 'SSB')..['spot'] = {'timeInMillis': 2000};
+      expect(at([spot('9A1A', 14200.4, mode: 'SSB'), older], 14200), 'S50A');
+      expect(at([older, newer], 14200), 'S51B');
+      expect(at([newer, older], 14200), 'S51B');
+    });
+
+    // A voice spot is rounded to the kHz, so 600 Hz still finds the station;
+    // CW stations sit a few hundred Hz apart, and 600 Hz would take the
+    // neighbour.
+    test('a voice spot reaches 600 Hz, a CW spot 150', () {
+      expect(at([spot('9A1A', 14200.6, mode: 'SSB')], 14200), '9A1A');
+      expect(at([spot('9A1A', 14200.7, mode: 'SSB')], 14200), isNull);
+      expect(at([spot('9A1A', 14010.15)], 14010, mode: 'CW'), '9A1A');
+      expect(at([spot('9A1A', 14010.3)], 14010, mode: 'CW'), isNull);
+    });
+
+    // An FT8 call is no one to put on a phone contact, though USB and FT8
+    // share 14074.
+    test('only a spot in the entry\'s family of modes, or of no mode stated', () {
+      expect(at([spot('9A1A', 14074, mode: 'FT8')], 14074, mode: 'USB'), isNull);
+      expect(at([spot('9A1A', 14074, mode: 'FT8')..remove('mode')], 14074, mode: 'USB'), '9A1A');
+    });
+
+    // The draft is laid over the contact, so a frequency or mode in it would
+    // move the radio to the spot's; the dial is where the operator is.
+    test('the draft is the call and the references, and nothing that would retune', () {
+      final pota = spot('K1A', 14285.5, mode: 'SSB')
+        ..['refs'] = [
+          {'type': 'pota', 'ref': 'US-1234'},
+          {'type': 'sota', 'ref': ''},
+        ];
+      expect(spotDraftAtDial([pota], freq: 14285, mode: 'SSB'), {
+        'their': {'call': 'K1A'},
+        'refs': [
+          {'type': 'pota', 'ref': 'US-1234'},
+        ],
+      });
+    });
+  });
+
   group('which spots', () {
     final k1a = spot('K1A', 14010), k2b = spot('K2B', 14020), k3c = spot('K3C', 14030), ours = spot('KI2D', 14025), dx = spot('DL1ABC', 7018, band: '40m');
     final board = [k1a, k2b, k3c, ours, dx];
@@ -270,6 +318,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 25));
   }
+
+  // The Spots panel's "auto" band and mode follow radio A. An entry on radio
+  // B, or one typed onto another band, would find nothing at its own dial if
+  // the lookup followed radio A too.
+  test("Alt-Y's spot at the dial follows the entry's band and mode, not radio A's", () async {
+    services.radio.setVfo('vfoA', freq: 14015, band: '20m', mode: 'CW');
+    services.spots.replaceSpots('feed', [spot('DL1ABC', 7018, band: '40m', mode: 'SSB')]);
+    final operation = await services.operations.create(stationCall: 'KI2D');
+    final draft = spotDraftAtDialFor(services, operation, {'freq': 7018.0, 'mode': 'SSB'});
+    expect((draft?['their'] as Map?)?['call'], 'DL1ABC');
+  });
+
+  test("Alt-Y never takes the operator's own spot at the dial", () async {
+    // Our own spot sits on our run frequency: taken, it fills the call with
+    // our own call, and the station actually calling there goes unlogged.
+    services.spots.replaceSpots('feed', [spot('KI2D', 7018, band: '40m', mode: 'SSB')]);
+    final operation = await services.operations.create(stationCall: 'KI2D');
+    expect(spotDraftAtDialFor(services, operation, {'freq': 7018.0, 'mode': 'SSB'}), isNull);
+  });
 
   // A spot on another band is not "up the band" from here, and the
   // operator's own spot suggests no one to work.

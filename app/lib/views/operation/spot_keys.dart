@@ -6,11 +6,12 @@
 // them (docs/design/keyboard-shortcuts.md).
 
 import 'package:flutter/services.dart' show KeyDownEvent, KeyEvent, LogicalKeyboardKey;
-import 'package:halo_core/halo_core.dart' show Operation, baseCallOf;
+import 'package:halo_core/halo_core.dart' show Operation, Vfo, bandForFrequency, baseCallOf;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../../services/halo_services.dart';
+import '../../services/local_spots.dart' show localSpotSource, ownRadioSpotSources;
 import '../../services/spot_board.dart';
 import '../../services/spot_board_service.dart' show SpotScore;
 import '../../services/spots_service.dart';
@@ -153,6 +154,40 @@ List<Map<String, dynamic>> spotKeysCandidates(HaLoServices services, Operation o
         if (baseCallOf(call) case final base when base.isNotEmpty) base,
     },
     mult: mult,
+  );
+}
+
+/// Alt-Y's spot at the dial ([spotDraftAtDial]) for the entry tuned [at],
+/// from the board the Spots panel shows: its filters applied, their "auto"
+/// band and mode following the entry rather than radio A's VFO, none an
+/// assistant hid, and for an operation without assistance only what this
+/// station heard, as the panel's own list has it. Never the operator's own
+/// spot: it names no one to work.
+Map<String, dynamic>? spotDraftAtDialFor(HaLoServices services, Operation operation, Map<String, dynamic> at) {
+  final freq = asSpotNum(at['freq'])?.toDouble();
+  if (freq == null) return null;
+  final ourBaseCalls = {
+    for (final call in operation.stationCalls)
+      if (baseCallOf(call) case final base when base.isNotEmpty) base,
+  };
+  final mode = asSpotString(at['mode']);
+  final live = services.spots.spotsBySource;
+  final bySource = operation.assistance
+      ? live
+      : {
+          for (final source in [localSpotSource, ...ownRadioSpotSources]) source: ?live[source],
+        };
+  final marks = services.extensions.spotMarks;
+  return spotDraftAtDial(
+    [
+      for (final spot in services.spotBoard.filteredByOperator(
+        bySource: bySource,
+        vfo: Vfo(freq: freq, band: bandForFrequency(freq), mode: mode),
+      ))
+        if (!spotIsSelfOnly(spot, ourBaseCalls: ourBaseCalls) && (marks.isEmpty || (marks.markingFor(spotIdsOf(spot))?.hiddenBy.isEmpty ?? true))) spot,
+    ],
+    freq: freq,
+    mode: mode,
   );
 }
 

@@ -104,6 +104,7 @@ extension _WipeAndUndo on _LoggingControlsState {
     // types Option+Y into the focused field as "¥".
     for (final (id, step) in const [('logging.nextSuggestion', 1), ('logging.previousSuggestion', -1)]) {
       if (keyBindings.value.claim(id, event) != null) {
+        if (step == 1 && _takeSpotAtDial()) return KeyEventResult.handled;
         _cycleSuggestion(step);
         return KeyEventResult.handled;
       }

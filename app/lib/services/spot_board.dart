@@ -768,3 +768,44 @@ Set<String> spotUnconfirmedRefs(Map<String, dynamic> spot, {required Set<ChaseVe
           for (final ref in judgement.refs) ref.toUpperCase(),
   };
 }
+
+/// How far from the dial, in kHz, a spot is taken to be the station tuned:
+/// a CW spot's rounding and a skimmer's error, a voice spot's whole kHz.
+const _dialCwKHz = 0.15;
+const _dialPhoneKHz = 0.6;
+
+/// The station spotted where the entry is tuned, at [freq] (kHz) in [mode],
+/// as a draft for the logging panel (`LoggingSession.spotAtDial`):
+/// `their.call` and the references the spot names, or null where none is.
+/// The nearest of [spots] in the family of modes, within a signal's reach of
+/// the dial; of two as near, the newer. A spot whose mode is unknown counts
+/// as the entry's.
+Map<String, dynamic>? spotDraftAtDial(List<Map<String, dynamic>> spots, {required double freq, required String? mode}) {
+  final family = superModeForMode(mode);
+  final reach = family == 'CW' ? _dialCwKHz : _dialPhoneKHz;
+  Map<String, dynamic>? best;
+  double? bestOff;
+  for (final spot in spots) {
+    final at = asSpotNum(spot['freq'])?.toDouble();
+    final call = callOfSpot(spot);
+    if (at == null || call == null) continue;
+    final spotMode = asSpotString(spot['mode']);
+    if (spotMode != null && superModeForMode(spotMode) != family) continue;
+    final off = (at - freq).abs();
+    if (off > reach + 1e-9) continue;
+    if (best == null || off < bestOff! - 1e-9 || ((off - bestOff).abs() <= 1e-9 && (timeOfSpot(spot) ?? 0) > (timeOfSpot(best) ?? 0))) {
+      best = spot;
+      bestOff = off;
+    }
+  }
+  if (best == null) return null;
+  final refs = [
+    for (final ref in (best['refs'] as List?) ?? const [])
+      if (ref is Map && asSpotString(ref['type']) != null && (asSpotString(ref['ref']) ?? '').isNotEmpty)
+        {'type': asSpotString(ref['type']), 'ref': asSpotString(ref['ref'])},
+  ];
+  return {
+    'their': {'call': callOfSpot(best)},
+    if (refs.isNotEmpty) 'refs': refs,
+  };
+}

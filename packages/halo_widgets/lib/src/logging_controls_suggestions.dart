@@ -47,6 +47,22 @@ extension _DraftSuggestionPicks on _LoggingControlsState {
     }
   }
 
+  /// Alt-Y with the call field empty: the call
+  /// spotted where the entry is tuned ([LoggingSession.spotAtDial]), put in
+  /// as a pick is — the frequency, band and mode stay the entry's, so the
+  /// radio does not move. False when there is none to take.
+  bool _takeSpotAtDial() {
+    final ask = widget.session.spotAtDial;
+    if (ask == null || _call.isNotEmpty || widget.session.editingQso != null || _fieldsLocked) return false;
+    final freq = _radio.freq;
+    if (freq == null) return false;
+    final draft = ask({'freq': freq, 'mode': _radio.mode});
+    if (draft == null) return false;
+    _applyDraftPatch(draft);
+    if (_callFocus.hasFocus) _callController.selection = TextSelection.collapsed(offset: _callController.text.length);
+    return true;
+  }
+
   /// A tap on the FYI line's [index]th call.
   void _pickSuggestion(int index) {
     final model = widget.session.draftSuggestions;

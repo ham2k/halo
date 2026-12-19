@@ -41,6 +41,7 @@ import 'log_find_bar.dart';
 import 'member_access_watch.dart';
 import 'operation_lifecycle_presentation.dart';
 import 'respot_countdown.dart';
+import 'spot_keys.dart' show spotDraftAtDialFor;
 
 part 'logging_panel_so2r.dart';
 part 'logging_panel_membership.dart';
@@ -1183,6 +1184,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         ),
         onBandTag: (text, at) => putBandTag(widget.services.spots, text, at, enabled: SpottingSettings.localSpots(widget.services.settings)),
         onClearLocalSpots: (at) => clearLocalSpotsAt(widget.services.spots, at),
+        spotAtDial: (at) => spotDraftAtDialFor(widget.services, widget.operation, at),
       ),
       radio: radio == 'B' ? _radioBHookup(context) : _radioAHookup(context, so2r: so2r),
       lookups: LookupHooks(
