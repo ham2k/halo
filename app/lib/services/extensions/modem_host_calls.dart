@@ -364,7 +364,7 @@ class ModemHostCalls {
       'speed': ?_speedEvent(watch.speed),
     },
     HeardStream(:final view, :final state, :final tracked) => _streamOf(view, state, tracked: tracked, tone: true),
-    HeardText(:final view, :final text) => _textOf(view, text, tone: true),
+    HeardText(:final view, :final text, :final own) => _textOf(view, text, tone: true, own: own),
     HeardDecode(:final view) => _decodeOf(view),
     HeardSlot(:final slotMillis, :final decodes) => {
       'type': 'slot',
@@ -406,7 +406,7 @@ class ModemHostCalls {
     'wpm': ?view.wpm,
   };
 
-  static Map<String, Object?> _textOf(ModemStreamView view, ModemTextEvent text, {required bool tone}) => {
+  static Map<String, Object?> _textOf(ModemStreamView view, ModemTextEvent text, {required bool tone, bool own = false}) => {
     'type': 'text',
     'streamId': view.id,
     'text': text.text,
@@ -418,6 +418,7 @@ class ModemHostCalls {
     'confidence': ?text.confidence,
     'wpm': ?(text.wpm ?? view.wpm),
     'voice': ?text.voice,
+    if (own) 'own': true,
   };
 
   /// WSJT-X's `decode`, by its field names, so the code that reads WSJT-X

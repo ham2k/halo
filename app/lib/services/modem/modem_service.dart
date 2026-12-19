@@ -237,6 +237,23 @@ const kModemHintsMax = 2000;
 /// The CW decoder's own expected speed, where none is set.
 const kCwDefaultWpm = 20.0;
 
+/// How often a CW watch looks at whether its radio is on the air.
+const kOnAirPoll = Duration(milliseconds: 50);
+
+/// How long before the radio is seen on the air its text is still the
+/// operator's: a rig's own report of keying, through the operator's paddle,
+/// reaches the app a CAT poll after the sidetone starts.
+const kOnAirLeadMicros = 500000.0;
+
+/// How long after the radio is seen back on receive its text is still the
+/// operator's: the last element's sidetone and the report's own lag. A
+/// station answering at once starts later than this.
+const kOnAirTailMicros = 200000.0;
+
+/// The most transmissions a watch remembers: more than a word read late
+/// reaches back over.
+const kOnAirSpansKept = 16;
+
 /// [speed] said to a CW modem or skimmer: the decoder's own for null.
 void _setSpeedOn(Modem modem, ModemSpeed? speed) {
   modem
@@ -268,9 +285,13 @@ final class HeardStream extends ModemHeard {
 
 /// A piece of text read on [view].
 final class HeardText extends ModemHeard {
-  HeardText(this.view, this.text);
+  HeardText(this.view, this.text, {this.own = false});
   final ModemStreamView view;
   final ModemTextEvent text;
+
+  /// Read while the radio was transmitting: the operator's own sending, in
+  /// the radio's sidetone or monitor, not a station on the air.
+  final bool own;
 }
 
 /// An FT8 or FT4 message decoded.
@@ -312,6 +333,14 @@ class ModemService {
 
   /// Where a skimmer's IQ comes from.
   final RadioIq _iq;
+
+  /// Whether [radio] (a station node) is on the air: a logging set's radio
+  /// as its set has it (its rig, its PTT, or its keyer sending); any other by
+  /// its rig's own report.
+  bool _onAir(String radio) => switch (cat.setOfRadio(radio)) {
+    final set? => cat.isTransmitting(set),
+    null => cat.stateFor(radio).telemetry.isTransmitting,
+  };
 
   /// The engine a skimmer's modem opens on: the one the radios' audio runs
   /// through.
@@ -466,6 +495,11 @@ class ModemWatch extends ChangeNotifier {
   ModemProblem? _problem;
   ModemProblem? get problem => _problem;
 
+  /// The radio's transmissions, on [AudioEngine.nowMicros]'s clock, the
+  /// latest last, one without an end while it is still on the air.
+  final List<({double from, double? to})> _onAirSpans = [];
+  Timer? _onAirPoll;
+
   @visibleForTesting
   Modem? get modem => _modem;
 
@@ -601,6 +635,7 @@ class ModemWatch extends ChangeNotifier {
 
   void _onCat() {
     _noteDial();
+    if (_onAirPoll != null) _noteOnAir();
     final source = _service._dataOff(radio) ? null : _service._receiveAudio(radio);
     if (source != null && identical(source, _source) && _modem != null && !_modem!.isClosed) {
       _restamp();
@@ -620,6 +655,7 @@ class ModemWatch extends ChangeNotifier {
       _modem = modem;
       _source = source;
       _events = modem.events.listen(_onEvent, onDone: _onModemDone);
+      if (kind == DecoderKind.cw) _onAirPoll ??= Timer.periodic(kOnAirPoll, (_) => _noteOnAir());
       _setProblem(null);
       if (hadStreams) notifyListeners();
       _apply();
@@ -706,7 +742,7 @@ class ModemWatch extends ChangeNotifier {
         if (view == null) return;
         view._hear(event);
         if (event.wpm != null) view.wpm = event.wpm;
-        _heard.add(HeardText(view, event));
+        _heard.add(HeardText(view, event, own: _sentOnAir(event)));
       case ModemDecodeEvent():
         final dial = _dialOver(event.slotMillis + kind.slot.inMilliseconds ~/ 2);
         final view = ModemDecodeView(event, dialKHz: dial.kHz, rfHz: rfHzFor(dial.kHz, dial.mode, event.audioHz));
@@ -736,6 +772,27 @@ class ModemWatch extends ChangeNotifier {
         return;
     }
     notifyListeners();
+  }
+
+  /// Notes the radio going on the air or coming off it.
+  void _noteOnAir() {
+    final on = _service._onAir(radio);
+    final was = _onAirSpans.isNotEmpty && _onAirSpans.last.to == null;
+    if (on == was) return;
+    final now = AudioEngine.nowMicros();
+    if (on) {
+      _onAirSpans.add((from: now, to: null));
+      if (_onAirSpans.length > kOnAirSpansKept) _onAirSpans.removeAt(0);
+    } else {
+      _onAirSpans.last = (from: _onAirSpans.last.from, to: now);
+    }
+  }
+
+  /// Whether [text] began while the radio was on the air.
+  bool _sentOnAir(ModemTextEvent text) {
+    final at = text.monoMicros;
+    if (at == null) return false;
+    return _onAirSpans.any((span) => at >= span.from - kOnAirLeadMicros && (span.to == null || at <= span.to! + kOnAirTailMicros));
   }
 
   void _onModemDone() {
@@ -803,6 +860,9 @@ class ModemWatch extends ChangeNotifier {
     _source = null;
     _tracked = null;
     _reversed = null;
+    _onAirPoll?.cancel();
+    _onAirPoll = null;
+    _onAirSpans.clear();
   }
 }
 

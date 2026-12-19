@@ -83,6 +83,15 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
   @override
   final scheduledKeying = <bool Function()>{};
 
+  /// Whether the radio, set A's, is on the air.
+  bool transmitting = false;
+
+  @override
+  bool isRadio1(String uuid) => true;
+
+  @override
+  bool isTransmitting(String radio) => transmitting;
+
   void changed() => notifyListeners();
 }
 
@@ -116,6 +125,19 @@ Future<void> _play(AudioEndpoint source, Float32List signal) async {
   for (var at = 0; at < signal.length && !source.isClosed; at += 480) {
     source.push(Float32List.sublistView(signal, at, math.min(at + 480, signal.length)));
     if (at % 4800 == 0) await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// [signal] pushed no faster than it would arrive from a radio: the time
+/// the modem stamps on a word is when its frames reached the engine.
+Future<void> _playLive(AudioEndpoint source, Float32List signal) async {
+  final clock = Stopwatch()..start();
+  var at = 0;
+  while (at < signal.length && !source.isClosed) {
+    final due = math.min(signal.length, clock.elapsedMicroseconds * AudioEngine.rate ~/ 1000000);
+    if (due > at) source.push(Float32List.sublistView(signal, at, due));
+    at = math.max(at, due);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
   }
 }
 
@@ -265,6 +287,24 @@ void main() {
     final piece = events.firstWhere((e) => e['type'] == 'text');
     expect(piece['streamId'], stream['id']);
     expect(piece.keys, containsAll(['final', 'timeMillis', 'audioHz']));
+    expect(events.where((e) => e['type'] == 'text' && e.containsKey('own')), isEmpty, reason: 'the radio never went on the air');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The operator's sidetone lands on the stream of the station at their
+  // pitch: an extension that cannot tell it apart shows it as that
+  // station's copy.
+  test("a CW modem's text read while the radio is on the air says it is the operator's own", () async {
+    await open('reader', {'kind': 'cw'});
+    cat.transmitting = true;
+    audio = engine.addPushed();
+    cat.changed();
+    await Future<void>.delayed(kOnAirPoll * 3);
+    await _playLive(audio!, _cq());
+    await _playLive(audio!, _cq());
+    final events = await heardWhen('reader', 'a whole CQ', (events) => events.where((e) => e['type'] == 'text').map((e) => e['text']).join().contains('CQ'));
+    final texts = events.where((e) => e['type'] == 'text');
+    expect(texts, isNotEmpty);
+    expect(texts.map((e) => e['own']), everyElement(isTrue));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   // One modem per radio and kind: an extension and the pane steer the same

@@ -450,7 +450,7 @@ ft8.onstate = (s) => s.problem && host.log(`FT8: ${s.problem}`) // { kind, probl
 
 const cw = host.modems.open("cw", { radio: "A" })
 cw.onstream = (s) => {} // { id, state, tracked, audioHz, widthHz, rfHz?, snr?, wpm? }
-cw.ontext = (t) => {}   // { streamId, text, final, timeMillis, audioHz, rfHz?, snr?, confidence?, wpm?, voice? }
+cw.ontext = (t) => {}   // { streamId, text, final, timeMillis, audioHz, rfHz?, snr?, confidence?, wpm?, voice?, own? }
 const id = await cw.track({ audioHz: 650 }) // read one station at 650 Hz
 await cw.search()                           // find every station, up to four
 ```
@@ -479,7 +479,10 @@ follows the radio opens that kind, and asks again when the radio moves.
   not. In CW a word is final once five more characters follow it, or the
   station pauses, read whole at the speed that fits it; until then it,
   and what was read mark by mark after it, may still read differently. A CW stream tells apart two stations
-  taking turns on it, and its text's `voice` says which sent each word. A
+  taking turns on it, and its text's `voice` says which sent each word.
+  `own: true` marks a word that began while the radio was on the air: the
+  operator's own sending, heard in the radio's sidetone or monitor, on the
+  stream of whatever station sits at their pitch. A
   CW stream the search found moves with the radio's dial, its
   `audioHz` following its station, and is `lost` once moved past 300 to
   1200 Hz. `rfHz` is where the station is on the air while the radio's

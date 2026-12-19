@@ -4231,7 +4231,9 @@ export interface ModemStream {
 /// A piece of text a CW or RTTY stream read: `final` once it will not be
 /// read again differently. `timeMillis` is when the app read it. `voice`
 /// says which of the stations taking turns on a CW stream sent it: an id
-/// the stream gives each station it tells apart. Extension API 35.
+/// the stream gives each station it tells apart. `own: true` marks a CW
+/// text read while the radio was on the air: the operator's own sending, in
+/// the radio's sidetone or monitor. Extension API 35.
 export interface ModemText {
   streamId: number
   text: string
@@ -4243,6 +4245,7 @@ export interface ModemText {
   confidence?: number
   wpm?: number
   voice?: number
+  own?: boolean
 }
 
 /// An FT8 or FT4 message, by the field names of WSJT-X's `decode`: `time`

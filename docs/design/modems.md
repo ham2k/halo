@@ -210,6 +210,14 @@ close the modem from inside its handler.
   voice's speed and inside its level and pitch is that voice. Each word is
   read at its own speed, so a 5NN keyed fast does not move how the rest
   of the exchange reads. Text events carry the voice's id.
+- **The operator's own sending.** The radio's sidetone or monitor puts
+  what the operator sends in its receive audio, at their pitch, where it
+  joins the stream of the station being worked. A CW watch looks at
+  whether its radio is on the air every 50 ms (its set's rig, PTT or
+  keyer, or for a radio no set works, its rig's report) and keeps when,
+  on the engine's clock; a word that began from half a second before a
+  transmission to 0.2 s after it is marked `own`. The lead covers a rig
+  that reports a paddle's keying a CAT poll late.
 - **Hinted words.** `halo_modem_hint` gives a CW modem, or each channel
   of the CW skimmer, the words its operation expects (calls worked and
   spotted, the exchange), replacing those given before; the app passes on

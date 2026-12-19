@@ -42,6 +42,15 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
   @override
   EquipmentNode? nodeFor(String uuid) => null;
 
+  /// Whether the radio, set A's, is on the air.
+  bool transmitting = false;
+
+  @override
+  bool isRadio1(String uuid) => true;
+
+  @override
+  bool isTransmitting(String radio) => transmitting;
+
   void changed() => notifyListeners();
 }
 
@@ -229,6 +238,19 @@ Future<void> _play(AudioEndpoint source, Float32List signal) async {
   for (var at = 0; at < signal.length && !source.isClosed; at += 480) {
     source.push(Float32List.sublistView(signal, at, math.min(at + 480, signal.length)));
     if (at % 4800 == 0) await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// [signal] pushed no faster than it would arrive from a radio: the time
+/// the modem stamps on a word is when its frames reached the engine.
+Future<void> _playLive(AudioEndpoint source, Float32List signal) async {
+  final clock = Stopwatch()..start();
+  var at = 0;
+  while (at < signal.length && !source.isClosed) {
+    final due = math.min(signal.length, clock.elapsedMicroseconds * AudioEngine.rate ~/ 1000000);
+    if (due > at) source.push(Float32List.sublistView(signal, at, due));
+    at = math.max(at, due);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
   }
 }
 
@@ -498,6 +520,36 @@ void main() {
       await waitFor('the word read', () => watch.streams.any((s) => s.text.contains('TEST')));
       expect(watch.streams, hasLength(1));
       expect(watch.streams.single.audioHz, 900);
+    });
+
+    // The radio's sidetone, or its monitor, puts the operator's own sending
+    // in the receive audio, at the operator's pitch: unmarked, it joins the
+    // copy of the station being worked there, as if that station sent it.
+    test("marks what it reads while the radio is on the air as the operator's, and a station answering after as not", () async {
+      final watch = modems.watch('a', DecoderKind.cw);
+      addTearDown(watch.release);
+      final texts = <HeardText>[];
+      final listening = watch.heard.listen((heard) => heard is HeardText ? texts.add(heard) : null);
+      addTearDown(listening.cancel);
+      heard = engine.addPushed();
+      cat.changed();
+
+      cat.transmitting = true;
+      await Future<void>.delayed(kOnAirPoll * 3);
+      await _playLive(heard!, _cw('CQ TEST'));
+      cat.transmitting = false;
+      await Future<void>.delayed(kOnAirPoll * 3 + Duration(microseconds: kOnAirTailMicros.round()));
+      await _playLive(heard!, _cw('N0DEV'));
+      await _play(heard!, Float32List(AudioEngine.rate * 2));
+      await waitFor('both read', () => texts.any((t) => t.text.isFinal && t.text.text.contains('N0DEV')));
+
+      final words = [
+        for (final t in texts)
+          if (t.text.isFinal && t.text.text.trim().isNotEmpty) (t.text.text.trim(), t.own),
+      ];
+      expect(words.last, ('N0DEV', false));
+      expect(words.take(words.length - 1), everyElement(isA<(String, bool)>().having((w) => w.$2, 'own', isTrue)));
+      expect(words.map((w) => w.$1).join(' '), contains('TEST'));
     });
 
     // The station reports changes many times a second: a watch that tried
