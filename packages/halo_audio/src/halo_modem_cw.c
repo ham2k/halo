@@ -70,6 +70,7 @@
 #define CW_FOUND_DROP_BLOCKS 3750   // 15 s with no mark: a found stream is lost
 #define CW_REPORT_BLOCKS 500        // 2 s between a locked stream's figures
 #define CW_SETTLE_BLOCKS 100        // 0.4 s for a new stream's floor, keying nothing
+#define CW_SETTLE_KEYED_DB 10.0     // the settle's median this far over its lowest fifth: a station keyed through it
 #define CW_MARKS 16                 // marks the dot length is learnt from
 #define CW_HELD 48                  // keying held while a new station's speed is learnt
 #define CW_PEAK_HOLD_BLOCKS 200     // 0.8 s with nothing clear of the floor: the station's peak is forgotten
@@ -153,6 +154,7 @@
 #define CW_CLICK_SHORT 8            // blocks a click's mark lasts at most: a 37 wpm dot
 #define CW_CLICK_RUN 4              // clicks in a row that close a stream
 #define CW_CLICK_APART 0.5          // of them, clicks at most: a station of its own
+#define CW_MAX_BESIDE 4             // another decoder's streams a skimmer's channel is judged against
 #define CW_ABSORBED 4
 #define CW_ABSORBED_BLOCKS 2500     // 10 s unseen: a peak a stream was merged from is free again
 #define CW_PI 3.14159265358979323846
@@ -204,10 +206,11 @@ typedef struct {
   int64_t id;
   int found;  // opened by the search, not tracked
   // Its marks beside a much louder stream, and those that were its clicks,
-  // each weighed less as more follow; the clicks in a row; the key's last
-  // state, and the tick its last mark started.
+  // each weighed less as more follow; the clicks in a row; whether a much
+  // louder stream was beside it at its last mark; the key's last state,
+  // and the tick its last mark started.
   double click_marks, click_hits;
-  int click_was_key, click_run;
+  int click_was_key, click_run, click_louder;
   int64_t click_from;
   double hz;
   double width;
@@ -220,6 +223,7 @@ typedef struct {
   double block_power;
   int levels_ready;
   double noise_median_db;
+  double settle_db[CW_SETTLE_BLOCKS];  // each block's level while the floor settles
   double noise_db;
   double signal_db;
   int key;      // the committed key
@@ -312,6 +316,14 @@ typedef struct Cw {
   int tick_at;    // samples into the current comparison tick
   int64_t ticks;  // comparison ticks, a block each
   double shift_hz;  // to move the found streams by, at the next samples
+  // A skimmer's channel: its one stream is the skimmer's search's find, and
+  // the much louder stations near it are other channels' streams, judged
+  // against for clicks as its own neighbours are, each at its decoder's
+  // tick less this one's.
+  int skimmed;
+  const CwStream* beside[CW_MAX_BESIDE];
+  int64_t beside_offset[CW_MAX_BESIDE];
+  int beside_count;
   // Words known: each slot a word's hash, its low bit set for one an
   // extension hinted.
   uint32_t lexicon[CW_LEXICON];
@@ -1207,6 +1219,8 @@ static void cw_forget(Cw* cw, CwStream* st) {
   st->dot_ms = 1200.0 / cw->initial_wpm;
 }
 
+static int cw_compare_double(const void* a, const void* b);
+
 // One 4 ms reading, [p] its power in dB, ending at [frame].
 static void cw_block(Cw* cw, CwStream* st, double p, int64_t frame, ModemEmit* emit) {
   st->blocks++;
@@ -1226,6 +1240,19 @@ static void cw_block(Cw* cw, CwStream* st, double p, int64_t frame, ModemEmit* e
   // but for a floor that was set too high.
   if (!st->drowned || settling) st->noise_median_db += p > st->noise_median_db ? step : -step;
   else if (p < st->noise_median_db) st->noise_median_db -= step;
+  // A stream opened on a station already keying, more mark than space as
+  // a call is, settles its median on the marks, and reads nothing until a
+  // long pause brings it down: its spaces, the settle's lowest fifth, are
+  // the floor. Noise's lowest fifth is some 5 dB under its median, and a
+  // carrier's is the carrier.
+  if (settling) st->settle_db[st->blocks - 1] = p;
+  if (st->blocks == CW_SETTLE_BLOCKS) {
+    double sorted[CW_SETTLE_BLOCKS];
+    memcpy(sorted, st->settle_db, sizeof sorted);
+    qsort(sorted, CW_SETTLE_BLOCKS, sizeof(double), cw_compare_double);
+    double low = sorted[CW_SETTLE_BLOCKS / 5];
+    if (sorted[CW_SETTLE_BLOCKS / 2] - low > CW_SETTLE_KEYED_DB) st->noise_median_db = low;
+  }
   st->noise_db = st->noise_median_db + 1.6;
   // The peak follows only what stands clear of the floor. Left to sink
   // after its station has gone, it would pass within a few dB of the floor
@@ -1423,9 +1450,12 @@ static void cw_tick(Cw* cw, int64_t frame, ModemEmit* emit) {
   cw_compare(cw, emit);
 }
 
-// Whether [o]'s level jumped as a key's edge does about tick [at].
-static int cw_edge_near(const Cw* cw, const CwStream* o, int64_t at) {
-  for (int64_t t = at - CW_CLICK_BLOCKS; t <= at + CW_CLICK_BLOCKS && t <= cw->ticks; t++) {
+// Whether [o]'s level jumped as a key's edge does about tick [at], its
+// own decoder's.
+// Whether [o]'s keying has an edge near tick [at], [last] the latest tick
+// its ring holds.
+static int cw_edge_near(const CwStream* o, int64_t at, int64_t last) {
+  for (int64_t t = at - CW_CLICK_BLOCKS; t <= at + CW_CLICK_BLOCKS && t <= last; t++) {
     if (t - 2 < o->first_tick) continue;
     if (fabs(o->ring_db[t % CW_RING] - o->ring_db[(t - 2) % CW_RING]) >= CW_CLICK_EDGE_DB) return 1;
   }
@@ -1445,31 +1475,51 @@ static void cw_clicks(Cw* cw, ModemEmit* emit) {
     st->click_was_key = st->key;
     if (starts) st->click_from = read;
     if (!(starts || ends) || !st->levels_ready) continue;
+    int found = st->found || cw->skimmed;
     int louder = 0, edge = 0;
-    for (int j = 0; j < CW_MAX_STREAMS; j++) {
-      const CwStream* o = &cw->streams[j];
+    for (int j = 0; j < CW_MAX_STREAMS + cw->beside_count; j++) {
+      const CwStream* o = j < CW_MAX_STREAMS ? &cw->streams[j] : cw->beside[j - CW_MAX_STREAMS];
+      int64_t offset = j < CW_MAX_STREAMS ? 0 : cw->beside_offset[j - CW_MAX_STREAMS];
       if (j == i || !o->used || !o->levels_ready || o->signal_db - st->signal_db < CW_CLICK_DB) continue;
       louder = 1;
-      edge = edge || cw_edge_near(cw, o, st->click_from);
+      // Its own decoder's streams hold this tick; another's, beside it,
+      // has moved on past its last.
+      edge = edge || cw_edge_near(o, st->click_from + offset, o->owner == cw ? cw->ticks : o->owner->ticks - 1);
     }
+    st->click_louder = louder;
     if (!louder) {
       st->click_run = 0;
       continue;
     }
     if (starts) {
-      // Found beside a much louder station and not yet read: held until its
-      // marks show whether they are that one's clicks.
-      if (st->found && st->voice_count == 0 && st->tail_count == 0) st->quiet = 1;
+      // Found beside a much louder station and nothing yet read: held
+      // until its marks show whether they are that one's clicks. Words it
+      // holds back to read with what follows are already said, and held,
+      // would go unsaid.
+      if (found && st->voice_count == 0 && st->tail_count == 0 && st->held_word[0] == '\0') st->quiet = 1;
       continue;
     }
     int click = edge && read - st->click_from <= CW_CLICK_SHORT;
     st->click_marks = st->click_marks * CW_CLICK_KEEP + 1;
     st->click_hits = st->click_hits * CW_CLICK_KEEP + click;
     st->click_run = click ? st->click_run + 1 : 0;
-    // Closed with what it holds unsaid, the clicks before these among it,
-    // and not absorbed as a sideband is: the search may open a stream here
-    // again, held until it shows a station of its own.
-    if (st->found && st->click_run >= CW_CLICK_RUN) {
+    // Closed, and not absorbed as a sideband is: the search may open a
+    // stream here again, held until it shows a station of its own. One
+    // already judged a station's own says what it read up to its last
+    // mark longer than a click, that station's last words: the clicks
+    // keep them from ending at a pause, and some came before the louder
+    // stream could judge them. One held says nothing, the clicks before
+    // these among what it holds.
+    if (found && st->click_run >= CW_CLICK_RUN && !st->quiet) {
+      while (st->runs_count > 0 && (!st->runs[st->runs_count - 1].mark || st->runs[st->runs_count - 1].ms <= CW_CLICK_SHORT * CW_BLOCK_MS)) st->runs_count--;
+      if (st->runs_count == 0) {
+        // Its last words already final: what it says still pending is clicks.
+        st->tail_count = 0;
+        st->held_word[0] = '\0';
+        cw_say_tail(st, emit);
+      }
+      cw_close(st, emit);
+    } else if (found && st->click_run >= CW_CLICK_RUN) {
       st->runs_count = 0;
       st->tail_count = 0;
       st->held_word[0] = '\0';
@@ -1530,7 +1580,9 @@ static void cw_compare(Cw* cw, ModemEmit* emit) {
       if (on_q < CW_SYNC_ON || q->mark_count < CW_SYNC_MARKS) apart = 0;
       else apart = on_o < CW_SYNC_ON / 2 || p->both / fmin(on_q, on_o) <= CW_SYNC_APART;
     }
-    int own = q->click_marks == 0 || (q->click_marks >= CW_CLICK_MARKS && q->click_hits <= CW_CLICK_APART * q->click_marks);
+    // Beside a much louder stream, its marks judged first: let out on its
+    // first, a click is said.
+    int own = q->click_marks >= CW_CLICK_MARKS ? q->click_hits <= CW_CLICK_APART * q->click_marks : !q->click_louder;
     if ((apart || q->held_count >= CW_HELD) && own) cw_promote(q, emit);
   }
 }

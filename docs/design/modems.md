@@ -141,6 +141,10 @@ close the modem from inside its handler.
   stay out; power in 4 ms blocks.
 - **Finds its floor and peak.** The floor follows the median of the blocks'
   power in dB (fast while settling, slow while keyed), read 1.6 dB above it.
+  A stream opened on a station already keying, more mark than space as a
+  call is, would settle on the marks and read nothing until a long pause:
+  where the first 0.4 s's median stands more than 10 dB over their lowest
+  fifth, that fifth, the spaces, is the floor.
   The peak rises only on blocks 10 dB over the floor. A stream keys only with
   10 dB between them (`set("min_snr", db)`, 3 to 40; 0 is the 10). A peak
   no block has stood that clear of for 0.8 s is forgotten: one that only
@@ -272,8 +276,10 @@ told apart by **when** they key, not by how far apart they are:
   12 ms of that one's edge and lasting at most 32 ms, is that one's click.
   A found stream beside a stream 15 dB louder says nothing until six
   marks show at most half of them clicks; four clicks in a row close a
-  found stream, its held text unsaid. The search may open a stream there
-  again, judged afresh.
+  found stream. One still held says nothing; one already shown says what
+  it read up to its last mark longer than a click, its station's last
+  words, which the clicks kept from ending at a pause. The search may
+  open a stream there again, judged afresh.
 
 ## 5. RTTY
 
@@ -605,9 +611,26 @@ watch reads the radio's audio passband.
   - **Finding stations.** Every quarter second, a Hann-windowed FFT with
     bins of 25 Hz or less, its power averaged and smoothed, finds the
     peaks 12 dB (`threshold`) over the median, placed between bins by a
-    parabola. A peak within 150 Hz of a stronger one and 25 dB under it is
-    that one's skirt. A station within 60 Hz of a channel is that
-    channel's: none opens closer to another.
+    parabola. A station within 60 Hz of a channel is that channel's: none
+    opens closer to another.
+  - **Sidebands.** A loud station's keying puts peaks either side of it,
+    clear of the floor: some 60 dB under it a few hundred Hz off for a
+    shaped key, out past 5 kHz for a hard one, and as wide for unshaped
+    RTTY. Its **skirt** is how far under it they may stand: 25 dB near
+    it, else 50 dB at 1 kHz, 20 dB more a decade on, as a hard key's
+    clicks fall away. A peak further under a stronger one than its skirt
+    is that one's, and no station; a station as deep is lost in them.
+    For CW the skirt reaches 2 kHz: past it a shaped key's sidebands are
+    long gone, and a peak that deep is judged as a click is, not dropped.
+  - **Clicks** (`cwskim`). A peak within 20 dB of a louder station's
+    skirt, and 15 dB under it, or under the skirt past its reach, may be a
+    harder key's click. Its channel opens held: its decoder hears its marks
+    against the four loudest such channels' keying, at the same moment on
+    each, as the CW kind does its neighbours' (§ 4). It shows once its
+    marks are its own, and four clicks in a row close it, to be found and
+    judged again. Eight are held at most, the strongest first: a hard
+    key's clicks, closed and found again in turn, would hold every channel
+    there is.
   - **Reading them.** Each carrier gets a channel, up to `streams` (64, the
     most), the nearest channel claiming it, and the channel follows it
     by half its error each look: mixed to zero, filtered down to its own

@@ -23,15 +23,16 @@ const iqRate = 96000;
 const center = 7030000.0;
 
 /// A station sending [text] at [offsetHz] from the IQ's centre, [wpm], with
-/// [lead] seconds before it; 5 ms raised-cosine edges.
+/// [lead] seconds before it; raised-cosine edges [edge] seconds long.
 class Station {
-  const Station(this.text, this.offsetHz, {this.wpm = 22, this.amplitude = 0.1, this.lead = 0.5});
+  const Station(this.text, this.offsetHz, {this.wpm = 22, this.amplitude = 0.1, this.lead = 0.5, this.edge = 0.005});
 
   final String text;
   final double offsetHz;
   final double wpm;
   final double amplitude;
   final double lead;
+  final double edge;
 }
 
 /// The keying of [text]: on and off runs, in dots.
@@ -64,8 +65,8 @@ Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, 
     out[2 * i] = r * math.cos(2 * math.pi * v);
     out[2 * i + 1] = r * math.sin(2 * math.pi * v);
   }
-  final edge = (0.005 * rate).round();
   for (final s in stations) {
+    final edge = math.max(1, (s.edge * rate).round());
     final dot = (1.2 / s.wpm * rate).round();
     var at = (s.lead * rate).round();
     for (final (on, dots) in _keying(s.text)) {
@@ -273,6 +274,136 @@ void main() {
     addTearDown(modem.close);
     final events = modem.feedIq(band([const Station('CQ DE N0DEV K', 5000), const Station('CQ DE N0DEV K', 5055)], 5), rate: iqRate, centerHz: center);
     expect(opened(events, center + 5027, within: 100), hasLength(1));
+  });
+
+  // A loud station's keying puts sidebands either side of it, peaks clear
+  // of the band's floor: hundreds of Hz off for a shaped key, kilohertz
+  // off for a hard one. A channel on one reads a line of Es and Is in step
+  // with the station's copy, and a hard key fills every channel there is.
+  for (final (wpm, amplitude, edge) in [(22.0, 0.5, 0.005), (35.0, 1.0, 0.005), (25.0, 0.2, 0.0001), (25.0, 1.0, 0.0001)]) {
+    test('opens no stream on a loud station\'s keying sidebands, at $wpm wpm, $amplitude, ${edge * 1000} ms edges', () {
+      final modem = Modem.offlineIq('cwskim');
+      addTearDown(modem.close);
+      const text = 'CQ CQ DE N0DEV N0DEV K TEST N0DEV CQ CQ DE N0DEV N0DEV K';
+      final events = modem.feedIq(
+        band([Station(text, 5000, wpm: wpm, amplitude: amplitude, edge: edge)], 14),
+        rate: iqRate,
+        centerHz: center,
+      );
+      final ids = events.whereType<ModemStreamEvent>().map((e) => e.id).toSet();
+      expect(ids.map((id) => where(events)[id] ?? 0).map((hz) => hz - center), [closeTo(5000, 20)]);
+      expect(heard(events, ids.single), contains('DE N0DEV N0DEV K TEST'));
+    });
+  }
+
+  // A station of its own beside a loud one keys apart from it: held while
+  // its marks are judged against the loud one's edges, it must come out
+  // read. Once it stops, the loud one's clicks close its stream, and must
+  // not take its last words with them.
+  test('reads a weak station 400 Hz from a loud one, its marks not taken for clicks', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band([
+        const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV CQ CQ DE N0DEV N0DEV K', 5000, wpm: 28, amplitude: 0.5),
+        const Station('CQ CQ DE K1ABC K1ABC K', 5400, amplitude: 0.01, lead: 0.8),
+      ], 16),
+      rate: iqRate,
+      centerHz: center,
+    );
+    final ids = opened(events, center + 5400);
+    expect(ids, hasLength(1));
+    expect(heard(events, ids.single), endsWith('K1ABC K1ABC K'));
+  });
+
+  // A shaped key's sidebands are gone a few kilohertz out, where a hard
+  // key's skirt still lies: a station as far under the loud one there is a
+  // station of its own, judged by its marks, not dropped unread.
+  test('reads a station far under a loud one, kilohertz from it', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band(
+        [
+          const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV CQ CQ DE N0DEV N0DEV K', 5000, amplitude: 1.0),
+          const Station('CQ DE K1ABC K1ABC K', 8000, wpm: 28, amplitude: 0.0005, lead: 0.8),
+        ],
+        14,
+        sigma: 0.0001,
+      ),
+      rate: iqRate,
+      centerHz: center,
+    );
+    final ids = opened(events, center + 8000);
+    expect(ids, hasLength(1));
+    expect(heard(events, ids.single), endsWith('DE K1ABC K1ABC K'));
+  });
+
+  // A station that signs and pauses has its words made final; the loud
+  // one's clicks after that are what is left pending when they close its
+  // stream, and they must not stay as its last text.
+  test('a weak station beside a loud one, closed on its clicks after a pause, ends on its own words', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band([
+        const Station('CQ CQ DE N0DEV', 5000, wpm: 28, amplitude: 0.5),
+        const Station('DE K1ABC K', 5400, amplitude: 0.01, lead: 0.8),
+        const Station('TEST TEST TEST', 5000, wpm: 28, amplitude: 0.5, lead: 8.5),
+      ], 13),
+      rate: iqRate,
+      centerHz: center,
+    );
+    final ids = opened(events, center + 5400);
+    expect(ids, hasLength(1));
+    expect(heard(events, ids.single), endsWith('K1ABC K'));
+  });
+
+  // A station read before a loud one starts beside it has been shown: held
+  // again, the words it has not yet made final would go unsaid.
+  test('a station already shown when a loud one starts beside it says its words', () {
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(
+      band([const Station('CQ CQ', 5400, amplitude: 0.01), const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV', 5000, wpm: 28, amplitude: 0.5, lead: 3.0)], 12),
+      rate: iqRate,
+      centerHz: center,
+    );
+    final ids = opened(events, center + 5400);
+    expect(ids, hasLength(1));
+    final said = events.whereType<ModemTextEvent>().where((e) => e.streamId == ids.single && e.isFinal).map((e) => e.text).join();
+    expect(said, contains('CQ'));
+  });
+
+  // A channel opens on a station already keying, and a call is more mark
+  // than space: a floor settled on the median of what it hears settles on
+  // the marks, and the stream reads nothing until a long pause. Where in
+  // the call the channel opens turns with the search's quarter second.
+  for (final lead in [0.0, 0.05, 0.1, 0.15, 0.2]) {
+    test('reads a station whose channel opens in the middle of its call, $lead s into a search', () {
+      final modem = Modem.offlineIq('cwskim');
+      addTearDown(modem.close);
+      final events = modem.feedIq(
+        band([Station('CQ CQ CQ DE K1ABC K1ABC K', 5000, lead: lead)], 18),
+        rate: iqRate,
+        centerHz: center,
+      );
+      final ids = opened(events, center + 5000);
+      expect(ids, hasLength(1));
+      expect(heard(events, ids.single), endsWith('CQ CQ DE K1ABC K1ABC K'));
+    });
+  }
+
+  // An RTTY station's shifts have sidebands too, kilohertz wide when its
+  // keying is not shaped: each would be a channel reading noise.
+  test('the RTTY skimmer opens no stream on a loud station\'s sidebands', () {
+    final iq = band(const [], 10);
+    addRtty(iq, 'CQ CQ DE N0DEV N0DEV K TEST N0DEV CQ CQ', 5000, amplitude: 1);
+    final modem = Modem.offlineIq('rttyskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    final ids = events.whereType<ModemStreamEvent>().map((e) => e.id).toSet();
+    expect(ids.map((id) => where(events)[id] ?? 0).map((hz) => hz - center), [closeTo(5000, 20)]);
   });
 
   // A range on another band than the IQ's reads nothing: without saying so,

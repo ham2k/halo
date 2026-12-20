@@ -10,7 +10,10 @@
 // no more than the range needs. The search transforms that, Welch-averaged
 // over half a second, and finds the tones that stand clear of the range's
 // median, as the CW kind's own search does across an audio passband: a CW
-// station is one, an RTTY station two, 170 Hz apart. Each station gets a
+// station is one, an RTTY station two, 170 Hz apart. A peak under a
+// louder one's skirt is its keying's sidebands; a CW channel near enough
+// to a louder one for its clicks opens held, its decoder judging its marks
+// against that one's keying. Each station gets a
 // channel: mixed to zero, filtered down to its own rate, narrowed to a
 // kilohertz there, brought to 8 kHz, and raised by 1 kHz for a decoder of
 // its own that hears nothing but that one station: CW at a 1 kHz pitch,
@@ -44,8 +47,11 @@
 #define SKIM_SEARCH_EVERY_S 0.25
 #define SKIM_RISE_DB 12.0
 #define SKIM_SEPARATION_HZ 60.0
-#define SKIM_SHADOW_HZ 150.0
-#define SKIM_SHADOW_DB 25.0
+#define SKIM_SHADOW_DB 25.0          // a peak this far under a stronger one beside it is that one's keying
+#define SKIM_SKIRT_DB 50.0           // and a kilohertz off, this far under, 20 dB more a decade on: a hard key's sidebands
+#define SKIM_CLICK_DB 20.0           // a peak this much less under: maybe a harder key's, its marks judged
+#define SKIM_SKIRT_HZ 2000.0         // past this, a CW peak under the skirt is judged, not dropped: a shaped key's sidebands are gone
+#define SKIM_MAX_HELD 8              // CW channels held at once: a hard key's clicks would hold every one there is
 #define SKIM_DROP_S 15.0
 #define SKIM_MAX_PEAKS 256
 #define SKIM_HALFBAND_TAPS 23         // 4n + 3: every other tap but the middle one is zero
@@ -75,6 +81,7 @@ typedef struct {
   int out_n;
   int64_t cw_frames;
   double last_seen_s;
+  double db;   // its station's peak over the range's median, at the last search
   Cw* cw;      // a CW skimmer's decoder
   Rtty* rtty;  // an RTTY skimmer's
   ModemEmit emit;
@@ -250,9 +257,10 @@ static void skim_report(Skim* s, SkimChannel* ch) {
   else cw_report(&ch->cw->streams[0], &ch->emit);
 }
 
+// A CW channel's stream its decoder closed on clicks has said all it will.
 static void skim_close_channel(Skim* s, SkimChannel* ch) {
   if (s->rtty) rtty_close(&ch->rtty->streams[0], &ch->emit);
-  else cw_close(&ch->cw->streams[0], &ch->emit);
+  else if (ch->cw->streams[0].used) cw_close(&ch->cw->streams[0], &ch->emit);
   ch->used = 0;
 }
 
@@ -388,7 +396,9 @@ static void skim_retune(void* self, int rate, double center_hz, int64_t first, M
 
 static double skim_now_s(const Skim* s) { return (double)s->front_frames / s->front_rate; }
 
-static SkimChannel* skim_open_channel(Skim* s, double hz, ModemEmit* emit) {
+// A CW channel opened [held] says nothing until its decoder judges its
+// marks its own station's, not a louder channel's clicks.
+static SkimChannel* skim_open_channel(Skim* s, double hz, double db, int held, ModemEmit* emit) {
   int open = 0;
   SkimChannel* free_slot = NULL;
   for (int i = 0; i < SKIM_MAX_CHANNELS; i++) {
@@ -407,6 +417,7 @@ static SkimChannel* skim_open_channel(Skim* s, double hz, ModemEmit* emit) {
   ch->cw = cw;
   ch->rtty = rtty;
   if (cw != NULL) {
+    cw->skimmed = 1;
     cw->initial_wpm = s->wpm;
     cw->wpm_low = s->wpm_low;
     cw->wpm_high = s->wpm_high;
@@ -425,11 +436,54 @@ static SkimChannel* skim_open_channel(Skim* s, double hz, ModemEmit* emit) {
   ch->emit.frame_scale = (double)s->rate / CW_RATE;
   skim_tune_channel(s, ch, hz);
   ch->last_seen_s = skim_now_s(s);
+  ch->db = db;
   ch->id = modem_new_stream_id(emit);
   if (rtty != NULL) rtty_open(rtty, &rtty->streams[0], ch->id, SKIM_RTTY_MARK_HZ, 0);
   else cw_open(cw, &cw->streams[0], ch->id, SKIM_PITCH_HZ, 0, 0);
+  if (cw != NULL && held) cw->streams[0].quiet = cw->streams[0].click_louder = 1;
   skim_report(s, ch);
   return ch;
+}
+
+// How far under a station its keying's sidebands may stand [hz] from it.
+// Hard keying's fall away 20 dB a decade: a peak further under is one of
+// them, or a station as deeply buried in them.
+static double skim_skirt_db(double hz) { return fmax(SKIM_SHADOW_DB, SKIM_SKIRT_DB + 20 * log10(fmax(hz, 1) / 1000)); }
+
+// Whether a channel [o]'s station is loud enough for its keying's clicks
+// to reach a channel at [hz], [db] over the range's median: one a harder
+// key than the skirt's would put there.
+static int skim_louder_near(const SkimChannel* o, double hz, double db) {
+  return o->used && o->db - db >= fmax(CW_CLICK_DB, skim_skirt_db(fabs(o->hz - hz)) - SKIM_CLICK_DB);
+}
+
+// Each CW channel's decoder judges its marks against the loudest channels
+// whose clicks reach it, each at its decoder's tick for the same moment as
+// its own: a channel's first sample came from the IQ at its [frame_base].
+static void skim_beside(Skim* s) {
+  double ticks_per_frame = 1.0 / (CW_BLOCK * (double)s->rate / CW_RATE);
+  for (int i = 0; i < SKIM_MAX_CHANNELS; i++) {
+    SkimChannel* ch = &s->channels[i];
+    if (!ch->used) continue;
+    const SkimChannel* loudest[CW_MAX_BESIDE];
+    int n = 0;
+    for (int j = 0; j < SKIM_MAX_CHANNELS; j++) {
+      const SkimChannel* o = &s->channels[j];
+      if (o == ch || !skim_louder_near(o, ch->hz, ch->db)) continue;
+      if (n == CW_MAX_BESIDE && loudest[n - 1]->db >= o->db) continue;
+      int at = n < CW_MAX_BESIDE ? n++ : CW_MAX_BESIDE - 1;
+      while (at > 0 && loudest[at - 1]->db < o->db) {
+        loudest[at] = loudest[at - 1];
+        at--;
+      }
+      loudest[at] = o;
+    }
+    ch->cw->beside_count = n;
+    for (int k = 0; k < n; k++) {
+      ch->cw->beside[k] = &loudest[k]->cw->streams[0];
+      ch->cw->beside_offset[k] = llround((double)(ch->emit.frame_base - loudest[k]->emit.frame_base) * ticks_per_frame);
+    }
+  }
 }
 
 static void skim_search(Skim* s, ModemEmit* emit) {
@@ -476,21 +530,26 @@ static void skim_search(Skim* s, ModemEmit* emit) {
     peak_db[at] = db;
   }
 
+  // A peak under a stronger one's skirt is its keying's. Past
+  // [SKIM_SKIRT_HZ] a CW one may be a station under a shaped key's: its
+  // channel opens held, its marks judged.
   int clear[SKIM_MAX_PEAKS];
   for (int p = 0; p < peaks; p++) {
     clear[p] = 1;
     for (int q = 0; q < p && clear[p]; q++) {
-      clear[p] = !(fabs(peak_hz[q] - peak_hz[p]) < SKIM_SHADOW_HZ && peak_db[q] - peak_db[p] > SKIM_SHADOW_DB);
+      double d = fabs(peak_hz[q] - peak_hz[p]);
+      clear[p] = peak_db[q] - peak_db[p] <= skim_skirt_db(d) || (!s->rtty && d >= SKIM_SKIRT_HZ);
     }
   }
   // The stations, strongest first: a CW station is a clear peak; an RTTY
   // station two, its shift apart and near each other's strength, said at
   // its mark, the higher. Two CW stations that happen to sit a shift apart
   // pair too, and their decoder never locks.
-  double station_hz[SKIM_MAX_PEAKS];
+  double station_hz[SKIM_MAX_PEAKS], station_db[SKIM_MAX_PEAKS];
   int stations = 0, paired[SKIM_MAX_PEAKS] = {0};
   for (int p = 0; p < peaks; p++) {
     if (!clear[p] || paired[p]) continue;
+    station_db[stations] = peak_db[p];
     if (!s->rtty) {
       station_hz[stations++] = peak_hz[p];
       continue;
@@ -502,6 +561,12 @@ static void skim_search(Skim* s, ModemEmit* emit) {
       station_hz[stations++] = peak_hz[p] > peak_hz[q] ? peak_hz[p] : peak_hz[q];
       break;
     }
+  }
+  // A channel whose decoder closed its stream on clicks is free; the search
+  // may open it again, judged afresh.
+  for (int i = 0; i < SKIM_MAX_CHANNELS; i++) {
+    SkimChannel* ch = &s->channels[i];
+    if (ch->used && ch->cw != NULL && !ch->cw->streams[0].used) ch->used = 0;
   }
   // Each channel claims the station nearest it, the nearest channel winning
   // one two reach, as the CW kind's search does.
@@ -524,6 +589,7 @@ static void skim_search(Skim* s, ModemEmit* emit) {
     if (claimed[t] < 0) continue;
     SkimChannel* ch = &s->channels[claimed[t]];
     ch->last_seen_s = now;
+    ch->db = station_db[t];
     double was = ch->hz;
     skim_tune_channel(s, ch, ch->hz + 0.5 * (station_hz[t] - ch->hz));
     if (fabs(ch->hz - was) >= 1) skim_report(s, ch);
@@ -532,6 +598,8 @@ static void skim_search(Skim* s, ModemEmit* emit) {
     SkimChannel* ch = &s->channels[i];
     if (ch->used && now - ch->last_seen_s > SKIM_DROP_S) skim_close_channel(s, ch);
   }
+  int held_count = 0;
+  for (int i = 0; i < SKIM_MAX_CHANNELS; i++) held_count += s->channels[i].used && s->channels[i].cw != NULL && s->channels[i].cw->streams[0].quiet;
   for (int t = 0; t < stations; t++) {
     if (claimed[t] >= 0) continue;
     // Within a channel's reach, it is that channel's to hear, beside the
@@ -541,8 +609,16 @@ static void skim_search(Skim* s, ModemEmit* emit) {
       near = s->channels[i].used && fabs(s->channels[i].hz - station_hz[t]) < SKIM_SEPARATION_HZ;
     }
     if (near) continue;
-    if (skim_open_channel(s, station_hz[t], emit) == NULL) break;
+    int held = 0;
+    for (int i = 0; i < SKIM_MAX_CHANNELS && !s->rtty && !held; i++) held = skim_louder_near(&s->channels[i], station_hz[t], station_db[t]);
+    // A hard key's clicks, each a peak held and closed in turn, would keep
+    // every channel there is: the strongest are judged, a station
+    // elsewhere never waiting behind them.
+    if (held && held_count >= SKIM_MAX_HELD) continue;
+    if (skim_open_channel(s, station_hz[t], station_db[t], held, emit) == NULL) break;
+    held_count += held;
   }
+  if (!s->rtty) skim_beside(s);
 }
 
 static void skim_flush(SkimChannel* ch) {
