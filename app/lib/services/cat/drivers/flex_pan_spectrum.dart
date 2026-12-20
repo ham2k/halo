@@ -468,10 +468,12 @@ class FlexPanSpectrum implements FlexSliceSpectrum, SpectrumScope {
     final step = (top - bottom) / (height - 1);
     final levels = Float32List(rows.length);
     for (var i = 0; i < rows.length; i++) {
-      // Below the pan's last row: a sweep from before its height changed,
-      // which no height known here places.
-      if (rows[i] >= height) return false;
-      levels[i] = top - rows[i] * step;
+      // One row past the last is where the radio puts a bin weaker than
+      // min_dbm, in nearly every sweep: the floor. Further down is a sweep
+      // from before the pan's height changed, which no height known here
+      // places.
+      if (rows[i] > height) return false;
+      levels[i] = rows[i] == height ? bottom : top - rows[i] * step;
     }
     final center = (centerMhz * 1e6).round(), half = (widthMhz * 1e6 / 2).round();
     final range = _noise.update(levels, refLevelDb: _settings.refLevelDb ?? 0, centerHz: center);

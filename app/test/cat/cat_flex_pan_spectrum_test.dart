@@ -200,6 +200,17 @@ void main() {
     expect(sent, isEmpty, reason: 'a pan id the radio reuses is shaped from its own description, not from a leftover');
   });
 
+  // The radio puts a bin weaker than min_dbm one row past the pan's last,
+  // and nearly every sweep has one. Read as a sweep from before a height
+  // change, every sweep is dropped and the scope stands still.
+  test("a bin one row past the pan's last is drawn as its floor, and one further down drops the sweep", () {
+    ready();
+    expect(spectrum.packet(sweep(0x40000003, frame: 1, peaks: {0: 0, 7: 400})), isTrue);
+    expect(sink.frames.single.levels[7], closeTo(-150, 0.01));
+    spectrum.packet(sweep(0x40000003, frame: 2, peaks: {0: 0, 7: 401}));
+    expect(sink.frames, hasLength(1), reason: 'a row past that one belongs to a taller pan than the radio has described');
+  });
+
   // The radio's own sweeps before it takes HaLo's shape are 50 bins of 20
   // rows: drawn on HaLo's scale they read as -10 dBm across the band, and
   // seed the noise floor there.

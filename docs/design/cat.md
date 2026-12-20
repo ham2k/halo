@@ -5227,14 +5227,23 @@ budget on it. Captured on RadioRoom (FLEX-6600, 4.3.16):
   big-endian u16 values. A sweep is drawn once every bin of one frame
   index is in; one missing a packet is dropped, not drawn half empty.
 - The values are rows of the pan's own window, row 0 at `max_dbm` and the
-  last at `min_dbm` (`y_pixels` rows): converted, a level is dBm.
+  last at `min_dbm` (`y_pixels` rows): converted, a level is dBm. A bin
+  weaker than `min_dbm` comes one row past the last, `y_pixels` itself, and
+  on a quiet band nearly every sweep has one: it is the floor. Only a row
+  further down marks a sweep from before a height change, which is dropped.
 - The pan is HaLo's alone, so it is shaped for HaLo: 2048 points, the
   radio's own resolution (a 2048th of the span; more points only
   interpolate, and the radio sends no more than 4096), 400 rows,
   and a fixed −150 to −10 dBm window, a third of a dB a row, scaled locally
   like every other radio's (§ Spectrum, `NoiseFloor`). The reference level
   stays local. The radio's waterfall tiles (0x8004) arrive too and are not
-  used: HaLo draws its waterfall from the sweeps, as for every radio.
+  used: HaLo draws its waterfall from the sweeps, as for every radio. Every
+  pan carries a waterfall, 2400 to 3400 bins a line every 80 ms, a few
+  hundred KiB/s for three pans, which a VPN tunnel cannot spare; the radio
+  has no way to stop them. So each waterfall of a pan this connection owns
+  is asked for `line_duration=1` once. The value is a speed, not a period:
+  100 doubles the tiles, and 1 sends about a line a second. Another
+  station's waterfalls are what its operator watches, and are left alone.
 - The radio sends no status to the client that changed a pan; its answer
   to the command is the only word that the change took. A status already on
   its way still names the pan as it was, and a sweep in flight was made

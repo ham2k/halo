@@ -437,6 +437,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
       for (final session in _sessions) {
         session._scopes.panStatus(id, fields);
       }
+      _slowWaterfall(id, _handle);
       return;
     }
     if (_streamPattern.firstMatch(line) case final stream?) {
@@ -881,6 +882,13 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
             // before the radio's first packet reaches it (FlexStreamKeepalive).
             final keepalive = _streamKeepalive = FlexStreamKeepalive.start(socket);
             final port = socket.port;
+            // Ahead of the port too, so no stream starts in packets a tunnel drops (flexStreamMtu).
+            _sendCommand(
+              'client set enforce_network_mtu=1 network_mtu=$flexStreamMtu',
+              onReply: (code, body) {
+                if (code != 0) debugPrint('[cat] flex: the radio refused the stream MTU $flexStreamMtu: 0x${code.toRadixString(16)} $body');
+              },
+            );
             _sendCommand(
               'client udpport $port',
               onReply: (code, body) {

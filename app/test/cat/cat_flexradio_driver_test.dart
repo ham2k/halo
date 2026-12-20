@@ -391,6 +391,37 @@ void main() {
       });
     });
 
+    // Unslowed, the waterfalls of HaLo's own pans send tiles nobody reads,
+    // a few hundred KiB/s that a VPN tunnel cannot spare. Slowing another
+    // station's would slow the waterfall its operator is watching.
+    test("the waterfalls of the station's own pans are slowed to a crawl, once a pan, and another station's are left alone", () {
+      fakeAsync((async) {
+        final radio = FlexRadio(
+          send: sink.send,
+          gui: true,
+          clientId: '1DF30D74',
+          station: 'Chirimena',
+          meterHost: '10.0.0.5',
+          openMeterSocket: (host, onData, onError) async => _FakeMeterSocket(),
+        );
+        say(radio, '${_handshakeLines.join('\n')}\n');
+        async.flushMicrotasks();
+        say(radio, 'S5AC2F980|display pan 0x40000002 client_handle=0x5AC2F980 waterfall=0x42000002 center=14.074000\n');
+        say(radio, 'S5AC2F980|display pan 0x40000002 center=14.075000\n');
+        say(radio, 'S5AC2F980|display pan 0x40000000 client_handle=0x1C61D553 waterfall=0x42000000 center=7.074000\n');
+        // The radio hands its ids out again: a pan made anew under them
+        // comes at full speed, whatever the one before was asked.
+        say(radio, 'S5AC2F980|display pan 0x40000002 removed\n');
+        say(radio, 'S5AC2F980|display pan 0x40000002 client_handle=0x5AC2F980 waterfall=0x42000002 center=7.074000\n');
+        expect(sink.sent.where((line) => line.contains('line_duration')).map((line) => line.substring(line.indexOf('|') + 1).trim()), [
+          'display panafall set 0x42000002 line_duration=1',
+          'display panafall set 0x42000002 line_duration=1',
+        ]);
+        radio.teardown();
+        async.flushTimers();
+      });
+    });
+
     // The radio sends no status to the client that made a change, and HaLo's
     // slices share one client: another of HaLo's slices on the pan would go
     // on showing the width and speed it had.
@@ -1885,6 +1916,28 @@ void main() {
         session.stopUpdates();
         async.elapse(const Duration(seconds: 30));
         expect(keepalives(), hasLength(13));
+
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    // Over a VPN tunnel (Tailscale's carries 1280 bytes) the radio's default
+    // panadapter and audio packets are too large and are lost, while the
+    // meters' small ones arrive: the scope stays empty with nothing saying
+    // why. Asked after `client udpport`, the first packets could still go out
+    // at the default size.
+    test('the radio is asked for stream packets a VPN tunnel carries, before it is told where to send them', () {
+      fakeAsync((async) {
+        final socket = _FakeMeterSocket();
+        session = FlexRadioSession(sink, meterHost: '10.0.0.5', openMeterSocket: (host, onData, onError) async => socket);
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        async.flushMicrotasks();
+        final mtu = sink.sent.indexWhere((line) => line.contains('client set enforce_network_mtu=1 network_mtu='));
+        expect(mtu, isNot(-1));
+        expect(int.parse(RegExp(r'network_mtu=(\d+)').firstMatch(sink.sent[mtu])!.group(1)!), lessThanOrEqualTo(1280 - 28));
+        expect(mtu, lessThan(sink.sent.indexWhere((line) => line.contains('client udpport'))));
 
         session.teardown();
         async.flushTimers();

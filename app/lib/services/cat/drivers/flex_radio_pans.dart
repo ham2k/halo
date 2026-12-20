@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // A FlexRadio connection's pans: the one record of them every slice's scope
-// reads, the subscription that keeps it current, and the IQ streams drawn
-// from them — docs/design/cat.md § Flex: mirrored through DAX IQ.
+// reads, the subscription that keeps it current, the IQ streams drawn from
+// them, and their waterfalls slowed — docs/design/cat.md § Flex: mirrored
+// through DAX IQ, § Flex: the radio's FFT on HaLo's own station.
 
 part of 'flexradio_driver.dart';
 
@@ -64,5 +65,29 @@ mixin _FlexRadioPans {
       _panSubscribed = true;
     }
     return _sendCommand(command, onReply: onReply);
+  }
+
+  /// The pan records whose waterfall has been asked to slow down: kept on
+  /// the record, as a pan the radio removes and makes again under the same
+  /// ids comes with a new record, at full speed.
+  final _slowedWaterfalls = Expando<bool>();
+
+  /// Each of this connection's pans carries a waterfall whose tiles HaLo
+  /// never reads (it draws its waterfall from the sweeps), at a few hundred
+  /// KiB/s for three pans: more than a VPN tunnel spares. The radio has no
+  /// way to stop them, and `line_duration` is a speed, 1 its slowest (about
+  /// a line a second), not a period. Another station's pan is left alone:
+  /// its waterfall is what that station shows.
+  void _slowWaterfall(String pan, String? handle) {
+    final status = _pans[pan], waterfall = status?['waterfall']?.toLowerCase();
+    if (status == null || waterfall == null || handle == null || status['client_handle']?.toLowerCase() != handle) return;
+    if (_slowedWaterfalls[status] == true) return;
+    _slowedWaterfalls[status] = true;
+    _sendCommand(
+      'display panafall set $waterfall line_duration=1',
+      onReply: (code, body) {
+        if (code != 0) debugPrint('[cat] flex: the radio refused to slow waterfall $waterfall: 0x${code.toRadixString(16)} $body');
+      },
+    );
   }
 }

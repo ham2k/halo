@@ -19,6 +19,15 @@ import 'package:halo_core/halo_core.dart' show realNowMillis;
 
 import '../transports/flex_udp_socket.dart';
 
+/// The largest datagram the radio is asked to send a stream in. A VPN's
+/// tunnel carries less than a LAN does (Tailscale's 1280 bytes), and the
+/// radio's panadapter and audio packets are larger than that by default: on
+/// such a path they are lost while the meters' small ones arrive, so the
+/// scope stays empty with nothing to say why. 1200 leaves room for the IP
+/// and UDP headers inside 1280; on a LAN it only splits a sweep into a few
+/// more packets.
+const flexStreamMtu = 1200;
+
 /// One stream socket's keepalive, for as long as the socket is open: a
 /// single zero byte to the radio's [flexStreamSourcePort] at once, and again
 /// every [flexStreamKeepaliveInterval]. It is not a command, and the radio
