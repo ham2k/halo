@@ -44,6 +44,7 @@ import '../transports/shared_connection.dart';
 
 part 'flex_radio.dart';
 part 'flex_radio_pans.dart';
+part 'flex_radio_keying.dart';
 part 'flex_radio_monitor.dart';
 part 'flex_split.dart';
 part 'flexradio_receive_audio.dart';
