@@ -106,6 +106,16 @@ class _Sink implements EquipmentSink, ReceiveAudioSink, SplitAudioSink {
   void reportAlive() {}
 }
 
+/// A session's channel names as it reports them, in order.
+class _ChannelSink extends _Sink implements RadioAudioChannelSink {
+  _ChannelSink(super.receiveAudio);
+
+  final reported = <RadioAudioChannels?>[];
+
+  @override
+  void reportAudioChannels(RadioAudioChannels? channels) => reported.add(channels);
+}
+
 /// A Flex `dax_rx` packet of a 1 kHz tone, as the capture's: VITA type 3,
 /// 128 frames of 24 kHz stereo float32, big-endian.
 Uint8List _daxRxPacket(int count, int stream) {
@@ -178,6 +188,27 @@ void main() {
       expect(radio.sent.skip(2), ['stream remove 0x04000009', 'slice set 0 dax=0']);
     });
 
+    // The Audio dialog names the channel from [claimed] as it changes: a claim that let go
+    // between the ask and the stream would flash "Over network" without it.
+    test('says each change of the channel it claims, holding it from the ask through the stream', () {
+      final claims = <int?>[];
+      rx = FlexDaxReceive(link: link, slice: 0, send: radio.send, diagnose: diagnostics.add, changed: () => claims.add(rx.claimed));
+      update(dax: 0, taken: {1});
+      radio.answer('slice set 0 dax=2', 0);
+      radio.answer('stream create type=dax_rx dax_channel=2', 0, '4000009');
+      expect(claims, [2]);
+      rx.stop();
+      expect(claims, [2, null]);
+    });
+
+    test('a channel the radio will not give is let go of', () {
+      final claims = <int?>[];
+      rx = FlexDaxReceive(link: link, slice: 0, send: radio.send, diagnose: diagnostics.add, changed: () => claims.add(rx.claimed));
+      update(dax: 0);
+      radio.answer('slice set 0 dax=1', 0x50000016, 'Invalid DAX channel');
+      expect(claims, [1, null]);
+    });
+
     test('every channel taken: nothing is asked, and the reason is given', () {
       update(dax: 0, taken: {...flexDaxChannels});
       expect(radio.sent, isEmpty);
@@ -245,6 +276,27 @@ void main() {
     feed('S5AC2F980|slice 0 RF_frequency=7.136000\n');
     expect(sink.commands.keys, isNot(contains('stream remove 0x04000008')));
     session.teardown();
+  });
+
+  // The channel can come well after the connect — once the GUI client binds and the slice says
+  // its DAX — and the Audio dialog drawn before then only redraws on a change it is told of.
+  test('a session reports its DAX channel when it is given one, and none once it stops', () async {
+    final sink = _ChannelSink(link);
+    final session = FlexRadioSession(sink, meterHost: '127.0.0.1');
+    void feed(String text) => session.radio.handleData(Uint8List.fromList(utf8.encode(text)));
+    feed('V1.4.0.0\nH5AC2F980\n');
+    session.startUpdates();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(sink.reported.whereType<RadioAudioChannels>(), isEmpty, reason: 'no channel before the bind');
+    feed('S5AC2F980|client 0x1C61D553 connected client_id=GUI-1 program=AetherSDR station=SHACK\n');
+    feed('S5AC2F980|slice 0 in_use=1 RF_frequency=7.135000 client_handle=0x1C61D553 index_letter=A mode=LSB dax=0\n');
+    final channel = (receive: 'DAX 1', talk: null);
+    expect(sink.reported.last, channel);
+    feed('R${sink.commands['slice set 0 dax=1']}|0|\n');
+    feed('R${sink.commands['stream create type=dax_rx dax_channel=1']}|0|4000008\n');
+    expect(sink.reported.last, channel);
+    session.teardown();
+    expect(sink.reported.last, isNull);
   });
 
   // The side a split transmits on is heard too, on a stream of its own, so the operator can

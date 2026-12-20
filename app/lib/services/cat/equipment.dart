@@ -939,6 +939,11 @@ typedef ReceiverAudio = ({double level, double balance, bool? muted});
 /// which jack is where differs from radio to radio.
 typedef RadioMicInputs = ({String? current, List<String> offered});
 
+/// The radio's names for the channels a session carries its audio on, read beside "Over network":
+/// [receive] the one its receive audio comes in on ("DAX 1"), [talk] the one the station's
+/// microphone goes out on ("DAX TX"); each null while it has none.
+typedef RadioAudioChannels = ({String? receive, String? talk});
+
 /// Everything the UI needs to know about one node's connection.
 @immutable
 class EquipmentState {
@@ -1003,6 +1008,10 @@ class EquipmentState {
   /// The radio's mic input and the ones it offers — see [RadioMicInputSink]. Null for a driver
   /// that cannot read it, and until it has.
   final RadioMicInputs? micInputs;
+
+  /// Where on the radio its session carries the audio — see [RadioAudioChannelSink]. Null for a
+  /// driver that carries none, and until it has a channel.
+  final RadioAudioChannels? audioChannels;
 
   /// The radio's own antenna ports, when its driver reads them — see
   /// [RadioAntennaSink]. Not an antenna switch's: those are [switchAntennas].
@@ -1108,6 +1117,7 @@ class EquipmentState {
     this.radioVolumeMutes = const {},
     this.receiverAudio,
     this.micInputs,
+    this.audioChannels,
     this.antennas,
     this.stale = false,
     this.diagnostic,
@@ -1145,6 +1155,8 @@ class EquipmentState {
     bool clearReceiverAudio = false,
     RadioMicInputs? micInputs,
     bool clearMicInputs = false,
+    RadioAudioChannels? audioChannels,
+    bool clearAudioChannels = false,
     RadioAntennas? antennas,
     bool clearAntennas = false,
     bool? stale,
@@ -1186,6 +1198,7 @@ class EquipmentState {
     radioVolumeMutes: radioVolumeMutes ?? this.radioVolumeMutes,
     receiverAudio: clearReceiverAudio ? null : receiverAudio ?? this.receiverAudio,
     micInputs: clearMicInputs ? null : micInputs ?? this.micInputs,
+    audioChannels: clearAudioChannels ? null : audioChannels ?? this.audioChannels,
     antennas: clearAntennas ? null : (antennas ?? this.antennas),
     stale: stale ?? this.stale,
     // Needs its own flag rather than a null argument: a driver saying

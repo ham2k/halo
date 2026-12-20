@@ -35,11 +35,9 @@ extension _DeviceRows on StationPanel {
 
     // A problem the radio reports with its audio makes no direction settled: it reads as one to
     // pick, as the radio's row says what is wrong.
-    final troubled = _cat.stateFor(uuid).audioProblem != null;
-    final channels = switch (_cat.connectedSession(uuid)) {
-      final RadioAudioChannelSession session => (receive: session.receiveAudioChannel, talk: session.talkAudioChannel),
-      _ => (receive: null, talk: null),
-    };
+    final problem = _cat.stateFor(uuid).audioProblem;
+    final troubled = problem != null;
+    final channels = _cat.stateFor(uuid).audioChannels;
     // A card picked that is not listed now stays shown by its name, rather
     // than reading as nothing picked.
     Widget choice(
@@ -140,7 +138,7 @@ extension _DeviceRows on StationPanel {
         choice(
           st.receiveAudio,
           onTheRadio: st.audioSpeakerOnRadio,
-          ownChannel: channels.receive,
+          ownChannel: channels?.receive,
           own: _cat.offersReceiveAudio(uuid),
           ownPicked: _cat.hearsInHalo(uuid),
           cards: heardCards,
@@ -173,7 +171,7 @@ extension _DeviceRows on StationPanel {
         choice(
           st.transmitAudio,
           onTheRadio: st.audioMicrophoneOnRadio,
-          ownChannel: channels.talk,
+          ownChannel: channels?.talk,
           own: _cat.offersTalkAudio(uuid),
           ownPicked: _cat.talksThroughHalo(uuid),
           cards: talkCards,
@@ -184,12 +182,28 @@ extension _DeviceRows on StationPanel {
         ),
     ];
     if (choices.isEmpty) return null;
+    final row = Row(
+      spacing: Space.md,
+      children: [for (final choice in choices) Expanded(child: choice)],
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md),
-      child: Row(
-        spacing: Space.md,
-        children: [for (final choice in choices) Expanded(child: choice)],
-      ),
+      // What is wrong, under the fields it makes unsettled: a channel the radio refused a stream
+      // on stays named, as the slice is still on it, so the field alone reads as working.
+      child: problem == null
+          ? row
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.xs,
+              children: [
+                row,
+                Text(
+                  problem,
+                  key: ValueKey('audioProblem:$uuid'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: caution),
+                ),
+              ],
+            ),
     );
   }
 

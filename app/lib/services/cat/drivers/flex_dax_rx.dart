@@ -21,7 +21,7 @@ import '../driver.dart' show RadioAudioLink;
 const flexDaxChannels = [1, 2, 3, 4, 5, 6, 7, 8];
 
 class FlexDaxReceive {
-  FlexDaxReceive({required this.link, required this.slice, required this.send, required this.diagnose, this.problem});
+  FlexDaxReceive({required this.link, required this.slice, required this.send, required this.diagnose, this.problem, this.changed});
 
   final RadioAudioLink link;
   final int slice;
@@ -36,11 +36,24 @@ class FlexDaxReceive {
   /// once it is.
   final void Function(String? why)? problem;
 
+  /// Called each time [claimed] changes.
+  final void Function()? changed;
+
   int? _streamId;
-  int? _channel;
+  int? _channelHeld;
+  int? get _channel => _channelHeld;
+  set _channel(int? channel) => _claim(() => _channelHeld = channel);
 
   /// The channel asked for and not yet answered.
-  int? _asking;
+  int? _askingFor;
+  int? get _asking => _askingFor;
+  set _asking(int? channel) => _claim(() => _askingFor = channel);
+
+  void _claim(void Function() change) {
+    final was = claimed;
+    change();
+    if (claimed != was) changed?.call();
+  }
 
   /// The DAX channel this stream holds or has asked for: one no other slice
   /// may be given while it does.
@@ -92,11 +105,14 @@ class FlexDaxReceive {
       'slice set $slice dax=$free',
       onReply: (code, body) {
         _pending = false;
+        // The stream claims the channel before the ask lets go of it, so [claimed] never reads
+        // as none between the two.
+        if (!_stopped && code == 0) {
+          _assigned = true;
+          _create(socket, free);
+        }
         _asking = null;
-        if (_stopped) return;
-        if (code != 0) return _refused('slice set dax=$free', code, body);
-        _assigned = true;
-        _create(socket, free);
+        if (!_stopped && code != 0) _refused('slice set dax=$free', code, body);
       },
     );
   }

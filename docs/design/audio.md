@@ -696,7 +696,9 @@ when an earlier answer makes it relevant:
    heard from, and PTT. Outside Custom, a direction the answer sends through
    this computer reads as where its audio goes once the connection settles
    it: the radio's own stream is stated as "Over network", with the radio's
-   channel for it where the session names one ("Over network, DAX 1"); a card
+   channel for it where the session names one ("Over network, DAX 1") — a
+   report of the radio's state, since a FlexRadio's channel comes once the GUI
+   client binds, which can be after the dialog is open; a card
    picked or paired on its own reads "Over" its name, with its channel when
    it is one ("Over USB Audio CODEC · Left"), and still opens to the cards,
    since a pairing can be the wrong one. A radio on a USB serial port is
@@ -708,7 +710,9 @@ when an earlier answer makes it relevant:
    in the operator's ears, and never the microphone, which is the operator's
    own pick. It is tried as the radio connects and as the answers change. A direction nothing settles, or any while the radio
    reports a problem with its audio, is a picker in the caution color, so
-   the dialog agrees with the radio's row. One the answer keeps on the radio
+   the dialog agrees with the radio's row, and the problem itself is said under
+   the radio's fields in the same color: a channel whose stream the radio
+   refused stays named, as the slice is still on it. One the answer keeps on the radio
    says so: "Speaker/Headset on radio", "Microphone on radio", shown even
    where there is no device to pick. Where the radio's driver reads its mic
    input (a FlexRadio's `mic_selection`, a K4's `MI`), the microphone is a

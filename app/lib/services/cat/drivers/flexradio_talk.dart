@@ -33,6 +33,7 @@ extension _Talk on FlexRadioSession {
         _ => _setPttTalking(false),
       },
     );
+    _reportAudioChannels();
     _updateAudioStreams();
   }
 

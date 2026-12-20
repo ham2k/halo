@@ -28,6 +28,7 @@ extension _ReceiveAudio on FlexRadioSession {
     _stopSplitAudio();
     if (_radio._handshakeDone) _talk?.stop();
     _talk = null;
+    _reportAudioChannels();
   }
 
   /// Not before HaLo's own slice has a number on the radio: its stream is
@@ -43,6 +44,7 @@ extension _ReceiveAudio on FlexRadioSession {
         _rxProblem = why;
         _reportAudioProblem();
       },
+      changed: _reportAudioChannels,
     );
     _updateAudioStreams();
   }
@@ -119,6 +121,21 @@ extension _ReceiveAudio on FlexRadioSession {
   /// that works does not clear an output that does not.
   void _reportAudioProblem() {
     if (_sink case final AudioProblemSink sink) sink.reportAudioProblem(_socketProblem ?? _rxProblem ?? _talkProblem ?? _splitProblem);
+  }
+
+  /// Where on the radio this slice's audio goes: its DAX channel from the moment it is asked for,
+  /// which can be well after the connect, and DAX TX from the moment the microphone's stream is
+  /// set up to be asked for. Neither is let go when the radio refuses its stream: the radio's row
+  /// says why.
+  void _reportAudioChannels() {
+    if (_sink case final RadioAudioChannelSink sink) {
+      final receive = switch (_daxRx?.claimed) {
+        final channel? => t.settings.station.flexDaxChannel(channel: channel),
+        null => null,
+      };
+      final talk = _talk == null ? null : t.settings.station.flexDaxTransmit;
+      sink.reportAudioChannels(receive == null && talk == null ? null : (receive: receive, talk: talk));
+    }
   }
 
   void _updateDaxRx() => _daxRx?.update(

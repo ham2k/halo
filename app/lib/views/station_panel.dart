@@ -26,7 +26,7 @@ import 'package:halo_audio/halo_audio.dart' show AudioChannel, AudioDevice;
 
 import '../services/cat/capability.dart';
 import '../services/cat/cat_amplifier.dart';
-import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession, KeyerPttSession, RadioAudioChannelSession;
+import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession, KeyerPttSession;
 import '../services/cat/equipment.dart';
 import '../services/cat/telemetry_poller.dart';
 import '../services/cat/transports/everyware_transport.dart' show EverywareDeviceTransport;

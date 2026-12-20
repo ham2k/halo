@@ -285,8 +285,7 @@ class FlexRadioSession
         TransmitGatedSession,
         TalkPttSession,
         TransmitTimingSession,
-        FullDuplexSession,
-        RadioAudioChannelSession {
+        FullDuplexSession {
   final EquipmentSink _sink;
 
   /// Which slice this node reads from and tunes. Symmetric on purpose: a
@@ -353,15 +352,6 @@ class FlexRadioSession
     final to? => t.settings.station.flexSliceLabel(letter: _radio._slices[to]?.label ?? FlexRadioDriver.sliceLabel(to)),
     null => null,
   };
-
-  @override
-  String? get receiveAudioChannel => switch (_daxRx?.claimed) {
-    final channel? => t.settings.station.flexDaxChannel(channel: channel),
-    null => null,
-  };
-
-  @override
-  String? get talkAudioChannel => _talk == null ? null : t.settings.station.flexDaxTransmit;
 
   /// Why this slice's audio does not go through this computer: the radio's
   /// socket, its receive audio, its microphone ([_reportAudioProblem]).

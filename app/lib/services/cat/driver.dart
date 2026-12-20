@@ -473,16 +473,11 @@ abstract interface class SplitAudioSession {
   String? get splitSideChannel;
 }
 
-/// A session that carries its radio's audio itself, naming where on the radio it does: what the
-/// operator reads beside "Over network" for that radio.
-abstract interface class RadioAudioChannelSession {
-  /// The radio's name for the channel its receive audio comes in on ("DAX 1"); null while it has
-  /// none.
-  String? get receiveAudioChannel;
-
-  /// The radio's name for the channel the station's microphone goes out on ("DAX TX"); null while
-  /// it has none.
-  String? get talkAudioChannel;
+/// Where a session that carries its radio's audio itself reports where on the radio it does: what
+/// the operator reads beside "Over network" for that radio. Reported again each time a channel is
+/// given or taken back, since that can come well after the connect; null when it has none.
+abstract class RadioAudioChannelSink {
+  void reportAudioChannels(RadioAudioChannels? channels);
 }
 
 /// The mix's key for [radio]'s split transmit side ([SplitAudioSink]): muted
