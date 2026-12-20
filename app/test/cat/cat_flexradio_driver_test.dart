@@ -200,7 +200,7 @@ Uint8List _fftPacket(int pan, List<int> rows) {
 
 class _FakeMeterSocket implements FlexMeterSocket {
   @override
-  int get port => 4993;
+  int get port => 50123;
 
   @override
   AudioSocket? get audioSocket => null;
@@ -209,9 +209,14 @@ class _FakeMeterSocket implements FlexMeterSocket {
 
   /// What was sent to the radio, as (port, bytes).
   final sent = <(int, List<int>)>[];
+  void Function()? onSend;
 
   @override
-  void send(List<int> data, int toPort) => sent.add((toPort, data));
+  void send(List<int> data, int toPort) {
+    onSend?.call();
+    sent.add((toPort, data));
+  }
+
   @override
   void close() {}
 }
@@ -1792,6 +1797,63 @@ void main() {
       });
     });
 
+    // Behind a VPN subnet router doing SNAT, the radio's streams reach the
+    // app only through a mapping this socket opened toward the port they
+    // leave from: to 4991 (the DAX transmit port) or to the socket's own port
+    // the mapping never matches, sent after `client udpport` the radio's first
+    // packets can take the router's port ahead of it, sent once it expires in
+    // about 30 s, and sent after the socket closes it goes on from a port
+    // nothing listens on.
+    test('the stream socket keeps a NAT mapping open toward the port the streams come from, from before client udpport until it closes', () {
+      fakeAsync((async) {
+        final socket = _FakeMeterSocket();
+        bool? registeredBeforeFirst;
+        socket.onSend = () => registeredBeforeFirst ??= sentAny('client udpport');
+        session = FlexRadioSession(sink, meterHost: '10.0.0.5', openMeterSocket: (host, onData, onError) async => socket);
+        List<List<int>> keepalives() => [
+          for (final (port, data) in socket.sent)
+            if (port == 4993) data,
+        ];
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        async.flushMicrotasks();
+        expect(keepalives(), [
+          [0],
+        ]);
+        expect(registeredBeforeFirst, isFalse);
+
+        session.feed('R${seqOf('client udpport')}|0|\n');
+        async.elapse(const Duration(seconds: 61));
+        expect(keepalives(), hasLength(13));
+
+        session.stopUpdates();
+        async.elapse(const Duration(seconds: 30));
+        expect(keepalives(), hasLength(13));
+
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    // A refused port gets no stream at all: without the diagnostic the meters
+    // and the scope are simply missing, with nothing saying why.
+    test('a refused client udpport is said on the row, and stops the keepalive', () {
+      fakeAsync((async) {
+        final socket = _FakeMeterSocket();
+        session = FlexRadioSession(sink, meterHost: '10.0.0.5', openMeterSocket: (host, onData, onError) async => socket);
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        async.flushMicrotasks();
+        session.feed('R${seqOf('client udpport')}|50000016|\n');
+        async.elapse(const Duration(seconds: 30));
+        expect(socket.sent, hasLength(1));
+        expect(sink.diagnostics, contains('Flex refused the stream port 50123: 0x50000016'));
+
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
     // Both lines are as a FLEX-6600 on 4.2.20 sent them, shortened to the two
     // meters that matter. Nothing else feeds a meter line through the session,
     // and a pattern that misses either form learns no LEVEL meter: the signal
@@ -1818,7 +1880,7 @@ void main() {
           session.feed('${_handshakeLines.join('\n')}\n');
           session.startUpdates();
           async.flushMicrotasks();
-          expect(sentAny('client udpport 4993'), isTrue);
+          expect(sentAny('client udpport 50123'), isTrue);
           expect(sentAny('meter list'), isTrue);
 
           deliver!(_levelPacket(id: 13, dbm: -93.5));
@@ -3763,8 +3825,13 @@ void main() {
         output.play('/v/1.wav');
         expect(commands().last, 'stream set 0x84000002 tx=1');
         async.elapse(const Duration(milliseconds: 50));
-        expect(socket.sent, isNotEmpty);
-        expect(socket.sent.every((packet) => packet.$1 == 4991), isTrue);
+        // The one-byte datagrams are the stream keepalive's (FlexStreamKeepalive).
+        final dax = [
+          for (final (port, data) in socket.sent)
+            if (data.length > 1) port,
+        ];
+        expect(dax, isNotEmpty);
+        expect(dax.every((port) => port == 4991), isTrue);
         var gone = false;
         output.gone.then((_) => gone = true);
         session.stopUpdates();

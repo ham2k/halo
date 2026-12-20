@@ -9,6 +9,21 @@ import 'dart:typed_data';
 
 import 'package:halo_audio/halo_audio.dart' show AudioSocket;
 
+/// The radio's UDP port its LAN streams leave from: the SmartLink API
+/// reference names it as the LAN VITA endpoint, and every stream packet
+/// comes from it on a FLEX-6600 (4.3.16, captured) as on a FLEX-8600 and a
+/// FLEX-8400 (4.3.16, AetherSDR's measurement). The radio listens there: a
+/// datagram to it draws no ICMP port-unreachable, where one to a port it
+/// does not hold (4999) does. Not 4991, where the radio takes DAX transmit
+/// audio.
+const flexStreamSourcePort = 4993;
+
+/// How often the stream socket sends the radio a datagram, so a NAT between
+/// the app and the radio (a VPN subnet router with SNAT) keeps the mapping
+/// the streams come back through. A UDP mapping that sees no outbound
+/// traffic expires in 30 s on the most common defaults.
+const flexStreamKeepaliveInterval = Duration(seconds: 5);
+
 abstract interface class FlexUdpSocket {
   int get port;
 

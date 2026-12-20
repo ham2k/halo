@@ -38,6 +38,7 @@ import 'flex_dax_switch.dart';
 import 'flex_dax_rx.dart';
 import 'flex_dax_talk.dart';
 import 'flex_dax_tx.dart';
+import 'flex_stream_keepalive.dart';
 import '../transports/flex_meter_socket.dart';
 import '../transports/shared_connection.dart';
 

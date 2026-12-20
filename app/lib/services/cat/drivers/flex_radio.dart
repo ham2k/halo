@@ -789,6 +789,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
   final _powerThrottle = FlexSignalThrottle(decimals: 1);
   final _swrThrottle = FlexSignalThrottle(decimals: 1);
   FlexUdpSocket? _meterSocket;
+  FlexStreamKeepalive? _streamKeepalive;
   bool _openingMeters = false;
   int _meterGeneration = 0;
 
@@ -833,6 +834,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
     unawaited(
       open(meterHost!, (data) {
         if (generation != _meterGeneration || !_wantUpdates) return;
+        _streamKeepalive?.heard(data);
         if (_daxIq.packet(data)) return;
         // Every slice's scope, not the first to claim it: two slices on one
         // pan both draw its FFT.
@@ -874,7 +876,18 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
             // A slice wanting audio that attached while a plain socket was
             // opening: its audio has nowhere to arrive, so it opens again.
             if (socket.audioSocket == null && !_engineRefused && _audioEngine() != null && _reopenForAudio()) return;
-            _sendCommand('client udpport ${socket.port}');
+            // Ahead of `client udpport`, so a NAT on the way maps the port
+            // before the radio's first packet reaches it (FlexStreamKeepalive).
+            final keepalive = _streamKeepalive = FlexStreamKeepalive.start(socket);
+            final port = socket.port;
+            _sendCommand(
+              'client udpport $port',
+              onReply: (code, body) {
+                if (code == 0 || generation != _meterGeneration) return;
+                keepalive.stop();
+                _broadcast((sink) => sink.reportDiagnostic('Flex refused the stream port $port: 0x${code.toRadixString(16).toUpperCase()}'));
+              },
+            );
             _sendCommand('sub meter all');
             _sendCommand('meter list');
             for (final session in _sessions.toList()) {
@@ -942,6 +955,8 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
   }
 
   void _stopMeters() {
+    _streamKeepalive?.stop();
+    _streamKeepalive = null;
     // The DAX audio comes and goes on the same socket.
     _daxOutput?.lost();
     _daxOutput = null;
