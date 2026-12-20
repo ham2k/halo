@@ -59,6 +59,13 @@
 #define SKIM_OUT_BLOCK 256
 #define SKIM_CHANNEL_BINS 128         // a channel's share of the transform, and its inverse's size
 #define SKIM_CHANNEL_OVERLAP 16       // of a channel's samples, each block's first: what the filter has not yet filled
+#define SKIM_BLANK_OVER 16.0          // a sample this many times the reference's power is a crash's
+#define SKIM_BLANK_STATION_S 0.002    // over for this long, and a tone: a station keyed hard, not a crash's impulse
+#define SKIM_BLANK_TONE 0.5           // a run a tone: each sample this like the one before, in power
+#define SKIM_BLANK_LONGEST_S 0.05     // over for this long, a tone or not: no crash's
+#define SKIM_BLANK_SUDDEN_S 0.0002    // and of the power just before it: a station rising over its key's edge is seldom over that
+#define SKIM_BLANK_RISE_S 0.05        // the reference's time to follow the loudest signal up
+#define SKIM_BLANK_FALL_S 3.0         // and down, holding through a station's pauses
 
 typedef struct {
   float history[4 * SKIM_HALFBAND_TAPS];  // complex, each sample twice: [taps] apart, so the window is one run
@@ -104,6 +111,17 @@ typedef struct {
   double center_hz;
   int64_t input_frame;
 
+  // The noise blanker, at the IQ's own rate.
+  double blank_reference;  // power, following the band's
+  double blank_recent;     // power, following the last fraction of a ms
+  int blank_length;        // samples over in a row
+  double blank_power;      // theirs, summed
+  double blank_lag_re, blank_lag_im;  // and each times the one before, conjugated
+  double blank_last_re, blank_last_im;
+  int blank_station;       // samples over in a row, a tone, that are a station's
+  int blank_longest;       // and a tone or not
+  double blank_rise, blank_fall, blank_sudden;  // each reference's step towards a sample
+
   // The range read, as it fits the IQ; none when it does not.
   int reading;
   double lo_hz, hi_hz, mid_hz;
@@ -141,8 +159,11 @@ typedef struct {
   kiss_fft_cpx* fft_out;
   float* hann;
   int fft_filled;
+  int fft_blanked;   // the frame filling holds a sample blanked
   double* power;     // summed since the last search, bin by bin
   int power_count;
+  double* holed;     // and of the frames with a hole blanked in them
+  int holed_count;
   double* smoothed;
   double* sorted;
   int since_search;
@@ -184,6 +205,7 @@ static void skim_free_search(Skim* s) {
   free(s->fft_out);
   free(s->hann);
   free(s->power);
+  free(s->holed);
   free(s->smoothed);
   free(s->sorted);
   free(s->channel_fft);
@@ -193,7 +215,7 @@ static void skim_free_search(Skim* s) {
   s->fft = NULL;
   s->fft_in = s->fft_out = NULL;
   s->hann = NULL;
-  s->power = s->smoothed = s->sorted = NULL;
+  s->power = s->holed = s->smoothed = s->sorted = NULL;
   s->channel_fft = s->channel_ifft = NULL;
   s->channel_in = s->channel_spectrum = NULL;
 }
@@ -326,6 +348,14 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   s->front_im = 0;
   skim_step(-(s->mid_hz - s->center_hz), s->rate, &s->front_step_re, &s->front_step_im);
   s->front_frames = 0;
+  s->blank_reference = 0;
+  s->blank_length = 0;
+  s->blank_last_re = s->blank_last_im = 0;
+  s->blank_station = (int)(SKIM_BLANK_STATION_S * s->rate);
+  s->blank_longest = (int)(SKIM_BLANK_LONGEST_S * s->rate);
+  s->blank_rise = 1 / (SKIM_BLANK_RISE_S * s->rate);
+  s->blank_fall = 1 / (SKIM_BLANK_FALL_S * s->rate);
+  s->blank_sudden = fmin(1, 1 / (SKIM_BLANK_SUDDEN_S * s->rate));
 
   int d = 1;
   while (rate / (2 * d) >= CW_RATE) d *= 2;
@@ -345,10 +375,11 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   s->fft_out = (kiss_fft_cpx*)calloc((size_t)size, sizeof(kiss_fft_cpx));
   s->hann = (float*)calloc((size_t)size, sizeof(float));
   s->power = (double*)calloc((size_t)size, sizeof(double));
+  s->holed = (double*)calloc((size_t)size, sizeof(double));
   s->smoothed = (double*)calloc((size_t)size, sizeof(double));
   s->sorted = (double*)calloc((size_t)size, sizeof(double));
   if (s->channel_fft == NULL || s->channel_ifft == NULL || s->channel_in == NULL || s->channel_spectrum == NULL || s->fft == NULL ||
-      s->fft_in == NULL || s->fft_out == NULL || s->hann == NULL || s->power == NULL || s->smoothed == NULL || s->sorted == NULL) {
+      s->fft_in == NULL || s->fft_out == NULL || s->hann == NULL || s->power == NULL || s->holed == NULL || s->smoothed == NULL || s->sorted == NULL) {
     skim_free_search(s);
     return;
   }
@@ -379,7 +410,8 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   // At the channel's own rate: [SKIM_CUTOFF_HZ] in its turns per sample.
   modem_lowpass(&s->channel_filter, CW_FILTER_STAGES, SKIM_CUTOFF_HZ * d, rate);
   s->fft_filled = 0;
-  s->power_count = 0;
+  s->fft_blanked = 0;
+  s->power_count = s->holed_count = 0;
   s->since_search = 0;
   s->search_every = (int)(SKIM_SEARCH_EVERY_S * rate);
   s->reading = 1;
@@ -488,6 +520,17 @@ static void skim_beside(Skim* s) {
 
 static void skim_search(Skim* s, ModemEmit* emit) {
   int size = s->fft_size;
+  if (s->power_count == 0) {
+    // Every frame since the last had a hole blanked in it: impulses as
+    // often as the frames come, from a power line or an engine's ignition.
+    // The band with their splatter is better than none.
+    double* clean = s->power;
+    s->power = s->holed;
+    s->holed = clean;
+    s->power_count = s->holed_count;
+  }
+  memset(s->holed, 0, sizeof(double) * (size_t)size);
+  s->holed_count = 0;
   if (s->power_count == 0) return;
   // Bins in order of frequency, from the most negative: bin j is (j - size/2) bins off the middle.
   double bin_hz = (double)s->front_rate / size;
@@ -704,14 +747,61 @@ static void skim_front_sample(Skim* s, double re, double im, ModemEmit* emit) {
   s->fft_in[s->fft_filled].i = (float)(im * s->hann[s->fft_filled]);
   if (++s->fft_filled == s->fft_size) {
     s->fft_filled = 0;
+    // A frame with a hole blanked in it hears each station's carrier
+    // broken, its power spread across the IQ as a hard key's is: a peak
+    // clear of the floor beside every loud one. The search goes without it
+    // while it has frames without.
     kiss_fft(s->fft, s->fft_in, s->fft_out);
-    for (int k = 0; k < s->fft_size; k++) s->power[k] += (double)s->fft_out[k].r * s->fft_out[k].r + (double)s->fft_out[k].i * s->fft_out[k].i;
-    s->power_count++;
+    double* sum = s->fft_blanked ? s->holed : s->power;
+    for (int k = 0; k < s->fft_size; k++) sum[k] += (double)s->fft_out[k].r * s->fft_out[k].r + (double)s->fft_out[k].i * s->fft_out[k].i;
+    if (s->fft_blanked) s->holed_count++;
+    else s->power_count++;
+    s->fft_blanked = 0;
   }
   if (++s->since_search >= s->search_every) {
     s->since_search = 0;
     skim_search(s, emit);
   }
+}
+
+// Whether the IQ's sample [re], [im] is a crash's, to be blanked: a
+// lightning crash is a train of impulses, each power across the whole IQ
+// far over its stations', there at once and over in a fraction of a ms.
+// A station keying on rises over its key's edge, the power just before
+// each sample near its own, and is blanked only when keyed hard or far
+// over the band: a hole at its edge would make it a hard key's. A run over
+// is judged [SKIM_BLANK_STATION_S] at a time: a tone, each sample turned
+// from the one before as a carrier's is where a crash's noise is not, is a
+// station, and its power is the reference after it; so is whatever is over
+// for longer than a crash lasts. What is not blanked moves the reference:
+// up quickly to the band's power, down slowly, so a station's pauses leave
+// it where its marks put it. A sample that is no number goes too.
+static int skim_blank(Skim* s, double re, double im) {
+  double power = re * re + im * im;
+  double last_re = s->blank_last_re, last_im = s->blank_last_im;
+  s->blank_last_re = re;
+  s->blank_last_im = im;
+  if (!isfinite(power)) return 1;
+  if (s->blank_reference <= 0) {
+    // A first sample of nothing, as a quiet band's 16-bit IQ often has,
+    // would put every one after it far over.
+    if (power <= 0) return 0;
+    s->blank_reference = s->blank_recent = power;
+  }
+  if (power > SKIM_BLANK_OVER * s->blank_reference && power > SKIM_BLANK_OVER * s->blank_recent) {
+    if (s->blank_length++ % s->blank_station == 0) s->blank_power = s->blank_lag_re = s->blank_lag_im = 0;
+    s->blank_power += power;
+    s->blank_lag_re += re * last_re + im * last_im;
+    s->blank_lag_im += im * last_re - re * last_im;
+    if (s->blank_length % s->blank_station != 0) return 1;
+    int tone = hypot(s->blank_lag_re, s->blank_lag_im) > SKIM_BLANK_TONE * s->blank_power;
+    if (!tone && s->blank_length < s->blank_longest) return 1;
+    s->blank_reference = s->blank_recent = s->blank_power / s->blank_station;
+  }
+  s->blank_length = 0;
+  s->blank_reference += (power - s->blank_reference) * (power > s->blank_reference ? s->blank_rise : s->blank_fall);
+  s->blank_recent += (power - s->blank_recent) * s->blank_sudden;
+  return 0;
 }
 
 static void skim_process(void* self, const float* iq, int n, int64_t first, ModemEmit* emit) {
@@ -723,8 +813,13 @@ static void skim_process(void* self, const float* iq, int n, int64_t first, Mode
   if (!s->reading) return;
   for (int i = 0; i < n; i++) {
     s->input_frame = first + i;
-    double re = iq[2 * i] * s->front_re - iq[2 * i + 1] * s->front_im;
-    double im = iq[2 * i] * s->front_im + iq[2 * i + 1] * s->front_re;
+    double in_re = iq[2 * i], in_im = iq[2 * i + 1];
+    if (skim_blank(s, in_re, in_im)) {
+      in_re = in_im = 0;
+      s->fft_blanked = 1;
+    }
+    double re = in_re * s->front_re - in_im * s->front_im;
+    double im = in_re * s->front_im + in_im * s->front_re;
     double front_re = s->front_re * s->front_step_re - s->front_im * s->front_step_im;
     s->front_im = s->front_re * s->front_step_im + s->front_im * s->front_step_re;
     s->front_re = front_re;
@@ -777,11 +872,13 @@ static void skim_gap(void* self, int64_t first, ModemEmit* emit) {
     skim_channel_block(s, pending);
   }
   memset(s->halving, 0, sizeof s->halving);
+  s->blank_length = 0;
   memset(s->channel_in, 0, sizeof(kiss_fft_cpx) * (size_t)s->channel_size);
   s->channel_filled = s->channel_overlap;
   s->fft_filled = 0;
-  s->power_count = 0;
-  for (int k = 0; k < s->fft_size; k++) s->power[k] = 0;
+  s->fft_blanked = 0;
+  s->power_count = s->holed_count = 0;
+  for (int k = 0; k < s->fft_size; k++) s->power[k] = s->holed[k] = 0;
   for (int c = 0; c < SKIM_MAX_CHANNELS; c++) {
     SkimChannel* ch = &s->channels[c];
     if (!ch->used) continue;

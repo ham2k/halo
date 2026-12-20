@@ -89,6 +89,31 @@ Float32List band(List<Station> stations, double seconds, {double sigma = 0.002, 
   return out;
 }
 
+/// Lightning crashes added to [iq], [perSecond] on average: each a sferic,
+/// a train of 10 to 70 impulses of white noise 20 to 50 us long over 5 to
+/// 30 ms, dying away from [peak] in each of I and Q.
+void addCrashes(Float32List iq, double perSecond, double peak, {int seed = 7, int rate = iqRate}) {
+  final random = math.Random(seed);
+  double gauss() => math.sqrt(-2 * math.log(1 - random.nextDouble())) * math.cos(2 * math.pi * random.nextDouble());
+  final frames = iq.length ~/ 2;
+  for (var t = 0.0; ;) {
+    t += -math.log(1 - random.nextDouble()) / perSecond;
+    final at = (t * rate).round();
+    if (at >= frames) return;
+    final span = (0.005 + 0.025 * random.nextDouble()) * rate;
+    final impulses = 10 + random.nextInt(60);
+    for (var p = 0; p < impulses; p++) {
+      final start = at + (random.nextDouble() * span).round();
+      final length = (0.00002 + 0.00003 * random.nextDouble()) * rate;
+      final top = peak * (0.2 + random.nextDouble()) * math.exp(-3 * (start - at) / span);
+      for (var i = 0; i < length && start + i < frames; i++) {
+        iq[2 * (start + i)] += top * gauss();
+        iq[2 * (start + i) + 1] += top * gauss();
+      }
+    }
+  }
+}
+
 // ITA2 by code, its first bit the lowest, with the US figures.
 const _letters = [
   null, 'E', '\n', 'A', ' ', 'S', 'I', 'U', '\r', 'D', 'R', 'J', 'N', 'F', 'C', 'K', //
@@ -503,6 +528,107 @@ void main() {
     }
     expect(opened(events, center + 12000, within: 400), isEmpty, reason: 'a CW carrier is no RTTY station');
     expect(() => modem.set('wpm', 20), throwsArgumentError, reason: 'RTTY keeps its own speed');
+  });
+
+  // A lightning crash's impulses are power across the whole IQ, far over
+  // its stations'. Through a channel's filters each crash is a mark tens of
+  // ms long at the channel's every station: a CW skimmer reads Es and Ts
+  // among its stations' words, an RTTY one bits flipped. Blanked where the
+  // IQ is still wide, each impulse is a hole a fraction of a ms long; and
+  // the search, hearing a carrier broken by them spread across the IQ as a
+  // hard key's is, must open no stream on that.
+  for (final (perSecond, peak) in [(2.0, 1.0), (2.0, 10.0), (8.0, 10.0), (8.0, 100.0)]) {
+    test('reads a station through lightning crashes, $perSecond a second at $peak', () {
+      final iq = band([const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV 5NN', 5000, wpm: 24)], 18);
+      addCrashes(iq, perSecond, peak);
+      final modem = Modem.offlineIq('cwskim');
+      addTearDown(modem.close);
+      final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+      expect(events.whereType<ModemStreamEvent>().map((e) => e.id).toSet(), hasLength(1));
+      expect(heard(events, opened(events, center + 5000).single), endsWith('DE N0DEV N0DEV K TEST N0DEV 5NN'));
+    });
+  }
+
+  // A close strike is a burst over for ms on end, long enough to be taken
+  // for a station keyed hard: the band's power set to it, the crashes after
+  // it would go through unblanked, and keep it there.
+  test('reads a station through lightning crashes after a long burst', () {
+    final iq = band([const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV 5NN', 5000, wpm: 24)], 18);
+    final random = math.Random(3);
+    for (var i = (0.5 * iqRate).round(); i < (0.503 * iqRate).round(); i++) {
+      iq[2 * i] += 10 * (random.nextDouble() * 2 - 1);
+      iq[2 * i + 1] += 10 * (random.nextDouble() * 2 - 1);
+    }
+    addCrashes(iq, 8, 10);
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    expect(heard(events, opened(events, center + 5000).single), endsWith('DE N0DEV N0DEV K TEST N0DEV 5NN'));
+  });
+
+  // A power line arcing, or an engine's ignition, puts an impulse in every
+  // frame the search looks at: a search that went without every frame with
+  // one blanked would find nothing.
+  test('finds and reads a station through impulses 120 times a second', () {
+    final iq = band([const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV 5NN', 5000, wpm: 24)], 18);
+    final random = math.Random(5);
+    for (var at = 0.1 * iqRate; at < iq.length ~/ 2 - 5; at += iqRate / 120) {
+      for (var i = at.round(); i < at.round() + 5; i++) {
+        iq[2 * i] += random.nextDouble() * 2 - 1;
+        iq[2 * i + 1] += random.nextDouble() * 2 - 1;
+      }
+    }
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    expect(heard(events, opened(events, center + 5000).single), endsWith('DE N0DEV N0DEV K TEST N0DEV 5NN'));
+  });
+
+  // A radio's 16-bit IQ on a quiet band is mostly a step or two either side
+  // of zero, many samples exactly zero, and its first may be: the band's
+  // power taken from that one is none, and every sample after it far over.
+  // A station read in IQ this wide is hardly over each sample's noise, and
+  // samples of nothing keep ending each run over that power before it is
+  // long enough to set it right.
+  test('reads a station in a quiet band\'s 16-bit IQ that starts at zero', () {
+    const lsb = 1 / 32768;
+    const rate = 384000;
+    final iq = band(
+      [const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV 5NN', 5000, wpm: 24, amplitude: 2 * lsb)],
+      18,
+      sigma: lsb,
+      rate: rate,
+    );
+    for (var i = 0; i < iq.length; i++) {
+      iq[i] = (iq[i] / lsb).roundToDouble() * lsb;
+    }
+    iq[0] = iq[1] = 0;
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: rate, centerHz: center);
+    expect(heard(events, opened(events, center + 5000).single), endsWith('N0DEV N0DEV K TEST N0DEV 5NN'));
+  });
+
+  // A sample that is no number, from a driver gone wrong, would be the
+  // band's power ever after, and every filter's after it.
+  test('reads a station through a sample that is no number', () {
+    final iq = band([const Station('CQ CQ DE N0DEV N0DEV K TEST N0DEV 5NN', 5000, wpm: 24)], 18);
+    iq[2 * iqRate] = double.nan;
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    expect(heard(events, opened(events, center + 5000).single), endsWith('DE N0DEV N0DEV K TEST N0DEV 5NN'));
+  });
+
+  test('the RTTY skimmer reads a station through lightning crashes', () {
+    final iq = band(const [], 10);
+    addRtty(iq, 'CQ CQ DE N0DEV N0DEV K TEST N0DEV', 4000);
+    addCrashes(iq, 8, 10);
+    final modem = Modem.offlineIq('rttyskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    expect(events.whereType<ModemStreamEvent>().map((e) => e.id).toSet(), hasLength(1));
+    expect(heard(events, opened(events, center + 4000).single), endsWith('DE N0DEV N0DEV K TEST N0DEV'));
   });
 
   test('an IQ kind is refused where audio is read, and audio where IQ is', () {

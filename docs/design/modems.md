@@ -608,6 +608,24 @@ watch reads the radio's audio passband.
   rate with 23-tap half-band filters while the next rate is still twice
   the range: any closer, and a station just past the range folds back
   into it through the filters' skirts.
+  - **Crashes.** Before all that, at the IQ's own rate, a noise blanker
+    zeroes lightning's impulses: a sample with 16 times the power of the
+    band (a reference rising to it over 50 ms and falling over 3 s, so it
+    holds through a station's pauses) and 16 times that of the last
+    0.2 ms. A crash is a train of such impulses, each a fraction of a ms;
+    through the channels' filters, unblanked, each would be a mark tens of
+    ms long at every station. A station keying on rises over its key's
+    edge and is seldom sudden enough. One keyed hard, or so far over the
+    band that its edge is, loses its first 2 ms: a run over is judged
+    2 ms at a time, and one that is a tone (each sample turned from the
+    one before, as a carrier's is and a crash's noise is not) is a
+    station, its power the reference after it. A run over for 50 ms, tone
+    or not, is no crash either, and sets the reference the same way. A
+    blanked hole breaks every carrier, spreading its power across the IQ
+    as a hard key does, so the search leaves out any frame with one, and
+    takes those only when every frame since the last search had one, as
+    under a power line's or an engine's impulses. A crash's impulses under
+    a loud station's power go through: the blanker cannot hear them there.
   - **Finding stations.** Every quarter second, a Hann-windowed FFT with
     bins of 25 Hz or less, its power averaged and smoothed, finds the
     peaks 12 dB (`threshold`) over the median, placed between bins by a
