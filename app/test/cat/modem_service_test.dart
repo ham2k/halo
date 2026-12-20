@@ -534,13 +534,24 @@ void main() {
       heard = engine.addPushed();
       cat.changed();
 
-      cat.transmitting = true;
-      await Future<void>.delayed(kOnAirPoll * 3);
+      // Told the moment the radio's state changes, as the CAT layer tells
+      // its listeners, so the transmission is stamped when it is learned,
+      // whatever the watch's next look. A late timer below only widens the
+      // gap before the answer, so the answer can only read as the station's
+      // more surely.
+      cat
+        ..transmitting = true
+        ..changed();
       await _playLive(heard!, _cw('CQ TEST'));
-      cat.transmitting = false;
-      await Future<void>.delayed(kOnAirPoll * 3 + Duration(microseconds: kOnAirTailMicros.round()));
+      cat
+        ..transmitting = false
+        ..changed();
+      await Future<void>.delayed(Duration(microseconds: kOnAirTailMicros.round()) + kOnAirPoll);
       await _playLive(heard!, _cw('N0DEV'));
-      await _play(heard!, Float32List(AudioEngine.rate * 2));
+      // In real time too: the modem stamps a word by when its frames reached
+      // the engine, and silence pushed faster than real time would date the
+      // answer back into the operator's tail.
+      await _playLive(heard!, Float32List(AudioEngine.rate * 2));
       await waitFor('both read', () => texts.any((t) => t.text.isFinal && t.text.text.contains('N0DEV')));
 
       final words = [
