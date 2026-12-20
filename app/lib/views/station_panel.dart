@@ -767,10 +767,6 @@ class StationPanel extends StatelessWidget {
     );
   }
 
-  /// [StationExpansionScope]'s key for the station's audio mixing's folding section — not a
-  /// category, so it cannot collide with the inventory's.
-  static const _mixingSection = 'mixing';
-
   /// The dropdown's value for a peer radio. Namespaced because the list is
   /// shared with local nodes and both are keyed by a uuid — one that means
   /// "a node in THIS station" and one that does not.
@@ -998,7 +994,7 @@ class StationPanel extends StatelessWidget {
             children: [
               // What the station IS right now, one block per logging set: its
               // radio, then the antenna and key that go with it, then the
-              // rest folded. Set A's radio rides IN the band, pinned with it:
+              // rest. Set A's radio rides IN the band, pinned with it:
               // it is what the category is about, and it stays in view while
               // the rest of the page scrolls under it.
               CategoryBand(
@@ -1009,7 +1005,7 @@ class StationPanel extends StatelessWidget {
                 ),
               ),
               // Which key a QSO's captured station info should credit, on the
-              // rig's ground under it, out of the fold, when the operator
+              // rig's ground under it, when the operator
               // tracks it, since then it changes as often as the antenna does.
               // The sets' antennas are picked under Radio Controls, in the
               // compact dialog, and nowhere on this page.
@@ -1078,35 +1074,7 @@ class StationPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-              // The station's audio mixing, once a radio's audio goes through
-              // this computer: the volume on its row, the rest folded.
-              if (AudioMixingRow.shows(services)) ...[
-                SectionedSlivers(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: ColoredBox(
-                        color: rigGround,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: Space.lg),
-                          child: AudioMixingRow(services: services),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                ..._foldedDetails(
-                  context,
-                  AudioMixingRow.details(context, services, inset: detailsInset, pickers: false),
-                  section: _mixingSection,
-                  rowInset: rowInset,
-                  detailsInset: detailsInset,
-                  ground: rigGround,
-                  expanded: expanded,
-                  toggle: toggle,
-                ),
-              ],
-              // Room at the foot of the rig's ground, before the inventory —
-              // slivers of its own, so folding the details does not fold it.
+              // Room at the foot of the rig's ground, before the inventory.
               SectionedSlivers(
                 slivers: [
                   SliverToBoxAdapter(

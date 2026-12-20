@@ -35,7 +35,7 @@ const k4EncodeRaw16 = 1;
 enum _Read { plain, verify, restore }
 
 class K4SettingSwitch {
-  K4SettingSwitch({required this.command, required this.value, required this.send, required this.diagnose, required this.refused, this.radio})
+  K4SettingSwitch({required this.command, required this.value, required this.send, required this.diagnose, required this.refused, this.radio, this.changed})
     : _earlier = radio == null ? null : _owedByRadio['$radio $command'];
 
   /// The setting's two letters, `MI` or `EM`.
@@ -50,6 +50,9 @@ class K4SettingSwitch {
   /// The setting read as something else just after the key: the set did
   /// not take, and the radio is transmitting without the recording.
   final void Function(int read) refused;
+
+  /// [operatorValue] moved with no reply to show it: a pick given up on.
+  final void Function()? changed;
 
   /// What identifies the radio across sessions — its address, or its serial
   /// port — which a restore still owed is kept by; null when nothing does.
@@ -113,6 +116,11 @@ class K4SettingSwitch {
   void _giveUp() {
     final unanswered = _reads.toList();
     _reads.clear();
+    if (_picked case final picked?) {
+      _picked = null;
+      diagnose('$command$picked picked, and never read back');
+      changed?.call();
+    }
     if ((_restoreWhenKnown || unanswered.any((read) => read.reason == _Read.restore)) && _switched) _restore();
     for (final read in unanswered) {
       read.result?.call(null);
@@ -121,6 +129,30 @@ class K4SettingSwitch {
 
   /// Asks for the setting, so the key needs no question first.
   void read() => send(_ask(_Read.plain));
+
+  /// The setting as the operator has it: while a message has it at [value], what is put back
+  /// after; otherwise what the radio last read. Null until known.
+  int? get operatorValue => _switched ? _owed : (_picked ?? (_known ? _current : null));
+
+  /// The operator's pick, sent and not yet read back: shown meanwhile, but never taken as what
+  /// the radio holds, or a message keyed before the reply would skip the set it needs and the
+  /// check that sees it refused.
+  int? _picked;
+
+  /// The operator's own choice of the setting. While a message has it at [value] it becomes what
+  /// is put back after; otherwise it is set, and read back. Either way a restore an earlier
+  /// session owed is forgotten: the operator has said what they want.
+  void setByOperator(int to) {
+    _earlier = null;
+    if (_switched) {
+      _owed = to;
+      _remember();
+      return;
+    }
+    _forget();
+    _picked = to;
+    send('${_set(to)}${_ask(_Read.plain)}');
+  }
 
   /// Settles a restore an earlier session owed this radio: put back when the
   /// setting still reads the message's value, forgotten when the operator has
@@ -153,9 +185,10 @@ class K4SettingSwitch {
     // unanswered: asked again, so a late answer to the first read lands on
     // a read rather than on this set's check.
     if (_switched) return '${_owed == null ? _ask(_Read.plain) : ''}${_set(value)}';
-    if (_known && _current == value) return '';
+    if (_picked == null && _known && _current == value) return '';
     _switched = true;
-    _owed = _known ? _current : null;
+    _owed = _picked ?? (_known ? _current : null);
+    _picked = null;
     _remember();
     return '${_known ? '' : _ask(_Read.plain)}${_set(value)}';
   }
@@ -221,6 +254,10 @@ class K4SettingSwitch {
     if (read == null) return false;
     _known = true;
     _current = read;
+    if (_picked case final picked?) {
+      _picked = null;
+      if (read != picked) diagnose('the radio read $command$read after $command$picked was picked');
+    }
     final pending = _reads.isEmpty ? null : _reads.removeAt(0);
     _awaitAnswers();
     if (_earlier case final earlier? when !_switched) {

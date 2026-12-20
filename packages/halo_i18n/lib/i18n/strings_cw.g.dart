@@ -3510,6 +3510,9 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get fullDuplexRefused => '— ···· · / ·—· ·— —·· ·· ——— / ·—— ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—';
 	@override String get audioMixing => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——·';
 
+	/// — ···· · / ·— —·—· —·—· · ··· ··· ·· —··· ·—·· · / —· ·— —— · / ——— ··—· / ··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· ·————· ··· / ·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——· / —··· ··— — — ——— —· / ·—— ···· ·· ·—·· · / ··· ——— —— · — ···· ·· —· ——· / ·· —· / — ···· · / —— ·· —··— / ·· ··· / —— ··— — · —·· ——··—— / ·—· · ·— —·· / —··· —·—— / ·— / ··· —·—· ·—· · · —· / ·—· · ·— —·· · ·—· ———··· / — ···· · / —··· ··— — — ——— —· ·————· ··· / —· ·— —— · ——··—— / — ···· · —· / ·—— ···· ·— — / ·· ··· / —— ··— — · —·· / —·——· ·—··—· —— ··— — · —·· ·—··—· ——··—— / ——— ·—· / — ···· · / —— ··— — · —·· / ·—· ·— —·· ·· ——— ··· ·————· / —· ·— —— · ··· —·——·— ·—·—·—
+	@override String audioMixingMuted({required Object muted}) => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——· ———··· / ${muted}';
+
 	/// ·— / ·—· ——— ·—— / ·· —· / ··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· ——··—— / ·— —· —·· / — ···· · / —·· ·· ·— ·—·· ——— ——· / ·· — / ——— ·——· · —· ··· ——··—— / ···· ——— ·—·· —·· ·· —· ——· / ·—— ···· · ·—· · / — ···· · / ·—· ·— —·· ·· ——— ··· / ·— ·—· · / ···· · ·— ·—· —·· / ·— —· —·· / — ·— ·—·· —·— · —·· / — ···· ·—· ——— ··— ——· ···· ——··—— / ·—— ···· · ·—· · / — ···· · ·· ·—· / —··· ·— —· —·· / ··· —·—· ——— ·——· · / —·—· ——— —— · ··· / ··—· ·—· ——— —— ——··—— / ·—— ···· ·— — / —·— · —·—— ··· / —·—· ·—— / ·— —· —·· / ···— ——— ·· —·—· · / —— · ··· ··· ·— ——· · ··· ——··—— / ·— —· —·· / ·—— ···· · — ···· · ·—· / —— ——— —·· · —— ··· / ·—· ··— —· / ——— —· / — ···· · —— ·—·—·—
 	@override String get audioSetup => '·— ··— —·· ·· ——— ——··—— / —··· ·— —· —·· / ··· —·—· ——— ·——· · ——··—— / —·— · —·—— ·· —· ——· / ·—··· / —·· ·— — ·—';
 
@@ -3573,6 +3576,9 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 
 	/// ·—— ···· ·— — / — ·—· ·— —· ··· —— ·· — / ·— ··— —·· ·· ——— / ·—· · ·— —·· ··· / ··— —· —·· · ·—· / —·· · ···— ·· —·—· · / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· / ·—— ···· · —· / — ···· · / ——— ·——· · ·—· ·— — ——— ·—· / — ·— ·—·· —·— ··· / ·· —· — ——— / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— ·—— —· / —— ·· —·—· ·—· ——— ·——· ···· ——— —· · ·—·—·—
 	@override String get audioMicrophoneOnRadio => '—— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ——— —· / ·—· ·— —·· ·· ———';
+
+	/// ·—— ···· ·— — / — ·—· ·— —· ··· —— ·· — / ·— ··— —·· ·· ——— / ·—· · ·— —·· ··· / ··— —· —·· · ·—· / —·· · ···— ·· —·—· · / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· / ·—— ···· · —· / — ···· · / ——— ·——· · ·—· ·— — ——— ·—· / — ·— ·—·· —·— ··· / ·· —· — ——— / — ···· · / ·—· ·— —·· ·· ——— / ·· — ··· · ·—·· ··—· ——··—— / —· ·— —— ·· —· ——· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ·· —· ·——· ··— — / ·· —· / ··— ··· · / ·— ··· / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— ·—— —· / —·—· ——— —· — ·—· ——— ·—·· ··· / —· ·— —— · / ·· — ——··—— / ··— —· — ·—· ·— —· ··· ·—·· ·— — · —·· / —·——· ·—··—· —··· ·— ·—·· / ——— —· / ·—· ·— —·· ·· ——— ·—··—· ——··—— / ·—··—· ··—· ·—· ——— —· — / ——— —· / ·—· ·— —·· ·· ——— ·—··—· —·——·— ·—·—·—
+	@override String audioMicInputOnRadio({required Object input}) => '${input} / ——— —· / ·—· ·— —·· ·· ———';
 
 	@override String get audioPickDevice => '·——· ·· —·—· —·— / ·— / —·· · ···— ·· —·—· ·';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set} ———··· / ${name}';
@@ -8885,6 +8891,7 @@ extension on TranslationsCw {
 			'settings.station.fullDuplexOff' => '— ···· · / ·—· ·— —·· ·· ——— ·————· ··· / ——— — ···· · ·—· / ··· ·—·· ·· —·—· · ··· / ·— ·—· · / —— ··— — · —·· / ·—— ···· ·· ·—·· · / ·· — / — ·—· ·— —· ··· —— ·· — ···',
 			'settings.station.fullDuplexRefused' => '— ···· · / ·—· ·— —·· ·· ——— / ·—— ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ··—· ··— ·—·· ·—·· / —·· ··— ·——· ·—·· · —··—',
 			'settings.station.audioMixing' => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——·',
+			'settings.station.audioMixingMuted' => ({required Object muted}) => '·— ··— —·· ·· ——— / —— ·· —··— ·· —· ——· ———··· / ${muted}',
 			'settings.station.audioSetup' => '·— ··— —·· ·· ——— ——··—— / —··· ·— —· —·· / ··· —·—· ——— ·——· · ——··—— / —·— · —·—— ·· —· ——· / ·—··· / —·· ·— — ·—',
 			'settings.station.audioSetupAllOnRadio' => '·— ·—·· ·—·· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
 			'settings.station.audioSetupListenHere' => '·—·· ·· ··· — · —· ·· —· ——· / ···· · ·—· · ——··—— / —— ·· —·—· / ——— —· / — ···· · / ·—· ·— —·· ·· ———',
@@ -8928,6 +8935,7 @@ extension on TranslationsCw {
 			'settings.station.audioOverDevice' => ({required Object device}) => '——— ···— · ·—· / ${device}',
 			'settings.station.audioSpeakerOnRadio' => '··· ·——· · ·— —·— · ·—· —··—· ···· · ·— —·· ··· · — / ——— —· / ·—· ·— —·· ·· ———',
 			'settings.station.audioMicrophoneOnRadio' => '—— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ——— —· / ·—· ·— —·· ·· ———',
+			'settings.station.audioMicInputOnRadio' => ({required Object input}) => '${input} / ——— —· / ·—· ·— —·· ·· ———',
 			'settings.station.audioPickDevice' => '·——· ·· —·—· —·— / ·— / —·· · ···— ·· —·—· ·',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set} ———··· / ${name}',
 			'settings.station.audioMonitor' => '—— ——— —· ·· — ——— ·—·',
@@ -9250,10 +9258,10 @@ extension on TranslationsCw {
 			'settings.station.makeMainVfo' => ({required Object name}) => '··— ··· · / ${name} / ··—· ——— ·—· / — ···· · / —— ·— ·· —· / ···— ··—· ———',
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, zero: '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', one: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·', other: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', ), 
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· ·', other: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· · ···', ), 
-			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
-			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·', other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
+			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·', other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.equipmentInventory' => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——',
 			'settings.station.equipmentInUse' => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···',
 			'settings.station.noTransceiver' => '—· ——— —· ·',
@@ -9764,10 +9772,10 @@ extension on TranslationsCw {
 			'settings.about.copiedVersion' => '—·—· ——— ·——· ·· · —·· / ···— · ·—· ··· ·· ——— —· / —·· · — ·— ·· ·—·· ··· / — ——— / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
 			'settings.about.credits' => '—·—· ·—· · —·· ·· — ···',
 			'settings.about.creditsDescription' => '— ···· · / ·——· · ——— ·——· ·—·· · / ·—— ···· ——— / —— ·— —·— · / — ···· ·· ··· / ·— ·——· ·——·',
-			'settings.credits.title' => '—·—· ·—· · —·· ·· — ···',
-			'settings.credits.createdBy' => ({required Object callsign}) => '—·—· ·—· · ·— — · —·· / —··· —·—— / ${callsign}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.credits.title' => '—·—· ·—· · —·· ·· — ···',
+			'settings.credits.createdBy' => ({required Object callsign}) => '—·—· ·—· · ·— — · —·· / —··· —·—— / ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} / ·· ··· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· ·',
 			'settings.credits.checkOutCode' => '—·—· ···· · —·—· —·— / ——— ··— — / — ···· · / —·—· ——— —·· · / ·— —· —·· / —·—· ——— —· — ·—· ·· —··· ··— — · / ——— —· / ——· ·· — ···· ··— —··· —·—·——',
 			'settings.credits.teamPoLo' => '— · ·— —— / ·——· ——— ·—·· ———',
@@ -10278,10 +10286,10 @@ extension on TranslationsCw {
 			'switchAccounts.otherAccounts' => '——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — ···',
 			'switchAccounts.linkToAnother' => '·—·· ·· —· —·— / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· —',
 			'switchAccounts.linkWithSibling' => '·—·· ·· —· —·— / ·—— ·· — ···· / ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——·',
-			'switchAccounts.linkWithPolo' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— —·—· —·—· ——— ··— —· — / ·· —· / ——— ·—·· —·· · ·—· / ···— · ·—· ··· ·· ——— —·',
-			'switchAccounts.linkWithSiblingDescription' => '—·—— ——— ··— / ···· ·— ···— · / ·— —· ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——· / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / ·—·· ·· —· —·— / ·—— ·· — ···· / — ···· · / ·— —·—· —·—· ——— ··— —· — / ·· —· / ··— ··· · / — ···· · ·—· · ·—·—·—',
 			_ => null,
 		} ?? switch (path) {
+			'switchAccounts.linkWithPolo' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— —·—· —·—· ——— ··— —· — / ·· —· / ——— ·—·· —·· · ·—· / ···— · ·—· ··· ·· ——— —·',
+			'switchAccounts.linkWithSiblingDescription' => '—·—— ——— ··— / ···· ·— ···— · / ·— —· ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——· / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / ·—·· ·· —· —·— / ·—— ·· — ···· / — ···· · / ·— —·—· —·—· ——— ··— —· — / ·· —· / ··— ··· · / — ···· · ·—· · ·—·—·—',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => '·— ·——· ·——· ·—· ——— ···— · / — ···· · / ·—· · ——·— ··— · ··· — / ·· —· / ${app} ——··—— / — ···· · —· / —·—· ——— —— · / —··· ·— —·—· —·— / ···· · ·—· · ·—·—·—',
 			'switchAccounts.openSiblingAgain' => ({required Object app}) => '——— ·——· · —· / ${app} / ·— ——· ·— ·· —·',
 			'switchAccounts.siblingNoGrant' => '—·· ·· —·· —· ·————· — / ·—— ——— ·—· —·— ··——·· / ——— ·——· · —· / ·· — / ·— ——· ·— ·· —· ——··—— / ——— ·—· / ——· ——— / —··· ·— —·—· —·— / ·— —· —·· / ·—·· ·· —· —·— / ·— —· ——— — ···· · ·—· / ·—— ·— —·—— ·—·—·—',

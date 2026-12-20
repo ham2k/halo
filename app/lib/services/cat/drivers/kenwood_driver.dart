@@ -53,6 +53,7 @@ import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
 
 part 'k4_metering.dart';
+part 'k4_mic_input.dart';
 part 'k4_spectrum_session.dart';
 part 'k4_tuner.dart';
 part 'kenwood_equipment.dart';
@@ -80,7 +81,7 @@ const kenwoodPassbandReadEvery = 5;
 const kenwoodAntennaReadEvery = 5;
 
 class KenwoodSession
-    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor, _KenwoodVolume
+    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor, _KenwoodVolume, _K4MicInput
     implements
         ReadBackSession,
         SplitSession,
@@ -692,7 +693,7 @@ class KenwoodSession
         if (isK4 && RegExp(r'^[0-3]$').hasMatch(command.params)) _send('IF;');
 
       case 'MI':
-        _lineIn?.heard(command.params);
+        if (isK4) _heardMicInput(command.params);
 
       case 'PC':
         if (isK4) {
@@ -1337,8 +1338,17 @@ class KenwoodSession
   /// card only with MI on LINE IN (docs/design/cat.md § The computer's voice
   /// keyer). Not over the secure remote connection, whose audio is its own
   /// stream (K4SharedSession).
+  @override
   late final K4SettingSwitch? _lineIn = isK4 && !remote
-      ? K4SettingSwitch(command: 'MI', value: k4MicInputLineIn, send: _send, diagnose: _sink.reportDiagnostic, refused: _lineInRefused, radio: _radioIdentity)
+      ? K4SettingSwitch(
+          command: 'MI',
+          value: k4MicInputLineIn,
+          send: _send,
+          diagnose: _sink.reportDiagnostic,
+          refused: _lineInRefused,
+          radio: _radioIdentity,
+          changed: _reportMicInput,
+        )
       : null;
 
   /// The LINE IN set did not take on this connection: keyed plainly from
@@ -1440,6 +1450,7 @@ class KenwoodSession
     // shows it and each message's start ([_cwQueue]) read it again.
     if (cwDialect != null) _send(buildKenwoodReadKeyerSpeedCommand());
     _lineIn?.settle();
+    _readMicInput();
     if (isK4) _startK4Metering();
     if (!remote) _poller.start();
   }

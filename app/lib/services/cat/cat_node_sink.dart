@@ -18,6 +18,7 @@ class _NodeSink
         RadioVolumeSink,
         RadioVolumeMuteSink,
         ReceiverAudioSink,
+        RadioMicInputSink,
         CwBreakInSink,
         RadioAntennaSink,
         RotatorSink,
@@ -63,6 +64,7 @@ class _NodeSink
   final void Function(RadioVolume, double?) onRadioVolume;
   final void Function(RadioVolume, bool?) onRadioVolumeMuted;
   final void Function(ReceiverAudio?) onReceiverAudio;
+  final void Function(RadioMicInputs?) onMicInputs;
   final void Function(RadioAntennas?) onAntennas;
   final void Function(RotatorPosition) onRotator;
   final void Function(GpsReading) onGps;
@@ -104,6 +106,7 @@ class _NodeSink
     required this.onRadioVolume,
     required this.onRadioVolumeMuted,
     required this.onReceiverAudio,
+    required this.onMicInputs,
     required this.onAntennas,
     required this.onRotator,
     required this.onGps,
@@ -227,6 +230,9 @@ class _NodeSink
 
   @override
   void reportReceiverAudio(ReceiverAudio? audio) => onReceiverAudio(audio);
+
+  @override
+  void reportMicInputs(RadioMicInputs? inputs) => onMicInputs(inputs);
 
   @override
   void reportAntennas(RadioAntennas? antennas) => onAntennas(antennas);

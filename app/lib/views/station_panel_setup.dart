@@ -9,14 +9,16 @@ part of 'station_panel.dart';
 
 extension _AudioSetup on StationPanel {
   /// The row, after the sets' radios and before what their antennas depend on: its second line
-  /// says what the choices add up to, and a tap opens them. Absent while the station has nothing
-  /// to choose, rather than opening an empty dialog.
+  /// says what the choices add up to, and a tap opens them. The mix's button sits at its end, in
+  /// the slot the other rows give their plug. Absent while the station has nothing to choose,
+  /// rather than opening an empty dialog.
   Widget? _audioSetupRow(BuildContext context, {required Color ground}) {
     if (_audioSetupGroups(context).isEmpty) return null;
     final st = context.t.settings.station;
     return Material(
       color: ground,
       child: CurrentRowFrame(
+        trailing: AudioMixingRow.shows(services) ? AudioMixingRow(services: services) : null,
         child: ListTile(
           leading: const Icon(MdiIcons.headset, size: 24),
           title: Text(st.audioSetup, style: const TextStyle(fontWeight: FontWeight.bold)),

@@ -645,6 +645,18 @@ abstract class ReceiverAudioSession implements EquipmentSession {
   void setReceiverMuted(bool muted);
 }
 
+/// Where a session that reads which input its radio transmits from in the voice modes reports
+/// it, with the inputs it can pick; null when that stops being knowable.
+abstract class RadioMicInputSink {
+  void reportMicInputs(RadioMicInputs? inputs);
+}
+
+/// A transceiver whose CAT picks the [RadioMicInputSink] input it reports, for the Audio dialog's
+/// microphone on the radio. Each pick is reported at once.
+abstract class RadioMicInputSession implements EquipmentSession {
+  void setMicInput(String input);
+}
+
 /// Where a session whose radio mutes an output apart from its [RadioVolumeSink] level reports
 /// that mute; null when it stops being knowable. Reports only the outputs with a mute of their own.
 abstract class RadioVolumeMuteSink {

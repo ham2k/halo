@@ -493,6 +493,7 @@ class FlexRadio with _FlexRadioMonitor, _FlexRadioPans implements SharedConnecti
     _armSettleTimer();
     _sendCommand('sub slice all');
     _sendCommand('sub tx all');
+    _readMicInputs();
     // Not for tuning anything: a slice identifies its owner by handle only,
     // so this is the only way to answer "who else is on slice B" with a
     // program and a station name rather than a hex handle.

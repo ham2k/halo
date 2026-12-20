@@ -65,7 +65,12 @@ class _FakeSink
         MonitorLevelSink,
         RadioVolumeSink,
         RadioVolumeMuteSink,
+        RadioMicInputSink,
         ReceiverAudioSink {
+  final micInputs = <RadioMicInputs?>[];
+  @override
+  void reportMicInputs(RadioMicInputs? inputs) => micInputs.add(inputs);
+
   final mutes = <RadioVolume, bool?>{};
   @override
   void reportRadioVolumeMuted(RadioVolume output, bool? muted) => mutes[output] = muted;
@@ -1391,6 +1396,57 @@ void main() {
       session.setRadioVolume(RadioVolume.speaker, 0.4);
       session.feed('R${seqOf('mixer lineout gain 40')}|50000016|\n');
       expect(sink.volumes[RadioVolume.speaker], 0.3);
+    });
+  });
+
+  // SmartSDR's mic selector, named and picked in the Audio dialog by the radio's own names: which
+  // jack is where differs between models, so a name of our own (\"front mic\") misleads. PC is
+  // SmartSDR's own microphone, offered only while in use: picked by mistake, the operator talks
+  // into nothing.
+  group('the mic input', () {
+    test('lists the inputs by the radio\'s names, PC only while in use, as RadioRoom states them', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('R${seqOf('mic list')}|0|MIC,BAL,LINE,ACC,PC\n');
+        session.feed('S5AC2F980|transmit freq=7.026000 dax=0 mic_selection=BAL mic_level=56\n');
+        expect(sink.micInputs.last?.current, 'BAL');
+        expect(sink.micInputs.last?.offered, ['MIC', 'BAL', 'LINE', 'ACC']);
+        session.feed('S5AC2F980|transmit mic_selection=PC\n');
+        expect(sink.micInputs.last?.offered, ['MIC', 'BAL', 'LINE', 'ACC', 'PC'], reason: 'the input in use is never left out');
+        session.stopUpdates();
+        async.flushTimers();
+      });
+    });
+
+    test('a pick is sent and shown at once; one the radio refuses goes back to what it stated', () {
+      session.feed('S5AC2F980|transmit mic_selection=MIC\n');
+      session.setMicInput('LINE');
+      expect(sentAny('mic input LINE'), isTrue);
+      expect(sink.micInputs.last?.current, 'LINE');
+      session.feed('R${seqOf('mic input LINE')}|50000016|\n');
+      expect(sink.micInputs.last?.current, 'MIC');
+    });
+
+    // The radio tells the client whose pick it refused nothing: gone back to a pick still in
+    // flight, the field names an input the radio never took, and nothing corrects it.
+    test('a refusal goes back to what the radio stated, never to an earlier pick still in flight', () {
+      session.feed('S5AC2F980|transmit mic_selection=MIC\n');
+      session.setMicInput('BAL');
+      session.setMicInput('LINE');
+      session.feed('R${seqOf('mic input BAL')}|50000016|\nR${seqOf('mic input LINE')}|50000016|\n');
+      expect(sink.micInputs.last?.current, 'MIC');
+    });
+
+    test('a radio that refuses mic list says so, and offers nothing to pick', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('R${seqOf('mic list')}|50000016|\n');
+        expect(sink.diagnostics.whereType<String>().where((d) => d.contains('mic list')), hasLength(1));
+        session.stopUpdates();
+        async.flushTimers();
+      });
     });
   });
 

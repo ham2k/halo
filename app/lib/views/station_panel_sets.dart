@@ -3,45 +3,11 @@
 //
 // The Current Configuration band's rows for each logging set and for the
 // operator under both (docs/design/station-model.md § 6): set B's radio and
-// picks, a set's folded details, where a radio's spectrum comes from, and
-// the SO2R lines.
+// picks, where a radio's spectrum comes from, and the SO2R lines.
 
 part of 'station_panel.dart';
 
 extension _SetRows on StationPanel {
-  /// A set's details, folded under their heading on the rig's ground,
-  /// indented under the rig. The gap under the heading is the column's, and
-  /// every row brings only the gap below it.
-  List<Widget> _foldedDetails(
-    BuildContext context,
-    List<Widget> rows, {
-    required String section,
-    required EdgeInsets rowInset,
-    required EdgeInsets detailsInset,
-    required Color ground,
-    required Set<String> expanded,
-    required void Function(String section) toggle,
-  }) {
-    return [
-      SectionHeader(
-        context.t.settings.station.configurationSection,
-        indent: detailsInset.left - rowInset.left,
-        background: ground,
-        expanded: expanded.contains(section),
-        onTap: () => toggle(section),
-      ),
-      // A Material of the ground's colour, not a box of it: a tile among the
-      // rows paints its ink on the nearest Material, which a box would cover.
-      Material(
-        color: ground,
-        child: Padding(
-          padding: const EdgeInsets.only(top: Space.md),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
-        ),
-      ),
-    ];
-  }
-
   /// SO2R's Radio B, under the Main VFO's row: the same row, picked from this
   /// station's own transceivers. The Main VFO's is offered too, and picking
   /// it takes it from set A ([CatService.setRadio2]).

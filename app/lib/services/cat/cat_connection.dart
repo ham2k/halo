@@ -508,6 +508,11 @@ extension _Connection on CatService {
         if (runtime.connection != connection || mutes[output] == muted) return;
         _setState(uuid, stateFor(uuid).copyWith(radioVolumeMutes: {...mutes, output: ?muted}..removeWhere((key, _) => key == output && muted == null)));
       },
+      onMicInputs: (inputs) {
+        final was = stateFor(uuid).micInputs;
+        if (runtime.connection != connection || (was?.current == inputs?.current && listEquals(was?.offered, inputs?.offered))) return;
+        _setState(uuid, stateFor(uuid).copyWith(micInputs: inputs, clearMicInputs: inputs == null));
+      },
       onReceiverAudio: (audio) {
         if (runtime.connection != connection || stateFor(uuid).receiverAudio == audio) return;
         _setState(uuid, stateFor(uuid).copyWith(receiverAudio: audio, clearReceiverAudio: audio == null));

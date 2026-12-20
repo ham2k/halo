@@ -7726,6 +7726,11 @@ class Translations$settings$station$en {
 	/// en: 'Audio Mixing'
 	String get audioMixing => 'Audio Mixing';
 
+	/// The accessible name of Station Configuration's Audio Mixing button while something in the mix is muted, read by a screen reader: the button's name, then what is muted ("Muted", or the muted radios' names).
+	///
+	/// en: 'Audio Mixing: ${muted}'
+	String audioMixingMuted({required Object muted}) => 'Audio Mixing: ${muted}';
+
 	/// A row in Station Configuration, and the dialog it opens, holding where the radios are heard and talked through, where their band scope comes from, what keys CW and voice messages, and whether modems run on them.
 	///
 	/// en: 'Audio, Band Scope, Keying & Data'
@@ -7872,6 +7877,11 @@ class Translations$settings$station$en {
 	///
 	/// en: 'Microphone on radio'
 	String get audioMicrophoneOnRadio => 'Microphone on radio';
+
+	/// What Transmit Audio reads under Device Configuration when the operator talks into the radio itself, naming the radio's input in use as the radio's own controls name it, untranslated ("BAL on radio", "FRONT on radio").
+	///
+	/// en: '${input} on radio'
+	String audioMicInputOnRadio({required Object input}) => '${input} on radio';
 
 	/// en: 'Pick a device'
 	String get audioPickDevice => 'Pick a device';
@@ -16797,6 +16807,7 @@ extension on Translations {
 			'settings.station.fullDuplexOff' => 'The radio\'s other slices are muted while it transmits',
 			'settings.station.fullDuplexRefused' => 'The radio would not change Full Duplex',
 			'settings.station.audioMixing' => 'Audio Mixing',
+			'settings.station.audioMixingMuted' => ({required Object muted}) => 'Audio Mixing: ${muted}',
 			'settings.station.audioSetup' => 'Audio, Band Scope, Keying & Data',
 			'settings.station.audioSetupAllOnRadio' => 'All on the radio',
 			'settings.station.audioSetupListenHere' => 'Listening here, mic on the radio',
@@ -16840,6 +16851,7 @@ extension on Translations {
 			'settings.station.audioOverDevice' => ({required Object device}) => 'Over ${device}',
 			'settings.station.audioSpeakerOnRadio' => 'Speaker/Headset on radio',
 			'settings.station.audioMicrophoneOnRadio' => 'Microphone on radio',
+			'settings.station.audioMicInputOnRadio' => ({required Object input}) => '${input} on radio',
 			'settings.station.audioPickDevice' => 'Pick a device',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMonitor' => 'Monitor',
@@ -17162,10 +17174,10 @@ extension on Translations {
 			'settings.station.makeMainVfo' => ({required Object name}) => 'Use ${name} for the Main VFO',
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, zero: 'No transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
-			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} antenna', other: '${count} antennas', ), 
-			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} antenna', other: '${count} antennas', ), 
+			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'Equipment Inventory',
 			'settings.station.equipmentInUse' => 'Radio Controls',
 			'settings.station.noTransceiver' => 'None',
@@ -17676,10 +17688,10 @@ extension on Translations {
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
 			'settings.about.credits' => 'Credits',
 			'settings.about.creditsDescription' => 'The people who make this app',
-			'settings.credits.title' => 'Credits',
-			'settings.credits.createdBy' => ({required Object callsign}) => 'Created by ${callsign}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.credits.title' => 'Credits',
+			'settings.credits.createdBy' => ({required Object callsign}) => 'Created by ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} is Open Source',
 			'settings.credits.checkOutCode' => 'Check out the code and contribute on GitHub!',
 			'settings.credits.teamPoLo' => 'Team PoLo',
@@ -18190,10 +18202,10 @@ extension on Translations {
 			'switchAccounts.otherAccounts' => 'Other accounts',
 			'switchAccounts.linkToAnother' => 'Link to another account',
 			'switchAccounts.linkWithSibling' => 'Link with other Ham2K App',
-			'switchAccounts.linkWithPolo' => 'Link with account in older version',
-			'switchAccounts.linkWithSiblingDescription' => 'You have another Ham2K app installed. Link with the account in use there.',
 			_ => null,
 		} ?? switch (path) {
+			'switchAccounts.linkWithPolo' => 'Link with account in older version',
+			'switchAccounts.linkWithSiblingDescription' => 'You have another Ham2K app installed. Link with the account in use there.',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'Approve the request in ${app}, then come back here.',
 			'switchAccounts.openSiblingAgain' => ({required Object app}) => 'Open ${app} again',
 			'switchAccounts.siblingNoGrant' => 'Didn\'t work? Open it again, or go back and link another way.',

@@ -19,6 +19,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_audio/halo_audio.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
+import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/drivers/k4_remote_audio.dart';
 import 'package:ham2k_logger/services/cat/drivers/k4_remote_codec.dart';
 import 'package:ham2k_logger/services/cat/drivers/k4_setting_switch.dart';
@@ -84,11 +85,15 @@ class _Radio {
   ];
 }
 
-class _Sink implements EquipmentSink {
+class _Sink implements EquipmentSink, RadioMicInputSink {
   _Sink(this.radio);
 
   final _Radio radio;
   final diagnostics = <String?>[];
+
+  final micInputs = <RadioMicInputs?>[];
+  @override
+  void reportMicInputs(RadioMicInputs? inputs) => micInputs.add(inputs);
 
   @override
   void send(List<int> bytes) => radio.receive(bytes);
@@ -292,6 +297,113 @@ void main() {
       session.setPttWithComputerAudio(true);
       expect(radio.keying, ['TX;']);
       expect(connect(isK4: false).switchesToComputerAudio, isFalse);
+    });
+  });
+
+  // The Audio dialog names the K4's mic input and picks it (k4_mic_input.dart). MI is also what a
+  // phone message moves to LINE IN: read outside the switch, a reply lands on the switch's read
+  // and the message keys the mic; shown as read mid-message, the field says LINE IN and a pick
+  // there is lost to the restore.
+  group('MI named and picked in the Audio dialog', () {
+    late _Radio radio;
+    late _Sink sink;
+    late KenwoodSession session;
+
+    void connect({required int mi, bool remote = false}) {
+      radio = _Radio()..mi = mi;
+      sink = _Sink(radio);
+      session = KenwoodSession(sink, isK4: true, remote: remote, config: const {'port': '/dev/cu.usbserial-K4'});
+      radio.answer = (reply) => session.handleData(Uint8List.fromList(ascii.encode(reply)));
+    }
+
+    const offered = ['FRONT', 'REAR', 'LINE IN', 'FRONT + LINE IN', 'REAR + LINE IN'];
+
+    test('is read as the session starts, with the five inputs the K4 offers', () {
+      fakeAsync((async) {
+        connect(mi: 1);
+        session.startUpdates();
+        async.flushMicrotasks();
+        expect(sink.micInputs.last?.current, 'REAR');
+        expect(sink.micInputs.last?.offered, offered);
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    test('a pick is set, shown at once and read back', () {
+      connect(mi: 0);
+      session.setMicInput('FRONT + LINE IN');
+      expect(radio.mi, 3);
+      expect(radio.keying, ['MI3;', 'MI;']);
+      expect(sink.micInputs.last?.current, 'FRONT + LINE IN');
+      session.teardown();
+    });
+
+    test('while a message holds LINE IN, the input shown is the operator\'s, and a pick then is what goes back after it', () {
+      connect(mi: 1);
+      session.setPttWithComputerAudio(true);
+      expect(radio.mi, 2);
+      expect(sink.micInputs.last?.current, 'REAR', reason: 'LINE IN is the message\'s, not the operator\'s');
+      radio.sent.clear();
+      session.setMicInput('FRONT');
+      expect(radio.keying, isEmpty, reason: 'a set now would put the mic on the air under the message');
+      expect(sink.micInputs.last?.current, 'FRONT');
+      session.setPttWithComputerAudio(false);
+      expect(radio.mi, 0);
+      expect(sink.micInputs.last?.current, 'FRONT');
+      session.teardown();
+    });
+
+    // Taken as the radio's before it is read back, a pick of LINE IN makes the next message skip
+    // its set and the check after the key: a K4 that did not take it puts the mic on the air.
+    test('a message keyed before a pick is read back still sets LINE IN and checks it', () {
+      connect(mi: 1);
+      radio.holding = true;
+      session.setMicInput('LINE IN');
+      radio.sent.clear();
+      session.setPttWithComputerAudio(true);
+      expect(radio.keying, containsAllInOrder(['MI2;', 'TX;', 'MI;']));
+      radio.release();
+      session.setPttWithComputerAudio(false);
+      expect(radio.mi, 2, reason: "the pick is the operator's input, put back after");
+      session.teardown();
+    });
+
+    test('a pick the radio reads back as something else says so, and shows what it read', () {
+      connect(mi: 1);
+      radio.refuseSets = true;
+      session.setMicInput('FRONT');
+      expect(sink.micInputs.last?.current, 'REAR');
+      expect(sink.diagnostics.single, contains('MI0 was picked'));
+      session.teardown();
+    });
+
+    test('a pick never read back is given up on, said so, and not shown as taken', () {
+      fakeAsync((async) {
+        connect(mi: 1);
+        radio.dropNext = true;
+        session.setMicInput('FRONT');
+        expect(sink.micInputs.last?.current, 'FRONT');
+        async.elapse(const Duration(seconds: 3));
+        expect(sink.micInputs.last?.current, isNull);
+        expect(sink.diagnostics.single, contains('never read back'));
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    test('over the secure remote connection, where no switch keeps MI, it is read and set directly', () {
+      fakeAsync((async) {
+        connect(mi: 4, remote: true);
+        session.startUpdates();
+        async.flushMicrotasks();
+        expect(sink.micInputs.last?.current, 'REAR + LINE IN');
+        session.setMicInput('LINE IN');
+        expect(radio.mi, 2);
+        expect(sink.micInputs.last?.current, 'LINE IN');
+        session.teardown();
+        async.flushTimers();
+      });
     });
   });
 

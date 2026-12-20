@@ -2922,6 +2922,21 @@ its unkey — the K4 takes ASCII commands in order, so it cannot take the unkey'
 reads it back, so it is owed by the radio's address or serial port for the launch, and the next
 session reads `MI` as it starts: still 2, it is put back; moved since, the operator's choice stands.
 
+The same `MI` is the input the Audio dialog names and picks (k4_mic_input.dart, audio.md § 11.3
+item 8), MI0…MI4 as FRONT, REAR, LINE IN (the K4's MIC INP names), FRONT + LINE IN, REAR + LINE IN. Its
+reads go through the switch, whose reply matching holds only while it asked every question. While
+a message has MI at LINE IN, the input shown is the one owed back, and a pick is not sent but becomes
+what is put back after the unkey; a pick also forgets a restore an earlier session owed. A pick
+is shown at once but not taken as what the radio holds until it is read back — a message keyed
+before then still sets LINE IN and checks it — and one read back as something else, or never read
+back, says so in the radio's diagnostics. Read as
+the session starts and after each pick, so a change made on the radio's own menu shows at the next
+connection. Over the secure remote connection, where no switch keeps MI, it is read and set
+directly. A FlexRadio's input is read from `mic list` at connect and the transmit status's
+`mic_selection`, and set with `mic input <name>` (RadioRoom, 4.3.16: MIC, BAL, LINE, ACC, PC), each
+shown by that name; PC, SmartSDR's own microphone, is offered only while it is the one in use.
+A refused pick goes back to what the radio last stated or took, never to a pick still in flight.
+
 **A K4 over its secure remote connection takes the recording on that connection** (k4_remote_audio.dart,
 k4-remote.md § Transmit audio). Not yet met on hardware: the packet layout is from QK4's source
 (GPL-3.0, read for the facts of the format; none of its code is copied). The recording goes as

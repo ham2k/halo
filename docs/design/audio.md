@@ -268,14 +268,17 @@ hears is the operator's, not a radio's: their headphones, which every radio
 heard in HaLo is mixed into. Only a radio in a logging set is heard, and
 takes the microphone: one that leaves its set is silenced at once and keeps
 its connection, and its stream closes at its next connect. **Audio Mixing**,
-in Current Configuration once any radio's audio goes through this computer,
-lists those radios by the letter the logging panel gives each and the
+a dialog opened by the mixer button at the end of Current Configuration's
+Audio, Band Scope, Keying & Data row (in the slot the other rows give their
+plug, red while anything in the mix is muted) once any radio's audio goes
+through this computer, lists those radios by the letter the logging panel gives each and the
 channel heard (`A: FLEX-6600 Slice C`), and holds the mix's volume, each
 radio's level (a route's gain is the two together, applied as a slider
 moves and stored as its drag ends), a mute beside each slider that keeps
 the level to come back at (dragging a muted slider unmutes it), a balance
 beside it that turns the far ear down (snapping to the centre from 40
-to 60%), and the operator's headphones and microphone. The status
+to 60%). The operator's headphones and microphone are in the Audio dialog
+(§ 11.3). The status
 bar's speaker opens the same sliders, without balances or devices, and
 turns red while the whole mix is muted — the mute is kept across launches,
 so a station that comes back silent says why. The Mute key (⌘M, Ctrl+M
@@ -659,8 +662,8 @@ when an earlier answer makes it relevant:
    only All on the radio is possible.
 2. **Your Audio**, when the operator listens here: Headphones, and Microphone when
    they talk here too. These are the operator's own picks
-   (station-model.md § 6.1), and replace the Audio Mixing row's Output and
-   Microphone pickers; the row keeps its mixing.
+   (station-model.md § 6.1), and replace Audio Mixing's Output and
+   Microphone pickers; Audio Mixing keeps its mixing.
 3. **Two radios**, under SO2R: the switcher, and how the headphones follow
    the sets. Before the keying groups, since the switcher decides what can
    key both sets (an OTRSP box routes one keyer to either radio).
@@ -707,7 +710,16 @@ when an earlier answer makes it relevant:
    reports a problem with its audio, is a picker in the caution color, so
    the dialog agrees with the radio's row. One the answer keeps on the radio
    says so: "Speaker/Headset on radio", "Microphone on radio", shown even
-   where there is no device to pick. Under Custom every direction is a
+   where there is no device to pick. Where the radio's driver reads its mic
+   input (a FlexRadio's `mic_selection`, a K4's `MI`), the microphone is a
+   picker of the inputs the radio offers, reading as the one in use ("BAL on
+   radio") and setting it on the radio. Each input goes by the name the
+   radio's own controls give it (MIC, BAL, LINE, ACC; FRONT, REAR, LINE IN),
+   never one of ours: which jack is where differs from model to model, and a
+   FlexRadio's MIC is on the back of some. A FlexRadio's PC input, SmartSDR's
+   own microphone, is listed only while it is the one in use. The
+   speaker side stays as it is: a FlexRadio's line-out and headphones both
+   play, with nothing to pick between them. Under Custom every direction is a
    picker. A stereo card heard here has a Channel picker:
    Stereo, or its Left or Right alone in both ears (a codec's main receiver,
    or an interface wired to one side), kept as the pick's port. PTT is stated:

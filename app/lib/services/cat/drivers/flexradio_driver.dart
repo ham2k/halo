@@ -280,6 +280,7 @@ class FlexRadioSession
         ReceiveLevelSession,
         MonitorLevelSession,
         RadioVolumeMuteSession,
+        RadioMicInputSession,
         ReceiverAudioSession,
         TransmitGatedSession,
         TalkPttSession,
@@ -712,6 +713,10 @@ class FlexRadioSession
 
   @override
   void setRadioVolumeMuted(RadioVolume output, bool muted) => _radio._setRadioVolumeMuted(output, muted);
+
+  /// The radio's one transmitter's input, the same for every slice.
+  @override
+  void setMicInput(String input) => _radio._setMicInput(input);
 
   @override
   void setMonitorLevel(double level) {

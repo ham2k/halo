@@ -203,6 +203,18 @@ mixin _RadioControls {
     }
   }
 
+  /// Picks the input [uuid]'s radio transmits from — see [RadioMicInputSession]. A no-op for a
+  /// radio whose driver cannot.
+  void setNodeMicInput(String uuid, String input) {
+    final session = connectedSession(uuid);
+    if (session is! RadioMicInputSession) return;
+    try {
+      session.setMicInput(input);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:set-mic-input');
+    }
+  }
+
   void _sendRadioVolume(String uuid, RadioVolume output, double level) {
     final session = connectedSession(uuid);
     if (session is! RadioVolumeSession) return;

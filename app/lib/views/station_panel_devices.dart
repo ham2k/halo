@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // The Device Configuration rows of Audio, Band Scope, Keying & Data (docs/design/audio.md § 11.3, item 8):
-// per set's radio, where its audio comes and goes, the channel it is heard from, and how it is
-// keyed.
+// per set's radio, where its audio comes and goes, the channel it is heard from, the radio's own
+// mic input, and how it is keyed.
 
 part of 'station_panel.dart';
 
@@ -134,6 +134,7 @@ extension _DeviceRows on StationPanel {
       AudioChannel.left => st.audioChannelLeft,
       AudioChannel.right => st.audioChannelRight,
     };
+    final micField = answer.transmit == false ? _micInputField(context, uuid, st.transmitAudio) : null;
     final choices = [
       if (receive == false || _cat.offersReceiveAudio(uuid) || heardCards.isNotEmpty || heard != null)
         choice(
@@ -166,7 +167,9 @@ extension _DeviceRows on StationPanel {
           ],
           onChanged: (channel) => channel == null ? null : unawaited(_cat.setHeardChannel(uuid, channel)),
         ),
-      if (answer.transmit == false || _cat.offersTalkAudio(uuid) || talkCards.isNotEmpty || talked != null)
+      if (micField != null)
+        micField
+      else if (answer.transmit == false || _cat.offersTalkAudio(uuid) || talkCards.isNotEmpty || talked != null)
         choice(
           st.transmitAudio,
           onTheRadio: st.audioMicrophoneOnRadio,
@@ -187,6 +190,37 @@ extension _DeviceRows on StationPanel {
         spacing: Space.md,
         children: [for (final choice in choices) Expanded(child: choice)],
       ),
+    );
+  }
+
+  /// The radio's own mic input, where Audio Routing keeps transmit on the radio and its driver
+  /// reads which input is in use: a picker of the inputs the radio offers, each by the radio's own
+  /// name for it, reading as the one in use. Null for a radio that does not say.
+  Widget? _micInputField(BuildContext context, String uuid, String label) {
+    final inputs = _cat.stateFor(uuid).micInputs;
+    if (inputs == null || inputs.offered.isEmpty) return null;
+    final st = context.t.settings.station;
+    final current = inputs.current;
+    final listed = [...inputs.offered, if (current != null && !inputs.offered.contains(current)) current];
+    return DropdownButtonFormField<String>(
+      key: ValueKey('$label:$uuid:mic:$current'),
+      isExpanded: true,
+      initialValue: current,
+      icon: dropdownTrailingIcon,
+      decoration: poloFieldDecoration(context, label),
+      hint: Text(st.audioMicrophoneOnRadio, overflow: TextOverflow.ellipsis),
+      menuMaxHeight: dropdownMenuMaxHeight(context),
+      selectedItemBuilder: (context) => [for (final input in listed) Text(st.audioMicInputOnRadio(input: input), overflow: TextOverflow.ellipsis)],
+      items: [
+        for (final input in listed)
+          DropdownMenuItem(
+            value: input,
+            child: Text(input, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (input) {
+        if (input != null && input != current) _cat.setNodeMicInput(uuid, input);
+      },
     );
   }
 

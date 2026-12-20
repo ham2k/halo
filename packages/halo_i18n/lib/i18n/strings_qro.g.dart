@@ -3510,6 +3510,9 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get fullDuplexRefused => 'THE RADIO WOULD NOT CHANGE FULL DUPLEX';
 	@override String get audioMixing => 'AUDIO MIXING';
 
+	/// THE ACCESSIBLE NAME OF STATION CONFIGURATION'S AUDIO MIXING BUTTON WHILE SOMETHING IN THE MIX IS MUTED, READ BY A SCREEN READER: THE BUTTON'S NAME, THEN WHAT IS MUTED ("MUTED", OR THE MUTED RADIOS' NAMES).
+	@override String audioMixingMuted({required Object muted}) => 'AUDIO MIXING: ${muted}';
+
 	/// A ROW IN STATION CONFIGURATION, AND THE DIALOG IT OPENS, HOLDING WHERE THE RADIOS ARE HEARD AND TALKED THROUGH, WHERE THEIR BAND SCOPE COMES FROM, WHAT KEYS CW AND VOICE MESSAGES, AND WHETHER MODEMS RUN ON THEM.
 	@override String get audioSetup => 'AUDIO, BAND SCOPE, KEYING & DATA';
 
@@ -3573,6 +3576,9 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 
 	/// WHAT TRANSMIT AUDIO READS UNDER DEVICE CONFIGURATION WHEN THE OPERATOR TALKS INTO THE RADIO'S OWN MICROPHONE.
 	@override String get audioMicrophoneOnRadio => 'MICROPHONE ON RADIO';
+
+	/// WHAT TRANSMIT AUDIO READS UNDER DEVICE CONFIGURATION WHEN THE OPERATOR TALKS INTO THE RADIO ITSELF, NAMING THE RADIO'S INPUT IN USE AS THE RADIO'S OWN CONTROLS NAME IT, UNTRANSLATED ("BAL ON RADIO", "FRONT ON RADIO").
+	@override String audioMicInputOnRadio({required Object input}) => '${input} ON RADIO';
 
 	@override String get audioPickDevice => 'PICK A DEVICE';
 	@override String audioMixRadioInSet({required Object set, required Object name}) => '${set}: ${name}';
@@ -8885,6 +8891,7 @@ extension on TranslationsQro {
 			'settings.station.fullDuplexOff' => 'THE RADIO\'S OTHER SLICES ARE MUTED WHILE IT TRANSMITS',
 			'settings.station.fullDuplexRefused' => 'THE RADIO WOULD NOT CHANGE FULL DUPLEX',
 			'settings.station.audioMixing' => 'AUDIO MIXING',
+			'settings.station.audioMixingMuted' => ({required Object muted}) => 'AUDIO MIXING: ${muted}',
 			'settings.station.audioSetup' => 'AUDIO, BAND SCOPE, KEYING & DATA',
 			'settings.station.audioSetupAllOnRadio' => 'ALL ON THE RADIO',
 			'settings.station.audioSetupListenHere' => 'LISTENING HERE, MIC ON THE RADIO',
@@ -8928,6 +8935,7 @@ extension on TranslationsQro {
 			'settings.station.audioOverDevice' => ({required Object device}) => 'OVER ${device}',
 			'settings.station.audioSpeakerOnRadio' => 'SPEAKER/HEADSET ON RADIO',
 			'settings.station.audioMicrophoneOnRadio' => 'MICROPHONE ON RADIO',
+			'settings.station.audioMicInputOnRadio' => ({required Object input}) => '${input} ON RADIO',
 			'settings.station.audioPickDevice' => 'PICK A DEVICE',
 			'settings.station.audioMixRadioInSet' => ({required Object set, required Object name}) => '${set}: ${name}',
 			'settings.station.audioMonitor' => 'MONITOR',
@@ -9250,10 +9258,10 @@ extension on TranslationsQro {
 			'settings.station.makeMainVfo' => ({required Object name}) => 'USE ${name} FOR THE MAIN VFO',
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, zero: 'NO TRANSCEIVERS', one: '${count} TRANSCEIVER', other: '${count} TRANSCEIVERS', ), 
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} STATION CONTROL DEVICE', other: '${count} STATION CONTROL DEVICES', ), 
-			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ANTENNA', other: '${count} ANTENNAS', ), 
-			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OTHER DEVICE', other: '${count} OTHER DEVICES', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ANTENNA', other: '${count} ANTENNAS', ), 
+			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OTHER DEVICE', other: '${count} OTHER DEVICES', ), 
 			'settings.station.equipmentInventory' => 'EQUIPMENT INVENTORY',
 			'settings.station.equipmentInUse' => 'RADIO CONTROLS',
 			'settings.station.noTransceiver' => 'NONE',
@@ -9764,10 +9772,10 @@ extension on TranslationsQro {
 			'settings.about.copiedVersion' => 'COPIED VERSION DETAILS TO CLIPBOARD',
 			'settings.about.credits' => 'CREDITS',
 			'settings.about.creditsDescription' => 'THE PEOPLE WHO MAKE THIS APP',
-			'settings.credits.title' => 'CREDITS',
-			'settings.credits.createdBy' => ({required Object callsign}) => 'CREATED BY ${callsign}',
 			_ => null,
 		} ?? switch (path) {
+			'settings.credits.title' => 'CREDITS',
+			'settings.credits.createdBy' => ({required Object callsign}) => 'CREATED BY ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} IS OPEN SOURCE',
 			'settings.credits.checkOutCode' => 'CHECK OUT THE CODE AND CONTRIBUTE ON GITHUB!',
 			'settings.credits.teamPoLo' => 'TEAM POLO',
@@ -10278,10 +10286,10 @@ extension on TranslationsQro {
 			'switchAccounts.otherAccounts' => 'OTHER ACCOUNTS',
 			'switchAccounts.linkToAnother' => 'LINK TO ANOTHER ACCOUNT',
 			'switchAccounts.linkWithSibling' => 'LINK WITH OTHER HAM2K APP',
-			'switchAccounts.linkWithPolo' => 'LINK WITH ACCOUNT IN OLDER VERSION',
-			'switchAccounts.linkWithSiblingDescription' => 'YOU HAVE ANOTHER HAM2K APP INSTALLED. LINK WITH THE ACCOUNT IN USE THERE.',
 			_ => null,
 		} ?? switch (path) {
+			'switchAccounts.linkWithPolo' => 'LINK WITH ACCOUNT IN OLDER VERSION',
+			'switchAccounts.linkWithSiblingDescription' => 'YOU HAVE ANOTHER HAM2K APP INSTALLED. LINK WITH THE ACCOUNT IN USE THERE.',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'APPROVE THE REQUEST IN ${app}, THEN COME BACK HERE.',
 			'switchAccounts.openSiblingAgain' => ({required Object app}) => 'OPEN ${app} AGAIN',
 			'switchAccounts.siblingNoGrant' => 'DIDN\'T WORK? OPEN IT AGAIN, OR GO BACK AND LINK ANOTHER WAY.',

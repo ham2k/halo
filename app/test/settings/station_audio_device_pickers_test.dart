@@ -176,4 +176,34 @@ void main() {
     // There is no other way to key it to offer: said, not asked.
     expect(find.text(st.audioPttOverCat(transport: st.transports.usbSerial), skipOffstage: false), findsOneWidget);
   });
+
+  // Audio Mixing is a button at the end of the Audio row, not a row of its own: it must open the
+  // mix, and say on its face that the mix is muted, since a mute outlives the launch.
+  testWidgets("the Audio row's mixer button opens the mix, and reads as muted while it is", (tester) async {
+    final harness = await makeHaLoServices();
+    final services = harness.services;
+    await harness.settings.setExperimentEnabled('audio', true);
+    final rig = await services.cat.addNode(typeKey: 'ic7300-serial', name: 'Main Radio');
+    await services.cat.setRadio1(LocalRadio(rig.uuid));
+    await services.cat.setHeardCard(rig.uuid, HaloAudio.captureDevices().single);
+    await services.cat.setOperatorAudio(OperatorAudio.listen);
+    await services.cat.setMixVolumeMuted(true);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(body: StationPanel(services: services)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final st = t.settings.station;
+    expect(find.text(st.audioMixing), findsNothing, reason: 'no Audio Mixing row');
+    final button = find.bySemanticsLabel(st.audioMixingMuted(muted: st.audioMixAllMuted));
+    expect(button, findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text(st.audioMixing), findsOneWidget, reason: "the dialog's title");
+    expect(find.text(st.audioVolume), findsOneWidget);
+  });
 }

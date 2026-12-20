@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // A FlexRadio's transmit monitor: SmartSDR's MON slider, read from the
-// transmit object and set for the mode each slice is in.
+// transmit object and set for the mode each slice is in; its speaker and
+// headphone levels; and its mic input, SmartSDR's mic selector.
 
 part of 'flexradio_driver.dart';
 
@@ -124,9 +125,72 @@ mixin _FlexRadioMonitor {
     _reportRadioVolumeMuted(output, muted);
   }
 
+  /// SmartSDR's own microphone, over the network: offered only while it is the one in use, since
+  /// picked by mistake it leaves the operator talking into nothing.
+  static const _micFromPc = 'PC';
+
+  /// What `mic list` answered (RadioRoom, a FLEX-6600 on 4.3: MIC,BAL,LINE,ACC,PC), and the
+  /// input shown: the last picked, or the transmit status's `mic_selection`.
+  List<String>? _micOffered;
+  String? _micInput;
+
+  /// The input the radio last stated or took, what a refused pick goes back to — as
+  /// [_volumeStated] is, never a pick still in flight.
+  String? _micStated;
+
+  /// Asks for the inputs the radio has; the one in use comes with the transmit status.
+  void _readMicInputs() => _sendCommand(
+    'mic list',
+    onReply: (code, body) {
+      if (code != 0) {
+        return _broadcast((sink) => sink.reportDiagnostic('Flex refused "mic list": 0x${code.toRadixString(16).toUpperCase()}'));
+      }
+      _micOffered = [
+        for (final name in body.split(','))
+          if (name.trim().isNotEmpty) name.trim().toUpperCase(),
+      ];
+      _reportMicInputs();
+    },
+  );
+
+  void _reportMicInputs() {
+    final offered = _micOffered, current = _micInput;
+    if (offered == null && current == null) return;
+    final inputs = (
+      current: current,
+      offered: [
+        for (final name in offered ?? const <String>[])
+          if (name != _micFromPc || name == current) name,
+      ],
+    );
+    _remember('micInputs', (sink) {
+      if (sink case final RadioMicInputSink sink) sink.reportMicInputs(inputs);
+    });
+  }
+
+  /// SmartSDR's mic selector. Reported at once, as [_setRadioVolume] is; a refusal puts back what
+  /// the radio last stated.
+  void _setMicInput(String input) {
+    _sendMixer(
+      'mic input $input',
+      'mic',
+      accepted: () => _micStated = input,
+      refused: () {
+        _micInput = _micStated;
+        _reportMicInputs();
+      },
+    );
+    _micInput = input;
+    _reportMicInputs();
+  }
+
   /// Takes the monitor fields from a transmit status, which carries only
-  /// what changed.
+  /// what changed, and the mic input.
   void _monitorStatus(Map<String, String> fields) {
+    if (fields['mic_selection'] case final name?) {
+      _micInput = _micStated = name.toUpperCase();
+      _reportMicInputs();
+    }
     if (!_monitorKeys.any(fields.containsKey)) return;
     for (final key in _monitorKeys) {
       if (fields[key] case final value?) _monitor[key] = value;

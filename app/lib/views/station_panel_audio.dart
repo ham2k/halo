@@ -16,7 +16,6 @@ import '../services/audio/radio_audio.dart';
 import '../services/cat/driver.dart' show EquipmentDriver, splitMixKey;
 import '../services/cat/cat_service.dart';
 import '../services/cat/equipment.dart' show EquipmentNode, RadioVolume;
-import 'station_rows.dart' show CurrentRowFrame;
 import '../services/halo_services.dart';
 
 /// Offered under the experiment, where this device has the audio engine,
@@ -65,10 +64,10 @@ class RadioAudioEditorFields {
   Map<String, dynamic> get initial => {if (hears) receiveAudioDelayConfigKey: receiveAudioDelayFor(_config[receiveAudioDelayConfigKey], shortest: _shortest)};
 }
 
-/// The station's audio mixing in Current Configuration, once any radio's
-/// audio goes through this computer ([CatRadioAudioChoices.radiosThroughComputer]):
-/// folded under its row, the overall volume, each radio's level in the mix,
-/// and the output every radio plays on and the microphone.
+/// The station's audio mixing, once any radio is heard ([shows]): a button at the end of Current
+/// Configuration's Audio row, in the slot the other rows give their plug, opening a dialog of the
+/// overall volume and each radio's level in the mix. It says what is muted on its face, in the
+/// error color: a mute is kept across launches, and a station that comes back silent says why.
 class AudioMixingRow extends StatelessWidget {
   const AudioMixingRow({super.key, required this.services});
 
@@ -78,8 +77,6 @@ class AudioMixingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = context.t.settings.station;
     final cat = services.cat;
-    // Folded, the row still says what is muted: a mute is kept across
-    // launches, and a station that comes back silent says why on its face.
     final mutedRadios = [
       for (final radio in _bySet(cat))
         if (cat.mixMuted(radio.uuid)) _mixName(context, services, radio),
@@ -94,14 +91,38 @@ class AudioMixingRow extends StatelessWidget {
         : mutedRadios.isEmpty
         ? null
         : st.audioMixMuted(names: mutedRadios.join(', '));
-    return CurrentRowFrame(
-      child: ListTile(
-        leading: const Icon(MdiIcons.tuneVertical, size: 24),
-        title: Text(st.audioMixing, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: muted == null ? null : Text(muted, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: kMinInteractiveDimension,
+      child: IconButton(
+        icon: Icon(
+          muted == null ? MdiIcons.volumeHigh : MdiIcons.volumeOff,
+          // The app has no hover tooltips, so the accessible name is the only place it is named.
+          semanticLabel: muted == null ? st.audioMixing : st.audioMixingMuted(muted: muted),
+          color: muted == null ? scheme.onSurfaceVariant : scheme.error,
+        ),
+        onPressed: () => unawaited(_open(context)),
       ),
     );
   }
+
+  Future<void> _open(BuildContext context) => showHaloDialog<void>(
+    context: context,
+    builder: (dialogContext) => HaloDialog(
+      wide: true,
+      title: Text(dialogContext.t.settings.station.audioMixing),
+      content: ListenableBuilder(
+        listenable: Listenable.merge([services.cat, services.settings]),
+        builder: (context, _) => SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: details(context, services, inset: EdgeInsets.zero, pickers: false),
+          ),
+        ),
+      ),
+      cancel: TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(dialogContext.t.common.done)),
+    ),
+  );
 
   /// A radio's name in the mix: by its set and the radio's own name, as the
   /// operator tells the radios they work apart ("A: FLEX-6600"), the
@@ -190,9 +211,9 @@ class AudioMixingRow extends StatelessWidget {
       if (cat.heardThroughComputer(radio.uuid)) radio,
   ]..sort((a, b) => (cat.isRadio1(a.uuid) ? 0 : 1).compareTo(cat.isRadio1(b.uuid) ? 0 : 1));
 
-  /// Folded under the row: the overall volume, each radio's level, then
-  /// where the mix plays and the microphone it takes — left out without
-  /// [pickers], for Radio Controls, which sets levels and picks no devices. Without [balances],
+  /// The mix's rows: the overall volume, each radio's level, then where the mix plays and the
+  /// microphone it takes — left out without [pickers], as Audio Mixing's dialog, Radio Controls and
+  /// the status bar all do, the devices being the Audio dialog's. Without [balances],
   /// for the status bar's menu, the rows hold levels alone.
   static List<Widget> details(BuildContext context, HaLoServices services, {required EdgeInsets inset, bool pickers = true, bool balances = true}) {
     final cat = services.cat;

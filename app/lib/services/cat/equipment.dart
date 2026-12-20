@@ -933,6 +933,12 @@ enum RadioVolume { volume, speaker, headphones }
 /// receiver with no mute of its own.
 typedef ReceiverAudio = ({double level, double balance, bool? muted});
 
+/// The input a radio transmits from in the voice modes ([current], null while it has not said) and
+/// the ones to pick from ([offered], in the radio's order), each by the name the radio's own
+/// controls give it — MIC, BAL, LINE, ACC on a FlexRadio, FRONT, REAR, LINE IN on a K4 — since
+/// which jack is where differs from radio to radio.
+typedef RadioMicInputs = ({String? current, List<String> offered});
+
 /// Everything the UI needs to know about one node's connection.
 @immutable
 class EquipmentState {
@@ -993,6 +999,10 @@ class EquipmentState {
   /// This node's receiver as the radio mixes it on its own speaker — see [ReceiverAudioSink].
   /// Null for a driver that cannot, and until it has read it.
   final ReceiverAudio? receiverAudio;
+
+  /// The radio's mic input and the ones it offers — see [RadioMicInputSink]. Null for a driver
+  /// that cannot read it, and until it has.
+  final RadioMicInputs? micInputs;
 
   /// The radio's own antenna ports, when its driver reads them — see
   /// [RadioAntennaSink]. Not an antenna switch's: those are [switchAntennas].
@@ -1097,6 +1107,7 @@ class EquipmentState {
     this.radioVolumes = const {},
     this.radioVolumeMutes = const {},
     this.receiverAudio,
+    this.micInputs,
     this.antennas,
     this.stale = false,
     this.diagnostic,
@@ -1132,6 +1143,8 @@ class EquipmentState {
     Map<RadioVolume, bool>? radioVolumeMutes,
     ReceiverAudio? receiverAudio,
     bool clearReceiverAudio = false,
+    RadioMicInputs? micInputs,
+    bool clearMicInputs = false,
     RadioAntennas? antennas,
     bool clearAntennas = false,
     bool? stale,
@@ -1172,6 +1185,7 @@ class EquipmentState {
     radioVolumes: radioVolumes ?? this.radioVolumes,
     radioVolumeMutes: radioVolumeMutes ?? this.radioVolumeMutes,
     receiverAudio: clearReceiverAudio ? null : receiverAudio ?? this.receiverAudio,
+    micInputs: clearMicInputs ? null : micInputs ?? this.micInputs,
     antennas: clearAntennas ? null : (antennas ?? this.antennas),
     stale: stale ?? this.stale,
     // Needs its own flag rather than a null argument: a driver saying

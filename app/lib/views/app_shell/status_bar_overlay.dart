@@ -417,7 +417,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
       ),
       // Last, at the bar's right end: the audio mix, while any radio is heard, through this
       // computer or on its own speaker. Its menu line holds the mix's sliders, so a level is set without leaving the
-      // log; the line itself opens Station Configuration, where Audio Mixing has the devices too.
+      // log; the line itself opens Station Configuration, whose Audio row opens the mix and its devices.
       StatusBarPermaSource(
         changes: _mixChanges,
         resolve: (context) {
