@@ -708,7 +708,15 @@ when an earlier answer makes it relevant:
    name, which is the radio's is the operator's to say. Never while Audio
    Routing is unanswered, where a pick would read as Custom and put the radio
    in the operator's ears, and never the microphone, which is the operator's
-   own pick. It is tried as the radio connects and as the answers change. A direction nothing settles, or any while the radio
+   own pick. It is tried as the radio connects and as the answers change, and
+   while a connected radio waits on a card as this computer's cards change.
+   A radio waits only on what a card plugged in can settle: a codec to pair
+   with where none is listed, or its picked card where it is not listed. Two
+   codecs, one another set's radio has, or a card listed that will not open
+   are left to the operator. Nothing tells the app a card was plugged in, so
+   the list of cards (not the counted one, which probes each card) is read
+   again every few seconds while one waits, and never otherwise. A picked
+   card that turns up is heard, and the problem said about it goes. A direction nothing settles, or any while the radio
    reports a problem with its audio, is a picker in the caution color, so
    the dialog agrees with the radio's row, and the problem itself is said under
    the radio's fields in the same color: a channel whose stream the radio

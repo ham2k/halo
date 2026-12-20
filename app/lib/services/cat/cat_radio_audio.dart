@@ -159,16 +159,51 @@ extension _RadioAudioLinks on CatService {
   /// [pair] false for a change that cannot make a pairing possible: the pairing probes every
   /// sound device, and a radio's state changes with each meter report.
   void _cardHeardFollows(String uuid, {bool pair = true}) {
-    if (pair) _pairCodec(uuid);
+    // Paired first: a codec the pairing picks is stored at once, and heard below.
+    final noCodec = pair && _codecPairable(uuid) ? _pairCodec(uuid) : null;
     final card = _audioOffered && _inASet(uuid) && stateFor(uuid).status == EquipmentStatus.connected ? heardCard(uuid) : null;
     if (card == null) {
       _radioAudio?.dropCard(uuid);
+      _awaitCodec(uuid, pairable: noCodec != null || _codecPairable(uuid), noCodec: noCodec);
       return;
     }
     _engineAudio.hearCard(uuid, card, channel: heardChannel(uuid), (reason) {
       trafficLog?.note(_logLabel(uuid), 'audio: $reason');
       _setState(uuid, stateFor(uuid).copyWith(audioProblem: reason));
     });
+    _engineAudio.awaitCard(uuid, _engineAudio.cardMissing(uuid), changed: _cardsChanged);
+  }
+
+  /// [uuid] waits on its codec while it would be paired with one and this computer lists none: a
+  /// codec it lists twice, or another set's radio has, is the operator's to pick, and no card
+  /// plugged in changes that. [noCodec] is what the pairing found, null where it was not tried —
+  /// a radio that became pairable without its pairing being tried waits until the next read of
+  /// the cards tries it, and one tried and not waiting stays so until it stops being pairable.
+  void _awaitCodec(String uuid, {required bool pairable, required bool? noCodec}) {
+    if (!pairable) {
+      _radioAudio?.awaitCard(uuid, false, changed: _cardsChanged);
+      _radioAudio?.codecLookedFor(uuid, false);
+    } else if (noCodec != null) {
+      _engineAudio.awaitCard(uuid, noCodec, changed: _cardsChanged);
+      _engineAudio.codecLookedFor(uuid, true);
+    } else if (!_engineAudio.codecLooked(uuid)) {
+      _engineAudio.awaitCard(uuid, true, changed: _cardsChanged);
+    }
+  }
+
+  /// A card plugged in or out while [radios] waited on one: each paired with its codec, or heard
+  /// from the card that was not there, and the problem that card was said to have cleared once it
+  /// is heard. Without this, a codec plugged in after its radio connected stays unheard until the
+  /// radio reconnects.
+  void _cardsChanged(Set<String> radios) {
+    for (final uuid in radios) {
+      final said = _radioAudio?.cardProblem(uuid);
+      _radioAudio?.retryCard(uuid);
+      _cardHeardFollows(uuid);
+      if (said != null && stateFor(uuid).audioProblem == said && (_radioAudio?.hearsCard(uuid) ?? false)) {
+        _setState(uuid, stateFor(uuid).copyWith(clearAudioProblem: true));
+      }
+    }
   }
 
   /// A connected radio on a USB serial port, under an Audio Routing answered to hear it through
@@ -177,22 +212,29 @@ extension _RadioAudioLinks on CatService {
   /// jacks — unless another set's radio is. With two or more, which is the radio's is the
   /// operator's to say. Receive only: the microphone into a card is the operator's own pick. Never
   /// while Audio Routing is unanswered, where a pick would make the answer Custom and put the radio
-  /// in the operator's ears. Stored, as a pick made by hand is.
-  void _pairCodec(String uuid) {
-    if (!_audioOffered || !_inASet(uuid) || stateFor(uuid).status != EquipmentStatus.connected) return;
-    final node = _nodes[uuid];
-    final answer = _answeredOperatorAudio;
-    if (node == null || answer == null || answer == OperatorAudio.custom || typeFor(node)?.onSerialPort != true) return;
-    if (!(answer.receive == true || _dataOpensReceive(uuid)) || offersReceiveAudio(uuid)) return;
-    if (_cardPick(uuid, kSlotReceiveAudio) != null || _ownAudioPick(uuid, kSlotReceiveAudio) != null) return;
+  /// in the operator's ears. Stored, as a pick made by hand is. Whether this computer lists no
+  /// codec at all, for [_awaitCodec].
+  bool _pairCodec(String uuid) {
     final codecs = [
       for (final card in computerCards(input: true))
         if (card.name?.contains(icomUsbCodecName) ?? false) card,
     ];
-    if (codecs.length != 1) return;
+    if (codecs.length != 1) return codecs.isEmpty;
     final codec = codecs.single;
-    if ([?_localRadio1, ?radio2].any((other) => other != uuid && heardCard(other)?.id == codec.key)) return;
+    if ([?_localRadio1, ?radio2].any((other) => other != uuid && heardCard(other)?.id == codec.key)) return false;
     unawaited(_setCardPick(uuid, kSlotReceiveAudio, AudioDevice(id: codec.key, name: codec.name ?? codec.key)));
+    return false;
+  }
+
+  /// Whether [uuid] would be paired with a codec if this computer listed exactly one free
+  /// ([_pairCodec]): read without listing the cards, so it can be asked at every change of state.
+  bool _codecPairable(String uuid) {
+    if (!_audioOffered || !_inASet(uuid) || stateFor(uuid).status != EquipmentStatus.connected) return false;
+    final node = _nodes[uuid];
+    final answer = _answeredOperatorAudio;
+    if (node == null || answer == null || answer == OperatorAudio.custom || typeFor(node)?.onSerialPort != true) return false;
+    if (!(answer.receive == true || _dataOpensReceive(uuid)) || offersReceiveAudio(uuid)) return false;
+    return _cardPick(uuid, kSlotReceiveAudio) == null && _ownAudioPick(uuid, kSlotReceiveAudio) == null;
   }
 
   /// [slot]'s audio on [uuid]'s position as the arrangement's Audio Routing has it (audio.md § 11.4):

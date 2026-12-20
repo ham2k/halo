@@ -69,4 +69,62 @@ void main() {
     final audio = RadioAudio(outputs: () => const [codec], inputs: () => const []);
     expect(audio.soundCards.playback, [codec]);
   });
+
+  // The counted read probes every card, enough to glitch audio already playing: read every few
+  // seconds for as long as a radio waits, it would glitch them every few seconds.
+  test('a radio waiting on a card reads the list again, never the counted cards', () {
+    fakeAsync((async) {
+      var counted = 0;
+      var listed = <AudioDevice>[];
+      final told = <Set<String>>[];
+      final audio = RadioAudio(
+        soundCards: () {
+          counted++;
+          return (playback: const <AudioDevice>[], capture: const <AudioDevice>[]);
+        },
+        inputs: () => listed,
+        cardsWatchEvery: const Duration(seconds: 1),
+      );
+      audio.awaitCard('r', true, changed: told.add);
+      // The cards may have changed since the radio last read them: the first read says so,
+      // or a card plugged in just before would never be noticed.
+      async.elapse(const Duration(seconds: 1));
+      expect(told, [
+        {'r'},
+      ]);
+      async.elapse(const Duration(seconds: 5));
+      expect(told, hasLength(1), reason: 'the same cards are no news');
+      listed = [codec];
+      async.elapse(const Duration(seconds: 1));
+      expect(told, hasLength(2));
+      expect(counted, 0);
+
+      // Another radio judged its card from a list older than the last read: the same cards read
+      // again are news to it.
+      audio.awaitCard('other', true, changed: told.add);
+      async.elapse(const Duration(seconds: 1));
+      expect(told.last, {'r', 'other'});
+      audio.awaitCard('other', false, changed: told.add);
+
+      audio.awaitCard('r', false, changed: told.add);
+      expect(audio.watchesCards, isFalse);
+      listed = [];
+      async.elapse(const Duration(seconds: 5));
+      expect(told, hasLength(3));
+    });
+  });
+
+  // A card listed that will not be heard (headphones gone, a card another program holds) is not
+  // what a card plugged in changes: taken for missing, its radio would wait, and the cards be
+  // read again, for nothing.
+  test('only a card not listed is missing', () {
+    final audio = RadioAudio(outputs: () => const [codec], inputs: () => const [codec], output: () => (id: 'gone', name: 'Headphones'));
+    addTearDown(audio.close);
+    audio.hearCard('listed', (id: codec.id, name: codec.name), (_) {});
+    expect(audio.hearsCard('listed'), isFalse);
+    expect(audio.cardMissing('listed'), isFalse);
+
+    audio.hearCard('unlisted', (id: 'bb', name: 'SignaLink'), (_) {});
+    expect(audio.cardMissing('unlisted'), isTrue);
+  });
 }

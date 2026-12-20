@@ -6,6 +6,7 @@
 // output devices in it, each opened once and shared by every radio heard on
 // it.
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:halo_audio/halo_audio.dart';
@@ -87,6 +88,7 @@ class RadioAudio {
     double Function(String radio)? balance,
     So2rEar? Function(String radio)? ear,
     this._onOutputGone,
+    this._cardsWatchEvery = soundCardsFresh,
   }) : _newEngine = engine ?? AudioEngine.new,
        _outputs = outputs ?? HaloAudio.playbackDevices,
        _inputs = inputs ?? HaloAudio.captureDevices,
@@ -142,6 +144,9 @@ class RadioAudio {
   /// The station's output went away (unplugged): every radio heard on it
   /// has to be routed again, into it once it is back or to say it is not.
   final void Function()? _onOutputGone;
+
+  /// How often the cards are read again while a radio waits on one ([awaitCard]).
+  final Duration _cardsWatchEvery;
 
   static ({String? id, String? name})? _systemDefault() => null;
   static double _unity() => 1;
@@ -321,7 +326,7 @@ class RadioAudio {
   /// which card it was asked for: an input that would not open is null, and
   /// asked again for the same card does nothing, so its problem is said
   /// once rather than at every change of the radio's state.
-  final _cardInputs = <String, ({String card, AudioEndpoint? input})>{};
+  final _cardInputs = <String, ({String card, AudioEndpoint? input, String? said, bool missing})>{};
 
   /// Plays [card], a sound card on this computer, into the operator's
   /// headphones as [radio]'s receive audio: a radio on a USB codec. Opened
@@ -334,9 +339,11 @@ class RadioAudio {
     dropCard(radio);
     final reasons = <String>[];
     AudioEndpoint? input;
+    var missing = false;
     try {
       final device = matchAudioDevice(_inputs(), id: card.id, name: card.name);
       if (device == null) {
+        missing = true;
         reasons.add(t.settings.station.audioProblemReceiveCard(name: card.name ?? card.id ?? ''));
       } else {
         input = engine.openInput(deviceId: device.id, channels: 2);
@@ -353,15 +360,75 @@ class RadioAudio {
       input = null;
       reasons.add(t.settings.station.audioProblemReceiveCardOpen);
     }
-    _cardInputs[radio] = (card: key, input: input);
+    _cardInputs[radio] = (card: key, input: input, said: reasons.firstOrNull, missing: missing);
     // Said only once the attempt is recorded: a reason given changes the
     // radio's state, which asks for its card again.
     reasons.forEach(why);
   }
 
   /// Whether [radio] is heard from its sound card now.
-  @visibleForTesting
   bool hearsCard(String radio) => _cardInputs[radio]?.input != null;
+
+  /// Why [radio]'s card is not heard, as [hearCard] said it: null while it is, or was never asked.
+  String? cardProblem(String radio) => _cardInputs[radio]?.said;
+
+  /// Whether [radio]'s card was not among those this computer listed when it was asked for: what a
+  /// card plugged in can change, unlike one listed that would not open.
+  bool cardMissing(String radio) => _cardInputs[radio]?.missing ?? false;
+
+  /// Lets go of [radio]'s card where it would not open, so the next [hearCard] for it tries again.
+  void retryCard(String radio) {
+    if (_cardInputs.containsKey(radio) && _cardInputs[radio]?.input == null) _cardInputs.remove(radio);
+  }
+
+  /// Whether [radio]'s codec was looked for since it became one to pair ([codecLookedFor]).
+  bool codecLooked(String radio) => _codecLooked.contains(radio);
+
+  /// Records that [radio]'s codec was looked for, or forgets it once it is no radio to pair.
+  void codecLookedFor(String radio, bool looked) => looked ? _codecLooked.add(radio) : _codecLooked.remove(radio);
+  final _codecLooked = <String>{};
+
+  /// Whether [radio] waits on a sound card this computer may yet list: a codec to pair with, or its
+  /// card that was not there. The engine is not told of a card plugged in, so while any radio
+  /// waits the inputs are listed again every [soundCardsFresh] — without counting their channels,
+  /// which probes each device — and a change is told to [changed] with the radios waiting then;
+  /// with none waiting, nothing is read. A radio that starts waiting is told at the next read
+  /// whatever it lists: what it was judged by may be older than the card.
+  void awaitCard(String radio, bool waiting, {required void Function(Set<String> radios) changed}) {
+    _cardsChanged = changed;
+    if (waiting) {
+      if (!_awaiting.add(radio)) return;
+      _cardsSeen = null;
+      _cardsWatch ??= Timer.periodic(_cardsWatchEvery, (_) => _readCardsAgain());
+    } else if (_awaiting.remove(radio) && _awaiting.isEmpty) {
+      _cardsWatch?.cancel();
+      _cardsWatch = null;
+      _cardsSeen = null;
+    }
+  }
+
+  /// Whether any radio waits on a card, and so the cards are being read again.
+  @visibleForTesting
+  bool get watchesCards => _cardsWatch != null;
+
+  final _awaiting = <String>{};
+  Timer? _cardsWatch;
+  String? _cardsSeen;
+  void Function(Set<String> radios)? _cardsChanged;
+
+  void _readCardsAgain() {
+    final String listed;
+    try {
+      listed = [for (final card in _inputs()) '${card.id}|${card.name}'].join('\n');
+    } on HaloAudioException {
+      return;
+    }
+    if (listed == _cardsSeen) return;
+    _cardsSeen = listed;
+    // The counted list is read afresh by the next to ask, the pairing among them.
+    _cardsAt = 0;
+    _cardsChanged?.call({..._awaiting});
+  }
 
   /// The input [radio] is heard from now: a new one each time it is routed
   /// again.
@@ -537,6 +604,10 @@ class RadioAudio {
   }
 
   void close() {
+    _cardsWatch?.cancel();
+    _cardsWatch = null;
+    _awaiting.clear();
+    _codecLooked.clear();
     _roles.clear();
     _heardThrough.clear();
     _applied.clear();

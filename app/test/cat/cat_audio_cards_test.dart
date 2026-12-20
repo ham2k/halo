@@ -54,6 +54,9 @@ class _Transport extends EquipmentTransport {
 /// switched to the computer's for a key that sends it.
 class _Rig implements TransceiverSession, ComputerAudioPttSession {
   final keys = <String>[];
+
+  /// Where it reports, to speak as the radio.
+  late EquipmentSink sink;
   void Function()? refused;
   bool switches = true;
   bool refusesAtOnce = false;
@@ -99,7 +102,7 @@ class _RigDriver extends EquipmentDriver {
   String get name => 'Rig';
   @override
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) {
-    final rig = _Rig();
+    final rig = _Rig()..sink = sink;
     made.add(rig);
     return rig;
   }
@@ -136,6 +139,10 @@ void main() {
   // the one device it has.
   const codec = AudioDevice(id: 'c0dec0', name: 'USB Audio CODEC', channels: 2);
   var listed = <AudioDevice>[codec];
+  const cardsWatch = Duration(milliseconds: 5);
+
+  /// Long enough for the cards to be read again after a change to [listed].
+  Future<void> cardsReadAgain() => Future<void>.delayed(cardsWatch * 10);
 
   setUpAll(() {
     try {
@@ -155,7 +162,7 @@ void main() {
     listed = [codec];
     final transport = _Transport();
     final serial = _Transport(SerialTransport.transportKey);
-    audio = RadioAudio(outputs: () => listed, inputs: () => listed, ear: (radio) => cat.earInMix(radio));
+    audio = RadioAudio(outputs: () => listed, inputs: () => listed, ear: (radio) => cat.earInMix(radio), cardsWatchEvery: cardsWatch);
     cat = CatService(
       settings,
       radio: radio,
@@ -241,6 +248,88 @@ void main() {
       await cat.connect(network.uuid);
       await pumpEventQueue();
       expect(cat.heardCard(network.uuid), isNull, reason: 'not on a serial port');
+    });
+  });
+
+  // Nothing tells the app a sound card arrived: without reading the cards again, a codec plugged
+  // in after its radio connected, or a picked card that was not there, stays unheard until the
+  // radio reconnects. Read again only while a radio waits on one, as each read probes every card.
+  group('a card plugged in while its radio is connected', () {
+    test('a radio waiting on its codec is paired with it, and heard from it', () async {
+      listed = [];
+      final rig = await cat.addNode(typeKey: 'rig-serial');
+      await cat.setRadio1(LocalRadio(rig.uuid));
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), isNull);
+      expect(audio.watchesCards, isTrue, reason: 'waiting on a codec');
+
+      listed = [codec];
+      await cardsReadAgain();
+      expect(cat.heardCard(rig.uuid), (id: codec.id, name: codec.name));
+      expect(audio.hearsCard(rig.uuid), isTrue);
+      expect(audio.watchesCards, isFalse, reason: 'nothing waits once it is heard');
+    });
+
+    test('a picked card that was not there is heard once it is, and its problem goes', () async {
+      final rig = await aRig();
+      await cat.setHeardCard(rig.uuid, codec);
+      listed = [];
+      await cat.connect(rig.uuid);
+      expect(cat.stateFor(rig.uuid).audioProblem, t.settings.station.audioProblemReceiveCard(name: 'USB Audio CODEC'));
+
+      listed = [codec];
+      await cardsReadAgain();
+      expect(audio.hearsCard(rig.uuid), isTrue);
+      expect(cat.stateFor(rig.uuid).audioProblem, isNull);
+      expect(audio.watchesCards, isFalse);
+    });
+
+    // Two codecs, or one another set's radio has, are the operator's to pick: no card plugged in
+    // pairs them.
+    test('a radio whose codec is the operator to pick is not waited on', () async {
+      listed = [codec, const AudioDevice(id: '5165', name: 'USB Audio CODEC', channels: 2)];
+      final rig = await cat.addNode(typeKey: 'rig-serial');
+      await cat.setRadio1(LocalRadio(rig.uuid));
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), isNull);
+      expect(audio.watchesCards, isFalse);
+    });
+
+    // The modems turned on make a connected radio's receive open with no change of its own
+    // state but a meter's: its pairing is not tried there, so the next read of the cards tries
+    // it, though the codec was listed all along.
+    test('a radio that becomes one to pair while connected is paired with the codec already there', () async {
+      final rig = await cat.addNode(typeKey: 'rig-serial');
+      await cat.setRadio1(LocalRadio(rig.uuid));
+      await cat.setOperatorAudio(OperatorAudio.radio);
+      await cat.connect(rig.uuid);
+      await pumpEventQueue();
+      expect(cat.heardCard(rig.uuid), isNull);
+
+      await settings.setExperimentEnabled('modem', true);
+      rigs.last.sink.reportPower(50);
+      await cardsReadAgain();
+      expect(cat.heardCard(rig.uuid), (id: codec.id, name: codec.name));
+    });
+
+    test('nothing is read while no radio waits on a card', () async {
+      listed = [];
+      final plain = await aRig();
+      await cat.setOperatorAudio(OperatorAudio.listen);
+      await cat.connect(plain.uuid);
+      await pumpEventQueue();
+      expect(audio.watchesCards, isFalse, reason: 'a radio not on a serial port waits on no codec');
+      await cat.disconnect(plain.uuid);
+
+      listed = [codec];
+      await cat.setHeardCard(plain.uuid, codec);
+      await cat.connect(plain.uuid);
+      expect(audio.hearsCard(plain.uuid), isTrue);
+      expect(audio.watchesCards, isFalse, reason: 'heard from its card');
     });
   });
 
