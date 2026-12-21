@@ -106,6 +106,7 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 {"t":"decode","mode":"FT8","slot":1765800000000,"dt":0.3,"hz":1234.0,"snr":-12.0,"text":"CQ K1ABC FN42"}
 {"t":"slot","mode":"FT8","slot":1765800000000,"decodes":1}
 {"t":"stopped","why":"source"}
+{"t":"impulses","on":true}
 {"t":"lost","events":12}
 ```
 
@@ -118,6 +119,8 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
   time starts (§ 6).
 - A `slot` follows a framed slot's decodes once it is read, one for a
   slot that held nothing too: what a reply waits on (§ 9).
+- `impulses` is a skimmer's: on when its search finds impulses in every
+  frame it looks at, off once it has looked past them for 2 s (§ 10).
 - Figures absent from an event are not known yet, never zero.
 - Numbers are written as integers and a three-digit fraction, never
   through `printf`'s `%f` or `%g`: those follow the process's locale, which
@@ -126,7 +129,8 @@ holds a list of kinds, each a table of functions (`ModemKind`: `create`,
 In Dart, `AudioEngine.openModem(source, kind)` opens one on a source, and
 `Modem.offline(kind)` one to feed; both give a `Modem` with an `events`
 stream of `ModemStreamEvent`, `ModemTextEvent`, `ModemDecodeEvent`,
-`ModemSlotEvent`, `ModemStoppedEvent` and `ModemLostEvent`.
+`ModemSlotEvent`, `ModemStoppedEvent`, `ModemImpulsesEvent` and
+`ModemLostEvent`.
 `Modem.synthesize(kind, message)` makes an FT8 or FT4 message into the
 audio a station sends, for transmit (§ 9) and the tests. The stream delivers asynchronously, so a listener may
 close the modem from inside its handler.
@@ -624,7 +628,11 @@ watch reads the radio's audio passband.
     blanked hole breaks every carrier, spreading its power across the IQ
     as a hard key does, so the search leaves out any frame with one, and
     takes those only when every frame since the last search had one, as
-    under a power line's or an engine's impulses. A crash's impulses under
+    under a power line's or an engine's impulses. Then it says so, an
+    `impulses` event, and says they passed once 8 searches in a row have
+    had a frame without: through their splatter some stations go unfound,
+    and the operator is told why. A crash holes a frame or two of a
+    search, not all of them, and says nothing. A crash's impulses under
     a loud station's power go through: the blanker cannot hear them there.
   - **Finding stations.** Every quarter second, a Hann-windowed FFT with
     bins of 25 Hz or less, its power averaged and smoothed, finds the

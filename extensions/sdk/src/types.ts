@@ -4200,6 +4200,10 @@ export interface ModemState extends ModemRange {
   /// CW and its skimmer: the speed a station is expected at, as the last to
   /// steer it set it; left out for the decoder's own. Extension API 35.
   speed?: ModemSpeed
+  /// A skimmer's: true while impulse noise, a power line's or an engine's,
+  /// comes faster than its search can look past, so it reads through the
+  /// noise and may miss stations; left out otherwise. Extension API 35.
+  impulses?: boolean
 }
 
 /// The CW speed a station is expected at, in wpm, and the range one is

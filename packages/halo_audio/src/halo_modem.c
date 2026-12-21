@@ -83,6 +83,8 @@ static void modem_emit_slot(ModemEmit* emit, const char* mode, int64_t slot_ms, 
 // The range an IQ kind reads, on the air, each time it is set or the IQ
 // moves: NAN for both when none of the range lies in the IQ.
 static void modem_emit_range(ModemEmit* emit, double from_hz, double to_hz);
+// Whether an IQ kind's search finds impulses in every frame it looks at.
+static void modem_emit_impulses(ModemEmit* emit, int on);
 // When [frame] on the kind's timeline was heard, in seconds of UTC; NAN
 // before the tap has stamped. Fed offline, frame 0 is UTC's epoch.
 static double modem_utc_s(ModemEmit* emit, int64_t frame);
@@ -447,6 +449,12 @@ static void modem_emit_range(ModemEmit* emit, double from_hz, double to_hz) {
   line_number(&l, "from", from_hz);
   line_number(&l, "to", to_hz);
   line_add(&l, "}");
+  modem_append(emit->modem, l.text, l.len);
+}
+
+static void modem_emit_impulses(ModemEmit* emit, int on) {
+  ModemLine l = {{0}, 0};
+  line_add(&l, "{\"t\":\"impulses\",\"on\":%s}", on ? "true" : "false");
   modem_append(emit->modem, l.text, l.len);
 }
 

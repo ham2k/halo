@@ -120,6 +120,16 @@ class ModemRangeEvent extends ModemEvent {
   final double? toHz;
 }
 
+/// An IQ modem's search finds impulses in every frame it looks at, [on]:
+/// a power line's or an engine's, coming faster than it can look past
+/// them, so it reads through their splatter and may miss stations. Off once
+/// they have passed for a while.
+class ModemImpulsesEvent extends ModemEvent {
+  const ModemImpulsesEvent({required this.on});
+
+  final bool on;
+}
+
 /// Events the modem had no room to keep, so a reader knows text is missing.
 class ModemLostEvent extends ModemEvent {
   const ModemLostEvent(this.count);
@@ -196,6 +206,8 @@ ModemEvent? _event(Map<String, Object?> json) {
       return ModemStoppedEvent(json['why'] as String? ?? 'source');
     case 'range':
       return ModemRangeEvent(_number(json['from']), _number(json['to']));
+    case 'impulses':
+      return ModemImpulsesEvent(on: json['on'] == true);
     case 'lost':
       return ModemLostEvent((json['events'] as num?)?.toInt() ?? 0);
   }

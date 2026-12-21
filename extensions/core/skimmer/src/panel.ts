@@ -414,6 +414,7 @@ function statusOf(session: SkimmerSession, t: T): { text: string; problem: boole
     case "noAudio":
       return problem(t("failed"))
   }
+  if (state.impulses) return note(t("impulses"))
   return state.fromKHz != null && state.toKHz != null ? note(t("reading", { from: state.fromKHz.toFixed(1), to: state.toKHz.toFixed(1) })) : null
 }
 

@@ -45,6 +45,7 @@
 #define SKIM_MAX_WIDTH_HZ 250000.0   // the widest range read; a wider one is read around its middle
 #define SKIM_BIN_HZ 25.0             // the search's resolution, at most
 #define SKIM_SEARCH_EVERY_S 0.25
+#define SKIM_IMPULSES_PASSED 8       // searches in a row with frames unblanked: impulse noise has passed
 #define SKIM_RISE_DB 12.0
 #define SKIM_SEPARATION_HZ 60.0
 #define SKIM_SHADOW_DB 25.0          // a peak this far under a stronger one beside it is that one's keying
@@ -164,6 +165,8 @@ typedef struct {
   int power_count;
   double* holed;     // and of the frames with a hole blanked in them
   int holed_count;
+  int impulses;      // the last search had none but frames with a hole blanked in them
+  int unholed;       // searches in a row since that had some without
   double* smoothed;
   double* sorted;
   int since_search;
@@ -312,6 +315,9 @@ static void skim_reset(Skim* s, ModemEmit* emit) {
   skim_free_search(s);
   s->dirty = 0;
   s->reading = 0;
+  // A new range, or the IQ moved, is searched afresh.
+  if (s->impulses) modem_emit_impulses(emit, s->impulses = 0);
+  s->unholed = 0;
   if (s->rate <= 0) return;
   double edge = SKIM_EDGE * s->rate;
   double from = s->from_hz > 0 ? s->from_hz : s->center_hz - edge;
@@ -520,9 +526,17 @@ static void skim_beside(Skim* s) {
 
 static void skim_search(Skim* s, ModemEmit* emit) {
   int size = s->fft_size;
+  // Impulses come as often as the frames, from a power line or an engine's
+  // ignition, when every frame since the last search had a hole blanked in
+  // it. The operator is told, and told again once they have passed for a
+  // while: a crash's train holes every frame for a search or two.
+  if (s->power_count == 0 && s->holed_count > 0) {
+    s->unholed = 0;
+    if (!s->impulses) modem_emit_impulses(emit, s->impulses = 1);
+  } else if (s->power_count > 0 && s->impulses && ++s->unholed >= SKIM_IMPULSES_PASSED) {
+    modem_emit_impulses(emit, s->impulses = 0);
+  }
   if (s->power_count == 0) {
-    // Every frame since the last had a hole blanked in it: impulses as
-    // often as the frames come, from a power line or an engine's ignition.
     // The band with their splatter is better than none.
     double* clean = s->power;
     s->power = s->holed;

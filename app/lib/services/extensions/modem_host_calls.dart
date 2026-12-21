@@ -388,6 +388,7 @@ class ModemHostCalls {
       if (skimmer.toHz case final hz?) 'toKHz': hz / 1000,
       'minSnr': ?skimmer.minSnr,
       'speed': ?_speedEvent(skimmer.speed),
+      if (skimmer.impulses) 'impulses': true,
     },
     HeardStream(:final view, :final state) => _streamOf(view, state, tracked: false, tone: false),
     HeardText(:final view, :final text) => _textOf(view, text, tone: false),

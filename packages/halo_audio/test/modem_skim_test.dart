@@ -321,6 +321,22 @@ void main() {
     });
   }
 
+  // A hard key's clicks, each a peak held while its marks are judged,
+  // would take every stream the skimmer is given: a station elsewhere,
+  // weaker than the clicks, would wait for one of them to close.
+  test('a station far from a loud one keyed hard opens at the first search that sees it, its streams few', () {
+    final modem = Modem.offlineIq('cwskim')..set('streams', 10);
+    addTearDown(modem.close);
+    const text = 'CQ CQ DE N0DEV N0DEV K';
+    final iq = band(
+      [const Station(text, 5000, wpm: 25, amplitude: 1.0, edge: 0.0001), const Station('CQ DE K1ABC K1ABC K', -40000, amplitude: 0.001, lead: 0.8)],
+      1.25,
+      sigma: 0.0001,
+    );
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    expect(opened(events, center - 40000), hasLength(1));
+  });
+
   // A station of its own beside a loud one keys apart from it: held while
   // its marks are judged against the loud one's edges, it must come out
   // read. Once it stops, the loud one's clicks close its stream, and must
@@ -582,6 +598,41 @@ void main() {
     addTearDown(modem.close);
     final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
     expect(heard(events, opened(events, center + 5000).single), endsWith('DE N0DEV N0DEV K TEST N0DEV 5NN'));
+  });
+
+  // Read through impulses, some stations are missed: the operator is told
+  // while they last, and told they passed, not left wondering.
+  test('says impulses fill every frame it searches while they come, and that they passed once they stop', () {
+    final iq = band([const Station('CQ CQ DE N0DEV N0DEV K', 5000, wpm: 24)], 8);
+    final random = math.Random(5);
+    for (var at = 0.1 * iqRate; at < 3 * iqRate; at += iqRate / 120) {
+      for (var i = at.round(); i < at.round() + 5; i++) {
+        iq[2 * i] += random.nextDouble() * 2 - 1;
+        iq[2 * i + 1] += random.nextDouble() * 2 - 1;
+      }
+    }
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    const chunk = iqRate ~/ 4;
+    final said = <(double, bool)>[];
+    for (var at = 0; at < iq.length ~/ 2; at += chunk) {
+      final events = modem.feedIq(Float32List.sublistView(iq, 2 * at, 2 * (at + chunk)), rate: iqRate, centerHz: center);
+      said.addAll(events.whereType<ModemImpulsesEvent>().map((e) => ((at + chunk) / iqRate, e.on)));
+    }
+    expect(said.map((s) => s.$2), [true, false]);
+    expect(said.first.$1, lessThanOrEqualTo(1.0));
+    expect(said.last.$1, inInclusiveRange(4.5, 6.0), reason: 'off a couple of seconds after they stop');
+  });
+
+  // Lightning's crashes hole a frame or two between clean ones: said to be
+  // a power line's, a storm would have the notice come and go all evening.
+  test('says nothing of impulses through lightning crashes', () {
+    final iq = band([const Station('CQ CQ DE N0DEV N0DEV K', 5000, wpm: 24)], 10);
+    addCrashes(iq, 8, 10);
+    final modem = Modem.offlineIq('cwskim');
+    addTearDown(modem.close);
+    final events = modem.feedIq(iq, rate: iqRate, centerHz: center);
+    expect(events.whereType<ModemImpulsesEvent>(), isEmpty);
   });
 
   // A radio's 16-bit IQ on a quiet band is mostly a step or two either side

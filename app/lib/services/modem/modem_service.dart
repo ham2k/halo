@@ -768,7 +768,7 @@ class ModemWatch extends ChangeNotifier {
         // Its events backed up past what it holds: the copy has a hole, a
         // defect of the app's draining, not of the signal.
         debugPrint('[modem] ${kind.id} on $radio lost ${event.count} events');
-      case ModemRangeEvent():
+      case ModemRangeEvent() || ModemImpulsesEvent():
         return;
     }
     notifyListeners();
@@ -983,6 +983,12 @@ class SkimmerWatch extends ChangeNotifier {
   /// Whether the modem last said none of the range lies in the IQ.
   bool _outOfRange = false;
 
+  /// Whether impulse noise, a power line's or an engine's, fills every
+  /// frame the skimmer's search looks at: it reads through it, and may miss
+  /// stations.
+  bool get impulses => _impulses;
+  bool _impulses = false;
+
   @visibleForTesting
   Modem? get modem => _modem;
 
@@ -1016,6 +1022,7 @@ class SkimmerWatch extends ChangeNotifier {
       _heard.add(HeardStream(view, state: ModemStreamState.lost, tracked: false));
     }
     _streams.clear();
+    _impulses = false;
     unawaited(_events?.cancel());
     _events = null;
     _modem?.close();
@@ -1132,6 +1139,10 @@ class SkimmerWatch extends ChangeNotifier {
         _outOfRange = event.fromHz == null;
         _settleProblem();
         return;
+      case ModemImpulsesEvent():
+        if (_impulses == event.on) return;
+        _impulses = event.on;
+        _heard.add(HeardState());
       case ModemDecodeEvent() || ModemSlotEvent() || ModemStoppedEvent():
         return;
     }

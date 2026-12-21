@@ -17,6 +17,7 @@ import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/equipment_brands.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart' show IqListener;
+import 'package:ham2k_logger/services/extensions/modem_host_calls.dart';
 import 'package:ham2k_logger/services/modem/modem_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -778,6 +779,33 @@ void main() {
       cat.changed();
       expect(skim.problem, ModemProblem.noIq);
     });
+
+    // Read through impulse noise, a skimmer misses stations: the extension
+    // must hear that while it lasts, or its panel says all is well.
+    test('says impulse noise fills its search while it comes, to the extension too, and that it passed', () async {
+      final skim = modems.skim('a', fromHz: 7025000, toHz: 7040000);
+      addTearDown(skim.release);
+      iq.hearing = true;
+      cat.changed();
+      final told = <Object?>[];
+      final heard = skim.heard.listen((h) {
+        if (h is HeardState) told.add(ModemHostCalls.skimmerEventOf(skim, h)['impulses']);
+      });
+      addTearDown(heard.cancel);
+      const rate = 48000;
+      final noisy = _cwIq([(text: 'CQ DE N0DEV K', offsetHz: 3000)]);
+      final band = Float32List(math.max(noisy.length, 2 * 7 * rate))..setRange(0, noisy.length, noisy);
+      final random = math.Random(5);
+      for (var at = 0.1 * rate; at < 3 * rate; at += rate / 120) {
+        for (var i = at.round(); i < at.round() + 5; i++) {
+          band[2 * i] += random.nextDouble() * 2 - 1;
+          band[2 * i + 1] += random.nextDouble() * 2 - 1;
+        }
+      }
+      await iq.play(band);
+      await waitFor('the impulses passed', () => told.length >= 2 && !skim.impulses);
+      expect(told, [true, null]);
+    }, timeout: const Timeout(Duration(seconds: 40)));
 
     // A skimmer whose modem is gone reads nothing from then on: left saying
     // nothing, an extension would wait on a band that never fills.

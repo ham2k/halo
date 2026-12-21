@@ -24,6 +24,7 @@
   "starting": "Starting…",
   "listening": "Listening. No stations yet.",
   "reading": "Reading {{from}} to {{to}} kHz",
+  "impulses": "Impulse noise on the band, from a power line or an engine nearby. Some stations may be missed.",
   "wpm": "{{wpm}} WPM",
   "snr": "{{db}} dB",
   "columnKHz": "kHz",

@@ -574,14 +574,16 @@ follows the radio opens that kind, and asks again when the radio moves.
   moves it, and the stations it read outside the new range are `lost`, as
   every one is when the radio retunes its IQ. It takes no `track()`,
   `search()` or `transmit()`. While it is open the radio's scope runs, as
-  it does for a display. `onstate` (`{ kind, problem, fromKHz?, toKHz?, minSnr?, speed? }`)
+  it does for a display. `onstate` (`{ kind, problem, fromKHz?, toKHz?, minSnr?, speed?, impulses? }`)
   says `noIq` while there is no IQ to read: the radio is not connected,
   its scope has not started yet or cannot run, or it is one the radio
   sweeps itself. A skimmer just opened often says it for a moment, and it
   passes on its own once the IQ comes. It says `outOfRange` while none of
   its range lies in the IQ, a range on another band than the radio's
   scope, and reads again once the scope moves there or `setRange()` meets
-  it.
+  it. `impulses` is `true` while impulse noise, from a power line or an
+  engine nearby, comes faster than the skimmer can look past: it still
+  reads, through the noise, and may miss stations.
 - **A modem reads what the app hears.** While the radio's receive audio
   does not reach this device (no Receive Audio is picked for it, or it is
   not connected), `onstate` says `noAudio`, and the modem reads again once

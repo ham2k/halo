@@ -456,6 +456,21 @@ describe("skimmer panes", () => {
       assert.match(await contentOf(panel, "p", { radio: "A" }), /^Experimental: [^\n]*\n.*stopped: no radio A/s)
     })
 
+    // Read through impulse noise, stations go missing from the list: an
+    // operator not told why would take the band for a quiet one.
+    it("says impulse noise is on the band while the skimmer reads through it, and the range again once it passes", async () => {
+      const { host, opened } = fakeHost()
+      const { panel } = createSkimmer(host, () => clock.now)
+      await panel.onPlacement!(placement("p", true, { radio: "A" }), ctx)
+      opened[0].onstate?.({ kind: "cwSkimmer", problem: null, fromKHz: 7000, toKHz: 7040, impulses: true })
+      opened[0].hear(1, 7025, "CQ K1ABC K1ABC ")
+      assert.match(await contentOf(panel, "p", { radio: "A" }), /Impulse noise on the band/)
+      opened[0].onstate?.({ kind: "cwSkimmer", problem: null, fromKHz: 7000, toKHz: 7040 })
+      const after = await contentOf(panel, "p", { radio: "A" })
+      assert.doesNotMatch(after, /Impulse noise/)
+      assert.match(after, /Reading 7000\.0 to 7040\.0 kHz/)
+    })
+
     it("a range or a count the app would refuse opens nothing and says what to fix", async () => {
       const { host, opened } = fakeHost()
       const { panel } = createSkimmer(host, () => clock.now)
