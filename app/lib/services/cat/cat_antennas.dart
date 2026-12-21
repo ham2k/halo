@@ -371,9 +371,16 @@ extension CatAntennas on CatService {
   /// depend on, so shown with the radio in use and kept connected as it is. An amplifier on the
   /// way is walked through and never listed: one is no auto-connect target (§ Amplifiers), and
   /// opening its port can switch it on.
-  Set<String> get antennaSwitchesInUse {
+  Set<String> get antennaSwitchesInUse => _wiredInUse().switches;
+
+  /// The amplifiers the wiring runs through from each set's radio: in the station, though never
+  /// connected for it ([antennaSwitchesInUse]).
+  Set<String> get amplifiersInUse => _wiredInUse().amplifiers;
+
+  ({Set<String> switches, Set<String> amplifiers}) _wiredInUse() {
     final byAddress = {for (final node in _nodes.values) ?_portsAddressOf(node): node.uuid};
     final found = <String>{};
+    final amplifiers = <String>{};
     final seen = <CapabilityAddress>{};
     final queue = [
       for (final radio in _setRadios)
@@ -385,12 +392,12 @@ extension CatAntennas on CatService {
       for (final edge in _wiring) {
         if (edge.port.capability != at || edge.fedBy.isDevice) continue;
         if (byAddress[edge.fedBy.capability] case final uuid?) {
-          if (edge.fedBy.key != amplifierSwitchKey) found.add(uuid);
+          (edge.fedBy.key == amplifierSwitchKey ? amplifiers : found).add(uuid);
           queue.add(edge.fedBy.capability);
         }
       }
     }
-    return found;
+    return (switches: found, amplifiers: amplifiers);
   }
 
   /// The rotations whose antenna and rotator are still those kinds of equipment: a rotator

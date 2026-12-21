@@ -169,12 +169,11 @@ void main() {
       expect(sink.reports, 0);
     });
 
-    test('names the box, its firmware and its shape as a diagnostic', () {
+    // Its name, firmware and serial only name the box, which the traffic
+    // log keeps: a note is for how the session is going.
+    test('leaves no developer note on its row', () {
       bringUp();
-      expect(sink.diagnostics.last, contains('4.1.16'));
-      expect(sink.diagnostics.last, contains('00-00-00'));
-      // 8 antennas by 2 ports, as the front of the box is labelled.
-      expect(sink.diagnostics.last, contains('8x2'));
+      expect(sink.diagnostics, isEmpty);
     });
   });
 

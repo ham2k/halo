@@ -48,7 +48,10 @@ IconData? _iconForTransport(EquipmentType type) {
 class TransportIcons extends StatelessWidget {
   final List<EquipmentType> types;
 
-  const TransportIcons({super.key, required this.types});
+  /// The glyphs' colour: how the device's link stands ([DeviceLink]), grey by default.
+  final Color? color;
+
+  const TransportIcons({super.key, required this.types, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +75,7 @@ class TransportIcons extends StatelessWidget {
             // The app has no hover tooltips, so this is the only place the
             // glyph is named for anyone who cannot see it.
             semanticLabel: entry.label,
-            color: theme.colorScheme.onSurfaceVariant,
+            color: color ?? theme.colorScheme.onSurfaceVariant,
           ),
         ],
       ],

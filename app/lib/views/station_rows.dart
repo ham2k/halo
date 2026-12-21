@@ -21,7 +21,7 @@ import '../services/cat/transports/serial_transport_config.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/cat/cat_service.dart';
 import '../services/cat/radio_modes.dart';
-import 'station_panel.dart';
+import 'device_row.dart';
 
 /// Which of the panel's folding sections are open — the inventory's, and
 /// the current transceiver's More details. Above the list rather than in each
@@ -47,10 +47,9 @@ class _StationExpansionScopeState extends State<StationExpansionScope> {
   Widget build(BuildContext context) => widget.builder(context, _expanded, _toggle);
 }
 
-/// The rig driving the main VFO. Two lines: its name against whether it is
-/// connected, then what it is doing against where it is — in the content
-/// column, led by the glyph the inventory gives it, with the picker and the
-/// plug out in the margins ([CurrentRowFrame]).
+/// The rig driving the main VFO, as a [DeviceRow] led by the glyph the
+/// inventory gives it, with the picker and the plug out in the margins
+/// ([CurrentRowFrame]).
 class CurrentTransceiverTile extends StatelessWidget {
   final String displayName;
 
@@ -100,112 +99,57 @@ class CurrentTransceiverTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final connected = state.status == EquipmentStatus.connected;
-    final trouble = state.status == EquipmentStatus.error ? state.error : state.problem ?? (connected ? state.audioProblem : null);
-    final small = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    // Connected, but the radio has stopped answering: shown as the loss it
-    // is — the unplugged plug, whose tap reconnects, and a red word where a
-    // reading minutes old would otherwise pass for a live one.
-    final lost = connected && state.stale;
-
     return CurrentRowFrame(
       leading: picker,
+      // Connected, but the radio has stopped answering: the unplugged plug,
+      // whose tap reconnects.
       trailing: RowPlug(
         connecting: state.status == EquipmentStatus.connecting,
         disconnecting: state.status == EquipmentStatus.disconnecting,
-        connected: connected && !lost,
+        connected: connected && !state.stale,
         onConnect: unconfigured ? null : onConnect,
         onDisconnect: onDisconnect,
       ),
-      child: ListTile(
+      child: DeviceRow(
         leading: TransceiverGlyph.bare(inUse: true, category: category),
-        title: Row(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      displayName,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  if (channel case final channel?) ...[
-                    const SizedBox(width: Space.md),
-                    StationPill(
-                      label: channel,
-                      background: theme.colorScheme.surfaceContainerHighest,
-                      foreground: theme.colorScheme.onSurfaceVariant,
-                      onClose: onCloseChannel,
-                      closeLabel: context.t.settings.station.flexCloseSlice,
-                    ),
-                  ],
-                ],
+        name: DeviceName(
+          displayName,
+          pills: [
+            if (channel case final channel?)
+              StationPill(
+                label: channel,
+                background: theme.colorScheme.surfaceContainerHighest,
+                foreground: theme.colorScheme.onSurfaceVariant,
+                onClose: onCloseChannel,
+                closeLabel: context.t.settings.station.flexCloseSlice,
               ),
-            ),
-            if (transportType case final type?) ...[
-              const SizedBox(width: Space.lg),
-              TransportIcons(types: [type]),
-            ],
           ],
         ),
-        // spaceBetween with two Flexibles, not Expanded: a loose child that
-        // uses less than its share leaves the slack at the END of the row,
-        // which would keep the connection text off the right edge.
-        subtitle: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: trouble != null
-                  ? Text(
-                      trouble,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-                    )
-                  : lost
-                  ? Text(
-                      context.t.settings.station.statusLost,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
-                    )
-                  // Not connected (or on the way there or back): the state, in
-                  // the slot the reading takes, rather than a reading that is
-                  // not live.
-                  : !connected
-                  ? Text(
-                      equipmentStatusLabel(context, state),
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    )
-                  : reading != null
-                  ? Text(reading!, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium)
-                  : RadioReading(state: state),
+        transportType: transportType,
+        details: connection,
+        unconfigured: unconfigured,
+        link: deviceLinkOf(state),
+        status: deviceStatusLine(
+          context,
+          state,
+          reading: switch (reading) {
+            final reading? => Text(
+              reading,
+              overflow: TextOverflow.ellipsis,
+              style: liveReadingStyle(context, stale: state.stale),
             ),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.only(left: Space.lg),
-                child: Text(
-                  connection,
-                  textAlign: TextAlign.right,
-                  overflow: TextOverflow.ellipsis,
-                  style: unconfigured ? small?.copyWith(fontStyle: FontStyle.italic) : small,
-                ),
-              ),
-            ),
-          ],
+            null => RadioReading(state: state),
+          },
         ),
         onTap: onEdit,
-        mouseCursor: SystemMouseCursors.click,
       ),
     );
   }
 }
 
-/// One radio in the inventory: its name and where it is. The icon is the
-/// main-VFO pick — lit on the radio in use, and tapping another's moves the
-/// pick there. In the inventory the row ends with its plug ([plug]); in the
-/// pickers, where a tap picks the radio, it does not.
+/// One radio in the inventory or a picker, as a [DeviceRow]. In the
+/// inventory its glyph says whether the station has it in a set; in a
+/// picker, where a tap picks the radio, it is the button that picks it.
 class TransceiverRow extends StatelessWidget {
   final String name;
   final String connection;
@@ -220,20 +164,18 @@ class TransceiverRow extends StatelessWidget {
   /// tells their rows apart.
   final String? channel;
 
+  /// Lit: in a picker, the radio picked; in the inventory, one of the
+  /// station's sets has it.
   final bool selected;
-  final VoidCallback onSelect;
+
+  /// In a picker, what picking the radio from its glyph does. Null in the
+  /// inventory, whose glyph only shows [selected].
+  final VoidCallback? onSelect;
   final VoidCallback? onEdit;
 
   /// In a picker, the logging set this radio is ("A", "B"): its letter takes
   /// the radio glyph's place, so the list says which radio each set has.
   final String? set;
-
-  /// In a picker, whether the radio is connected now: said after its
-  /// address, so a pick can go to a radio that is already up.
-  final bool connected;
-
-  /// The radio's [RowPlug], on an inventory row.
-  final RowPlug? plug;
 
   /// See [TransceiverGlyph.category].
   final String category;
@@ -242,21 +184,17 @@ class TransceiverRow extends StatelessWidget {
   /// other than the main VFO.
   final String? glyphLabel;
 
-  /// The radio's live state, on an inventory row: its second line is then
-  /// what the radio is doing in place of [connection] — its reading while
-  /// connected, why it failed or is misconfigured, that it is [unconfigured],
-  /// and otherwise nothing, its name centred. The pickers, where the address
-  /// tells two radios apart, pass none.
-  ///
-  /// The failure is the row's to say: ErrorPolicy keeps an unreachable radio
-  /// off the screen because its row says so, and a connect started from this
-  /// row's plug has no other place it would show.
+  /// The radio's live state: what it is doing, or why it is not, and the
+  /// colour of its connection. None for a radio that is not this station's
+  /// (a peer's) or no radio at all.
   final EquipmentState? state;
 
-  /// Whether the radio has nowhere to connect to yet, which is why its plug
-  /// is disabled — said on the row, since a disabled control has no hover
-  /// label to say it ([state] rows only).
+  /// Whether the radio has nowhere to connect to yet.
   final bool unconfigured;
+
+  /// Whether the radio is picked but its peer is not offering it: its row reads as a failed link,
+  /// as the station's row does ([PeerVfoTile]).
+  final bool unavailable;
 
   const TransceiverRow({
     super.key,
@@ -266,13 +204,12 @@ class TransceiverRow extends StatelessWidget {
     this.channel,
     this.connectionIcon,
     required this.selected,
-    required this.onSelect,
+    this.onSelect,
     this.onEdit,
-    this.plug,
     this.state,
     this.unconfigured = false,
+    this.unavailable = false,
     this.set,
-    this.connected = false,
     this.category = kCategoryTransceiver,
     this.glyphLabel,
   });
@@ -282,84 +219,52 @@ class TransceiverRow extends StatelessWidget {
     final theme = Theme.of(context);
     final st = context.t.settings.station;
     final inset = (ListTileTheme.of(context).contentPadding ?? EdgeInsets.zero).resolve(Directionality.of(context));
-    final row = ListTile(
-      // The glyph's button hangs into the margin, so the glyph sits on the
-      // row's edge and the label right after it (see [TransceiverGlyph]).
-      // With a plug, the trailing margin is the plug's ([PluggedRow]).
-      contentPadding: inset.copyWith(left: math.max(0.0, inset.left - rowButtonOverhang), right: plug == null ? null : currentRowGutters(context).right),
-      horizontalTitleGap: 0,
-      leading: TransceiverGlyph(
-        inUse: selected,
-        set: set,
-        category: category,
-        semanticLabel: glyphLabel ?? (selected ? st.mainVfo : st.makeMainVfo(name: name)),
-        onPressed: selected ? null : onSelect,
-      ),
-      title: Row(
-        children: [
-          // Expanded, not a Flexible name beside a Spacer: the two would
-          // split the slack, and whatever a short name leaves of its half
-          // lands after the glyph, keeping it off the right edge.
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
-                if (channel case final channel?) ...[
-                  const SizedBox(width: Space.md),
-                  StationPill(label: channel, background: theme.colorScheme.surfaceContainerHighest, foreground: theme.colorScheme.onSurfaceVariant),
-                ],
-              ],
-            ),
-          ),
-          if (transportType case final type?) ...[
-            const SizedBox(width: Space.lg),
-            TransportIcons(types: [type]),
-          ] else if (connectionIcon case final icon?) ...[
-            const SizedBox(width: Space.lg),
-            Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          ],
+    final picks = onSelect != null;
+    final live = state;
+    return DeviceRow(
+      // A picker's glyph button hangs into the margin, so the glyph sits on
+      // the row's edge and the label right after it (see [TransceiverGlyph]).
+      contentPadding: picks ? inset.copyWith(left: math.max(0.0, inset.left - rowButtonOverhang)) : null,
+      horizontalTitleGap: picks ? 0 : null,
+      leading: picks
+          ? TransceiverGlyph(
+              inUse: selected,
+              set: set,
+              category: category,
+              semanticLabel: glyphLabel ?? (selected ? st.mainVfo : st.makeMainVfo(name: name)),
+              onPressed: selected ? null : onSelect,
+            )
+          : TransceiverGlyph.bare(inUse: selected, category: category),
+      name: DeviceName(
+        name,
+        pills: [
+          if (channel case final channel?)
+            StationPill(label: channel, background: theme.colorScheme.surfaceContainerHighest, foreground: theme.colorScheme.onSurfaceVariant),
         ],
       ),
-      // None rather than an empty line ("No transceiver"), so the name
-      // centres on the row.
-      subtitle: switch (state) {
-        final live? => switch ((live.status == EquipmentStatus.error ? live.error : null) ?? live.problem) {
-          final trouble? => Text(
-            trouble,
-            // Two lines' worth: these say what to do about it.
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-          ),
-          null when live.status == EquipmentStatus.connected => RadioReading(state: live),
-          null when unconfigured => Text(
-            st.notConfigured,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
-          ),
-          null => null,
-        },
-        null when connection.isEmpty => null,
-        null => Text.rich(
-          TextSpan(
-            text: connection,
-            children: [
-              if (connected)
-                TextSpan(
-                  text: ' · ${st.statusConnected}',
-                  style: TextStyle(color: connectedGreen(theme)),
-                ),
-            ],
-          ),
-          textAlign: TextAlign.right,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-      },
+      transportType: transportType,
+      transportIcon: connectionIcon,
+      details: connection,
+      unconfigured: unconfigured,
+      link: unavailable ? DeviceLink.failed : deviceLinkOf(live),
+      status: live == null
+          ? null
+          : deviceStatusLine(
+              context,
+              live,
+              reading: category == kCategoryTransceiver
+                  ? RadioReading(state: live)
+                  : switch (deviceReadingText(context, category, live)) {
+                      final text? => Text(
+                        text,
+                        overflow: TextOverflow.ellipsis,
+                        style: liveReadingStyle(context, stale: live.stale),
+                      ),
+                      null => null,
+                    },
+            ),
       onTap: onEdit,
-      mouseCursor: onEdit == null ? null : SystemMouseCursors.click,
     );
-    return plug == null ? row : PluggedRow(plug: plug!, child: row);
   }
 }
 
@@ -388,58 +293,42 @@ class PeerVfoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = context.t.settings.station;
     final theme = Theme.of(context);
-
     return CurrentRowFrame(
       leading: picker,
-      child: ListTile(
+      child: DeviceRow(
         leading: const TransceiverGlyph.bare(inUse: true),
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // The same 3:2 split, name-with-pill against address, that
-            // [EquipmentTile] uses — these rows sit under one another.
-            Flexible(
-              flex: 3,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Falling back to the id like the dropdown does: a pick made
-                  // as the peer dropped is stored with empty names, and a row
-                  // with a blank title names nothing at all.
-                  Flexible(child: Text(selection.radioName.isEmpty ? selection.radioId : selection.radioName, overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: Space.md),
-                  // Always: a peer selection IS the main VFO, or it would not
-                  // be stored at all.
-                  Flexible(
-                    child: StationPill(label: st.mainVfo, background: theme.colorScheme.secondaryContainer, foreground: theme.colorScheme.onSecondaryContainer),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              flex: 2,
-              child: Padding(
-                padding: const EdgeInsets.only(left: Space.lg),
-                child: Text(
-                  // Where it is, in the place a local row states its address:
-                  // for a peer's rig that is which device it is plugged into.
-                  st.peerRadioOnDevice(device: selection.deviceName.isEmpty ? selection.deviceId : selection.deviceName),
-                  textAlign: TextAlign.right,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ),
-            ),
+        name: DeviceName(
+          // Falling back to the id like the dropdown does: a pick made as the
+          // peer dropped is stored with empty names, and a row with a blank
+          // title names nothing at all.
+          selection.radioName.isEmpty ? selection.radioId : selection.radioName,
+          pills: [
+            // Always: a peer selection IS the main VFO, or it would not be
+            // stored at all.
+            StationPill(label: st.mainVfo, background: theme.colorScheme.secondaryContainer, foreground: theme.colorScheme.onSecondaryContainer),
           ],
         ),
+        transportIcon: MdiIcons.lan,
+        // Where it is, in the place a local row states its address: for a
+        // peer's rig that is which device it is plugged into.
+        details: st.peerRadioOnDevice(device: selection.deviceName.isEmpty ? selection.deviceId : selection.deviceName),
+        link: available ? DeviceLink.up : DeviceLink.failed,
+        status: available
+            ? null
+            : Text(
+                st.peerRadioNotAvailable,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              ),
         onTap: onTap,
-        mouseCursor: onTap == null ? null : SystemMouseCursors.click,
-        subtitle: available ? null : Text(st.peerRadioNotAvailable, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ),
     );
   }
 }
 
+/// Any other piece of equipment, as a [DeviceRow]: in the station, with its
+/// plug ([plug]); in the inventory, without one, its glyph grey unless the
+/// station has it in use ([inStation]).
 class EquipmentTile extends StatelessWidget {
   final EquipmentNode node;
   final EquipmentType? type;
@@ -450,10 +339,6 @@ class EquipmentTile extends StatelessWidget {
   /// to the operator as "Main VFO".
   final bool isMainVfo;
 
-  /// Whether to show what the driver worked out about this session. Off for
-  /// everyone else: a line reading "IF mode offset 21 (learned)" is
-  /// meaningless to an operator and alarming to some.
-  final bool developerMode;
   final VoidCallback onEdit;
 
   /// Only reachable for a record whose type isn't in the catalogue — every
@@ -462,18 +347,32 @@ class EquipmentTile extends StatelessWidget {
   final VoidCallback onConnect;
   final VoidCallback onDisconnect;
 
+  /// Whether the row ends with its plug: in the station, not in the
+  /// inventory, which shows how each device stands and leaves connecting to
+  /// the station and the editor.
+  final bool plug;
+
+  /// Whether the station has this in use ([inStation]): its glyph is grey
+  /// otherwise.
+  final bool inStation;
+
+  /// What the SO2R box puts in the operator's ears, for an SO2R box's row.
+  final So2rAudio? so2rAudio;
+
   const EquipmentTile({
     super.key,
     required this.node,
     required this.type,
     required this.state,
-    required this.developerMode,
     required this.displayName,
     required this.isMainVfo,
     required this.onEdit,
     required this.onRemoveUnknown,
     required this.onConnect,
     required this.onDisconnect,
+    this.plug = true,
+    this.inStation = true,
+    this.so2rAudio,
   });
 
   @override
@@ -488,7 +387,7 @@ class EquipmentTile extends StatelessWidget {
     if (resolvedType == null) {
       return ListTile(
         leading: Icon(MdiIcons.helpCircleOutline, color: theme.colorScheme.error),
-        title: Text(displayName),
+        title: DeviceName(displayName),
         subtitle: Text(st.unknownType(typeKey: node.typeKey)),
         // An unrecognized type has no editor to put Remove inside, so this
         // row keeps its own — it is the only way to get rid of the record.
@@ -499,224 +398,77 @@ class EquipmentTile extends StatelessWidget {
       );
     }
 
-    // Equipment with nothing to connect to — an antenna, a CW key. No plug
-    // toggle, no VFO reading, no status: every one of those describes a
-    // live session, and this equipment never has one.
+    final glyph = TransceiverGlyph.bare(inUse: inStation, category: resolvedType.category);
+    final name = DeviceName(
+      displayName,
+      pills: [
+        // Which channel of the radio this node is: a shack with two Flex
+        // slices has two rows whose addresses are identical, and the slice is
+        // the only thing telling them apart. Neutral rather than accented —
+        // it names the node, it does not flag anything about it.
+        if (resolvedType.describeChannel(node.config) case final channel?)
+          StationPill(label: channel, background: theme.colorScheme.surfaceContainerHighest, foreground: theme.colorScheme.onSurfaceVariant),
+        // Which radio drives the logging panel is part of what this
+        // equipment IS, not what it is doing.
+        if (isMainVfo) StationPill(label: st.mainVfo, background: theme.colorScheme.secondaryContainer, foreground: theme.colorScheme.onSecondaryContainer),
+      ],
+    );
+
+    // Equipment with nothing to connect to — an antenna, a CW key: no plug,
+    // no reading, no status, as every one of those describes a live session.
     //
-    // Asked of the transport rather than the category. "Not a transceiver"
-    // was the same question only while every other category was inert; an
-    // antenna switch is not a transceiver and does connect, and reading the
-    // category here would have left it with no plug to pull.
+    // Asked of the transport rather than the category: an antenna switch is
+    // not a transceiver and does connect.
     if (resolvedType.transportKey == NoneTransport.transportKey) {
-      final target = resolvedType.describeTarget(node.config);
-      return ListTile(
-        leading: Icon(iconForCategory(resolvedType.category)),
-        title: Text(displayName),
-        // None rather than an empty line, so the name centres on the row.
-        subtitle: target.isEmpty ? null : AddressText(target),
-        onTap: onEdit,
-        mouseCursor: SystemMouseCursors.click,
-      );
+      return DeviceRow(leading: glyph, name: name, details: resolvedType.describeTarget(node.config), detailsAreAddress: true, onTap: onEdit);
     }
 
-    // Both directions take time and both deserve the spinner: connecting
-    // negotiates a handshake, disconnecting sends a goodbye that must not be
-    // rushed.
-    final connecting = state.status == EquipmentStatus.connecting;
-    final disconnecting = state.status == EquipmentStatus.disconnecting;
-    final vfo = state.vfo;
     final connected = state.status == EquipmentStatus.connected;
     final unconfigured = resolvedType.isUnconfigured(node.config);
-
-    // A problem is connected-but-misconfigured (a Flex pointed at a slice
-    // the radio isn't running). It takes the same whole-row treatment as a
-    // failure, for the same reason: a reason squeezed beside the frequency
-    // it explains the absence of is not a reason.
-    final trouble = state.status == EquipmentStatus.error ? state.error : state.problem ?? (connected ? state.audioProblem : null);
-    final failed = trouble != null;
-    final diagnostic = developerMode ? state.diagnostic : null;
-    // Whether the second line has anything on it: equipment with no reading
-    // (a keyer, an antenna switch, a radio not yet connected) is one line,
-    // its name centred, rather than a name over an empty line.
-    final secondLine = failed || vfo.mode != null || vfo.freqKHz != null || diagnostic != null || connected;
     final inset = (ListTileTheme.of(context).contentPadding ?? EdgeInsets.zero).resolve(Directionality.of(context));
-
-    // Two lines. The top one is identity — what it is, then where it is.
-    // The bottom is what it is doing, EXCEPT when something went wrong, in
-    // which case the reason takes the whole row: an explanation squeezed
-    // into half a line and ellipsized is not an explanation.
-    //
-    // Both rows split with spaceBetween rather than a Spacer or a trailing
-    // Expanded: a flex child that uses LESS than its share leaves the slack
-    // at the END of the row, which keeps the right-hand items from reaching
-    // the edge.
+    final row = DeviceRow(
+      // A device under an Everyware server sits under it, indented: it is
+      // that server's, not equipment of its own standing.
+      contentPadding: inset.copyWith(
+        left: inset.left + (resolvedType.transportKey == EverywareDeviceTransport.transportKey ? Space.xl : 0),
+        right: plug ? currentRowGutters(context).right : null,
+      ),
+      leading: glyph,
+      name: name,
+      transportType: resolvedType,
+      details: resolvedType.describeTarget(node.config),
+      detailsAreAddress: true,
+      unconfigured: unconfigured,
+      link: deviceLinkOf(state),
+      status: deviceStatusLine(
+        context,
+        state,
+        reading: resolvedType.category == kCategoryTransceiver
+            ? RadioReading(state: state)
+            : switch (deviceReadingText(context, resolvedType.category, state, so2rAudio: so2rAudio)) {
+                final text? => Text(
+                  text,
+                  overflow: TextOverflow.ellipsis,
+                  style: liveReadingStyle(context, stale: state.stale),
+                ),
+                null => null,
+              },
+      ),
+      onTap: onEdit,
+    );
+    if (!plug) return row;
     return PluggedRow(
       // Disabled rather than hidden: the row keeps its shape, and the plug
       // says there is a connection here to make once it has somewhere to go.
+      // Both directions take time and both deserve the spinner.
       plug: RowPlug(
-        connecting: connecting,
-        disconnecting: disconnecting,
-        connected: connected,
+        connecting: state.status == EquipmentStatus.connecting,
+        disconnecting: state.status == EquipmentStatus.disconnecting,
+        connected: connected && !state.stale,
         onConnect: unconfigured ? null : onConnect,
         onDisconnect: onDisconnect,
       ),
-      child: ListTile(
-        // A device under an Everyware server sits under it, indented: it is
-        // that server's, not equipment of its own standing.
-        contentPadding: inset.copyWith(
-          left: inset.left + (resolvedType.transportKey == EverywareDeviceTransport.transportKey ? Space.xl : 0),
-          right: currentRowGutters(context).right,
-        ),
-        leading: Icon(iconForCategory(resolvedType.category)),
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // 3:2 — identity earns more of the row than the address does, and
-            // a pill is a fixed-width thing competing with a name that can
-            // ellipsize, so the split has to favour this side.
-            Flexible(
-              flex: 3,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: Text(displayName, overflow: TextOverflow.ellipsis)),
-                  // Which channel of the radio this node is, beside its name:
-                  // a shack with two Flex slices has two rows whose addresses
-                  // are identical, and the slice is the only thing telling them
-                  // apart. Neutral rather than accented — it names the node,
-                  // it does not flag anything about it, unlike the Main VFO
-                  // pill it sits next to.
-                  if (resolvedType.describeChannel(node.config) case final channel?) ...[
-                    const SizedBox(width: Space.md),
-                    Flexible(
-                      child: StationPill(label: channel, background: theme.colorScheme.surfaceContainerHighest, foreground: theme.colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                  // Beside the name: which radio drives the logging panel is
-                  // part of what this equipment IS, not what it is doing.
-                  if (isMainVfo) ...[
-                    const SizedBox(width: Space.md),
-                    // Flexible, because the pill has an intrinsic width and a
-                    // non-flex child in a bounded Row overflows rather than
-                    // shrinking — the name collapses to nothing and the row
-                    // still blows past the edge by whatever the pill needed.
-                    Flexible(
-                      child: StationPill(
-                        label: st.mainVfo,
-                        background: theme.colorScheme.secondaryContainer,
-                        foreground: theme.colorScheme.onSecondaryContainer,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Flexible(
-              flex: 2,
-              child: Padding(
-                padding: const EdgeInsets.only(left: Space.lg),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    // Flexible so the address ellipsizes instead of pushing the
-                    // glyph off the row — the glyph is a fixed width competing
-                    // with text that can be any length.
-                    Flexible(
-                      child: unconfigured
-                          ? Text(
-                              st.notConfigured,
-                              textAlign: TextAlign.right,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
-                            )
-                          : AddressText(
-                              resolvedType.describeTarget(node.config),
-                              textAlign: TextAlign.right,
-                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                    ),
-                    const SizedBox(width: Space.sm),
-                    // How it is plugged in, right where it says where it is.
-                    TransportIcons(types: [resolvedType]),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        subtitle: !secondLine
-            ? null
-            : failed
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    trouble,
-                    // Two lines' worth: these say what to do about it, and the
-                    // useful part is rarely in the first forty characters.
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-                  ),
-                  // Under the error, not instead of it: what the driver worked
-                  // out is most worth reading when something has gone wrong,
-                  // and an error is the row state that most needs it.
-                  if (diagnostic != null)
-                    Text(
-                      diagnostic,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: HaLoColors.of(context).devMode),
-                    ),
-                ],
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: VfoReadout(
-                      mode: vfo.mode,
-                      freqKHz: vfo.freqKHz,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        // Dimmed once it is no longer being confirmed. The
-                        // number is the last thing the radio actually said,
-                        // and how old it is matters as much as what it is.
-                        color: state.stale ? theme.colorScheme.onSurfaceVariant : HaloTokens.of(context)['accent'],
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (diagnostic != null)
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: Space.lg),
-                        child: Text(
-                          diagnostic,
-                          textAlign: TextAlign.right,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: HaLoColors.of(context).devMode),
-                        ),
-                      ),
-                    ),
-                  if (connected)
-                    Padding(
-                      padding: const EdgeInsets.only(left: Space.lg),
-                      child: Text(
-                        equipmentStatusLabel(context, state),
-                        maxLines: 1,
-                        softWrap: false,
-                        // A link that is up but silent must not wear the same
-                        // confident green as one that is working: the
-                        // frequency shown may be minutes old.
-                        style: theme.textTheme.labelMedium?.copyWith(color: state.stale ? theme.colorScheme.error : connectedGreen(theme)),
-                      ),
-                    ),
-                ],
-              ),
-        onTap: onEdit,
-        mouseCursor: SystemMouseCursors.click,
-      ),
+      child: row,
     );
   }
 }
@@ -732,11 +484,7 @@ class RadioReading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodyMedium?.copyWith(
-      color: state.stale ? theme.colorScheme.onSurfaceVariant : HaloTokens.of(context)['accent'],
-      fontWeight: FontWeight.w600,
-    );
+    final style = liveReadingStyle(context, stale: state.stale);
     final power = state.power;
     return Row(
       children: [

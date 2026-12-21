@@ -3815,6 +3815,8 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get so2rSwitchSettings => 'SO2R SWITCHER SETTINGS';
 	@override String get so2rStereo => 'STEREO: RADIO A LEFT, RADIO B RIGHT';
 	@override String get so2rListenWhileTransmitting => 'LISTEN TO THE OTHER RADIO WHILE TRANSMITTING';
+	@override String so2rHearing({required Object radio}) => 'HEARING ${radio}';
+	@override String so2rHearingStereo({required Object radio}) => 'STEREO, ${radio} IN FOCUS';
 	@override String get noRadioBSelected => 'NO RADIO B SELECTED';
 	@override String get radioMode => 'RADIO MODE';
 	@override String get keyerNotSupported => 'NOT SUPPORTED BY CURRENT RADIO';
@@ -4041,6 +4043,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get newAntennaFailed => 'THE ANTENNA COULD NOT BE ADDED.';
 	@override String get switchPortAntenna => 'CONNECTED TO';
 	@override String get switchPortInhibitedHint => 'TRANSMIT INHIBITED';
+	@override String switchPortReading({required Object port, required Object antenna}) => '${port}: ${antenna}';
 	@override String get rotatorAxes => 'AXES';
 	@override String get rotatorAxesDescription => 'WHETHER THE ROTATOR TURNS IN AZIMUTH ONLY, OR IN ELEVATION TOO (A G-5500 OR SIMILAR).';
 	@override String get rotatorAxesAzimuth => 'AZIMUTH ONLY';
@@ -9248,6 +9251,8 @@ extension on TranslationsQro {
 			'settings.station.so2rSwitchSettings' => 'SO2R SWITCHER SETTINGS',
 			'settings.station.so2rStereo' => 'STEREO: RADIO A LEFT, RADIO B RIGHT',
 			'settings.station.so2rListenWhileTransmitting' => 'LISTEN TO THE OTHER RADIO WHILE TRANSMITTING',
+			'settings.station.so2rHearing' => ({required Object radio}) => 'HEARING ${radio}',
+			'settings.station.so2rHearingStereo' => ({required Object radio}) => 'STEREO, ${radio} IN FOCUS',
 			'settings.station.noRadioBSelected' => 'NO RADIO B SELECTED',
 			'settings.station.radioMode' => 'RADIO MODE',
 			'settings.station.keyerNotSupported' => 'NOT SUPPORTED BY CURRENT RADIO',
@@ -9256,10 +9261,10 @@ extension on TranslationsQro {
 			'settings.station.configurationSection' => 'MORE DETAILS',
 			'settings.station.noTransceiverSelected' => 'NO TRANSCEIVER SELECTED',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'USE ${name} FOR THE MAIN VFO',
-			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, zero: 'NO TRANSCEIVERS', one: '${count} TRANSCEIVER', other: '${count} TRANSCEIVERS', ), 
-			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} STATION CONTROL DEVICE', other: '${count} STATION CONTROL DEVICES', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, zero: 'NO TRANSCEIVERS', one: '${count} TRANSCEIVER', other: '${count} TRANSCEIVERS', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} STATION CONTROL DEVICE', other: '${count} STATION CONTROL DEVICES', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ANTENNA', other: '${count} ANTENNAS', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OTHER DEVICE', other: '${count} OTHER DEVICES', ), 
 			'settings.station.equipmentInventory' => 'EQUIPMENT INVENTORY',
@@ -9539,6 +9544,7 @@ extension on TranslationsQro {
 			'settings.station.newAntennaFailed' => 'THE ANTENNA COULD NOT BE ADDED.',
 			'settings.station.switchPortAntenna' => 'CONNECTED TO',
 			'settings.station.switchPortInhibitedHint' => 'TRANSMIT INHIBITED',
+			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
 			'settings.station.rotatorAxes' => 'AXES',
 			'settings.station.rotatorAxesDescription' => 'WHETHER THE ROTATOR TURNS IN AZIMUTH ONLY, OR IN ELEVATION TOO (A G-5500 OR SIMILAR).',
 			'settings.station.rotatorAxesAzimuth' => 'AZIMUTH ONLY',
@@ -9769,11 +9775,11 @@ extension on TranslationsQro {
 			'settings.about.notices' => 'NOTICES & MESSAGES',
 			'settings.about.noticesDescription' => 'ANNOUNCEMENTS AND STATUS MESSAGES',
 			'settings.about.releaseNotes' => 'RELEASE NOTES',
+			_ => null,
+		} ?? switch (path) {
 			'settings.about.copiedVersion' => 'COPIED VERSION DETAILS TO CLIPBOARD',
 			'settings.about.credits' => 'CREDITS',
 			'settings.about.creditsDescription' => 'THE PEOPLE WHO MAKE THIS APP',
-			_ => null,
-		} ?? switch (path) {
 			'settings.credits.title' => 'CREDITS',
 			'settings.credits.createdBy' => ({required Object callsign}) => 'CREATED BY ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} IS OPEN SOURCE',
@@ -10283,11 +10289,11 @@ extension on TranslationsQro {
 			'confirmDevice.linkIt' => 'LINK DEVICE',
 			'switchAccounts.noAccountDetails' => 'NO ACCOUNT DETAILS YET',
 			'switchAccounts.currentAccount' => 'CURRENT ACCOUNT',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => 'OTHER ACCOUNTS',
 			'switchAccounts.linkToAnother' => 'LINK TO ANOTHER ACCOUNT',
 			'switchAccounts.linkWithSibling' => 'LINK WITH OTHER HAM2K APP',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.linkWithPolo' => 'LINK WITH ACCOUNT IN OLDER VERSION',
 			'switchAccounts.linkWithSiblingDescription' => 'YOU HAVE ANOTHER HAM2K APP INSTALLED. LINK WITH THE ACCOUNT IN USE THERE.',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'APPROVE THE REQUEST IN ${app}, THEN COME BACK HERE.',

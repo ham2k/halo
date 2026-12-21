@@ -97,7 +97,7 @@ extension _AmplifierEditor on StationPanel {
 /// else operate or standby, band, antenna, level, its output while on the
 /// air, its temperature, and what it warns of.
 String _amplifierSummary(Translations$settings$station$en st, AmplifierStatus status) {
-  if (status.alarm case final alarm?) return st.amplifierAlarmLine(alarm: _amplifierAlarmText(st, alarm));
+  if (status.alarm case final alarm?) return st.amplifierAlarmLine(alarm: amplifierAlarmText(st, alarm));
   return [
     status.operate ? st.amplifierOperate : st.amplifierStandby,
     status.band ?? st.amplifierNoBand,
@@ -129,18 +129,6 @@ String _amplifierWarningText(Translations$settings$station$en st, AmplifierWarni
     AmplifierWarning.combinerOverheating => w.combinerOverheating,
     AmplifierWarning.combinerFault => w.combinerFault,
     AmplifierWarning.other => w.generic,
-  };
-}
-
-String _amplifierAlarmText(Translations$settings$station$en st, AmplifierAlarm alarm) {
-  final a = st.amplifierAlarms;
-  return switch (alarm) {
-    AmplifierAlarm.swr => a.swr,
-    AmplifierAlarm.protection => a.protection,
-    AmplifierAlarm.overdrive => a.overdrive,
-    AmplifierAlarm.overheating => a.overheating,
-    AmplifierAlarm.combinerFault => a.combinerFault,
-    AmplifierAlarm.other => a.generic,
   };
 }
 

@@ -3815,6 +3815,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get so2rSwitchSettings => 'so2r switcher settings';
 	@override String get so2rStereo => 'stereo: radio a left, radio b right';
 	@override String get so2rListenWhileTransmitting => 'listen to the other radio while transmitting';
+	@override String so2rHearing({required Object radio}) => 'hearing ${radio}';
+	@override String so2rHearingStereo({required Object radio}) => 'stereo, ${radio} in focus';
 	@override String get noRadioBSelected => 'no radio b selected';
 	@override String get radioMode => 'radio mode';
 	@override String get keyerNotSupported => 'not supported by current radio';
@@ -4041,6 +4043,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get newAntennaFailed => 'the antenna could not be added.';
 	@override String get switchPortAntenna => 'connected to';
 	@override String get switchPortInhibitedHint => 'transmit inhibited';
+	@override String switchPortReading({required Object port, required Object antenna}) => '${port}: ${antenna}';
 	@override String get rotatorAxes => 'axes';
 	@override String get rotatorAxesDescription => 'whether the rotator turns in azimuth only, or in elevation too (a g-5500 or similar).';
 	@override String get rotatorAxesAzimuth => 'azimuth only';
@@ -9248,6 +9251,8 @@ extension on TranslationsQrp {
 			'settings.station.so2rSwitchSettings' => 'so2r switcher settings',
 			'settings.station.so2rStereo' => 'stereo: radio a left, radio b right',
 			'settings.station.so2rListenWhileTransmitting' => 'listen to the other radio while transmitting',
+			'settings.station.so2rHearing' => ({required Object radio}) => 'hearing ${radio}',
+			'settings.station.so2rHearingStereo' => ({required Object radio}) => 'stereo, ${radio} in focus',
 			'settings.station.noRadioBSelected' => 'no radio b selected',
 			'settings.station.radioMode' => 'radio mode',
 			'settings.station.keyerNotSupported' => 'not supported by current radio',
@@ -9256,10 +9261,10 @@ extension on TranslationsQrp {
 			'settings.station.configurationSection' => 'more details',
 			'settings.station.noTransceiverSelected' => 'no transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'use ${name} for the main vfo',
-			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, zero: 'no transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
-			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, zero: 'no transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'equipment inventory',
@@ -9539,6 +9544,7 @@ extension on TranslationsQrp {
 			'settings.station.newAntennaFailed' => 'the antenna could not be added.',
 			'settings.station.switchPortAntenna' => 'connected to',
 			'settings.station.switchPortInhibitedHint' => 'transmit inhibited',
+			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
 			'settings.station.rotatorAxes' => 'axes',
 			'settings.station.rotatorAxesDescription' => 'whether the rotator turns in azimuth only, or in elevation too (a g-5500 or similar).',
 			'settings.station.rotatorAxesAzimuth' => 'azimuth only',
@@ -9769,11 +9775,11 @@ extension on TranslationsQrp {
 			'settings.about.notices' => 'notices & messages',
 			'settings.about.noticesDescription' => 'announcements and status messages',
 			'settings.about.releaseNotes' => 'release notes',
+			_ => null,
+		} ?? switch (path) {
 			'settings.about.copiedVersion' => 'copied version details to clipboard',
 			'settings.about.credits' => 'credits',
 			'settings.about.creditsDescription' => 'the people who make this app',
-			_ => null,
-		} ?? switch (path) {
 			'settings.credits.title' => 'credits',
 			'settings.credits.createdBy' => ({required Object callsign}) => 'created by ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} is open source',
@@ -10283,11 +10289,11 @@ extension on TranslationsQrp {
 			'confirmDevice.linkIt' => 'link device',
 			'switchAccounts.noAccountDetails' => 'no account details yet',
 			'switchAccounts.currentAccount' => 'current account',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => 'other accounts',
 			'switchAccounts.linkToAnother' => 'link to another account',
 			'switchAccounts.linkWithSibling' => 'link with other ham2k app',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.linkWithPolo' => 'link with account in older version',
 			'switchAccounts.linkWithSiblingDescription' => 'you have another ham2k app installed. link with the account in use there.',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'approve the request in ${app}, then come back here.',

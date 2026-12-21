@@ -8518,6 +8518,12 @@ class Translations$settings$station$en {
 	/// en: 'Listen to the other radio while transmitting'
 	String get so2rListenWhileTransmitting => 'Listen to the other radio while transmitting';
 
+	/// en: 'Hearing ${radio}'
+	String so2rHearing({required Object radio}) => 'Hearing ${radio}';
+
+	/// en: 'Stereo, ${radio} in focus'
+	String so2rHearingStereo({required Object radio}) => 'Stereo, ${radio} in focus';
+
 	/// en: 'No Radio B selected'
 	String get noRadioBSelected => 'No Radio B selected';
 
@@ -9158,6 +9164,9 @@ class Translations$settings$station$en {
 
 	/// en: 'transmit inhibited'
 	String get switchPortInhibitedHint => 'transmit inhibited';
+
+	/// en: '${port}: ${antenna}'
+	String switchPortReading({required Object port, required Object antenna}) => '${port}: ${antenna}';
 
 	/// en: 'Axes'
 	String get rotatorAxes => 'Axes';
@@ -17164,6 +17173,8 @@ extension on Translations {
 			'settings.station.so2rSwitchSettings' => 'SO2R Switcher settings',
 			'settings.station.so2rStereo' => 'Stereo: Radio A left, Radio B right',
 			'settings.station.so2rListenWhileTransmitting' => 'Listen to the other radio while transmitting',
+			'settings.station.so2rHearing' => ({required Object radio}) => 'Hearing ${radio}',
+			'settings.station.so2rHearingStereo' => ({required Object radio}) => 'Stereo, ${radio} in focus',
 			'settings.station.noRadioBSelected' => 'No Radio B selected',
 			'settings.station.radioMode' => 'Radio Mode',
 			'settings.station.keyerNotSupported' => 'Not supported by current radio',
@@ -17172,10 +17183,10 @@ extension on Translations {
 			'settings.station.configurationSection' => 'More details',
 			'settings.station.noTransceiverSelected' => 'No transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'Use ${name} for the Main VFO',
-			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, zero: 'No transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
-			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, zero: 'No transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'Equipment Inventory',
@@ -17455,6 +17466,7 @@ extension on Translations {
 			'settings.station.newAntennaFailed' => 'The antenna could not be added.',
 			'settings.station.switchPortAntenna' => 'Connected to',
 			'settings.station.switchPortInhibitedHint' => 'transmit inhibited',
+			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
 			'settings.station.rotatorAxes' => 'Axes',
 			'settings.station.rotatorAxesDescription' => 'Whether the rotator turns in azimuth only, or in elevation too (a G-5500 or similar).',
 			'settings.station.rotatorAxesAzimuth' => 'Azimuth only',
@@ -17685,11 +17697,11 @@ extension on Translations {
 			'settings.about.notices' => 'Notices & Messages',
 			'settings.about.noticesDescription' => 'Announcements and status messages',
 			'settings.about.releaseNotes' => 'Release Notes',
+			_ => null,
+		} ?? switch (path) {
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
 			'settings.about.credits' => 'Credits',
 			'settings.about.creditsDescription' => 'The people who make this app',
-			_ => null,
-		} ?? switch (path) {
 			'settings.credits.title' => 'Credits',
 			'settings.credits.createdBy' => ({required Object callsign}) => 'Created by ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} is Open Source',
@@ -18199,11 +18211,11 @@ extension on Translations {
 			'confirmDevice.linkIt' => 'Link Device',
 			'switchAccounts.noAccountDetails' => 'No account details yet',
 			'switchAccounts.currentAccount' => 'Current account',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => 'Other accounts',
 			'switchAccounts.linkToAnother' => 'Link to another account',
 			'switchAccounts.linkWithSibling' => 'Link with other Ham2K App',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.linkWithPolo' => 'Link with account in older version',
 			'switchAccounts.linkWithSiblingDescription' => 'You have another Ham2K app installed. Link with the account in use there.',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => 'Approve the request in ${app}, then come back here.',

@@ -609,10 +609,10 @@ void main() {
     expect(tester.widget<ListTile>(mainRow).subtitle, isNull, reason: 'nothing to say, so the name centres');
   });
 
-  testWidgets('every plug lines up in the trailing margin, the current transceiver\'s and the inventory\'s', (tester) async {
-    // The plugs sit in the margin, not at the end of each row's text: a plug
-    // at the end of a row moves with whatever that row says, and two rows
-    // for the same radio put its plug in two places.
+  testWidgets('the station\'s rows carry a plug, and the inventory\'s do not', (tester) async {
+    // The inventory shows how each device stands; connecting is the
+    // station's, and a plug on both rows for one radio would put the control
+    // in two places.
     final cat = services.cat;
     for (final name in ['Rig A', 'Rig B']) {
       final node = await cat.addNode(typeKey: 'placeholder-radio', name: name, config: placeholderRadioModel.variants.single.defaultConfig);
@@ -623,10 +623,7 @@ void main() {
     await tester.tap(find.text('2 transceivers'));
     await tester.pumpAndSettle();
 
-    final plugs = find.byIcon(MdiIcons.powerPlugOff);
-    expect(plugs, findsNWidgets(3), reason: 'the current row, and each inventory radio');
-    final lefts = {for (var i = 0; i < 3; i++) tester.getRect(plugs.at(i)).left};
-    expect(lefts, hasLength(1));
+    expect(find.byIcon(MdiIcons.powerPlugOff), findsOneWidget, reason: 'the current row only');
   });
 
   testWidgets('Power field persists to the VFO on submit', (tester) async {

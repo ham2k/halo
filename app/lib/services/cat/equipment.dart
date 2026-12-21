@@ -1033,8 +1033,8 @@ class EquipmentState {
   /// ([EquipmentSink.reportAlive], with its condition).
   final bool stale;
 
-  /// What the driver worked out about this session, for developer mode only —
-  /// see [EquipmentSink.reportDiagnostic]. In-memory like everything else
+  /// What the driver worked out about this session, for the equipment report
+  /// only, never a row — see [EquipmentSink.reportDiagnostic]. In-memory like everything else
   /// here, and cleared with the connection it belonged to.
   final String? diagnostic;
 

@@ -13,6 +13,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart' show IterableExtension;
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_core/halo_core.dart';
@@ -51,6 +53,7 @@ import '../services/cat/station_positions.dart'
 import '../services/peer/peer_remote_radios.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/settings_service.dart';
+import 'device_row.dart';
 import 'equipment_report.dart';
 import 'keying_pickers.dart';
 import 'so2r_switch_dialog.dart';
@@ -747,24 +750,20 @@ class StationPanel extends StatelessWidget {
     await _cat.connect(node.uuid);
   }
 
-  /// [node]'s plug on its inventory row — disabled, not absent, while it has
-  /// nowhere to connect to, so the row keeps its shape.
-  /// The row's plug is its device's: a K4's plugs both its receivers in and
-  /// pulls both out, and reads as in while either is, since either holds the
-  /// link.
-  RowPlug _plugFor(EquipmentNode node) {
+  /// The entry whose state [node]'s inventory row shows: the one a set logs from, A's before B's,
+  /// and otherwise the one with most to say, as a K4 or Flex keeps a state per receiver and the
+  /// one connected or failing may be any of them.
+  String _inventoryEntryOf(EquipmentNode node) {
     final entries = _cat.entriesOf(node.uuid);
-    final states = [for (final entry in entries) _cat.stateFor(entry)];
-    final unconfigured = _cat.typeFor(node)?.isUnconfigured(node.config) ?? false;
-    return RowPlug(
-      connecting: states.any((state) => state.status == EquipmentStatus.connecting),
-      disconnecting: states.any((state) => state.status == EquipmentStatus.disconnecting),
-      // A radio that has stopped answering reads as the loss it is, as on
-      // the current transceiver's row: the plug pulled, its tap reconnecting.
-      connected: states.any((state) => state.status == EquipmentStatus.connected && !state.stale),
-      onConnect: unconfigured ? null : () => entries.forEach(_cat.connect),
-      onDisconnect: () => entries.forEach(_cat.disconnect),
-    );
+    final radio2 = _cat.radio2;
+    if (entries.firstWhereOrNull(_cat.isRadio1) case final entry?) return entry;
+    if (radio2 != null && entries.contains(radio2)) return radio2;
+    int rank(String entry) => switch (deviceLinkOf(_cat.stateFor(entry))) {
+      DeviceLink.failed => 0,
+      DeviceLink.up => 1,
+      DeviceLink.idle => _cat.stateFor(entry).status == EquipmentStatus.disconnected ? 3 : 2,
+    };
+    return entries.sortedBy<num>(rank).firstOrNull ?? node.uuid;
   }
 
   /// The dropdown's value for a peer radio. Namespaced because the list is
@@ -892,7 +891,7 @@ class StationPanel extends StatelessWidget {
             transportType: _cat.typeFor(node),
             selected: _cat.isRadio1(node.uuid),
             set: _cat.setOfRadio(node.uuid),
-            connected: _cat.stateFor(node.uuid).status == EquipmentStatus.connected,
+            state: _cat.stateFor(node.uuid),
             onSelect: () => pick(node.uuid),
             onEdit: () => pick(node.uuid),
           ),
@@ -915,11 +914,11 @@ class StationPanel extends StatelessWidget {
     final st = context.t.settings.station;
 
     return ListenableBuilder(
-      // Settings as well as CAT: developer mode decides whether the rows show
-      // what a driver worked out, and toggling it has to reach them. Both are
-      // ChangeNotifiers, and listening to one left the other's changes
-      // invisible until something else happened to rebuild this.
-      listenable: Listenable.merge([_cat, services.settings, services.peerRemoteRadios]),
+      // Settings as well as CAT: the panel draws settings' choices too, and
+      // listening to one left the other's changes invisible until something
+      // else happened to rebuild this. The SO2R box's audio is its row's
+      // reading, and changes without the service.
+      listenable: Listenable.merge([_cat, services.settings, services.peerRemoteRadios, _cat.so2rAudio]),
       builder: (context, _) {
         final rowInset = _rowInset(context);
         final detailsInset = EdgeInsets.only(left: currentRowDetailsInset(context), right: rowInset.right);
@@ -964,7 +963,7 @@ class StationPanel extends StatelessWidget {
                 connection: st.peerRadioNotAvailable,
                 connectionIcon: MdiIcons.lan,
                 selected: true,
-                onSelect: () {},
+                unavailable: true,
                 onEdit: () => showPeerRadioElsewhere(
                   context,
                   radio: absentSelection.radioName.isEmpty ? absentSelection.radioId : absentSelection.radioName,
@@ -1107,7 +1106,7 @@ class StationPanel extends StatelessWidget {
                       node: node,
                       type: _cat.typeFor(node),
                       state: _cat.stateFor(uuid),
-                      developerMode: services.settings.developerMode,
+                      so2rAudio: _cat.so2rAudio.value,
                       displayName: _displayName(node),
                       isMainVfo: false,
                       onEdit: () => _editEquipment(context, node),
@@ -1124,7 +1123,6 @@ class StationPanel extends StatelessWidget {
                       node: keyer,
                       type: _cat.typeFor(keyer),
                       state: _cat.stateFor(keyer.uuid),
-                      developerMode: services.settings.developerMode,
                       displayName: _displayName(keyer),
                       isMainVfo: false,
                       onEdit: () => _editEquipment(context, keyer),
@@ -1156,11 +1154,9 @@ class StationPanel extends StatelessWidget {
                         name: _displayName(node),
                         connection: connectionTextFor(context, _cat.typeFor(node), node.config),
                         transportType: _cat.typeFor(node),
-                        selected: _cat.entriesOf(node.uuid).any(_cat.isRadio1),
-                        onSelect: () => unawaited(_onMainVfoPicked(node.uuid)),
+                        selected: inStation(_cat, node.uuid),
                         onEdit: () => _editEquipment(context, node),
-                        plug: _plugFor(node),
-                        state: _cat.stateFor(_cat.entriesOf(node.uuid).firstWhere(_cat.isRadio1, orElse: () => node.uuid)),
+                        state: _cat.stateFor(_inventoryEntryOf(node)),
                         unconfigured: _cat.typeFor(node)?.isUnconfigured(node.config) ?? false,
                       )
                     else
@@ -1168,13 +1164,15 @@ class StationPanel extends StatelessWidget {
                         node: node,
                         type: _cat.typeFor(node),
                         state: _cat.stateFor(node.uuid),
-                        developerMode: services.settings.developerMode,
                         displayName: _displayName(node),
                         isMainVfo: _cat.isRadio1(node.uuid),
                         onEdit: () => _editEquipment(context, node),
                         onRemoveUnknown: () => _removeEquipment(context, node),
                         onConnect: () => _cat.connect(node.uuid),
                         onDisconnect: () => _cat.disconnect(node.uuid),
+                        plug: false,
+                        inStation: inStation(_cat, node.uuid),
+                        so2rAudio: _cat.so2rSwitch == node.uuid ? _cat.so2rAudio.value : null,
                       ),
                   // A peer's radio is picked from the same list as this
                   // device's own: it drives the same one `vfoA`, so a second
@@ -1186,7 +1184,6 @@ class StationPanel extends StatelessWidget {
                         connection: st.peerRadioOnDevice(device: peer.deviceName),
                         connectionIcon: MdiIcons.lan,
                         selected: selection?.matches(peer.deviceId, peer.radio.id) ?? false,
-                        onSelect: () => unawaited(_onMainVfoPicked(_peerValue(_selectionFor(peer)))),
                         onEdit: () => showPeerRadioElsewhere(context, radio: peer.radio.name, device: peer.deviceName),
                       ),
                     ?absentPeerRow,

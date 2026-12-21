@@ -3815,6 +3815,8 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get so2rSwitchSettings => '··· ——— ··——— ·—· / ··· ·—— ·· — —·—· ···· · ·—· / ··· · — — ·· —· ——· ···';
 	@override String get so2rStereo => '··· — · ·—· · ——— ———··· / ·—· ·— —·· ·· ——— / ·— / ·—·· · ··—· — ——··—— / ·—· ·— —·· ·· ——— / —··· / ·—· ·· ——· ···· —';
 	@override String get so2rListenWhileTransmitting => '·—·· ·· ··· — · —· / — ——— / — ···· · / ——— — ···· · ·—· / ·—· ·— —·· ·· ——— / ·—— ···· ·· ·—·· · / — ·—· ·— —· ··· —— ·· — — ·· —· ——·';
+	@override String so2rHearing({required Object radio}) => '···· · ·— ·—· ·· —· ——· / ${radio}';
+	@override String so2rHearingStereo({required Object radio}) => '··· — · ·—· · ——— ——··—— / ${radio} / ·· —· / ··—· ——— —·—· ··— ···';
 	@override String get noRadioBSelected => '—· ——— / ·—· ·— —·· ·· ——— / —··· / ··· · ·—·· · —·—· — · —··';
 	@override String get radioMode => '·—· ·— —·· ·· ——— / —— ——— —·· ·';
 	@override String get keyerNotSupported => '—· ——— — / ··· ··— ·——· ·——· ——— ·—· — · —·· / —··· —·—— / —·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———';
@@ -4041,6 +4043,7 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get newAntennaFailed => '— ···· · / ·— —· — · —· —· ·— / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—';
 	@override String get switchPortAntenna => '—·—· ——— —· —· · —·—· — · —·· / — ———';
 	@override String get switchPortInhibitedHint => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··';
+	@override String switchPortReading({required Object port, required Object antenna}) => '${port} ———··· / ${antenna}';
 	@override String get rotatorAxes => '·— —··— · ···';
 	@override String get rotatorAxesDescription => '·—— ···· · — ···· · ·—· / — ···· · / ·—· ——— — ·— — ——— ·—· / — ··— ·—· —· ··· / ·· —· / ·— ——·· ·· —— ··— — ···· / ——— —· ·—·· —·—— ——··—— / ——— ·—· / ·· —· / · ·—·· · ···— ·— — ·· ——— —· / — ——— ——— / —·——· ·— / ——· —····— ····· ····· ————— ————— / ——— ·—· / ··· ·· —— ·· ·—·· ·— ·—· —·——·— ·—·—·—';
 	@override String get rotatorAxesAzimuth => '·— ——·· ·· —— ··— — ···· / ——— —· ·—·· —·——';
@@ -9248,6 +9251,8 @@ extension on TranslationsCw {
 			'settings.station.so2rSwitchSettings' => '··· ——— ··——— ·—· / ··· ·—— ·· — —·—· ···· · ·—· / ··· · — — ·· —· ——· ···',
 			'settings.station.so2rStereo' => '··· — · ·—· · ——— ———··· / ·—· ·— —·· ·· ——— / ·— / ·—·· · ··—· — ——··—— / ·—· ·— —·· ·· ——— / —··· / ·—· ·· ——· ···· —',
 			'settings.station.so2rListenWhileTransmitting' => '·—·· ·· ··· — · —· / — ——— / — ···· · / ——— — ···· · ·—· / ·—· ·— —·· ·· ——— / ·—— ···· ·· ·—·· · / — ·—· ·— —· ··· —— ·· — — ·· —· ——·',
+			'settings.station.so2rHearing' => ({required Object radio}) => '···· · ·— ·—· ·· —· ——· / ${radio}',
+			'settings.station.so2rHearingStereo' => ({required Object radio}) => '··· — · ·—· · ——— ——··—— / ${radio} / ·· —· / ··—· ——— —·—· ··— ···',
 			'settings.station.noRadioBSelected' => '—· ——— / ·—· ·— —·· ·· ——— / —··· / ··· · ·—·· · —·—· — · —··',
 			'settings.station.radioMode' => '·—· ·— —·· ·· ——— / —— ——— —·· ·',
 			'settings.station.keyerNotSupported' => '—· ——— — / ··· ··— ·——· ·——· ——— ·—· — · —·· / —··· —·—— / —·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———',
@@ -9256,10 +9261,10 @@ extension on TranslationsCw {
 			'settings.station.configurationSection' => '—— ——— ·—· · / —·· · — ·— ·· ·—·· ···',
 			'settings.station.noTransceiverSelected' => '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· / ··· · ·—·· · —·—· — · —··',
 			'settings.station.makeMainVfo' => ({required Object name}) => '··— ··· · / ${name} / ··—· ——— ·—· / — ···· · / —— ·— ·· —· / ···— ··—· ———',
-			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, zero: '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', one: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·', other: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', ), 
-			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· ·', other: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· · ···', ), 
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, zero: '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', one: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·', other: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', ), 
+			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· ·', other: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·', other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.equipmentInventory' => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——',
@@ -9539,6 +9544,7 @@ extension on TranslationsCw {
 			'settings.station.newAntennaFailed' => '— ···· · / ·— —· — · —· —· ·— / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—',
 			'settings.station.switchPortAntenna' => '—·—· ——— —· —· · —·—· — · —·· / — ———',
 			'settings.station.switchPortInhibitedHint' => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··',
+			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port} ———··· / ${antenna}',
 			'settings.station.rotatorAxes' => '·— —··— · ···',
 			'settings.station.rotatorAxesDescription' => '·—— ···· · — ···· · ·—· / — ···· · / ·—· ——— — ·— — ——— ·—· / — ··— ·—· —· ··· / ·· —· / ·— ——·· ·· —— ··— — ···· / ——— —· ·—·· —·—— ——··—— / ——— ·—· / ·· —· / · ·—·· · ···— ·— — ·· ——— —· / — ——— ——— / —·——· ·— / ——· —····— ····· ····· ————— ————— / ——— ·—· / ··· ·· —— ·· ·—·· ·— ·—· —·——·— ·—·—·—',
 			'settings.station.rotatorAxesAzimuth' => '·— ——·· ·· —— ··— — ···· / ——— —· ·—·· —·——',
@@ -9769,11 +9775,11 @@ extension on TranslationsCw {
 			'settings.about.notices' => '—· ——— — ·· —·—· · ··· / ·—··· / —— · ··· ··· ·— ——· · ···',
 			'settings.about.noticesDescription' => '·— —· —· ——— ··— —· —·—· · —— · —· — ··· / ·— —· —·· / ··· — ·— — ··— ··· / —— · ··· ··· ·— ——· · ···',
 			'settings.about.releaseNotes' => '·—· · ·—·· · ·— ··· · / —· ——— — · ···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.about.copiedVersion' => '—·—· ——— ·——· ·· · —·· / ···— · ·—· ··· ·· ——— —· / —·· · — ·— ·· ·—·· ··· / — ——— / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
 			'settings.about.credits' => '—·—· ·—· · —·· ·· — ···',
 			'settings.about.creditsDescription' => '— ···· · / ·——· · ——— ·——· ·—·· · / ·—— ···· ——— / —— ·— —·— · / — ···· ·· ··· / ·— ·——· ·——·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.credits.title' => '—·—· ·—· · —·· ·· — ···',
 			'settings.credits.createdBy' => ({required Object callsign}) => '—·—· ·—· · ·— — · —·· / —··· —·—— / ${callsign}',
 			'settings.credits.openSource' => ({required Object app}) => '${app} / ·· ··· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· ·',
@@ -10283,11 +10289,11 @@ extension on TranslationsCw {
 			'confirmDevice.linkIt' => '·—·· ·· —· —·— / —·· · ···— ·· —·—· ·',
 			'switchAccounts.noAccountDetails' => '—· ——— / ·— —·—· —·—· ——— ··— —· — / —·· · — ·— ·· ·—·· ··· / —·—— · —',
 			'switchAccounts.currentAccount' => '—·—· ··— ·—· ·—· · —· — / ·— —·—· —·—· ——— ··— —· —',
+			_ => null,
+		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => '——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — ···',
 			'switchAccounts.linkToAnother' => '·—·· ·· —· —·— / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· —',
 			'switchAccounts.linkWithSibling' => '·—·· ·· —· —·— / ·—— ·· — ···· / ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——·',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.linkWithPolo' => '·—·· ·· —· —·— / ·—— ·· — ···· / ·— —·—· —·—· ——— ··— —· — / ·· —· / ——— ·—·· —·· · ·—· / ···— · ·—· ··· ·· ——— —·',
 			'switchAccounts.linkWithSiblingDescription' => '—·—— ——— ··— / ···· ·— ···— · / ·— —· ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——· / ·· —· ··· — ·— ·—·· ·—·· · —·· ·—·—·— / ·—·· ·· —· —·— / ·—— ·· — ···· / — ···· · / ·— —·—· —·—· ——— ··— —· — / ·· —· / ··— ··· · / — ···· · ·—· · ·—·—·—',
 			'switchAccounts.siblingPrompt' => ({required Object app}) => '·— ·——· ·——· ·—· ——— ···— · / — ···· · / ·—· · ——·— ··— · ··· — / ·· —· / ${app} ——··—— / — ···· · —· / —·—· ——— —— · / —··· ·— —·—· —·— / ···· · ·—· · ·—·—·—',

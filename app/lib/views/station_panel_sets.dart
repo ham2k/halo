@@ -30,7 +30,7 @@ extension _SetRows on StationPanel {
                 transportType: _cat.typeFor(node),
                 selected: _cat.isRadio2(node.uuid),
                 set: _cat.setOfRadio(node.uuid),
-                connected: _cat.stateFor(node.uuid).status == EquipmentStatus.connected,
+                state: _cat.stateFor(node.uuid),
                 onSelect: () => pick(node.uuid),
                 onEdit: () => pick(node.uuid),
               ),
@@ -147,7 +147,7 @@ extension _SetRows on StationPanel {
               category: kCategoryGps,
               glyphLabel: st.locationFromThis(name: _displayName(node)),
               selected: _cat.gpsReceiver == node.uuid,
-              connected: _cat.stateFor(node.uuid).status == EquipmentStatus.connected,
+              state: _cat.stateFor(node.uuid),
               onSelect: () => pick(node.uuid),
               onEdit: () => pick(node.uuid),
             ),
@@ -194,7 +194,7 @@ extension _SetRows on StationPanel {
           // still reports one every second, so nothing yet is nothing heard —
           // a firewall, a sender aimed elsewhere, a port that is not NMEA.
           reading: switch (state.gps) {
-            final gps? => _gpsReading(context, gps),
+            final gps? => gpsReadingText(context, gps),
             null => st.gpsWaiting,
           },
           unconfigured: _cat.typeFor(node)?.isUnconfigured(node.config) ?? false,
@@ -292,7 +292,6 @@ extension _SetRows on StationPanel {
               node: node,
               type: _cat.typeFor(node),
               state: _cat.stateFor(node.uuid),
-              developerMode: services.settings.developerMode,
               displayName: _displayName(node),
               isMainVfo: false,
               onEdit: () => _editEquipment(context, node),

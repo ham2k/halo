@@ -319,12 +319,9 @@ class PlaceholderRadioSession implements TransceiverSession, CwKeyerSession, Voi
 
   @override
   void startUpdates() {
-    // One word, in the equipment row's developer-mode slot between the
-    // frequency and the status: a green row moving through frequencies
-    // is exactly what a real rig looks like. It is the developer's tell only
-    // — the slot is hidden outside developer mode, and what says "no rig" to
-    // everyone else is the catalogue name. A sentence would crowd out the
-    // reading it sits beside.
+    // One word, in the equipment report: a green row moving through
+    // frequencies is exactly what a real rig looks like, and what says
+    // "no rig" on the row is the catalogue name.
     _sink.reportDiagnostic(t.settings.station.placeholderDiagnostic);
     _reportVfo();
     _afterDelay(() => _sink.reportPower(_watts));

@@ -225,15 +225,13 @@ void main() {
     // pressed — and no status word to squeeze the reading out of the row.
     expect(find.byIcon(MdiIcons.powerPlugOff), findsOneWidget);
     expect(find.byIcon(MdiIcons.powerPlug), findsNothing);
-    expect(find.text('Not connected'), findsOneWidget, reason: 'where the reading goes while there is none');
+    expect(find.text('Not connected'), findsNothing, reason: 'the grey of its address says so, and the word would take the reading\'s place');
 
-    // Opened, the inventory names it again, as the radio the main VFO follows.
+    // Opened, the inventory names it again, its glyph lit as one the station uses.
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     expect(find.text('Left Radio'), findsNWidgets(2));
-    final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('Main VFO'), findsOneWidget, reason: 'its icon says it is the one in use');
-    semantics.dispose();
+    expect(glyphColor(tester, 'Left Radio', last: true), Theme.of(tester.element(find.text('Left Radio').last)).colorScheme.primary);
   });
 
   testWidgets('a shut inventory section keeps the break before CAT Control Preferences', (tester) async {
@@ -1403,7 +1401,7 @@ void main() {
     expect(field.controller?.text, isNot(contains('hunter2')));
   });
 
-  testWidgets('the Main VFO radio is picked from every known radio, by the menu or by a row\'s icon', (tester) async {
+  testWidgets('the Main VFO radio is picked from every known radio, by the menu, and the inventory shows which one', (tester) async {
     // Configuration, not link state: both ways offer every transceiver the
     // station knows about, whether or not it happens to be connected.
     final services = await pumpSettings(
@@ -1438,14 +1436,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(services.cat.radio1, LocalRadio('radio-2'));
 
-    // And the inventory's own row: its dim icon makes it the one.
+    // The inventory's rows show which radio the station uses, and pick
+    // nothing: one place to pick the main VFO, the menu.
     await tester.tap(find.text('2 transceivers'));
     await tester.pumpAndSettle();
-    final semantics = tester.ensureSemantics();
-    await tester.tap(find.bySemanticsLabel('Use Left Radio for the Main VFO'));
+    final primary = Theme.of(tester.element(find.text('Left Radio'))).colorScheme.primary;
+    expect(glyphColor(tester, 'Right Radio', last: true), primary);
+    expect(glyphColor(tester, 'Left Radio'), isNot(primary));
+    await tester.tap(find.descendant(of: _rowOf('Left Radio'), matching: find.byIcon(iconForCategory(kCategoryTransceiver))));
     await tester.pumpAndSettle();
-    semantics.dispose();
-    expect(services.cat.radio1, LocalRadio('radio-1'));
+    expect(services.cat.radio1, LocalRadio('radio-2'));
   });
 
   testWidgets('a Flex stored on slice B is one row for the radio, and the slice in use is named where it is used', (tester) async {
@@ -1500,3 +1500,18 @@ void main() {
     expect(find.text('Connect'), findsNothing);
   });
 }
+
+Finder _rowOf(String name, {bool last = false}) {
+  final rows = find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+  return last ? rows.last : rows.first;
+}
+
+/// The colour of the category glyph on [name]'s row: lit for what the station uses.
+Color? glyphColor(WidgetTester tester, String name, {bool last = false}) => tester
+    .widget<Icon>(
+      find.descendant(
+        of: _rowOf(name, last: last),
+        matching: find.byIcon(iconForCategory(kCategoryTransceiver)),
+      ),
+    )
+    .color;

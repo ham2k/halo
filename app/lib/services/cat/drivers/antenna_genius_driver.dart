@@ -230,8 +230,6 @@ class AntennaGeniusSession implements AntennaSwitchSession {
   /// to. Read once; a firmware cannot renumber its bands while connected.
   final Map<String, String> _bands = {};
 
-  AgInfo? _info;
-
   /// What each command we have sent was, so a refusal can name it: a bare
   /// `R<seq>|20|` carries nothing but the number, and "the switch refused
   /// error 20" is not something an operator can act on.
@@ -400,9 +398,8 @@ class AntennaGeniusSession implements AntennaSwitchSession {
   bool _absorb(String payload) {
     switch (parseAgSubject(payload)?.noun) {
       case 'info':
-        _info = AgInfo.parse(payload);
-        _reportInfo();
-        // Not part of the routing picture — it only names the box.
+        // Not part of the routing picture — it only names the box, which the
+        // traffic log keeps.
         return false;
       case 'antenna':
         if (AgAntenna.parse(payload) case final antenna?) {
@@ -426,19 +423,6 @@ class AntennaGeniusSession implements AntennaSwitchSession {
         }
     }
     return false;
-  }
-
-  void _reportInfo() {
-    final info = _info;
-    if (info == null) return;
-    _sink.reportDiagnostic(
-      [
-        if (info.name != null) info.name,
-        if (info.firmware != null) 'v${info.firmware}',
-        if (info.serial != null) 's/n ${info.serial}',
-        if (info.ports != null && info.antennas != null) '${info.antennas}x${info.ports}',
-      ].join(' · '),
-    );
   }
 
   /// The whole routing picture, in the switch's own numbering.
