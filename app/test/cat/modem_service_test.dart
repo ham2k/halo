@@ -8,6 +8,7 @@
 // watch hears calling CQ on the board; the modems themselves put nothing.
 
 import 'dart:async';
+import 'dart:io' show sleep;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -43,14 +44,33 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
   @override
   EquipmentNode? nodeFor(String uuid) => null;
 
-  /// Whether the radio, set A's, is on the air.
+  /// Whether the radio, set A's, reports itself on the air.
   bool transmitting = false;
+
+  /// Whether set A's keyer keys, and its last timed flip: which way, and
+  /// since when. Setting [keying] alone is a flip nothing timed.
+  bool keying = false;
+  ({bool on, Stopwatch since})? keyerFlip;
+
+  /// Flips set A's keyer, timed now, telling no listener: what a watch
+  /// learns of it is what its own looks find.
+  void key(bool on) {
+    keying = on;
+    keyerFlip = (on: on, since: Stopwatch()..start());
+  }
 
   @override
   bool isRadio1(String uuid) => true;
 
   @override
-  bool isTransmitting(String radio) => transmitting;
+  ({bool rig, bool keyer, ({bool on, Duration ago})? keyerChange}) onAirParts(String radio) => (
+    rig: transmitting,
+    keyer: keying,
+    keyerChange: switch (keyerFlip) {
+      final flip? => (on: flip.on, ago: flip.since.elapsed),
+      null => null,
+    },
+  );
 
   void changed() => notifyListeners();
 }
@@ -562,6 +582,83 @@ void main() {
       expect(words.last, ('N0DEV', false));
       expect(words.take(words.length - 1), everyElement(isA<(String, bool)>().having((w) => w.$2, 'own', isTrue)));
       expect(words.map((w) => w.$1).join(' '), contains('TEST'));
+    });
+
+    // The app's own keyer is timed where it flips. Dated from the watch's
+    // look instead, a stall at key-down longer than the lead reads the
+    // operator's first words as a station's, and a stall at key-up dates the
+    // unkey past a station answering at once, reading the answer as the
+    // operator's.
+    test("dates the keyer's own transmission from its flips, whenever the watch looks", () async {
+      final watch = modems.watch('a', DecoderKind.cw);
+      addTearDown(watch.release);
+      final texts = <HeardText>[];
+      final listening = watch.heard.listen((heard) => heard is HeardText ? texts.add(heard) : null);
+      addTearDown(listening.cancel);
+      heard = engine.addPushed();
+      cat.changed();
+      await Future<void>.delayed(kOnAirPoll * 2);
+
+      // Each stall blocks the isolate for as long as the audio that arrives
+      // in it, so no look runs until it is over; pushed at its end, that
+      // audio is stamped as having arrived through it.
+      void arriveInStall(Float32List audio) {
+        sleep(Duration(microseconds: audio.length * 1000000 ~/ AudioEngine.rate));
+        heard!.push(audio);
+      }
+
+      cat.key(true);
+      arriveInStall(_cw('CQ TEST'));
+      // A look that sees the keyer on, whenever the poll's next one runs.
+      cat.changed();
+      cat.key(false);
+      arriveInStall(_cw('N0DEV'));
+      await _playLive(heard!, Float32List(AudioEngine.rate * 2));
+      await waitFor('both read', () => texts.any((t) => t.text.isFinal && t.text.text.contains('N0DEV')));
+
+      final words = [
+        for (final t in texts)
+          if (t.text.isFinal && t.text.text.trim().isNotEmpty) (t.text.text.trim(), t.own),
+      ];
+      expect(words.last, ('N0DEV', false));
+      expect(words.take(words.length - 1), everyElement(isA<(String, bool)>().having((w) => w.$2, 'own', isTrue)));
+      expect(words.map((w) => w.$1).join(' '), contains('TEST'));
+    });
+
+    // A keyer change nothing timed leaves the keyer's last stamp standing.
+    // Taken for the new change's, and moved up to the edge before it, it
+    // opens the operator's transmission back over a station heard in
+    // between.
+    test("dates a keyer change it was never told the time of by the look that sees it", () async {
+      final watch = modems.watch('a', DecoderKind.cw);
+      addTearDown(watch.release);
+      final texts = <HeardText>[];
+      final listening = watch.heard.listen((heard) => heard is HeardText ? texts.add(heard) : null);
+      addTearDown(listening.cancel);
+      heard = engine.addPushed();
+      cat.changed();
+      await Future<void>.delayed(kOnAirPoll * 2);
+
+      cat.key(true);
+      await _playLive(heard!, _cw('CQ TEST'));
+      // Off and on again, neither timed: the stamp still says "on since".
+      // The off is seen at once, whenever the poll's next look runs.
+      cat
+        ..keying = false
+        ..changed()
+        ..keying = true;
+      // A station heard in a stall that hides the key-down from every look.
+      final answer = _cw('N0DEV');
+      sleep(Duration(microseconds: answer.length * 1000000 ~/ AudioEngine.rate));
+      heard!.push(answer);
+      await _playLive(heard!, Float32List(AudioEngine.rate * 2));
+      await waitFor('the answer read', () => texts.any((t) => t.text.isFinal && t.text.text.contains('N0DEV')));
+
+      final words = [
+        for (final t in texts)
+          if (t.text.isFinal && t.text.text.trim().isNotEmpty) (t.text.text.trim(), t.own),
+      ];
+      expect(words.last, ('N0DEV', false));
     });
 
     // The station reports changes many times a second: a watch that tried

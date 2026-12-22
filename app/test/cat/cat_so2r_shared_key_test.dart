@@ -208,6 +208,30 @@ void main() {
     expect(cat.keyer('A').cwProgress.value, isNull, reason: "B's message is not on A's keyer line");
   });
 
+  // A CW watch dates the operator's own sending from these: a change timed
+  // when somebody looks, behind a stall, misdates where the operator's copy
+  // ends and a station's begins.
+  test("a keyer's going on the air and coming off are timed where they flip, not where they are read", () async {
+    final s = await station();
+    await cat.setDesignated(kCategoryKey, s.keyer.uuid, radio: s.b.uuid);
+    expect(cat.onAirParts('B').keyerChange, isNull);
+    const late = Duration(milliseconds: 100);
+    cat.keyer('B').sendCw('TU');
+    await Future<void>.delayed(late);
+    final on = cat.onAirParts('B'), sinceOn = Stopwatch()..start();
+    expect(on.keyer, isTrue);
+    expect(on.keyerChange?.on, isTrue);
+    expect(on.keyerChange!.ago, greaterThanOrEqualTo(late));
+
+    keyers.single.finish();
+    await pumpEventQueue();
+    await Future<void>.delayed(late);
+    final off = cat.onAirParts('B');
+    expect(off.keyer, isFalse);
+    expect(off.keyerChange?.on, isFalse);
+    expect(off.keyerChange!.ago, allOf(greaterThanOrEqualTo(late), lessThanOrEqualTo(sinceOn.elapsed)));
+  });
+
   test("B keyed over A's CQ stops it, goes out on B, and A's CQ comes back on A after", () async {
     // The other radio's CQ resuming is the box's focus moving back: on a
     // focus left on B, A's CQ would go out on B's frequency.

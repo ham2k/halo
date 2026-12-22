@@ -9,6 +9,7 @@
 // spots: what goes on the board is for whoever shows what they read.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:halo_audio/halo_audio.dart';
 import 'package:halo_core/halo_core.dart' show looksLikeCallsign, modeForFrequency, realNowMillis;
@@ -334,12 +335,12 @@ class ModemService {
   /// Where a skimmer's IQ comes from.
   final RadioIq _iq;
 
-  /// Whether [radio] (a station node) is on the air: a logging set's radio
-  /// as its set has it (its rig, its PTT, or its keyer sending); any other by
-  /// its rig's own report.
-  bool _onAir(String radio) => switch (cat.setOfRadio(radio)) {
-    final set? => cat.isTransmitting(set),
-    null => cat.stateFor(radio).telemetry.isTransmitting,
+  /// Whether [radio] (a station node) is on the air, in the parts a CW
+  /// watch times apart: a logging set's radio as its set has it
+  /// ([CatService.onAirParts]); any other by its rig's own report.
+  ({bool rig, bool keyer, ({bool on, Duration ago})? keyerChange}) _onAir(String radio) => switch (cat.setOfRadio(radio)) {
+    final set? => cat.onAirParts(set),
+    null => (rig: cat.stateFor(radio).telemetry.isTransmitting, keyer: false, keyerChange: null),
   };
 
   /// The engine a skimmer's modem opens on: the one the radios' audio runs
@@ -495,9 +496,10 @@ class ModemWatch extends ChangeNotifier {
   ModemProblem? _problem;
   ModemProblem? get problem => _problem;
 
-  /// The radio's transmissions, on [AudioEngine.nowMicros]'s clock, the
-  /// latest last, one without an end while it is still on the air.
-  final List<({double from, double? to})> _onAirSpans = [];
+  /// The radio's transmissions as its rig reports them, and as its keyer
+  /// keys them: apart, because the keyer's are timed where they flip and
+  /// the rig's only when a look sees them.
+  final _rigOnAir = _OnAirSpans(), _keyerOnAir = _OnAirSpans();
   Timer? _onAirPoll;
 
   @visibleForTesting
@@ -742,6 +744,9 @@ class ModemWatch extends ChangeNotifier {
         if (view == null) return;
         view._hear(event);
         if (event.wpm != null) view.wpm = event.wpm;
+        // Looked at first: a keyer that flipped since the last look dates
+        // its edge back to the flip, which may decide this text.
+        _noteOnAir();
         _heard.add(HeardText(view, event, own: _sentOnAir(event)));
       case ModemDecodeEvent():
         final dial = _dialOver(event.slotMillis + kind.slot.inMilliseconds ~/ 2);
@@ -774,25 +779,26 @@ class ModemWatch extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Notes the radio going on the air or coming off it.
+  /// Notes the radio going on the air or coming off it: the rig's word as of
+  /// this look, the keyer's as of when it flipped.
   void _noteOnAir() {
-    final on = _service._onAir(radio);
-    final was = _onAirSpans.isNotEmpty && _onAirSpans.last.to == null;
-    if (on == was) return;
-    final now = AudioEngine.nowMicros();
-    if (on) {
-      _onAirSpans.add((from: now, to: null));
-      if (_onAirSpans.length > kOnAirSpansKept) _onAirSpans.removeAt(0);
-    } else {
-      _onAirSpans.last = (from: _onAirSpans.last.from, to: now);
-    }
+    if (kind != DecoderKind.cw) return;
+    final on = _service._onAir(radio), now = AudioEngine.nowMicros();
+    _rigOnAir.note(on.rig, now);
+    final change = on.keyerChange, last = _keyerOnAir.lastEdge;
+    final flipped = change != null && change.on == on.keyer ? now - change.ago.inMicroseconds : null;
+    // A flip from before the edge it would follow is an older one, standing
+    // because this change went untimed: the look dates it. Clamped up to
+    // that edge instead, the span would reach back over a station heard
+    // between them.
+    _keyerOnAir.note(on.keyer, flipped != null && (last == null || flipped >= last) ? flipped : now);
   }
 
   /// Whether [text] began while the radio was on the air.
   bool _sentOnAir(ModemTextEvent text) {
     final at = text.monoMicros;
     if (at == null) return false;
-    return _onAirSpans.any((span) => at >= span.from - kOnAirLeadMicros && (span.to == null || at <= span.to! + kOnAirTailMicros));
+    return _rigOnAir.covers(at) || _keyerOnAir.covers(at);
   }
 
   void _onModemDone() {
@@ -862,8 +868,42 @@ class ModemWatch extends ChangeNotifier {
     _reversed = null;
     _onAirPoll?.cancel();
     _onAirPoll = null;
-    _onAirSpans.clear();
+    _rigOnAir.clear();
+    _keyerOnAir.clear();
   }
+}
+
+/// One source's transmissions, on [AudioEngine.nowMicros]'s clock, the
+/// latest last, one without an end while it is still on the air.
+class _OnAirSpans {
+  final _spans = <({double from, double? to})>[];
+
+  bool get _on => _spans.isNotEmpty && _spans.last.to == null;
+
+  /// When the source last went on the air or came off it; null before it
+  /// first has.
+  double? get lastEdge => switch (_spans.lastOrNull) {
+    final span? => span.to ?? span.from,
+    null => null,
+  };
+
+  /// Notes the source on the air or off it, changed at [at]. A change timed
+  /// before the one it follows is taken as at that one.
+  void note(bool on, double at) {
+    if (on == _on) return;
+    final last = _spans.lastOrNull, since = last == null ? at : math.max(at, last.to ?? last.from);
+    if (on) {
+      _spans.add((from: since, to: null));
+      if (_spans.length > kOnAirSpansKept) _spans.removeAt(0);
+    } else {
+      _spans.last = (from: last!.from, to: since);
+    }
+  }
+
+  /// Whether [at] falls in a transmission, or within its lead or tail.
+  bool covers(double at) => _spans.any((span) => at >= span.from - kOnAirLeadMicros && (span.to == null || at <= span.to! + kOnAirTailMicros));
+
+  void clear() => _spans.clear();
 }
 
 /// A radio's IQ, as the station gives it to a skimmer.

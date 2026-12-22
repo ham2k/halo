@@ -47,6 +47,17 @@ mixin _So2r on _KeyingSurface {
   /// Everything whose change may give the other radio its turn on the air.
   late final Listenable _onAirChanges;
 
+  /// Everything a keyer's [CatKeying.onAir] changes with, and when each
+  /// radio's last changed, timed as it flips ([onAirParts]).
+  late final Listenable _keyerFlips;
+  final _keyerOnAirTimes = {'A': _OnAirTime(), 'B': _OnAirTime()};
+
+  void _timeKeyersOnAir() {
+    for (final MapEntry(key: radio, value: time) in _keyerOnAirTimes.entries) {
+      time.note(_keyerOf(radio).onAir);
+    }
+  }
+
   void _startSo2r() {
     _so2rOn = _settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */;
     _settings.addListener(_onSo2rSetting);
@@ -54,6 +65,14 @@ mixin _So2r on _KeyingSurface {
       for (final radio in ['A', 'B']) ...[_keyerOf(radio).cwProgress, _keyerOf(radio).voiceActivity, _keyerOf(radio).voiceStarting],
       _ptt.held,
     ])..addListener(_pump);
+    _keyerFlips = Listenable.merge([
+      for (final radio in ['A', 'B']) ...[
+        _keyerOf(radio).cwProgress,
+        _keyerOf(radio).voiceActivity,
+        _keyerOf(radio).voiceStarting,
+        _keyerOf(radio).keyingChanges,
+      ],
+    ])..addListener(_timeKeyersOnAir);
     // A rig's own TX report changes with the service's state. Pumped after
     // the report is taken in, not inside the notify that carries it: the
     // rest of the report — the PTT key's and the keyers' — is still on its
@@ -74,6 +93,7 @@ mixin _So2r on _KeyingSurface {
     _settings.removeListener(_onSo2rSetting);
     _settings.removeListener(_onTrackingSetting);
     _onAirChanges.removeListener(_pump);
+    _keyerFlips.removeListener(_timeKeyersOnAir);
     removeListener(_pumpSoon);
     _setPttWaiting(null);
     _styles.removeListener(_noteStyles);
@@ -461,6 +481,13 @@ mixin _So2r on _KeyingSurface {
   /// is held, or its keyer is keying a message or playing a memory.
   bool isTransmitting(String radio) => _nodeTransmitting(_radioUuid(radio)) || _keyerOf(radio).onAir;
 
+  /// [isTransmitting]'s two parts, for a reader that times them apart: the
+  /// rig's own word, timed only when it reaches the app; and the keyer's,
+  /// with its last change, timed where it flipped — so a reader whose look
+  /// comes late, behind a stall, still learns when.
+  ({bool rig, bool keyer, ({bool on, Duration ago})? keyerChange}) onAirParts(String radio) =>
+      (rig: _nodeTransmitting(_radioUuid(radio)), keyer: _keyerOf(radio).onAir, keyerChange: _keyerOnAirTimes[radio == 'B' ? 'B' : 'A']!.last);
+
   // ------------------------------------------------- the radios' turns
 
   /// Whether both radios key for the operator: SO2R on, with a Radio B.
@@ -718,6 +745,27 @@ mixin _So2r on _KeyingSurface {
     if (radio.lastVfoOrigin == VfoOrigin.radio) return;
     final uuid = radio2;
     if (uuid != null) _retune(uuid, 'vfoB');
+  }
+}
+
+/// When something on the air or off it last changed.
+class _OnAirTime {
+  Stopwatch? _since;
+  bool _on = false;
+
+  /// The last change: which way, and how long ago. Null before the first. A
+  /// flip [note] did not run on is not timed: this then names an older
+  /// change, one no longer standing.
+  ({bool on, Duration ago})? get last => switch (_since) {
+    final since? => (on: _on, ago: since.elapsed),
+    null => null,
+  };
+
+  /// Times a change: run wherever [on] may have flipped.
+  void note(bool on) {
+    if (on == _on) return;
+    _on = on;
+    _since = Stopwatch()..start();
   }
 }
 

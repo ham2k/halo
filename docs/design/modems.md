@@ -221,11 +221,15 @@ close the modem from inside its handler.
 - **The operator's own sending.** The radio's sidetone or monitor puts
   what the operator sends in its receive audio, at their pitch, where it
   joins the stream of the station being worked. A CW watch looks at
-  whether its radio is on the air every 50 ms (its set's rig, PTT or
-  keyer, or for a radio no set works, its rig's report) and keeps when,
-  on the engine's clock; a word that began from half a second before a
+  whether its radio is on the air every 50 ms, whenever its station
+  changes, and before it judges a word (its set's rig, PTT or keyer, or
+  for a radio no set works, its rig's report), and keeps when, on the
+  engine's clock: the rig's word as of the look that saw it, the app's
+  own keyer's as of the moment it flipped, which a look held up behind a
+  stall still learns. A word that began from half a second before a
   transmission to 0.2 s after it is marked `own`. The lead covers a rig
-  that reports a paddle's keying a CAT poll late.
+  that reports a paddle's keying a CAT poll late; a rig's report that
+  reaches the app late, behind a stall, still moves its edge.
 - **Hinted words.** `halo_modem_hint` gives a CW modem, or each channel
   of the CW skimmer, the words its operation expects (calls worked and
   spotted, the exchange), replacing those given before; the app passes on

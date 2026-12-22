@@ -83,14 +83,14 @@ class _Cat extends Fake with ChangeNotifier implements CatService {
   @override
   final scheduledKeying = <bool Function()>{};
 
-  /// Whether the radio, set A's, is on the air.
+  /// Whether the radio, set A's, reports itself on the air.
   bool transmitting = false;
 
   @override
   bool isRadio1(String uuid) => true;
 
   @override
-  bool isTransmitting(String radio) => transmitting;
+  ({bool rig, bool keyer, ({bool on, Duration ago})? keyerChange}) onAirParts(String radio) => (rig: transmitting, keyer: false, keyerChange: null);
 
   void changed() => notifyListeners();
 }
