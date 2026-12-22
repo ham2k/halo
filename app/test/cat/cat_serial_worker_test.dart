@@ -21,9 +21,17 @@ import 'package:ham2k_logger/services/cat/transports/serial_transport_io.dart' s
 
 import '../support/wait_for.dart';
 
-/// Every limit the worker is given here. Generous next to the stand-ins'
+/// Every limit the worker is given here, unless a test asks for [_patient]
+/// as its open limit. Generous next to the stand-ins'
 /// own delays, so a loaded machine does not trip one by accident.
 const _limit = Duration(milliseconds: 600);
+
+/// The open limit for a test whose port must open even though a stand-in
+/// spends hundreds of milliseconds of it. Under [_limit], a loaded machine
+/// that is slow to spawn the worker or deliver its reply runs the open past
+/// its deadline, and the worker is refused as stuck. Only a test that waits
+/// out its deadline pays for the limit, so this costs a passing run nothing.
+const _patient = Duration(seconds: 10);
 
 /// How long a stand-in's blocked call holds its thread before it returns.
 const _wedge = Duration(seconds: 3);
@@ -108,16 +116,17 @@ SerialPortDevice _open(SerialOpenRequest request) {
 
 SerialOpenRequest _request(String name) => (name: name, baudRate: 115200, stopBits: 1, rtsHigh: false, dtrHigh: false, manageLines: true);
 
-Future<SerialPortWorker> _openWorker(String name, {void Function(String reason)? onFailure, CatCancelToken? cancel}) => SerialPortWorker.open(
-  _request(name),
-  opener: _open,
-  onFailure: onFailure ?? (_) {},
-  cancel: cancel,
-  openTimeout: _limit,
-  writeTimeout: const Duration(milliseconds: 100),
-  stallTimeout: _limit,
-  closeTimeout: _limit,
-);
+Future<SerialPortWorker> _openWorker(String name, {void Function(String reason)? onFailure, CatCancelToken? cancel, Duration openTimeout = _limit}) =>
+    SerialPortWorker.open(
+      _request(name),
+      opener: _open,
+      onFailure: onFailure ?? (_) {},
+      cancel: cancel,
+      openTimeout: openTimeout,
+      writeTimeout: const Duration(milliseconds: 100),
+      stallTimeout: _limit,
+      closeTimeout: _limit,
+    );
 
 Matcher _refusedAs(SerialFailure failure) => throwsA(isA<SerialPortUnavailable>().having((e) => e.failure, 'failure', failure));
 
@@ -305,7 +314,7 @@ void main() {
     await worker.close();
     expect(SerialPortWorker.anyStuck, isFalse);
     expect(SerialPortWorker.anyRunning, isTrue, reason: 'what the quit reads: a close still running holds the process');
-    final again = await _openWorker('slow-close');
+    final again = await _openWorker('slow-close', openTimeout: _patient);
     await again.close();
     await waitFor('the second close finishes', () => !SerialPortWorker.anyRunning);
   });
@@ -362,10 +371,10 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final port = '${dir.path}/exclusive';
     final cancel = CatCancelToken();
-    final first = _openWorker(port, cancel: cancel);
+    final first = _openWorker(port, cancel: cancel, openTimeout: _patient);
     cancel.cancel();
     await expectLater(first, throwsA(isA<CatCancelledException>()));
-    final second = await _openWorker(port);
+    final second = await _openWorker(port, openTimeout: _patient);
     await second.close();
     expect(SerialPortWorker.anyRunning, isFalse);
   });
