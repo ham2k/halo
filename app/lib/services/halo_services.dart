@@ -1351,10 +1351,10 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     }());
   }
 
-  /// Sets the sync device identity + operator callsign in one call. Writes
-  /// to the default profile — the
-  /// Callsign settings panel edits that one; sync follows the ACTIVE
-  /// profile's callsign (the same profile until multi-profile lands).
+  /// Sets the sync device identity + operator callsign in one call. Writes to
+  /// the default profile — the Callsign settings panel edits that one; sync
+  /// follows the ACTIVE profile's callsign (the same until multi-profile lands).
+  @override
   Future<void> setOperatorCall(String call) async {
     await settings.setProfileOperatorCall(SettingsService.defaultProfileId, call);
     final deviceKey = await settings.ensureSyncDeviceKey();

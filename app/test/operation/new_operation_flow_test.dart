@@ -9,8 +9,9 @@
 // QSO/rescore write, and each re-emission re-opening the modal would bury
 // the screen under panes. With no profile callsign at all (fresh install,
 // no onboarding flow yet), the callsign editor must take the pane's place,
-// and its save must land on BOTH the profile and the already-created
-// operation — otherwise the operation logs QSOs under an empty identity.
+// and its save must land on BOTH the profile and an operation created with
+// no station call — otherwise the operation logs QSOs under an empty
+// identity — but never over a station call the operation already has.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:drift/drift.dart' show Value;
@@ -149,6 +150,47 @@ void main() {
 
     // Tear the tree down and drain the services' debounce timers (rescore,
     // lookup) so the binding's pending-timer invariant passes.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('with no profile callsign, an operation that already names its station keeps it, and so do its contacts', (tester) async {
+    // A fresh install linked to an account pulls the club's log, then the
+    // operator types their own call into the prompt. Writing it over the
+    // club call would restamp every contact in the log and move it out from
+    // under the club's callsign.
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final HaLoHarness(:services, :settings) = await makeHaLoServices();
+
+    final operation = await services.operations.create(stationCall: 'EA3URC');
+    await services.qsos.add(operation.uuid, {
+      'their': {'call': 'W1AW'},
+      'our': {'call': 'EA3URC'},
+      'band': '20m',
+      'startAtMillis': 1000,
+    });
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: OperationView(services: services, operationUuid: operation.uuid, openActivities: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HaloDialog), findsOneWidget);
+    await tester.enterText(find.descendant(of: find.byType(HaloDialog), matching: find.byType(TextField)), 'EA3IZQ');
+    await tester.pump();
+    await tester.tap(find.descendant(of: find.byType(HaloDialog), matching: find.text('Save')));
+    await tester.pumpAndSettle();
+
+    expect(settings.activeProfile.operatorCall, 'EA3IZQ');
+    expect((await services.operations.get(operation.uuid))!.stationCall, 'EA3URC');
+    expect((await services.qsos.forOperation(operation.uuid)).map((qso) => qso.ourCall), everyElement('EA3URC'));
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

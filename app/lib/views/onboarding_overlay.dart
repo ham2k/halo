@@ -31,6 +31,7 @@ import '../services/error_reporting_service.dart';
 import '../services/extensions/extension_catalog_migration.dart' show settleOnboardingExtensions;
 import '../services/settings_service.dart';
 import '../services/sibling_apps_service.dart';
+import '../tools/sync_account_identity.dart' show syncAccountCall;
 import 'tester_overlay.dart' show testerOverlayCovering;
 import 'settings_view.dart';
 import 'switch_accounts_dialog.dart';
@@ -275,6 +276,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     }
     // Answered now, so the shipped extensions on by default are due.
     unawaited(settleOnboardingExtensions(widget.services.extensions, firstRun: _firstRun));
+    if (_linked) _openSyncForLocalQsos();
     widget.onDone();
   }
 
@@ -365,6 +367,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
       ErrorReportingService.report(e, st, context: 'onboarding:finishing-setup');
     }
     if (!mounted) return;
+    if (_linked) _openSyncForLocalQsos();
     widget.onDone();
   }
 
@@ -441,11 +444,19 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   }
 
   Future<void> _handleLinkingSuccess() async {
-    // 1. Fetch linked account callsign and update profile operator call.
-    final data = await widget.services.extensions.syncAccountData();
-    final call = (data?['current_account'] as Map?)?['call'] as String?;
-    if (call != null && call.trim().isNotEmpty) {
-      await widget.services.setOperatorCall(call.trim());
+    // 1. The linked account's callsign becomes the profile's. Read fresh, not
+    // from the stored account data: most of the pane's ways to succeed store
+    // none, so what is stored can still be the account this device just left.
+    final call = syncAccountCall(await widget.services.extensions.syncAccountData());
+    if (call != null) {
+      try {
+        await widget.services.setOperatorCall(call);
+      } catch (e, st) {
+        // As at the callsign step: the profile write happens first, and a
+        // failure seeding sync credentials must not strand the operator on
+        // this step with the link already made.
+        ErrorReportingService.report(e, st, context: 'onboarding:link-callsign');
+      }
     }
 
     // 2. Trigger a sync round immediately.
@@ -471,24 +482,41 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     }
     unawaited(widget.services.syncEngine.runOneRound());
 
-    // 3. Local data means the engine will park on the combine/replace
-    // question rather than adopt the account on its own, and the banner
-    // that asks it lives in Settings › Sync — so go there. With nothing
-    // local (see [_hadLocalQsos]) the engine adopts silently, whether it
-    // already has or the round just kicked will; there is nothing to
-    // resolve from here.
-    if (_hadLocalQsos) {
-      unawaited(
-        navigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => SettingsView(services: widget.services, initialPanel: 'sync'),
-          ),
-        ),
-      );
+    // 3. An account with no callsign, or one that could not be read, leaves
+    // the profile without one: ask for it here, as a device set up fresh
+    // does, and finish the flow from there. Closing now would leave
+    // onboarding unanswered and every operation started under an empty
+    // station call.
+    if (call == null) {
+      _linked = true;
+      if (mounted) _goTo(_OnboardingStep.callsign);
+      return;
     }
+
+    _openSyncForLocalQsos();
 
     // 4. Dismiss onboarding overlay.
     widget.onDone();
+  }
+
+  /// The link step went through, and the flow went on to ask for a callsign
+  /// the account did not have; [_finish] owes the link's last step.
+  bool _linked = false;
+
+  /// Local data means the engine will park on the combine/replace question
+  /// rather than adopt the account on its own, and the banner that asks it
+  /// lives in Settings › Sync — so go there. With nothing local (see
+  /// [_hadLocalQsos]) the engine adopts silently, whether it already has or
+  /// the round the link kicked will; there is nothing to resolve from here.
+  void _openSyncForLocalQsos() {
+    if (!_hadLocalQsos) return;
+    unawaited(
+      navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => SettingsView(services: widget.services, initialPanel: 'sync'),
+        ),
+      ),
+    );
   }
 
   @override
@@ -717,11 +745,15 @@ class _OnboardingContentState extends State<_OnboardingContent> {
                 ),
                 onSubmitted: (_) => _nextFromCallsign(),
               ),
-              const SizedBox(height: Space.xl),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(onPressed: () => _startLinkingFlow(), child: Text(s.alreadyHaveAccount)),
-              ),
+              // Already linked: a second pass would count the QSOs the link
+              // pulled in as this device's own (see [_hadLocalQsos]).
+              if (!_linked) ...[
+                const SizedBox(height: Space.xl),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(onPressed: () => _startLinkingFlow(), child: Text(s.alreadyHaveAccount)),
+                ),
+              ],
             ],
           ),
           secondaryLabel: s.back,

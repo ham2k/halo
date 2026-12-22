@@ -292,6 +292,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   } else {
     debugPrint('[boot] no sync device key (secure storage unavailable) — continuing without sync');
   }
+  services.watchAccountCall();
   services.maybeStartInboundQsoListener();
   services.maybeStartCatServer();
   services.maybeStartPeerSync();

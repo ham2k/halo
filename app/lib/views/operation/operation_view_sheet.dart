@@ -71,11 +71,15 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
     });
   }
 
-  /// The same Callsign field as Settings → Callsign, offered when a new
-  /// operation was started with no profile callsign: the save lands in the
-  /// profile (like the settings panel) AND on this operation, which was
-  /// created before the callsign existed. Cancelling leaves both unset —
-  /// the operation's own settings can fix it later.
+  /// The same Callsign field as Settings → Callsign, offered when an
+  /// operation opens with no profile callsign: the save lands in the profile
+  /// (like the settings panel), and on this operation only when it has no
+  /// station call of its own — a new one, created before the callsign
+  /// existed. An operation that already names its station (one pulled from
+  /// the account, a club call) keeps it: changing a station call restamps
+  /// every contact in the segment, so writing the operator's call over it
+  /// would silently move the whole log to another station. Cancelling leaves
+  /// both unset — the operation's own settings can fix it later.
   Future<void> _promptForCallsign(Operation operation) async {
     final result = await editOneFieldDialog(context, title: context.t.common.callsign, fieldLabel: context.t.common.callsign, fieldInitial: '', callsign: true);
     if (result == null || result.trim().isEmpty) return;
@@ -86,14 +90,18 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
     // operation first would take the profile write down with it and leave the
     // operator with neither.
     await widget.services.setOperatorCall(result);
+    // Read again rather than trusting the snapshot the prompt opened on: a
+    // sync round can pull the operation's station call while the dialog is up.
+    final current = await widget.services.operations.get(operation.uuid);
+    if (current == null || current.stationCall.trim().isNotEmpty) return;
     await widget.services.operations.saveData(
       Operation(
-        uuid: operation.uuid,
-        data: {...operation.data, 'stationCall': result.trim().toUpperCase()},
-        qsoCount: operation.qsoCount,
-        startAtMillisMin: operation.startAtMillisMin,
-        startAtMillisMax: operation.startAtMillisMax,
-        localData: operation.localData,
+        uuid: current.uuid,
+        data: {...current.data, 'stationCall': result.trim().toUpperCase()},
+        qsoCount: current.qsoCount,
+        startAtMillisMin: current.startAtMillisMin,
+        startAtMillisMax: current.startAtMillisMax,
+        localData: current.localData,
       ),
     );
   }

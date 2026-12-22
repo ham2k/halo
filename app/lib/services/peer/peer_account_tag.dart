@@ -47,7 +47,7 @@ RecordMaker? Function() followRecordMaker(SettingsService settings, {required Fu
   var refreshing = false;
   void follow() {
     maker = recordMakerOf(settings);
-    if (refreshing || !_accountDataBehind(settings)) return;
+    if (refreshing || !accountDataBehind(settings)) return;
     refreshing = true;
     unawaited(
       refreshAccount()
@@ -66,7 +66,7 @@ RecordMaker? Function() followRecordMaker(SettingsService settings, {required Fu
 /// is signed in to no account, when it stamps nothing, and while the account
 /// data it would read them from is not the sync account's.
 RecordMaker? recordMakerOf(SettingsService settings) {
-  if (_accountDataBehind(settings)) return null;
+  if (accountDataBehind(settings)) return null;
   final accountTag = peerAccountTag(settings);
   final accountData = settings.syncState['accountData'];
   final client = accountData is Map ? accountData['current_client'] : null;
@@ -78,7 +78,7 @@ RecordMaker? recordMakerOf(SettingsService settings) {
 /// Whether sync is on an account the stored account data does not name:
 /// adopted by a sync round, or reached by a keychain move, since the
 /// operator last opened the Sync panel.
-bool _accountDataBehind(SettingsService settings) {
+bool accountDataBehind(SettingsService settings) {
   final state = settings.syncState;
   final syncing = state['lastSyncAccountUUID'];
   if (!settings.syncEnabled || syncing is! String || syncing.isEmpty) return false;

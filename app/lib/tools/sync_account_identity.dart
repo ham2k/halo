@@ -119,6 +119,24 @@ String? syncAccountLevel(Object? accountData) {
   return _field(permission, 'level');
 }
 
+/// The callsign of the account a `getAccountData` payload names, upper-cased,
+/// for a profile that has none of its own — or null when the account has no
+/// callsign, or this device is only a guest on it. A device below manage (a
+/// club station linked at log, a viewer) is on somebody else's account, and
+/// that account's callsign is its owner's, not this operator's. A payload
+/// that does not say which level the device holds counts as its own; one that
+/// names a guest level does not, active or not.
+String? syncAccountCall(Object? accountData) {
+  final current = accountData is Map ? accountData['current_account'] : null;
+  final call = _field(current is Map ? current : null, 'call')?.trim().toUpperCase();
+  if (call == null || call.isEmpty) return null;
+  final permission = accountData is Map ? accountData['current_permission'] : null;
+  return switch (permission is Map ? _field(permission, 'level') : null) {
+    null || 'manage' || 'owner' => call,
+    _ => null,
+  };
+}
+
 /// Whether the account is on a plan backed by a subscription row. The
 /// server reports the free plan as a subscription with no `id` — it is never
 /// persisted — so the id, not the presence of `subscription`, is the test.

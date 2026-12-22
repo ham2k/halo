@@ -839,6 +839,67 @@ void main() {
     await drainTimers(tester);
   });
 
+  testWidgets('a link to an account with no callsign goes on to ask for one, and Done still owes Settings › Sync', (tester) async {
+    // Closing here leaves the profile with no callsign and onboarding
+    // unanswered: the first operation opened then asks for a callsign, and
+    // its answer can land on a log pulled from the account. The device had
+    // QSOs of its own, so the engine parks on combine/replace, and the link's
+    // trip to Settings › Sync must still happen once the flow finishes.
+    final mockExtensions = MockExtensionService();
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-1'},
+      'accounts': [],
+    };
+    mockExtensions.onLinkClient = (_) => {
+      'permission': {'status': 'pending', 'challenge_token': '123456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
+    };
+    final services = await makeServices(extensions: mockExtensions);
+    final op = await services.operations.create(stationCall: 'KI2D');
+    await services.qsos.add(op.uuid, {
+      'their': {'call': 'W1AW'},
+    });
+    await pumpApp(tester, services);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Already have an account?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link with an email address'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Email address'), 'test@example.com');
+    await tester.tap(find.text('Link account'));
+    await tester.pumpAndSettle();
+
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-2'},
+      'accounts': [],
+    };
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OnboardingOverlayView), findsOneWidget);
+    expect(find.text("What's your callsign?"), findsOneWidget);
+    expect(services.settings.defaultProfileCallsignDefined, isFalse);
+    expect(find.text('Already have an account?'), findsNothing, reason: 'a second link would count the pulled QSOs as local');
+
+    await tester.enterText(find.widgetWithText(TextField, "Operator's Callsign"), 'EA3IZQ');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(services.settings.activeProfile.operatorCall, 'EA3IZQ');
+    expect(find.byType(SettingsView), findsNothing, reason: 'not before the flow finishes');
+
+    // Activities → Cloud Sync → Data & Privacy → Done.
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OnboardingOverlayView), findsNothing);
+    expect(find.byType(SettingsView), findsOneWidget);
+    await drainTimers(tester);
+  });
+
   // A sibling Ham2K app on the device turns Welcome's Continue into
   // an offer. The mutations these catch: a gate that shows the step for an
   // EMPTY list; a link built by hand instead of by linkClientQrUrl; a return
