@@ -95,7 +95,7 @@ abstract class EquipmentSink {
   /// error (nothing is wrong) and not a reading (it is about the session, not
   /// the radio's state), which is why it is neither of those.
   ///
-  /// Shown only under developer mode and never persisted. A driver that has
+  /// Shown in the device's editor and the equipment report, never on a row, and never persisted. A driver that has
   /// nothing to say never calls it, and null clears whatever it last said.
   ///
   /// The point is diagnosing a rig we do not have: the Kenwood driver works

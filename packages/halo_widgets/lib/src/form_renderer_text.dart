@@ -15,11 +15,58 @@ mixin _TextFields on State<FormRenderer> {
   bool get _isSubmitting;
   EdgeInsetsGeometry get _rowContentPadding;
   Color? _devModeColor(Map<String, dynamic> el);
-  Future<void> _handleFieldBlurOrInteraction(String key, dynamic value);
+  Future<void> _handleFieldBlurOrInteraction(String key, dynamic value, {bool paused = false});
   String _controllerTextFor(String key, dynamic value);
   void _applyFieldUpdates(Map<String, dynamic> updates);
   List<Map<String, dynamic>> get _fields;
   bool _visibleWhenHolds(Map<String, dynamic> el);
+
+  final _pausedCommits = <String, Timer>{};
+
+  /// In a form that saves as it is edited (`commitAfterPause` in its definition, set by
+  /// `showFormPane`'s `savesAsEdited`), a text field is heard once typing in it pauses
+  /// ([_commitPause]) as well as when it is left: an operator who types a host and waits for the
+  /// radio to answer has not left the field. A number that does not read yet waits to be left,
+  /// which says so.
+  ///
+  /// Never a `secret`, nor a field whose element says `commitAfterPause: false`: half a password
+  /// stored is a login with it, and a field whose save acts on a device (a name the device shows
+  /// its other users) would act on every pause. Those are heard when they are left.
+  void _commitAfterPause(String key, String fieldType) {
+    if (widget.formDefinition['commitAfterPause'] != true || fieldType == 'secret') return;
+    if (_fields.firstWhereOrNull((field) => field['key'] == key)?['commitAfterPause'] == false) return;
+    _pausedCommits.remove(key)?.cancel();
+    _pausedCommits[key] = Timer(_commitPause, () {
+      _pausedCommits.remove(key);
+      if (!mounted || _unreadableNumber(fieldType, _controllers[key]?.text ?? '', _values[key])) return;
+      unawaited(_handleFieldBlurOrInteraction(key, _values[key], paused: true));
+    });
+  }
+
+  /// A pause still running when the form goes is a change typed and not yet heard: closing the
+  /// pane is not leaving the field, so it is heard now, by `onChange`, which is the write — as
+  /// leaving would hear it: a number that does not read is not heard at all (a committed null
+  /// erases the setting), and a host typed with its port lands as the two.
+  void _flushPausedCommits() {
+    for (final MapEntry(:key, value: timer) in _pausedCommits.entries) {
+      timer.cancel();
+      final field = _fields.firstWhereOrNull((field) => field['key'] == key) ?? const {};
+      final value = _values[key];
+      if (_unreadableNumber(field['fieldType'] as String? ?? '', _controllers[key]?.text ?? '', value)) continue;
+      final split = field['fieldType'] == 'text' && value is String ? splitHostPort(value) : null;
+      if ((field['portField'], split) case (
+        final String portField,
+        final split?,
+      ) when _fields.any((other) => other['key'] == portField && _visibleWhenHolds(other))) {
+        final values = <String, dynamic>{..._values, key: split.host, portField: split.port};
+        unawaited(widget.onChange?.call(key, split.host, values));
+        unawaited(widget.onChange?.call(portField, split.port, values));
+      } else {
+        unawaited(widget.onChange?.call(key, value, _values));
+      }
+    }
+    _pausedCommits.clear();
+  }
 
   /// A text-like icon-row field (`text`/`multiline`/`email`/`callsign`/
   /// `number`/`secret`): a tappable row whose subtitle is what the setting is
@@ -438,3 +485,6 @@ class _TextEditDialogState extends State<_TextEditDialog> {
     );
   }
 }
+
+/// How long typing in a field pauses before a form that saves as it is edited hears it.
+const _commitPause = Duration(seconds: 1);

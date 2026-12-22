@@ -117,9 +117,13 @@ class DeviceRow extends StatelessWidget {
         : detailsAreAddress
         ? AddressText(details, textAlign: TextAlign.right, style: small)
         : Text(details, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: small);
+    // Keyed by the glyph, so a device whose link changes kind gets a fresh glyph rather than
+    // an updated one: an Icon's glyph re-lays out under its own relayout boundary, and the
+    // tile reads the title's baseline through it before that boundary's turn comes, which
+    // trips Flutter's layout assertion.
     final transport = switch ((transportType, transportIcon)) {
-      (final type?, _) => TransportIcons(types: [type], color: color),
-      (null, final icon?) => Icon(icon, size: 16, color: color),
+      (final type?, _) => TransportIcons(key: ValueKey(type.key), types: [type], color: color),
+      (null, final icon?) => Icon(icon, key: ValueKey(icon), size: 16, color: color),
       _ => null,
     };
     // spaceBetween with two Flexibles, not Expanded: a loose child that uses less than its share

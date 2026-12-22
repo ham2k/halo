@@ -483,6 +483,9 @@ extension _SetRows on StationPanel {
         'key': flexStationNameConfigKey,
         'label': isMobilePlatform ? st.flexStationNameDevice : st.flexStationNameComputer,
         'description': st.flexStationNameDescription,
+        // Saved, it renames this station on the radio, where its other clients see it: once, as
+        // the field is left, not at every pause in the typing.
+        'commitAfterPause': false,
         if (resolvedDeviceIdentity?.name case final name? when name.isNotEmpty) 'placeholder': name,
       },
     ];

@@ -147,9 +147,9 @@ and a rotator is the rotator to `setRotator` and the radio to `readRadio`. A
 radio's own, as an omitted one is.
 
 A tag is an identifier: a letter, then letters, digits or `_`, up to 32,
-matched exactly. The operator gives them in Station Configuration. Say on
-your extension's page which tags it looks for ("tag your rotators `rotA`
-and `rotB`"); two extensions that mean the same thing by a tag share it.
+matched exactly. Station Configuration offers the operator no way to set
+them, so a station usually has none: an address by tag is for a station
+that has them, never the only way your extension finds a device.
 `listRadios()` and `listEquipment()` answer each one's `tags`.
 
 `A` and `B` alone stay what they are to a read: the radio of that set.

@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.text(st.civScopeAdjustRadio).last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(services.cat.nodeFor(node.uuid)!.config['civScopeAdjust'], 'radio', reason: 'applied as picked, before any Save');
+    expect(services.cat.nodeFor(node.uuid)!.config['civScopeAdjust'], 'radio', reason: 'applied as picked');
 
     // The trap: comparing against the node the editor opened with, which still says app, so
     // picking app back looks like no change and the radio keeps the other choice.
@@ -177,15 +177,14 @@ void main() {
     expect(tester.getRect(label).left, greaterThan(tester.getRect(antenna).right));
 
     await tester.enterText(find.descendant(of: label, matching: find.byType(EditableText)), 'Hex');
-    await tester.tap(find.text(t.common.save));
+    await tester.tap(find.text(t.common.done));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(services.cat.nodeFor(node.uuid)!.config[switchPortNameConfigKey('1')], 'Hex');
   });
 
-  // Without it, an operator wiring a switch before adding their antennas has to cancel the editor,
-  // losing what they typed, and come back. Both editors: a switch being added has no node yet, and
-  // a list built from the node offers it nothing.
+  // Without it, an operator wiring a switch before adding their antennas has to leave the editor
+  // and come back. Both ways in: a switch just added from the catalogue, and one saved before.
   for (final adding in [false, true]) {
     testWidgets('an antenna added from a port\'s list is picked there and offered on every port${adding ? ', on a switch being added' : ''}', (tester) async {
       final st = t.settings.station;
@@ -203,7 +202,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(st.antennaTypes.yagiBeam).last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(t.common.save).last);
+      await tester.tap(find.text(t.common.done).last);
       await tester.pumpAndSettle();
 
       final added = services.cat.nodes.singleWhere((n) => n.name == 'Hex Beam').uuid;
@@ -216,7 +215,7 @@ void main() {
       expect(ports.first.value, added, reason: 'picked for the port it was added from, while the editor is still open');
       expect(ports.every((picker) => picker.items!.any((item) => item.value == added)), isTrue, reason: 'offered to every port, without reopening');
 
-      await tester.tap(find.text(t.common.save));
+      await tester.tap(find.text(t.common.done));
       await tester.pumpAndSettle();
       final switcher = services.cat.nodes.singleWhere((n) => n.typeKey == 'sierra-coax-serial');
       expect(services.cat.wiringFormValues(switcher), {switchAntennaNodeConfigKey('1'): added});
@@ -242,7 +241,7 @@ void main() {
     await editServer(tester, {
       everywareDevicesConfigKey: ['rotor:Tower 3'],
     });
-    await tester.tap(find.text(t.common.cancel));
+    await tester.tap(find.text(t.common.done));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Tower 3').first);
@@ -277,7 +276,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Tower 3').last);
     await tester.pump();
-    await tester.tap(find.text(t.common.save));
+    await tester.tap(find.text(t.common.done));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final saved = services.cat.nodeFor(node.uuid)!.config;
@@ -322,7 +321,7 @@ void main() {
   testWidgets('a Kenwood saved before its RTS prefill opens low, and a save keeps it low', (tester) async {
     // The trap: the entry's prefill seeds a box the node never stored, so it
     // opens ticked over a line the connection holds low, and an unrelated
-    // save — a rename — raises RTS, keying a Digirig on a radio that worked.
+    // edit — a rename — saved raises RTS, keying a Digirig on a radio that worked.
     useSerialPortsForTest(const [SerialPortOption(name: '/dev/cu.usbserial-1', productName: 'CP2102N')]);
     final node = await services.cat.addNode(typeKey: 'ts480-serial', name: 'Shack Rig', config: {'port': '/dev/cu.usbserial-1', 'baudRate': 9600});
     expect(node.config.containsKey(serialRtsHighConfigKey), isFalse, reason: 'sanity: the node predates the setting');
@@ -334,10 +333,29 @@ void main() {
     await openAdvanced(tester);
     expect(checked(tester, t.settings.station.serialRtsHigh), isFalse);
 
-    await tester.tap(find.text(t.common.save));
+    await tester.enterText(find.widgetWithText(TextField, t.settings.station.name).last, 'Shack Kenwood');
+    await tester.tap(find.text(t.common.done));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    expect(services.cat.nodes.single.name, 'Shack Kenwood', reason: 'sanity: the rename was saved');
     expect(services.cat.nodes.single.config[serialRtsHighConfigKey], isFalse);
+  });
+
+  // The trap: the placeholder's numbers are developer-mode fields, unrendered without it and so
+  // holding no value, and a save that checked them would refuse every edit with nothing showing.
+  testWidgets('a radio on no control is renamed without developer mode', (tester) async {
+    expect(services.settings.developerMode, isFalse, reason: 'sanity: the knobs are not shown');
+    await services.cat.addNode(typeKey: 'ts480-placeholder', name: 'Shack Rig', config: placeholderRadioModel.variants.single.defaultConfig);
+
+    await showPanel(tester);
+    await tester.tap(find.text('Shack Rig').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.widgetWithText(TextField, t.settings.station.name).last, 'Shack Kenwood');
+    await tester.tap(find.text(t.common.done));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(services.cat.nodes.single.name, 'Shack Kenwood');
   });
 
   testWidgets('a placeholder Kenwood switched to serial starts from the prefill', (tester) async {

@@ -425,8 +425,8 @@ extension _Connection on CatService {
         // the moment a status transition replaced the state underneath it,
         // and every driver would have to remember separately.
         if (stateFor(uuid).diagnostic == note) return;
-        // In the log as well: no row shows it, only the equipment report,
-        // and the operators who run DEVLOGCAT do not send one.
+        // In the log as well: no row shows it, only the device's editor and
+        // the equipment report, and the operators who run DEVLOGCAT send neither.
         if (note != null) trafficLog?.note(_logLabel(uuid), 'driver: $note');
         _setState(uuid, stateFor(uuid).copyWith(diagnostic: note, clearDiagnostic: note == null));
       },

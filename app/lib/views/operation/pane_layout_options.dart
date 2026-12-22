@@ -600,45 +600,43 @@ class _PaneLayoutOptionsBodyState extends State<_PaneLayoutOptionsBody> {
               // takes something away belongs — as far from Done as the row
               // goes. Remove leads: it is the single-pane act, an operator
               // reaches for it first, and Restore Defaults (the
-              // whole-arrangement act) trails it. Two controls in a slot
-              // the footer sizes to its natural width (no Flexible of its
-              // own), so they have to be able to give way — a long pair of
-              // labels in another language, or a resize to a narrow pane
-              // while this is open, would starve Done and overflow the row.
-              destructive: Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.onDelete case final remove?)
-                      Flexible(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-                          // No confirmation, unlike Restore Defaults beside
-                          // it: this drops ONE pane, it is part of the
-                          // draft, and discard puts it back with what was
-                          // in it. The other asks because it takes the whole
-                          // arrangement.
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            remove();
-                          },
-                          icon: const Icon(MdiIcons.trashCanOutline, size: 18),
-                          label: Text(context.t.operation.layout.removePane, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ),
-                      ),
+              // whole-arrangement act) trails it. The footer gives the slot
+              // a line of its own when it and Done do not fit on one, but no
+              // more than the pane's width: the two give way inside it — a
+              // long pair of labels in another language, or a resize to a
+              // narrow pane while this is open — rather than overflow it.
+              destructive: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.onDelete case final remove?)
                     Flexible(
                       child: TextButton.icon(
-                        // Not error-colored, unlike Remove: this puts
-                        // things BACK to what they were, it doesn't destroy
-                        // anything new — the same reason it carries an undo
-                        // glyph rather than a warning one.
-                        onPressed: () => unawaited(_confirmReset()),
-                        icon: const Icon(MdiIcons.undo, size: 18),
-                        label: Text(context.t.operation.layout.resetOptions, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                        // No confirmation, unlike Restore Defaults beside
+                        // it: this drops ONE pane, it is part of the
+                        // draft, and discard puts it back with what was
+                        // in it. The other asks because it takes the whole
+                        // arrangement.
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          remove();
+                        },
+                        icon: const Icon(MdiIcons.trashCanOutline, size: 18),
+                        label: Text(context.t.operation.layout.removePane, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ),
-                  ],
-                ),
+                  Flexible(
+                    child: TextButton.icon(
+                      // Not error-colored, unlike Remove: this puts
+                      // things BACK to what they were, it doesn't destroy
+                      // anything new — the same reason it carries an undo
+                      // glyph rather than a warning one.
+                      onPressed: () => unawaited(_confirmReset()),
+                      icon: const Icon(MdiIcons.undo, size: 18),
+                      label: Text(context.t.operation.layout.resetOptions, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ],
               ),
               cancel: TextButton(
                 // maybePop, matching the pane's barrier.

@@ -80,18 +80,15 @@ extension _AudioSetup on StationPanel {
   /// the operator's own devices, the SO2R switcher, what keys CW and voice messages, where each
   /// radio is heard and talked through, and the receivers beside the sets' radios. Each applies
   /// as it changes.
-  Future<void> _openAudioSetup(BuildContext context) => showHaloDialog<void>(
-    context: context,
-    builder: (dialogContext) => HaloDialog(
-      wide: true,
-      title: Text(dialogContext.t.settings.station.audioSetup),
-      content: ListenableBuilder(
-        listenable: Listenable.merge([_cat, services.settings, services.peerRemoteRadios]),
-        builder: (context, _) => SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _audioSetupGroups(context)),
-        ),
-      ),
-      cancel: TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(dialogContext.t.common.done)),
+  Future<void> _openAudioSetup(BuildContext context) => showModalPane<void>(
+    context,
+    title: context.t.settings.station.audioSetup,
+    // Groups come and go as the operator answers, so the pane holds its height rather than
+    // moving every row under the pointer.
+    fillHeight: true,
+    builder: (context) => ListenableBuilder(
+      listenable: Listenable.merge([_cat, services.settings, services.peerRemoteRadios]),
+      builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _audioSetupGroups(context)),
     ),
   );
 

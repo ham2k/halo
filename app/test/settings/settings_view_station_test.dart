@@ -346,7 +346,7 @@ void main() {
   });
 
   testWidgets('adding by hand goes through the type list into that type\'s own form', (tester) async {
-    await pumpSettings(tester);
+    final services = await pumpSettings(tester);
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
@@ -422,9 +422,12 @@ void main() {
     expect(find.text('Address'), findsWidgets);
     expect(find.text('Port'), findsWidgets);
     expect(find.text('Name'), findsWidgets);
-    // The pane's chrome comes from the app's translations, not the form
-    // renderer's English fallbacks.
-    expect(find.text('Cancel'), findsWidgets);
+    // Added on the pick, so the form edits a device that exists and saves as it is edited: Done
+    // is the way out, and a Cancel or Save would promise an undo or a write that is not there.
+    expect(services.cat.nodes.map((node) => node.typeKey), [startsWith('flex')]);
+    expect(find.widgetWithText(TextButton, 'Done'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.text('Save'), findsNothing);
   });
 
   /// Opens Station Configuration and the Add dialog. Never pumpAndSettle:
@@ -853,12 +856,28 @@ void main() {
       await tester.enterText(box('Highest azimuth'), '450');
       await tester.enterText(box('Azimuth offset'), '-12');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save').last);
+      await tester.tap(find.text('Done').last);
       await tester.pumpAndSettle();
 
       final config = services.cat.nodeFor('tower')!.config;
       expect(config['azimuthMax'], 450);
       expect(config['azimuthOffset'], -12);
+    });
+
+    // The editor asks no tags, but an extension may still address the rotator by one: a save that
+    // wrote back what the form holds would clear them.
+    testWidgets('asks no tags, and a save keeps the ones stored', (tester) async {
+      final services = await openTower(tester, axes: 'az');
+      await services.cat.setTags('tower', ['tower', 'rotA']);
+      await tester.pumpAndSettle();
+      expect(find.text(t.settings.station.tags), findsNothing);
+
+      await tester.enterText(box('Azimuth offset'), '-12');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(services.cat.nodeFor('tower')!.config['azimuthOffset'], -12, reason: 'saved once typing pauses, with no Save to press');
+      expect(services.cat.tagsOf('tower'), ['tower', 'rotA']);
     });
   });
 
@@ -1048,12 +1067,10 @@ void main() {
     await tester.tap(find.text('Radio controlled via rigctld'));
     await tester.pumpAndSettle();
 
-    // Prefilled, and prefilled EDITABLY — the operator sees what it will be
-    // called before agreeing to it. NOT the catalogue row's own words: that
-    // entry describes the PATH to a radio, so the node takes the model's
-    // suggestedName instead and ends up named after the rig.
+    // Named EDITABLY. NOT the catalogue row's own words: that entry describes the PATH to a
+    // radio, so the node takes the model's suggestedName instead and ends up named after the rig.
     expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Name').first).controller?.text, 'My Radio (via rigctld)');
-    await tester.tap(find.text('Save').last);
+    await tester.tap(find.text('Done').last);
     await tester.pumpAndSettle();
 
     await openAddDialog(tester);
@@ -1228,7 +1245,7 @@ void main() {
     // port is required" anchored on a field the operator cannot even see.
     //
     // Mutation check: point the validator at anything but `values['transport']`
-    // and the Save below stops producing a node.
+    // and the edits below are never saved onto the node.
     final services = await pumpSettings(tester, secureStorage: FakeSecureStorage());
 
     await tester.tap(find.text('Station Configuration'));
@@ -1254,7 +1271,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Radio username').first, 'op');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Save').last);
+    await tester.tap(find.text('Done').last);
     await tester.pumpAndSettle();
 
     final node = services.cat.nodes.single;
@@ -1263,15 +1280,19 @@ void main() {
     // The discriminator chose a typeKey; it is not itself a setting any
     // transport or driver reads, so it must not be stored as one.
     expect(node.config.containsKey('transport'), isFalse);
+    // Configured, the station's radio is connected: its retries outlive the test unless stopped.
+    // A deliberate disconnect holds the idle retry; the burst already parked on its delay drains.
+    await services.cat.disconnect(node.uuid);
+    await tester.pump(const Duration(minutes: 2));
   });
 
   testWidgets('switched to WiFi, only WiFi\'s own rules apply: a missing username refuses the save', (tester) async {
-    // The trap: FormRenderer validates every declared field, hidden ones
-    // included, so the editor must ask the pairing the connection choice
-    // NAMES. Asked of the serial pairing it opened on instead — whose port
-    // is set — this save would go through with a WiFi radio that cannot log
-    // in. (A blank field of the other pairing proves nothing: a pairing with
-    // no port or address is unconfigured and skips its checks.)
+    // The trap: the editor validates every declared field, hidden ones
+    // included, so it must ask the pairing the connection choice NAMES.
+    // Asked of the serial pairing it opened on instead — whose port is set —
+    // the address would be saved onto a WiFi radio that cannot log in. (The
+    // switch itself saves: a pairing with no address is unconfigured and
+    // skips its checks.)
     final services = await pumpSettings(
       tester,
       secureStorage: FakeSecureStorage(),
@@ -1296,12 +1317,13 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(SegmentedButton<dynamic>), matching: find.text('Network/WiFi')));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Address').first, '10.0.0.9');
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save').last);
-    await tester.pumpAndSettle();
+    expect(services.cat.nodes.single.config['host'], isNot('10.0.0.9'), reason: 'no address saved onto WiFi without a username');
 
-    expect(services.cat.nodes.single.typeKey, 'ic705-serial', reason: 'not saved as WiFi without a username');
-    expect(find.text('Save'), findsWidgets, reason: 'the editor is still open, with the error on its field');
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    expect(services.cat.nodes.single.config['host'], isNot('10.0.0.9'), reason: 'nor as the editor closes');
   });
 
   testWidgets('switching transport swaps which pairing the form is describing', (tester) async {

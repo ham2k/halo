@@ -265,7 +265,7 @@ The sink carries twelve kinds of report, and the differences between them are lo
 |---|---|---|
 | `report` | `EquipmentState.vfo` | where the radio is |
 | `reportPower` | `.power` | RF output, watts; never called by a driver that has not asked |
-| `reportDiagnostic` | `.diagnostic` | what the driver worked out, in the equipment report only |
+| `reportDiagnostic` | `.diagnostic` | what the driver worked out, in the device's editor and the equipment report, never a row |
 | `reportProblem` | `.problem` | connected, answering, and unable to do what was configured |
 | `reportChannels` | `.channels` | every channel the equipment offers, for equipment with several |
 | `reportTransmitting` | `.telemetry.transmitting` | keyed or not; gates relays and the snap, so "receiving" and "nobody asked" must differ, and a driver that cannot tell never calls it |

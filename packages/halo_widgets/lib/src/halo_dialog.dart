@@ -13,6 +13,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'layout.dart' show ShirtSize;
@@ -169,13 +170,16 @@ double haloDialogFooterInsetV(BuildContext context) => ShirtSize.of(context).isT
 ///   from the trailing group by [haloDialogCancelGap], which is held to half
 ///   the row.
 ///
-/// The trailing slots go through an [OverflowBar]: this footer can carry four
-/// verbs at once (the equipment editor's Cancel/Remove/Report/Save) on a pane
-/// that IS the screen on a phone, in a language that spells none of them
-/// shortly, at a font scale of up to 1.90. A [Row] overflows rather than
-/// shrinking, and an overflowing footer paints red stripes across the primary
-/// action; the bar stacks its buttons instead, trailing edge aligned so the
-/// primary stays where the thumb expects it.
+/// This footer can carry four verbs at once (the equipment editor's
+/// Remove/Report/Cancel/Save) on a pane that IS the screen on a phone, in a
+/// language that spells none of them shortly, at a font scale of up to 1.90.
+/// Where they do not fit on one line the footer takes two: [destructive] and
+/// [help] at the leading edge with [secondary] across from them, then [cancel]
+/// and [actions] at the trailing edge below — the pair that closes the pane
+/// keeps a line of its own, the primary where the thumb expects it. Only where
+/// cancel and the primary do not fit side by side even then does the
+/// [OverflowBar] they sit in stack them, still trailing-aligned: a [Row]
+/// overflows rather than shrinking, and paints red stripes across the primary.
 ///
 /// [actions] is deliberately NOT wrapped in [Flexible], unlike the slots
 /// before it: whatever else gets clipped, the dialog's own action stays
@@ -189,13 +193,16 @@ Widget haloDialogFooterRow({Widget? cancel, Widget? destructive, Widget? help, W
   // so a grouped Row reports "I fit" while painting red stripes, and the
   // stacking fallback never runs. Given the buttons directly, the bar measures
   // each one and stacks when the set of them genuinely does not fit.
-  final trailing = OverflowBar(
-    alignment: MainAxisAlignment.end,
+  // Beside tools there is no second line to move secondary to: it stays first in the trailing group.
+  final closing = OverflowBar(
+    // Beside tools it fills its half and packs to the end. Otherwise no alignment: an aligned bar
+    // takes every pixel offered, and _FooterLines, measuring it, would never find room on one line.
+    alignment: tools != null ? MainAxisAlignment.end : null,
     overflowAlignment: OverflowBarAlignment.end,
     spacing: Space.md,
     overflowSpacing: Space.md,
     children: [
-      ?secondary,
+      if (tools != null) ?secondary,
       if (cancel != null)
         // The deliberate gap, as padding rather than a sibling spacer: the
         // bar's own `spacing` is uniform, and a spacer child would become a
@@ -223,27 +230,130 @@ Widget haloDialogFooterRow({Widget? cancel, Widget? destructive, Widget? help, W
           const SizedBox(width: haloDialogCancelGap),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: math.max(0, (constraints.maxWidth - haloDialogCancelGap) / 2)),
-            child: IntrinsicWidth(child: trailing),
+            child: IntrinsicWidth(child: closing),
           ),
         ],
       ),
     );
   }
-  return Row(
-    // start, not the Row default of center: once the trailing buttons stack,
-    // destructive lines up with the first of them rather than centering
-    // against the whole stacked block.
-    crossAxisAlignment: CrossAxisAlignment.start,
+  return _FooterLines(
     children: [
-      // Its natural width, not `Flexible`: a Flexible beside the Expanded
-      // below competes with it for flex share, so a single short verb would
-      // reserve half the footer and force the trailing buttons to stack with
-      // 300pt sitting unused.
-      if (destructive != null) ...[destructive, const SizedBox(width: Space.md)],
-      if (help != null) ...[help, const SizedBox(width: Space.md)],
-      Expanded(child: trailing),
+      if (destructive != null && help != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            destructive,
+            const SizedBox(width: Space.md),
+            help,
+          ],
+        )
+      else
+        destructive ?? help ?? const SizedBox.shrink(),
+      secondary ?? const SizedBox.shrink(),
+      closing,
     ],
   );
+}
+
+/// [haloDialogFooterRow]'s two lines: its three children — the leading group, secondary, and the
+/// closing group — on one line when they fit, leading at the start and the other two at the end;
+/// otherwise the leading group and secondary on the first line, at either edge, and the closing
+/// group alone at the end of the second. A child with no width is an empty slot, and takes no gap.
+class _FooterLines extends MultiChildRenderObjectWidget {
+  const _FooterLines({required super.children}) : assert(children.length == 3);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFooterLines();
+}
+
+class _FooterLinesParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderFooterLines extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _FooterLinesParentData>, RenderBoxContainerDefaultsMixin<RenderBox, _FooterLinesParentData> {
+  static const double _gap = Space.md;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FooterLinesParentData) child.parentData = _FooterLinesParentData();
+  }
+
+  List<RenderBox> get _slots => getChildrenAsList();
+
+  /// The footer's size and where each slot goes, given each slot's own size.
+  (Size, List<Offset>) _arrange(BoxConstraints constraints, List<Size> sizes) {
+    final [lead, second, close] = sizes;
+    double widthOf(Iterable<Size> row) {
+      final present = row.where((size) => size.width > 0);
+      return present.fold(0.0, (sum, size) => sum + size.width) + _gap * math.max(0, present.length - 1);
+    }
+
+    final natural = widthOf(sizes);
+    final width = constraints.hasBoundedWidth ? constraints.maxWidth : natural;
+    double before(Size size) => size.width > 0 ? _gap : 0;
+
+    if (natural <= width) {
+      final height = sizes.fold(0.0, (most, size) => math.max(most, size.height));
+      return (
+        constraints.constrain(Size(width, height)),
+        [Offset.zero, Offset(width - close.width - before(close) - second.width, 0), Offset(width - close.width, 0)],
+      );
+    }
+
+    // Leading group and secondary share the first line where they fit side by side; secondary
+    // drops under the leading group, still at the end, where they do not.
+    final shared = widthOf([lead, second]) <= width;
+    final secondTop = shared || lead.height == 0 ? 0.0 : lead.height + _gap;
+    final firstLine = math.max(lead.height, secondTop + second.height);
+    final closeTop = firstLine > 0 ? firstLine + _gap : 0.0;
+    return (
+      constraints.constrain(Size(width, closeTop + close.height)),
+      [Offset.zero, Offset(width - second.width, secondTop), Offset(width - close.width, closeTop)],
+    );
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final loose = BoxConstraints(maxWidth: constraints.maxWidth);
+    return _arrange(constraints, [for (final child in _slots) child.getDryLayout(loose)]).$1;
+  }
+
+  @override
+  void performLayout() {
+    final loose = BoxConstraints(maxWidth: constraints.maxWidth);
+    final children = _slots;
+    for (final child in children) {
+      child.layout(loose, parentUsesSize: true);
+    }
+    final (footer, offsets) = _arrange(constraints, [for (final child in children) child.size]);
+    size = footer;
+    for (final (index, child) in children.indexed) {
+      (child.parentData! as _FooterLinesParentData).offset = offsets[index];
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _slots.fold(0.0, (most, child) => math.max(most, child.getMinIntrinsicWidth(height)));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final widths = [for (final child in _slots) child.getMaxIntrinsicWidth(height)].where((width) => width > 0);
+    return widths.fold(0.0, (sum, width) => sum + width) + _gap * math.max(0, widths.length - 1);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => computeDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => computeDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) => defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
 }
 
 /// [haloDialogFooterRow] in the band a dialog's own footer sits in — for a

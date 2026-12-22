@@ -753,6 +753,16 @@ already an action: a field's editors are read as one family, and a picker
 with no buttons beside a bands editor with two reads as a dialog missing its
 own.
 
+A device's editor in Station Configuration is one too: it carries `Done`
+in the `cancel` slot beside `Remove` and `Report`, and saves each change
+as a field is left or as typing in it pauses. A password, and a field whose
+save acts on the device itself, waits until it is left. While any field
+fails its check nothing is saved, and `Done` — like every other way out of
+the pane — checks them all first and stays open on the one that fails,
+saying why. Adding a device creates it when its type is picked, so the
+editor never has a form with nothing behind it; removed again in that same
+editor, it gives back the radio, antenna and keys it took over.
+
 ### One way out, and it works
 
 A surface carries **one** way out per level. A dialog that walks the operator

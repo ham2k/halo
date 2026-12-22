@@ -72,6 +72,14 @@ Future<Map<String, dynamic>?> showFormPane(
   /// closes an open dropdown menu under the operator's cursor — so a picker
   /// nobody has touched a cable for stays perfectly still.
   ({Duration every, Future<List<Map<String, dynamic>>> Function() build})? refreshElements,
+
+  /// A form whose [onChange] is the write: each field is heard as it is left, a text field also
+  /// once typing in it pauses, and a change still pausing when the pane closes is heard as it goes.
+  /// The footer's way out is Done, with no Save or Cancel. Done checks every field as Save does, and
+  /// so does every other way out (a tap outside, Escape, the close button): a field that fails
+  /// blocks the save of every edit, so the pane stays open on it, saying why. Completes with the
+  /// values once they all pass.
+  bool savesAsEdited = false,
 }) {
   final formKey = GlobalKey<FormRendererState>();
   final submittingNotifier = ValueNotifier<bool>(false);
@@ -85,7 +93,7 @@ Future<Map<String, dynamic>?> showFormPane(
   return showModalPane<Map<String, dynamic>>(
     context,
     title: formDefinition['title'] as String?,
-    barrierDismissible: false,
+    barrierDismissible: savesAsEdited,
     scrollable: false,
     closeLabel: t.common.close,
     builder: (context) => ValueListenableBuilder<bool>(
@@ -99,7 +107,15 @@ Future<Map<String, dynamic>?> showFormPane(
       // modal_pane.dart), which this PopScope blocks; the deliberate pops
       // below (Save's onSubmit, the footer's Cancel) call pop() directly
       // and are unaffected.
-      builder: (context, isSubmitting, child) => PopScope(canPop: !isSubmitting, child: child!),
+      // A form that saves as edited is never popped by a dismissal: each one checks the fields
+      // first, as Done does, and the submit pops it.
+      builder: (context, isSubmitting, child) => PopScope(
+        canPop: !isSubmitting && !savesAsEdited,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !isSubmitting && savesAsEdited) unawaited(formKey.currentState?.submit());
+        },
+        child: child!,
+      ),
       // min + Flexible, not max + Expanded: the Column asks for only the
       // height the form needs, so the dialog card shrink-wraps a short form
       // instead of stranding the footer at the bottom of a full-height card.
@@ -139,7 +155,7 @@ Future<Map<String, dynamic>?> showFormPane(
                         valueListenable: elementsNotifier,
                         builder: (context, elements, _) => FormRenderer(
                           key: formKey,
-                          formDefinition: {...formDefinition, 'elements': elements},
+                          formDefinition: {...formDefinition, 'elements': elements, if (savesAsEdited) 'commitAfterPause': true},
                           initialState: initialState,
                           validator: validator,
                           transformer: transformer,
@@ -169,29 +185,31 @@ Future<Map<String, dynamic>?> showFormPane(
             builder: (context, isSubmitting, _) => Container(
               decoration: haloDialogFooterBandDecoration(context),
               padding: const EdgeInsets.symmetric(horizontal: Space.xxl, vertical: Space.lg),
-              child: formActionsRow(
-                saveLabel: saveLabel,
-                isSubmitting: isSubmitting,
-                onCancel: () => Navigator.of(context).pop(null),
-                onSave: () => formKey.currentState?.submit(),
-                destructive: destructiveAction == null
-                    ? null
-                    : (
-                        label: destructiveAction.label,
-                        color: destructiveAction.color,
-                        icon: destructiveAction.icon,
-                        // This context is INSIDE the pane, so the pop is
-                        // the pane's own, not whatever happens to be on top
-                        // of the caller's navigator.
-                        onPressed: () {
-                          Navigator.of(context).pop(null);
-                          destructiveAction.onPressed();
-                        },
-                      ),
-                // Passed through untouched — no pop, deliberately: see
-                // [secondaryAction]'s doc.
-                secondary: secondaryAction,
-              ),
+              child: savesAsEdited
+                  ? _doneFooter(context, onDone: () => formKey.currentState?.submit(), destructiveAction: destructiveAction, secondaryAction: secondaryAction)
+                  : formActionsRow(
+                      saveLabel: saveLabel,
+                      isSubmitting: isSubmitting,
+                      onCancel: () => Navigator.of(context).pop(null),
+                      onSave: () => formKey.currentState?.submit(),
+                      destructive: destructiveAction == null
+                          ? null
+                          : (
+                              label: destructiveAction.label,
+                              color: destructiveAction.color,
+                              icon: destructiveAction.icon,
+                              // This context is INSIDE the pane, so the pop is
+                              // the pane's own, not whatever happens to be on top
+                              // of the caller's navigator.
+                              onPressed: () {
+                                Navigator.of(context).pop(null);
+                                destructiveAction.onPressed();
+                              },
+                            ),
+                      // Passed through untouched — no pop, deliberately: see
+                      // [secondaryAction]'s doc.
+                      secondary: secondaryAction,
+                    ),
             ),
           ),
         ],
@@ -262,4 +280,34 @@ class _PeriodicElementsState extends State<_PeriodicElements> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// A [showFormPane] footer that saves as it is edited: [destructiveAction] at the leading edge,
+/// closing the pane first as Save's footer does, [secondaryAction] over it, and Done ([onDone]).
+Widget _doneFooter(
+  BuildContext context, {
+  required VoidCallback onDone,
+  required ({String label, VoidCallback onPressed, Color color, IconData? icon})? destructiveAction,
+  required ({String label, VoidCallback onPressed})? secondaryAction,
+}) {
+  Widget label(String text) => Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis);
+  return haloDialogFooterRow(
+    destructive: switch (destructiveAction) {
+      null => null,
+      final action => TextButton.icon(
+        style: TextButton.styleFrom(foregroundColor: action.color),
+        onPressed: () {
+          Navigator.of(context).pop(null);
+          action.onPressed();
+        },
+        icon: action.icon == null ? null : Icon(action.icon),
+        label: label(action.label),
+      ),
+    },
+    secondary: switch (secondaryAction) {
+      null => null,
+      final action => TextButton(onPressed: action.onPressed, child: label(action.label)),
+    },
+    cancel: TextButton(onPressed: onDone, child: label(t.common.done)),
+  );
 }

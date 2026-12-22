@@ -460,16 +460,17 @@ sets apart from it is not built.*
 
 ### 8.2 Tags
 
-*Status: built. Tags are stored per entry, as `tags` in its settings (so an Everyware server's
-rotors and a K4's Sub each have their own), edited as chips in its Station Configuration editor,
-and listed with each entry by `listRadios` and `listEquipment`.*
+*Status: built, without an editor. Tags are stored per entry, as `tags` in its settings (so an
+Everyware server's rotors and a K4's Sub each have their own), resolved, and listed with each entry
+by `listRadios` and `listEquipment`. Station Configuration's editor does not offer them: tags already
+stored keep working, and an entry's save leaves them as they are.*
 
 An order says first and second. A tag says **which**, where the role matters more than the place:
 the tower's rotator, the receive loop's switch.
 
 - A tag is an identifier (`rotA`, `tower`, `rxLoop`), as a scene's source name is. It is matched,
   never shown; a capability's name is shown, and can be anything.
-- The owner gives a capability any number of tags, in Station Configuration. They are stored with
+- A capability has any number of tags. They are stored with
   the capability's options, on this device like the rest of the equipment.
 - A tag on several capabilities resolves to all of them, in the owner's order. Asked for one, it
   is the first.

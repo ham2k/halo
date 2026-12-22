@@ -47,14 +47,14 @@ typedef FormManageAccount = void Function(String accountKey, String? subkey);
 typedef FormOpenLink = void Function(String url);
 typedef FormOpenPanel = void Function(String panelKey);
 
-/// An element's `tone`, as the color its icon (an icon action), its value
-/// (a `select` row's description) or its text (a markdown block) takes on the
-/// form's surface: `connected` is [connectedGreen] and `error` the scheme's
-/// error color, as the station rows draw a connection; `good`, `partial` and
-/// `bad` are [Tone]'s.
+/// An element's `tone`, as the color its icon (an icon action), its value (a `select` row's
+/// description) or its text (a markdown block) takes on the form's surface: `connected` is
+/// [connectedGreen], `error` the scheme's error color and `idle` its quiet one, as the station
+/// rows draw a connection; `good`, `partial` and `bad` are [Tone]'s.
 Color? _toneColor(Map<String, dynamic> el, ThemeData theme) => switch (el['tone']) {
   'connected' => connectedGreen(theme),
   'error' => theme.colorScheme.error,
+  'idle' => theme.colorScheme.onSurfaceVariant,
   final tone => Tone.values.asNameMap()[tone]?.color(HaloTokens.fromTheme(theme)),
 };
 
@@ -307,7 +307,7 @@ class FormRenderer extends StatefulWidget {
   }
 }
 
-class FormRendererState extends State<FormRenderer> with _ListFields, _Elements, _RowFields, _TextFields, _ChoiceFields {
+class FormRendererState extends State<FormRenderer> with _ListFields, _Elements, _RowFields, _ChoiceFields, _TextFields {
   @override
   final Map<String, dynamic> _values = {};
   @override
@@ -616,6 +616,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
             _values[key] = parsed;
             _errors.remove(key);
           });
+          _commitAfterPause(key, fieldType);
         }
       });
 
@@ -672,6 +673,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
 
   @override
   void dispose() {
+    _flushPausedCommits();
     for (final c in _controllers.values) {
       c.dispose();
     }
@@ -701,12 +703,10 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
     return field['fieldType'] == 'number' ? _numberText(value) : (value?.toString() ?? '');
   }
 
-  /// Merges externally-supplied values (an `onChange` result, an action's
-  /// [FormActionResult.fieldUpdates]) into [_values], keeping any live
-  /// `TextEditingController` in sync — a `select`/`checkbox`/etc. field
-  /// reads `_values` directly each build, but a text-type field's on-screen
-  /// text is the controller's, not `_values`', so `setState` alone would
-  /// update the model without the operator seeing it change.
+  /// Merges externally-supplied values (an `onChange` result, an action's [FormActionResult.fieldUpdates])
+  /// into [_values], keeping any live `TextEditingController` in sync — a `select`/`checkbox`/etc. field
+  /// reads `_values` directly each build, but a text-type field's on-screen text is the controller's, not
+  /// `_values`', so `setState` alone would update the model without the operator seeing it change.
   @override
   void _applyFieldUpdates(Map<String, dynamic> updates) {
     if (updates.isEmpty || !mounted) return;
@@ -723,8 +723,10 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
   }
 
   @override
-  Future<void> _handleFieldBlurOrInteraction(String key, dynamic value) async {
-    final split = _splitTypedHostPort(key, value);
+  Future<void> _handleFieldBlurOrInteraction(String key, dynamic value, {bool paused = false}) async {
+    _pausedCommits.remove(key)?.cancel();
+    // A pause is not leaving the field: a host:port splits only once it is left, never mid-word.
+    final split = paused ? (host: value, portChange: null) : _splitTypedHostPort(key, value);
     value = split.host;
     unawaited(split.portChange);
     if (widget.onChange != null) {
@@ -733,9 +735,8 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
         if (updates != null) _applyFieldUpdates(updates);
         if (widget.settingsList && widget.validator == null && mounted && _errors.containsKey(key)) setState(() => _errors.remove(key));
       } catch (e, stack) {
-        // In a settings list `onChange` is the write, and the field already shows
-        // the new value: a failure left unsaid reads as saved. Elsewhere it only
-        // derives other fields, the form's Save writes, and a throw is a bug.
+        // In a settings list `onChange` is the write, and the field already shows the new value: a failure
+        // left unsaid reads as saved. Elsewhere a throw is a bug (a form saving as edited reports its own).
         final commit = widget.settingsList;
         FlutterError.reportError(FlutterErrorDetails(exception: commit ? FormFieldCommitFailed(key, e) : e, stack: stack, library: 'halo_widgets'));
         if (commit) {
@@ -810,8 +811,7 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
         if (errors.isNotEmpty) {
           _errors.addAll(errors);
 
-          // An error inside a closed disclosure would block the save with
-          // nothing on screen saying why.
+          // An error inside a closed disclosure would block the save with nothing on screen saying why.
           var opened = false;
           for (final el in _elements) {
             if (el['type'] == 'disclosure' && _fieldsAmong(_members(el)).any((field) => errors.containsKey(field['key']))) {

@@ -13,7 +13,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:collection/collection.dart' show IterableExtension;
+import 'package:collection/collection.dart' show DeepCollectionEquality, IterableExtension;
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +46,7 @@ import '../services/cat/drivers/everyware_devices.dart'
 import '../services/cat/drivers/everyware_server.dart';
 import '../services/cat/equipment_registry.dart';
 import '../services/cat/cat_service.dart';
-import '../services/error_reporting_service.dart' show ErrorReportingService;
+import '../services/error_reporting_service.dart' show ErrorNotice, ErrorReportingService;
 import '../services/audio/radio_audio.dart' show radioAudioAvailable;
 import '../services/cat/station_positions.dart'
     show OperatorAudio, kSlotReceiveAntenna, kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
@@ -70,6 +70,7 @@ part 'station_panel_annotations.dart';
 part 'station_panel_sets.dart';
 part 'station_panel_setup.dart';
 part 'station_panel_everyware.dart';
+part 'station_panel_save.dart';
 part 'station_power_field.dart';
 
 /// Shown as the HINT of a secret field whose value is already in the keychain,
@@ -181,20 +182,34 @@ class StationPanel extends StatelessWidget {
       if (context.mounted) await _editMidiController(context, node);
       return;
     }
-    final values = await _editValues(
-      context,
-      model: model,
-      type: variants.first,
-      // Prefilled rather than left blank, and editable: the operator sees
-      // what it will be called before agreeing to it. addNode computes the
-      // same suggestion again if they clear the field, since this one is
-      // already stale by the time they submit.
-      name: _cat.suggestedNameFor(variants.first.key),
-      config: const {},
-    );
-    if (values == null) return;
+    // Added at once, under its suggested name and its pairing's prefill, and opened in the
+    // editor, which saves as it is edited: there is no form before the device to fill in.
+    // Removed in that editor, it gives back the picks it took: the operator was looking at a
+    // model, and the radio they were working through comes back.
+    final type = variants.first;
+    final picks = _picks();
+    final node = await _cat.addNode(typeKey: type.key, name: _cat.suggestedNameFor(type.key), config: type.defaultConfig);
+    if (context.mounted && await _openEditor(context, model: model, type: type, node: node)) await _restorePicks(picks);
+  }
 
-    await _cat.addNode(typeKey: values.typeKey, name: values.name, config: values.config);
+  /// What a newly added device can take over ([CatService.addNode]): the radio in use, and that
+  /// radio's antenna, keys and scope.
+  ({MainVfo? radio1, Map<String, String?> designated}) _picks() => (
+    radio1: _cat.radio1,
+    designated: {
+      for (final kind in const [kCategoryAntenna, kCategoryKey, kDesignationLoggedKey, kCapabilityScope]) kind: _cat.designatedFor(kind),
+    },
+  );
+
+  /// Puts back what [picks] held where removing a device left it empty or on something else,
+  /// for whatever is still in the station.
+  Future<void> _restorePicks(({MainVfo? radio1, Map<String, String?> designated}) picks) async {
+    final radio1 = picks.radio1;
+    final gone = radio1 is LocalRadio && _cat.nodeFor(radio1.uuid) == null;
+    if (_cat.radio1 == null && radio1 != null && !gone) await _cat.setRadio1(radio1);
+    for (final MapEntry(key: kind, value: uuid) in picks.designated.entries) {
+      if (uuid != null && _cat.nodeFor(uuid) != null && _cat.designatedFor(kind) != uuid) await _cat.setDesignated(kind, uuid);
+    }
   }
 
   /// A Modal Pane, not a dialog card: the catalogue is a long list under
@@ -277,23 +292,14 @@ class StationPanel extends StatelessWidget {
     if (type == null) return;
     if (type.category == kCategoryMidi) return _editMidiController(context, node);
 
-    // Except its tags, which are the row's own: a Sub or a slice is a receiver to name by role.
-    final config = {...node.config, equipmentTagsConfigKey: _cat.tagsOf(entry.uuid)};
-    final values = await _editValues(context, model: type.model, type: type, name: node.name, config: config, node: node);
-    // Null also means the editor removed the node, or was cancelled — either
-    // way there is nothing left to write back.
-    if (values == null) return;
-
-    final tags = values.config.remove(equipmentTagsConfigKey);
-    await _cat.updateNode(
-      node.copyWith(typeKey: values.typeKey, name: values.name, config: {...values.config, equipmentTagsConfigKey: ?node.config[equipmentTagsConfigKey]}),
-    );
-    await _cat.setTags(entry.uuid, [if (tags is List) ...tags.whereType<String>()]);
+    await _openEditor(context, model: type.model, type: type, node: node);
   }
 
   /// The name field, how the radio is connected, and whatever that choice
-  /// asks for, in one form. [node] is null when adding: the actions below act
-  /// on equipment that already exists, so they only appear once it does.
+  /// asks for, in one form that saves [node] as it is edited ([_saveEdited]),
+  /// with Done rather than Cancel and Save. Completes once the editor and
+  /// anything it started are done — a Remove's confirmation too — with whether
+  /// [node] was removed in it.
   ///
   /// Every supported pairing's fields are rendered at once and narrowed with
   /// `visibleWhen`, rather than the form being rebuilt per transport. That is
@@ -306,16 +312,11 @@ class StationPanel extends StatelessWidget {
   ///
   /// The upside of that same contract is what makes it worth it: switching
   /// transport and back keeps what was typed, with no state to thread.
-  Future<({String typeKey, String name, Map<String, dynamic> config})?> _editValues(
-    BuildContext context, {
-    required EquipmentModel model,
-    required EquipmentType type,
-    required String name,
-    required Map<String, dynamic> config,
-    EquipmentNode? node,
-  }) async {
+  Future<bool> _openEditor(BuildContext context, {required EquipmentModel model, required EquipmentType type, required EquipmentNode node}) async {
     final st = context.t.settings.station;
-    final variants = _supportedVariants(model, current: node == null ? null : type);
+    final name = node.name;
+    final config = node.config;
+    final variants = _supportedVariants(model, current: type);
     // A model with one way in asks no question — the form is exactly what it
     // was before transports were selectable.
     final choosable = variants.length > 1;
@@ -338,8 +339,8 @@ class StationPanel extends StatelessWidget {
     // A placeholder says "something is here" and costs nothing, because an
     // untouched field still submits empty, which CatService reads as
     // "unchanged".
-    final storedSecrets = node == null ? const <String>{} : await _cat.storedSecretFields(node.uuid);
-    if (!context.mounted) return null;
+    final storedSecrets = await _cat.storedSecretFields(node.uuid);
+    if (!context.mounted) return false;
 
     // No-op for every transport except the web serial one, which uses this
     // to fetch and cache navigator.serial's already-granted device list
@@ -354,12 +355,11 @@ class StationPanel extends StatelessWidget {
     }
 
     await prepareVariants();
-    if (!context.mounted) return null;
-    // A saved node's editor refreshes faster, so the status beside Connect
-    // and a rotator's readout keep up — but rebuilds the connection's own
-    // fields, which enumerates serial ports on the UI isolate, only every
-    // [_portRefresh] ([buildElements]'s `fresh`).
-    final refreshEvery = node != null ? _stateReadoutRefresh : _portRefresh;
+    if (!context.mounted) return false;
+    // Fast enough that the status beside Connect and a rotator's readout keep
+    // up — but rebuilds the connection's own fields, which enumerates serial
+    // ports on the UI isolate, only every [_portRefresh] ([buildElements]'s `fresh`).
+    const refreshEvery = _stateReadoutRefresh;
     final ticksPerPrepare = _portRefresh.inMilliseconds ~/ refreshEvery.inMilliseconds;
     var refreshTicks = 0;
 
@@ -374,7 +374,7 @@ class StationPanel extends StatelessWidget {
     // Saved equipment that opens a connection gets Connect under Connection —
     // an Everyware device too, which has no fields there of its own: its
     // Connect is its server's.
-    final connectable = node != null && type.transportKey != NoneTransport.transportKey;
+    final connectable = type.transportKey != NoneTransport.transportKey;
 
     // Reused whenever an action changes what's available to pick (a newly
     // granted USB device, say) — configElements() reflects the transport's
@@ -383,6 +383,9 @@ class StationPanel extends StatelessWidget {
     final audio = RadioAudioEditorFields(services, type.driver, config);
 
     List<Map<String, dynamic>>? connectionCache;
+    // What the form last showed, which a save checks: one made as the pane closes has no live
+    // context left to build the form again with.
+    var shown = const <Map<String, dynamic>>[];
     List<Map<String, dynamic>> buildElements({bool fresh = true}) {
       if (fresh) connectionCache = null;
       final connection = connectionCache ??= [
@@ -409,7 +412,7 @@ class StationPanel extends StatelessWidget {
                   // map instead, a radio whose speed comes from its entry
                   // rather than from a box the operator touched computes as
                   // though the link had no stated speed at all.
-                  'placeholder': '${candidate.defaultTelemetryIntervalFor(node?.config ?? const {}).inMilliseconds}',
+                  'placeholder': '${candidate.defaultTelemetryIntervalFor(node.config).inMilliseconds}',
                 // Only when there is a choice to hide behind: an unconditional
                 // visibleWhen on a single-transport radio would depend on a
                 // `transport` value no field sets. Beside the driver's own
@@ -429,11 +432,10 @@ class StationPanel extends StatelessWidget {
       bool isAdvanced(Map<String, dynamic> element) => element['advanced'] == true && !isNote(element);
       bool isLinkAdvanced(Map<String, dynamic> element) => isAdvanced(element) && linkKeys.contains(element['key']);
       List<Map<String, dynamic>> addressRows(List<Map<String, dynamic>> rows) => _addressRows(rows, rotator: model.category == kCategoryRotator);
-      return [
+      return shown = [
         {'type': 'field', 'fieldType': 'text', 'key': 'name', 'label': st.name, 'description': st.nameDescription},
-        _tagsElement(context),
         // What the device is to the rest of the station, right under what it is called.
-        if (node != null) ..._offersElements(context, node),
+        ..._offersElements(context, node),
         // What the category itself asks first — an antenna's bands, a
         // receiver's radio — right under the name, ahead of Connection: an
         // antenna has no connection, and its bands are its main question.
@@ -488,7 +490,7 @@ class StationPanel extends StatelessWidget {
         // the fold whenever the chosen pairing has nothing in it, and opens
         // it on an error inside.
         {'type': 'disclosure', 'key': _advancedDisclosureKey, 'title': st.advancedSettings, 'elements': addressRows(connection.where(isLinkAdvanced).toList())},
-        if (connectable) _connectionRow(context, node),
+        if (connectable) ..._connectionRow(context, node),
         // Which of the operator's own antennas is on each of the switch's
         // antenna ports. Here rather than in the driver's own
         // configElements(): a driver is pure catalogue data with no access
@@ -519,145 +521,8 @@ class StationPanel extends StatelessWidget {
       ];
     }
 
-    final result = await showFormPane(
-      context,
-      // The radio, not the pairing: how it is connected is a field inside the
-      // form now, so putting it in the title too would contradict itself the
-      // moment the operator changed it.
-      formDefinition: {'title': model.name, 'elements': buildElements()},
-      // The simulator knobs and the generic entries' keyer fields are
-      // `devMode` elements: without this they never render, whatever the
-      // setting says.
-      developerMode: services.settings.developerMode,
-      // Seeding every pairing up front is what makes switching transport
-      // arrive at sensible defaults with no onChange plumbing — the fields of
-      // a transport not currently chosen are inert until it is.
-      initialState: {
-        'name': name,
-        // Every offered pairing's prefill, then the SELECTED one's on top:
-        // two variants can name the same key, and the one the form actually
-        // opens on is the one whose value belongs in the box. (A registry
-        // self-check forbids them disagreeing at all, so this only decides
-        // the order in which identical values land — it is the guard that
-        // makes the merge safe, and this makes it correct anyway.)
-        for (final candidate in variants) ...candidate.defaultConfig,
-        ...type.defaultConfig,
-        // A serial node's lines open where it connects them: a key it never
-        // stored reads low at connect, so a prefill seeded here would tick a
-        // box the connection ignores, and any save would then raise the line
-        // — on a Digirig, keying the transmitter. Only a pairing that reads
-        // the key: a placeholder or BLE node switched to serial here starts
-        // from the prefill, as an added one does.
-        if (node != null && type.transport is SerialTransportConfig) ...{serialRtsHighConfigKey: false, serialDtrHighConfigKey: false},
-        ...config,
-        ...everywareDeviceToggles(config),
-        if (choosable) 'transport': type.transportKey,
-        ...audio.initial,
-        // Where each device port is pointing right now — live state, seeded
-        // so the pickers open on the truth rather than blank. Last, so a key
-        // collision could never let a stored value stand in for what the
-        // switch just said.
-        if (node != null)
-          for (final port in _cat.stateFor(node.uuid).switchPorts) switchPortRoutingFormKey(port.key): ?port.selectedAntennaKey,
-        // The wiring is the station's, not the node's: its fields open on the edges.
-        if (node != null) ..._cat.wiringFormValues(node),
-        if (node != null) ..._cat.rotationFormValues(node),
-      },
-      // Runs per field on submit, so a bad address blocks the save and says
-      // so on the address field rather than failing later at connect time.
-      // Asks the pairing the form is currently on: a field belonging to a
-      // transport the operator switched away from is not theirs to get right.
-      validator: (key, value, values) async => isSwitchPortRoutingFormKey(key) || isEditorCommandFormKey(key)
-          ? null
-          : _cat.validateEquipmentEditorField(typeForState(values), node, key, value, values),
-      // A pairing's own field gets the companions its transport sets beside
-      // it (a Bluetooth LE device's name). Routing a port is the one field
-      // kind that acts as it is touched rather than on save: it is a command
-      // to the switch, and an operator who cancels the pane has still moved
-      // the relay. Returning no updates leaves the form's own value where the
-      // operator put it; the switch's confirmation lands in the panel behind.
-      onChange: (key, value, values) async {
-        if (_radioOwnSettingChanged(node, key, value) case final updates?) return updates;
-        if (!isSwitchPortRoutingFormKey(key)) return typeForState(values).fieldChanged(key, value, config: values);
-        if (node == null) return null;
-        if (value is! String || value.isEmpty) return null;
-        for (final port in _cat.stateFor(node.uuid).switchPorts) {
-          if (switchPortRoutingFormKey(port.key) == key) _cat.selectAntenna(node.uuid, port.key, value);
-        }
-        return null;
-      },
-      // A transport's own action — the web serial transport's "add a USB
-      // device" option, so far, living inside the port field's own list —
-      // CatService's layer speaks its own EquipmentActionResult rather
-      // than importing halo_widgets, so this is the one place that
-      // translates.
-      onAction: (actionKey, method, state) async {
-        if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
-        if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
-        if (!context.mounted) return null;
-        if (await _runNewAntennaAction(context, actionKey, buildElements) case final added?) return added;
-        final actionResult = await typeForState(state).runAction(actionKey, method, state);
-        if (actionResult == null) return null;
-        return FormActionResult(
-          message: actionResult.message,
-          fieldUpdates: actionResult.fieldUpdates,
-          // A field changing might mean something newly exists to pick —
-          // the granted device isn't in the ORIGINAL options at all, so
-          // its own field alone isn't enough to make it selectable.
-          elements: actionResult.fieldUpdates == null ? null : buildElements(),
-        );
-      },
-      // Only when the equipment already exists — there is nothing to delete
-      // from the Add flow. Closes the editor before confirming: the question
-      // is about the equipment, not about this form's unsaved edits, and
-      // leaving the pane behind it would offer to Save a node about to be
-      // gone.
-      destructiveAction: node == null
-          ? null
-          : (
-              label: st.remove,
-              color: Theme.of(context).colorScheme.error,
-              icon: MdiIcons.trashCanOutline,
-              // showFormPane closes the pane before calling this, so all
-              // that is left here is the confirmation.
-              onPressed: () => unawaited(_removeEquipment(context, node)),
-            ),
-      // Same condition as Remove, for the same reason: a radio being added
-      // for the first time has never been talked to, so there is nothing yet
-      // to say about whether it worked.
-      //
-      // Unlike Remove this does NOT close the editor — the report opens over
-      // it (see showFormPane's secondaryAction), so an operator who reports a
-      // radio finds their unsaved edits where they left them.
-      secondaryAction: node == null
-          ? null
-          : (
-              label: st.report,
-              onPressed: () => unawaited(showEquipmentReportDialog(context, services: services, node: node, type: type, state: _cat.stateFor(node.uuid))),
-            ),
-      // A USB cable plugged in while this pane is open should show up in the
-      // port picker without closing and reopening the editor — that pause,
-      // with the cable in hand, is exactly when the operator is looking at
-      // this form. Every transport gets re-prepared and the whole element
-      // list rebuilt, because the transport's own state is what
-      // configElements() reads; showFormPane republishes only when the
-      // result actually differs, so an untouched machine costs one
-      // enumeration and no rebuild.
-      refreshElements: (
-        every: refreshEvery,
-        build: () async {
-          final portTick = ++refreshTicks % ticksPerPrepare == 0;
-          if (portTick) await prepareVariants();
-          return buildElements(fresh: portTick);
-        },
-      ),
-      // Cancel/Save/Close and the rest of the pane's chrome. Without this
-      // the form's own fields are translated and the buttons around them
-      // are not.
-    );
-    if (result == null) return null;
-
-    return (
+    /// What [result] stores: its pairing, its name, and its settings.
+    ({String typeKey, String name, Map<String, dynamic> config}) valuesFrom(Map<String, dynamic> result) => (
       typeKey: typeForState(result).key,
       name: (result['name'] as String? ?? '').trim(),
       // `transport` is the form's own discriminator, not a setting any
@@ -682,7 +547,7 @@ class StationPanel extends StatelessWidget {
         // and a key a validator requires (the placeholder's numbers) would
         // then be missing from a node added without it, which never connects.
         ...typeForState(result).defaultConfig,
-        ...config,
+        ...?_cat.nodeFor(node.uuid)?.config,
         for (final entry in result.entries)
           // The routing pickers are the switch's live state, not settings.
           // Storing one would put a stale claim about a relay into the
@@ -699,6 +564,193 @@ class StationPanel extends StatelessWidget {
         ...everywareDevicesFromForm(result),
       },
     );
+
+    final initialState = <String, dynamic>{
+      'name': name,
+      // Every offered pairing's prefill, then the SELECTED one's on top:
+      // two variants can name the same key, and the one the form actually
+      // opens on is the one whose value belongs in the box. (A registry
+      // self-check forbids them disagreeing at all, so this only decides
+      // the order in which identical values land — it is the guard that
+      // makes the merge safe, and this makes it correct anyway.)
+      for (final candidate in variants) ...candidate.defaultConfig,
+      ...type.defaultConfig,
+      // A serial node's lines open where it connects them: a key it never
+      // stored reads low at connect, so a prefill seeded here would tick a
+      // box the connection ignores, and any save would then raise the line
+      // — on a Digirig, keying the transmitter. Only a pairing that reads
+      // the key: a placeholder or BLE node switched to serial here starts
+      // from the prefill, as an added one does.
+      if (type.transport is SerialTransportConfig) ...{serialRtsHighConfigKey: false, serialDtrHighConfigKey: false},
+      ...config,
+      ...everywareDeviceToggles(config),
+      if (choosable) 'transport': type.transportKey,
+      ...audio.initial,
+      // Where each device port is pointing right now — live state, seeded
+      // so the pickers open on the truth rather than blank. Last, so a key
+      // collision could never let a stored value stand in for what the
+      // switch just said.
+      for (final port in _cat.stateFor(node.uuid).switchPorts) switchPortRoutingFormKey(port.key): ?port.selectedAntennaKey,
+      // The wiring is the station's, not the node's: its fields open on the edges.
+      ..._cat.wiringFormValues(node),
+      ..._cat.rotationFormValues(node),
+    };
+
+    // One save at a time, in the order the edits were made: each reads the node the last one wrote,
+    // and is told the state the last one stored. A failing save leaves the chain able to run the next.
+    var saving = Future<void>.value();
+    var stored = initialState;
+    // A reconnect runs beside the saves, never in their way: a connect that takes the login's whole
+    // timeout must not hold the edits made meanwhile. One at a time, and edits made while one runs
+    // ask for one more, not one each.
+    Future<void>? relinking;
+    var relinkAgain = false;
+    void relink() {
+      if (relinking != null) {
+        relinkAgain = true;
+        return;
+      }
+      relinking = _relinkEdited(node.uuid).catchError(_editorSaveFailed).whenComplete(() {
+        relinking = null;
+        if (relinkAgain) {
+          relinkAgain = false;
+          relink();
+        }
+      });
+    }
+
+    void save(Map<String, dynamic> state) => saving = saving
+        .then((_) async {
+          final saved = await _saveEdited(
+            node.uuid,
+            typeForState(state),
+            valuesFrom(state),
+            state,
+            stored,
+            _fieldKeys(shown, developerMode: services.settings.developerMode).toList(),
+          );
+          if (!saved.stored) return;
+          stored = state;
+          if (saved.relink) relink();
+        })
+        .catchError(_editorSaveFailed);
+
+    // Completes once a Remove's confirmation is answered: the pane is gone before it is asked.
+    Future<bool>? removing;
+    final done = await showFormPane(
+      context,
+      // The radio, not the pairing: how it is connected is a field inside the
+      // form now, so putting it in the title too would contradict itself the
+      // moment the operator changed it.
+      formDefinition: {'title': model.name, 'elements': buildElements()},
+      savesAsEdited: true,
+      // The simulator knobs and the generic entries' keyer fields are
+      // `devMode` elements: without this they never render, whatever the
+      // setting says.
+      developerMode: services.settings.developerMode,
+      // Seeding every pairing up front is what makes switching transport
+      // arrive at sensible defaults with no onChange plumbing — the fields of
+      // a transport not currently chosen are inert until it is.
+      initialState: initialState,
+      // Runs per field on submit, so a bad address blocks the save and says
+      // so on the address field rather than failing later at connect time.
+      // Asks the pairing the form is currently on: a field belonging to a
+      // transport the operator switched away from is not theirs to get right.
+      validator: (key, value, values) async => isSwitchPortRoutingFormKey(key) || isEditorCommandFormKey(key)
+          ? null
+          : _cat.validateEquipmentEditorField(typeForState(values), node, key, value, values),
+      // A pairing's own field gets the companions its transport sets beside
+      // it (a Bluetooth LE device's name). Routing a port is the one field
+      // kind that acts as it is touched rather than on save: it is a command
+      // to the switch, and an operator who cancels the pane has still moved
+      // the relay. Returning no updates leaves the form's own value where the
+      // operator put it; the switch's confirmation lands in the panel behind.
+      // Then the edit is saved, with whatever it moved beside it.
+      onChange: (key, value, values) async {
+        Future<Map<String, dynamic>?> changed() async {
+          if (_radioOwnSettingChanged(node, key, value) case final updates?) return updates;
+          if (!isSwitchPortRoutingFormKey(key)) return typeForState(values).fieldChanged(key, value, config: values);
+          if (value is! String || value.isEmpty) return null;
+          for (final port in _cat.stateFor(node.uuid).switchPorts) {
+            if (switchPortRoutingFormKey(port.key) == key) _cat.selectAntenna(node.uuid, port.key, value);
+          }
+          return null;
+        }
+
+        final updates = await changed();
+        if (!isSwitchPortRoutingFormKey(key) && !isEditorCommandFormKey(key)) save({...values, key: value, ...?updates});
+        return updates;
+      },
+      // A transport's own action — the web serial transport's "add a USB
+      // device" option, so far, living inside the port field's own list —
+      // CatService's layer speaks its own EquipmentActionResult rather
+      // than importing halo_widgets, so this is the one place that
+      // translates. A field an action fills in (a granted USB device, a new
+      // antenna) is saved like a typed one.
+      onAction: (actionKey, method, state) async {
+        if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
+        if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
+        if (!context.mounted) return null;
+        if (await _runNewAntennaAction(context, actionKey, buildElements) case final added?) {
+          if (added.fieldUpdates case final updates?) save({...state, ...updates});
+          return added;
+        }
+        final actionResult = await typeForState(state).runAction(actionKey, method, state);
+        if (actionResult == null) return null;
+        if (actionResult.fieldUpdates case final updates?) save({...state, ...updates});
+        return FormActionResult(
+          message: actionResult.message,
+          fieldUpdates: actionResult.fieldUpdates,
+          // A field changing might mean something newly exists to pick —
+          // the granted device isn't in the ORIGINAL options at all, so
+          // its own field alone isn't enough to make it selectable.
+          elements: actionResult.fieldUpdates == null ? null : buildElements(),
+        );
+      },
+      // Closes the editor before confirming: the question is about the
+      // equipment, and the pane left behind it would edit a node about to be gone.
+      destructiveAction: (
+        label: st.remove,
+        color: Theme.of(context).colorScheme.error,
+        icon: MdiIcons.trashCanOutline,
+        // showFormPane closes the pane before calling this, so all
+        // that is left here is the confirmation.
+        onPressed: () => removing = _removeEquipment(context, node),
+      ),
+      // Unlike Remove this does NOT close the editor — the report opens over
+      // it (see showFormPane's secondaryAction). Of the device as stored now,
+      // which is the editor's: it saves as it goes.
+      secondaryAction: (
+        label: st.report,
+        onPressed: () {
+          final current = _cat.nodeFor(node.uuid) ?? node;
+          unawaited(
+            showEquipmentReportDialog(context, services: services, node: current, type: _cat.typeFor(current) ?? type, state: _cat.stateFor(node.uuid)),
+          );
+        },
+      ),
+      // A USB cable plugged in while this pane is open should show up in the
+      // port picker without closing and reopening the editor — that pause,
+      // with the cable in hand, is exactly when the operator is looking at
+      // this form. Every transport gets re-prepared and the whole element
+      // list rebuilt, because the transport's own state is what
+      // configElements() reads; showFormPane republishes only when the
+      // result actually differs, so an untouched machine costs one
+      // enumeration and no rebuild.
+      refreshElements: (
+        every: refreshEvery,
+        build: () async {
+          final portTick = ++refreshTicks % ticksPerPrepare == 0;
+          if (portTick) await prepareVariants();
+          return buildElements(fresh: portTick);
+        },
+      ),
+    );
+    // Done hands back the values it checked: saved too, in case the last edit was one a failing
+    // field held back.
+    if (done != null) save(done);
+    await saving;
+    return await removing ?? false;
   }
 
   /// A MIDI controller's editor — see midi_controller_pane.dart for why it
@@ -707,19 +759,21 @@ class StationPanel extends StatelessWidget {
   Future<void> _editMidiController(BuildContext context, EquipmentNode node) =>
       showMidiControllerPane(context, services: services, nodeUuid: node.uuid, onRemove: () => unawaited(_removeEquipment(context, node)));
 
-  Future<void> _removeEquipment(BuildContext context, EquipmentNode node) async {
+  /// Whether [node] was removed: the operator confirms it first, under the name it has now.
+  Future<bool> _removeEquipment(BuildContext context, EquipmentNode node) async {
     final st = context.t.settings.station;
     final confirmed = await showHaloDialog<bool>(
       context: context,
       builder: (context) => HaloDialog(
-        title: Text(st.removeTitle(name: _displayName(node))),
+        title: Text(st.removeTitle(name: _displayName(_cat.nodeFor(node.uuid) ?? node))),
         content: Text(st.removeMessage),
         cancel: TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t.common.cancel)),
         actions: [FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(st.remove))],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true) return false;
     await _cat.removeNode(node.uuid);
+    return true;
   }
 
   String _displayName(EquipmentNode node) => _cat.displayNameFor(node);

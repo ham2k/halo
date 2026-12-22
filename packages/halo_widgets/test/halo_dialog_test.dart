@@ -14,7 +14,9 @@ void main() {
   // The footer's full width. `find.byType(OverflowBar)` is only the TRAILING
   // group now — destructive sits outside it — so measuring edges against the
   // bar would compare a button to the group it is deliberately not in.
-  Finder footerRow() => find.ancestor(of: find.byType(OverflowBar), matching: find.byType(Row)).first;
+  // The footer's own box: the private layout haloDialogFooterRow returns, around the closing group.
+  Finder footerRow() =>
+      find.ancestor(of: find.byType(OverflowBar), matching: find.byWidgetPredicate((widget) => widget.runtimeType.toString() == '_FooterLines')).first;
   Future<ThemeData> pump(WidgetTester tester, Brightness brightness) async {
     final theme = buildHaLoTheme(brightness);
     await tester.pumpWidget(
@@ -509,6 +511,41 @@ void main() {
     expect(remove.bottom, lessThanOrEqualTo(save.top));
     // Still trailing-aligned, so Save has not wandered to the leading edge.
     final footer = tester.getRect(footerRow());
+    expect(footer.right - save.right, lessThan(32));
+  });
+
+  testWidgets('four verbs on a phone take two lines: Remove across from Report, then Cancel beside Save', (tester) async {
+    // Stacking the trailing group alone leaves Remove beside a column of three buttons, Report
+    // over Cancel over Save. The pair that closes the pane keeps a line, and the other two share one.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildHaLoTheme(Brightness.light),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 340,
+              child: haloDialogFooterRow(
+                destructive: TextButton.icon(onPressed: null, icon: const Icon(Icons.delete_outline), label: const Text('Remove')),
+                secondary: const TextButton(onPressed: null, child: Text('Report')),
+                cancel: const TextButton(onPressed: null, child: Text('Cancel')),
+                actions: const [FilledButton(onPressed: null, child: Text('Save'))],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final footer = tester.getRect(footerRow());
+    final remove = tester.getRect(find.text('Remove'));
+    final report = tester.getRect(find.text('Report'));
+    final cancel = tester.getRect(find.text('Cancel'));
+    final save = tester.getRect(find.text('Save'));
+    expect(report.center.dy, remove.center.dy, reason: 'Report shares the first line with Remove');
+    expect(save.center.dy, cancel.center.dy, reason: 'Cancel and Save share the second line');
+    expect(report.bottom, lessThan(save.top));
+    expect(footer.right - report.right, lessThan(32), reason: 'Report at the trailing edge, across from Remove');
     expect(footer.right - save.right, lessThan(32));
   });
 

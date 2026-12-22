@@ -319,7 +319,7 @@ class PlaceholderRadioSession implements TransceiverSession, CwKeyerSession, Voi
 
   @override
   void startUpdates() {
-    // One word, in the equipment report: a green row moving through
+    // One word, in its editor and the equipment report: a green row moving through
     // frequencies is exactly what a real rig looks like, and what says
     // "no rig" on the row is the catalogue name.
     _sink.reportDiagnostic(t.settings.station.placeholderDiagnostic);

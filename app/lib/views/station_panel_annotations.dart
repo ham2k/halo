@@ -5,27 +5,11 @@
 // which channel another client already holds, an antenna switch's current
 // routing, wiring and antenna links, and where a rotator points. Labels,
 // read-only rows and commands only — every value the form saves is still the
-// driver's, but for the tags the station knows the entry by.
+// driver's.
 
 part of 'station_panel.dart';
 
 extension _EditorAnnotations on StationPanel {
-  /// The entry's tags, which `tag:` addresses find it by (station-model.md § 8.2).
-  Map<String, dynamic> _tagsElement(BuildContext context) {
-    final st = context.t.settings.station;
-    return {
-      'type': 'field',
-      'fieldType': 'multiselect',
-      'freeform': true,
-      'key': equipmentTagsConfigKey,
-      'label': st.tags,
-      'itemLabel': st.tag,
-      'description': st.tagsDescription,
-      'pattern': equipmentTagPattern.pattern,
-      'patternError': st.tagInvalid,
-    };
-  }
-
   /// A radio's own settings that act as they are touched, under More: whether HaLo adjusts an
   /// Icom's bandscope, where the scope is the radio's own screen, and a Flex's Full Duplex, which
   /// the radio holds for every slice and every client, shown as the radio last said once it has.
@@ -423,9 +407,10 @@ extension _EditorAnnotations on StationPanel {
     {'value': '$_newAntennaAction$key', 'label': st.switchNewAntenna, 'isAction': true},
   ];
 
-  /// Runs a "New Antenna…" option: the antenna's own editor over this one, and the antenna it
-  /// adds picked for the field the option sits in, with [elements] offering it. Null for any other
-  /// action; no update when the operator cancels, which leaves the field as it was.
+  /// Runs a "New Antenna…" option: an antenna added at once and opened in its own editor over this
+  /// one, then picked for the field the option sits in, with [elements] offering it. Null for any
+  /// other action; no update when the operator removes it in its editor, which leaves the field as
+  /// it was.
   ///
   /// Added as wiring only, never as the set's antenna: picked, routing would throw the switch onto
   /// an antenna the operator was only describing.
@@ -433,15 +418,16 @@ extension _EditorAnnotations on StationPanel {
     if (!actionKey.startsWith(_newAntennaAction)) return null;
     final st = context.t.settings.station;
     final type = _supportedVariants(antennaModel).first;
-    final values = await _editValues(context, model: antennaModel, type: type, name: _cat.suggestedNameFor(type.key), config: const {});
-    if (values == null) return const FormActionResult();
+    final EquipmentNode added;
     try {
-      final added = await _cat.addNode(typeKey: values.typeKey, name: values.name, config: values.config, designate: false);
-      return FormActionResult(fieldUpdates: {actionKey.substring(_newAntennaAction.length): added.uuid}, elements: elements());
+      added = await _cat.addNode(typeKey: type.key, name: _cat.suggestedNameFor(type.key), config: type.defaultConfig, designate: false);
     } catch (e, stack) {
       ErrorReportingService.report(e, stack, context: 'station:new-antenna', told: true);
       return FormActionResult(message: st.newAntennaFailed);
     }
+    if (context.mounted) await _openEditor(context, model: antennaModel, type: type, node: added);
+    if (_cat.nodeFor(added.uuid) == null) return const FormActionResult();
+    return FormActionResult(fieldUpdates: {actionKey.substring(_newAntennaAction.length): added.uuid}, elements: elements());
   }
 
   /// [options] with [stored] added where it is not among them: a select whose value is none of
@@ -518,38 +504,42 @@ extension _EditorAnnotations on StationPanel {
     ];
   }
 
-  /// The last row of Connection, for saved equipment: Connect or
-  /// Disconnect, and beside it what the connection says — why it failed,
-  /// that it is getting there, or what the equipment reports once it is up.
-  ///
-  /// Connect reaches the equipment as SAVED, not as edited in the form, as
-  /// the station row's plug does. Here as well as on that row: Connect
-  /// pressed in this pane fails where the row's own message is out of sight.
-  Map<String, dynamic> _connectionRow(BuildContext context, EquipmentNode node) {
+  /// The last rows of Connection: Connect or Disconnect, and beside it what the connection says —
+  /// why it failed, in full, that it is getting there, or what the equipment reports once it is
+  /// up — then what it says of itself. Here as well as on the station row: Connect pressed in this
+  /// pane fails where the row's own message is out of sight.
+  List<Map<String, dynamic>> _connectionRow(BuildContext context, EquipmentNode node) {
     final st = context.t.settings.station;
     final state = _cat.stateFor(node.uuid);
     final connected = state.status == EquipmentStatus.connected;
-    // Green for a connection that is up and well, red for one that failed or
-    // has a problem, as the station rows color them.
-    final healthy = connected && !state.stale && state.problem == null;
-    final troubled = state.status == EquipmentStatus.error || (connected && (state.stale || state.problem != null));
-    return {
-      'type': 'row',
-      'elements': [
-        {
-          'type': 'action',
-          'style': 'plain',
-          'key': connected ? _disconnectAction : _connectAction,
-          'label': connected ? st.disconnect : st.connect,
-          // The plug the station row draws, and in its colors.
-          'icon': connected ? 'power-plug' : 'power-plug-off',
-          if (connected) 'tone': 'connected',
-          'flex': 0,
-          'busy': state.status == EquipmentStatus.connecting || state.status == EquipmentStatus.disconnecting,
-        },
-        {'type': 'markdown', 'text': _connectionStatus(context, node, state), if (healthy) 'tone': 'connected' else if (troubled) 'tone': 'error'},
-      ],
+    // The plug and the line beside it in the link's colors, as the station rows draw them.
+    final tone = switch (deviceLinkOf(state)) {
+      DeviceLink.up => 'connected',
+      DeviceLink.failed => 'error',
+      DeviceLink.idle => 'idle',
     };
+    return [
+      {
+        'type': 'row',
+        'elements': [
+          {
+            'type': 'action',
+            'style': 'plain',
+            'key': connected ? _disconnectAction : _connectAction,
+            'label': connected ? st.disconnect : st.connect,
+            'icon': connected ? 'power-plug' : 'power-plug-off',
+            'tone': tone,
+            'flex': 0,
+            'busy': state.status == EquipmentStatus.connecting || state.status == EquipmentStatus.disconnecting,
+          },
+          // The whole message, where a row has room for two lines of it.
+          {'type': 'markdown', 'text': deviceTrouble(state) ?? _connectionStatus(context, node, state), if (tone != 'idle') 'tone': tone},
+        ],
+      },
+      // What the device says of itself — its serial number, firmware, the version it speaks —
+      // which no row shows.
+      if (state.diagnostic case final details? when details.isNotEmpty) {'type': 'markdown', 'text': details},
+    ];
   }
 
   String _connectionStatus(BuildContext context, EquipmentNode node, EquipmentState state) {

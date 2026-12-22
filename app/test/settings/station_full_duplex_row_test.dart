@@ -87,8 +87,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // Full Duplex is the radio's state, not a setting of its entry: a Save must not write it into
-  // the record, where it would claim a state the radio has since left.
+  // Full Duplex is the radio's state, not a setting of its entry: the editor's saves must not
+  // write it into the record, where it would claim a state the radio has since left.
   testWidgets('a radio with full duplex offers it in its editor, sent to the radio as it is touched', (tester) async {
     final (rig, services, uuid) = await openEditor(tester);
     await tapDuplex(tester);
@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(ticked(tester), isTrue, reason: 'the radio said yes, and the box follows it');
 
-    await tester.tap(find.text(t.common.save).last);
+    await tester.tap(find.text(t.common.done).last);
     await tester.pumpAndSettle();
     expect(services.cat.nodeFor(uuid)!.config.containsKey('fullDuplex'), isFalse);
     await tester.runAsync(() => services.cat.disconnect(uuid));

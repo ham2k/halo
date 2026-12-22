@@ -85,6 +85,35 @@ Map<String, String> parseAgFields(String payload) {
   return (noun: parts[0], index: parts[1]);
 }
 
+/// The switch's own account of itself, from `info get`.
+class AgInfo {
+  final String? firmware;
+  final String? serial;
+  final String? name;
+
+  /// How many device ports and antenna ports the box has — `ports=2
+  /// antennas=8` on an 8x2. What it is BUILT with, which says nothing about
+  /// which side the operator wired their radios to; that stays a setting.
+  final int? ports;
+  final int? antennas;
+
+  const AgInfo({this.firmware, this.serial, this.name, this.ports, this.antennas});
+
+  static AgInfo parse(String payload) {
+    final f = parseAgFields(payload);
+    return AgInfo(
+      firmware: f['v'],
+      serial: f['serial'],
+      // The switch substitutes underscores for spaces in a name the operator
+      // typed with them ("Antenna_Genius"), and does the same for antenna
+      // names — so both are put back here rather than at each display site.
+      name: f['name']?.replaceAll('_', ' '),
+      ports: int.tryParse(f['ports'] ?? ''),
+      antennas: int.tryParse(f['antennas'] ?? ''),
+    );
+  }
+}
+
 /// One line of `antenna list`.
 ///
 /// `tx=`/`rx=` are 16-bit band bitmasks indexed by the switch's own band

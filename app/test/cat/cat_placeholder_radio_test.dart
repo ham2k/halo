@@ -429,13 +429,13 @@ void main() {
 
     testWidgets('one added from the dialog can connect', (tester) async {
       await pickPlaceholder(tester);
-      await tester.tap(find.text(t.common.save));
+      await tester.tap(find.text(t.common.done));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final node = services.cat.nodes.single;
-      // The trap: the form returns only the fields it rendered, so a number
-      // the placeholder validates and no field prefilled fails its own check
-      // at connect.
+      // The trap: a node added with only what a form rendered lacks a number
+      // the placeholder validates and no field prefilled, and fails its own
+      // check at connect.
       expect(registry.typeFor(node.typeKey)!.validate(node.config), isNull);
     });
 
