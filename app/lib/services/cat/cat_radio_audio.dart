@@ -15,6 +15,16 @@ extension CatRadioAudio on CatService {
   /// modem reading a radio's IQ opens on it with nothing heard. Null where
   /// there is no audio (the web).
   AudioEngine? get audioEngine => HaloAudio.isSupported ? _engineAudio.engine : null;
+
+  /// Whether the operator's microphone stays open between overs on [uuid],
+  /// and opens ahead of a voice message on it (docs/design/audio.md § 5): a
+  /// connected radio in a phone mode that takes their voice through this
+  /// computer. Any other mode has no over to be ready for.
+  bool holdsMicrophone(String uuid) {
+    final state = stateFor(uuid);
+    if (state.status != EquipmentStatus.connected || superModeForMode(state.vfo.mode) != 'Phone') return false;
+    return _audioOffered && _inASet(uuid) && ((talksThroughHalo(uuid) && offersTalkAudio(uuid)) || talkCard(uuid) != null);
+  }
 }
 
 extension _RadioAudioLinks on CatService {
@@ -69,8 +79,28 @@ extension _RadioAudioLinks on CatService {
     level: (radio) => _settings.radioMuted(radio) || !operatorHears(radio) ? 0 : (_mixLevels[radio] ?? _settings.radioLevel(radio)),
     balance: mixBalance,
     ear: earInMix,
+    holdsMicrophone: holdsMicrophone,
     onOutputGone: () => unawaited(_routeHeardAgain()),
   );
+
+  /// The held microphone follows what holds it — each radio's mode and
+  /// state, its audio picks, the operator's microphone — as this service
+  /// announces them; and opens as a voice message starts on a radio's keyer.
+  void _microphoneFollows(Iterable<CatKeying> keyers) {
+    addListener(() => _radioAudio?.reviewMicrophoneHold());
+    for (final keyer in keyers) {
+      keyer.voiceStarting.addListener(() {
+        final uuid = keyer.station.localKeyingRadio;
+        if (!keyer.voiceStarting.value || uuid == null || !holdsMicrophone(uuid)) return;
+        // After the play has gone out: opening a device blocks for as long as
+        // a Bluetooth headset takes to switch profiles, which would hold the
+        // message back by as much.
+        Timer.run(() {
+          if (!_disposed) _engineAudio.warmMicrophone(uuid, why: (reason) => trafficLog?.note(_logLabel(uuid), 'audio: ahead of a voice message, $reason'));
+        });
+      });
+    }
+  }
 
   /// Every radio heard in HaLo reconnected, so its audio is routed again
   /// into the operator's headphones as they now are.

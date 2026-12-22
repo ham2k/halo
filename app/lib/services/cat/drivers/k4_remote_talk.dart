@@ -145,7 +145,7 @@ class K4RemoteTalk {
   }
 
   /// Stops the stream before EM restoration. No later timer can send
-  /// another packet and extend TX. The microphone closes with its route.
+  /// another packet and extend TX. The microphone's route goes with it.
   void unkey() {
     _timer?.cancel();
     _timer = null;

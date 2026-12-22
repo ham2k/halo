@@ -71,7 +71,15 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
     final sender => identical(sender, keyer),
   };
 
-  /// The computer's voice keyer, where this device can run one
+  /// What the keyers start besides keying: the operator's microphone, opened
+  /// ahead of a voice message (cat_radio_audio.dart), and the computer's
+  /// voice keyer, where this device can run one.
+  void _wireKeyers(VoiceAudio? voiceAudio, Future<String> Function()? voiceMessagesDirectory) {
+    (this as CatService)._microphoneFollows(_keyers.values);
+    if (voiceAudio != null && voiceAudio.isSupported && voiceMessagesDirectory != null) _wireComputerVoice(voiceAudio, voiceMessagesDirectory);
+  }
+
+  /// The computer's voice keyer
   /// (docs/design/cat.md § The computer's voice keyer): each radio's keying
   /// plays the sets through its own rig's sound device, under its own pick.
   /// Radio1's keeps the desk's recorder and the word sets, and Radio B's says

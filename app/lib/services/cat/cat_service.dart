@@ -442,8 +442,7 @@ class CatService extends ChangeNotifier
     addListener(_scheduleFlexFollows);
     addListener(_antennaChangesHeard);
     _ptt.held.addListener(_restartSilentDrops);
-    // The computer's voice keyer, where this device can run one.
-    if (voiceAudio != null && voiceAudio.isSupported && voiceMessagesDirectory != null) _wireComputerVoice(voiceAudio, voiceMessagesDirectory);
+    _wireKeyers(voiceAudio, voiceMessagesDirectory);
   }
 
   @override

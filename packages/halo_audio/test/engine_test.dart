@@ -460,5 +460,18 @@ void main() {
       expect(route.stats.running, isTrue, reason: '${route.stats}');
       input.close();
     });
+
+    test('an input device counts the frames it delivers, routed or not', () async {
+      // A microphone held open between overs runs into no route: its count
+      // still moving is what says the device is alive, where its peak
+      // cannot tell a dead one from a muted one.
+      final input = engine.openInput();
+      final first = input.framesIn;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(input.framesIn, greaterThan(first));
+      expect(engine.addPulled().framesIn, -1, reason: 'a sink takes nothing in');
+      input.close();
+      expect(input.framesIn, -1);
+    });
   });
 }

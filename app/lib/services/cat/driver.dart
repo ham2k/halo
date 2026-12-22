@@ -531,13 +531,15 @@ abstract class TalkAudioSink {
 abstract interface class TalkAudioLink {
   AudioEngine get engine;
 
-  /// Opens the microphone and routes it into [sink], for one over; the
-  /// microphone closes with the route. Null, with the reason for the CAT
-  /// recording given to [why], when the microphone will not open.
+  /// Opens the microphone, unless it is held open between overs, and routes
+  /// it into [sink] for one over (docs/design/audio.md § 5). Null, with the
+  /// reason for the CAT recording given to [why], when the microphone will
+  /// not open.
   TalkRoute? speak(AudioEndpoint sink, {required void Function(String reason) why});
 }
 
-/// One over's microphone and its route.
+/// One over's route from the microphone; closing it lets the microphone go,
+/// or holds it for the next over.
 abstract interface class TalkRoute {
   void close();
 }

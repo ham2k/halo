@@ -165,8 +165,8 @@ class FlexDaxTalk {
     return true;
   }
 
-  /// After the unkey has gone: the gate shut at once, the microphone a
-  /// moment later, and silence until the radio is off the air.
+  /// After the unkey has gone: the gate shut at once, the microphone's route
+  /// a moment later, and silence until the radio is off the air.
   void unkey() {
     final endpoint = _endpoint;
     if (endpoint == null) return;
@@ -183,7 +183,7 @@ class FlexDaxTalk {
     });
   }
 
-  /// Ends the stream and the microphone. Safe to call more than once.
+  /// Ends the stream and the microphone's route. Safe to call more than once.
   void stop() {
     if (_stopped) return;
     _stopped = true;

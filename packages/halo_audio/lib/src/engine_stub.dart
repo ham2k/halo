@@ -70,6 +70,7 @@ class AudioEndpoint {
   AudioReceiverStats get receiverStats => throw UnsupportedError('halo_audio: no audio on this platform');
 
   double takePeak() => 0;
+  int get framesIn => -1;
 
   AudioProbe? get probe => null;
 

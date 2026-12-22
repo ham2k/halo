@@ -212,16 +212,35 @@ sends its own DAX audio and HaLo's stream would take its place. On a Flex
 the session owns a `dax_tx` stream on the engine's socket once it is bound
 (`flex_dax_talk.dart`). The key claims it (`stream set tx=1`), starts
 sending silence, opens the microphone and routes it in, then turns DAX on,
-sends `xmit 1` and opens the gate. The unkey shuts the gate first, closes
-the microphone once the gate's ramp is through, and keeps feeding silence
-for 150 ms past the `xmit 0`. If the stream is not granted, or the
-microphone will not open, nothing is keyed. The radio's own mic is not
-what the operator is speaking into. The microphone is open only for the
-over, so the system shows it listening only while HaLo transmits. The
-operator hears whatever the radio's monitor puts on the slice's audio;
-HaLo adds nothing of its own. The sender runs on the computer's clock and
-is not slaved to the radio's: with the key capped at a minute, 50 ppm
-comes to 3 ms.
+sends `xmit 1` and opens the gate. The unkey shuts the gate first, takes
+the microphone's route away once the gate's ramp is through, and keeps
+feeding silence for 150 ms past the `xmit 0`. If the stream is not granted,
+or the microphone will not open, nothing is keyed. The radio's own mic is
+not what the operator is speaking into. The operator hears whatever the
+radio's monitor puts on the slice's audio; HaLo adds nothing of its own.
+The sender runs on the computer's clock and is not slaved to the radio's:
+with the key capped at a minute, 50 ppm comes to 3 ms.
+
+**The microphone stays open between overs in a phone mode.** Opening a
+device at each key takes long enough to clip the first syllable, and a
+Bluetooth headset switches profiles, its sound changing, every time its
+microphone opens or closes. So once an over ends on a radio connected in a
+phone mode that takes the operator's voice through this computer
+(`CatService.holdsMicrophone`), the microphone stays open for five minutes,
+counted again from each over, and the next over routes the same device in.
+A voice message starting on such a radio opens it ahead of time, since the
+operator may break in at any moment. Anywhere else it closes with the
+over, so the system shows it listening only while HaLo transmits or is
+about to: it closes at once when the radio leaves the phone modes or
+drops, or the operator picks another microphone
+(`RadioAudio.reviewMicrophoneHold`), and a device that goes away is opened
+again at the next over. So is one that stops delivering while held, as a
+device the system left started across a sleep, or under a sound server
+that restarted, can: its frame count (`AudioEndpoint.framesIn`) standing
+still for a quarter second, where its peak could not tell it from a muted
+microphone. Reused, it would carry every over as silence with nothing to
+say so. A held microphone is no part of the loop latency
+measurement (§ 8) until an over routes it.
 
 **The voice keyer becomes a source.** A recording plays into the transmit
 route through the gate like the microphone does, and `PacedTransmitAudio`'s
@@ -403,8 +422,8 @@ left and right, and routed to the operator's headphones while the radio is
 connected (`RadioAudio.hearCard`): a radio switched off is not heard as its
 codec's hiss. A card that is not there, or will not open, is said on the
 radio's row, and looked for again at the radio's next connect. Its transmit
-audio is the card's output: the operator's key on the radio opens their
-microphone into the card for the over and keys the radio with its computer
+audio is the card's output: the operator's key on the radio routes their
+microphone (§ 5) into the card for the over and keys the radio with its computer
 audio (`ComputerAudioPttSession`), as the voice keyer does, and a source the
 radio refuses lets go of the key and says so on the radio's row. Offered only
 on a radio whose session says it switches to computer audio, so known once it

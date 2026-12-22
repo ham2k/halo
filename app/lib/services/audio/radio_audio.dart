@@ -87,6 +87,8 @@ class RadioAudio {
     double Function(String radio)? level,
     double Function(String radio)? balance,
     So2rEar? Function(String radio)? ear,
+    bool Function(String radio)? holdsMicrophone,
+    int Function(AudioEndpoint microphone)? microphoneFrames,
     this._onOutputGone,
     this._cardsWatchEvery = soundCardsFresh,
   }) : _newEngine = engine ?? AudioEngine.new,
@@ -104,7 +106,9 @@ class RadioAudio {
        _volume = volume ?? _unity,
        _level = level ?? _unityFor,
        _balance = balance ?? _centred,
-       _ear = ear ?? _noEar;
+       _ear = ear ?? _noEar,
+       _holdsMicrophone = holdsMicrophone ?? _never,
+       _microphoneFrames = microphoneFrames ?? _framesIn;
 
   final AudioEngine Function() _newEngine;
   final List<AudioDevice> Function() _outputs;
@@ -141,6 +145,15 @@ class RadioAudio {
   /// level, as with no switcher. Read with the gains ([applyGains]).
   final So2rEar? Function(String radio) _ear;
 
+  /// Whether the microphone stays open for [microphoneHold] once an over on
+  /// a radio ends, and opens ahead of a voice message on it
+  /// ([warmMicrophone]): read at the end of each over, and again at every
+  /// [reviewMicrophoneHold].
+  final bool Function(String radio) _holdsMicrophone;
+
+  /// The frames a held microphone has delivered so far ([AudioEndpoint.framesIn]).
+  final int Function(AudioEndpoint microphone) _microphoneFrames;
+
   /// The station's output went away (unplugged): every radio heard on it
   /// has to be routed again, into it once it is back or to say it is not.
   final void Function()? _onOutputGone;
@@ -153,6 +166,8 @@ class RadioAudio {
   static double _unityFor(String radio) => 1;
   static double _centred(String radio) => 0;
   static So2rEar? _noEar(String radio) => null;
+  static bool _never(String radio) => false;
+  static int _framesIn(AudioEndpoint microphone) => microphone.framesIn;
   AudioEngine? _engine;
 
   /// The output devices open, by the device they were asked for ('' for
@@ -191,16 +206,21 @@ class RadioAudio {
   }
 
   /// The endpoints the operator's audio runs through now, each with what it
-  /// is and, for a radio's receive or transmit, the radio's uuid.
+  /// is and, for a radio's receive or transmit, the radio's uuid. A
+  /// microphone held between overs runs into nothing: listed, its probe
+  /// would hear the room through a measurement whose over the stimulus
+  /// carries.
   List<({AudioEndpoint endpoint, LoopRole role, String? radio})> get loopEndpoints {
     _roles.removeWhere((endpoint, _) => endpoint.isClosed);
     _heardThrough.removeWhere((endpoint, _) => endpoint.isClosed);
-    return [for (final MapEntry(key: endpoint, value: (:role, :radio)) in _roles.entries) (endpoint: endpoint, role: role, radio: radio)];
+    return [
+      for (final MapEntry(key: endpoint, value: (:role, :radio)) in _roles.entries)
+        if (_overs > 0 || !identical(endpoint, _held)) (endpoint: endpoint, role: role, radio: radio),
+    ];
   }
 
   /// Opened in place of the operator's microphone for each over while set:
-  /// a test tone, for the loop latency measurement. Closed with the over, as
-  /// the microphone is.
+  /// a test tone, for the loop latency measurement. Closed with the over.
   AudioEndpoint Function(AudioEngine engine)? talkStimulus;
 
   /// The sound cards this computer lists each way, each with how many
@@ -456,8 +476,8 @@ class RadioAudio {
   final _channelOf = <AudioEndpoint, AudioChannel>{};
 
   /// The over going out through a sound card ([speakToCard]): the
-  /// microphone and the card, closed together after it.
-  ({AudioEndpoint microphone, AudioEndpoint card})? _cardOver;
+  /// microphone's route and the card, closed together after it.
+  ({TalkRoute over, AudioEndpoint card})? _cardOver;
 
   /// Opens the operator's microphone and [card], a sound card on this
   /// computer, and routes the one into the other, for one over: a radio on
@@ -477,30 +497,21 @@ class RadioAudio {
       why(t.settings.station.audioProblemTalkCardOpen);
       return false;
     }
-    final microphone = _openMicrophone(why);
-    if (microphone == null) {
+    final over = _speak(output, radio, why);
+    if (over == null) {
       output.close();
       return false;
     }
-    try {
-      engine.connect(microphone, output, start: _talkStart, max: _talkMax);
-    } on ArgumentError {
-      microphone.close();
-      output.close();
-      why(t.settings.station.audioProblemMicrophoneOpen);
-      return false;
-    }
-    _noteRole(output, LoopRole.transmit, radio);
-    _cardOver = (microphone: microphone, card: output);
+    _cardOver = (over: over, card: output);
     return true;
   }
 
-  /// Closes the over [speakToCard] opened: the microphone first, so the card
-  /// is not left playing what it last had.
+  /// Closes the over [speakToCard] opened: the microphone's route first, so
+  /// the card is not left playing what it last had.
   void endCardOver() {
     final over = _cardOver;
     _cardOver = null;
-    over?.microphone.close();
+    over?.over.close();
     over?.card.close();
   }
 
@@ -508,32 +519,153 @@ class RadioAudio {
   TalkAudioLink talkLink({String? radio}) => _Talk(this, radio);
 
   TalkRoute? _speak(AudioEndpoint sink, String? radio, void Function(String reason) why) {
-    final microphone = _openMicrophone(why);
-    if (microphone == null) return null;
+    final stimulus = talkStimulus;
+    final source = stimulus == null ? _heldMicrophone(why) : stimulus(engine);
+    if (source == null) return null;
+    if (stimulus != null) _noteRole(source, LoopRole.stimulus);
+    final AudioRoute route;
     try {
-      engine.connect(microphone, sink, start: _talkStart, max: _talkMax);
+      route = engine.connect(source, sink, start: _talkStart, max: _talkMax);
     } on ArgumentError {
-      // Closed: left open, the system shows HaLo listening for nothing.
-      microphone.close();
+      if (stimulus != null) {
+        source.close();
+      } else if (_overs == 0) {
+        _holdFor(radio);
+      }
       why(t.settings.station.audioProblemMicrophoneOpen);
       return null;
     }
     _noteRole(sink, LoopRole.transmit, radio);
-    return _Over(microphone);
+    // The stimulus is the measurement's, opened for this over alone.
+    if (stimulus != null) return _Over(source.close);
+    _overs++;
+    _holdTimer?.cancel();
+    return _Over(() {
+      try {
+        route.disconnect();
+      } on StateError {
+        // The engine closed first: its routes went with it.
+      }
+      if (_overs > 0 && --_overs == 0) _holdFor(radio);
+    });
   }
 
-  /// The operator's microphone, opened for one over and closed after it: an
-  /// open microphone is one the system shows as listening, and HaLo listens
-  /// only to transmit.
-  AudioEndpoint? _openMicrophone(void Function(String reason) why) {
-    if (talkStimulus case final stimulus?) {
-      final source = stimulus(engine);
-      _noteRole(source, LoopRole.stimulus);
-      return source;
-    }
+  /// How long the operator's microphone stays open after an over or a voice
+  /// message on a radio that holds it ([_holdsMicrophone]), for the next
+  /// over: opening a device takes long enough to clip the first syllable,
+  /// and a Bluetooth headset switches profiles, its sound changing, each
+  /// time its microphone opens or closes.
+  static const microphoneHold = Duration(minutes: 5);
+
+  /// The operator's microphone while it is open: for the overs routed from
+  /// it ([_overs]), and between them while it is held ([_holdTimer]). An
+  /// open microphone is one the system shows as listening, so it is never
+  /// open past an over except for a radio that holds it.
+  AudioEndpoint? _held;
+
+  /// The device [_held] was opened for, as [_deviceKey] names it.
+  String? _heldKey;
+
+  /// The radio the microphone was last used or opened ahead for, whose
+  /// [_holdsMicrophone] keeps it open.
+  String? _heldFor;
+
+  /// [_held]'s frames when it was last known to be delivering, and when that
+  /// was, on the real clock: how long a device was quiet is not the
+  /// operator's time travel.
+  int _heldFrames = 0;
+  int _heldSeenAt = 0;
+
+  /// The overs routed from [_held] now.
+  int _overs = 0;
+  Timer? _holdTimer;
+
+  /// Whether the operator's microphone is open now.
+  @visibleForTesting
+  bool get microphoneOpen => !(_held?.isClosed ?? true);
+
+  static String _deviceKey(({String? id, String? name})? device) => device == null ? '' : device.id ?? device.name ?? '';
+
+  /// How long a held microphone may deliver nothing before the next over
+  /// opens it again: a device delivers every few milliseconds, and one just
+  /// opened takes a moment to start.
+  static const microphoneSilentFor = Duration(milliseconds: 250);
+
+  /// The operator's microphone, opened unless it is held open already. One
+  /// held for a device no longer picked is closed and the pick opened,
+  /// except under a live over, which keeps the one it has. So is one that
+  /// stopped delivering while held: a device the system left started as it
+  /// slept or its sound server restarted carries every over as silence,
+  /// with nothing to say so.
+  AudioEndpoint? _heldMicrophone(void Function(String reason) why) {
+    final wanted = _deviceKey(_microphone());
+    if (_held case final held? when !held.isClosed && (_overs > 0 || (_heldKey == wanted && _delivering(held)))) return held;
+    _releaseMicrophone();
     final microphone = _openOperatorMicrophone(why);
-    if (microphone != null) _noteRole(microphone, LoopRole.microphone);
+    if (microphone == null) return null;
+    _noteRole(microphone, LoopRole.microphone);
+    _held = microphone;
+    _heldKey = wanted;
+    _heldFrames = _microphoneFrames(microphone);
+    _heldSeenAt = realNowMillis();
+    // Unplugged, or its Bluetooth link dropped: the next over opens it again.
+    microphone.gone.then((_) {
+      if (identical(_held, microphone)) _releaseMicrophone();
+    }).ignore();
     return microphone;
+  }
+
+  /// Whether [held] delivered since it was last seen to, where long enough
+  /// has passed to tell.
+  bool _delivering(AudioEndpoint held) {
+    final now = realNowMillis();
+    if (now - _heldSeenAt < microphoneSilentFor.inMilliseconds) return true;
+    final frames = _microphoneFrames(held);
+    if (frames == _heldFrames) return false;
+    _heldFrames = frames;
+    _heldSeenAt = now;
+    return true;
+  }
+
+  /// Opens the operator's microphone ahead of an over on [radio] — a voice
+  /// message starting, which the operator may break into at any moment —
+  /// and holds it for [microphoneHold], where [radio] holds it at all. One
+  /// that will not open is given to [why] for the record; the over that
+  /// needs it opens it again, and says so on the radio's row.
+  void warmMicrophone(String radio, {required void Function(String reason) why}) {
+    if (_overs > 0 || talkStimulus != null || !_holdsMicrophone(radio)) return;
+    if (_heldMicrophone(why) == null) return;
+    _holdFor(radio);
+  }
+
+  /// Closes a microphone held between overs once what held it changed: its
+  /// radio out of a phone mode or gone, or another microphone picked.
+  void reviewMicrophoneHold() {
+    if (_held == null || _overs > 0) return;
+    if (!_holds(_heldFor)) _releaseMicrophone();
+  }
+
+  bool _holds(String? radio) => radio != null && _heldKey == _deviceKey(_microphone()) && _holdsMicrophone(radio);
+
+  /// With no over routed from it, keeps the microphone open for [radio]'s
+  /// next over, or closes it.
+  void _holdFor(String? radio) {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _heldFor = radio;
+    if (_held == null) return;
+    if (!_holds(radio)) return _releaseMicrophone();
+    _holdTimer = Timer(microphoneHold, _releaseMicrophone);
+  }
+
+  void _releaseMicrophone() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    final held = _held;
+    _held = null;
+    _heldKey = null;
+    _heldFor = null;
+    held?.close();
   }
 
   AudioEndpoint? _openOperatorMicrophone(void Function(String reason) why) {
@@ -612,6 +744,12 @@ class RadioAudio {
     _heardThrough.clear();
     _applied.clear();
     _cardOver = null;
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _held = null;
+    _heldKey = null;
+    _heldFor = null;
+    _overs = 0;
     _cardInputs.clear();
     _channelOf.clear();
     _open.clear();
@@ -652,12 +790,16 @@ class _Talk implements TalkAudioLink {
   TalkRoute? speak(AudioEndpoint sink, {required void Function(String reason) why}) => _audio._speak(sink, _radio, why);
 }
 
-/// One over: the microphone, whose route goes with it.
+/// One over: the route from the microphone, and what ends with it.
 class _Over implements TalkRoute {
-  _Over(this._microphone);
+  _Over(this._end);
 
-  final AudioEndpoint _microphone;
+  void Function()? _end;
 
   @override
-  void close() => _microphone.close();
+  void close() {
+    final end = _end;
+    _end = null;
+    end?.call();
+  }
 }

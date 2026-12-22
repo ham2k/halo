@@ -193,6 +193,11 @@ HALO_AUDIO_API int halo_audio_engine_sender_stats(HaloAudioEngine* engine, int32
 /// The loudest sample through [endpoint] since the last call, 0..1, or -1.
 HALO_AUDIO_API float halo_audio_engine_take_peak(HaloAudioEngine* engine, int32_t endpoint);
 
+/// The frames a source has passed on since it opened, or -1 for no source:
+/// a capture device the system left started while it delivers nothing stops
+/// counting, where its peak cannot tell it from a muted microphone.
+HALO_AUDIO_API int64_t halo_audio_engine_frames_in(HaloAudioEngine* engine, int32_t endpoint);
+
 // --- The onset probe ----------------------------------------------------------
 //
 // Times a sound's arrival at each endpoint, for measuring a radio loop's

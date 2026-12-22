@@ -39,6 +39,7 @@ final _engineRouteStats = _lib.lookupFunction<Int32 Function(Pointer<Void>, Int3
   'halo_audio_engine_route_stats',
 );
 final _engineTakePeak = _lib.lookupFunction<Float Function(Pointer<Void>, Int32), double Function(Pointer<Void>, int)>('halo_audio_engine_take_peak');
+final _engineFramesIn = _lib.lookupFunction<Int64 Function(Pointer<Void>, Int32), int Function(Pointer<Void>, int)>('halo_audio_engine_frames_in');
 final _engineNowUs = _lib.lookupFunction<Double Function(), double Function()>('halo_audio_engine_now_us');
 final _engineProbeArm = _lib.lookupFunction<Void Function(Pointer<Void>, Int32, Float, Float), void Function(Pointer<Void>, int, double, double)>(
   'halo_audio_engine_probe_arm',
@@ -396,6 +397,12 @@ class AudioEndpoint {
 
   /// The loudest sample through this endpoint since the last call, 0..1.
   double takePeak() => _closed ? 0 : _engineTakePeak(engine._live, id);
+
+  /// The frames this source has passed on since it opened: one that stops
+  /// counting while open is a device the system left started that delivers
+  /// nothing, which [takePeak] cannot tell from a muted microphone. -1 once
+  /// closed, or for a sink.
+  int get framesIn => _closed || engine._handle == nullptr ? -1 : _engineFramesIn(engine._handle, id);
 
   /// What the onset probe ([AudioEngine.armProbe]) has seen here; null once
   /// the endpoint is closed.

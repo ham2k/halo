@@ -437,6 +437,8 @@ typedef struct Endpoint {
   int gate_was_open;  // the sink's thread's
   float gate_gain;    // the sink's thread's
   volatile ma_uint32 peak;
+  // A source's frames so far, written by its thread alone.
+  volatile ma_uint64 frames_in;
   int has_device;
   ma_device device;
   volatile ma_bool32 closing;
@@ -669,6 +671,7 @@ static void source_process(Endpoint* ep, const float* in, ma_uint32 frames) {
     if (s > loudest) loudest = s;
   }
   raise_peak(&ep->peak, loudest);
+  ma_atomic_store_64(&ep->frames_in, ma_atomic_load_64(&ep->frames_in) + frames);
   probe_process(ep, in, frames);
   leave(ep);
 }
@@ -1205,6 +1208,12 @@ int halo_audio_engine_route_stats(HaloAudioEngine* engine, int32_t route, double
   out[HALO_AUDIO_ROUTE_STAT_DROPPED] = ma_atomic_load_32(&b->dropped);
   out[HALO_AUDIO_ROUTE_STAT_RUNNING] = ma_atomic_load_32(&b->stat_running);
   return 0;
+}
+
+int64_t halo_audio_engine_frames_in(HaloAudioEngine* engine, int32_t endpoint) {
+  Endpoint* ep = find_endpoint(engine, endpoint);
+  if (ep == NULL || !is_source(ep)) return -1;
+  return (int64_t)ma_atomic_load_64(&ep->frames_in);
 }
 
 float halo_audio_engine_take_peak(HaloAudioEngine* engine, int32_t endpoint) {

@@ -52,7 +52,7 @@ class _Transport extends EquipmentTransport {
 
 /// An IC-7300 on its USB codec: keyed from CAT, with its transmit audio
 /// switched to the computer's for a key that sends it.
-class _Rig implements TransceiverSession, ComputerAudioPttSession {
+class _Rig implements TransceiverSession, ComputerAudioPttSession, VoiceKeyerSession {
   final keys = <String>[];
 
   /// Where it reports, to speak as the radio.
@@ -91,6 +91,18 @@ class _Rig implements TransceiverSession, ComputerAudioPttSession {
   void teardown() {}
   @override
   Duration? get expectedUpdateInterval => null;
+  @override
+  int get voiceMemoryCount => 4;
+  @override
+  bool get canRecordVoice => false;
+  @override
+  Duration get voiceMemoryCeiling => const Duration(seconds: 30);
+  @override
+  void playVoiceMemory(int n) => keys.add('play $n');
+  @override
+  void recordVoiceMemory(int n) {}
+  @override
+  void stopVoice() {}
 }
 
 class _RigDriver extends EquipmentDriver {
@@ -162,7 +174,13 @@ void main() {
     listed = [codec];
     final transport = _Transport();
     final serial = _Transport(SerialTransport.transportKey);
-    audio = RadioAudio(outputs: () => listed, inputs: () => listed, ear: (radio) => cat.earInMix(radio), cardsWatchEvery: cardsWatch);
+    audio = RadioAudio(
+      outputs: () => listed,
+      inputs: () => listed,
+      ear: (radio) => cat.earInMix(radio),
+      holdsMicrophone: (radio) => cat.holdsMicrophone(radio),
+      cardsWatchEvery: cardsWatch,
+    );
     cat = CatService(
       settings,
       radio: radio,
@@ -626,6 +644,48 @@ void main() {
       cat.togglePtt(rig.uuid);
       expect(rigs.single.keys, ['on']);
       expect(audio.talksToCard, isFalse);
+    });
+
+    // docs/design/audio.md § 5: held between overs only where the next one
+    // is phone, so a radio moved to CW or FT8 does not leave the system
+    // showing the microphone listening.
+    test('stays open after an over in a phone mode, and closes as the radio leaves it', () async {
+      final rig = await aRig();
+      await cat.setTalkCard(rig.uuid, codec);
+      await cat.connect(rig.uuid);
+      rigs.last.sink.report(const VfoReading(freqKHz: 14250, mode: 'USB'));
+      cat.togglePtt(rig.uuid);
+      cat.togglePtt(rig.uuid);
+      expect(audio.talksToCard, isFalse);
+      expect(audio.microphoneOpen, isTrue);
+      rigs.last.sink.report(const VfoReading(freqKHz: 14050, mode: 'CW'));
+      expect(audio.microphoneOpen, isFalse);
+    });
+
+    test('closes with its over outside a phone mode', () async {
+      final rig = await aRig();
+      await cat.setTalkCard(rig.uuid, codec);
+      await cat.connect(rig.uuid);
+      rigs.last.sink.report(const VfoReading(freqKHz: 14074, mode: 'DATA-U'));
+      cat.togglePtt(rig.uuid);
+      cat.togglePtt(rig.uuid);
+      expect(audio.microphoneOpen, isFalse);
+    });
+
+    test('opens as a voice message starts, ready for the operator to break in', () async {
+      final rig = await aRig();
+      await cat.setTalkCard(rig.uuid, codec);
+      await cat.connect(rig.uuid);
+      await cat.selectVoiceKeyingSource(VoiceKeyingSource.radio);
+      rigs.last.sink.report(const VfoReading(freqKHz: 14250, mode: 'USB'));
+      expect(audio.microphoneOpen, isFalse);
+      cat.keyer('A').playVoiceMemory(1);
+      // The play goes out first: opening the device blocks for as long as a
+      // Bluetooth headset takes to switch profiles.
+      expect(rigs.last.keys, ['play 1']);
+      expect(audio.microphoneOpen, isFalse);
+      await pumpEventQueue();
+      expect(audio.microphoneOpen, isTrue);
     });
 
     test('its radio dropping mid-over closes what went into the card', () async {
