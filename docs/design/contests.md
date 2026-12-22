@@ -85,7 +85,7 @@ and is the recommended first increment.
 | Surface | Reads | File |
 |---|---|---|
 | Day sections | `local_data.scoring.daySections` | `logging_panel.dart:370-383`, `qso_list.dart:155-163` |
-| Operation info | `local_data.scoring.operationSummary` (`dxcc`, `qsoCount.duplicates`) | `information_panel.dart:75-114` |
+| Operation info | `local_data.scoring.operationSummary` (`dxcc`, `qsoCount.count`) | `information_panel.dart:75-114` |
 | Live call info | `scoreQso → {notices, alerts}` (the hook, **not** the cache) | `call_info_panel.dart:40` |
 | Spot marking | `scoreCandidates → {key: {notices, alerts}}` (the hook, not the cache) | `spot_board_service.dart` (read by `spots_panel.dart` and `getSpots`) |
 | Carry-forward on QSO rebuild | passes `scoreCache` through untouched | `logging_panel.dart:242`, `lookup_queue_service.dart:284` |
@@ -601,6 +601,13 @@ never the checkpoint itself, so the writes its contract allows land in the
 view — one view per candidate on the spots board, which is what keeps a
 board's pass from costing a copy of the log per spot. Either fold has to be segmented, or a contest's dupe check counts
 contacts made before it started.
+
+The CANDIDATE follows the current segment only while its time is automatic. A
+draft that states a time (a contact being edited, a late one entered with a
+manual time) is a contact filed at that time, and the harness scores it under
+the segment that time falls in, as the batch pass will: a scoped scorer whose
+refs that segment does not carry returns no verdict for it. Which scorers are
+asked is still the host's choice, from the current segment.
 
 **Segments REPLACE, and they do not carry forward.** A `break`/`start` states
 what is true for the stretch that follows. A segment that names `refs` owns them

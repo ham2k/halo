@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Statistiche dell'Operazione",
-    "scoring": "Punteggio",
-    "duplicates": "Duplicati"
+    "scoring": "Punteggio"
   },
   "fyi": {
     "swrAlert": "ROS alto $swr",

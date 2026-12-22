@@ -820,7 +820,6 @@ class _Translations$loggingPanel$ro extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Statistici Operațiune';
 	@override String get scoring => 'Punctaj';
-	@override String get duplicates => 'Duplicate';
 }
 
 // Path: fyi
@@ -7994,7 +7993,6 @@ extension on TranslationsRo {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSO-uri anterioare',
 			'loggingPanel.stats' => 'Statistici Operațiune',
 			'loggingPanel.scoring' => 'Punctaj',
-			'loggingPanel.duplicates' => 'Duplicate',
 			'fyi.swrAlert' => ({required Object swr}) => 'SWR mare ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Respotare în ${seconds} s',
@@ -8170,9 +8168,9 @@ extension on TranslationsRo {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Parolă',
 			'settings.cluster.passwordDescription' => 'Doar dacă este necesară',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Parolă salvată pentru ${node}',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Parolă salvată pentru ${node}',
 			'settings.cluster.scrollback' => 'Linii păstrate',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} linii',
 			'settings.cluster.connection' => 'Conexiune',
@@ -8684,9 +8682,9 @@ extension on TranslationsRo {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger nu poate accesa un serviciu keyring pe acest calculator, deci autentificările conturilor nu pot fi stocate sau citite — conectarea unui cont va eșua până la rezolvare. Instalează și pornește **gnome-keyring**, **KWallet** sau **KeePassXC** ori deblochează keyring-ul pe care îl ai deja, apoi repornește. Logarea, exporturile și fișierele de date nu sunt afectate; sincronizarea jurnalului rămâne oprită cât timp durează această situație.',
 			'settings.accounts.noKeyringInline' => 'Autentificările nu pot fi salvate: keyring-ul acestui calculator nu poate fi accesat. Instalează și pornește gnome-keyring, KWallet sau KeePassXC ori deblochează-l pe cel pe care îl ai.',
 			'settings.accounts.noSecureStorageInline' => 'Autentificările nu pot fi salvate: stocarea securizată a acestui calculator nu poate fi accesată.',
+			'settings.station.title' => 'Configurația Stației și Control CAT',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Configurația Stației și Control CAT',
 			'settings.station.none' => 'Niciun echipament configurat',
 			'settings.station.add' => 'Adaugă',
 			'settings.station.addTitle' => 'Adaugă echipament',
@@ -9198,9 +9196,9 @@ extension on TranslationsRo {
 			'settings.station.currentRadioSettings' => 'Setările curente ale radioului',
 			'settings.station.antennaBands' => 'Benzi',
 			'settings.station.antennaType' => 'Tip de antenă',
+			'settings.station.antennaTypeRequired' => 'Alege un tip de antenă',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Alege un tip de antenă',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Verticală',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9712,9 +9710,9 @@ extension on TranslationsRo {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'una dintre: ${choices}',
 			'commands.settingExpectsNumber' => 'un număr',
 			'commands.settingVanished' => ({required Object label}) => '„${label}” nu mai este disponibil',
+			'commands.noCwKeyer' => 'Niciun radio conectat nu poate manipula CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Niciun radio conectat nu poate manipula CW',
 			'commands.noKeyer' => 'Niciun radio conectat nu poate manipula CW sau reda memorii vocale',
 			'commands.keyerNeedsOperation' => 'Deschide o operațiune pentru a folosi keyer-ul CW',
 			'commands.esmExperimentOff' => '„Enter trimite mesaje” este oprit — activează-l cu EXP ESM',
@@ -10226,9 +10224,9 @@ extension on TranslationsRo {
 			'exportSettings.defaultsDescription' => 'Setări de bază pentru toate exporturile, cu șabloane separate de nume de fișier și titlu pentru activitățile de referință și pentru alte activități. Fiecare tip de export poate avea propriile valori implicite sau setări personalizate.',
 			'exportSettings.referenceActivities' => 'Activități de Referință',
 			'exportSettings.otherActivities' => 'Alte Activități',
+			'exportSettings.adifFields' => 'Câmpuri ADIF',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'Câmpuri ADIF',
 			'exportSettings.loadFailed' => 'Setările de export nu au putut fi încărcate.',
 			'exportSettings.retry' => 'Reîncearcă',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Se folosesc nume de fișiere compacte, precum N0CALL@US-1234-20260715.adi.',

@@ -813,7 +813,6 @@ class _Translations$loggingPanel$fr extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Statistiques de l\'opération';
 	@override String get scoring => 'Score';
-	@override String get duplicates => 'Doublons';
 }
 
 // Path: fyi
@@ -7851,7 +7850,6 @@ extension on TranslationsFr {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSOs antérieurs',
 			'loggingPanel.stats' => 'Statistiques de l\'opération',
 			'loggingPanel.scoring' => 'Score',
-			'loggingPanel.duplicates' => 'Doublons',
 			'fyi.swrAlert' => ({required Object swr}) => 'ROS élevé ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'ROS ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Re-spot dans ${seconds} s',
@@ -8027,9 +8025,9 @@ extension on TranslationsFr {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Mot de passe',
 			'settings.cluster.passwordDescription' => 'Seulement si nécessaire',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Mot de passe enregistré pour ${node}',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Mot de passe enregistré pour ${node}',
 			'settings.cluster.scrollback' => 'Lignes conservées',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} lignes',
 			'settings.cluster.connection' => 'Connexion',
@@ -8541,9 +8539,9 @@ extension on TranslationsFr {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger ne peut pas joindre de service de trousseau de clés sur cet ordinateur, les identifiants de compte ne peuvent donc être ni stockés ni lus — la connexion d\'un compte échouera tant que ce ne sera pas réglé. Installez et démarrez **gnome-keyring**, **KWallet** ou **KeePassXC**, ou déverrouillez le trousseau que vous avez déjà, puis redémarrez. La saisie, les exports et les fichiers de données ne sont pas affectés ; la synchronisation du journal reste désactivée en attendant.',
 			'settings.accounts.noKeyringInline' => 'Les identifiants ne peuvent pas être enregistrés : le trousseau de clés de cet ordinateur est injoignable. Installez et démarrez gnome-keyring, KWallet ou KeePassXC, ou déverrouillez celui que vous avez.',
 			'settings.accounts.noSecureStorageInline' => 'Les identifiants ne peuvent pas être enregistrés : le stockage sécurisé de cet ordinateur est injoignable.',
+			'settings.station.title' => 'Configuration de la station et pilotage CAT',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Configuration de la station et pilotage CAT',
 			'settings.station.none' => 'Aucun matériel configuré',
 			'settings.station.add' => 'Ajouter',
 			'settings.station.addTitle' => 'Ajouter du matériel',
@@ -9055,9 +9053,9 @@ extension on TranslationsFr {
 			'settings.station.currentRadioSettings' => 'Réglages actuels de la radio',
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Type d\'antenne',
+			'settings.station.antennaTypeRequired' => 'Choisissez un type d\'antenne',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Choisissez un type d\'antenne',
 			'settings.station.antennaTypes.dipole' => 'Dipôle',
 			'settings.station.antennaTypes.vertical' => 'Verticale',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9569,9 +9567,9 @@ extension on TranslationsFr {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'une valeur parmi : ${choices}',
 			'commands.settingExpectsNumber' => 'un nombre',
 			'commands.settingVanished' => ({required Object label}) => '« ${label} » n\'est plus disponible',
+			'commands.noCwKeyer' => 'Aucune radio connectée ne peut manipuler en CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Aucune radio connectée ne peut manipuler en CW',
 			'commands.noKeyer' => 'Aucune radio connectée ne peut manipuler en CW ni lire des mémoires vocales',
 			'commands.keyerNeedsOperation' => 'Ouvrez une opération pour utiliser le keyer CW',
 			'commands.esmExperimentOff' => 'Entrée envoie les messages est désactivé — activez-le avec EXP ESM',
@@ -10083,9 +10081,9 @@ extension on TranslationsFr {
 			'exportSettings.defaultsDescription' => 'Paramètres de base pour tous les exports, avec des modèles de nom de fichier et de titre distincts pour les activités de référence et les autres activités. Chaque type d\'export peut fournir ses propres valeurs par défaut ou des paramètres personnalisés.',
 			'exportSettings.referenceActivities' => 'Activités de référence',
 			'exportSettings.otherActivities' => 'Autres activités',
+			'exportSettings.adifFields' => 'Champs ADIF',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'Champs ADIF',
 			'exportSettings.loadFailed' => 'Impossible de charger les paramètres d\'export.',
 			'exportSettings.retry' => 'Réessayer',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Noms de fichiers compacts, comme N0CALL@US-1234-20260715.adi.',

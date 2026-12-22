@@ -806,7 +806,6 @@ class _Translations$loggingPanel$ja extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'オペレーションの統計';
 	@override String get scoring => 'スコア';
-	@override String get duplicates => '重複';
 }
 
 // Path: fyi
@@ -7708,7 +7707,6 @@ extension on TranslationsJa {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '過去のQSO数: ${count} QSO',
 			'loggingPanel.stats' => 'オペレーションの統計',
 			'loggingPanel.scoring' => 'スコア',
-			'loggingPanel.duplicates' => '重複',
 			'fyi.swrAlert' => ({required Object swr}) => 'SWRが高い ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => '${seconds}秒後に再スポット',
@@ -7884,9 +7882,9 @@ extension on TranslationsJa {
 			'settings.cluster.customPort' => 'ポート',
 			'settings.cluster.password' => 'パスワード',
 			'settings.cluster.passwordDescription' => '必要な場合のみ',
+			'settings.cluster.passwordStored' => ({required Object node}) => '${node}のパスワードは保存済みです',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => '${node}のパスワードは保存済みです',
 			'settings.cluster.scrollback' => '保持する行数',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count}行',
 			'settings.cluster.connection' => '接続',
@@ -8398,9 +8396,9 @@ extension on TranslationsJa {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Loggerはこのパソコンのキーリングサービスに接続できないため、アカウントのログイン情報を保存することも読み取ることもできません。これが解決するまで、アカウントの接続は失敗します。**gnome-keyring**、**KWallet**、**KeePassXC**のいずれかをインストールして起動するか、既存のキーリングのロックを解除してから、再起動してください。ロギング、エクスポート、データファイルには影響ありません。この状態が続く間、ログの同期はオフのままです。',
 			'settings.accounts.noKeyringInline' => 'ログイン情報を保存できません: このパソコンのキーリングに接続できません。gnome-keyring、KWallet、KeePassXCのいずれかをインストールして起動するか、既存のキーリングのロックを解除してください。',
 			'settings.accounts.noSecureStorageInline' => 'ログイン情報を保存できません: このパソコンのセキュアストレージに接続できません。',
+			'settings.station.title' => 'ステーション設定とCAT制御',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'ステーション設定とCAT制御',
 			'settings.station.none' => '機器が設定されていません',
 			'settings.station.add' => '追加',
 			'settings.station.addTitle' => '機器を追加',
@@ -8912,9 +8910,9 @@ extension on TranslationsJa {
 			'settings.station.currentRadioSettings' => '現在の無線機の設定',
 			'settings.station.antennaBands' => 'バンド',
 			'settings.station.antennaType' => 'アンテナの種類',
+			'settings.station.antennaTypeRequired' => 'アンテナの種類を選択してください',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'アンテナの種類を選択してください',
 			'settings.station.antennaTypes.dipole' => 'ダイポール',
 			'settings.station.antennaTypes.vertical' => 'バーチカル',
 			'settings.station.antennaTypes.yagiBeam' => '八木 / ビーム',
@@ -9426,9 +9424,9 @@ extension on TranslationsJa {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '次のいずれか: ${choices}',
 			'commands.settingExpectsNumber' => '数値',
 			'commands.settingVanished' => ({required Object label}) => '「${label}」は利用できなくなりました',
+			'commands.noCwKeyer' => 'CWをキーイングできる無線機が接続されていません',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'CWをキーイングできる無線機が接続されていません',
 			'commands.noKeyer' => 'CWのキーイングやボイスメモリーの再生ができる無線機が接続されていません',
 			'commands.keyerNeedsOperation' => 'CWキーヤーを使うにはオペレーションを開いてください',
 			'commands.esmExperimentOff' => '「Enterでメッセージ送信」はオフです。EXP ESMでオンにしてください',
@@ -9940,9 +9938,9 @@ extension on TranslationsJa {
 			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。参照コードのあるアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートが別々になっています。エクスポート種別ごとに、独自のデフォルトやカスタム設定を持たせることができます。',
 			'exportSettings.referenceActivities' => '参照コードのあるアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
+			'exportSettings.adifFields' => 'ADIFフィールド',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIFフィールド',
 			'exportSettings.loadFailed' => 'エクスポート設定を読み込めませんでした。',
 			'exportSettings.retry' => '再試行',
 			'exportSettings.compactFileNamesDescriptionOn' => 'コンパクトなファイル名を使用しています（例: N0CALL@US-1234-20260715.adi）。',

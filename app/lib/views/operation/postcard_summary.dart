@@ -146,11 +146,10 @@ List<PostcardSummarySection> postcardSectionsPicked(List<PostcardSummarySection>
 /// the stats, then each day's own tallies when there is more than one day,
 /// then every scorer's tallies, one section each.
 ///
-/// Three things differ from the pane. The now-relative "since last" is left
-/// out: a picture is looked at long after it was made. The duplicates count
-/// joins the stats. And the pane's "Scoring" title over the tallies is
-/// dropped: every tally has a heading of its own, and alone at the top of a
-/// page it would head nothing.
+/// Two things differ from the pane. The now-relative "since last" is left
+/// out: a picture is looked at long after it was made. And the pane's
+/// "Scoring" title over the tallies is dropped: every tally has a heading of
+/// its own, and alone at the top of a page it would head nothing.
 List<PostcardSummarySection> postcardSummarySections(
   BuildContext context, {
   required Operation operation,
@@ -161,7 +160,6 @@ List<PostcardSummarySection> postcardSummarySections(
   // Cached by the scoring service; absent until the first rescore, which
   // leaves the stats alone.
   final scoring = operation.localData['scoring'] as Map<String, dynamic>?;
-  final duplicates = ((operationSummaryFor(scoring, 'core')?['qsoCount'] as Map?)?['duplicates'] as num?)?.toInt() ?? 0;
   final days = mergedDaySections(scoring);
   final dayFormat = DateFormat.yMMMMEEEEd(Localizations.localeOf(context).toLanguageTag());
   final info = t.loggingControls.info;
@@ -190,7 +188,6 @@ List<PostcardSummarySection> postcardSummarySections(
   return [
     PostcardSummarySection(PostcardHeading(t.loggingPanel.stats), [
       for (final line in operationStatsLines(context, qsos, sinceLast: false)) PostcardParagraph.plain(line),
-      if (duplicates > 0) PostcardParagraph.plain('${t.loggingPanel.duplicates}: ${formatNumber(duplicates)}'),
     ], key: PostcardSummarySection.statsKey),
     if (days.length > 1)
       for (final section in days) day(section),

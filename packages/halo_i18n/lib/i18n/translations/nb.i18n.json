@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Operasjonsstatistikk",
-    "scoring": "Poengberegning",
-    "duplicates": "Duplikater"
+    "scoring": "Poengberegning"
   },
   "fyi": {
     "swrAlert": "Høy SWR $swr",

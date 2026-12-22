@@ -2131,13 +2131,16 @@ export interface ScoreQsoRequest {
   /// the candidate is being logged now. The host selects scorers from this same
   /// shape, so a contest that ended at a break is never invoked here.
   operation: Record<string, JSONValue>
+  /// A candidate with a `startAtMillis` is a contact filed at that time (one
+  /// being edited, a late one with a manual time): `contestScorer` scores it
+  /// under the segment that time falls in, not under `operation`.
   qso: Record<string, JSONValue>
   excludeUuid?: string
   ref?: Record<string, JSONValue>
-  /// Present only when the operation has segments, and only used for the
-  /// rebuild from the log: the history the candidate is judged against is
-  /// scored under each QSO's own segment. Without it a contest's dupe check
-  /// counts contacts made before it started.
+  /// Present only when the operation has segments. The history the candidate
+  /// is judged against is scored under each QSO's own segment (without it a
+  /// contest's dupe check counts contacts made before it started), and a
+  /// candidate that states its time is placed in its own.
   segments?: OperationSegmentPayload[]
   /// Same checkpoint as `ScoreQsosRequest.resumeFrom`: the cached
   /// end-of-log scoresheet, so the candidate can be scored against it directly

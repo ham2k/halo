@@ -381,6 +381,40 @@ a running scoresheet forward instead, so the rules become a lookup into a
 `workedByCall`-style map, exactly as `core/scoring`'s `scoring.ts` already
 does for its own dupe rule. Port the *rules*, not the scan.
 
+**Each activated reference keeps its own history.** app-polo runs one handler
+per operation ref and hands `filterNearDupes` that ref as `withSectionRefs`,
+so a contact is compared only with the ones made in sections naming it. The
+port's records carry the references a contact was made FROM beside the ones
+it hunted, and `scoreQso` rules once per activated reference against the
+records naming it: a station worked before a `break` is a first contact at
+the park after it, a reference that carries across the break (the trail both
+parks sit on) still sees the repeat and is not credited twice, and coming
+back to a reference brings its history back with it. The row shows one
+verdict, so the contact is a duplicate only when every reference calls it
+one; otherwise it says `dupe: false`, which is what stops core's
+call+band+mode rule from striking it. `distinctCallsPerDay` counts stations
+per reference the same way. An operation activating nothing has one history,
+the whole log's.
+
+**A first contact from a reference is cleared with no prior contact in
+hand.** Everywhere else the scorer says `dupe: false` only about a station it
+has a record of, because it folds only the segments it runs for and core
+holds the whole log. Here the absence is the evidence: a segment the scorer
+skipped activated none of its references, so nothing worked in it was worked
+from this one, and core's duplicate (a station worked on the drive between
+two parks, or from a summit before the park) is struck. A chaser's operation
+has no reference to be first from, and stays silent about a station it has
+no record of.
+
+**A contact that states its time is judged where that time falls.** The live
+pass is handed the current segment, which is right for a contact being made
+now. One being edited, or entered late with a manual time, belongs to the
+segment its time falls in, and the harness scores it there: the repeat of a
+station worked at the earlier park is a duplicate while its row is open, not
+only once the save rescores it. Selection still follows the current segment,
+so an activity that is no longer running rules on nothing until the batch
+pass.
+
 **A park-to-park contact counts once per reference, not once.** app-polo's
 `value` on the activation side is `refCount || 1`, and that is the programs'
 rule rather than an arithmetic slip: a single on-air contact with a station

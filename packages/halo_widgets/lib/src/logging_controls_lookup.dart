@@ -780,6 +780,9 @@ class CallLookupModel extends ChangeNotifier with PanelModel {
     // about which activities are running. The timeline goes along so the log
     // the candidate is judged against is folded per-segment too — otherwise
     // a contest that started at a break calls a pre-contest contact a dupe.
+    // The SDK harness also reads it to place a candidate that states its time
+    // (an edit, a manual time) in the segment that time falls in; which
+    // scorers are asked still follows the current one.
     _scoreAskedFor = call;
     final cfg = config();
     final segments = segmented();

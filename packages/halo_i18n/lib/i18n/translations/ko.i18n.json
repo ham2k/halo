@@ -1609,8 +1609,7 @@
   },
   "loggingPanel": {
     "stats": "운용 통계",
-    "scoring": "점수",
-    "duplicates": "중복"
+    "scoring": "점수"
   },
   "fyi": {
     "swrAlert": "SWR 높음 $swr",

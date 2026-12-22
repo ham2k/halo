@@ -92,9 +92,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_titlesShown(tester), ['Operation Stats', 'CQ WW', '3 DXCC Entities']);
-    // The duplicates line joins the stats: there is no "Scoring" title here
-    // for it to sit under.
-    expect(find.text('Duplicates: 2'), findsOneWidget);
+    // Core's call+band+mode rule knows nothing of references: beside an
+    // activity that credited a station at a second park, its count calls
+    // contacts duplicates that the tallies below it counted.
+    expect(find.textContaining('Duplicates'), findsNothing);
     expect(find.text('Scoring'), findsNothing);
   });
 

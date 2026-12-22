@@ -813,7 +813,6 @@ class _Translations$loggingPanel$tr extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Operasyon İstatistikleri';
 	@override String get scoring => 'Puanlama';
-	@override String get duplicates => 'Çiftler';
 }
 
 // Path: fyi
@@ -7851,7 +7850,6 @@ extension on TranslationsTr {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} geçmiş QSO',
 			'loggingPanel.stats' => 'Operasyon İstatistikleri',
 			'loggingPanel.scoring' => 'Puanlama',
-			'loggingPanel.duplicates' => 'Çiftler',
 			'fyi.swrAlert' => ({required Object swr}) => 'Yüksek SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => '${seconds} sn sonra yeniden spot',
@@ -8027,9 +8025,9 @@ extension on TranslationsTr {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Şifre',
 			'settings.cluster.passwordDescription' => 'Yalnızca gerekiyorsa',
+			'settings.cluster.passwordStored' => ({required Object node}) => '${node} için kayıtlı şifre var',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => '${node} için kayıtlı şifre var',
 			'settings.cluster.scrollback' => 'Saklanan satır',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} satır',
 			'settings.cluster.connection' => 'Bağlantı',
@@ -8541,9 +8539,9 @@ extension on TranslationsTr {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger bu bilgisayarda bir anahtarlık hizmetine ulaşamıyor, bu yüzden hesap giriş bilgileri saklanamıyor veya okunamıyor — bu çözülene kadar hesap bağlamak başarısız olur. **gnome-keyring**, **KWallet** veya **KeePassXC** yükleyip başlatın ya da mevcut anahtarlığınızın kilidini açın, ardından yeniden başlatın. Loglama, dışa aktarma ve veri dosyaları etkilenmez; bu durum sürdükçe log senkronizasyonu kapalı kalır.',
 			'settings.accounts.noKeyringInline' => 'Giriş bilgileri kaydedilemiyor: bu bilgisayarın anahtarlığına ulaşılamıyor. gnome-keyring, KWallet veya KeePassXC yükleyip başlatın ya da mevcut olanın kilidini açın.',
 			'settings.accounts.noSecureStorageInline' => 'Giriş bilgileri kaydedilemiyor: bu bilgisayarın güvenli depolamasına ulaşılamıyor.',
+			'settings.station.title' => 'İstasyon Yapılandırması ve CAT Kontrolü',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'İstasyon Yapılandırması ve CAT Kontrolü',
 			'settings.station.none' => 'Yapılandırılmış ekipman yok',
 			'settings.station.add' => 'Ekle',
 			'settings.station.addTitle' => 'Ekipman ekle',
@@ -9055,9 +9053,9 @@ extension on TranslationsTr {
 			'settings.station.currentRadioSettings' => 'Mevcut telsiz ayarları',
 			'settings.station.antennaBands' => 'Bantlar',
 			'settings.station.antennaType' => 'Anten türü',
+			'settings.station.antennaTypeRequired' => 'Bir anten türü seçin',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Bir anten türü seçin',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Dikey',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9569,9 +9567,9 @@ extension on TranslationsTr {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'şunlardan biri: ${choices}',
 			'commands.settingExpectsNumber' => 'bir sayı',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” artık kullanılamıyor',
+			'commands.noCwKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor',
 			'commands.noKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor veya ses hafızalarını çalamıyor',
 			'commands.keyerNeedsOperation' => 'CW keyer\'ı kullanmak için bir operasyon açın',
 			'commands.esmExperimentOff' => 'Enter Mesaj Gönderir kapalı — EXP ESM ile açın',
@@ -10083,9 +10081,9 @@ extension on TranslationsTr {
 			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',
+			'exportSettings.adifFields' => 'ADIF Alanları',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIF Alanları',
 			'exportSettings.loadFailed' => 'Dışa aktarma ayarları yüklenemedi.',
 			'exportSettings.retry' => 'Tekrar dene',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kısa dosya adları kullanılıyor, örneğin N0CALL@US-1234-20260715.adi.',

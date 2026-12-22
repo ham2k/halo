@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Estadísticas de la Operación",
-    "scoring": "Puntuación",
-    "duplicates": "Duplicados"
+    "scoring": "Puntuación"
   },
   "fyi": {
     "swrAlert": "SWR alto $swr",

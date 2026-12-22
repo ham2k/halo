@@ -813,7 +813,6 @@ class _Translations$loggingPanel$nl extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Activatiestatistieken';
 	@override String get scoring => 'Puntentelling';
-	@override String get duplicates => 'Dupes';
 }
 
 // Path: fyi
@@ -7851,7 +7850,6 @@ extension on TranslationsNl {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} eerdere QSO\'s',
 			'loggingPanel.stats' => 'Activatiestatistieken',
 			'loggingPanel.scoring' => 'Puntentelling',
-			'loggingPanel.duplicates' => 'Dupes',
 			'fyi.swrAlert' => ({required Object swr}) => 'Hoge SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Opnieuw spotten over ${seconds} s',
@@ -8027,9 +8025,9 @@ extension on TranslationsNl {
 			'settings.cluster.customPort' => 'Poort',
 			'settings.cluster.password' => 'Wachtwoord',
 			'settings.cluster.passwordDescription' => 'Alleen indien nodig',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Wachtwoord opgeslagen voor ${node}',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Wachtwoord opgeslagen voor ${node}',
 			'settings.cluster.scrollback' => 'Bewaarde regels',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} regels',
 			'settings.cluster.connection' => 'Verbinding',
@@ -8541,9 +8539,9 @@ extension on TranslationsNl {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger kan geen keyring-dienst op deze computer bereiken, dus inloggegevens van accounts kunnen niet worden opgeslagen of gelezen — een account verbinden mislukt totdat dit is opgelost. Installeer en start **gnome-keyring**, **KWallet** of **KeePassXC**, of ontgrendel de keyring die je al hebt, en herstart daarna. Loggen, exports en gegevensbestanden werken gewoon; logsynchronisatie blijft zolang uit.',
 			'settings.accounts.noKeyringInline' => 'Inloggegevens kunnen niet worden opgeslagen: de keyring van deze computer is onbereikbaar. Installeer en start gnome-keyring, KWallet of KeePassXC, of ontgrendel de keyring die je hebt.',
 			'settings.accounts.noSecureStorageInline' => 'Inloggegevens kunnen niet worden opgeslagen: de beveiligde opslag van deze computer is onbereikbaar.',
+			'settings.station.title' => 'Stationsconfiguratie & CAT-besturing',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Stationsconfiguratie & CAT-besturing',
 			'settings.station.none' => 'Geen apparatuur geconfigureerd',
 			'settings.station.add' => 'Toevoegen',
 			'settings.station.addTitle' => 'Apparatuur toevoegen',
@@ -9055,9 +9053,9 @@ extension on TranslationsNl {
 			'settings.station.currentRadioSettings' => 'Huidige radio-instellingen',
 			'settings.station.antennaBands' => 'Banden',
 			'settings.station.antennaType' => 'Antennetype',
+			'settings.station.antennaTypeRequired' => 'Kies een antennetype',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Kies een antennetype',
 			'settings.station.antennaTypes.dipole' => 'Dipool',
 			'settings.station.antennaTypes.vertical' => 'Verticaal',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9569,9 +9567,9 @@ extension on TranslationsNl {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'een van: ${choices}',
 			'commands.settingExpectsNumber' => 'een getal',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is niet meer beschikbaar',
+			'commands.noCwKeyer' => 'Geen verbonden radio kan CW sleutelen',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Geen verbonden radio kan CW sleutelen',
 			'commands.noKeyer' => 'Geen verbonden radio kan CW sleutelen of spraakgeheugens afspelen',
 			'commands.keyerNeedsOperation' => 'Open een activatie om de CW-keyer te gebruiken',
 			'commands.esmExperimentOff' => 'Enter verzendt berichten staat uit — zet het aan met EXP ESM',
@@ -10083,9 +10081,9 @@ extension on TranslationsNl {
 			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
 			'exportSettings.otherActivities' => 'Andere activiteiten',
+			'exportSettings.adifFields' => 'ADIF-velden',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIF-velden',
 			'exportSettings.loadFailed' => 'Exportinstellingen konden niet worden geladen.',
 			'exportSettings.retry' => 'Opnieuw proberen',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Compacte bestandsnamen, zoals N0CALL@US-1234-20260715.adi.',

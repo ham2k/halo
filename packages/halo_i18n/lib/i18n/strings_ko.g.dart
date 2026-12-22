@@ -806,7 +806,6 @@ class _Translations$loggingPanel$ko extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => '운용 통계';
 	@override String get scoring => '점수';
-	@override String get duplicates => '중복';
 }
 
 // Path: fyi
@@ -7708,7 +7707,6 @@ extension on TranslationsKo {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '이전 ${count} QSO',
 			'loggingPanel.stats' => '운용 통계',
 			'loggingPanel.scoring' => '점수',
-			'loggingPanel.duplicates' => '중복',
 			'fyi.swrAlert' => ({required Object swr}) => 'SWR 높음 ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => '${seconds}초 후 재스팟',
@@ -7884,9 +7882,9 @@ extension on TranslationsKo {
 			'settings.cluster.customPort' => '포트',
 			'settings.cluster.password' => '비밀번호',
 			'settings.cluster.passwordDescription' => '필요한 경우에만',
+			'settings.cluster.passwordStored' => ({required Object node}) => '${node}의 비밀번호 저장됨',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => '${node}의 비밀번호 저장됨',
 			'settings.cluster.scrollback' => '보관할 줄 수',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count}줄',
 			'settings.cluster.connection' => '연결',
@@ -8398,9 +8396,9 @@ extension on TranslationsKo {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger가 이 컴퓨터의 키링 서비스에 연결할 수 없어 계정 로그인 정보를 저장하거나 읽을 수 없습니다. 이 문제가 해결될 때까지 계정 연결이 실패합니다. **gnome-keyring**, **KWallet** 또는 **KeePassXC**를 설치하고 실행하거나, 기존 키링의 잠금을 해제한 후 다시 시작하세요. 로깅, 내보내기 및 데이터 파일은 영향을 받지 않으며, 그동안 로그 동기화는 꺼져 있습니다.',
 			'settings.accounts.noKeyringInline' => '로그인 정보를 저장할 수 없음: 이 컴퓨터의 키링에 연결할 수 없습니다. gnome-keyring, KWallet 또는 KeePassXC를 설치하고 실행하거나, 기존 키링의 잠금을 해제하세요.',
 			'settings.accounts.noSecureStorageInline' => '로그인 정보를 저장할 수 없음: 이 컴퓨터의 보안 저장소에 연결할 수 없습니다.',
+			'settings.station.title' => '무선국 구성 및 CAT 제어',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => '무선국 구성 및 CAT 제어',
 			'settings.station.none' => '구성된 장비 없음',
 			'settings.station.add' => '추가',
 			'settings.station.addTitle' => '장비 추가',
@@ -8912,9 +8910,9 @@ extension on TranslationsKo {
 			'settings.station.currentRadioSettings' => '현재 무전기 설정',
 			'settings.station.antennaBands' => '밴드',
 			'settings.station.antennaType' => '안테나 유형',
+			'settings.station.antennaTypeRequired' => '안테나 유형을 선택하세요',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => '안테나 유형을 선택하세요',
 			'settings.station.antennaTypes.dipole' => '다이폴',
 			'settings.station.antennaTypes.vertical' => '버티컬',
 			'settings.station.antennaTypes.yagiBeam' => '야기 / 빔',
@@ -9426,9 +9424,9 @@ extension on TranslationsKo {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '다음 중 하나: ${choices}',
 			'commands.settingExpectsNumber' => '숫자',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”을(를) 더 이상 사용할 수 없습니다',
+			'commands.noCwKeyer' => 'CW를 키잉할 수 있는 연결된 무전기가 없습니다',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'CW를 키잉할 수 있는 연결된 무전기가 없습니다',
 			'commands.noKeyer' => 'CW를 키잉하거나 보이스 메모리를 재생할 수 있는 연결된 무전기가 없습니다',
 			'commands.keyerNeedsOperation' => 'CW 키어를 사용하려면 운용을 여세요',
 			'commands.esmExperimentOff' => 'Enter로 메시지 보내기가 꺼져 있습니다. EXP ESM으로 켜세요',
@@ -9940,9 +9938,9 @@ extension on TranslationsKo {
 			'exportSettings.defaultsDescription' => '모든 내보내기에 적용되는 기본 설정으로, 레퍼런스 활동과 기타 활동에 각각 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 둘 수 있습니다.',
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',
+			'exportSettings.adifFields' => 'ADIF 필드',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIF 필드',
 			'exportSettings.loadFailed' => '내보내기 설정을 로드할 수 없습니다.',
 			'exportSettings.retry' => '다시 시도',
 			'exportSettings.compactFileNamesDescriptionOn' => 'N0CALL@US-1234-20260715.adi 같은 짧은 파일 이름을 사용 중입니다.',

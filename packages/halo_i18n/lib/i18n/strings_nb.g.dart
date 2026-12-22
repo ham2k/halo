@@ -813,7 +813,6 @@ class _Translations$loggingPanel$nb extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Operasjonsstatistikk';
 	@override String get scoring => 'Poengberegning';
-	@override String get duplicates => 'Duplikater';
 }
 
 // Path: fyi
@@ -7851,7 +7850,6 @@ extension on TranslationsNb {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} tidligere QSOer',
 			'loggingPanel.stats' => 'Operasjonsstatistikk',
 			'loggingPanel.scoring' => 'Poengberegning',
-			'loggingPanel.duplicates' => 'Duplikater',
 			'fyi.swrAlert' => ({required Object swr}) => 'Høy SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Omspotting om ${seconds} s',
@@ -8027,9 +8025,9 @@ extension on TranslationsNb {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Passord',
 			'settings.cluster.passwordDescription' => 'Bare om nødvendig',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Passord lagret for ${node}',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Passord lagret for ${node}',
 			'settings.cluster.scrollback' => 'Linjer som beholdes',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} linjer',
 			'settings.cluster.connection' => 'Tilkobling',
@@ -8541,9 +8539,9 @@ extension on TranslationsNb {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger får ikke kontakt med en nøkkelringtjeneste på denne datamaskinen, så kontoinnlogginger kan ikke lagres eller leses — tilkobling av en konto vil mislykkes til dette er ordnet. Installer og start **gnome-keyring**, **KWallet** eller **KeePassXC**, eller lås opp nøkkelringen du allerede har, og start deretter på nytt. Logging, eksport og datafiler påvirkes ikke; loggsynkronisering er av så lenge dette varer.',
 			'settings.accounts.noKeyringInline' => 'Innlogginger kan ikke lagres: nøkkelringen på denne datamaskinen kan ikke nås. Installer og start gnome-keyring, KWallet eller KeePassXC, eller lås opp den du har.',
 			'settings.accounts.noSecureStorageInline' => 'Innlogginger kan ikke lagres: den sikre lagringen på denne datamaskinen kan ikke nås.',
+			'settings.station.title' => 'Stasjonsoppsett og CAT-styring',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Stasjonsoppsett og CAT-styring',
 			'settings.station.none' => 'Ikke noe utstyr konfigurert',
 			'settings.station.add' => 'Legg til',
 			'settings.station.addTitle' => 'Legg til utstyr',
@@ -9055,9 +9053,9 @@ extension on TranslationsNb {
 			'settings.station.currentRadioSettings' => 'Gjeldende radioinnstillinger',
 			'settings.station.antennaBands' => 'Bånd',
 			'settings.station.antennaType' => 'Antennetype',
+			'settings.station.antennaTypeRequired' => 'Velg en antennetype',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Velg en antennetype',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertikal',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / beam',
@@ -9569,9 +9567,9 @@ extension on TranslationsNb {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'en av: ${choices}',
 			'commands.settingExpectsNumber' => 'et tall',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” er ikke lenger tilgjengelig',
+			'commands.noCwKeyer' => 'Ingen tilkoblet radio kan nøkle CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Ingen tilkoblet radio kan nøkle CW',
 			'commands.noKeyer' => 'Ingen tilkoblet radio kan nøkle CW eller spille av taleminner',
 			'commands.keyerNeedsOperation' => 'Åpne en operasjon for å bruke CW-keyeren',
 			'commands.esmExperimentOff' => 'Enter sender meldinger er av — slå det på med EXP ESM',
@@ -10083,9 +10081,9 @@ extension on TranslationsNb {
 			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standardinnstillinger eller tilpassede innstillinger.',
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',
+			'exportSettings.adifFields' => 'ADIF-felt',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIF-felt',
 			'exportSettings.loadFailed' => 'Eksportinnstillingene kunne ikke lastes.',
 			'exportSettings.retry' => 'Prøv igjen',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kompakte filnavn, som N0CALL@US-1234-20260715.adi.',

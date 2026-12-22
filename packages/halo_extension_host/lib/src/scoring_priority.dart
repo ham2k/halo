@@ -55,10 +55,10 @@ const kWorkedBeforeAlerts = {'duplicate'};
 /// Answering at all is NOT the test, and the difference is a missed duplicate:
 /// every contest scorer's validity checks return above its dupe test
 /// (`invalidBand`, `invalidCategory`, a VHF test's `missingExchange` — which is
-/// every spot candidate, since a spot carries no exchange), and an activity's
-/// `judge` returns nothing about a station it has never seen. Each of those is
-/// a scorer with no opinion on whether this station was worked before, and
-/// core's is then the only one there is.
+/// every spot candidate, since a spot carries no exchange), and an activity
+/// says nothing about a station a chaser's operation has no record of. Each of
+/// those is a scorer with no opinion on whether this station was worked
+/// before, and core's is then the only one there is.
 ///
 /// `dupe` present — `false` included — is the explicit form: the scorer ran its
 /// duplicate test and is reporting what it concluded.

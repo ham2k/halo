@@ -1609,8 +1609,7 @@
   },
   "loggingPanel": {
     "stats": "操作统计",
-    "scoring": "计分",
-    "duplicates": "重复"
+    "scoring": "计分"
   },
   "fyi": {
     "swrAlert": "SWR 过高 $swr",

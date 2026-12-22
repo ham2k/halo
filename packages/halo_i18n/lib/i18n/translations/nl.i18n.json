@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Activatiestatistieken",
-    "scoring": "Puntentelling",
-    "duplicates": "Dupes"
+    "scoring": "Puntentelling"
   },
   "fyi": {
     "swrAlert": "Hoge SWR $swr",

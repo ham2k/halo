@@ -814,7 +814,6 @@ class _Translations$loggingPanel$pt_BR extends Translations$loggingPanel$pt {
 	// Translations
 	@override String get stats => 'Estatísticas da Operação';
 	@override String get scoring => 'Pontuação';
-	@override String get duplicates => 'Duplicados';
 }
 
 // Path: fyi
@@ -7852,7 +7851,6 @@ extension on TranslationsPtBr {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSOs anteriores',
 			'loggingPanel.stats' => 'Estatísticas da Operação',
 			'loggingPanel.scoring' => 'Pontuação',
-			'loggingPanel.duplicates' => 'Duplicados',
 			'fyi.swrAlert' => ({required Object swr}) => 'ROE alta ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'ROE ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Re-spot em ${seconds} s',
@@ -8028,9 +8026,9 @@ extension on TranslationsPtBr {
 			'settings.cluster.customPort' => 'Porta',
 			'settings.cluster.password' => 'Senha',
 			'settings.cluster.passwordDescription' => 'Só se necessário',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Senha salva para ${node}',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Senha salva para ${node}',
 			'settings.cluster.scrollback' => 'Linhas mantidas',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} linhas',
 			'settings.cluster.connection' => 'Conexão',
@@ -8542,9 +8540,9 @@ extension on TranslationsPtBr {
 			'settings.accounts.noKeyringText' => 'O Ham2K Power Logger não consegue acessar um serviço de chaveiro neste computador, então os logins de contas não podem ser armazenados nem lidos — conectar uma conta vai falhar até isso ser resolvido. Instale e inicie o **gnome-keyring**, o **KWallet** ou o **KeePassXC**, ou desbloqueie o chaveiro que você já tem, e depois reinicie. O registro, as exportações e os arquivos de dados não são afetados; a sincronização do log fica desligada enquanto isso durar.',
 			'settings.accounts.noKeyringInline' => 'Os logins não podem ser salvos: não é possível acessar o chaveiro deste computador. Instale e inicie o gnome-keyring, o KWallet ou o KeePassXC, ou desbloqueie o que você já tem.',
 			'settings.accounts.noSecureStorageInline' => 'Os logins não podem ser salvos: não é possível acessar o armazenamento seguro deste computador.',
+			'settings.station.title' => 'Configuração da Estação e Controle CAT',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Configuração da Estação e Controle CAT',
 			'settings.station.none' => 'Nenhum equipamento configurado',
 			'settings.station.add' => 'Adicionar',
 			'settings.station.addTitle' => 'Adicionar equipamento',
@@ -9056,9 +9054,9 @@ extension on TranslationsPtBr {
 			'settings.station.currentRadioSettings' => 'Configurações atuais do rádio',
 			'settings.station.antennaBands' => 'Bandas',
 			'settings.station.antennaType' => 'Tipo de antena',
+			'settings.station.antennaTypeRequired' => 'Escolha um tipo de antena',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Escolha um tipo de antena',
 			'settings.station.antennaTypes.dipole' => 'Dipolo',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Direcional',
@@ -9570,9 +9568,9 @@ extension on TranslationsPtBr {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'um destes: ${choices}',
 			'commands.settingExpectsNumber' => 'um número',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” não está mais disponível',
+			'commands.noCwKeyer' => 'Nenhum rádio conectado pode manipular CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Nenhum rádio conectado pode manipular CW',
 			'commands.noKeyer' => 'Nenhum rádio conectado pode manipular CW ou reproduzir memórias de voz',
 			'commands.keyerNeedsOperation' => 'Abra uma operação para usar o keyer de CW',
 			'commands.esmExperimentOff' => 'Enter Envia Mensagens está desligado — ligue com EXP ESM',
@@ -10084,9 +10082,9 @@ extension on TranslationsPtBr {
 			'exportSettings.defaultsDescription' => 'Configurações base para todas as exportações, com modelos separados de nome de arquivo e título para atividades de referência e outras atividades. Cada tipo de exportação pode fornecer seus próprios padrões ou configurações personalizadas.',
 			'exportSettings.referenceActivities' => 'Atividades de Referência',
 			'exportSettings.otherActivities' => 'Outras Atividades',
+			'exportSettings.adifFields' => 'Campos ADIF',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'Campos ADIF',
 			'exportSettings.loadFailed' => 'Não foi possível carregar as configurações de exportação.',
 			'exportSettings.retry' => 'Tentar novamente',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Nomes de arquivo compactos, como N0CALL@US-1234-20260715.adi.',

@@ -806,7 +806,6 @@ class _Translations$loggingPanel$zh extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => '操作统计';
 	@override String get scoring => '计分';
-	@override String get duplicates => '重复';
 }
 
 // Path: fyi
@@ -7708,7 +7707,6 @@ extension on TranslationsZh {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} 个以往的 QSO',
 			'loggingPanel.stats' => '操作统计',
 			'loggingPanel.scoring' => '计分',
-			'loggingPanel.duplicates' => '重复',
 			'fyi.swrAlert' => ({required Object swr}) => 'SWR 过高 ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => '${seconds} 秒后重新 Spot',
@@ -7884,9 +7882,9 @@ extension on TranslationsZh {
 			'settings.cluster.customPort' => '端口',
 			'settings.cluster.password' => '密码',
 			'settings.cluster.passwordDescription' => '仅在需要时填写',
+			'settings.cluster.passwordStored' => ({required Object node}) => '已保存 ${node} 的密码',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => '已保存 ${node} 的密码',
 			'settings.cluster.scrollback' => '保留行数',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} 行',
 			'settings.cluster.connection' => '连接',
@@ -8398,9 +8396,9 @@ extension on TranslationsZh {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger 无法访问此电脑上的密钥环服务，因此无法存储或读取账户登录信息——在解决此问题之前，连接账户将会失败。请安装并启动 **gnome-keyring**、**KWallet** 或 **KeePassXC**，或解锁您现有的密钥环，然后重新启动。记录、导出和数据文件不受影响；在此期间日志同步保持关闭。',
 			'settings.accounts.noKeyringInline' => '无法保存登录信息：无法访问此电脑的密钥环。请安装并启动 gnome-keyring、KWallet 或 KeePassXC，或解锁您现有的密钥环。',
 			'settings.accounts.noSecureStorageInline' => '无法保存登录信息：无法访问此电脑的安全存储。',
+			'settings.station.title' => '台站配置与 CAT 控制',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => '台站配置与 CAT 控制',
 			'settings.station.none' => '未配置器材',
 			'settings.station.add' => '添加',
 			'settings.station.addTitle' => '添加器材',
@@ -8912,9 +8910,9 @@ extension on TranslationsZh {
 			'settings.station.currentRadioSettings' => '当前电台设置',
 			'settings.station.antennaBands' => '波段',
 			'settings.station.antennaType' => '天线类型',
+			'settings.station.antennaTypeRequired' => '请选择天线类型',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => '请选择天线类型',
 			'settings.station.antennaTypes.dipole' => '偶极天线',
 			'settings.station.antennaTypes.vertical' => '垂直天线',
 			'settings.station.antennaTypes.yagiBeam' => '八木 / 定向天线',
@@ -9426,9 +9424,9 @@ extension on TranslationsZh {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '以下之一：${choices}',
 			'commands.settingExpectsNumber' => '一个数字',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”已不再可用',
+			'commands.noCwKeyer' => '没有已连接的电台能键控 CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => '没有已连接的电台能键控 CW',
 			'commands.noKeyer' => '没有已连接的电台能键控 CW 或播放语音存储',
 			'commands.keyerNeedsOperation' => '请打开一个操作以使用 CW 键控器',
 			'commands.esmExperimentOff' => '“Enter 发送消息”已关闭——使用 EXP ESM 开启',
@@ -9940,9 +9938,9 @@ extension on TranslationsZh {
 			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',
+			'exportSettings.adifFields' => 'ADIF 字段',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIF 字段',
 			'exportSettings.loadFailed' => '无法加载导出设置。',
 			'exportSettings.retry' => '重试',
 			'exportSettings.compactFileNamesDescriptionOn' => '当前使用简洁文件名，例如 N0CALL@US-1234-20260715.adi。',

@@ -813,7 +813,6 @@ class _Translations$loggingPanel$de extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Betriebsstatistik';
 	@override String get scoring => 'Wertung';
-	@override String get duplicates => 'Duplikate';
 }
 
 // Path: fyi
@@ -7851,7 +7850,6 @@ extension on TranslationsDe {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} frühere QSOs',
 			'loggingPanel.stats' => 'Betriebsstatistik',
 			'loggingPanel.scoring' => 'Wertung',
-			'loggingPanel.duplicates' => 'Duplikate',
 			'fyi.swrAlert' => ({required Object swr}) => 'Hohes SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Erneuter Spot in ${seconds} s',
@@ -8027,9 +8025,9 @@ extension on TranslationsDe {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Passwort',
 			'settings.cluster.passwordDescription' => 'Nur falls nötig',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Passwort für ${node} gespeichert',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Passwort für ${node} gespeichert',
 			'settings.cluster.scrollback' => 'Gespeicherte Zeilen',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} Zeilen',
 			'settings.cluster.connection' => 'Verbindung',
@@ -8541,9 +8539,9 @@ extension on TranslationsDe {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger erreicht keinen Schlüsselbunddienst auf diesem Computer, daher können Kontoanmeldungen weder gespeichert noch gelesen werden – das Verbinden eines Kontos schlägt fehl, bis das behoben ist. Installiere und starte **gnome-keyring**, **KWallet** oder **KeePassXC** oder entsperre deinen vorhandenen Schlüsselbund und starte dann neu. Logging, Exporte und Datendateien sind nicht betroffen; der Log-Sync bleibt so lange aus.',
 			'settings.accounts.noKeyringInline' => 'Anmeldungen können nicht gespeichert werden: Der Schlüsselbund dieses Computers ist nicht erreichbar. Installiere und starte gnome-keyring, KWallet oder KeePassXC oder entsperre deinen vorhandenen.',
 			'settings.accounts.noSecureStorageInline' => 'Anmeldungen können nicht gespeichert werden: Der sichere Speicher dieses Computers ist nicht erreichbar.',
+			'settings.station.title' => 'Stationskonfiguration & CAT-Steuerung',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Stationskonfiguration & CAT-Steuerung',
 			'settings.station.none' => 'Keine Stationsgeräte konfiguriert',
 			'settings.station.add' => 'Hinzufügen',
 			'settings.station.addTitle' => 'Gerät hinzufügen',
@@ -9055,9 +9053,9 @@ extension on TranslationsDe {
 			'settings.station.currentRadioSettings' => 'Aktuelle Funkgerät-Einstellungen',
 			'settings.station.antennaBands' => 'Bänder',
 			'settings.station.antennaType' => 'Antennentyp',
+			'settings.station.antennaTypeRequired' => 'Wähle einen Antennentyp',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Wähle einen Antennentyp',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertikal',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9569,9 +9567,9 @@ extension on TranslationsDe {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'eines von: ${choices}',
 			'commands.settingExpectsNumber' => 'eine Zahl',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ ist nicht mehr verfügbar',
+			'commands.noCwKeyer' => 'Kein verbundenes Funkgerät kann CW tasten',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Kein verbundenes Funkgerät kann CW tasten',
 			'commands.noKeyer' => 'Kein verbundenes Funkgerät kann CW tasten oder Sprachspeicher abspielen',
 			'commands.keyerNeedsOperation' => 'Öffne einen Betrieb, um den CW-Keyer zu verwenden',
 			'commands.esmExperimentOff' => '„Enter sendet Nachrichten“ ist aus – schalte es mit EXP ESM ein',
@@ -10083,9 +10081,9 @@ extension on TranslationsDe {
 			'exportSettings.defaultsDescription' => 'Grundeinstellungen für alle Exporte, mit getrennten Dateinamen- und Titelvorlagen für Referenzaktivitäten und andere Aktivitäten. Jede Exportart kann eigene Standardwerte oder benutzerdefinierte Einstellungen mitbringen.',
 			'exportSettings.referenceActivities' => 'Referenzaktivitäten',
 			'exportSettings.otherActivities' => 'Andere Aktivitäten',
+			'exportSettings.adifFields' => 'ADIF-Felder',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'ADIF-Felder',
 			'exportSettings.loadFailed' => 'Exporteinstellungen konnten nicht geladen werden.',
 			'exportSettings.retry' => 'Erneut versuchen',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kompakte Dateinamen werden verwendet, z.B. N0CALL@US-1234-20260715.adi.',

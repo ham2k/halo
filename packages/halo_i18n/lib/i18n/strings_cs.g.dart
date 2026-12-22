@@ -820,7 +820,6 @@ class _Translations$loggingPanel$cs extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Statistiky operace';
 	@override String get scoring => 'Bodování';
-	@override String get duplicates => 'Duplicity';
 }
 
 // Path: fyi
@@ -7994,7 +7993,6 @@ extension on TranslationsCs {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => 'Dřívější QSO: ${count}',
 			'loggingPanel.stats' => 'Statistiky operace',
 			'loggingPanel.scoring' => 'Bodování',
-			'loggingPanel.duplicates' => 'Duplicity',
 			'fyi.swrAlert' => ({required Object swr}) => 'Vysoké PSV ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'PSV ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Respot za ${seconds} s',
@@ -8170,9 +8168,9 @@ extension on TranslationsCs {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Heslo',
 			'settings.cluster.passwordDescription' => 'Jen pokud je potřeba',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Heslo pro ${node} je uloženo',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Heslo pro ${node} je uloženo',
 			'settings.cluster.scrollback' => 'Uchovávané řádky',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} řádků',
 			'settings.cluster.connection' => 'Připojení',
@@ -8684,9 +8682,9 @@ extension on TranslationsCs {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger se na tomto počítači nemůže spojit se službou klíčenky, takže přihlašovací údaje k účtům nelze ukládat ani číst — připojení účtu bude selhávat, dokud se to nevyřeší. Nainstalujte a spusťte **gnome-keyring**, **KWallet** nebo **KeePassXC**, nebo odemkněte klíčenku, kterou už máte, a pak aplikaci restartujte. Logování, exportů a datových souborů se to netýká; synchronizace logu zůstane po tu dobu vypnutá.',
 			'settings.accounts.noKeyringInline' => 'Přihlašovací údaje nelze uložit: klíčenka tohoto počítače je nedostupná. Nainstalujte a spusťte gnome-keyring, KWallet nebo KeePassXC, nebo odemkněte tu, kterou máte.',
 			'settings.accounts.noSecureStorageInline' => 'Přihlašovací údaje nelze uložit: zabezpečené úložiště tohoto počítače je nedostupné.',
+			'settings.station.title' => 'Konfigurace stanice a ovládání přes CAT',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Konfigurace stanice a ovládání přes CAT',
 			'settings.station.none' => 'Není nakonfigurováno žádné vybavení',
 			'settings.station.add' => 'Přidat',
 			'settings.station.addTitle' => 'Přidat vybavení',
@@ -9198,9 +9196,9 @@ extension on TranslationsCs {
 			'settings.station.currentRadioSettings' => 'Aktuální nastavení rádia',
 			'settings.station.antennaBands' => 'Pásma',
 			'settings.station.antennaType' => 'Typ antény',
+			'settings.station.antennaTypeRequired' => 'Vyberte typ antény',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Vyberte typ antény',
 			'settings.station.antennaTypes.dipole' => 'Dipól',
 			'settings.station.antennaTypes.vertical' => 'Vertikál',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / směrovka',
@@ -9712,9 +9710,9 @@ extension on TranslationsCs {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'jedna z možností: ${choices}',
 			'commands.settingExpectsNumber' => 'číslo',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ už není k dispozici',
+			'commands.noCwKeyer' => 'Žádné připojené rádio neumí klíčovat CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Žádné připojené rádio neumí klíčovat CW',
 			'commands.noKeyer' => 'Žádné připojené rádio neumí klíčovat CW ani přehrávat hlasové paměti',
 			'commands.keyerNeedsOperation' => 'Chcete-li použít CW klíčovač, otevřete operaci',
 			'commands.esmExperimentOff' => 'Funkce Enter odesílá zprávy je vypnutá — zapněte ji příkazem EXP ESM',
@@ -10226,9 +10224,9 @@ extension on TranslationsCs {
 			'exportSettings.defaultsDescription' => 'Základní nastavení pro všechny exporty, se samostatnými šablonami názvu souboru a titulku pro aktivity s referencemi a pro ostatní aktivity. Každý typ exportu může mít vlastní výchozí hodnoty nebo vlastní nastavení.',
 			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
 			'exportSettings.otherActivities' => 'Ostatní aktivity',
+			'exportSettings.adifFields' => 'Pole ADIF',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'Pole ADIF',
 			'exportSettings.loadFailed' => 'Nastavení exportu se nepodařilo načíst.',
 			'exportSettings.retry' => 'Zkusit znovu',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kompaktní názvy souborů, např. N0CALL@US-1234-20260715.adi.',

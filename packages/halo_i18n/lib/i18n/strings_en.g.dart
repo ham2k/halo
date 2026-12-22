@@ -1966,9 +1966,6 @@ class Translations$loggingPanel$en {
 
 	/// en: 'Scoring'
 	String get scoring => 'Scoring';
-
-	/// en: 'Duplicates'
-	String get duplicates => 'Duplicates';
 }
 
 // Path: fyi
@@ -16181,7 +16178,6 @@ extension on Translations {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} past QSOs',
 			'loggingPanel.stats' => 'Operation Stats',
 			'loggingPanel.scoring' => 'Scoring',
-			'loggingPanel.duplicates' => 'Duplicates',
 			'fyi.swrAlert' => ({required Object swr}) => 'High SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Respotting in ${seconds} s',
@@ -16314,9 +16310,9 @@ extension on Translations {
 			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'Ham Radio Deluxe®',
+			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			_ => null,
 		} ?? switch (path) {
-			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			'settings.catServer.port' => 'Port',
 			'settings.catServer.openAccess' => 'Open access',
 			'settings.catServer.openAccessOn' => 'Any computer on the local network can connect.',
@@ -16828,9 +16824,9 @@ extension on Translations {
 			'settings.syncPanel.pendingBannerTitle' => 'New Ham2K Log Filer account detected',
 			'settings.syncPanel.pendingBannerBody' => 'Keep this device\'s existing operations and QSOs and merge them into the account, or replace them with the account\'s data (a backup stays on this device either way).',
 			'settings.syncPanel.combine' => 'Combine',
+			'settings.syncPanel.authIssueTitle' => 'Sync can\'t connect',
 			_ => null,
 		} ?? switch (path) {
-			'settings.syncPanel.authIssueTitle' => 'Sync can\'t connect',
 			'settings.syncPanel.authIssueText' => 'Ham2K Log Filer keeps rejecting this device. Check your callsign in Sync settings.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'Log not backed up since ${time}',
 			'settings.syncPanel.stuckText' => 'Sync keeps failing. What you log stays on this device until it gets through.',
@@ -17342,9 +17338,9 @@ extension on Translations {
 			'settings.station.k4RemoteNotes' => 'Enable remote access on your K4 and enter its network password. Main and Sub share one encrypted connection for radio control and spectrum. The default port is 9204; enter your forwarded port when connecting remotely.\n\nAudio playback and microphone streaming are not supported.',
 			'settings.station.k4ReceiverMain' => 'Main',
 			'settings.station.k4ReceiverSub' => 'Sub',
+			'settings.station.k4SubReceiverOff' => 'The K4 sub receiver is off',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.k4SubReceiverOff' => 'The K4 sub receiver is off',
 			'settings.station.k4RemotePasswordRequired' => 'Enter the K4’s network password to connect securely.',
 			'settings.station.k4RemoteHandshakeFailed' => 'The K4 could not establish a secure connection. Check its network password and remote access settings.',
 			'settings.station.k4RemoteUnreachable' => 'The K4’s secure connection could not be reached. Check its address, port and remote access settings.',
@@ -17856,9 +17852,9 @@ extension on Translations {
 			'settings.developer.importExport' => 'Import / Export',
 			'settings.developer.systemInformation' => 'System Information',
 			'settings.developer.appVersion' => 'App Version',
+			'settings.developer.dataFolder' => 'Data Folder',
 			_ => null,
 		} ?? switch (path) {
-			'settings.developer.dataFolder' => 'Data Folder',
 			'settings.developer.worktree' => 'Worktree',
 			'settings.developer.launchedAt' => 'Started',
 			'settings.developer.loading' => '(loading…)',
@@ -18370,9 +18366,9 @@ extension on Translations {
 			'notices.keychainMoveContinue' => 'Continue without them',
 			'notices.syncAccountReplacedTitle' => 'This Mac is syncing with a new account',
 			'notices.so2rSplit' => ({required Object radio}) => 'Radio ${radio} is working split under SO2R.',
+			'notices.so2rSplitEnd' => 'End split',
 			_ => null,
 		} ?? switch (path) {
-			'notices.so2rSplitEnd' => 'End split',
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'Failed to switch to \'${wanted}\', so \'${connected}\' is in use',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'Failed to switch to \'${wanted}\'',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'The app could not bring this Mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. To sync with your previous account (#${previous}) instead, link this Mac to it again in Sync settings.',

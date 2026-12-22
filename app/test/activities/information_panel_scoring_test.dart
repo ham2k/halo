@@ -220,16 +220,6 @@ void main() {
     expect(icon.color, scheme.onSurfaceVariant);
   });
 
-  testWidgets('the duplicate count still reaches the pane', (tester) async {
-    await _pump(tester, _operation());
-    // `duplicates` lives in `qsoCount`'s own tally field, not a label, so
-    // it's rendered as its own line rather than through the generic
-    // tally-row loop (which skips `qsoCount` entirely).
-    expect(find.textContaining('2'), findsWidgets);
-    expect(find.textContaining('Duplicates'), findsOneWidget);
-    expect(find.textContaining('DXCC'), findsWidgets);
-  });
-
   testWidgets('an operation with no scoring yet renders without a contest section', (tester) async {
     await _pump(tester, Operation(uuid: 'op-2', data: {'stationCall': 'N0DEV'}));
     expect(find.text('Operation Stats'), findsOneWidget);

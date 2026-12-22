@@ -1713,8 +1713,7 @@
   },
   "loggingPanel": {
     "stats": "Operation Stats",
-    "scoring": "Scoring",
-    "duplicates": "Duplicates"
+    "scoring": "Scoring"
   },
   "fyi": {
     "swrAlert": "High SWR $swr",

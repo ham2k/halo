@@ -1609,8 +1609,7 @@
   },
   "loggingPanel": {
     "stats": "オペレーションの統計",
-    "scoring": "スコア",
-    "duplicates": "重複"
+    "scoring": "スコア"
   },
   "fyi": {
     "swrAlert": "SWRが高い ${swr}",

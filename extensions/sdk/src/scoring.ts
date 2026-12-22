@@ -40,6 +40,7 @@ import type {
   ScoringScope,
 } from "./types.ts"
 import { copyOnWrite } from "./copyOnWrite.ts"
+import { operationForQso } from "./segments.ts"
 
 const DAY_IN_MILLIS = 1000 * 60 * 60 * 24
 
@@ -415,15 +416,37 @@ export function contestScorer<S extends Scoresheet = Scoresheet>(
     /// discarded, which is exactly why one `scoreQso` can serve both paths.
     async scoreQso(args: ScoreQsoRequest, ctx: HookContext): Promise<QsoScoreNotices> {
       const { sheet } = await liveScoresheet(args, ctx, args.excludeUuid)
-      const { score } = scorer.scoreQso({ scoresheet: sheet, qso: candidateAsOfNow(args.qso), operation: args.operation, ref: args.ref, isNewDay: false }, ctx)
-      // `dupe` travels with them: it is how a scorer says its duplicate test
-      // ran at all, which is what the host's priority merge reads (§5.1).
-      // Dropping it here left the live paths judging on notices alone, so a
-      // scorer's silence and its considered "not a duplicate" looked the same.
       // `checkpointHeld` tells the host the checkpoint it named (or sent with
       // a name) is here to be named next time — a harness without this cache
       // never says so, and the host keeps sending the sheet to it.
       const checkpointHeld = typeof args.resumeKey === "string"
+
+      // A candidate that states its time is a contact filed AT that time — one
+      // being edited, a late one entered with a manual time — and the batch
+      // pass will score it in the stretch that time falls in. `args.operation`
+      // is the current stretch, which is right only for a contact being made
+      // now: judged from there, a scorer whose verdict depends on the stretch
+      // (an activity's history is per reference) clears a repeat of a station
+      // worked at the earlier park, or calls a duplicate on one worked only at
+      // this one, until the save rescores it.
+      let operation = args.operation
+      let ref = args.ref
+      const timeline = args.segments && args.segments.length > 1 ? args.segments : undefined
+      if (timeline && typeof args.qso.startAtMillis === "number") {
+        operation = operationForQso(args.operation, args.qso, timeline)
+        if (scopedRefTypes) {
+          ref = refOfScopedType(operation)
+          // Not running in that stretch, so not ours to score — the fold
+          // passes over the same contact.
+          if (!ref) return { notices: [], alerts: [], ...(checkpointHeld && { checkpointHeld: true }) }
+        }
+      }
+
+      const { score } = scorer.scoreQso({ scoresheet: sheet, qso: candidateAsOfNow(args.qso), operation, ref, isNewDay: false }, ctx)
+      // `dupe` travels with them: it is how a scorer says its duplicate test
+      // ran at all, which is what the host's priority merge reads (§5.1).
+      // Dropping it here left the live paths judging on notices alone, so a
+      // scorer's silence and its considered "not a duplicate" looked the same.
       return {
         notices: score.notices ?? [],
         alerts: score.alerts ?? [],

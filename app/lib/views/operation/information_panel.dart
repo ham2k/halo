@@ -454,7 +454,6 @@ List<InfoSection> informationSections(
   // absent until the first rescore completes.
   final scoring = operation.localData['scoring'] as Map<String, dynamic>?;
   final scorerKeys = orderedScorerKeys(scoring);
-  final duplicateCount = ((operationSummaryFor(scoring, 'core')?['qsoCount'] as Map?)?['duplicates'] as num?)?.toInt() ?? 0;
   // A single-day operation's per-day breakdown would just restate the
   // totals below it — the split only earns its place once there's more
   // than one day to tell apart.
@@ -499,10 +498,7 @@ List<InfoSection> informationSections(
         OncePerSecond(
           builder: (context, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final line in statsLines(qsos)) Text(line, style: theme.textTheme.bodyMedium),
-              if (duplicateCount > 0) Text('${context.t.loggingPanel.duplicates}: ${formatNumber(duplicateCount)}', style: theme.textTheme.bodyMedium),
-            ],
+            children: [for (final line in statsLines(qsos)) Text(line, style: theme.textTheme.bodyMedium)],
           ),
         ),
       ],
@@ -726,8 +722,7 @@ List<Widget> summaryTallyRows(
     }
     // Breathing room after the section, not just before the next one's
     // title — otherwise the last section in a list runs straight into
-    // whatever follows it (the duplicates line, the next day, the end of
-    // the pane).
+    // whatever follows it (the next day, the end of the pane).
     widgets.add(const SizedBox(height: Space.xl));
   }
   return widgets;

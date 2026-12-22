@@ -1727,8 +1727,7 @@
   },
   "loggingPanel": {
     "stats": "Statistiky operace",
-    "scoring": "Bodování",
-    "duplicates": "Duplicity"
+    "scoring": "Bodování"
   },
   "fyi": {
     "swrAlert": "Vysoké PSV $swr",

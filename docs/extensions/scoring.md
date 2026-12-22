@@ -65,7 +65,11 @@ registerHook("scoring", {
   callsign being typed. A draft with no time of its own reaches you stamped
   with the current time, so a day-bucketed rule judges it as of now. The
   harness replays the contacts logged since the last checkpoint onto a view
-  of it and scores the candidate against the result.
+  of it and scores the candidate against the result. A candidate that states
+  its time (a contact being edited, a late one entered with a manual time)
+  is scored under the segment that time falls in, as the batch pass scores
+  it once saved, and a scorer scoped to reference types gets no call for one
+  timed in a segment that carries none of them.
 - **`incomplete` holds a contact back until it has what your rules need.**
   Name the entry-row fields still missing, by key: one of your own
   controls' keys (`"arrl-ss/theirSerial"`), or the app's `"state"`,
@@ -120,7 +124,9 @@ prior contact displaces nothing. So:
 - **Emit `dupe` whenever your dupe test ran**, `dupe: false` included; that
   is what tells the app you have ruled. Rule only on what you have seen: a
   scorer folds only the segments it runs for, so stay silent about a station
-  absent from your history.
+  absent from your history, unless your rule holds whatever those segments
+  contain: `activityScorer` clears a first contact from a reference, since a
+  segment it did not run for activated none of its references.
 - When your verdict means "worked before, and this one counts anyway", say
   it in one of those notice keys rather than inventing a spelling, or the
   app's `duplicate` stands beside your credit on the one row that can show
@@ -165,6 +171,15 @@ registerHook("scoring", {
 | `uniquePer` | Which axes make a repeat fresh again: `day`, `band`, `mode`, `ref`; empty means any repeat is a duplicate |
 | `activates` | `'daily'` (the default), a reference is activated per UTC day; `'once'`, the count accrues across the operation |
 | `refNoun`, `refNounPlural`, `p2pLabel` | The program's own words ("park", "summit", "P2P"), as strings or functions of `ctx` for translation |
+
+A repeat is judged per reference being activated, against the contacts made
+from that reference: after a `break` that moves the operation to another
+reference, a station worked at the last one is a fresh contact, and a
+reference that stays on the operation across the break is not credited for it
+twice. The contact is a duplicate only when every reference being activated
+calls it one, and the first contact with a station from a reference carries
+`dupe: false`, so the app's call-band-mode rule does not strike a station
+worked earlier from somewhere else.
 
 `k2hrc-llota` in the SDK's samples registers one beside the factory's hooks;
 `k2hrc-cqww` is a contest written out in full.

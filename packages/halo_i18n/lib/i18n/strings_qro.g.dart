@@ -844,7 +844,6 @@ class _Translations$loggingPanel$qro extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'OPERATION STATS';
 	@override String get scoring => 'SCORING';
-	@override String get duplicates => 'DUPLICATES';
 }
 
 // Path: fyi
@@ -8168,7 +8167,6 @@ extension on TranslationsQro {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} PAST QSOS',
 			'loggingPanel.stats' => 'OPERATION STATS',
 			'loggingPanel.scoring' => 'SCORING',
-			'loggingPanel.duplicates' => 'DUPLICATES',
 			'fyi.swrAlert' => ({required Object swr}) => 'HIGH SWR ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'SWR ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'RESPOTTING IN ${seconds} S',
@@ -8301,9 +8299,9 @@ extension on TranslationsQro {
 			'settings.catServer.protocolOpts.rigctld' => 'HAMLIB RIGCTLD',
 			'settings.catServer.protocolOpts.flrig' => 'FLRIG',
 			'settings.catServer.protocolOpts.hrd' => 'HAM RADIO DELUXE®',
+			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			_ => null,
 		} ?? switch (path) {
-			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			'settings.catServer.port' => 'PORT',
 			'settings.catServer.openAccess' => 'OPEN ACCESS',
 			'settings.catServer.openAccessOn' => 'ANY COMPUTER ON THE LOCAL NETWORK CAN CONNECT.',
@@ -8815,9 +8813,9 @@ extension on TranslationsQro {
 			'settings.syncPanel.pendingBannerTitle' => 'NEW HAM2K LOG FILER ACCOUNT DETECTED',
 			'settings.syncPanel.pendingBannerBody' => 'KEEP THIS DEVICE\'S EXISTING OPERATIONS AND QSOS AND MERGE THEM INTO THE ACCOUNT, OR REPLACE THEM WITH THE ACCOUNT\'S DATA (A BACKUP STAYS ON THIS DEVICE EITHER WAY).',
 			'settings.syncPanel.combine' => 'COMBINE',
+			'settings.syncPanel.authIssueTitle' => 'SYNC CAN\'T CONNECT',
 			_ => null,
 		} ?? switch (path) {
-			'settings.syncPanel.authIssueTitle' => 'SYNC CAN\'T CONNECT',
 			'settings.syncPanel.authIssueText' => 'HAM2K LOG FILER KEEPS REJECTING THIS DEVICE. CHECK YOUR CALLSIGN IN SYNC SETTINGS.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'LOG NOT BACKED UP SINCE ${time}',
 			'settings.syncPanel.stuckText' => 'SYNC KEEPS FAILING. WHAT YOU LOG STAYS ON THIS DEVICE UNTIL IT GETS THROUGH.',
@@ -9329,9 +9327,9 @@ extension on TranslationsQro {
 			'settings.station.k4RemoteNotes' => 'ENABLE REMOTE ACCESS ON YOUR K4 AND ENTER ITS NETWORK PASSWORD. MAIN AND SUB SHARE ONE ENCRYPTED CONNECTION FOR RADIO CONTROL AND SPECTRUM. THE DEFAULT PORT IS 9204; ENTER YOUR FORWARDED PORT WHEN CONNECTING REMOTELY.\n\nAUDIO PLAYBACK AND MICROPHONE STREAMING ARE NOT SUPPORTED.',
 			'settings.station.k4ReceiverMain' => 'MAIN',
 			'settings.station.k4ReceiverSub' => 'SUB',
+			'settings.station.k4SubReceiverOff' => 'THE K4 SUB RECEIVER IS OFF',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.k4SubReceiverOff' => 'THE K4 SUB RECEIVER IS OFF',
 			'settings.station.k4RemotePasswordRequired' => 'ENTER THE K4’S NETWORK PASSWORD TO CONNECT SECURELY.',
 			'settings.station.k4RemoteHandshakeFailed' => 'THE K4 COULD NOT ESTABLISH A SECURE CONNECTION. CHECK ITS NETWORK PASSWORD AND REMOTE ACCESS SETTINGS.',
 			'settings.station.k4RemoteUnreachable' => 'THE K4’S SECURE CONNECTION COULD NOT BE REACHED. CHECK ITS ADDRESS, PORT AND REMOTE ACCESS SETTINGS.',
@@ -9843,9 +9841,9 @@ extension on TranslationsQro {
 			'settings.developer.importExport' => 'IMPORT / EXPORT',
 			'settings.developer.systemInformation' => 'SYSTEM INFORMATION',
 			'settings.developer.appVersion' => 'APP VERSION',
+			'settings.developer.dataFolder' => 'DATA FOLDER',
 			_ => null,
 		} ?? switch (path) {
-			'settings.developer.dataFolder' => 'DATA FOLDER',
 			'settings.developer.worktree' => 'WORKTREE',
 			'settings.developer.launchedAt' => 'STARTED',
 			'settings.developer.loading' => '(LOADING…)',
@@ -10357,9 +10355,9 @@ extension on TranslationsQro {
 			'notices.keychainMoveContinue' => 'CONTINUE WITHOUT THEM',
 			'notices.syncAccountReplacedTitle' => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT',
 			'notices.so2rSplit' => ({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.',
+			'notices.so2rSplitEnd' => 'END SPLIT',
 			_ => null,
 		} ?? switch (path) {
-			'notices.so2rSplitEnd' => 'END SPLIT',
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'FAILED TO SWITCH TO \'${wanted}\', SO \'${connected}\' IS IN USE',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'FAILED TO SWITCH TO \'${wanted}\'',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'THE APP COULD NOT BRING THIS MAC\'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS.',

@@ -482,6 +482,223 @@ test("without the rule, the two-park station still counts twice", async () => {
   assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "PPAR-0004": 2 })
 })
 
+// --- Moving between references ---------------------------------------------
+// A `break` can put the operation at another reference, and an activation
+// counts the contacts made FROM its reference. Judged against the whole log,
+// every station worked at the last stop reads as a duplicate at this one and
+// earns it nothing — an operator working the same ten regulars at each park
+// of a rove is told none of the later parks is activated.
+
+const HOUR = 3600_000
+
+/// A log that moves: each stop is the hour it starts at and what it activates.
+function stops(type: string, ...refsByHour: string[][]) {
+  const operations = refsByHour.map((refs) => operationActivating(type, ...refs))
+  const segments = operations.map((operation, i) => ({ fromMillis: i === 0 ? -1 : DAY_1 + i * HOUR, operation }))
+  return { operation: operations[operations.length - 1], segments }
+}
+
+test("a station worked at the last park is a fresh contact at this one", async () => {
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"])
+  const result = await score(POTA, operation, [qso("W1AW", { uuid: "first" }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "second" })], segments)
+  const verdict = result.qsoScores["second"]
+  assert.equal(verdict.value, 1)
+  assert.equal(verdict.alerts, undefined)
+  // Same call, band and mode, so core calls it a duplicate unless told not to.
+  assert.equal(verdict.dupe, false)
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "US-0001": 1, "US-0002": 1 })
+})
+
+test("the same ten stations activate each park of a rove", async () => {
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"])
+  const result = await score(POTA, operation, [...manyCalls(10), ...manyCalls(10, { at: DAY_1 + HOUR })], segments)
+  const activation = tally(result.operationSummary, "activation")!
+  assert.deepEqual(activation.activatedRefs, { "US-0001": 10, "US-0002": 10 })
+  assert.equal(activation.activated, true)
+  assert.equal(activation.duplicates, 0)
+})
+
+test("back at the first park, a station already worked there is a duplicate again", async () => {
+  // The history is the reference's, not the stretch's: leaving and coming
+  // back must not let a station count twice for one park in a day.
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"], ["US-0001"])
+  const result = await score(
+    POTA,
+    operation,
+    [qso("W1AW", { uuid: "first" }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "second" }), qso("W1AW", { at: DAY_1 + 2 * HOUR, uuid: "third" })],
+    segments,
+  )
+  assert.deepEqual(result.qsoScores["third"].alerts, ["duplicate"])
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "US-0001": 1, "US-0002": 1 })
+})
+
+test("a reference carried across the break is not credited twice, and the new park still counts", async () => {
+  // A trail runs through both parks. To the trail this station is a repeat;
+  // to the second park it is a first contact, and the row says so.
+  const { operation, segments } = stops("potaActivation", ["US-TRAIL", "US-0001"], ["US-TRAIL", "US-0002"])
+  const result = await score(POTA, operation, [qso("W1AW", { uuid: "first" }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "second" })], segments)
+  const verdict = result.qsoScores["second"]
+  assert.equal(verdict.dupe, false)
+  assert.equal(verdict.alerts, undefined)
+  assert.equal(verdict.value, 1)
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "US-TRAIL": 1, "US-0001": 1, "US-0002": 1 })
+})
+
+test("a first contact from a new reference is cleared even where a fresh ref rescues nothing", async () => {
+  // MOTA holds that a station already worked from this mill today is a
+  // repeat whatever it hands over. That says nothing about the next mill.
+  const MOTA = { ...POTA, activationType: "motaActivation", huntingType: "mota", freshRefRescuesActivation: false }
+  const { operation, segments } = stops("motaActivation", ["X00001"], ["X00002"])
+  const result = await score(MOTA, operation, [qso("W1AW", { uuid: "first" }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "second" })], segments)
+  assert.equal(result.qsoScores["second"].dupe, false)
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { X00001: 1, X00002: 1 })
+})
+
+test("a callsign counted at the last reference counts again at this one", async () => {
+  // PPOTA asks five different callsigns per reference, not per operation.
+  const { operation, segments } = stops("ppotaActivation", ["PPAR-0004"], ["PPAR-0005"])
+  const result = await score(PPOTA, operation, [qso("LU2AAA", { uuid: "first" }), qso("LU2AAA", { at: DAY_1 + HOUR, uuid: "second" })], segments)
+  // `false`, not merely "not true": silent, core's duplicate stands on the row.
+  assert.equal(result.qsoScores["second"].dupe, false)
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "PPAR-0004": 1, "PPAR-0005": 1 })
+})
+
+test("a first contact from the next reference is cleared whichever reference is listed first", async () => {
+  // The trail has worked this station, at a mill it hunted then; under MOTA's
+  // rule that repeat is one it says nothing about. Read off the trail alone,
+  // the row stays silent and core strikes a contact the second mill counted.
+  const MOTA = { ...POTA, activationType: "motaActivation", huntingType: "mota", freshRefRescuesActivation: false }
+  for (const order of [(trail: string, mill: string) => [trail, mill], (trail: string, mill: string) => [mill, trail]]) {
+    const { operation, segments } = stops("motaActivation", order("X-TRAIL", "X00001"), order("X-TRAIL", "X00002"))
+    const result = await score(
+      MOTA,
+      operation,
+      [qso("W1AW", { uuid: "first", huntingType: "mota", hunting: ["X09001"] }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "second" })],
+      segments,
+    )
+    assert.equal(result.qsoScores["second"].dupe, false, `listed as ${order("trail", "mill").join(", ")}`)
+  }
+})
+
+test("one reference's news reaches the row whichever reference is listed first", async () => {
+  // The trail worked this station an hour ago, at a mill it hunted then, and
+  // under MOTA's rule has nothing to say about the repeat. The mill worked it
+  // yesterday and counts today's as a new day. Read off the first reference
+  // that counts the contact, the row is silent with the trail listed first,
+  // and core strikes a contact the mill credited.
+  const MOTA = { ...POTA, activationType: "motaActivation", huntingType: "mota", freshRefRescuesActivation: false }
+  for (const order of [(trail: string, mill: string) => [trail, mill], (trail: string, mill: string) => [mill, trail]]) {
+    const { operation, segments } = stops("motaActivation", ["X00002"], ["X-TRAIL", "X00001"], order("X-TRAIL", "X00002"))
+    const result = await score(
+      MOTA,
+      operation,
+      [
+        qso("W1AW", { at: DAY_1 - HOUR, uuid: "yesterday" }),
+        qso("W1AW", { at: DAY_1 + HOUR, uuid: "hunted", huntingType: "mota", hunting: ["X09001"] }),
+        qso("W1AW", { at: DAY_1 + 2 * HOUR, uuid: "back" }),
+      ],
+      segments,
+    )
+    assert.deepEqual(result.qsoScores["back"].notices, ["newDay"], `listed as ${order("trail", "mill").join(", ")}`)
+  }
+})
+
+test("a park-to-park contact repeated from the next park is a park-to-park contact again", async () => {
+  // Each park's log stands on its own, so the same station at the same park
+  // is a P2P contact for both of ours.
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"])
+  const result = await score(
+    POTA,
+    operation,
+    [qso("W1AW", { uuid: "first", hunting: ["US-9001"] }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "second", hunting: ["US-9001"] })],
+    segments,
+  )
+  assert.equal(result.qsoScores["second"].value, 2)
+  assert.equal(result.qsoScores["second"].alerts, undefined)
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "US-0001": 1, "US-0002": 1 })
+})
+
+test("a reference spelled with the record's own separators still finds its history", async () => {
+  // An imported reference is kept as written. Packed raw, `US-0001,X` unpacks
+  // as two references and `US|9001` shifts every field after it: the park
+  // never sees its own contacts again, and every repeat counts.
+  const result = await score(POTA, operationActivating("potaActivation", "US-0001,X"), [
+    qso("W1AW", { uuid: "first", hunting: ["US|9001"] }),
+    qso("W1AW", { at: DAY_1 + HOUR, uuid: "second", hunting: ["US|9001"] }),
+  ])
+  assert.deepEqual(result.qsoScores["second"].alerts, ["duplicate"])
+  assert.deepEqual(tally(result.operationSummary, "activation")!.activatedRefs, { "US-0001,X": 1 })
+})
+
+test("the call being typed at a new park is not warned about as a duplicate", async () => {
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"])
+  const hook = contestScorer(activityScorer(POTA), { scope: { refTypes: ["potaActivation", "pota"] } })
+  const log = [qso("W1AW", { uuid: "first" })]
+  const live = await hook.scoreQso!(
+    { operation, ref: (operation.refs as Record<string, JSONValue>[])[0], segments, qso: qso("W1AW", { at: DAY_1 + HOUR }) },
+    { ...ctx, getQsos: async () => log },
+  )
+  assert.deepEqual(live.alerts, [])
+  assert.equal(live.dupe, false)
+})
+
+// The entry row sends the CURRENT stretch with every candidate. One that
+// states its time is a contact filed at that time, and saving it scores it in
+// the stretch the time falls in: judged from the current park, the warning
+// while editing disagrees with the row the save produces.
+function liveAt(operation: Record<string, JSONValue>, segments: OperationSegmentPayload[], log: Record<string, JSONValue>[]) {
+  const hook = contestScorer(activityScorer(POTA), { scope: { refTypes: ["potaActivation", "pota"] } })
+  return (candidate: Record<string, JSONValue>, excludeUuid?: string) =>
+    hook.scoreQso!(
+      { operation, ref: (operation.refs as Record<string, JSONValue>[])[0], segments, qso: candidate, excludeUuid },
+      { ...ctx, getQsos: async () => log },
+    )
+}
+
+test("a contact edited from the last park is judged at that park, not the current one", async () => {
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"])
+  const live = liveAt(operation, segments, [qso("W1AW", { uuid: "first" }), qso("K1ABC", { at: DAY_1 + 60_000, uuid: "edited" })])
+  // The second contact at the first park, its call corrected to W1AW.
+  const verdict = await live(qso("W1AW", { at: DAY_1 + 60_000, uuid: "edited" }), "edited")
+  assert.deepEqual(verdict.alerts, ["duplicate"])
+})
+
+test("a late contact timed at the last park is no duplicate of one made at this park", async () => {
+  const { operation, segments } = stops("potaActivation", ["US-0001"], ["US-0002"])
+  const live = liveAt(operation, segments, [qso("W1AW", { at: DAY_1 + HOUR, uuid: "here" })])
+  const verdict = await live(qso("W1AW", { at: DAY_1 + 60_000 }))
+  assert.deepEqual(verdict.alerts, [])
+  assert.equal(verdict.dupe, false)
+})
+
+test("a contact timed in a stretch the activity was not running for gets no verdict", async () => {
+  // The batch pass skips it, so a live `dupe: false` here would clear core's
+  // warning on a contact this scorer will never score. Asked of a scorer that
+  // rules on whatever it is handed: the harness is what keeps the contact from
+  // it, and an activity scorer's own silence about a contact with no
+  // reference would hide a harness that handed it over.
+  const park = operationActivating("potaActivation", "US-0001")
+  const segments = [
+    { fromMillis: -1, operation: { uuid: "op-1", refs: [] } },
+    { fromMillis: DAY_1 + HOUR, operation: park },
+  ]
+  const opinionated = contestScorer(
+    {
+      startScoresheet: () => ({}),
+      scoreQso: ({ scoresheet }) => ({ scoresheet, score: { value: 1, dupe: false } }),
+      summarizeScore: () => ({}),
+    },
+    { scope: { refTypes: ["potaActivation"] } },
+  )
+  const live = (at: number) =>
+    opinionated.scoreQso!(
+      { operation: park, ref: (park.refs as Record<string, JSONValue>[])[0], segments, qso: qso("W1AW", { at }) },
+      { ...ctx, getQsos: async () => [] },
+    )
+  assert.deepEqual(await live(DAY_1 + 60_000), { notices: [], alerts: [] })
+  assert.equal((await live(DAY_1 + HOUR)).dupe, false)
+})
+
 // --- What the operator reads ------------------------------------------------
 
 test("the label is singular for one contact", async () => {
@@ -769,8 +986,28 @@ test("a program where a fresh ref does not rescue activation rules on nothing", 
   assert.equal(result.qsoScores["bare"].dupe, undefined)
 })
 
-test("a first contact stays silent rather than claiming not-a-duplicate", async () => {
-  const result = await score(POTA, operationActivating("potaActivation", "US-0001"), [qso("W1AW", { uuid: "first" })])
+// The one ruling made with no prior contact in hand. A station this scorer has
+// never seen may still be in the log: the harness skips the stretches an
+// activity was not running for, and core, which holds them, calls the contact
+// a duplicate of one made on the drive in. Nothing made in such a stretch was
+// made from this park, so the first contact from it counts and has to say so.
+test("a first contact from a reference is cleared, even of a station worked in a stretch this scorer skipped", async () => {
+  const park = operationActivating("potaActivation", "US-0001")
+  const segments = [
+    { fromMillis: -1, operation: { uuid: "op-1", refs: [] } },
+    { fromMillis: DAY_1 + HOUR, operation: park },
+  ]
+  const result = await score(POTA, park, [qso("W1AW", { uuid: "driving" }), qso("W1AW", { at: DAY_1 + HOUR, uuid: "parked" })], segments)
+  assert.equal(result.qsoScores["driving"], undefined, "not this scorer's contact at all")
+  assert.equal(result.qsoScores["parked"].dupe, false)
+  assert.equal(result.qsoScores["parked"].value, 1)
+})
+
+// A chaser has no reference to be making a first contact from, and its unseen
+// stations may have been worked in a stretch it skipped: core's call to make.
+test("a chaser's first contact with a station stays silent", async () => {
+  const result = await score(POTA, { uuid: "op-1", refs: [] }, [qso("W1AW", { uuid: "first", hunting: ["US-9001"] })])
+  assert.equal(result.qsoScores["first"].value, 1)
   assert.equal(result.qsoScores["first"].dupe, undefined)
 })
 
@@ -782,9 +1019,9 @@ test("the live paths carry the ruling, not just the batch", async () => {
     ref: (operation.refs as Record<string, JSONValue>[])[0],
     resumeFrom: undefined as unknown as JSONValue,
   }
-  // Cold cache with no log reachable: nothing worked, so nothing to rule on.
+  // Cold cache with no log reachable: a first contact from the park.
   const fresh = await hook.scoreQso!({ ...args, qso: qso("W1AW") }, ctx)
-  assert.equal(fresh.dupe, undefined)
+  assert.equal(fresh.dupe, false)
 
   // Resuming from a sheet that already holds the station, contacted at a park.
   const priorSheet = (await score(POTA, operation, [qso("W1AW", { hunting: ["US-1234"] })])).scoresheet
@@ -811,7 +1048,7 @@ test("a call or reference spelled like an inherited name is scored like any othe
     ])
     const result = await score(rules, operationActivating(activation, ...inheritedNames), qsos)
     for (const name of inheritedNames) {
-      assert.equal(result.qsoScores[`${name}-1`].dupe, undefined, `${rules.label}: ${name} worked once`)
+      assert.equal(result.qsoScores[`${name}-1`].dupe, false, `${rules.label}: ${name} worked once`)
       assert.deepEqual(result.qsoScores[`${name}-2`].alerts, ["duplicate"], `${rules.label}: ${name} worked twice`)
     }
     const sheet = result.scoresheet as { workedByCall: object; huntedRefs: Record<string, number>; activatedRefs: object }

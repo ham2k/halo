@@ -179,9 +179,9 @@ export type ActivityScoresheet = {
   dayActivatedQsos: number
   dayHuntedQsos: number
   dayDuplicates: number
-  /// call → the UTC day number it last advanced the activation on. Kept only
-  /// under `distinctCallsPerDay`, and optional so a checkpoint from before the
-  /// rule existed still resumes.
+  /// `reference|call` → the UTC day number that station last advanced that
+  /// reference's activation on. Kept only under `distinctCallsPerDay`, and
+  /// absent otherwise.
   activationCallDays?: Record<string, number>
 }
 
@@ -199,26 +199,41 @@ function refsOfType(container: Record<string, JSONValue>, type: string): string[
 // One prior contact, packed into a string so a checkpoint stays small (the
 // harness JSON round-trips it once per call). The same shape core/scoring uses
 // for `workedByCall`, widened from `band|mode` to the four axes `uniquePer` can
-// test. Days are stored as a day NUMBER, not millis, so the field is short.
+// test, plus where the contact was made from. Days are stored as a day NUMBER,
+// not millis, so the field is short.
 
-function packContact(day: number, band: string, mode: string, refs: string[]): string {
-  return `${day}|${band}|${mode}|${[...refs].sort().join(",")}`
+/// A reference as a record holds it. `|` and `,` are the record's own
+/// separators, and a code carrying one (an import keeps a malformed reference
+/// as written) would unpack as some other list: a reference then never finds
+/// its own history, and every repeat from it counts as a first contact.
+function packable(ref: string): string {
+  return ref.replace(/[|,%]/g, (separator) => encodeURIComponent(separator))
 }
 
+function packContact(day: number, band: string, mode: string, refs: string[], from: string[]): string {
+  return `${day}|${band}|${mode}|${[...refs].sort().join(",")}|${from.join(",")}`
+}
+
+/// Its references are held [packable], on both sides of every comparison.
 interface Contact {
   day: number
   band: string
   mode: string
+  /// The references the contact HUNTED.
   refs: string[]
+  /// The references it was made FROM: the ones being activated at the time,
+  /// which a `break` can change mid-log.
+  from: string[]
 }
 
 function unpackContact(packed: string): Contact {
-  const [day, band, mode, refs] = packed.split("|")
+  const [day, band, mode, refs, from] = packed.split("|")
   return {
     day: Number(day),
     band,
     mode,
     refs: refs ? refs.split(",") : [],
+    from: from ? from.split(",") : [],
   }
 }
 
@@ -272,10 +287,10 @@ export function activityScorer(rules: ActivityScoringRules): ContestScorer<Activ
   /// contact carries no reference of its own — worked before, with nothing to
   /// report about it. The caller tells them apart by what it credited, which is
   /// what decides whether it rules on the worked-before axis at all.
-  function judge(priors: string[], now: Contact): "duplicate" | UniqueAxis | undefined {
+  function judge(priors: Contact[], now: Contact): "duplicate" | UniqueAxis | undefined {
     if (priors.length === 0) return undefined
 
-    let candidates = priors.map(unpackContact)
+    let candidates = priors
     let notice: UniqueAxis | undefined
 
     if (unique.has("day")) {
@@ -376,31 +391,67 @@ export function activityScorer(rules: ActivityScoringRules): ContestScorer<Activ
       const day = Math.floor(Number(qso.startAtMillis ?? 0) / DAY_IN_MILLIS)
       const band = str(qso.band) ?? ""
       const mode = str(qso.mode) ?? ""
-      const now: Contact = { day, band, mode, refs: huntedRefs }
+      const now: Contact = { day, band, mode, refs: huntedRefs.map(packable), from: activationRefs.map(packable) }
 
       const priors = entry(sheet.workedByCall, call) ?? []
-      const verdict = judge(priors, now)
-      let isDupe = verdict === "duplicate"
+      const seen = priors.map(unpackContact)
 
-      // A contact that is only fresh because it hands over a reference this
-      // station hasn't given before. It earns the reference-to-reference
-      // credit, but for MOTA and SiOTA it does NOT advance the activation —
-      // the operator already worked this station on this band and day.
-      const freshRefOnly = verdict === "ref" && !freshRefRescuesActivation
-      let activationCredit = freshRefOnly ? 0 : activationValue
+      // --- ONE RULING PER REFERENCE --------------------------------------
+      // An activation counts the contacts made FROM its reference, so each
+      // reference being activated judges this contact against its own history
+      // alone. A station worked at the park before the `break` is a fresh
+      // contact at this one — while a reference that carried across it (the
+      // trail both parks sit on) still sees the repeat, and is not credited
+      // twice. app-polo reaches the same place by scoring once per operation
+      // ref against the sections naming it (`filterNearDupes`'s
+      // `withSectionRefs`). An operation activating nothing has one history,
+      // the whole of it.
+      const ruleOn = (from: string | undefined) => {
+        const history = from === undefined ? seen : seen.filter((c) => c.from.includes(from))
+        const verdict = judge(history, now)
+        let isDupe = verdict === "duplicate"
 
-      // HOTA and PPOTA count stations: one per callsign per UTC day, however
-      // many references it stood at or contacts it took.
-      if (distinctCallsPerDay && activationCredit > 0 && !isDupe) {
-        const days = (sheet.activationCallDays ??= {})
-        activationCredit = entry(days, call) === day ? 0 : 1
-        setEntry(days, call, day)
-        // A station already counted today, on a new band or mode, is a good
-        // contact worth nothing toward the activation. With nothing new at
-        // all — the `ref` axis alone kept it, because one of the two contacts
-        // named a reference — it is the duplicate the axes missed.
-        if (activationCredit + huntingValue === 0 && !verdict) isDupe = true
+        // A contact that is only fresh because it hands over a reference this
+        // station hasn't given before. It earns the reference-to-reference
+        // credit, but for MOTA and SiOTA it does NOT advance the activation —
+        // the operator already worked this station on this band and day.
+        const freshRefOnly = verdict === "ref" && !freshRefRescuesActivation
+        let credit = freshRefOnly ? 0 : activationValue
+
+        // HOTA and PPOTA count stations: one per callsign per UTC day, however
+        // many references it stood at or contacts it took.
+        if (distinctCallsPerDay && credit > 0 && !isDupe) {
+          const days = (sheet.activationCallDays ??= {})
+          const station = `${from}|${call}`
+          credit = entry(days, station) === day ? 0 : 1
+          setEntry(days, station, day)
+          // A station already counted today, on a new band or mode, is a good
+          // contact worth nothing toward the activation. With nothing new at
+          // all — the `ref` axis alone kept it, because one of the two contacts
+          // named a reference — it is the duplicate the axes missed.
+          if (credit + huntingValue === 0 && !verdict) isDupe = true
+        }
+        return { verdict, isDupe, credit: isDupe ? 0 : credit, workedBefore: history.length > 0 }
       }
+      // One per reference, in `activationRefs`' own order.
+      const rulings = now.from.length > 0 ? now.from.map((from) => ruleOn(from)) : [ruleOn(undefined)]
+
+      // The row shows one verdict, so it is the contact's: a duplicate only
+      // when every reference calls it one, and otherwise the news from the
+      // first reference that has any. Not simply the first reference it counts
+      // for: one with nothing to say about a repeat (worked from it before,
+      // and the `ref` axis alone kept it) would speak over a later one that
+      // counts it as a new day, and the row would go out silent for core to
+      // strike.
+      const counted = rulings.filter((ruling) => !ruling.isDupe)
+      const isDupe = counted.length === 0
+      const verdict = counted.find((ruling) => ruling.verdict)?.verdict
+      const activationCredit = Math.max(...rulings.map((ruling) => ruling.credit))
+      // Whether this is the first contact with the station from a reference
+      // being activated. Asked of every reference, not of the one that speaks
+      // for the row: the one listed first can have worked the station before
+      // while a later one has not.
+      const firstFromSomewhere = activationRefs.length > 0 && rulings.some((ruling) => !ruling.isDupe && !ruling.workedBefore)
 
       // A contact this scorer could award nothing — the operation activates
       // nothing and the contact hunts none of its references — gets no
@@ -418,34 +469,43 @@ export function activityScorer(rules: ActivityScoringRules): ContestScorer<Activ
         score.alerts = ["duplicate"]
       } else if (verdict && verdict !== "duplicate") {
         score.notices = [NOTICE_KEYS[verdict]]
-      } else if (priors.length > 0 && score.value > 0 && freshRefRescuesActivation) {
-        // Worked before, and this contact counts anyway — the ref filter kept
-        // nothing and there is no `newRef` to report, because this contact
-        // carries no reference at all (an activator who has packed up, a hunter
-        // chip not logged that time). Said out loud as `dupe: false`, or the
-        // host reads our silence as having no opinion and lets the core
-        // scorer's call+band+mode rule call it a duplicate — over the top of a
-        // contact we have just credited (docs/design/contests.md §5.1).
+      } else if (score.value > 0 && (firstFromSomewhere || (priors.length > 0 && freshRefRescuesActivation))) {
+        // This contact counts, and nothing above says so. Said out loud as
+        // `dupe: false`, or the host reads our silence as having no opinion
+        // and lets the core scorer's call+band+mode rule call it a duplicate —
+        // over the top of a contact we have just credited
+        // (docs/design/contests.md §5.1). Two ways to get here.
         //
-        // A program that says a fresh REFERENCE does not rescue a repeat
-        // contact's activation (MOTA, SiOTA: "doesn't count towards
+        // A FIRST CONTACT FROM A REFERENCE. No record made from it names this
+        // station, and that is the whole of what could make the contact a
+        // repeat: the stretches this scorer never folded (the harness skips
+        // the ones it was not running for) activated none of its references,
+        // so whatever was worked in them was not worked from here. Core holds
+        // those contacts and calls this one a duplicate of them — a station
+        // worked on the drive between two parks, or from a summit before the
+        // park. This is the one case ruled on with no prior contact in hand.
+        //
+        // WORKED FROM HERE BEFORE, with the ref filter keeping nothing and no
+        // `newRef` to report, because this contact carries no reference at all
+        // (an activator who has packed up, a hunter chip not logged that
+        // time). A program that says a fresh REFERENCE does not rescue a
+        // repeat contact's activation (MOTA, SiOTA: "doesn't count towards
         // activation") is saying a station it has already worked on this band
         // and day is a duplicate. A contact carrying no reference at all cannot
-        // be worth more than one that carries a new reference, so it rules on
-        // nothing and core's duplicate stands.
+        // be worth more than one that carries a new reference, so there it
+        // rules on nothing and core's duplicate stands.
         //
-        // BOTH the other halves earn the ruling. Having seen the station is what makes
-        // this a statement about a prior contact at all: a scorer folds only
-        // the segments it was running for, so a station absent from its history
-        // may have been worked in a stretch it skipped, and core holds the
-        // whole log. Having CREDITED the contact is what gives it a stake: a
-        // chaser's operation activates nothing, so a bare repeat contact earns
-        // this scorer zero, and a scorer that awarded nothing has no business
-        // overruling the only duplicate warning that operator gets.
+        // An operation that activates nothing has neither: it has no
+        // reference to be the first contact from, and a station absent from
+        // its history may have been worked in a stretch it skipped. And
+        // having CREDITED the contact is what gives the ruling a stake: a
+        // bare repeat contact earns a chaser's scorer zero, and a scorer that
+        // awarded nothing has no business overruling the only duplicate
+        // warning that operator gets.
         score.dupe = false
       }
 
-      const packed = packContact(day, band, mode, huntedRefs)
+      const packed = packContact(day, band, mode, now.refs, now.from)
       if (priors.length > 0) priors.push(packed)
       else setEntry(sheet.workedByCall, call, [packed])
 
@@ -467,18 +527,19 @@ export function activityScorer(rules: ActivityScoringRules): ContestScorer<Activ
         sheet.guestOperators = true
         sheet.dayGuestOperators = true
       }
-      for (const ref of activationRefs) {
-        setEntry(sheet.activatedRefs, ref, (entry(sheet.activatedRefs, ref) ?? 0) + activationCredit)
-        setEntry(sheet.dayActivatedRefs, ref, (entry(sheet.dayActivatedRefs, ref) ?? 0) + activationCredit)
+      activationRefs.forEach((ref, i) => {
+        const { credit } = rulings[i]
+        setEntry(sheet.activatedRefs, ref, (entry(sheet.activatedRefs, ref) ?? 0) + credit)
+        setEntry(sheet.dayActivatedRefs, ref, (entry(sheet.dayActivatedRefs, ref) ?? 0) + credit)
         if (operator) {
           const shares = entry(sheet.operatorRefs, ref) ?? {}
           setEntry(sheet.operatorRefs, ref, shares)
-          shares[operator] = (shares[operator] ?? 0) + activationCredit
+          shares[operator] = (shares[operator] ?? 0) + credit
           const dayShares = entry(sheet.dayOperatorRefs, ref) ?? {}
           setEntry(sheet.dayOperatorRefs, ref, dayShares)
-          dayShares[operator] = (dayShares[operator] ?? 0) + activationCredit
+          dayShares[operator] = (dayShares[operator] ?? 0) + credit
         }
-      }
+      })
       sheet.activatedQsos += activationCredit
       sheet.dayActivatedQsos += activationCredit
       for (const ref of huntedRefs) {

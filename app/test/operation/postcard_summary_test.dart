@@ -210,12 +210,15 @@ void main() {
       expect(sections[3].body.single, isA<PostcardParagraph>());
     });
 
-    testWidgets('leave out the now-relative "since last", and count the duplicates with the stats', (tester) async {
+    testWidgets('leave out the now-relative "since last", and core\'s duplicate count', (tester) async {
       final recent = Qso(uuid: 'q', operationUuid: 'op', data: {'uuid': 'q', 'startAtMillis': nowMillis() - 60000, 'band': '20m'});
       final sections = await sectionsFor(tester, Operation(uuid: 'op', data: const {}, localData: {'scoring': scoring}), [recent]);
       final lines = [for (final p in sections.first.body.cast<PostcardParagraph>()) p.runs.map((r) => r.text).join()];
       expect(lines.any((line) => line.contains('since last')), isFalse, reason: 'a picture is looked at long after it was made');
-      expect(lines.last, 'Duplicates: 2');
+      // Core's call+band+mode rule knows nothing of references: beside an
+      // activity that credited a station at a second park, its count calls
+      // contacts duplicates that the tallies below it counted.
+      expect(lines.any((line) => line.contains('Duplicates')), isFalse);
     });
 
     testWidgets("give each day its own section only when there is more than one, with that day's own tallies", (tester) async {

@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Operasyon İstatistikleri",
-    "scoring": "Puanlama",
-    "duplicates": "Çiftler"
+    "scoring": "Puanlama"
   },
   "fyi": {
     "swrAlert": "Yüksek SWR $swr",

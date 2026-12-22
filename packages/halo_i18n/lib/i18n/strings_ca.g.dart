@@ -813,7 +813,6 @@ class _Translations$loggingPanel$ca extends Translations$loggingPanel$en {
 	// Translations
 	@override String get stats => 'Estadístiques de l\'operació';
 	@override String get scoring => 'Puntuació';
-	@override String get duplicates => 'Duplicats';
 }
 
 // Path: fyi
@@ -7851,7 +7850,6 @@ extension on TranslationsCa {
 			'qsoList.find.pastQsosOther' => ({required Object count}) => '${count} QSOs anteriors',
 			'loggingPanel.stats' => 'Estadístiques de l\'operació',
 			'loggingPanel.scoring' => 'Puntuació',
-			'loggingPanel.duplicates' => 'Duplicats',
 			'fyi.swrAlert' => ({required Object swr}) => 'ROE alta ${swr}',
 			'fyi.swrWarning' => ({required Object swr}) => 'ROE ${swr}',
 			'fyi.respotIn' => ({required Object seconds}) => 'Re-anunci d\'aquí a ${seconds} s',
@@ -8027,9 +8025,9 @@ extension on TranslationsCa {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Contrasenya',
 			'settings.cluster.passwordDescription' => 'Només si cal',
+			'settings.cluster.passwordStored' => ({required Object node}) => 'Contrasenya desada per a ${node}',
 			_ => null,
 		} ?? switch (path) {
-			'settings.cluster.passwordStored' => ({required Object node}) => 'Contrasenya desada per a ${node}',
 			'settings.cluster.scrollback' => 'Línies conservades',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} línies',
 			'settings.cluster.connection' => 'Connexió',
@@ -8541,9 +8539,9 @@ extension on TranslationsCa {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger no pot accedir a cap servei de clauer en aquest ordinador, de manera que els inicis de sessió dels comptes no es poden desar ni llegir: connectar un compte fallarà fins que això es resolgui. Instal·la i inicia **gnome-keyring**, **KWallet** o **KeePassXC**, o desbloqueja el clauer que ja tens, i després reinicia. El registre, les exportacions i els fitxers de dades no es veuen afectats; la sincronització del registre es manté desactivada mentre duri.',
 			'settings.accounts.noKeyringInline' => 'No es poden desar els inicis de sessió: no es pot accedir al clauer d\'aquest ordinador. Instal·la i inicia gnome-keyring, KWallet o KeePassXC, o desbloqueja el que tens.',
 			'settings.accounts.noSecureStorageInline' => 'No es poden desar els inicis de sessió: no es pot accedir a l\'emmagatzematge segur d\'aquest ordinador.',
+			'settings.station.title' => 'Configuració de l\'estació i control CAT',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.title' => 'Configuració de l\'estació i control CAT',
 			'settings.station.none' => 'No hi ha cap equip configurat',
 			'settings.station.add' => 'Afegeix',
 			'settings.station.addTitle' => 'Afegeix un equip',
@@ -9055,9 +9053,9 @@ extension on TranslationsCa {
 			'settings.station.currentRadioSettings' => 'Configuració actual de la ràdio',
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Tipus d\'antena',
+			'settings.station.antennaTypeRequired' => 'Tria un tipus d\'antena',
 			_ => null,
 		} ?? switch (path) {
-			'settings.station.antennaTypeRequired' => 'Tria un tipus d\'antena',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Directiva',
@@ -9569,9 +9567,9 @@ extension on TranslationsCa {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'un d\'aquests: ${choices}',
 			'commands.settingExpectsNumber' => 'un número',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” ja no està disponible',
+			'commands.noCwKeyer' => 'Cap ràdio connectada pot manipular CW',
 			_ => null,
 		} ?? switch (path) {
-			'commands.noCwKeyer' => 'Cap ràdio connectada pot manipular CW',
 			'commands.noKeyer' => 'Cap ràdio connectada pot manipular CW ni reproduir memòries de veu',
 			'commands.keyerNeedsOperation' => 'Obre una operació per utilitzar el keyer de CW',
 			'commands.esmExperimentOff' => 'Enter envia missatges està desactivat: activa-ho amb EXP ESM',
@@ -10083,9 +10081,9 @@ extension on TranslationsCa {
 			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',
+			'exportSettings.adifFields' => 'Camps ADIF',
 			_ => null,
 		} ?? switch (path) {
-			'exportSettings.adifFields' => 'Camps ADIF',
 			'exportSettings.loadFailed' => 'No s\'ha pogut carregar la configuració d\'exportació.',
 			'exportSettings.retry' => 'Torna-ho a intentar',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Noms de fitxer compactes, com N0CALL@US-1234-20260715.adi.',

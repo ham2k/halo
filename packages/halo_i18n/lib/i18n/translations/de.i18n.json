@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Betriebsstatistik",
-    "scoring": "Wertung",
-    "duplicates": "Duplikate"
+    "scoring": "Wertung"
   },
   "fyi": {
     "swrAlert": "Hohes SWR $swr",

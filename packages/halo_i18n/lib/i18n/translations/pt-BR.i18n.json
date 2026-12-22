@@ -1668,8 +1668,7 @@
   },
   "loggingPanel": {
     "stats": "Estatísticas da Operação",
-    "scoring": "Pontuação",
-    "duplicates": "Duplicados"
+    "scoring": "Pontuação"
   },
   "fyi": {
     "swrAlert": "ROE alta $swr",
