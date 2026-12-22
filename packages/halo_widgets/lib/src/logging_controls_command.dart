@@ -279,16 +279,18 @@ class CommandInterpretationModel extends ChangeNotifier with PanelModel {
   void apply(Map<String, dynamic>? result) {
     _current = result;
     _retain(result);
-    if (result != null && result['describe'] is String) {
-      _message = result['describe'] as String;
-    } else if (result != null && result['error'] is String) {
-      _message = result['error'] as String;
-    } else {
-      _message = null;
-    }
+    _message = _messageOf(result);
     notify();
     _notifyMessage(_message);
   }
+
+  /// What the line says for an interpretation: its describe preview, else its
+  /// error, else nothing.
+  static String? _messageOf(Map<String, dynamic>? result) => switch (result) {
+    {'describe': final String describe} => describe,
+    {'error': final String error} => error,
+    _ => null,
+  };
 
   /// A command hook pushed a later interpretation for an input it was
   /// already asked to interpret (issue #189) — see `LoggingControls.
@@ -465,6 +467,24 @@ class CommandInterpretationModel extends ChangeNotifier with PanelModel {
     _message = error;
     notify();
     _notifyMessage(_message);
+  }
+
+  /// How long a [showNotice] stays up.
+  static const noticeFadesAfter = Duration(seconds: 10);
+
+  /// A notice from beside the field, such as the Spotting control's: shown as
+  /// an error is, and after [noticeFadesAfter] the line goes back to what the
+  /// typed command says, unless something has taken the slot since. Nothing
+  /// that happens later takes a notice back, so left up it outlives the
+  /// moment it speaks of; auto re-spot stopping fades the same way.
+  void showNotice(String notice) {
+    showError(notice);
+    _messageTimer = Timer(noticeFadesAfter, () {
+      if (isDisposed || _message != notice) return;
+      _message = _messageOf(_current);
+      notify();
+      _notifyMessage(_message);
+    });
   }
 
   /// The command ran. Its `confirm` markdown, when it carries one, shows for

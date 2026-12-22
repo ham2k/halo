@@ -320,7 +320,7 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
       radioService: widget.radio.radioService,
       editingQso: widget.session.editingQso,
       operation: widget.log.operation,
-      notice: _command.showError,
+      notice: _command.showNotice,
       saveComment: _saveSpotComment,
       respotInterval: widget.spotting.respotInterval,
       autoRespotByDefault: widget.spotting.autoRespotByDefault,

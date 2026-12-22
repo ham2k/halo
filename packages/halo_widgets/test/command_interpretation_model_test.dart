@@ -112,6 +112,58 @@ void main() {
     h.model.dispose();
   });
 
+  // A spot source's failure speaks of one round: left up, it reads as
+  // still failing after later rounds went through, which nothing on the
+  // Spotting control's side would ever take back.
+  testWidgets("a notice fades on its own, but never takes down what has replaced it", (tester) async {
+    final h = _Harness();
+    h.model.showNotice('POTA failed: timeout');
+    expect(h.model.message, 'POTA failed: timeout');
+    await tester.pump(CommandInterpretationModel.noticeFadesAfter - const Duration(milliseconds: 1));
+    expect(h.model.message, 'POTA failed: timeout');
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(h.model.message, isNull);
+    expect(h.messages, ['POTA failed: timeout', null]);
+
+    // A stacked key's preview is set without an interpretation behind it,
+    // so a fade that cleared whatever the slot held would take it down.
+    h.text = 'KI2D//1AB';
+    h.answer = (input) => input == '//1AB'
+        ? {
+            'describe': 'KI2D//K1ABC',
+            'commands': [
+              {
+                'setCallField': {'text': 'KI2D//K1ABC'},
+              },
+            ],
+          }
+        : null;
+    h.model.showNotice('POTA failed: timeout');
+    h.model.scheduleDescribe();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(h.model.message, 'KI2D//K1ABC');
+    await tester.pump(CommandInterpretationModel.noticeFadesAfter);
+    expect(h.model.message, 'KI2D//K1ABC', reason: 'a preview shown since owns the slot');
+    h.model.dispose();
+  });
+
+  // Enter still runs the command a notice covered: a line left blank by the
+  // fade would run it with nothing saying what it does.
+  testWidgets("a notice that fades gives the line back to the command it covered", (tester) async {
+    final h = _Harness();
+    h.model.apply({'describe': 'Spot K-1234 on POTA'});
+    h.model.showNotice('POTA failed: timeout');
+    await tester.pump(CommandInterpretationModel.noticeFadesAfter);
+    expect(h.model.message, 'Spot K-1234 on POTA');
+    expect(h.messages.last, 'Spot K-1234 on POTA', reason: 'the host hears the preview is back');
+
+    h.model.apply({'error': 'No such park'});
+    h.model.showNotice('POTA failed: timeout');
+    await tester.pump(CommandInterpretationModel.noticeFadesAfter);
+    expect(h.model.message, 'No such park');
+    h.model.dispose();
+  });
+
   testWidgets('interpretNow reuses the debounced answer, and reports a stale one', (tester) async {
     final h = _Harness();
     h.answer = (input) => {'describe': input};
