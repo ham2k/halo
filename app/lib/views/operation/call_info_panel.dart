@@ -299,7 +299,11 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.call, style: theme.textTheme.headlineSmall),
+                  Text(
+                    widget.call,
+                    // The Logs table's callsign: RobotoMono, extra-bold.
+                    style: theme.textTheme.headlineSmall?.copyWith(fontFamily: 'RobotoMono', fontWeight: FontWeight.w800),
+                  ),
                   if (name != null)
                     Padding(
                       padding: const EdgeInsets.only(top: Space.xs),
@@ -571,6 +575,15 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
     child: Text(text, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
   );
 
+  /// [text] with each [call] in it set in [callStyle]: the translation
+  /// decides where the call sits in its sentence.
+  static List<TextSpan> _callSpans(String text, String call, TextStyle callStyle) {
+    final pieces = text.split(call);
+    return [
+      for (final (i, piece) in pieces.indexed) ...[if (i > 0) TextSpan(text: call, style: callStyle), if (piece.isNotEmpty) TextSpan(text: piece)],
+    ];
+  }
+
   Widget _historyRow(ThemeData theme, Qso qso) {
     final ourCall = qso.ourCall;
     // Against every callsign the operation runs under, not the field: one
@@ -581,11 +594,9 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
     final parts = [
       if (qso.band != null) qso.band!,
       // The sideband belongs to where you are — see [displayMode]. This line
-      // has no per-part styling, so an unexpected one is spelled out plainly
-      // rather than colored.
+      // colors nothing, so an unexpected one is spelled out plainly.
       ?displayMode(qso.mode, freqKHz: qso.freq, band: qso.band),
       _fmtHistoryTime(qso.startAtMillis),
-      ?withCall,
     ].where((s) => s.isNotEmpty);
     final from = _fromLine(qso);
     return Padding(
@@ -593,7 +604,20 @@ class _CallInfoPanelState extends State<CallInfoPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(parts.join('  '), style: theme.textTheme.bodyMedium),
+          Text.rich(
+            TextSpan(
+              style: theme.textTheme.bodyMedium,
+              children: [
+                TextSpan(text: parts.join('  ')),
+                if (withCall != null) ...[
+                  if (parts.isNotEmpty) const TextSpan(text: '  '),
+                  // A span that names a family replaces the paragraph's whole
+                  // list, so the emoji font is named again (theme.dart).
+                  ..._callSpans(withCall, ourCall, const TextStyle(fontFamily: 'RobotoMono', fontFamilyFallback: [emojiFontFamily])),
+                ],
+              ],
+            ),
+          ),
           if (from != null)
             Padding(
               padding: const EdgeInsets.only(left: Space.lg),
