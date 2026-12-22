@@ -10,6 +10,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   // Owned by `_OperationSheetHost`.
   Animation<double>? get _sheetAnimation;
   Operation? get _draftOperation;
+  Operation? get _operation;
   GlobalKey<OperationSheetState>? get _activeSheetKey;
   Future<void> _editActivities(Operation operation);
 
@@ -269,6 +270,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     required ({String title, String subtitle}) lines,
     required double layoutControlsOpacity,
     required VoidCallback onOptions,
+    required VoidCallback onSharing,
     required VoidCallback onExport,
     required VoidCallback onIntegrations,
   }) => [
@@ -276,9 +278,8 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     // reaches for Options/Export without necessarily opening it. Gone
     // during layout editing along with the rest of the operation's own
     // identity in this header — nothing about the operation is what's
-    // being arranged then. Narrow keeps only the gear — there isn't room
-    // for a second icon beside the title — with Export Logs folded into
-    // its menu instead of dropped.
+    // being arranged then. Which buttons show beside Tools is
+    // [_headerGroup]'s call; each one it leaves out keeps its row in Tools.
     if (!editingHeader)
       _operationHeaderActions(
         context,
@@ -286,6 +287,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
         headerTitle: lines.title,
         headerSubtitle: lines.subtitle,
         onOptions: onOptions,
+        onSharing: onSharing,
         onExport: onExport,
         onIntegrations: onIntegrations,
       ),
@@ -329,7 +331,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   /// own AnimatedBuilder stops ticking once the sheet is open and still — so
   /// adding or removing an activity, which retitles the operation under it,
   /// reaches it through nothing else. Without this it keeps the label fit it
-  /// was built with (see [_headerActionsFitLabels]) while the title it was
+  /// was built with (see [_headerActionsSlack]) while the title it was
   /// measured against changes width, and the copy and the row underneath it
   /// disagree about their own size.
   ///
@@ -340,7 +342,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
 
   /// The two lines the header's title control shows for [operation]. One
   /// derivation, read both by the control itself and by
-  /// [_headerActionsFitLabels] — a second copy of this would let the labels
+  /// [_headerActionsSlack] — a second copy of this would let the labels
   /// be weighed against a title other than the one on screen.
   ///
   /// The ref-derived subtitle only exists once OperationTitleService has run
@@ -379,8 +381,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   /// drops the left inset, as the title control itself does.
   double _headerTitleChrome(bool isTwoPane) => (isTwoPane ? Space.xs : 0) + _headerDotsWidth + Space.xs + Space.lg;
 
-  /// Whether the header's Exports/Integrations/Tools group can afford to carry
-  /// its labels.
+  /// How much room the header's button group leaves beside the title.
   ///
   /// The group and the operation's own title share one header, so what the
   /// labels add over the icon-only group comes out of whatever the title
@@ -395,9 +396,11 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   /// headroom is there for a title too long for the header at any label
   /// setting — spending it to buy labels would shrink the operation's own
   /// name to pay for a word that repeats an icon.
-  bool _headerActionsFitLabels(BuildContext context, {required bool isTwoPane, required String title, required String subtitle}) {
+  ///
+  /// Returns what is left beside the title for the group's [labels] once
+  /// their icons are placed; below zero, the icons alone do not fit.
+  double _headerActionsSlack(BuildContext context, {required bool isTwoPane, required String title, required String subtitle, required List<String> labels}) {
     final theme = Theme.of(context);
-    final t = context.t.activitiesView;
     final titleStyle = theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge ?? const TextStyle();
     final subtitleStyle = theme.textTheme.labelMedium ?? const TextStyle();
     final labelStyle = theme.textTheme.labelLarge ?? const TextStyle();
@@ -411,9 +414,6 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     // them back partway through the close, and [_sheetOkButtonWidth] reads
     // null between opens besides.
     final acceptButtonReserve = kMinInteractiveDimension + _acceptButtonChrome + textWidth(context, context.t.common.ok, labelStyle);
-
-    final labels = isTwoPane ? [t.exports, t.integrations, t.tools] : [t.tools];
-    final labelsCost = labels.fold<double>(0.0, (sum, label) => sum + _headerLabelChrome + textWidth(context, label, labelStyle));
 
     final titleWanted = math.max(textWidth(context, title, titleStyle), subtitle.isEmpty ? 0.0 : textWidth(context, subtitle, subtitleStyle));
 
@@ -441,43 +441,122 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
         layoutControlsWidth -
         _headerTitleChrome(isTwoPane) -
         titleWanted;
-    return slack >= labelsCost;
+    return slack;
   }
 
-  /// (wide only) Export + Tools — shared between the AppBar's own actions and
+  /// What [labels] add to the header group over its icons alone.
+  double _headerLabelsCost(BuildContext context, List<String> labels) {
+    final labelStyle = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+    return labels.fold<double>(0.0, (sum, label) => sum + _headerLabelChrome + textWidth(context, label, labelStyle));
+  }
+
+  /// Which of the header group's own buttons show, and whether they carry
+  /// labels (see [_headerActionsSlack]). Tools always, and on one pane
+  /// Sharing beside it as an icon, for a shared operation; on two panes, beside
+  /// it, the first two that apply of Sharing, for a shared operation
+  /// (shared-operations.md §7.1), Integrations, and Exports, for the owner
+  /// and managers, the rest of the members having only Tools' row for it;
+  /// and the third as well where the title leaves room for its icon. Each
+  /// one left out has its row in Tools instead.
+  ///
+  /// Two are always kept, whatever the title: the title shrinks and then
+  /// ellipsizes before it gives way to them. Weighed at its natural width,
+  /// a long subtitle would otherwise leave room for none.
+  ({bool sharing, bool integrations, bool exports, bool labeled}) _headerGroup(
+    BuildContext context, {
+    required bool isTwoPane,
+    required String title,
+    required String subtitle,
+  }) {
+    final t = context.t.activitiesView;
+    final row = _member.membership;
+    // Narrow: Tools, and Sharing beside it as an icon alone, the only
+    // label in reach being Tools' own.
+    if (!isTwoPane) {
+      final sharing = _sharingOffered(row);
+      final buttons = [if (sharing) t.sharingButton, t.tools];
+      final labeled =
+          _headerActionsSlack(context, isTwoPane: isTwoPane, title: title, subtitle: subtitle, labels: buttons) >= _headerLabelsCost(context, [t.tools]);
+      return (sharing: sharing, integrations: false, exports: false, labeled: labeled);
+    }
+    final wanted = [if (_sharingOffered(row)) t.sharingButton, t.integrations, if (row == null || row.role == 'owner' || isActiveManager(row)) t.exports];
+    final shown = wanted.take(2).toList();
+    if (wanted.length > 2 && _headerFits(context, isTwoPane, title, subtitle, [...wanted, t.tools], labels: false)) shown.add(wanted[2]);
+    return (
+      sharing: shown.contains(t.sharingButton),
+      integrations: shown.contains(t.integrations),
+      exports: shown.contains(t.exports),
+      labeled: _headerFits(context, isTwoPane, title, subtitle, [...shown, t.tools], labels: true),
+    );
+  }
+
+  /// Whether the group's [buttons] fit beside the title at its natural
+  /// width, as icons, or with [labels] too.
+  bool _headerFits(BuildContext context, bool isTwoPane, String title, String subtitle, List<String> buttons, {required bool labels}) =>
+      _headerActionsSlack(context, isTwoPane: isTwoPane, title: title, subtitle: subtitle, labels: buttons) >=
+      (labels ? _headerLabelsCost(context, buttons) : 0);
+
+  /// Whether this device has a sharing pane to open for the operation: the
+  /// owner's while shared, and a member's whose membership stands or waits.
+  /// With no row, the record's own word that it is shared from this
+  /// device's account counts, as it does for Tools' row ([shareMenuEntryFor]):
+  /// the owner's other devices hold no row until their sync brings one.
+  bool _sharingOffered(SharedOperationRow? row) {
+    final operation = _operation;
+    if (!widget.services.settings.experimentEnabled(kSharedOperationsExperiment) || operation == null || operation.deleted) return false;
+    if (row == null) return sharedFromAccount(operation, widget.services.db.recordMaker?.call()?.accountTag);
+    return row.state == 'shared' && (row.role == 'owner' || canLeaveSharedOperation(row, experiment: true));
+  }
+
+  /// The header's Sharing button: the owner's and a manager's Sharing pane,
+  /// as Tools' own row opens it, and the member's pane for the rest.
+  Future<void> _openSharing(String uuid) async {
+    final row = _member.membership;
+    // Offered without a row only on the owner's word in the record: the
+    // start takes one, as Tools' row does.
+    if (row == null) return _share(uuid);
+    if (row.role == 'owner' || (isActiveManager(row) && row.code != null)) {
+      await showJoinCodeDialog(context, widget.services, uuid);
+    } else {
+      await showMemberSharingDialog(context, widget.services, uuid);
+    }
+  }
+
+  /// The header's button group, shared between the AppBar's own actions and
   /// their live copy in headerTrailing (see _openOperationSheet): same icons,
   /// only the press handlers differ (immediate here, close-the-sheet-first
-  /// there). Export leads and Tools trails: Export is
-  /// the more frequent reach of the two, and Tools — being the one that's
-  /// always there, narrow included — anchors the group's trailing edge
-  /// instead of shifting position as Export appears and disappears across
-  /// the width breakpoint.
+  /// there). Tools trails: being the one that's always there, narrow
+  /// included, it anchors the group's trailing edge instead of shifting
+  /// position as the others appear and disappear.
   ///
-  /// Which of the three show at all is L's breakpoint: Exports and Integrations
+  /// Which of the others show is [_headerGroup]'s call: Exports and Integrations
   /// are dropped on S, where their only way in is Tools' own menu (see
   /// [_showOperationOptions]'s `includeExport`/`includeIntegrations`).
   ///
   /// Whether they carry LABELS is not a breakpoint at all — see
-  /// [_headerActionsFitLabels], which weighs them against the title they
-  /// take the room from.
+  /// [_headerActionsSlack], which weighs them against the title they take
+  /// the room from.
   Widget _operationHeaderActions(
     BuildContext context, {
     required bool isTwoPane,
     required String headerTitle,
     required String headerSubtitle,
     required VoidCallback onOptions,
+    required VoidCallback onSharing,
     required VoidCallback onExport,
     required VoidCallback onIntegrations,
   }) {
     final t = context.t.activitiesView;
-    final labeled = _headerActionsFitLabels(context, isTwoPane: isTwoPane, title: headerTitle, subtitle: headerSubtitle);
+    final group = _headerGroup(context, isTwoPane: isTwoPane, title: headerTitle, subtitle: headerSubtitle);
     Widget headerButton({required IconData icon, required String label, required VoidCallback? onPressed}) =>
-        headerActionButton(context, icon: icon, label: label, labeled: labeled, onPressed: onPressed);
+        headerActionButton(context, icon: icon, label: label, labeled: group.labeled, onPressed: onPressed);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isTwoPane) headerButton(icon: MdiIcons.export, label: t.exports, onPressed: _member.exports ? onExport : null),
-        if (isTwoPane) headerButton(icon: MdiIcons.connection, label: t.integrations, onPressed: onIntegrations),
+        if (group.sharing)
+          headerActionButton(context, icon: MdiIcons.accountGroup, label: t.sharingButton, labeled: group.labeled && isTwoPane, onPressed: onSharing),
+        if (group.exports) headerButton(icon: MdiIcons.export, label: t.exports, onPressed: _member.exports ? onExport : null),
+        if (group.integrations) headerButton(icon: MdiIcons.connection, label: t.integrations, onPressed: onIntegrations),
         headerButton(icon: MdiIcons.tools, label: t.tools, onPressed: onOptions),
       ],
     );
@@ -715,11 +794,12 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
               onOptions: () => unawaited(
                 _showOperationOptions(
                   _draftOperation ?? operation,
-                  includeExport: !isTwoPane,
-                  includeIntegrations: !isTwoPane,
+                  includeExport: !_headerGroup(context, isTwoPane: isTwoPane, title: headerLines.title, subtitle: headerLines.subtitle).exports,
+                  includeIntegrations: !_headerGroup(context, isTwoPane: isTwoPane, title: headerLines.title, subtitle: headerLines.subtitle).integrations,
                   includeEditLayout: !isTwoPane && !layoutEditing,
                 ),
               ),
+              onSharing: () => unawaited(_openSharing(operation.uuid)),
               onExport: () => unawaited(_export(_draftOperation ?? operation)),
               onIntegrations: () => unawaited(_integrations(_draftOperation ?? operation)),
             ),

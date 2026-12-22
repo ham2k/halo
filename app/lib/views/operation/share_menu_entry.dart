@@ -42,10 +42,16 @@ ShareMenuEntry shareMenuEntryFor(Operation operation, SharedOperationRow? row, {
     if (row.state != 'shared') return ShareMenuEntry.none;
     return row.role == 'owner' || (isActiveManager(row) && row.code != null) ? ShareMenuEntry.sharing : ShareMenuEntry.none;
   }
+  if (operation.data['sharing'] == null) return accountTag == null ? ShareMenuEntry.needsAccount : ShareMenuEntry.share;
+  return sharedFromAccount(operation, accountTag) ? ShareMenuEntry.sharing : ShareMenuEntry.none;
+}
+
+/// Whether [operation]'s own record says it is shared, live, from the
+/// account [accountTag] stands for: the owner's word on a device whose sync
+/// has not yet given it a row.
+bool sharedFromAccount(Operation operation, String? accountTag) {
   final sharing = asQsonMap(operation.data['sharing']);
-  if (sharing == null) return accountTag == null ? ShareMenuEntry.needsAccount : ShareMenuEntry.share;
-  final ownShared = sharing['state'] == 'shared' && accountTag != null && sharing['ownerTag'] == accountTag;
-  return ownShared ? ShareMenuEntry.sharing : ShareMenuEntry.none;
+  return accountTag != null && sharing?['state'] == 'shared' && sharing?['ownerTag'] == accountTag;
 }
 
 /// Whether the Tools menu offers Leave Shared Operation… (§7.6): on a member

@@ -800,6 +800,7 @@ class Translations$home$en {
 	/// en: 'Quick Lookup'
 	String get quickLookup => 'Quick Lookup';
 
+	late final Translations$home$shared$en shared = Translations$home$shared$en.internal(_root);
 	late final Translations$home$nav$en nav = Translations$home$nav$en.internal(_root);
 	late final Translations$home$panels$en panels = Translations$home$panels$en.internal(_root);
 
@@ -1259,6 +1260,9 @@ class Translations$activitiesView$en {
 
 	/// en: 'Sharing Operation…'
 	String get sharingOperation => 'Sharing Operation…';
+
+	/// en: 'Sharing'
+	String get sharingButton => 'Sharing';
 
 	/// en: 'Shared Operation'
 	String get sharedOperation => 'Shared Operation';
@@ -4321,6 +4325,54 @@ class Translations$common$list$en {
 
 	/// en: '${first}, ${rest}'
 	String more({required Object first, required Object rest}) => '${first}, ${rest}';
+}
+
+// Path: home.shared
+class Translations$home$shared$en {
+	Translations$home$shared$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Shared Operations'
+	String get band => 'Shared Operations';
+
+	/// en: 'Your Operations'
+	String get others => 'Your Operations';
+
+	/// en: 'Owner'
+	String get owner => 'Owner';
+
+	/// en: '${call} · ${level}'
+	String member({required Object call, required Object level}) => '${call} · ${level}';
+
+	/// en: 'Waiting for approval'
+	String get waiting => 'Waiting for approval';
+
+	/// en: 'Handing over contacts…'
+	String get handingOver => 'Handing over contacts…';
+
+	/// en: 'Nearby'
+	String get nearby => 'Nearby';
+
+	/// en: 'Join'
+	String get join => 'Join';
+
+	/// en: 'Cancel request'
+	String get cancelRequest => 'Cancel request';
+
+	/// en: 'Cancel this request'
+	String get cancelRequestTitle => 'Cancel this request';
+
+	/// en: 'You can ask to join again later with a current code.'
+	String get cancelRequestBody => 'You can ask to join again later with a current code.';
+
+	/// en: 'Could not cancel this request'
+	String get cancelRequestFailed => 'Could not cancel this request';
+
+	/// en: 'The request was decided before it could be cancelled.'
+	String get cancelRequestRefused => 'The request was decided before it could be cancelled.';
 }
 
 // Path: home.nav
@@ -14941,6 +14993,19 @@ extension on Translations {
 			'home.titleOptional' => 'Title (optional)',
 			'home.emptyList' => 'No operations yet. Create one to start logging.',
 			'home.quickLookup' => 'Quick Lookup',
+			'home.shared.band' => 'Shared Operations',
+			'home.shared.others' => 'Your Operations',
+			'home.shared.owner' => 'Owner',
+			'home.shared.member' => ({required Object call, required Object level}) => '${call} · ${level}',
+			'home.shared.waiting' => 'Waiting for approval',
+			'home.shared.handingOver' => 'Handing over contacts…',
+			'home.shared.nearby' => 'Nearby',
+			'home.shared.join' => 'Join',
+			'home.shared.cancelRequest' => 'Cancel request',
+			'home.shared.cancelRequestTitle' => 'Cancel this request',
+			'home.shared.cancelRequestBody' => 'You can ask to join again later with a current code.',
+			'home.shared.cancelRequestFailed' => 'Could not cancel this request',
+			'home.shared.cancelRequestRefused' => 'The request was decided before it could be cancelled.',
 			'home.nav.operations' => 'Operations',
 			'home.nav.chase' => 'Chasing',
 			'home.nav.logs' => 'Logs',
@@ -15221,6 +15286,8 @@ extension on Translations {
 			'operation.menu.showRstFields' => 'Show RST fields',
 			'operation.menu.showStateField' => 'Show State field',
 			'operation.menu.showGridField' => 'Show Grid field',
+			_ => null,
+		} ?? switch (path) {
 			'operation.menu.showOptionalFields' => 'Show optional logging fields',
 			'operation.menu.includeOurExchange' => 'Include our exchange in logging fields',
 			'operation.menu.showDeletedQsos' => 'Show deleted QSOs',
@@ -15234,8 +15301,6 @@ extension on Translations {
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'Panel Settings',
 			'operation.layout.panelImportFile' => 'Import from File…',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelExportFile' => 'Export to File…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'Saved to ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'Couldn\'t save the file: ${error}',
@@ -15735,6 +15800,8 @@ extension on Translations {
 			'map.zoomOut' => 'Zoom out',
 			'map.resetNorth' => 'Reset to north up',
 			'map.postcard.button' => 'Operation Postcard',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.title' => ({required Object title}) => 'Postcard for ${title}',
 			'map.postcard.portrait' => 'Portrait',
 			'map.postcard.landscape' => 'Landscape',
@@ -15748,8 +15815,6 @@ extension on Translations {
 			'map.postcard.downloaded' => ({required Object name}) => 'Downloaded ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'Saved ${count} images to ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'Saved ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
@@ -15846,6 +15911,7 @@ extension on Translations {
 			'activitiesView.share' => 'Share',
 			'activitiesView.shareOperation' => 'Share Operation…',
 			'activitiesView.sharingOperation' => 'Sharing Operation…',
+			'activitiesView.sharingButton' => 'Sharing',
 			'activitiesView.sharedOperation' => 'Shared Operation',
 			'activitiesView.operatorTitle' => 'Operator',
 			'activitiesView.joinCode' => 'Invite Others',
@@ -16248,6 +16314,8 @@ extension on Translations {
 			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'Ham Radio Deluxe®',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			'settings.catServer.port' => 'Port',
 			'settings.catServer.openAccess' => 'Open access',
@@ -16262,8 +16330,6 @@ extension on Translations {
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol}, starting…',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} on port ${port}. Clients connected: ${clients}.',
 			'settings.catServer.listeningNoRadio' => ({required Object protocol, required Object port}) => '${protocol} on port ${port}, but no Main VFO radio is connected.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.catServer.failed' => ({required Object protocol, required Object port, required Object error}) => '${protocol} cannot listen on port ${port}: ${error}',
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: another program is using it, often ${protocol} itself. Close that program or choose another port.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: this computer does not allow it. Choose a port above 1024.',
@@ -16762,6 +16828,8 @@ extension on Translations {
 			'settings.syncPanel.pendingBannerTitle' => 'New Ham2K Log Filer account detected',
 			'settings.syncPanel.pendingBannerBody' => 'Keep this device\'s existing operations and QSOs and merge them into the account, or replace them with the account\'s data (a backup stays on this device either way).',
 			'settings.syncPanel.combine' => 'Combine',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.authIssueTitle' => 'Sync can\'t connect',
 			'settings.syncPanel.authIssueText' => 'Ham2K Log Filer keeps rejecting this device. Check your callsign in Sync settings.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'Log not backed up since ${time}',
@@ -16776,8 +16844,6 @@ extension on Translations {
 			'settings.accounts.loggedInAs' => ({required Object identity}) => 'Logged in as ${identity}',
 			'settings.accounts.pressSaveToKeep' => 'Press Save to keep this account connected.',
 			'settings.accounts.connectedTo' => ({required Object label}) => 'Connected to ${label}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.connect' => 'Connect',
 			'settings.accounts.signsInAt' => ({required Object host, required Object extension}) => 'Signs in at ${host}, for ${extension}',
 			'settings.accounts.oauthClientRegisteredTo' => ({required Object owner, required Object extension}) => 'This sign-in is registered to ${owner}, so ${extension} can\'t use it',
@@ -17276,6 +17342,8 @@ extension on Translations {
 			'settings.station.k4RemoteNotes' => 'Enable remote access on your K4 and enter its network password. Main and Sub share one encrypted connection for radio control and spectrum. The default port is 9204; enter your forwarded port when connecting remotely.\n\nAudio playback and microphone streaming are not supported.',
 			'settings.station.k4ReceiverMain' => 'Main',
 			'settings.station.k4ReceiverSub' => 'Sub',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.k4SubReceiverOff' => 'The K4 sub receiver is off',
 			'settings.station.k4RemotePasswordRequired' => 'Enter the K4’s network password to connect securely.',
 			'settings.station.k4RemoteHandshakeFailed' => 'The K4 could not establish a secure connection. Check its network password and remote access settings.',
@@ -17290,8 +17358,6 @@ extension on Translations {
 			'settings.station.rgoTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.rgoTroubleshooting' => 'The RGO ONE speaks Kenwood CAT over its USB port, for firmware 1.11 or later (menu 37 shows yours). Frequency, mode, transmit, power, the S-meter and CW keying have all been run on the radio.\n\n- **Use the USB port.** It shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear TTL CAT port only.\n- **Leave Hold RTS high and Hold DTR high off** (under Advanced Settings). With menus 32 and 33 on, the radio keys CW from DTR and transmits on RTS.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.kenwoodTroubleshootingTitle' => 'If the radio connects but shows no frequency',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.kenwoodTroubleshooting' => 'This driver is proven against Kenwood\'s TS-590SG and TS-480, QRP Labs\' QMX and QCX-mini, and Elecraft\'s KX2 and KX3. The rest of the line is written from published CAT references, so please report what happens either way.\n\nIf the radio does not respond, almost always one of:\n\n- **Speed must match** the radio\'s CAT menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **Some rigs need CAT enabled** in the menu before they respond at all.\n- **Kenwood radios wait for RTS**: their CAT port uses it as a handshake, so Hold RTS high (under Advanced Settings) must be on. A connection set up before it was on by default may have it off. On a Digirig or another cable that keys PTT from RTS, turn it off, or the radio transmits.\n\n**Several SDR front-ends speak this same protocol**, so this entry is worth trying for those too; Elecraft rigs are listed separately, under Elecraft. If the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.',
 			'settings.station.statusConnected' => 'Connected',
 			'settings.station.statusLost' => 'Disconnected',
@@ -17790,6 +17856,8 @@ extension on Translations {
 			'settings.developer.importExport' => 'Import / Export',
 			'settings.developer.systemInformation' => 'System Information',
 			'settings.developer.appVersion' => 'App Version',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.dataFolder' => 'Data Folder',
 			'settings.developer.worktree' => 'Worktree',
 			'settings.developer.launchedAt' => 'Started',
@@ -17804,8 +17872,6 @@ extension on Translations {
 			'settings.developer.extDevServerDisconnect' => 'Disconnect',
 			'settings.developer.extDevServerConnecting' => 'Connecting…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Serving ${count} extension: ${keys}', other: 'Serving ${count} extensions: ${keys}', ), 
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.extDevServerDisconnected' => 'Not connected',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Last reload: ${key} at ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} extension failing to build', other: '${count} extensions failing to build', ), 
@@ -18304,6 +18370,8 @@ extension on Translations {
 			'notices.keychainMoveContinue' => 'Continue without them',
 			'notices.syncAccountReplacedTitle' => 'This Mac is syncing with a new account',
 			'notices.so2rSplit' => ({required Object radio}) => 'Radio ${radio} is working split under SO2R.',
+			_ => null,
+		} ?? switch (path) {
 			'notices.so2rSplitEnd' => 'End split',
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'Failed to switch to \'${wanted}\', so \'${connected}\' is in use',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'Failed to switch to \'${wanted}\'',
@@ -18318,8 +18386,6 @@ extension on Translations {
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'Could not reach your activities, so ${refs} was left off — try that link again',
 			'deepLink.askTitle' => ({required Object sender}) => 'Link from ${sender}',
 			'deepLink.askTitleUnknown' => 'Link from another app',
-			_ => null,
-		} ?? switch (path) {
 			'deepLink.askTune' => ({required Object where}) => 'Tune the radio to ${where}?',
 			'deepLink.askQso' => ({required Object calls}) => 'Fill in a contact with ${calls}?',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => 'Fill in a contact with ${calls} and tune the radio to ${where}?',

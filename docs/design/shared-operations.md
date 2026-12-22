@@ -1241,6 +1241,14 @@ viewer, logger or editor gets **Shared Operation…** too, opening the pane
 §7.6 describes. An operation whose sharing ended shows none, since it cannot
 be shared again.
 
+The operation's header carries a **Sharing** button for a shared operation
+that is not deleted, opening what the Tools item opens. It is an icon alone on a narrow header.
+On a wide one, the header keeps two buttons beside Tools, the first that
+apply of Sharing, **Integrations** and **Exports**, and the third too where
+the title leaves room; each left out keeps its row in Tools. Exports is the
+owner's and the managers' in the header: the rest of the members reach it
+only in Tools, where their level allows (§6.2).
+
 ### 7.2 The Sharing panel
 
 From the top:
@@ -1319,17 +1327,28 @@ for the beacon timeout, or a peer link that closed.
 ### 7.4 The operation list
 
 Shared operations are a group of their own at the **top** of the operation
-list, and the group is absent when empty. Each row carries the
-`accountGroup` icon in front; until the group exists, a shared operation's
-row carries it beside its count. The group holds:
+list, under a **Shared Operations** band, with the rest under **Your
+Operations**. Both bands are absent while the group is empty: with nothing
+shared, a band over every row says nothing. Each row carries the `accountGroup` icon in front,
+and its subtitle leads with what this device is to the sharing. The group
+holds:
 
-- the owner's own operations while shared;
+- the owner's own operations while shared, reading **Owner**, on the
+  owner's other devices too: there the record's own `sharing` places it
+  before sync brings the device a row, as it does for Tools' row (§7.1);
 - operations this device is an active member of, each showing the owner's
   call and this device's level;
-- pending requests, showing **Waiting for approval**, which do not open;
-- operations this device was removed from or that ended, while they wait to
-  hand their contacts over (§6.7), read-only;
-- nearby shares (§7.3).
+- pending requests, showing the owner's call and **Waiting for approval**,
+  which do not open; a long-press offers **Cancel request**, behind a
+  confirmation, which writes this device's row `left`. A request the
+  owner decided first is not cancelled, and the status bar says so;
+- operations this device was removed from or left, or whose sharing ended,
+  while they wait to hand their contacts over (§6.7), read-only, reading
+  **Handing over contacts…**;
+- nearby shares (§7.3), reading **Nearby**, each with **Join**.
+
+A declined request has no row: the notice that it was declined says all
+there is to say.
 
 ### 7.5 The logging panel
 

@@ -701,6 +701,31 @@ class PeerService extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// The shares devices nearby put on the air (shared-operations.md §7.3),
+  /// one per operation: from a live link where there is one, as the newer
+  /// word, and from a beacon otherwise. A device whose beacons stopped drops
+  /// out with the beacon timeout, and a link that closed takes its share with
+  /// it.
+  List<PeerShare> get nearbyShares {
+    final byOperation = <String, PeerShare>{};
+    void add(PeerShare? share) {
+      if (share != null) byOperation.putIfAbsent(share.operationUuid, () => share);
+    }
+
+    for (final runtime in _peers.values) {
+      final session = runtime.session;
+      // The session's hello outranks the beacon once it has arrived; until
+      // then the beacon still speaks for the peer, or the share would drop
+      // out of the list for the length of every handshake.
+      final live = session != null && session.state != PeerSessionState.closed && session.peer != null;
+      add(live ? session.peerShare : runtime.beacon.share);
+    }
+    for (final session in _unidentifiedSessions) {
+      if (session.state != PeerSessionState.closed) add(session.peerShare);
+    }
+    return byOperation.values.toList();
+  }
+
   /// Joins the shared operation whose join code [code] a device nearby puts
   /// on the air, through that device (shared-operations.md §5.3), as this
   /// device under [call], [deviceName] and [note]. [nearby] is false when no
@@ -1076,7 +1101,11 @@ class PeerService extends ChangeNotifier {
     // A peer that restarted is listening on a NEW ephemeral port, so a stale
     // address/port must not be dialled forever.
     final moved = existing.beacon.port != beacon.port || existing.beacon.address != beacon.address;
+    final shareChanged = existing.beacon.share != beacon.share;
     existing.beacon = beacon;
+    // [nearbyShares] reads the beacon: a share put on or taken off the air
+    // must reach the operation list without waiting for a link.
+    if (shareChanged) notifyListeners();
     if (moved && !existing.isConnected) unawaited(_maybeDial(existing));
   }
 

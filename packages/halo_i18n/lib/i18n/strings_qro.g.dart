@@ -362,6 +362,7 @@ class _Translations$home$qro extends Translations$home$en {
 	@override String get titleOptional => 'TITLE (OPTIONAL)';
 	@override String get emptyList => 'NO OPERATIONS YET. CREATE ONE TO START LOGGING.';
 	@override String get quickLookup => 'QUICK LOOKUP';
+	@override late final _Translations$home$shared$qro shared = _Translations$home$shared$qro._(_root);
 	@override late final _Translations$home$nav$qro nav = _Translations$home$nav$qro._(_root);
 	@override late final _Translations$home$panels$qro panels = _Translations$home$panels$qro._(_root);
 	@override String get toggleNav => 'SHOW OR HIDE THE NAVIGATION LABELS';
@@ -573,6 +574,7 @@ class _Translations$activitiesView$qro extends Translations$activitiesView$en {
 	@override String get share => 'SHARE';
 	@override String get shareOperation => 'SHARE OPERATION…';
 	@override String get sharingOperation => 'SHARING OPERATION…';
+	@override String get sharingButton => 'SHARING';
 	@override String get sharedOperation => 'SHARED OPERATION';
 	@override String get operatorTitle => 'OPERATOR';
 	@override String get joinCode => 'INVITE OTHERS';
@@ -1922,6 +1924,28 @@ class _Translations$common$list$qro extends Translations$common$list$en {
 	// Translations
 	@override String pair({required Object first, required Object second}) => '${first} & ${second}';
 	@override String more({required Object first, required Object rest}) => '${first}, ${rest}';
+}
+
+// Path: home.shared
+class _Translations$home$shared$qro extends Translations$home$shared$en {
+	_Translations$home$shared$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get band => 'SHARED OPERATIONS';
+	@override String get others => 'YOUR OPERATIONS';
+	@override String get owner => 'OWNER';
+	@override String member({required Object call, required Object level}) => '${call} · ${level}';
+	@override String get waiting => 'WAITING FOR APPROVAL';
+	@override String get handingOver => 'HANDING OVER CONTACTS…';
+	@override String get nearby => 'NEARBY';
+	@override String get join => 'JOIN';
+	@override String get cancelRequest => 'CANCEL REQUEST';
+	@override String get cancelRequestTitle => 'CANCEL THIS REQUEST';
+	@override String get cancelRequestBody => 'YOU CAN ASK TO JOIN AGAIN LATER WITH A CURRENT CODE.';
+	@override String get cancelRequestFailed => 'COULD NOT CANCEL THIS REQUEST';
+	@override String get cancelRequestRefused => 'THE REQUEST WAS DECIDED BEFORE IT COULD BE CANCELLED.';
 }
 
 // Path: home.nav
@@ -6956,6 +6980,19 @@ extension on TranslationsQro {
 			'home.titleOptional' => 'TITLE (OPTIONAL)',
 			'home.emptyList' => 'NO OPERATIONS YET. CREATE ONE TO START LOGGING.',
 			'home.quickLookup' => 'QUICK LOOKUP',
+			'home.shared.band' => 'SHARED OPERATIONS',
+			'home.shared.others' => 'YOUR OPERATIONS',
+			'home.shared.owner' => 'OWNER',
+			'home.shared.member' => ({required Object call, required Object level}) => '${call} · ${level}',
+			'home.shared.waiting' => 'WAITING FOR APPROVAL',
+			'home.shared.handingOver' => 'HANDING OVER CONTACTS…',
+			'home.shared.nearby' => 'NEARBY',
+			'home.shared.join' => 'JOIN',
+			'home.shared.cancelRequest' => 'CANCEL REQUEST',
+			'home.shared.cancelRequestTitle' => 'CANCEL THIS REQUEST',
+			'home.shared.cancelRequestBody' => 'YOU CAN ASK TO JOIN AGAIN LATER WITH A CURRENT CODE.',
+			'home.shared.cancelRequestFailed' => 'COULD NOT CANCEL THIS REQUEST',
+			'home.shared.cancelRequestRefused' => 'THE REQUEST WAS DECIDED BEFORE IT COULD BE CANCELLED.',
 			'home.nav.operations' => 'OPERATIONS',
 			'home.nav.chase' => 'CHASING',
 			'home.nav.logs' => 'LOGS',
@@ -7236,6 +7273,8 @@ extension on TranslationsQro {
 			'operation.menu.showRstFields' => 'SHOW RST FIELDS',
 			'operation.menu.showStateField' => 'SHOW STATE FIELD',
 			'operation.menu.showGridField' => 'SHOW GRID FIELD',
+			_ => null,
+		} ?? switch (path) {
 			'operation.menu.showOptionalFields' => 'SHOW OPTIONAL LOGGING FIELDS',
 			'operation.menu.includeOurExchange' => 'INCLUDE OUR EXCHANGE IN LOGGING FIELDS',
 			'operation.menu.showDeletedQsos' => 'SHOW DELETED QSOS',
@@ -7249,8 +7288,6 @@ extension on TranslationsQro {
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} SETTINGS',
 			'operation.layout.panelSettingsAction' => 'PANEL SETTINGS',
 			'operation.layout.panelImportFile' => 'IMPORT FROM FILE…',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelExportFile' => 'EXPORT TO FILE…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'SAVED TO ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => 'COULDN\'T SAVE THE FILE: ${error}',
@@ -7750,6 +7787,8 @@ extension on TranslationsQro {
 			'map.zoomOut' => 'ZOOM OUT',
 			'map.resetNorth' => 'RESET TO NORTH UP',
 			'map.postcard.button' => 'OPERATION POSTCARD',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.title' => ({required Object title}) => 'POSTCARD FOR ${title}',
 			'map.postcard.portrait' => 'PORTRAIT',
 			'map.postcard.landscape' => 'LANDSCAPE',
@@ -7763,8 +7802,6 @@ extension on TranslationsQro {
 			'map.postcard.downloaded' => ({required Object name}) => 'DOWNLOADED ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'SAVED ${count} IMAGES TO ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => 'SAVED ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} HAD ALREADY BEEN SAVED',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${error} — THE FIRST PAGE HAD ALREADY BEEN SAVED', other: '${error} — THE FIRST ${count} PAGES HAD ALREADY BEEN SAVED', ), 
 			'map.postcard.saveToPhotos' => 'SAVE TO PHOTOS',
@@ -7861,6 +7898,7 @@ extension on TranslationsQro {
 			'activitiesView.share' => 'SHARE',
 			'activitiesView.shareOperation' => 'SHARE OPERATION…',
 			'activitiesView.sharingOperation' => 'SHARING OPERATION…',
+			'activitiesView.sharingButton' => 'SHARING',
 			'activitiesView.sharedOperation' => 'SHARED OPERATION',
 			'activitiesView.operatorTitle' => 'OPERATOR',
 			'activitiesView.joinCode' => 'INVITE OTHERS',
@@ -8263,6 +8301,8 @@ extension on TranslationsQro {
 			'settings.catServer.protocolOpts.rigctld' => 'HAMLIB RIGCTLD',
 			'settings.catServer.protocolOpts.flrig' => 'FLRIG',
 			'settings.catServer.protocolOpts.hrd' => 'HAM RADIO DELUXE®',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			'settings.catServer.port' => 'PORT',
 			'settings.catServer.openAccess' => 'OPEN ACCESS',
@@ -8277,8 +8317,6 @@ extension on TranslationsQro {
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol}, STARTING…',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} ON PORT ${port}. CLIENTS CONNECTED: ${clients}.',
 			'settings.catServer.listeningNoRadio' => ({required Object protocol, required Object port}) => '${protocol} ON PORT ${port}, BUT NO MAIN VFO RADIO IS CONNECTED.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.catServer.failed' => ({required Object protocol, required Object port, required Object error}) => '${protocol} CANNOT LISTEN ON PORT ${port}: ${error}',
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} CANNOT LISTEN ON PORT ${port}: ANOTHER PROGRAM IS USING IT, OFTEN ${protocol} ITSELF. CLOSE THAT PROGRAM OR CHOOSE ANOTHER PORT.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} CANNOT LISTEN ON PORT ${port}: THIS COMPUTER DOES NOT ALLOW IT. CHOOSE A PORT ABOVE 1024.',
@@ -8777,6 +8815,8 @@ extension on TranslationsQro {
 			'settings.syncPanel.pendingBannerTitle' => 'NEW HAM2K LOG FILER ACCOUNT DETECTED',
 			'settings.syncPanel.pendingBannerBody' => 'KEEP THIS DEVICE\'S EXISTING OPERATIONS AND QSOS AND MERGE THEM INTO THE ACCOUNT, OR REPLACE THEM WITH THE ACCOUNT\'S DATA (A BACKUP STAYS ON THIS DEVICE EITHER WAY).',
 			'settings.syncPanel.combine' => 'COMBINE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.authIssueTitle' => 'SYNC CAN\'T CONNECT',
 			'settings.syncPanel.authIssueText' => 'HAM2K LOG FILER KEEPS REJECTING THIS DEVICE. CHECK YOUR CALLSIGN IN SYNC SETTINGS.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'LOG NOT BACKED UP SINCE ${time}',
@@ -8791,8 +8831,6 @@ extension on TranslationsQro {
 			'settings.accounts.loggedInAs' => ({required Object identity}) => 'LOGGED IN AS ${identity}',
 			'settings.accounts.pressSaveToKeep' => 'PRESS SAVE TO KEEP THIS ACCOUNT CONNECTED.',
 			'settings.accounts.connectedTo' => ({required Object label}) => 'CONNECTED TO ${label}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.connect' => 'CONNECT',
 			'settings.accounts.signsInAt' => ({required Object host, required Object extension}) => 'SIGNS IN AT ${host}, FOR ${extension}',
 			'settings.accounts.oauthClientRegisteredTo' => ({required Object owner, required Object extension}) => 'THIS SIGN-IN IS REGISTERED TO ${owner}, SO ${extension} CAN\'T USE IT',
@@ -9291,6 +9329,8 @@ extension on TranslationsQro {
 			'settings.station.k4RemoteNotes' => 'ENABLE REMOTE ACCESS ON YOUR K4 AND ENTER ITS NETWORK PASSWORD. MAIN AND SUB SHARE ONE ENCRYPTED CONNECTION FOR RADIO CONTROL AND SPECTRUM. THE DEFAULT PORT IS 9204; ENTER YOUR FORWARDED PORT WHEN CONNECTING REMOTELY.\n\nAUDIO PLAYBACK AND MICROPHONE STREAMING ARE NOT SUPPORTED.',
 			'settings.station.k4ReceiverMain' => 'MAIN',
 			'settings.station.k4ReceiverSub' => 'SUB',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.k4SubReceiverOff' => 'THE K4 SUB RECEIVER IS OFF',
 			'settings.station.k4RemotePasswordRequired' => 'ENTER THE K4’S NETWORK PASSWORD TO CONNECT SECURELY.',
 			'settings.station.k4RemoteHandshakeFailed' => 'THE K4 COULD NOT ESTABLISH A SECURE CONNECTION. CHECK ITS NETWORK PASSWORD AND REMOTE ACCESS SETTINGS.',
@@ -9305,8 +9345,6 @@ extension on TranslationsQro {
 			'settings.station.rgoTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.rgoTroubleshooting' => 'THE RGO ONE SPEAKS KENWOOD CAT OVER ITS USB PORT, FOR FIRMWARE 1.11 OR LATER (MENU 37 SHOWS YOURS). FREQUENCY, MODE, TRANSMIT, POWER, THE S-METER AND CW KEYING HAVE ALL BEEN RUN ON THE RADIO.\n\n- **USE THE USB PORT.** IT SHOWS UP AS A SERIAL PORT, AND ANSWERS AT ANY SPEED: MENU 22 SETS THE SPEED OF THE REAR TTL CAT PORT ONLY.\n- **LEAVE HOLD RTS HIGH AND HOLD DTR HIGH OFF** (UNDER ADVANCED SETTINGS). WITH MENUS 32 AND 33 ON, THE RADIO KEYS CW FROM DTR AND TRANSMITS ON RTS.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.kenwoodTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.kenwoodTroubleshooting' => 'THIS DRIVER IS PROVEN AGAINST KENWOOD\'S TS-590SG AND TS-480, QRP LABS\' QMX AND QCX-MINI, AND ELECRAFT\'S KX2 AND KX3. THE REST OF THE LINE IS WRITTEN FROM PUBLISHED CAT REFERENCES, SO PLEASE REPORT WHAT HAPPENS EITHER WAY.\n\nIF THE RADIO DOES NOT RESPOND, ALMOST ALWAYS ONE OF:\n\n- **SPEED MUST MATCH** THE RADIO\'S CAT MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n- **SOME RIGS NEED CAT ENABLED** IN THE MENU BEFORE THEY RESPOND AT ALL.\n- **KENWOOD RADIOS WAIT FOR RTS**: THEIR CAT PORT USES IT AS A HANDSHAKE, SO HOLD RTS HIGH (UNDER ADVANCED SETTINGS) MUST BE ON. A CONNECTION SET UP BEFORE IT WAS ON BY DEFAULT MAY HAVE IT OFF. ON A DIGIRIG OR ANOTHER CABLE THAT KEYS PTT FROM RTS, TURN IT OFF, OR THE RADIO TRANSMITS.\n\n**SEVERAL SDR FRONT-ENDS SPEAK THIS SAME PROTOCOL**, SO THIS ENTRY IS WORTH TRYING FOR THOSE TOO; ELECRAFT RIGS ARE LISTED SEPARATELY, UNDER ELECRAFT. IF THE FREQUENCY IS RIGHT BUT THE MODE IS WRONG OR MISSING, THAT IS THE ONE PART THAT DIFFERS ACROSS THE LINE — THE APP WORKS IT OUT FROM THE RADIO AND FALLS BACK TO ASKING DIRECTLY, SO THE MODE MAY SIMPLY LAG.',
 			'settings.station.statusConnected' => 'CONNECTED',
 			'settings.station.statusLost' => 'DISCONNECTED',
@@ -9805,6 +9843,8 @@ extension on TranslationsQro {
 			'settings.developer.importExport' => 'IMPORT / EXPORT',
 			'settings.developer.systemInformation' => 'SYSTEM INFORMATION',
 			'settings.developer.appVersion' => 'APP VERSION',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.dataFolder' => 'DATA FOLDER',
 			'settings.developer.worktree' => 'WORKTREE',
 			'settings.developer.launchedAt' => 'STARTED',
@@ -9819,8 +9859,6 @@ extension on TranslationsQro {
 			'settings.developer.extDevServerDisconnect' => 'DISCONNECT',
 			'settings.developer.extDevServerConnecting' => 'CONNECTING…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'SERVING ${count} EXTENSION: ${keys}', other: 'SERVING ${count} EXTENSIONS: ${keys}', ), 
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.extDevServerDisconnected' => 'NOT CONNECTED',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'LAST RELOAD: ${key} AT ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} EXTENSION FAILING TO BUILD', other: '${count} EXTENSIONS FAILING TO BUILD', ), 
@@ -10319,6 +10357,8 @@ extension on TranslationsQro {
 			'notices.keychainMoveContinue' => 'CONTINUE WITHOUT THEM',
 			'notices.syncAccountReplacedTitle' => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT',
 			'notices.so2rSplit' => ({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.',
+			_ => null,
+		} ?? switch (path) {
 			'notices.so2rSplitEnd' => 'END SPLIT',
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'FAILED TO SWITCH TO \'${wanted}\', SO \'${connected}\' IS IN USE',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'FAILED TO SWITCH TO \'${wanted}\'',
@@ -10333,8 +10373,6 @@ extension on TranslationsQro {
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'COULD NOT REACH YOUR ACTIVITIES, SO ${refs} WAS LEFT OFF — TRY THAT LINK AGAIN',
 			'deepLink.askTitle' => ({required Object sender}) => 'LINK FROM ${sender}',
 			'deepLink.askTitleUnknown' => 'LINK FROM ANOTHER APP',
-			_ => null,
-		} ?? switch (path) {
 			'deepLink.askTune' => ({required Object where}) => 'TUNE THE RADIO TO ${where}?',
 			'deepLink.askQso' => ({required Object calls}) => 'FILL IN A CONTACT WITH ${calls}?',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => 'FILL IN A CONTACT WITH ${calls} AND TUNE THE RADIO TO ${where}?',

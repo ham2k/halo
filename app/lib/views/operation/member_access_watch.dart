@@ -44,13 +44,21 @@ class MemberAccessWatch extends ValueNotifier<MemberAccess?> {
 
   bool get exports => value.exports;
 
+  /// This device's row in the operation's sharing, null when it holds none.
+  SharedOperationRow? get membership => _membership;
+
   Future<void> _read() async {
     final row = await services.sharedOperations.get(operationUuid);
     final otherAccounts = (await services.operations.outsideAccountSync([operationUuid])).isNotEmpty;
     if (_disposed) return;
+    final access = memberAccessOf(row, _maker);
+    // The header reads [membership] too: a sharing started or ended changes
+    // the row without changing the access it grants.
+    final rowOnly = row != _membership && access == value;
     _membership = row;
     _otherAccounts = otherAccounts;
-    value = memberAccessOf(row, _maker);
+    value = access;
+    if (rowOnly) notifyListeners();
   }
 
   void _onMakerMaybeChanged() {

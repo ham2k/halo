@@ -63,17 +63,40 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   }
 
-  /// Whether the header's Exports button, and Import ADIF in the
+  final exportButton = find.ancestor(of: find.byIcon(MdiIcons.export), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton || w is IconButton));
+
+  /// Whether Exports, in the header or else in Tools, and Import ADIF in the
   /// Integrations pane, take a tap.
   Future<(bool, bool)> offered(WidgetTester tester) async {
-    final exportButton = find.ancestor(of: find.byIcon(MdiIcons.export), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton || w is IconButton));
-    final button = tester.widget(exportButton.first);
-    final exports = (button is ButtonStyleButton ? button.onPressed : (button as IconButton).onPressed) != null;
+    final bool exports;
+    if (exportButton.evaluate().isNotEmpty) {
+      final button = tester.widget(exportButton.first);
+      exports = (button is ButtonStyleButton ? button.onPressed : (button as IconButton).onPressed) != null;
+    } else {
+      await tester.tap(find.byIcon(MdiIcons.tools).first);
+      await tester.pumpAndSettle();
+      exports = tester.widget<ListTile>(find.widgetWithText(ListTile, t.activitiesView.exportLogs)).enabled;
+      Navigator.of(tester.element(find.widgetWithText(ListTile, t.activitiesView.exportLogs))).pop();
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byIcon(MdiIcons.connection).first);
     await tester.pumpAndSettle();
     final imports = tester.widget<ListTile>(find.widgetWithText(ListTile, t.operation.import.importAdifAction)).enabled;
     return (exports, imports);
   }
+
+  // The header's Exports is the owner's and the managers': a member below
+  // them reaches it, where its level allows, only through Tools.
+  testWidgets('below manage, Exports is not in the header', (tester) async {
+    for (final level in ['watch', 'log', 'edit']) {
+      await open(tester, level: level);
+      expect(exportButton, findsNothing, reason: level);
+      await unmount(tester);
+    }
+    await open(tester, level: 'manage');
+    expect(exportButton, findsWidgets);
+    await unmount(tester);
+  });
 
   testWidgets('a viewer and a logger are offered neither', (tester) async {
     for (final level in ['watch', 'log']) {

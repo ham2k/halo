@@ -362,6 +362,7 @@ class _Translations$home$cw extends Translations$home$en {
 	@override String get titleOptional => '— ·· — ·—·· · / —·——· ——— ·——· — ·· ——— —· ·— ·—·· —·——·—';
 	@override String get emptyList => '—· ——— / ——— ·——· · ·—· ·— — ·· ——— —· ··· / —·—— · — ·—·—·— / —·—· ·—· · ·— — · / ——— —· · / — ——— / ··· — ·— ·—· — / ·—·· ——— ——· ——· ·· —· ——· ·—·—·—';
 	@override String get quickLookup => '——·— ··— ·· —·—· —·— / ·—·· ——— ——— —·— ··— ·——·';
+	@override late final _Translations$home$shared$cw shared = _Translations$home$shared$cw._(_root);
 	@override late final _Translations$home$nav$cw nav = _Translations$home$nav$cw._(_root);
 	@override late final _Translations$home$panels$cw panels = _Translations$home$panels$cw._(_root);
 	@override String get toggleNav => '··· ···· ——— ·—— / ——— ·—· / ···· ·· —·· · / — ···· · / —· ·— ···— ·· ——· ·— — ·· ——— —· / ·—·· ·— —··· · ·—·· ···';
@@ -573,6 +574,7 @@ class _Translations$activitiesView$cw extends Translations$activitiesView$en {
 	@override String get share => '··· ···· ·— ·—· ·';
 	@override String get shareOperation => '··· ···· ·— ·—· · / ——— ·——· · ·—· ·— — ·· ——— —· …';
 	@override String get sharingOperation => '··· ···· ·— ·—· ·· —· ——· / ——— ·——· · ·—· ·— — ·· ——— —· …';
+	@override String get sharingButton => '··· ···· ·— ·—· ·· —· ——·';
 	@override String get sharedOperation => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get operatorTitle => '——— ·——· · ·—· ·— — ——— ·—·';
 	@override String get joinCode => '·· —· ···— ·· — · / ——— — ···· · ·—· ···';
@@ -1922,6 +1924,28 @@ class _Translations$common$list$cw extends Translations$common$list$en {
 	// Translations
 	@override String pair({required Object first, required Object second}) => '${first} / ·—··· / ${second}';
 	@override String more({required Object first, required Object rest}) => '${first} ——··—— / ${rest}';
+}
+
+// Path: home.shared
+class _Translations$home$shared$cw extends Translations$home$shared$en {
+	_Translations$home$shared$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get band => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ···';
+	@override String get others => '—·—— ——— ··— ·—· / ——— ·——· · ·—· ·— — ·· ——— —· ···';
+	@override String get owner => '——— ·—— —· · ·—·';
+	@override String member({required Object call, required Object level}) => '${call} / · / ${level}';
+	@override String get waiting => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / ·— ·——· ·——· ·—· ——— ···— ·— ·—··';
+	@override String get handingOver => '···· ·— —· —·· ·· —· ——· / ——— ···— · ·—· / —·—· ——— —· — ·— —·—· — ··· …';
+	@override String get nearby => '—· · ·— ·—· —··· —·——';
+	@override String get join => '·——— ——— ·· —·';
+	@override String get cancelRequest => '—·—· ·— —· —·—· · ·—·· / ·—· · ——·— ··— · ··· —';
+	@override String get cancelRequestTitle => '—·—· ·— —· —·—· · ·—·· / — ···· ·· ··· / ·—· · ——·— ··— · ··· —';
+	@override String get cancelRequestBody => '—·—— ——— ··— / —·—· ·— —· / ·— ··· —·— / — ——— / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· / ·—— ·· — ···· / ·— / —·—· ··— ·—· ·—· · —· — / —·—· ——— —·· · ·—·—·—';
+	@override String get cancelRequestFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ·— —· —·—· · ·—·· / — ···· ·· ··· / ·—· · ——·— ··— · ··· —';
+	@override String get cancelRequestRefused => '— ···· · / ·—· · ——·— ··— · ··· — / ·—— ·— ··· / —·· · —·—· ·· —·· · —·· / —··· · ··—· ——— ·—· · / ·· — / —·—· ——— ··— ·—·· —·· / —··· · / —·—· ·— —· —·—· · ·—·· ·—·· · —·· ·—·—·—';
 }
 
 // Path: home.nav
@@ -6956,6 +6980,19 @@ extension on TranslationsCw {
 			'home.titleOptional' => '— ·· — ·—·· · / —·——· ——— ·——· — ·· ——— —· ·— ·—·· —·——·—',
 			'home.emptyList' => '—· ——— / ——— ·——· · ·—· ·— — ·· ——— —· ··· / —·—— · — ·—·—·— / —·—· ·—· · ·— — · / ——— —· · / — ——— / ··· — ·— ·—· — / ·—·· ——— ——· ——· ·· —· ——· ·—·—·—',
 			'home.quickLookup' => '——·— ··— ·· —·—· —·— / ·—·· ——— ——— —·— ··— ·——·',
+			'home.shared.band' => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· ···',
+			'home.shared.others' => '—·—— ——— ··— ·—· / ——— ·——· · ·—· ·— — ·· ——— —· ···',
+			'home.shared.owner' => '——— ·—— —· · ·—·',
+			'home.shared.member' => ({required Object call, required Object level}) => '${call} / · / ${level}',
+			'home.shared.waiting' => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / ·— ·——· ·——· ·—· ——— ···— ·— ·—··',
+			'home.shared.handingOver' => '···· ·— —· —·· ·· —· ——· / ——— ···— · ·—· / —·—· ——— —· — ·— —·—· — ··· …',
+			'home.shared.nearby' => '—· · ·— ·—· —··· —·——',
+			'home.shared.join' => '·——— ——— ·· —·',
+			'home.shared.cancelRequest' => '—·—· ·— —· —·—· · ·—·· / ·—· · ——·— ··— · ··· —',
+			'home.shared.cancelRequestTitle' => '—·—· ·— —· —·—· · ·—·· / — ···· ·· ··· / ·—· · ——·— ··— · ··· —',
+			'home.shared.cancelRequestBody' => '—·—— ——— ··— / —·—· ·— —· / ·— ··· —·— / — ——— / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· / ·—— ·· — ···· / ·— / —·—· ··— ·—· ·—· · —· — / —·—· ——— —·· · ·—·—·—',
+			'home.shared.cancelRequestFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ·— —· —·—· · ·—·· / — ···· ·· ··· / ·—· · ——·— ··— · ··· —',
+			'home.shared.cancelRequestRefused' => '— ···· · / ·—· · ——·— ··— · ··· — / ·—— ·— ··· / —·· · —·—· ·· —·· · —·· / —··· · ··—· ——— ·—· · / ·· — / —·—· ——— ··— ·—·· —·· / —··· · / —·—· ·— —· —·—· · ·—·· ·—·· · —·· ·—·—·—',
 			'home.nav.operations' => '——— ·——· · ·—· ·— — ·· ——— —· ···',
 			'home.nav.chase' => '—·—· ···· ·— ··· ·· —· ——·',
 			'home.nav.logs' => '·—·· ——— ——· ···',
@@ -7236,6 +7273,8 @@ extension on TranslationsCw {
 			'operation.menu.showRstFields' => '··· ···· ——— ·—— / ·—· ··· — / ··—· ·· · ·—·· —·· ···',
 			'operation.menu.showStateField' => '··· ···· ——— ·—— / ··· — ·— — · / ··—· ·· · ·—·· —··',
 			'operation.menu.showGridField' => '··· ···· ——— ·—— / ——· ·—· ·· —·· / ··—· ·· · ·—·· —··',
+			_ => null,
+		} ?? switch (path) {
 			'operation.menu.showOptionalFields' => '··· ···· ——— ·—— / ——— ·——· — ·· ——— —· ·— ·—·· / ·—·· ——— ——· ——· ·· —· ——· / ··—· ·· · ·—·· —·· ···',
 			'operation.menu.includeOurExchange' => '·· —· —·—· ·—·· ··— —·· · / ——— ··— ·—· / · —··— —·—· ···· ·— —· ——· · / ·· —· / ·—·· ——— ——· ——· ·· —· ——· / ··—· ·· · ·—·· —·· ···',
 			'operation.menu.showDeletedQsos' => '··· ···· ——— ·—— / —·· · ·—·· · — · —·· / ——·— ··· ——— ···',
@@ -7249,8 +7288,6 @@ extension on TranslationsCw {
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} / ··· · — — ·· —· ——· ···',
 			'operation.layout.panelSettingsAction' => '·——· ·— —· · ·—·· / ··· · — — ·· —· ——· ···',
 			'operation.layout.panelImportFile' => '·· —— ·——· ——— ·—· — / ··—· ·—· ——— —— / ··—· ·· ·—·· · …',
-			_ => null,
-		} ?? switch (path) {
 			'operation.layout.panelExportFile' => '· —··— ·——· ——— ·—· — / — ——— / ··—· ·· ·—·· · …',
 			'operation.layout.panelFileSaved' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
 			'operation.layout.panelFileFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· —· ·————· — / ··· ·— ···— · / — ···· · / ··—· ·· ·—·· · ———··· / ${error}',
@@ -7750,6 +7787,8 @@ extension on TranslationsCw {
 			'map.zoomOut' => '——·· ——— ——— —— / ——— ··— —',
 			'map.resetNorth' => '·—· · ··· · — / — ——— / —· ——— ·—· — ···· / ··— ·——·',
 			'map.postcard.button' => '——— ·——· · ·—· ·— — ·· ——— —· / ·——· ——— ··· — —·—· ·— ·—· —··',
+			_ => null,
+		} ?? switch (path) {
 			'map.postcard.title' => ({required Object title}) => '·——· ——— ··· — —·—· ·— ·—· —·· / ··—· ——— ·—· / ${title}',
 			'map.postcard.portrait' => '·——· ——— ·—· — ·—· ·— ·· —',
 			'map.postcard.landscape' => '·—·· ·— —· —·· ··· —·—· ·— ·——· ·',
@@ -7763,8 +7802,6 @@ extension on TranslationsCw {
 			'map.postcard.downloaded' => ({required Object name}) => '—·· ——— ·—— —· ·—·· ——— ·— —·· · —·· / ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ${path}',
 			'map.postcard.savedFiles' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} / — / ${names} / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ·——· ·— ——· · / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', other: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ${count} / ·——· ·— ——· · ··· / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', ), 
 			'map.postcard.saveToPhotos' => '··· ·— ···— · / — ——— / ·——· ···· ——— — ——— ···',
@@ -7861,6 +7898,7 @@ extension on TranslationsCw {
 			'activitiesView.share' => '··· ···· ·— ·—· ·',
 			'activitiesView.shareOperation' => '··· ···· ·— ·—· · / ——— ·——· · ·—· ·— — ·· ——— —· …',
 			'activitiesView.sharingOperation' => '··· ···· ·— ·—· ·· —· ——· / ——— ·——· · ·—· ·— — ·· ——— —· …',
+			'activitiesView.sharingButton' => '··· ···· ·— ·—· ·· —· ——·',
 			'activitiesView.sharedOperation' => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.operatorTitle' => '——— ·——· · ·—· ·— — ——— ·—·',
 			'activitiesView.joinCode' => '·· —· ···— ·· — · / ——— — ···· · ·—· ···',
@@ -8263,6 +8301,8 @@ extension on TranslationsCw {
 			'settings.catServer.protocolOpts.rigctld' => '···· ·— —— ·—·· ·· —··· / ·—· ·· ——· —·—· — ·—·· —··',
 			'settings.catServer.protocolOpts.flrig' => '··—· ·—·· ·—· ·· ——·',
 			'settings.catServer.protocolOpts.hrd' => '···· ·— —— / ·—· ·— —·· ·· ——— / —·· · ·—·· ··— —··— · ®',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.protocolOpts.n3fjp' => '—· ···—— ··—· ·——— ·——·',
 			'settings.catServer.port' => '·——· ——— ·—· —',
 			'settings.catServer.openAccess' => '——— ·——· · —· / ·— —·—· —·—· · ··· ···',
@@ -8277,8 +8317,6 @@ extension on TranslationsCw {
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol} ——··—— / ··· — ·— ·—· — ·· —· ——· …',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} / ——— —· / ·——· ——— ·—· — / ${port} ·—·—·— / —·—· ·—·· ·· · —· — ··· / —·—· ——— —· —· · —·—· — · —·· ———··· / ${clients} ·—·—·—',
 			'settings.catServer.listeningNoRadio' => ({required Object protocol, required Object port}) => '${protocol} / ——— —· / ·——· ——— ·—· — / ${port} ——··—— / —··· ··— — / —· ——— / —— ·— ·· —· / ···— ··—· ——— / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.catServer.failed' => ({required Object protocol, required Object port, required Object error}) => '${protocol} / —·—· ·— —· —· ——— — / ·—·· ·· ··· — · —· / ——— —· / ·——· ——— ·—· — / ${port} ———··· / ${error}',
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} / —·—· ·— —· —· ——— — / ·—·· ·· ··· — · —· / ——— —· / ·——· ——— ·—· — / ${port} ———··· / ·— —· ——— — ···· · ·—· / ·——· ·—· ——— ——· ·—· ·— —— / ·· ··· / ··— ··· ·· —· ——· / ·· — ——··—— / ——— ··—· — · —· / ${protocol} / ·· — ··· · ·—·· ··—· ·—·—·— / —·—· ·—·· ——— ··· · / — ···· ·— — / ·——· ·—· ——— ——· ·—· ·— —— / ——— ·—· / —·—· ···· ——— ——— ··· · / ·— —· ——— — ···· · ·—· / ·——· ——— ·—· — ·—·—·—',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} / —·—· ·— —· —· ——— — / ·—·· ·· ··· — · —· / ——— —· / ·——· ——— ·—· — / ${port} ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / —·· ——— · ··· / —· ——— — / ·— ·—·· ·—·· ——— ·—— / ·· — ·—·—·— / —·—· ···· ——— ——— ··· · / ·— / ·——· ——— ·—· — / ·— —··· ——— ···— · / ·———— ————— ··——— ····— ·—·—·—',
@@ -8777,6 +8815,8 @@ extension on TranslationsCw {
 			'settings.syncPanel.pendingBannerTitle' => '—· · ·—— / ···· ·— —— ··——— —·— / ·—·· ——— ——· / ··—· ·· ·—·· · ·—· / ·— —·—· —·—· ——— ··— —· — / —·· · — · —·—· — · —··',
 			'settings.syncPanel.pendingBannerBody' => '—·— · · ·——· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·————· ··· / · —··— ·· ··· — ·· —· ——· / ——— ·——· · ·—· ·— — ·· ——— —· ··· / ·— —· —·· / ——·— ··· ——— ··· / ·— —· —·· / —— · ·—· ——· · / — ···· · —— / ·· —· — ——— / — ···· · / ·— —·—· —·—· ——— ··— —· — ——··—— / ——— ·—· / ·—· · ·——· ·—·· ·— —·—· · / — ···· · —— / ·—— ·· — ···· / — ···· · / ·— —·—· —·—· ——— ··— —· — ·————· ··· / —·· ·— — ·— / —·——· ·— / —··· ·— —·—· —·— ··— ·——· / ··· — ·— —·—— ··· / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · / · ·· — ···· · ·—· / ·—— ·— —·—— —·——·— ·—·—·—',
 			'settings.syncPanel.combine' => '—·—· ——— —— —··· ·· —· ·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.authIssueTitle' => '··· —·—— —· —·—· / —·—· ·— —· ·————· — / —·—· ——— —· —· · —·—· —',
 			'settings.syncPanel.authIssueText' => '···· ·— —— ··——— —·— / ·—·· ——— ——· / ··—· ·· ·—·· · ·—· / —·— · · ·——· ··· / ·—· · ·——— · —·—· — ·· —· ——· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / —·—· ···· · —·—· —·— / —·—— ——— ··— ·—· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· / ·· —· / ··· —·—— —· —·—· / ··· · — — ·· —· ——· ··· ·—·—·—',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => '·—·· ——— ——· / —· ——— — / —··· ·— —·—· —·— · —·· / ··— ·——· / ··· ·· —· —·—· · / ${time}',
@@ -8791,8 +8831,6 @@ extension on TranslationsCw {
 			'settings.accounts.loggedInAs' => ({required Object identity}) => '·—·· ——— ——· ——· · —·· / ·· —· / ·— ··· / ${identity}',
 			'settings.accounts.pressSaveToKeep' => '·——· ·—· · ··· ··· / ··· ·— ···— · / — ——— / —·— · · ·——· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· — / —·—· ——— —· —· · —·—· — · —·· ·—·—·—',
 			'settings.accounts.connectedTo' => ({required Object label}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${label}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.connect' => '—·—· ——— —· —· · —·—· —',
 			'settings.accounts.signsInAt' => ({required Object host, required Object extension}) => '··· ·· ——· —· ··· / ·· —· / ·— — / ${host} ——··—— / ··—· ——— ·—· / ${extension}',
 			'settings.accounts.oauthClientRegisteredTo' => ({required Object owner, required Object extension}) => '— ···· ·· ··· / ··· ·· ——· —· —····— ·· —· / ·· ··· / ·—· · ——· ·· ··· — · ·—· · —·· / — ——— / ${owner} ——··—— / ··· ——— / ${extension} / —·—· ·— —· ·————· — / ··— ··· · / ·· —',
@@ -9291,6 +9329,8 @@ extension on TranslationsCw {
 			'settings.station.k4RemoteNotes' => '· —· ·— —··· ·—·· · / ·—· · —— ——— — · / ·— —·—· —·—· · ··· ··· / ——— —· / —·—— ——— ··— ·—· / —·— ····— / ·— —· —·· / · —· — · ·—· / ·· — ··· / —· · — ·—— ——— ·—· —·— / ·——· ·— ··· ··· ·—— ——— ·—· —·· ·—·—·— / —— ·— ·· —· / ·— —· —·· / ··· ··— —··· / ··· ···· ·— ·—· · / ——— —· · / · —· —·—· ·—· —·—— ·——· — · —·· / —·—· ——— —· —· · —·—· — ·· ——— —· / ··—· ——— ·—· / ·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· / ·— —· —·· / ··· ·——· · —·—· — ·—· ··— —— ·—·—·— / — ···· · / —·· · ··—· ·— ··— ·—·· — / ·——· ——— ·—· — / ·· ··· / ————· ··——— ————— ····— —·—·—· / · —· — · ·—· / —·—— ——— ··— ·—· / ··—· ——— ·—· ·—— ·— ·—· —·· · —·· / ·——· ——— ·—· — / ·—— ···· · —· / —·—· ——— —· —· · —·—· — ·· —· ——· / ·—· · —— ——— — · ·—·· —·—— ·—·—·—\n\n·— ··— —·· ·· ——— / ·——· ·—·· ·— —·—— —··· ·— —·—· —·— / ·— —· —·· / —— ·· —·—· ·—· ——— ·——· ···· ——— —· · / ··· — ·—· · ·— —— ·· —· ——· / ·— ·—· · / —· ——— — / ··· ··— ·——· ·——· ——— ·—· — · —·· ·—·—·—',
 			'settings.station.k4ReceiverMain' => '—— ·— ·· —·',
 			'settings.station.k4ReceiverSub' => '··· ··— —···',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.k4SubReceiverOff' => '— ···· · / —·— ····— / ··· ··— —··· / ·—· · —·—· · ·· ···— · ·—· / ·· ··· / ——— ··—· ··—·',
 			'settings.station.k4RemotePasswordRequired' => '· —· — · ·—· / — ···· · / —·— ····— ’ ··· / —· · — ·—— ——— ·—· —·— / ·——· ·— ··· ··· ·—— ——— ·—· —·· / — ——— / —·—· ——— —· —· · —·—· — / ··· · —·—· ··— ·—· · ·—·· —·—— ·—·—·—',
 			'settings.station.k4RemoteHandshakeFailed' => '— ···· · / —·— ····— / —·—· ——— ··— ·—·· —·· / —· ——— — / · ··· — ·— —··· ·—·· ·· ··· ···· / ·— / ··· · —·—· ··— ·—· · / —·—· ——— —· —· · —·—· — ·· ——— —· ·—·—·— / —·—· ···· · —·—· —·— / ·· — ··· / —· · — ·—— ——— ·—· —·— / ·——· ·— ··· ··· ·—— ——— ·—· —·· / ·— —· —·· / ·—· · —— ——— — · / ·— —·—· —·—· · ··· ··· / ··· · — — ·· —· ——· ··· ·—·—·—',
@@ -9305,8 +9345,6 @@ extension on TranslationsCw {
 			'settings.station.rgoTroubleshootingTitle' => '·· ··—· / — ···· · / ·—· ·— —·· ·· ——— / —·—· ——— —· —· · —·—· — ··· / —··· ··— — / ··· ···· ——— ·—— ··· / —· ——— / ··—· ·—· · ——·— ··— · —· —·—· —·——',
 			'settings.station.rgoTroubleshooting' => '— ···· · / ·—· ——· ——— / ——— —· · / ··· ·——· · ·— —·— ··· / —·— · —· ·—— ——— ——— —·· / —·—· ·— — / ——— ···— · ·—· / ·· — ··· / ··— ··· —··· / ·——· ——— ·—· — ——··—— / ··—· ——— ·—· / ··—· ·· ·—· —— ·—— ·— ·—· · / ·———— ·—·—·— ·———— ·———— / ——— ·—· / ·—·· ·— — · ·—· / —·——· —— · —· ··— / ···—— ——··· / ··· ···· ——— ·—— ··· / —·—— ——— ··— ·—· ··· —·——·— ·—·—·— / ··—· ·—· · ——·— ··— · —· —·—· —·—— ——··—— / —— ——— —·· · ——··—— / — ·—· ·— —· ··· —— ·· — ——··—— / ·——· ——— ·—— · ·—· ——··—— / — ···· · / ··· —····— —— · — · ·—· / ·— —· —·· / —·—· ·—— / —·— · —·—— ·· —· ——· / ···· ·— ···— · / ·— ·—·· ·—·· / —··· · · —· / ·—· ··— —· / ——— —· / — ···· · / ·—· ·— —·· ·· ——— ·—·—·—\n\n—····— / ** ··— ··· · / — ···· · / ··— ··· —··· / ·——· ——— ·—· — ·—·—·— ** / ·· — / ··· ···· ——— ·—— ··· / ··— ·——· / ·— ··· / ·— / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ——··—— / ·— —· —·· / ·— —· ··· ·—— · ·—· ··· / ·— — / ·— —· —·—— / ··· ·——· · · —·· ———··· / —— · —· ··— / ··——— ··——— / ··· · — ··· / — ···· · / ··· ·——· · · —·· / ——— ··—· / — ···· · / ·—· · ·— ·—· / — — ·—·· / —·—· ·— — / ·——· ——— ·—· — / ——— —· ·—·· —·—— ·—·—·—\n—····— / ** ·—·· · ·— ···— · / ···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ···· / ·— —· —·· / ···· ——— ·—·· —·· / —·· — ·—· / ···· ·· ——· ···· / ——— ··—· ··—· ** / —·——· ··— —· —·· · ·—· / ·— —·· ···— ·— —· —·—· · —·· / ··· · — — ·· —· ——· ··· —·——·— ·—·—·— / ·—— ·· — ···· / —— · —· ··— ··· / ···—— ··——— / ·— —· —·· / ···—— ···—— / ——— —· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / —·— · —·—— ··· / —·—· ·—— / ··—· ·—· ——— —— / —·· — ·—· / ·— —· —·· / — ·—· ·— —· ··· —— ·· — ··· / ——— —· / ·—· — ··· ·—·—·—\n—····— / ** ·— —· ——— — ···· · ·—· / ·— ·——· ·——· / —— ·— —·—— / ···· ——— ·—·· —·· / — ···· · / ·——· ——— ·—· — ** ———··· / ·—— ··· ·——— — —····— —··— ——··—— / ··—· ·—·· —·· ·· ——· ·· / ·— —· —·· / ·—· ·· ——· —·—· — ·—·· —·· / ·— ·—·· ·—·· / —·— · · ·——· / ·· — / ——— ·——· · —· ·—·—·—',
 			'settings.station.kenwoodTroubleshootingTitle' => '·· ··—· / — ···· · / ·—· ·— —·· ·· ——— / —·—· ——— —· —· · —·—· — ··· / —··· ··— — / ··· ···· ——— ·—— ··· / —· ——— / ··—· ·—· · ——·— ··— · —· —·—· —·——',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.kenwoodTroubleshooting' => '— ···· ·· ··· / —·· ·—· ·· ···— · ·—· / ·· ··· / ·——· ·—· ——— ···— · —· / ·— ——· ·— ·· —· ··· — / —·— · —· ·—— ——— ——— —·· ·————· ··· / — ··· —····— ····· ————· ————— ··· ——· / ·— —· —·· / — ··· —····— ····— ———·· ————— ——··—— / ——·— ·—· ·——· / ·—·· ·— —··· ··· ·————· / ——·— —— —··— / ·— —· —·· / ——·— —·—· —··— —····— —— ·· —· ·· ——··—— / ·— —· —·· / · ·—·· · —·—· ·—· ·— ··—· — ·————· ··· / —·— —··— ··——— / ·— —· —·· / —·— —··— ···—— ·—·—·— / — ···· · / ·—· · ··· — / ——— ··—· / — ···· · / ·—·· ·· —· · / ·· ··· / ·—— ·—· ·· — — · —· / ··—· ·—· ——— —— / ·——· ··— —··· ·—·· ·· ··· ···· · —·· / —·—· ·— — / ·—· · ··—· · ·—· · —· —·—· · ··· ——··—— / ··· ——— / ·——· ·—·· · ·— ··· · / ·—· · ·——· ——— ·—· — / ·—— ···· ·— — / ···· ·— ·——· ·——· · —· ··· / · ·· — ···· · ·—· / ·—— ·— —·—— ·—·—·—\n\n·· ··—· / — ···· · / ·—· ·— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ·—· · ··· ·——· ——— —· —·· ——··—— / ·— ·—·· —— ——— ··· — / ·— ·—·· ·—— ·— —·—— ··· / ——— —· · / ——— ··—· ———···\n\n—····— / ** ··· ·——· · · —·· / —— ··— ··· — / —— ·— — —·—· ···· ** / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / —— · —· ··— ·—·—·— / ·—— ·· — ···· / ·— / —— ·· ··· —— ·— — —·—· ···· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ··· · —· —·· ··· / —··· ·— —·—· —·— / ——· ·— ·—· —··· ·— ——· · / ——— ·—· / —· ——— — ···· ·· —· ——· ——··—— / ·— —· —·· / —· · ···— · ·—· / ·— —· / · ·—· ·—· ——— ·—· ·—·—·—\n—····— / ** ·— —· ——— — ···· · ·—· / ·— ·——· ·——· / —— ·— —·—— / ···· ——— ·—·· —·· / — ···· · / ·——· ——— ·—· — ** ———··· / ·—— ··· ·——— — —····— —··— ——··—— / ··—· ·—·· —·· ·· ——· ·· / ·— —· —·· / ·—· ·· ——· —·—· — ·—·· —·· / ·— ·—·· ·—·· / —·— · · ·——· / ·· — / ——— ·——· · —· ·—·—·—\n—····— / ** ··· ——— —— · / ·—· ·· ——· ··· / —· · · —·· / —·—· ·— — / · —· ·— —··· ·—·· · —·· ** / ·· —· / — ···· · / —— · —· ··— / —··· · ··—· ——— ·—· · / — ···· · —·—— / ·—· · ··· ·——· ——— —· —·· / ·— — / ·— ·—·· ·—·· ·—·—·—\n—····— / ** —·— · —· ·—— ——— ——— —·· / ·—· ·— —·· ·· ——— ··· / ·—— ·— ·· — / ··—· ——— ·—· / ·—· — ··· ** ———··· / — ···· · ·· ·—· / —·—· ·— — / ·——· ——— ·—· — / ··— ··· · ··· / ·· — / ·— ··· / ·— / ···· ·— —· —·· ··· ···· ·— —·— · ——··—— / ··· ——— / ···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ···· / —·——· ··— —· —·· · ·—· / ·— —·· ···— ·— —· —·—· · —·· / ··· · — — ·· —· ——· ··· —·——·— / —— ··— ··· — / —··· · / ——— —· ·—·—·— / ·— / —·—· ——— —· —· · —·—· — ·· ——— —· / ··· · — / ··— ·——· / —··· · ··—· ——— ·—· · / ·· — / ·—— ·— ··· / ——— —· / —··· —·—— / —·· · ··—· ·— ··— ·—·· — / —— ·— —·—— / ···· ·— ···— · / ·· — / ——— ··—· ··—· ·—·—·— / ——— —· / ·— / —·· ·· ——· ·· ·—· ·· ——· / ——— ·—· / ·— —· ——— — ···· · ·—· / —·—· ·— —··· ·—·· · / — ···· ·— — / —·— · —·—— ··· / ·——· — — / ··—· ·—· ——— —— / ·—· — ··· ——··—— / — ··— ·—· —· / ·· — / ——— ··—· ··—· ——··—— / ——— ·—· / — ···· · / ·—· ·— —·· ·· ——— / — ·—· ·— —· ··· —— ·· — ··· ·—·—·—\n\n** ··· · ···— · ·—· ·— ·—·· / ··· —·· ·—· / ··—· ·—· ——— —· — —····— · —· —·· ··· / ··· ·——· · ·— —·— / — ···· ·· ··· / ··· ·— —— · / ·——· ·—· ——— — ——— —·—· ——— ·—·· ** ——··—— / ··· ——— / — ···· ·· ··· / · —· — ·—· —·—— / ·· ··· / ·—— ——— ·—· — ···· / — ·—· —·—— ·· —· ——· / ··—· ——— ·—· / — ···· ——— ··· · / — ——— ——— —·—·—· / · ·—·· · —·—· ·—· ·— ··—· — / ·—· ·· ——· ··· / ·— ·—· · / ·—·· ·· ··· — · —·· / ··· · ·——· ·— ·—· ·— — · ·—·· —·—— ——··—— / ··— —· —·· · ·—· / · ·—·· · —·—· ·—· ·— ··—· — ·—·—·— / ·· ··—· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·· ··· / ·—· ·· ——· ···· — / —··· ··— — / — ···· · / —— ——— —·· · / ·· ··· / ·—— ·—· ——— —· ——· / ——— ·—· / —— ·· ··· ··· ·· —· ——· ——··—— / — ···· ·— — / ·· ··· / — ···· · / ——— —· · / ·——· ·— ·—· — / — ···· ·— — / —·· ·· ··—· ··—· · ·—· ··· / ·— —·—· ·—· ——— ··· ··· / — ···· · / ·—·· ·· —· · / — / — ···· · / ·— ·——· ·——· / ·—— ——— ·—· —·— ··· / ·· — / ——— ··— — / ··—· ·—· ——— —— / — ···· · / ·—· ·— —·· ·· ——— / ·— —· —·· / ··—· ·— ·—·· ·—·· ··· / —··· ·— —·—· —·— / — ——— / ·— ··· —·— ·· —· ——· / —·· ·· ·—· · —·—· — ·—·· —·—— ——··—— / ··· ——— / — ···· · / —— ——— —·· · / —— ·— —·—— / ··· ·· —— ·——· ·—·· —·—— / ·—·· ·— ——· ·—·—·—',
 			'settings.station.statusConnected' => '—·—· ——— —· —· · —·—· — · —··',
 			'settings.station.statusLost' => '—·· ·· ··· —·—· ——— —· —· · —·—· — · —··',
@@ -9805,6 +9843,8 @@ extension on TranslationsCw {
 			'settings.developer.importExport' => '·· —— ·——· ——— ·—· — / —··—· / · —··— ·——· ——— ·—· —',
 			'settings.developer.systemInformation' => '··· —·—— ··· — · —— / ·· —· ··—· ——— ·—· —— ·— — ·· ——— —·',
 			'settings.developer.appVersion' => '·— ·——· ·——· / ···— · ·—· ··· ·· ——— —·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.dataFolder' => '—·· ·— — ·— / ··—· ——— ·—·· —·· · ·—·',
 			'settings.developer.worktree' => '·—— ——— ·—· —·— — ·—· · ·',
 			'settings.developer.launchedAt' => '··· — ·— ·—· — · —··',
@@ -9819,8 +9859,6 @@ extension on TranslationsCw {
 			'settings.developer.extDevServerDisconnect' => '—·· ·· ··· —·—· ——— —· —· · —·—· —',
 			'settings.developer.extDevServerConnecting' => '—·—· ——— —· —· · —·—· — ·· —· ——· …',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '··· · ·—· ···— ·· —· ——· / ${count} / · —··— — · —· ··· ·· ——— —· ———··· / ${keys}', other: '··· · ·—· ···— ·· —· ——· / ${count} / · —··— — · —· ··· ·· ——— —· ··· ———··· / ${keys}', ), 
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.extDevServerDisconnected' => '—· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => '·—·· ·— ··· — / ·—· · ·—·· ——— ·— —·· ———··· / ${key} / ·— — / ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / · —··— — · —· ··· ·· ——— —· / ··—· ·— ·· ·—·· ·· —· ——· / — ——— / —··· ··— ·· ·—·· —··', other: '${count} / · —··— — · —· ··· ·· ——— —· ··· / ··—· ·— ·· ·—·· ·· —· ——· / — ——— / —··· ··— ·· ·—·· —··', ), 
@@ -10319,6 +10357,8 @@ extension on TranslationsCw {
 			'notices.keychainMoveContinue' => '—·—· ——— —· — ·· —· ··— · / ·—— ·· — ···· ——— ··— — / — ···· · ——',
 			'notices.syncAccountReplacedTitle' => '— ···· ·· ··· / —— ·— —·—· / ·· ··· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / ·— / —· · ·—— / ·— —·—· —·—· ——— ··— —· —',
 			'notices.so2rSplit' => ({required Object radio}) => '·—· ·— —·· ·· ——— / ${radio} / ·· ··· / ·—— ——— ·—· —·— ·· —· ——· / ··· ·——· ·—·· ·· — / ··— —· —·· · ·—· / ··· ——— ··——— ·—· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'notices.so2rSplitEnd' => '· —· —·· / ··· ·——· ·—·· ·· —',
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => '··—· ·— ·· ·—·· · —·· / — ——— / ··· ·—— ·· — —·—· ···· / — ——— / ·————· ${wanted} ·————· ——··—— / ··· ——— / ·————· ${connected} ·————· / ·· ··· / ·· —· / ··— ··· ·',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => '··—· ·— ·· ·—·· · —·· / — ——— / ··· ·—— ·· — —·—· ···· / — ——— / ·————· ${wanted} ·————·',
@@ -10333,8 +10373,6 @@ extension on TranslationsCw {
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—· · ·— —·—· ···· / —·—— ——— ··— ·—· / ·— —·—· — ·· ···— ·· — ·· · ··· ——··—— / ··· ——— / ${refs} / ·—— ·— ··· / ·—·· · ··—· — / ——— ··—· ··—· / — / — ·—· —·—— / — ···· ·— — / ·—·· ·· —· —·— / ·— ——· ·— ·· —·',
 			'deepLink.askTitle' => ({required Object sender}) => '·—·· ·· —· —·— / ··—· ·—· ——— —— / ${sender}',
 			'deepLink.askTitleUnknown' => '·—·· ·· —· —·— / ··—· ·—· ——— —— / ·— —· ——— — ···· · ·—· / ·— ·——· ·——·',
-			_ => null,
-		} ?? switch (path) {
 			'deepLink.askTune' => ({required Object where}) => '— ··— —· · / — ···· · / ·—· ·— —·· ·· ——— / — ——— / ${where} ··——··',
 			'deepLink.askQso' => ({required Object calls}) => '··—· ·· ·—·· ·—·· / ·· —· / ·— / —·—· ——— —· — ·— —·—· — / ·—— ·· — ···· / ${calls} ··——··',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => '··—· ·· ·—·· ·—·· / ·· —· / ·— / —·—· ——— —· — ·— —·—· — / ·—— ·· — ···· / ${calls} / ·— —· —·· / — ··— —· · / — ···· · / ·—· ·— —·· ·· ——— / — ——— / ${where} ··——··',

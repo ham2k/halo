@@ -8,6 +8,7 @@ part of '../operation_view.dart';
 
 mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _OperationHeader {
   // Owned by `_OperationViewState`.
+  @override
   Operation? get _operation;
   set _operation(Operation? operation);
   OperationRuntimeState get _runtime;
@@ -364,17 +365,22 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
                                   layoutControlsOpacity: 0.0,
                                   onOptions: () async {
                                     final op = _draftOperation ?? operation;
+                                    final inHeader = _headerGroup(context, isTwoPane: isTwoPane, title: lines.title, subtitle: lines.subtitle);
                                     await sheetKey.currentState?.saveAndClose();
                                     if (mounted) {
                                       unawaited(
                                         _showOperationOptions(
                                           op,
-                                          includeExport: !isTwoPane,
-                                          includeIntegrations: !isTwoPane,
+                                          includeExport: !inHeader.exports,
+                                          includeIntegrations: !inHeader.integrations,
                                           includeEditLayout: !isTwoPane && !layoutEditing,
                                         ),
                                       );
                                     }
+                                  },
+                                  onSharing: () async {
+                                    await sheetKey.currentState?.saveAndClose();
+                                    if (mounted) unawaited(_openSharing(operation.uuid));
                                   },
                                   onExport: () async {
                                     final op = _draftOperation ?? operation;

@@ -10,6 +10,7 @@ import '../config/dev_bridge.dart';
 import '../config/dev_label.dart';
 import '../config/experiments.dart' show kSharedOperationsExperiment;
 import '../services/halo_services.dart';
+import '../services/shared_operations_service.dart' show SharedOperationsServices;
 import 'app_shell/home_rail_state.dart';
 import '../services/panel_service.dart';
 import '../services/settings_service.dart';
@@ -26,6 +27,7 @@ import 'operation_view.dart';
 import 'file_open/file_destinations.dart' show qsonFileDestination;
 import 'file_open/file_router.dart';
 import 'settings_view.dart';
+import 'shared_group.dart';
 import 'ham2k_logo.dart';
 import 'panel_use_tracker.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -37,7 +39,11 @@ class _OperationRow extends StatelessWidget {
   final HaLoServices services;
   final Operation operation;
 
-  const _OperationRow({required this.services, required this.operation});
+  /// What the Shared group says of this operation's sharing, leading the
+  /// subtitle; null outside the group.
+  final String? sharedStatus;
+
+  const _OperationRow({required this.services, required this.operation, this.sharedStatus});
 
   @override
   Widget build(BuildContext context) {
@@ -48,13 +54,12 @@ class _OperationRow extends StatelessWidget {
     // OperationTitleService has run at least once for this operation — until
     // then, fall back to the raw ref names so the row isn't blank.
     final suggestedSubtitle = displaySubtitleFor(operation);
-    final subtitle = suggestedSubtitle.isNotEmpty ? suggestedSubtitle : operation.refs.map((r) => r['name']).whereType<String>().join(' • ');
+    final refs = suggestedSubtitle.isNotEmpty ? suggestedSubtitle : operation.refs.map((r) => r['name']).whereType<String>().join(' • ');
+    final subtitle = [?sharedStatus, if (refs.isNotEmpty) refs].join(' • ');
 
     // A deleted operation reads as app-polo shows one: the whole row at half
     // strength, its title line struck through.
     final strike = operation.deleted ? TextDecoration.lineThrough : null;
-    // Owner's devices and members' alike: the record carries its sharing.
-    final shared = services.settings.experimentEnabled(kSharedOperationsExperiment) && asQsonMap(operation.data['sharing'])?['state'] == 'shared';
 
     final row = Material(
       color: theme.colorScheme.surface,
@@ -71,6 +76,10 @@ class _OperationRow extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  if (sharedStatus != null) ...[
+                    Icon(MdiIcons.accountGroup, size: 20, color: theme.colorScheme.primary, semanticLabel: context.t.activitiesView.sharedOperation),
+                    const SizedBox(width: Space.md),
+                  ],
                   Expanded(
                     child: Text.rich(
                       TextSpan(
@@ -89,10 +98,6 @@ class _OperationRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (shared) ...[
-                    const SizedBox(width: Space.md),
-                    Icon(MdiIcons.accountGroup, size: 20, color: theme.colorScheme.primary, semanticLabel: context.t.activitiesView.sharedOperation),
-                  ],
                   const SizedBox(width: Space.md),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xxs),
@@ -124,7 +129,7 @@ class _OperationRow extends StatelessWidget {
   }
 }
 
-class OperationListPanel extends StatelessWidget {
+class OperationListPanel extends StatefulWidget {
   final HaLoServices services;
   final List<Operation> operations;
   // Whether the operations stream hasn't emitted its first snapshot yet —
@@ -137,10 +142,40 @@ class OperationListPanel extends StatelessWidget {
   const OperationListPanel({super.key, required this.services, required this.operations, required this.loading});
 
   @override
+  State<OperationListPanel> createState() => _OperationListPanelState();
+}
+
+class _OperationListPanelState extends State<OperationListPanel> {
+  // Once, not per build: the list rebuilds on every resize frame.
+  late final Stream<List<SharedOperationRow>> _sharedRows = widget.services.sharedOperations.watchShared();
+
+  @override
   Widget build(BuildContext context) {
+    final services = widget.services;
+    if (!services.settings.experimentEnabled(kSharedOperationsExperiment)) return _list(context, (group: const [], rest: widget.operations));
+    return StreamBuilder<List<SharedOperationRow>>(
+      stream: _sharedRows,
+      builder: (context, snapshot) => ListenableBuilder(
+        listenable: services.peerService,
+        builder: (context, _) => _list(
+          context,
+          splitSharedGroup(
+            widget.operations,
+            snapshot.data ?? const [],
+            services.peerService.nearbyShares,
+            accountTag: services.db.recordMaker?.call()?.accountTag,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _list(BuildContext context, ({List<SharedGroupEntry> group, List<Operation> rest}) split) {
+    final services = widget.services;
     final color = HaloTokens.of(context)['list.background'];
-    if (operations.isEmpty) {
-      if (loading) return ColoredBox(color: color);
+    final (:group, :rest) = split;
+    if (group.isEmpty && rest.isEmpty) {
+      if (widget.loading) return ColoredBox(color: color);
       return Container(
         color: color,
         child: Center(child: Text(context.t.home.emptyList)),
@@ -150,14 +185,39 @@ class OperationListPanel extends StatelessWidget {
       // Shows through below the last row when there aren't enough
       // operations to fill the screen.
       color: color,
-      child: ListView.separated(
-        itemCount: operations.length,
-        separatorBuilder: (context, index) => const Divider(),
-        itemBuilder: (context, index) => _OperationRow(services: services, operation: operations[index]),
-      ),
+      child: group.isEmpty
+          ? ListView.separated(
+              itemCount: rest.length,
+              separatorBuilder: (context, index) => const Divider(),
+              itemBuilder: (context, index) => _OperationRow(services: services, operation: rest[index]),
+            )
+          // The bands only while the group holds anything: with nothing
+          // shared, a "Your Operations" header over every row says nothing.
+          : _bandedList(context, group, rest),
+    );
+  }
+
+  // Lazy like the plain list: a long log history must not build every row
+  // just because one operation is shared.
+  Widget _bandedList(BuildContext context, List<SharedGroupEntry> group, List<Operation> rest) {
+    final services = widget.services;
+    final items = <Object>[_Band.shared, ...group, if (rest.isNotEmpty) _Band.others, ...rest];
+    return ListView.separated(
+      itemCount: items.length,
+      separatorBuilder: (context, index) => items[index] is _Band || items[index + 1] is _Band ? const SizedBox.shrink() : const Divider(),
+      itemBuilder: (context, index) => switch (items[index]) {
+        _Band.shared => Padding(padding: PaneSafeArea.symmetricOf(context, horizontal: 16), child: SectionHeader(context.t.home.shared.band)),
+        _Band.others => Padding(padding: PaneSafeArea.symmetricOf(context, horizontal: 16), child: SectionHeader(context.t.home.shared.others)),
+        final SharedGroupEntry entry when entry.operation == null => SharedGroupExtraRow(services: services, entry: entry),
+        final SharedGroupEntry entry => _OperationRow(services: services, operation: entry.operation!, sharedStatus: sharedStatusText(context, entry)),
+        final Operation operation => _OperationRow(services: services, operation: operation),
+        _ => const SizedBox.shrink(),
+      },
     );
   }
 }
+
+enum _Band { shared, others }
 
 class HomeView extends StatefulWidget {
   /// Home's panes are user-arrangeable (docs/design/layouts.md).
