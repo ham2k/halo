@@ -7,7 +7,11 @@
 // Privacy) instead of showing release notes. Two steps are HaLo's own: Cloud
 // Sync, just before Data & Privacy; and, between Welcome and Callsign and
 // only when another Ham2K logger is installed on the device, an offer to
-// link straight across to its account. With `syncOnly` the overlay is the
+// link straight across to its account. Linking an account, from there or
+// from the Callsign step, goes on through Callsign (the account's call
+// filled in), Activities and Data & Privacy — settings stay on the device,
+// so the account has none of its answers — and passes over Cloud Sync when
+// sync is already on. With `syncOnly` the overlay is the
 // Cloud Sync step alone, asked once of an onboarded install whose sync is off
 // with no recorded choice (SettingsService.cloudSyncPromptDue). Shown by
 // `_OnboardingGate` in
@@ -146,7 +150,12 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   SiblingApp? _linkSibling;
   _OnboardingStep _linkReturnStep = _OnboardingStep.callsign;
 
-  void _afterWelcome() => _goTo(_siblings.isEmpty ? _OnboardingStep.callsign : _OnboardingStep.foundSibling);
+  /// Once linked, the found-sibling step is passed over both ways: its offer
+  /// is a second link, which would count the QSOs the first pulled in as
+  /// this device's own (see [_hadLocalQsos]).
+  bool get _offerSiblings => _siblings.isNotEmpty && !_linked;
+
+  void _afterWelcome() => _goTo(_offerSiblings ? _OnboardingStep.foundSibling : _OnboardingStep.callsign);
 
   void _goTo(_OnboardingStep step) {
     if (_navLocked || step == _step) return;
@@ -190,7 +199,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
       case _OnboardingStep.linkAccount:
         break;
       case _OnboardingStep.activities:
-        _goTo(_OnboardingStep.sync);
+        _goTo(_syncAnswered ? _OnboardingStep.consent : _OnboardingStep.sync);
       case _OnboardingStep.sync:
         widget.syncOnly ? _answerSyncPrompt() : _goTo(_OnboardingStep.consent);
       case _OnboardingStep.consent:
@@ -482,26 +491,38 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     }
     unawaited(widget.services.syncEngine.runOneRound());
 
-    // 3. An account with no callsign, or one that could not be read, leaves
-    // the profile without one: ask for it here, as a device set up fresh
-    // does, and finish the flow from there. Closing now would leave
-    // onboarding unanswered and every operation started under an empty
-    // station call.
-    if (call == null) {
-      _linked = true;
-      if (mounted) _goTo(_OnboardingStep.callsign);
-      return;
+    // 3. Go on with the rest of the setup from the Callsign step, the
+    // account's call filled in to confirm or change, and the box empty to
+    // answer when the account has none. The activities and privacy answers
+    // are this device's own settings, which no account carries, so a link
+    // that closed here would leave them at defaults nobody chose.
+    _linked = true;
+    _syncAnswered = widget.services.settings.syncEnabled;
+    // The pane has closed itself, so a step change the navigation lock drops
+    // would leave the operator on a link step with no way off it: wait the
+    // slide out instead.
+    if (_navLocked) await Future<void>.delayed(_bandAnimationDuration);
+    if (!mounted) return;
+    if (call != null) {
+      _callsignController.value = TextEditingValue(
+        text: call,
+        selection: TextSelection.collapsed(offset: call.length),
+      );
     }
-
-    _openSyncForLocalQsos();
-
-    // 4. Dismiss onboarding overlay.
-    widget.onDone();
+    _goTo(_OnboardingStep.callsign);
   }
 
-  /// The link step went through, and the flow went on to ask for a callsign
-  /// the account did not have; [_finish] owes the link's last step.
+  /// The link step went through: the Callsign step offers no second link, and
+  /// [_finish] owes the link's last step.
   bool _linked = false;
+
+  /// Linked with sync on, which every fresh install has: the Cloud Sync step
+  /// has nothing left to ask and is passed over. With sync off — a dev data
+  /// sandbox, kept off unless asked (SettingsService.seedSyncEnabledDefault),
+  /// or onboarding re-shown on a device that turned it off — the step still
+  /// asks, its switch off. Fixed at the link, so turning it on there doesn't
+  /// make Back pass over the step that turned it on.
+  bool _syncAnswered = false;
 
   /// Local data means the engine will park on the combine/replace question
   /// rather than adopt the account on its own, and the banner that asks it
@@ -757,7 +778,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
             ],
           ),
           secondaryLabel: s.back,
-          onSecondary: () => _goTo(_siblings.isEmpty ? _OnboardingStep.welcome : _OnboardingStep.foundSibling),
+          onSecondary: () => _goTo(_offerSiblings ? _OnboardingStep.foundSibling : _OnboardingStep.welcome),
           primaryLabel: s.kContinue,
           onPrimary: _nextFromCallsign,
         );
@@ -823,7 +844,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
           secondaryLabel: s.back,
           onSecondary: () => _goTo(_OnboardingStep.callsign),
           primaryLabel: s.kContinue,
-          onPrimary: () => _goTo(_OnboardingStep.sync),
+          onPrimary: () => _goTo(_syncAnswered ? _OnboardingStep.consent : _OnboardingStep.sync),
         );
       case _OnboardingStep.sync:
         return _stepScaffold(
@@ -892,7 +913,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
                   ],
                 ),
           secondaryLabel: s.back,
-          onSecondary: _finishingSetup ? null : () => _goTo(_OnboardingStep.sync),
+          onSecondary: _finishingSetup ? null : () => _goTo(_syncAnswered ? _OnboardingStep.activities : _OnboardingStep.sync),
           primaryLabel: s.done,
           onPrimary: _finishingSetup ? null : _finish,
         );

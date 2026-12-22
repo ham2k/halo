@@ -86,6 +86,39 @@ Future<void> drainTimers(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
 }
 
+/// What a fresh install starts with: sync on (SettingsService.seedSyncEnabledDefault).
+const _freshInstall = <String, Object>{'syncEnabled': true};
+
+/// Every link from onboarding goes on to the rest of the setup: the Callsign
+/// step with the account's call filled in ([shown]; empty when it has none,
+/// and [enter] typed over it), Favorite Activities, then Data & Privacy, and
+/// Done. Settings stay on the device, so a flow that closed at the link would
+/// leave this device's activities and privacy answers at defaults nobody
+/// chose. Sync is on, as on every fresh install, so Cloud Sync has nothing
+/// to ask.
+Future<void> finishSetupAfterLink(WidgetTester tester, HaLoServices services, {required String shown, String? enter}) async {
+  expect(find.byType(OnboardingOverlayView), findsOneWidget, reason: 'the activities and privacy questions are still unasked');
+  expect(find.text("What's your callsign?"), findsOneWidget);
+  final callsign = find.widgetWithText(TextField, "Operator's Callsign");
+  expect(tester.widget<TextField>(callsign).controller?.text, shown);
+  expect(find.text('Already have an account?'), findsNothing, reason: 'a second link would count the pulled QSOs as local');
+  if (enter != null) await tester.enterText(callsign, enter);
+  await tester.tap(find.text('Continue'));
+  await tester.pumpAndSettle();
+  expect(find.text('Favorite Activities'), findsOneWidget);
+  await tester.tap(find.text('Continue'));
+  await tester.pumpAndSettle();
+  expect(find.text('Cloud Sync'), findsNothing);
+  expect(find.text('Data & Privacy'), findsOneWidget);
+  await tester.tap(find.text('Done'));
+  await tester.pumpAndSettle();
+  expect(find.byType(OnboardingOverlayView), findsNothing);
+  expect(services.settings.syncEnabled, isTrue);
+  // The round the link ran schedules the next; its timer would outlive the test.
+  services.syncEngine.dispose();
+  services.sharedSync.dispose();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -620,7 +653,7 @@ void main() {
     await drainTimers(tester);
   });
 
-  testWidgets('Already have an account link flows to Link Account Menu and completes on email linking', (tester) async {
+  testWidgets('Already have an account link flows to Link Account Menu, and email linking goes on with the setup', (tester) async {
     final mockExtensions = MockExtensionService();
     mockExtensions.mockAccountData = {
       'current_account': {'uuid': 'acct-1'},
@@ -629,7 +662,7 @@ void main() {
       'operations': {'total': 0},
     };
 
-    final services = await makeServices(extensions: mockExtensions);
+    final services = await makeServices(prefs: _freshInstall, extensions: mockExtensions);
     await pumpApp(tester, services);
 
     // Welcome → Callsign
@@ -677,8 +710,10 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // Onboarding should be finished/dismissed and active operator callsign updated
-    expect(find.byType(OnboardingOverlayView), findsNothing);
+    // The account's call is the profile's as soon as the link lands, and the
+    // setup goes on from there.
+    expect(services.settings.activeProfile.operatorCall, 'W1AW');
+    await finishSetupAfterLink(tester, services, shown: 'W1AW');
     expect(services.settings.activeProfile.operatorCall, 'W1AW');
     await drainTimers(tester);
   });
@@ -692,7 +727,7 @@ void main() {
       'operations': {'total': 0},
     };
 
-    final services = await makeServices(extensions: mockExtensions);
+    final services = await makeServices(prefs: _freshInstall, extensions: mockExtensions);
     final op = await services.operations.create(stationCall: 'KI2D');
     await services.qsos.add(op.uuid, {
       'their': {'call': 'W1AW'},
@@ -733,11 +768,11 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    // Onboarding should be finished/dismissed and operator call updated
-    expect(find.byType(OnboardingOverlayView), findsNothing);
     expect(services.settings.activeProfile.operatorCall, 'K2DEF');
+    expect(find.byType(SettingsView), findsNothing, reason: 'not before the setup finishes');
+    await finishSetupAfterLink(tester, services, shown: 'K2DEF');
 
-    // It should have pushed SettingsView
+    // The engine parks on combine/replace, whose banner lives in Settings › Sync.
     expect(find.byType(SettingsView), findsOneWidget);
     expect(find.text('Cloud Sync'), findsWidgets);
 
@@ -809,7 +844,7 @@ void main() {
     mockExtensions.onLinkClient = (_) => {
       'permission': {'status': 'pending', 'challenge_token': '123456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
     };
-    final services = await makeServices(extensions: mockExtensions);
+    final services = await makeServices(prefs: _freshInstall, extensions: mockExtensions);
     await pumpApp(tester, services);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -834,7 +869,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    expect(find.byType(OnboardingOverlayView), findsNothing);
+    await finishSetupAfterLink(tester, services, shown: 'K2DEF');
     expect(find.byType(SettingsView), findsNothing, reason: 'nothing of its own to combine — straight to the home screen');
     await drainTimers(tester);
   });
@@ -853,7 +888,7 @@ void main() {
     mockExtensions.onLinkClient = (_) => {
       'permission': {'status': 'pending', 'challenge_token': '123456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
     };
-    final services = await makeServices(extensions: mockExtensions);
+    final services = await makeServices(prefs: _freshInstall, extensions: mockExtensions);
     final op = await services.operations.create(stationCall: 'KI2D');
     await services.qsos.add(op.uuid, {
       'their': {'call': 'W1AW'},
@@ -876,26 +911,9 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    expect(find.byType(OnboardingOverlayView), findsOneWidget);
-    expect(find.text("What's your callsign?"), findsOneWidget);
     expect(services.settings.defaultProfileCallsignDefined, isFalse);
-    expect(find.text('Already have an account?'), findsNothing, reason: 'a second link would count the pulled QSOs as local');
-
-    await tester.enterText(find.widgetWithText(TextField, "Operator's Callsign"), 'EA3IZQ');
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
+    await finishSetupAfterLink(tester, services, shown: '', enter: 'EA3IZQ');
     expect(services.settings.activeProfile.operatorCall, 'EA3IZQ');
-    expect(find.byType(SettingsView), findsNothing, reason: 'not before the flow finishes');
-
-    // Activities → Cloud Sync → Data & Privacy → Done.
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(OnboardingOverlayView), findsNothing);
     expect(find.byType(SettingsView), findsOneWidget);
     await drainTimers(tester);
   });
@@ -933,7 +951,7 @@ void main() {
     await drainTimers(tester);
   });
 
-  testWidgets('linking with a sibling hands it the QR link, and a resume with the grant finishes onboarding', (tester) async {
+  testWidgets('linking with a sibling hands it the QR link, and a resume with the grant goes on with the setup', (tester) async {
     final siblings = FakeSiblingApps(const [_polo]);
     final mockExtensions = MockExtensionService();
     mockExtensions.mockAccountData = {
@@ -949,7 +967,7 @@ void main() {
         'permission': {'status': 'pending', 'client': 'client-123', 'challenge_token': 'token-456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
       };
     };
-    final services = await makeServices(extensions: mockExtensions, siblingApps: siblings);
+    final services = await makeServices(prefs: _freshInstall, extensions: mockExtensions, siblingApps: siblings);
     await pumpApp(tester, services);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -973,8 +991,106 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.byType(OnboardingOverlayView), findsNothing);
     expect(services.settings.activeProfile.operatorCall, 'W1AW');
+
+    // Back from the Callsign step, and on again from Welcome, passes over the
+    // sibling offer: it is a second link, which would count the QSOs the
+    // first pulled in as this device's own.
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link with account in older version'), findsNothing);
+    await finishSetupAfterLink(tester, services, shown: 'W1AW');
+    await drainTimers(tester);
+  });
+
+  testWidgets('a link on a device with sync off still asks Cloud Sync, and leaves it off unless turned on', (tester) async {
+    // A dev data sandbox seeds sync off because it shares the developer's
+    // real sync device key: a link that turned sync on by itself would run a
+    // second engine on that key. Passing over Cloud Sync there would leave
+    // the operator no place in the flow to turn it on either.
+    final mockExtensions = MockExtensionService();
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-1'},
+      'accounts': [],
+    };
+    mockExtensions.onLinkClient = (_) => {
+      'permission': {'status': 'pending', 'challenge_token': '123456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
+    };
+    final services = await makeServices(extensions: mockExtensions);
+    expect(services.settings.syncEnabled, isFalse);
+    await pumpApp(tester, services);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Already have an account?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link with an email address'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Email address'), 'test@example.com');
+    await tester.tap(find.text('Link account'));
+    await tester.pumpAndSettle();
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-2', 'call': 'W1AW'},
+      'accounts': [],
+    };
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(find.text("What's your callsign?"), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cloud Sync'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Data & Privacy'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cloud Sync'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OnboardingOverlayView), findsNothing);
+    expect(services.settings.syncEnabled, isFalse);
+    await drainTimers(tester);
+  });
+
+  testWidgets('a link that lands while the step is still sliding in still moves on to the callsign step', (tester) async {
+    // The link pane closes itself before it reports the link, so a step
+    // change the navigation lock dropped would leave the operator on a link
+    // step with no way off it. A resume answers at once, inside the slide.
+    final siblings = FakeSiblingApps(const [_polo]);
+    final mockExtensions = MockExtensionService();
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-1'},
+      'accounts': [],
+    };
+    mockExtensions.onLinkClient = (_) => {
+      'permission': {'status': 'pending', 'client': 'client-123', 'challenge_token': 'token-456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
+    };
+    final services = await makeServices(prefs: _freshInstall, extensions: mockExtensions, siblingApps: siblings);
+    await pumpApp(tester, services);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link with account in older version'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-2', 'call': 'W1AW'},
+      'accounts': [],
+    };
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text("What's your callsign?"), findsOneWidget);
+    services.syncEngine.dispose();
+    services.sharedSync.dispose();
     await drainTimers(tester);
   });
 
