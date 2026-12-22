@@ -15,6 +15,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import '../command_dialog.dart';
 import '../command_engine.dart' show CommandTextOutcome, runCommandText;
+import '../dock_host.dart' show saveLayoutEditOnScreen;
 import '../file_open/file_router.dart' show FileDropRoot;
 import '../home_view.dart';
 import '../tester_overlay.dart';
@@ -107,6 +108,7 @@ class _HaLoAppState extends State<HaLoApp> {
   /// names AppDelegate.swift's own list sends.
   Future<void> _handleNativeKeyCommand(MethodCall call) async {
     if (call.method != 'run' || keyChordRecording.value) return;
+    if (call.arguments == 'layoutSave') return saveLayoutEditOnScreen();
     final id = switch (call.arguments as String) {
       'commandDialog' => 'app.commandDialog',
       'themeToggle' => 'app.toggleTheme',

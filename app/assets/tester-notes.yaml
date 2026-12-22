@@ -16,6 +16,7 @@ upcoming:
     - "New Antennas It Turns setting in a rotator's editor"
     - "New Audio, CW and Data row holds keying and audio settings"
     - "New cluster nodes worldwide, sorted by distance or ping (Select Server)"
+    - "New: Escape discards a layout edit, ⌘S or Ctrl+S saves it"
 
 "201":
   changes:

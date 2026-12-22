@@ -392,8 +392,15 @@ import UIKit
   // UIKit matches a UIKeyCommand only on an EXACT modifierFlags match, so ⌘K
   // and ⌘⇧K are naturally distinct commands — no shift bookkeeping needed here.
   override var keyCommands: [UIKeyCommand]? {
-    if let bound = boundKeyCommands { return bound }
+    // ⌘S is the layout editor's Save, whatever else is bound: a fixed key,
+    // never one of the operator's (docs/design/layouts.md). Left to a bound
+    // ⌘S when there is one, as UIKit runs only one command per chord.
+    let saveLayout = UIKeyCommand(input: "s", modifierFlags: .command, action: #selector(runLayoutSave))
+    if let bound = boundKeyCommands {
+      return bound.contains { $0.input == "s" && $0.modifierFlags == .command } ? bound : bound + [saveLayout]
+    }
     return [
+      saveLayout,
       // Plain ⌘K is reserved by iOS itself (show/hide the software keyboard)
       // and never reaches this handler on a hardware keyboard — registered
       // anyway in case a future iOS version frees it up. ⌘⇧K is reserved
@@ -422,6 +429,7 @@ import UIKit
   @objc private func runZoomIn() { sendKeyCommand("zoomIn") }
   @objc private func runZoomOut() { sendKeyCommand("zoomOut") }
   @objc private func runZoomReset() { sendKeyCommand("zoomReset") }
+  @objc private func runLayoutSave() { sendKeyCommand("layoutSave") }
 
   private func sendKeyCommand(_ action: String) {
     keyCommandChannel?.invokeMethod("run", arguments: action)

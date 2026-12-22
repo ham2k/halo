@@ -1158,7 +1158,19 @@ until Save;
 that is the whole basis on which discard can promise anything. The two
 buttons are the only ways out and they are exact opposites: Save keeps
 everything, discard restores the arrangement as it was when editing began and
-ends the edit. **Restore Defaults**, in the view's own layout options, is a
+ends the edit. Keys reach the same two: ⌘S (Ctrl+S off a Mac) saves, and
+Escape and the system back discard, at once and without asking
+(`layout_edit_exits.dart`). They act only while the edit's own dock is on
+screen — Home's stays open under the other Home destinations — and only on
+a key nothing in front of it took: the Add a Panel sheet, a dialog, an open
+menu and Quick Lookup each keep their own Escape, and an Escape that stops
+a transmission does only that (cat.md).
+⌘S is wired here, not a command in Keyboard Shortcuts
+([keyboard-shortcuts.md](keyboard-shortcuts.md)): it means Save only while
+editing. An iPad's UIKit takes ⌘S before it is a key event, so
+`AppDelegate.swift` registers it as a key command of its own, beside
+whatever the operator has bound, and it arrives as
+`saveLayoutEditOnScreen`. **Restore Defaults**, in the view's own layout options, is a
 third thing — the app's default layout, not this session's starting point —
 and it is part of the draft like everything else, so discard undoes it.
 

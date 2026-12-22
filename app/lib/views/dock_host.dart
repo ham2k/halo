@@ -19,6 +19,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart' show DeepCollectionEquality;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, LogicalKeyboardKey;
 import 'package:halo_core/halo_core.dart' show GridLocation, HookCategories, asQsonString, locationForQsoInfo, locationFromGuess;
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -27,6 +28,7 @@ import '../services/halo_services.dart';
 import '../services/cat/cat_service.dart';
 import '../services/cat/equipment.dart';
 import 'app_shell/system_back.dart';
+import 'tester_overlay.dart' show testerOverlayCovering;
 import 'operation/panel_scene/cat_rotator_source.dart';
 import 'operation/panel_scene/cat_spectrum_source.dart';
 import 'operation/panel_scene/scene_images.dart' show sceneImagesFor;
@@ -66,6 +68,7 @@ part 'dock_layouts/add_panel_sheet.dart';
 part 'dock_layouts/extension_layouts.dart';
 part 'dock_layouts/extension_panes.dart';
 part 'dock_layouts/layout_controls.dart';
+part 'dock_layouts/layout_edit_exits.dart';
 part 'dock_layouts/named_layouts.dart';
 part 'dock_layouts/shared_panels.dart';
 
@@ -384,6 +387,9 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
   /// What held focus when editing began, to be handed back when it ends.
   FocusNode? _focusBeforeLayoutEditing;
 
+  /// [_onLayoutEditKey], held once so the handler it adds can be removed.
+  late final OnKeyEventCallback _layoutEditKeys = _onLayoutEditKey;
+
   /// What held focus when the Edit Layout button was PRESSED, which is before
   /// the press itself unfocused it. Claimed by [startLayoutEditing] if the
   /// press becomes a tap, and dropped a frame later if it does not.
@@ -417,7 +423,8 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     // Here, before the view's own initState registers anything: handlers are
     // asked newest first, so a view's back that stops keying is asked before
     // this one, which is asked before the Navigator.
-    systemBack.addHandler(_putFullSizeBack);
+    systemBack.addHandler(_onDockBack);
+    FocusManager.instance.addLateKeyEventHandler(_layoutEditKeys);
   }
 
   /// An extension's theme layers are part of every place this view draws
@@ -469,10 +476,12 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     ),
   );
 
-  /// The system back puts a full-size pane back rather than leaving the
-  /// view. (A dock Home has put away closes its own card.)
-  bool _putFullSizeBack() {
+  /// The system back puts a full-size pane back, and discards a layout edit,
+  /// rather than leaving the view. (A dock Home has put away closes its own
+  /// card.)
+  bool _onDockBack() {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    if (layoutEditing && _editOnScreen) return _discardFromKeys();
     final dock = dockKey.currentState;
     if (dock?.fullSizeModule == null) return false;
     dock!.closeFullSize();
@@ -485,7 +494,8 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     // A modal still open over the view closes with it. After the frame: the
     // tree is locked while this view unmounts.
     if (_modalPanelIds.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _viewBuilt.value++);
-    systemBack.removeHandler(_putFullSizeBack);
+    systemBack.removeHandler(_onDockBack);
+    FocusManager.instance.removeLateKeyEventHandler(_layoutEditKeys);
     if (_dockFullSize.value) exitBlurredModal();
     _dockFullSize.dispose();
     dockServices.panels.removeListener(_onPanelCatalogChanged);
@@ -840,27 +850,6 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
 
   void _dropPressFocusCapture() => WidgetsBinding.instance.addPostFrameCallback((_) => _focusAtPress = null);
 
-  /// Restores focus a frame later: the panes are still excluded from traversal
-  /// during the build that ends edit mode, and a request made then is refused.
-  void restoreFocusAfterEditing() {
-    final node = _focusBeforeLayoutEditing;
-    _focusBeforeLayoutEditing = null;
-    if (node == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Gone with a pane the edit removed, or with the view itself. Asked of
-      // the ELEMENT: `FocusNode.detach` leaves `context` pointing at the dead
-      // one, so a null check here never fires — and `requestFocus` on a
-      // detached node silently latches, stealing focus if that pane is ever
-      // remounted.
-      if (!mounted || node.context?.mounted != true) return;
-      // A scope is what an unfocus leaves behind, and focusing one puts the
-      // caret nowhere — worse than leaving it where it is, since it also takes
-      // focus off whatever did have it.
-      if (node is FocusScopeNode) return;
-      node.requestFocus();
-    });
-  }
-
   /// Turns the dock into an editor.
   ///
   /// Nothing else about the view changes: the draft IS the live arrangement,
@@ -902,6 +891,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
       _viewThemeSnapshot = viewTheme.toJson();
       layoutEditing = true;
     });
+    _keysReachTheEdit();
     // An open sheet draws its own copy of the header controls, which change
     // with edit mode; the route rebuilds it on the revision, not on setState.
     bumpSheet();
@@ -942,7 +932,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
         }
         layoutEditing = false;
       });
-      restoreFocusAfterEditing();
+      _afterLayoutEdit();
       bumpSheet();
       return;
     }
@@ -996,7 +986,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
     for (final entry in dropped.entries) {
       _forgetPanesNow(entry.key, entry.value);
     }
-    restoreFocusAfterEditing();
+    _afterLayoutEdit();
     bumpSheet();
   }
 
@@ -1048,7 +1038,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
         klass.pendingForgets.clear();
       }
     });
-    restoreFocusAfterEditing();
+    _afterLayoutEdit();
     // See the matching call in [startLayoutEditing].
     bumpSheet();
   }
@@ -1432,11 +1422,12 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
       // Refusing the pop while a pane is full size is what tells the engine
       // the app takes the back at all: at the first route, with nothing
       // refusing, a predictive back leaves the app without asking. The
-      // press itself goes to [_putFullSizeBack], which is asked before the
-      // Navigator, so no PopScope's refusal handler ever runs for it.
+      // press itself goes to [_onDockBack], which is asked before the
+      // Navigator, so no PopScope's refusal handler ever runs for it. A
+      // layout edit refuses it for the same reason.
       child: ValueListenableBuilder<bool>(
         valueListenable: _dockFullSize,
-        builder: (context, fullSize, child) => PopScope(canPop: !fullSize, child: child!),
+        builder: (context, fullSize, child) => PopScope(canPop: !fullSize && !(layoutEditing && TickerMode.valuesOf(context).enabled), child: child!),
         child: dock,
       ),
     );
