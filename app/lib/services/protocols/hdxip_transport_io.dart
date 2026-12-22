@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:halo_core/halo_core.dart';
 
 import '../cat/transports/mdns_io.dart' show lookupHost;
@@ -59,18 +60,36 @@ const _maxLineBytes = 1024 * 1024;
 /// pull asks for. Written as ADIF as it arrives, about 300 bytes a contact.
 const maxHdxipQueryRecords = 500000;
 
-Future<HdxipReceiver> bindHdxipReceiver(int port, {Future<bool> Function(String address)? isAllowedPeer}) async {
+/// How many numbers to try when the system picks one: each is free for UDP,
+/// and is taken for TCP only by chance.
+const _pickedPortAttempts = 8;
+
+/// One number for both transports. With [port] 0 the system picks it for UDP
+/// alone, so TCP can already hold it — another program's socket or one of
+/// this app's own, which Dart refuses before the OS does, with no OS error to
+/// read — and any TCP failure on a pick costs another pick. A [port] named
+/// and taken is the caller's conflict, and fails at once. [bindUdp] stands
+/// in for the system's pick, which a test cannot steer.
+Future<HdxipReceiver> bindHdxipReceiver(
+  int port, {
+  Future<bool> Function(String address)? isAllowedPeer,
+  @visibleForTesting Future<RawDatagramSocket> Function(int port)? bindUdp,
+}) async {
   final allowed = isAllowedPeer ?? (address) async => isProtocolAddress(address);
-  final udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, port);
-  final ServerSocket tcp;
-  try {
-    // The same number for both, the system's choice when [port] is 0.
-    tcp = await ServerSocket.bind(InternetAddress.anyIPv4, udp.port);
-  } catch (_) {
-    udp.close();
-    rethrow;
+  final udpAt = bindUdp ?? (port) => RawDatagramSocket.bind(InternetAddress.anyIPv4, port);
+  for (var attempt = 1; ; attempt++) {
+    final udp = await udpAt(port);
+    try {
+      final tcp = await ServerSocket.bind(InternetAddress.anyIPv4, udp.port);
+      return _IoHdxipReceiver(udp, tcp, allowed);
+    } on SocketException {
+      udp.close();
+      if (port != 0 || attempt >= _pickedPortAttempts) rethrow;
+    } catch (_) {
+      udp.close();
+      rethrow;
+    }
   }
-  return _IoHdxipReceiver(udp, tcp, allowed);
 }
 
 class _UdpBatch {

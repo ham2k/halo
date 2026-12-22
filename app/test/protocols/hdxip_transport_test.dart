@@ -5,6 +5,11 @@
 // in order, once, whichever transport carried it, and the sender learns
 // what the peer took. The UDP exchange is the one with retries, so it is
 // tested against a peer that loses datagrams.
+//
+// The receiver holds one number for both transports, and the system picks
+// it for UDP alone: a pick TCP already holds must cost another pick, not a
+// failed bind, and a number the caller named must not be swapped for one
+// it didn't ask for.
 
 import 'dart:convert';
 import 'dart:io';
@@ -12,6 +17,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/protocols/hdxip_transport.dart';
+import 'package:ham2k_logger/services/protocols/hdxip_transport_io.dart' as io;
 
 const _header = HdxipHeader(programId: 'Test', programVersion: '1', recordCount: 3);
 final _records = [
@@ -197,5 +203,33 @@ void main() {
     await sub.cancel();
     await guarded.close();
     expect(batches, isEmpty);
+  });
+
+  group('one port number for UDP and TCP', () {
+    test('a number the system picks that TCP already holds is passed over for another', () async {
+      final held = await ServerSocket.bind(InternetAddress.anyIPv4, 0);
+      addTearDown(held.close);
+      var picks = 0;
+      final picked = await io.bindHdxipReceiver(0, bindUdp: (port) => RawDatagramSocket.bind(InternetAddress.anyIPv4, picks++ == 0 ? held.port : port));
+      addTearDown(picked.close);
+
+      expect(picks, 2);
+      expect(picked.port, isNot(held.port));
+      // The passed-over UDP socket is closed, not leaked beside the receiver.
+      (await RawDatagramSocket.bind(InternetAddress.anyIPv4, held.port, reuseAddress: false)).close();
+    });
+
+    test('a named number TCP already holds fails at once, and frees its UDP side', () async {
+      final held = await ServerSocket.bind(InternetAddress.anyIPv4, 0);
+      addTearDown(held.close);
+      var binds = 0;
+      await expectLater(
+        io.bindHdxipReceiver(held.port, bindUdp: (port) => (binds++, RawDatagramSocket.bind(InternetAddress.anyIPv4, port)).$2),
+        throwsA(isA<SocketException>()),
+      );
+
+      expect(binds, 1);
+      (await RawDatagramSocket.bind(InternetAddress.anyIPv4, held.port, reuseAddress: false)).close();
+    });
   });
 }
