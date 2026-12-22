@@ -3,10 +3,12 @@
 //
 // Every map backend's error funnel into ErrorReportingService, so map
 // failures reach ErrorPolicy instead of dying in a console — without this
-// funnel a blank map produces no evidence at all. The explicit report()
-// path uploads but never raises the "Something went wrong" notice, so the
-// ceiling here is console + backend by construction; the map pane's own
-// overlay is the operator-facing surface.
+// funnel a blank map produces no evidence at all. The ceiling here is
+// console + backend, and ErrorPolicy's `map-error` rule is what holds it:
+// the crash backend decides again on everything it captures, and a
+// [MapError] no rule matched would raise the "Something went wrong" notice
+// there, carrying a style URL. The map pane's own overlay is the
+// operator-facing surface.
 //
 // [MapError] is stamped with the device's connectivity at arrival —
 // ErrorPolicy's `map-offline` rule quietens an offline device's failed

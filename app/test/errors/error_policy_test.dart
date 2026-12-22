@@ -1069,21 +1069,24 @@ void main() {
       expect(decision.disposition, ErrorDisposition.logOnly);
     });
 
-    test('the same error online stays loud', () {
+    test('the same error online is uploaded, without the generic notice', () {
       // An expired token, a style that won't parse, a layer bug of ours —
-      // all arrive online, and quieting them would make a blank map
-      // evidence-free again.
+      // all arrive online, and dropping them would make a blank map
+      // evidence-free again. But unmatched, the crash backend's own pass
+      // over the event notifies, and the operator reads "MapError(webview/
+      // gl-error): AJAXError: Failed to fetch (0): <style url>" in the footer.
       const error = MapError.raw(backend: 'web', kind: 'gl-error', message: 'Failed to fetch', offline: false);
-      expect(ErrorPolicy.decide(error).rule, isNull);
-      expect(dispositionFor(error), ErrorDisposition.notify);
+      expect(ErrorPolicy.decide(error).rule?.id, 'map-error');
+      expect(dispositionFor(error), ErrorDisposition.report);
     });
 
-    test('a local map failure offline stays loud, since no coverage could have caused it', () {
+    test('a local map failure offline is still uploaded, since no coverage could have caused it', () {
       // An off-grid activation is exactly where the map is used, so a marker
       // image that will not decode, quietened there, is never seen at all.
       for (final kind in ['image-failed', 'marker-drift', 'deferred-update', 'overlay-data']) {
         final error = MapError.raw(backend: 'web', kind: kind, message: 'bad', offline: true);
-        expect(ErrorPolicy.decide(error).rule, isNull, reason: kind);
+        expect(ErrorPolicy.decide(error).rule?.id, 'map-error', reason: kind);
+        expect(dispositionFor(error), ErrorDisposition.report, reason: kind);
       }
       const nativeStyle = MapError.raw(backend: 'native', kind: 'style', message: 'style failed to load', offline: true);
       expect(ErrorPolicy.decide(nativeStyle).rule?.id, 'map-offline');

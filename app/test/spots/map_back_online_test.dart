@@ -241,6 +241,59 @@ void main() {
       expect(page.takeCalls(), ['setStyle light-style'], reason: 'what went unanswered is still owed a reload once the network is back');
     });
 
+    // A device that is online throughout sends no signal at all: one refused
+    // connection would otherwise leave the pane blank for as long as it lives.
+    test('a style unanswered on a connection that never dropped is asked for again, unprompted', () {
+      page = _GlPage();
+      page.run('unanswered(); advance(4999)');
+      expect(page.takeCalls(), isEmpty);
+      page.run('advance(1)');
+      expect(page.takeCalls(), ['setStyle light-style']);
+    });
+
+    test('each further failure waits twice as long, up to a minute', () {
+      page = _GlPage();
+      for (final seconds in [5, 10, 20, 40, 60, 60]) {
+        page.run('unanswered(); advance(${seconds * 1000 - 1})');
+        expect(page.takeCalls(), isEmpty, reason: 'before ${seconds}s');
+        page.run('advance(1)');
+        expect(page.takeCalls(), ['setStyle light-style'], reason: 'at ${seconds}s');
+      }
+    });
+
+    test('a style that loads ends the retries, and the next one to fail starts the wait over', () {
+      page = _GlPage();
+      page.run('unanswered(); advance(5000)');
+      expect(page.takeCalls(), ['setStyle light-style']);
+      page.run("unanswered(); loadStyle(['openmaptiles']); advance(120000)");
+      expect(page.takeCalls(), isEmpty, reason: 'asking again would tear down the style that just loaded');
+      page.run('handle.setDark(true)');
+      expect(page.takeCalls(), ['setStyle dark-style']);
+      page.run('unanswered(); advance(4999)');
+      expect(page.takeCalls(), isEmpty);
+      page.run('advance(1)');
+      expect(page.takeCalls(), ['setStyle dark-style'], reason: 'a wait carried over from the last outage would start this one at ten seconds');
+    });
+
+    test('a loaded style missing a part is never torn down on a timer', () {
+      page = _GlPage();
+      page.run("loadStyle(['openmaptiles'])");
+      // Replacing a style removes it before its replacement is fetched, so
+      // on a host that still does not answer the retry would blank a map
+      // that was drawing its markers.
+      page.run("unansweredSource('openmaptiles'); advance(120000)");
+      expect(page.takeCalls(), isEmpty);
+    });
+
+    test('a retry leaves alone a reload whose answer is still out', () {
+      page = _GlPage();
+      page.run("unanswered(); dispatch('online'); advance(2000)");
+      expect(page.takeCalls(), ['setStyle light-style']);
+      // Asking over it aborts that fetch and starts it over.
+      page.run('advance(120000)');
+      expect(page.takeCalls(), isEmpty);
+    });
+
     test('a removed map stops listening', () {
       page = _GlPage();
       page.run('unanswered()');

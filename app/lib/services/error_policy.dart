@@ -689,6 +689,18 @@ class ErrorPolicy {
       matches: _isMapErrorWhileOffline,
     ),
     ErrorRule(
+      id: 'map-error',
+      reason:
+          'a map backend reported a failure of its own (MapErrorReporter). The generic notice is the '
+          'wrong surface for it: once a session, and worded as a backend name, a GL event and a style '
+          'URL. A pane left with no map paints its own empty state; a degraded map has no signal of '
+          'its own, and one that needs telling the operator gets a notice in its own words. Uploaded '
+          'because raised online it is the evidence a blank-map report needs. After map-offline, '
+          'which keeps the fetches of a device with no network off the upload',
+      disposition: ErrorDisposition.report,
+      matches: (error, details) => error is MapError,
+    ),
+    ErrorRule(
       id: 'extension-timers-suspended',
       reason:
           "an extension's timers broke their budget and were stopped (extensions/sdk/src/timerQueue.ts): "
@@ -1307,7 +1319,7 @@ class ErrorPolicy {
   /// or in a park that is the session's normal state, and uploading it
   /// would bury the online failures this type exists to surface. The same
   /// error raised ONLINE (a bad token, a style that won't parse, a layer
-  /// bug of ours) matches nothing and uploads.
+  /// bug of ours) falls to `map-error` and uploads.
   /// A call that got no answer, raised while we already believe we have no
   /// internet. Both halves are the match, and each does necessary work:
   ///

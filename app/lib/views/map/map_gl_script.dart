@@ -445,6 +445,12 @@ window.poloMapGl = {
     // backOnlineDelay).
     const RELOAD_DELAY_MS = 2000;
 
+    // How long a style that never loaded waits before it is asked for again
+    // with no online signal to prompt it (see retryStyleLater), doubling on
+    // each failure up to the cap.
+    const STYLE_RETRY_MS = 5000;
+    const STYLE_RETRY_MAX_MS = 60000;
+
     // Whether the style on screen has finished parsing. MapLibre's own
     // isStyleLoaded() also waits for every tile, so a map that lost a single
     // tile would read as one with no style at all.
@@ -630,9 +636,53 @@ window.poloMapGl = {
       styleLoaded = true;
       styleFailed = false;
       failedTiles = {};
+      clearTimeout(styleRetryTimer);
+      styleRetryTimer = null;
+      styleRetryDelay = STYLE_RETRY_MS;
     });
 
 $mapGlOverlaysScript
+    // Asks again for a style that never loaded. A swap waiting on this same
+    // URL still lands: its 'style.load' handler is keyed on the swap, not on
+    // the request.
+    function requestStyle() {
+      const url = lastDark ? activeStyleDark : activeStyle;
+      appliedStyleUrl = url;
+      map.setStyle(url, { diff: false });
+    }
+
+    // A style that goes unanswered on a connection that never dropped gets no
+    // online signal to reload on (see reload): one refused connection or one
+    // failed lookup, on a device that is online throughout, would leave the
+    // pane blank for as long as it lives. So a style that has never loaded is
+    // asked for again on a timer of its own, whatever the connection is
+    // believed to be.
+    //
+    // Only one that never loaded: nothing is on screen to lose. A loaded
+    // style missing a part stays reload's — replacing it tears it down
+    // first, which a timer must not do to a map that is drawing.
+    let styleRetryTimer = null;
+    let styleRetryDelay = STYLE_RETRY_MS;
+    function retryStyleLater() {
+      if (styleLoaded || styleRetryTimer) return;
+      styleRetryTimer = setTimeout(function () {
+        styleRetryTimer = null;
+        // Not failed: a reload asked again since and its answer is still
+        // out, and asking over it aborts that fetch and starts it over.
+        if (styleLoaded || !styleFailed) return;
+        styleRetryDelay = Math.min(styleRetryDelay * 2, STYLE_RETRY_MAX_MS);
+        styleFailed = false;
+        failedTiles = {};
+        // From a timer, outside any caller's stack (same reasoning as the
+        // deferred flush below).
+        try {
+          requestStyle();
+        } catch (err) {
+          report('deferred-update', 'asking again for a style that never loaded failed: ' + ((err && err.message) || err));
+        }
+      }, styleRetryDelay);
+    }
+
     let reloadTimer = null;
 
     // Coming back online refetches what went unanswered, and nothing else.
@@ -664,11 +714,7 @@ $mapGlOverlaysScript
             styleFailed = false;
             failedTiles = {};
             if (!styleLoaded) {
-              // A swap waiting on this same URL still lands: its 'style.load'
-              // handler is keyed on the swap, not on the request.
-              const url = lastDark ? activeStyleDark : activeStyle;
-              appliedStyleUrl = url;
-              map.setStyle(url, { diff: false });
+              requestStyle();
             } else {
               // Past setDark's "already showing" guard.
               appliedStyleUrl = null;
@@ -1246,6 +1292,7 @@ $mapGlSnapshotScript
           byKey[tile.z + '/' + tile.x + '/' + tile.y] = { x: tile.x, y: tile.y, z: tile.z };
         } else {
           styleFailed = true;
+          retryStyleLater();
         }
       }
       var message = e && e.error && e.error.message;
@@ -1360,6 +1407,7 @@ $mapGlSnapshotScript
         window.removeEventListener('online', reload);
         window.removeEventListener('offline', cancelReload);
         clearTimeout(reloadTimer);
+        clearTimeout(styleRetryTimer);
         // Or a watchdog reports a style that never loaded, about a map that
         // was simply taken down while it was still loading — and the swap
         // one would go further and put markers back on a removed map.
