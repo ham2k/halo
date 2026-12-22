@@ -8,6 +8,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import '../config/dev_bridge.dart';
 import '../config/dev_label.dart';
+import '../config/experiments.dart' show kSharedOperationsExperiment;
 import '../services/halo_services.dart';
 import 'app_shell/home_rail_state.dart';
 import '../services/panel_service.dart';
@@ -52,6 +53,8 @@ class _OperationRow extends StatelessWidget {
     // A deleted operation reads as app-polo shows one: the whole row at half
     // strength, its title line struck through.
     final strike = operation.deleted ? TextDecoration.lineThrough : null;
+    // Owner's devices and members' alike: the record carries its sharing.
+    final shared = services.settings.experimentEnabled(kSharedOperationsExperiment) && asQsonMap(operation.data['sharing'])?['state'] == 'shared';
 
     final row = Material(
       color: theme.colorScheme.surface,
@@ -86,6 +89,10 @@ class _OperationRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (shared) ...[
+                    const SizedBox(width: Space.md),
+                    Icon(MdiIcons.accountGroup, size: 20, color: theme.colorScheme.primary, semanticLabel: context.t.activitiesView.sharedOperation),
+                  ],
                   const SizedBox(width: Space.md),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xxs),

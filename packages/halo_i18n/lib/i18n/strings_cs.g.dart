@@ -584,7 +584,6 @@ class _Translations$activitiesView$cs extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Zatím nesynchronizováno';
 	@override String get joinCodeWaiting => 'Kód se zobrazí, jakmile se toto zařízení synchronizuje.';
 	@override String get newJoinCode => 'Nový kód';
-	@override String get copyJoinCode => 'Kopírovat kód';
 	@override String get copiedJoinCode => 'Kód pro připojení zkopírován';
 	@override String get sharingAutoAdmit => 'Přijímat všechny nové žádosti s rolí „Čtenář“';
 	@override String get sharingAutoAdmitOn => 'Kdokoli s kódem pro připojení je bez ptaní přidán s rolí „Čtenář“';
@@ -593,8 +592,6 @@ class _Translations$activitiesView$cs extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'Žádosti';
 	@override String get sharingMembers => 'Členové';
 	@override String get sharingRemoved => 'Odstranění';
-	@override String sharingDevice({required Object id}) => 'Zařízení č. ${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Zařízení č. ${id} - ${name}';
 	@override String get sharingViewer => 'Čtenář';
 	@override String get sharingLogger => 'Zapisovatel';
 	@override String get sharingEditor => 'Editor';
@@ -1836,7 +1833,6 @@ class _Translations$sharedOperations$cs extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} žádá o připojení';
 	@override String requestTo({required Object call, required Object title}) => '${call} žádá o připojení k operaci ${title}';
 	@override String get requestOpen => 'Otevřít';
-	@override String joinedTo({required Object title}) => 'Připojili jste se k operaci ${title}';
 	@override String declinedFor({required Object owner}) => 'Vaše žádost o připojení ke sdílené operaci stanice ${owner} byla zamítnuta';
 	@override String get declined => 'Vaše žádost o připojení ke sdílené operaci byla zamítnuta';
 	@override String recoverFrom({required Object title, required Object device}) => 'Obnovit operaci ${title} ze zařízení ${device}?';
@@ -7764,7 +7760,6 @@ extension on TranslationsCs {
 			'activitiesView.joinCodeNotSynced' => 'Zatím nesynchronizováno',
 			'activitiesView.joinCodeWaiting' => 'Kód se zobrazí, jakmile se toto zařízení synchronizuje.',
 			'activitiesView.newJoinCode' => 'Nový kód',
-			'activitiesView.copyJoinCode' => 'Kopírovat kód',
 			'activitiesView.copiedJoinCode' => 'Kód pro připojení zkopírován',
 			'activitiesView.sharingAutoAdmit' => 'Přijímat všechny nové žádosti s rolí „Čtenář“',
 			'activitiesView.sharingAutoAdmitOn' => 'Kdokoli s kódem pro připojení je bez ptaní přidán s rolí „Čtenář“',
@@ -7773,8 +7768,6 @@ extension on TranslationsCs {
 			'activitiesView.sharingRequests' => 'Žádosti',
 			'activitiesView.sharingMembers' => 'Členové',
 			'activitiesView.sharingRemoved' => 'Odstranění',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Zařízení č. ${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Zařízení č. ${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Čtenář',
 			'activitiesView.sharingLogger' => 'Zapisovatel',
 			'activitiesView.sharingEditor' => 'Editor',
@@ -8174,11 +8167,11 @@ extension on TranslationsCs {
 			'settings.cluster.serverOther' => 'Jiný',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Zatím není zadán žádný server, spoty tedy jdou na ${node}',
 			'settings.cluster.customHost' => 'Server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Heslo',
 			'settings.cluster.passwordDescription' => 'Jen pokud je potřeba',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Heslo pro ${node} je uloženo',
 			'settings.cluster.scrollback' => 'Uchovávané řádky',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} řádků',
@@ -8688,11 +8681,11 @@ extension on TranslationsCs {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'přihlašovací služba odmítla vyměnit kód (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'přihlašovací služba odpověděla bez tokenů',
 			'settings.accounts.noKeyringTitle' => 'Přihlašovací údaje k účtům nelze uložit',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger se na tomto počítači nemůže spojit se službou klíčenky, takže přihlašovací údaje k účtům nelze ukládat ani číst — připojení účtu bude selhávat, dokud se to nevyřeší. Nainstalujte a spusťte **gnome-keyring**, **KWallet** nebo **KeePassXC**, nebo odemkněte klíčenku, kterou už máte, a pak aplikaci restartujte. Logování, exportů a datových souborů se to netýká; synchronizace logu zůstane po tu dobu vypnutá.',
 			'settings.accounts.noKeyringInline' => 'Přihlašovací údaje nelze uložit: klíčenka tohoto počítače je nedostupná. Nainstalujte a spusťte gnome-keyring, KWallet nebo KeePassXC, nebo odemkněte tu, kterou máte.',
 			'settings.accounts.noSecureStorageInline' => 'Přihlašovací údaje nelze uložit: zabezpečené úložiště tohoto počítače je nedostupné.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'Konfigurace stanice a ovládání přes CAT',
 			'settings.station.none' => 'Není nakonfigurováno žádné vybavení',
 			'settings.station.add' => 'Přidat',
@@ -9202,11 +9195,11 @@ extension on TranslationsCs {
 			'settings.station.statusConnecting' => 'Připojování…',
 			'settings.station.statusDisconnecting' => 'Odpojování…',
 			'settings.station.statusError' => 'Připojení selhalo',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Aktuální nastavení rádia',
 			'settings.station.antennaBands' => 'Pásma',
 			'settings.station.antennaType' => 'Typ antény',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Vyberte typ antény',
 			'settings.station.antennaTypes.dipole' => 'Dipól',
 			'settings.station.antennaTypes.vertical' => 'Vertikál',
@@ -9716,11 +9709,11 @@ extension on TranslationsCs {
 			'commands.settingSecretUnset' => '(nenastaveno)',
 			'commands.settingSelectedCount' => ({required Object count}) => 'Vybráno: ${count}',
 			'commands.settingExpectsOnOff' => 'on nebo off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'jedna z možností: ${choices}',
 			'commands.settingExpectsNumber' => 'číslo',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ už není k dispozici',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Žádné připojené rádio neumí klíčovat CW',
 			'commands.noKeyer' => 'Žádné připojené rádio neumí klíčovat CW ani přehrávat hlasové paměti',
 			'commands.keyerNeedsOperation' => 'Chcete-li použít CW klíčovač, otevřete operaci',
@@ -10230,11 +10223,11 @@ extension on TranslationsCs {
 			'offline.retryDisabled' => 'Synchronizace je vypnutá, takže není čím spojení vyzkoušet.',
 			'offline.syncService' => 'Synchronizace Ham2K LoFi',
 			'offline.retryInFlight' => 'Už se zkouší — vydržte.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Základní nastavení pro všechny exporty, se samostatnými šablonami názvu souboru a titulku pro aktivity s referencemi a pro ostatní aktivity. Každý typ exportu může mít vlastní výchozí hodnoty nebo vlastní nastavení.',
 			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
 			'exportSettings.otherActivities' => 'Ostatní aktivity',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'Pole ADIF',
 			'exportSettings.loadFailed' => 'Nastavení exportu se nepodařilo načíst.',
 			'exportSettings.retry' => 'Zkusit znovu',
@@ -10298,7 +10291,6 @@ extension on TranslationsCs {
 			'sharedOperations.request' => ({required Object call}) => '${call} žádá o připojení',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} žádá o připojení k operaci ${title}',
 			'sharedOperations.requestOpen' => 'Otevřít',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'Připojili jste se k operaci ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'Vaše žádost o připojení ke sdílené operaci stanice ${owner} byla zamítnuta',
 			'sharedOperations.declined' => 'Vaše žádost o připojení ke sdílené operaci byla zamítnuta',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Obnovit operaci ${title} ze zařízení ${device}?',

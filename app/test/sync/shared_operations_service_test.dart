@@ -17,15 +17,17 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/config/device_identity.dart';
 import 'package:ham2k_logger/services/deep_link_service.dart';
 import 'package:ham2k_logger/services/shared_operations_service.dart';
+import 'package:ham2k_logger/views/operation/join_code_dialog.dart' show joinLinkFor;
 
 import '../support/halo_harness.dart';
 
 const _uuid = '0b9f4c0e-6a54-4c1f-9d3e-1f2a3b4c5d6e';
 
-Map<String, dynamic> _entry({String status = 'active', Object? copy}) => {
+Map<String, dynamic> _entry({String status = 'active', Object? copy, String title = 'Field Day', String? stationCall}) => {
   'operation': {
     'uuid': _uuid,
-    'title': 'Field Day',
+    'title': title,
+    'stationCall': ?stationCall,
     'sharing': {'state': 'shared', 'ownerTag': 'f' * 32, 'ownerCall': 'KI2D', 'autoAdmit': 'watch'},
   },
   'permission': {'level': 'watch', 'status': status == 'active' ? 'active' : 'pending', 'removed': false},
@@ -91,6 +93,23 @@ void main() {
 
     expect(outcome.state, JoinState.asked);
     expect((await harness.services.sharedOperations.get(_uuid))?.status, 'pending');
+  });
+
+  test('a request still waiting names the operation by its station, then its title: a generated title alone reads "at US-1234"', () async {
+    final harness = await makeHaLoServices(
+      stubs: {
+        'syncTransport:null:joinSharedOperation': (Object? _) => {'shared_operation': _entry(status: 'pending', title: 'at US-1234', stationCall: 'N0DEV')},
+      },
+    );
+
+    final outcome = await harness.services.sharedOps.join('K7Q2XM');
+
+    expect(joinOutcomeText(outcome), t.sharedOperations.askedTo(title: 'N0DEV at US-1234', owner: 'KI2D'));
+  });
+
+  test('an operation with no title, which a device nearby names by its station call, is not named twice', () {
+    const outcome = (state: JoinState.asked, code: null, error: null, retryAfter: null, title: 'N0DEV', stationCall: 'N0DEV', ownerCall: 'KI2D');
+    expect(joinOutcomeText(outcome), t.sharedOperations.askedTo(title: 'N0DEV', owner: 'KI2D'));
   });
 
   test('a refusal says why and records nothing', () async {
@@ -269,6 +288,10 @@ void main() {
       for (final link in ['com.ham2k:///join?code=K7Q2XM', 'com.ham2k://join?code=K7Q2XM', 'com.ham2k:///join?op=$_uuid&code=K7Q2XM']) {
         expect(DeepLinkService.joinCode(Uri.parse(link)), 'K7Q2XM', reason: link);
       }
+    });
+
+    test("the dialog's QR holds a link the join reads back: a mismatch makes every scan a dead link", () {
+      expect(DeepLinkService.joinCode(Uri.parse(joinLinkFor('K7Q2XM'))), 'K7Q2XM');
     });
 
     test('is nothing without a code, or outside the public scheme', () {

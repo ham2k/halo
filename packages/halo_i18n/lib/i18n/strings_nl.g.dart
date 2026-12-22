@@ -579,7 +579,6 @@ class _Translations$activitiesView$nl extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Nog niet gesynchroniseerd';
 	@override String get joinCodeWaiting => 'De code verschijnt zodra dit apparaat synchroniseert.';
 	@override String get newJoinCode => 'Nieuwe code';
-	@override String get copyJoinCode => 'Kopieer code';
 	@override String get copiedJoinCode => 'Deelnamecode gekopieerd';
 	@override String get sharingAutoAdmit => 'Accepteer alle nieuwe verzoeken als “kijker”';
 	@override String get sharingAutoAdmitOn => 'Iedereen met de deelnamecode wordt zonder te vragen toegevoegd als “kijker”';
@@ -588,8 +587,6 @@ class _Translations$activitiesView$nl extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'Verzoeken';
 	@override String get sharingMembers => 'Leden';
 	@override String get sharingRemoved => 'Verwijderd';
-	@override String sharingDevice({required Object id}) => 'Apparaat #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Apparaat #${id} - ${name}';
 	@override String get sharingViewer => 'Kijker';
 	@override String get sharingLogger => 'Logger';
 	@override String get sharingEditor => 'Bewerker';
@@ -1800,7 +1797,6 @@ class _Translations$sharedOperations$nl extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} vraagt om deel te nemen';
 	@override String requestTo({required Object call, required Object title}) => '${call} vraagt om deel te nemen aan ${title}';
 	@override String get requestOpen => 'Openen';
-	@override String joinedTo({required Object title}) => 'Je neemt nu deel aan ${title}';
 	@override String declinedFor({required Object owner}) => 'Je verzoek om deel te nemen aan de gedeelde activatie van ${owner} is afgewezen';
 	@override String get declined => 'Je verzoek om deel te nemen aan een gedeelde activatie is afgewezen';
 	@override String recoverFrom({required Object title, required Object device}) => '${title} herstellen vanaf ${device}?';
@@ -7621,7 +7617,6 @@ extension on TranslationsNl {
 			'activitiesView.joinCodeNotSynced' => 'Nog niet gesynchroniseerd',
 			'activitiesView.joinCodeWaiting' => 'De code verschijnt zodra dit apparaat synchroniseert.',
 			'activitiesView.newJoinCode' => 'Nieuwe code',
-			'activitiesView.copyJoinCode' => 'Kopieer code',
 			'activitiesView.copiedJoinCode' => 'Deelnamecode gekopieerd',
 			'activitiesView.sharingAutoAdmit' => 'Accepteer alle nieuwe verzoeken als “kijker”',
 			'activitiesView.sharingAutoAdmitOn' => 'Iedereen met de deelnamecode wordt zonder te vragen toegevoegd als “kijker”',
@@ -7630,8 +7625,6 @@ extension on TranslationsNl {
 			'activitiesView.sharingRequests' => 'Verzoeken',
 			'activitiesView.sharingMembers' => 'Leden',
 			'activitiesView.sharingRemoved' => 'Verwijderd',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Apparaat #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Apparaat #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Kijker',
 			'activitiesView.sharingLogger' => 'Logger',
 			'activitiesView.sharingEditor' => 'Bewerker',
@@ -8031,11 +8024,11 @@ extension on TranslationsNl {
 			'settings.cluster.serverOther' => 'Andere',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Nog geen host ingevoerd, dus spots gaan naar ${node}',
 			'settings.cluster.customHost' => 'Server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Poort',
 			'settings.cluster.password' => 'Wachtwoord',
 			'settings.cluster.passwordDescription' => 'Alleen indien nodig',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Wachtwoord opgeslagen voor ${node}',
 			'settings.cluster.scrollback' => 'Bewaarde regels',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} regels',
@@ -8545,11 +8538,11 @@ extension on TranslationsNl {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'de inlogdienst wilde de code niet inwisselen (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'de inlogdienst antwoordde zonder de tokens',
 			'settings.accounts.noKeyringTitle' => 'Inloggegevens van accounts kunnen niet worden opgeslagen',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger kan geen keyring-dienst op deze computer bereiken, dus inloggegevens van accounts kunnen niet worden opgeslagen of gelezen — een account verbinden mislukt totdat dit is opgelost. Installeer en start **gnome-keyring**, **KWallet** of **KeePassXC**, of ontgrendel de keyring die je al hebt, en herstart daarna. Loggen, exports en gegevensbestanden werken gewoon; logsynchronisatie blijft zolang uit.',
 			'settings.accounts.noKeyringInline' => 'Inloggegevens kunnen niet worden opgeslagen: de keyring van deze computer is onbereikbaar. Installeer en start gnome-keyring, KWallet of KeePassXC, of ontgrendel de keyring die je hebt.',
 			'settings.accounts.noSecureStorageInline' => 'Inloggegevens kunnen niet worden opgeslagen: de beveiligde opslag van deze computer is onbereikbaar.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'Stationsconfiguratie & CAT-besturing',
 			'settings.station.none' => 'Geen apparatuur geconfigureerd',
 			'settings.station.add' => 'Toevoegen',
@@ -9059,11 +9052,11 @@ extension on TranslationsNl {
 			'settings.station.statusConnecting' => 'Verbinden…',
 			'settings.station.statusDisconnecting' => 'Verbinding verbreken…',
 			'settings.station.statusError' => 'Verbinding mislukt',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Huidige radio-instellingen',
 			'settings.station.antennaBands' => 'Banden',
 			'settings.station.antennaType' => 'Antennetype',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Kies een antennetype',
 			'settings.station.antennaTypes.dipole' => 'Dipool',
 			'settings.station.antennaTypes.vertical' => 'Verticaal',
@@ -9573,11 +9566,11 @@ extension on TranslationsNl {
 			'commands.settingSecretUnset' => '(niet ingesteld)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} geselecteerd',
 			'commands.settingExpectsOnOff' => 'on of off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'een van: ${choices}',
 			'commands.settingExpectsNumber' => 'een getal',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is niet meer beschikbaar',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Geen verbonden radio kan CW sleutelen',
 			'commands.noKeyer' => 'Geen verbonden radio kan CW sleutelen of spraakgeheugens afspelen',
 			'commands.keyerNeedsOperation' => 'Open een activatie om de CW-keyer te gebruiken',
@@ -10087,11 +10080,11 @@ extension on TranslationsNl {
 			'offline.retryDisabled' => 'Synchronisatie staat uit, dus er is niets om mee te testen.',
 			'offline.syncService' => 'Ham2K LoFi-synchronisatie',
 			'offline.retryInFlight' => 'Al bezig — even geduld.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Basisinstellingen voor alle exports, met aparte sjablonen voor bestandsnaam en titel voor referentieactiviteiten en andere activiteiten. Elk exporttype kan eigen standaardwaarden of aangepaste instellingen hebben.',
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
 			'exportSettings.otherActivities' => 'Andere activiteiten',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'ADIF-velden',
 			'exportSettings.loadFailed' => 'Exportinstellingen konden niet worden geladen.',
 			'exportSettings.retry' => 'Opnieuw proberen',
@@ -10155,7 +10148,6 @@ extension on TranslationsNl {
 			'sharedOperations.request' => ({required Object call}) => '${call} vraagt om deel te nemen',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} vraagt om deel te nemen aan ${title}',
 			'sharedOperations.requestOpen' => 'Openen',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'Je neemt nu deel aan ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'Je verzoek om deel te nemen aan de gedeelde activatie van ${owner} is afgewezen',
 			'sharedOperations.declined' => 'Je verzoek om deel te nemen aan een gedeelde activatie is afgewezen',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => '${title} herstellen vanaf ${device}?',

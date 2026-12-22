@@ -64,6 +64,13 @@ extension SharedOperationsServices on HaLoServices {
     sharedSync.notifyChanged();
   }
 
+  /// Ends the sharing of operation [uuid] (§3): terminal. Members lose the
+  /// log once LoFi holds what each of them owes it (§6.7).
+  Future<void> endSharing(String uuid) async {
+    await _ownerSharing.end(uuid);
+    sharedSync.notifyChanged();
+  }
+
   /// This device's decision on member [deviceTag] of operation [uuid]
   /// (§4.3): [fields] among `status`, `level` and `removed`, written as the
   /// owner's when this device holds the owner row, as its own level
@@ -109,8 +116,8 @@ extension SharedOperationsServices on HaLoServices {
 /// `no_answer` when one has but did not respond in time, whatever LoFi
 /// said: LoFi may not know a code the device nearby has just made.
 /// [retryAfter] is how long a rate-limited device is asked to wait;
-/// [title] and [ownerCall] name the operation asked for.
-typedef JoinOutcome = ({JoinState state, String? code, String? error, Duration? retryAfter, String? title, String? ownerCall});
+/// [stationCall], [title] and [ownerCall] name the operation asked for.
+typedef JoinOutcome = ({JoinState state, String? code, String? error, Duration? retryAfter, String? title, String? stationCall, String? ownerCall});
 
 enum JoinState { joined, asked, refused, unavailable }
 
@@ -179,8 +186,17 @@ class SharedOperationsService {
     _ => null,
   };
   if (membership == null || state == null) return (outcome: _outcome(JoinState.refused, code: 'unexpected'), membership: null);
-  final title = ((entry as Map)['operation'] as Map)['title'];
-  return (outcome: _outcome(state, title: title is String && title.isNotEmpty ? title : null, ownerCall: membership.ownerCall.value), membership: membership);
+  final operation = (entry as Map)['operation'] as Map;
+  final (title, stationCall) = (operation['title'], operation['stationCall']);
+  return (
+    outcome: _outcome(
+      state,
+      title: title is String && title.isNotEmpty ? title : null,
+      stationCall: stationCall is String && stationCall.isNotEmpty ? stationCall : null,
+      ownerCall: membership.ownerCall.value,
+    ),
+    membership: membership,
+  );
 }
 
 /// The status-bar notice a join from a link answers with. A request that
@@ -190,10 +206,15 @@ const joinOutcomeNoticeKey = 'shared-operations:join';
 /// What [outcome] tells the operator, from the join link or JOIN (§7.3).
 String joinOutcomeText(JoinOutcome outcome) {
   final strings = t.sharedOperations;
-  final (title, owner, retryAfter) = (outcome.title, outcome.ownerCall, outcome.retryAfter);
+  final (owner, retryAfter) = (outcome.ownerCall, outcome.retryAfter);
+  // Named as the operation list names it: the station first, then the
+  // title. A device nearby puts the station call on the air as the title of
+  // an operation that has none.
+  final station = outcome.stationCall;
+  final name = [?station, if (outcome.title != station) ?outcome.title].join(' ');
   return switch (outcome.state) {
     JoinState.joined => owner == null ? strings.joined : strings.joinedFor(owner: owner),
-    JoinState.asked => title == null || owner == null ? strings.asked : strings.askedTo(title: title, owner: owner),
+    JoinState.asked => name.isEmpty || owner == null ? strings.asked : strings.askedTo(title: name, owner: owner),
     JoinState.unavailable => switch (outcome.code) {
       'no_answer' => strings.noAnswer,
       'no_nearby' => strings.noNearby,
@@ -212,5 +233,5 @@ String joinOutcomeText(JoinOutcome outcome) {
   };
 }
 
-JoinOutcome _outcome(JoinState state, {String? code, String? error, Duration? retryAfter, String? title, String? ownerCall}) =>
-    (state: state, code: code, error: error, retryAfter: retryAfter, title: title, ownerCall: ownerCall);
+JoinOutcome _outcome(JoinState state, {String? code, String? error, Duration? retryAfter, String? title, String? stationCall, String? ownerCall}) =>
+    (state: state, code: code, error: error, retryAfter: retryAfter, title: title, stationCall: stationCall, ownerCall: ownerCall);

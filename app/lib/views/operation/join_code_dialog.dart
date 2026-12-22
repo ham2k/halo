@@ -13,10 +13,12 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../services/error_reporting_service.dart';
 import '../../services/halo_services.dart';
 import '../../services/shared_operations_service.dart';
+import '../operation_dialogs.dart' show confirmSharingStep, editOneFieldDialog;
 
 Future<void> showJoinCodeDialog(BuildContext context, HaLoServices services, String operationUuid) => showModalPane<void>(
   context,
@@ -72,10 +74,45 @@ class _JoinCodeDialogState extends State<JoinCodeDialog> {
   late final Stream<List<Map<String, dynamic>>> _members = widget.services.sharedOperations.watchMembers(widget.operationUuid);
   late final Stream<Operation?> _operation = widget.services.operations.watchOperation(widget.operationUuid);
 
-  Future<void> _copy(String code) async {
-    await Clipboard.setData(ClipboardData(text: code));
+  Future<void> _copy(String text, String copied) async {
+    await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(haloSnackBar(context.t.activitiesView.copiedJoinCode));
+    ScaffoldMessenger.of(context).showSnackBar(haloSnackBar(copied));
+  }
+
+  /// Ends the sharing once the owner confirms (§7.2); the dialog stays,
+  /// showing the sharing ended. A failure is told: nothing else on screen
+  /// would change.
+  Future<void> _end() async {
+    if (_ending) return;
+    _ending = true;
+    try {
+      await _confirmAndEnd();
+    } finally {
+      _ending = false;
+    }
+  }
+
+  var _ending = false;
+
+  /// An end that arrived from another of the owner's devices while the
+  /// confirmation was up has done what was asked: ending again would only
+  /// fail.
+  Future<void> _confirmAndEnd() async {
+    final t = context.t.activitiesView;
+    final confirmed = await confirmSharingStep(context, title: t.endSharingTitle, body: t.endSharingBody, action: t.endSharingConfirm);
+    if (!confirmed) return;
+    if ((await widget.services.sharedOperations.get(widget.operationUuid))?.state != 'shared') return;
+    try {
+      await widget.services.endSharing(widget.operationUuid);
+    } catch (e, st) {
+      ErrorReportingService.report(
+        e,
+        st,
+        context: 'sharing:end',
+        notice: ErrorNotice(widget.services.statusBar, key: 'sharing:end', title: t.endSharingFailed),
+      );
+    }
   }
 
   /// A decision the rules refused leaves the row as it was: the picker
@@ -107,76 +144,125 @@ class _JoinCodeDialogState extends State<JoinCodeDialog> {
           padding: EdgeInsets.only(left: inset.left, right: inset.right),
           child: child,
         );
-        final decides = row != null && row.state == 'shared' && (row.role == 'owner' || isActiveManager(row));
-        final membersHeading = [
-          CategoryBand(t.sharingMembers),
-          if (row?.role == 'owner' && row?.state == 'shared')
-            StreamBuilder<Operation?>(
-              stream: _operation,
-              builder: (context, operation) {
-                final on = asQsonMap(operation.data?.data['sharing'])?['autoAdmit'] == 'watch';
-                return SwitchListTile(
-                  title: Text(t.sharingAutoAdmit),
-                  subtitle: Text(on ? t.sharingAutoAdmitOn : t.sharingAutoAdmitOff),
-                  value: on,
-                  onChanged: operation.data == null
-                      ? null
-                      : (on) => unawaited(
-                          widget.services
-                              .setAutoAdmit(widget.operationUuid, on: on)
-                              .then((_) {}, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:auto-admit')),
-                        ),
-                );
-              },
-            ),
-        ];
+        final shared = row != null && row.state == 'shared';
+        final decides = shared && (row.role == 'owner' || isActiveManager(row));
+        final membersHeading = [CategoryBand(t.sharingMembers)];
+        final autoAdmit = StreamBuilder<Operation?>(
+          stream: _operation,
+          builder: (context, operation) {
+            final on = asQsonMap(operation.data?.data['sharing'])?['autoAdmit'] == 'watch';
+            return SwitchListTile(
+              secondary: const Icon(MdiIcons.accountCheckOutline),
+              title: Text(t.sharingAutoAdmit),
+              subtitle: Text(on ? t.sharingAutoAdmitOn : t.sharingAutoAdmitOff),
+              value: on,
+              onChanged: operation.data == null
+                  ? null
+                  : (on) => unawaited(
+                      widget.services
+                          .setAutoAdmit(widget.operationUuid, on: on)
+                          .then((_) {}, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:auto-admit')),
+                    ),
+            );
+          },
+        );
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CategoryBand(t.joinCode),
-            if (code != null)
+            if (code != null && shared)
               padded(
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // The gap between the halves is a space at half the
-                    // size: a full monospaced space reads as two codes.
-                    InkWell(
-                      onTap: () => unawaited(_copy(code)),
-                      child: Text.rich(
-                        TextSpan(
-                          children: code.length == 6
-                              ? [
-                                  TextSpan(text: code.substring(0, 3)),
-                                  const TextSpan(text: ' ', style: TextStyle(fontSize: 16.5)),
-                                  TextSpan(text: code.substring(3)),
-                                ]
-                              : [TextSpan(text: code)],
-                        ),
-                        style: haloMonoStyle(context, fontSize: 33.5),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Level with the QR, which sits inside its quiet zone.
+                          const SizedBox(height: Space.sm),
+                          InlineMarkdownText(
+                            t.joinCodeHint,
+                            style: const TextStyle(fontFamilyFallback: [emojiFontFamily]),
+                            codeStyle: haloMonoStyle(context).copyWith(fontFamilyFallback: const [emojiFontFamily]),
+                            overflow: TextOverflow.visible,
+                          ),
+                          const SizedBox(height: Space.sm),
+                          Row(
+                            children: [
+                              // The gap between the halves is a space at half
+                              // the size: a full monospaced space reads as two
+                              // codes.
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: InkWell(
+                                    onTap: () => unawaited(_copy(code, t.copiedJoinCode)),
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: code.length == 6
+                                            ? [
+                                                TextSpan(text: code.substring(0, 3)),
+                                                const TextSpan(text: ' ', style: TextStyle(fontSize: 16.5)),
+                                                TextSpan(text: code.substring(3)),
+                                              ]
+                                            : [TextSpan(text: code)],
+                                      ),
+                                      style: haloMonoStyle(context, fontSize: 33.5),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _NotSyncedMark(since: _pendingSince(row), label: t.joinCodeNotSynced),
+                            ],
+                          ),
+                          const SizedBox(height: Space.sm),
+                          Text(t.joinLinkHint),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(joinLinkFor(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: haloMonoStyle(context, fontSize: 12)),
+                              ),
+                              IconButton(
+                                icon: Icon(MdiIcons.contentCopy, semanticLabel: t.copyJoinLink),
+                                onPressed: () => unawaited(_copy(joinLinkFor(code), t.copiedJoinLink)),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(MdiIcons.contentCopy, semanticLabel: t.copyJoinCode),
-                      onPressed: () => unawaited(_copy(code)),
-                    ),
-                    if (row != null) _NotSyncedMark(since: _pendingSince(row), label: t.joinCodeNotSynced),
-                    const Spacer(),
-                    if (row?.role == 'owner' && row?.state == 'shared')
-                      IconButton(
-                        icon: Icon(MdiIcons.refresh, semanticLabel: t.newJoinCode),
-                        onPressed: () => unawaited(
-                          widget.services
-                              .rotateJoinCode(widget.operationUuid)
-                              .then((_) {}, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:rotate')),
+                    const SizedBox(width: Space.md),
+                    Column(
+                      children: [
+                        // For a phone's camera across the table (§5.2). White
+                        // under any theme, quiet zone and all, so a camera
+                        // reads it.
+                        Container(
+                          color: HaloTokens.of(context)['qr.background'],
+                          padding: const EdgeInsets.all(Space.sm),
+                          child: QrImageView(key: ValueKey(code), data: joinLinkFor(code), size: 128),
                         ),
-                      ),
+                        if (row.role == 'owner')
+                          TextButton.icon(
+                            icon: const Icon(MdiIcons.refresh),
+                            label: Text(t.newJoinCode),
+                            onPressed: () => unawaited(
+                              widget.services
+                                  .rotateJoinCode(widget.operationUuid)
+                                  .then((_) {}, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:rotate')),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               )
+            else if (shared)
+              padded(Text(t.joinCodeWaiting))
             else if (row != null)
-              padded(Text(t.joinCodeWaiting)),
-            padded(Text(t.joinCodeHint)),
+              padded(Text(t.sharingEnded)),
             const SizedBox(height: Space.md),
             if (decides)
               StreamBuilder<List<Map<String, dynamic>>>(
@@ -192,12 +278,31 @@ class _JoinCodeDialogState extends State<JoinCodeDialog> {
                   ),
                 ),
               ),
+            if (shared) ...[
+              CategoryBand(t.sharingOptions),
+              if (row.role == 'owner') autoAdmit,
+              SharingDeviceNameTile(services: widget.services),
+              if (row.role == 'member') LeaveSharedOperationTile(services: widget.services, operationUuid: widget.operationUuid),
+              if (row.role == 'owner')
+                ListTile(
+                  leading: Icon(MdiIcons.accountGroupOutline, color: Theme.of(context).colorScheme.error),
+                  title: Text(
+                    t.endSharing,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold),
+                  ),
+                  onTap: () => unawaited(_end()),
+                ),
+            ],
           ],
         );
       },
     );
   }
 }
+
+/// The link a join QR code holds for [code] (§5.2), which
+/// `DeepLinkService.joinCode` reads back.
+String joinLinkFor(String code) => 'com.ham2k:///join?code=$code';
 
 /// When the code change still waiting for LoFi was made, on the real clock;
 /// null when there is none. An auto-admit switch alone leaves the code LoFi
@@ -285,12 +390,7 @@ class _MemberLists extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t.activitiesView;
     final grantable = owner ? _levels : _levels.take(3).toList();
-    String levelName(String level) => switch (level) {
-      'watch' => t.sharingViewer,
-      'log' => t.sharingLogger,
-      'edit' => t.sharingEditor,
-      _ => t.sharingManager,
-    };
+    String levelName(String level) => sharingLevelName(context, level);
     final requests = [
       for (final r in rows)
         if (r['status'] == 'pending' && r['removed'] != true) r,
@@ -311,40 +411,7 @@ class _MemberLists extends StatelessWidget {
     // ListTile's trailing slot is too short to wrap into, so the ones past
     // its edge would paint over the next row and take no tap. A member's
     // two fit [beside] it, at the end of the row.
-    Widget row(Map<String, dynamic> member, List<Widget> controls, {bool beside = false}) {
-      final call = member['call'] as String?;
-      final name = member['deviceName'] as String?;
-      final note = member['note'] as String?;
-      final deviceTag = '${member['deviceTag']}';
-      // The tag's first 8 characters tell apart two devices under one call
-      // and one name, as two browsers of the same operator's are.
-      final id = deviceTag.substring(0, deviceTag.length < 8 ? deviceTag.length : 8);
-      final device = name == null ? t.sharingDevice(id: id) : t.sharingDeviceNamed(id: id, name: name);
-      final label = [
-        Text(call ?? name ?? device, style: Theme.of(context).textTheme.titleSmall),
-        Text([device, ?note].join(' · '), style: Theme.of(context).textTheme.bodySmall),
-      ];
-      // Indented under the band's title, so the devices read as its list.
-      return Padding(
-        padding: EdgeInsets.fromLTRB(inset.left + Space.xl, Space.xs, inset.right, Space.xs),
-        child: beside
-            ? Row(
-                children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: label),
-                  ),
-                  ...controls,
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ...label,
-                  if (controls.isNotEmpty) Wrap(spacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: controls),
-                ],
-              ),
-      );
-    }
+    Widget row(Map<String, dynamic> member, List<Widget> controls) => sharingDeviceTile(context, member, controls);
 
     String tag(Map<String, dynamic> member) => '${member['deviceTag']}';
     return Column(
@@ -354,19 +421,33 @@ class _MemberLists extends StatelessWidget {
         if (requests.isNotEmpty) ...[
           CategoryBand(t.sharingRequests),
           for (final request in requests)
-            row(request, [
-              for (final level in grantable)
-                TextButton(onPressed: () => decide(tag(request), {'status': 'active', 'level': level}), child: Text(levelName(level))),
-              TextButton(onPressed: () => decide(tag(request), {'status': 'declined'}), child: Text(t.sharingDecline)),
-            ]),
+            _RequestRow(
+              key: ValueKey(tag(request)),
+              request: request,
+              levels: grantable,
+              levelName: levelName,
+              decide: (fields) => decide(tag(request), fields),
+            ),
         ],
         ...membersHeading,
+        if (members.isEmpty)
+          // Three member rows tall: the band reads as waiting for people,
+          // not as an empty list squeezed shut.
+          Padding(
+            padding: EdgeInsets.fromLTRB(inset.left, Space.xxl + Space.md, inset.right, Space.xxl + Space.md),
+            child: Text(
+              t.sharingNoMembers,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
         for (final member in members)
           row(member, [
             // A manager's row is the owner's to change.
             if (owner || member['level'] != 'manage') ...[
               DropdownButton<String>(
                 value: member['level'] as String?,
+                underline: const SizedBox.shrink(),
                 items: [for (final level in grantable) DropdownMenuItem(value: level, child: Text(levelName(level)))],
                 onChanged: (level) {
                   if (level != null && level != member['level']) decide(tag(member), {'level': level});
@@ -378,7 +459,7 @@ class _MemberLists extends StatelessWidget {
               ),
             ] else
               Text(levelName('manage')),
-          ], beside: true),
+          ]),
         if (owner && removed.isNotEmpty) ...[
           SectionHeader(t.sharingRemoved),
           for (final gone in removed)
@@ -388,9 +469,183 @@ class _MemberLists extends StatelessWidget {
                 itemBuilder: (_) => [for (final level in _levels) PopupMenuItem(value: level, child: Text(levelName(level)))],
                 child: Padding(padding: const EdgeInsets.all(Space.sm), child: Text(t.sharingLetBackIn)),
               ),
-            ], beside: true),
+            ]),
         ],
       ],
     );
   }
+}
+
+/// A device asking to join: its callsign, its tag and name beneath, and the
+/// level it would be let in at, approved or declined in place (§7.2).
+class _RequestRow extends StatefulWidget {
+  const _RequestRow({super.key, required this.request, required this.levels, required this.levelName, required this.decide});
+
+  final Map<String, dynamic> request;
+  final List<String> levels;
+  final String Function(String level) levelName;
+  final void Function(Map<String, Object?> fields) decide;
+
+  @override
+  State<_RequestRow> createState() => _RequestRowState();
+}
+
+class _RequestRowState extends State<_RequestRow> {
+  /// The least a request is let in at unless the decider picks more.
+  var _level = 'watch';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t.activitiesView;
+    final theme = Theme.of(context);
+    return sharingDeviceTile(context, widget.request, [
+      DropdownButton<String>(
+        value: _level,
+        underline: const SizedBox.shrink(),
+        items: [for (final level in widget.levels) DropdownMenuItem(value: level, child: Text(widget.levelName(level)))],
+        onChanged: (level) => setState(() => _level = level ?? _level),
+      ),
+      IconButton(
+        icon: Icon(MdiIcons.check, semanticLabel: t.sharingApprove, color: HaloTokens.of(context)['tone.good']),
+        onPressed: () => widget.decide({'status': 'active', 'level': _level}),
+      ),
+      IconButton(
+        icon: Icon(MdiIcons.close, semanticLabel: t.sharingDecline, color: theme.colorScheme.error),
+        onPressed: () async {
+          final confirmed = await confirmSharingStep(context, title: t.sharingDeclineTitle, body: t.sharingDeclineBody, action: t.sharingDecline);
+          if (confirmed && mounted) widget.decide({'status': 'declined'});
+        },
+      ),
+    ]);
+  }
+}
+
+/// A device's row, a request's or a member's: its callsign in bold and its
+/// tag beside it, its name and note beneath, and [controls] at the end.
+ListTile sharingDeviceTile(BuildContext context, Map<String, dynamic> member, List<Widget> controls) {
+  final call = member['call'] as String?;
+  final name = member['deviceName'] as String?;
+  final note = member['note'] as String?;
+  final deviceTag = '${member['deviceTag']}';
+  // The tag's first 8 characters tell apart two devices under one call and
+  // one name, as two browsers of the same operator's are.
+  final id = '#${deviceTag.substring(0, deviceTag.length < 8 ? deviceTag.length : 8)}';
+  final size = Theme.of(context).textTheme.titleMedium?.fontSize;
+  final label = call ?? name;
+  final details = [if (call != null) ?name, ?note];
+  return ListTile(
+    title: Text.rich(
+      TextSpan(
+        children: [
+          if (label != null)
+            TextSpan(
+              text: '$label  ',
+              style: haloMonoStyle(context, fontSize: size, fontWeight: FontWeight.bold),
+            ),
+          TextSpan(
+            text: id,
+            style: haloMonoStyle(context, fontSize: size == null ? null : size * 0.8),
+          ),
+        ],
+      ),
+    ),
+    subtitle: details.isEmpty ? null : Text(details.join(' · ')),
+    trailing: controls.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, children: controls),
+  );
+}
+
+/// Renames this device, as Settings' peer panel does: the name members and
+/// requests show for it, carried with its next sync and beacon.
+Future<void> editSharingDeviceName(BuildContext context, HaLoServices services) async {
+  final settings = services.settings;
+  final name = await editOneFieldDialog(
+    context,
+    title: context.t.activitiesView.sharingDeviceName,
+    fieldLabel: context.t.settings.peers.deviceNameHint,
+    fieldInitial: settings.peerDeviceName,
+  );
+  if (name == null || name.trim() == settings.peerDeviceName) return;
+  await settings.setPeerDeviceName(name);
+  services.updatePeerSharing();
+}
+
+/// This device's name, as the sharing's other devices see it, and the row
+/// that changes it.
+class SharingDeviceNameTile extends StatelessWidget {
+  const SharingDeviceNameTile({super.key, required this.services});
+
+  final HaLoServices services;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: services.settings,
+    builder: (context, _) => ListTile(
+      leading: const Icon(MdiIcons.cellphoneText),
+      title: Text(context.t.activitiesView.sharingDeviceName),
+      subtitle: Text(services.settings.peerDeviceName),
+      onTap: () => unawaited(editSharingDeviceName(context, services)),
+    ),
+  );
+}
+
+/// Leave Shared Operation…, behind its confirmation (§7.6), on a member's
+/// device. Closes the pane it sits in once the device has left.
+class LeaveSharedOperationTile extends StatelessWidget {
+  const LeaveSharedOperationTile({super.key, required this.services, required this.operationUuid});
+
+  final HaLoServices services;
+  final String operationUuid;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return ListTile(
+      leading: Icon(MdiIcons.exitRun, color: error),
+      title: Text(
+        context.t.activitiesView.leaveSharedOperation,
+        style: TextStyle(color: error, fontWeight: FontWeight.bold),
+      ),
+      onTap: () => unawaited(_leave(context)),
+    );
+  }
+
+  /// A failure is told. A refusal is a decision made meanwhile, and only
+  /// said: one that removed the device leaves it anyway.
+  Future<void> _leave(BuildContext context) async {
+    final t = context.t.activitiesView;
+    final navigator = Navigator.of(context);
+    final confirmed = await confirmSharingStep(
+      context,
+      title: t.leaveSharedOperationTitle,
+      body: t.leaveSharedOperationBody,
+      action: t.leaveSharedOperationConfirm,
+    );
+    if (!confirmed) return;
+    try {
+      final refused = await services.leaveOperation(operationUuid);
+      if (refused.isEmpty || refused.containsValue('removed')) {
+        navigator.maybePop();
+        return;
+      }
+      services.statusBar.showNotice(key: 'sharing:leave', icon: 'alert-circle', title: t.sharingRefusedTitle, text: t.sharingRefusedText, persist: false);
+    } catch (e, st) {
+      ErrorReportingService.report(
+        e,
+        st,
+        context: 'sharing:leave',
+        notice: ErrorNotice(services.statusBar, key: 'sharing:leave', title: t.leaveSharedOperationFailed),
+      );
+    }
+  }
+}
+
+/// A level's name, as the Sharing pane shows it.
+String sharingLevelName(BuildContext context, String level) {
+  final t = context.t.activitiesView;
+  return switch (level) {
+    'watch' => t.sharingViewer,
+    'log' => t.sharingLogger,
+    'edit' => t.sharingEditor,
+    _ => t.sharingManager,
+  };
 }

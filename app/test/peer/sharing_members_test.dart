@@ -77,16 +77,21 @@ void main() {
     await open(tester, role: 'owner');
     final s = t.activitiesView;
     expect(find.text(s.sharingRequests), findsOneWidget);
-    expect(find.text('W1AW'), findsOneWidget);
+    expect(find.textContaining('W1AW', findRichText: true), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<String>).first);
+    await settle(tester);
     expect(find.text(s.sharingManager), findsWidgets, reason: 'the owner grants every level');
-    expect(find.text('K9GONE'), findsOneWidget, reason: 'the owner sees who was removed');
+    await tester.tap(find.text(s.sharingLogger).last);
+    await settle(tester);
+    expect(find.textContaining('K9GONE', findRichText: true), findsOneWidget, reason: 'the owner sees who was removed');
     expect(
-      find.text(s.sharingDeviceNamed(id: 'd2d2d2d2', name: 'web')),
+      find.text('K1ABC  #d2d2d2d2', findRichText: true),
       findsOneWidget,
-      reason: "the device, under the call: two of one operator's browsers share a call and a name",
+      reason: "the device's tag beside its call: two of one operator's browsers share a call and a name",
     );
+    expect(find.text('web'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, s.sharingLogger).first);
+    await tester.tap(find.bySemanticsLabel(s.sharingApprove));
     await settle(tester);
     final approved = (await tester.runAsync(() => services.sharedOperations.member(op, 'd1')))!;
     expect((approved['status'], approved['level']), ('active', 'log'));
@@ -97,8 +102,13 @@ void main() {
   testWidgets("a manager grants below manage, leaves a manager's row alone, and sees no removed list", (tester) async {
     await open(tester, role: 'member');
     final s = t.activitiesView;
-    expect(find.widgetWithText(TextButton, s.sharingManager), findsNothing);
-    expect(find.text('K9GONE'), findsNothing);
+    // A DropdownButton builds every item it offers, shown or not.
+    expect(
+      find.descendant(of: find.byType(DropdownButton<String>).first, matching: find.text(s.sharingManager)),
+      findsNothing,
+      reason: 'a manager grants below manage',
+    );
+    expect(find.textContaining('K9GONE', findRichText: true), findsNothing);
     // Remove on N0BOSS's row would be refused by every peer and by LoFi.
     expect(find.bySemanticsLabel(s.sharingRemove), findsOneWidget, reason: "K1ABC's alone");
     await unmount(tester);
@@ -111,7 +121,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await open(tester, role: 'owner');
-    await tester.tap(find.widgetWithText(TextButton, t.activitiesView.sharingDecline));
+    await tester.tap(find.bySemanticsLabel(t.activitiesView.sharingDecline));
+    await settle(tester);
+    expect((await tester.runAsync(() => services.sharedOperations.member(op, 'd1')))!['status'], 'pending', reason: 'a stray tap must not send someone away');
+    await tester.tap(find.widgetWithText(FilledButton, t.activitiesView.sharingDecline));
     await settle(tester);
     expect((await tester.runAsync(() => services.sharedOperations.member(op, 'd1')))!['status'], 'declined');
     await unmount(tester);
@@ -155,7 +168,7 @@ void main() {
     // Owner's controls on a device that is not the owner's account: every
     // receiver, this one included, refuses its decisions as not_owner.
     await open(tester, role: 'owner', account: 'someone-else');
-    await tester.tap(find.widgetWithText(TextButton, t.activitiesView.sharingLogger).first);
+    await tester.tap(find.bySemanticsLabel(t.activitiesView.sharingApprove));
     await settle(tester);
     expect(services.statusBar.activeNotices.map((n) => n.title), contains(t.activitiesView.sharingRefusedTitle));
     await unmount(tester);

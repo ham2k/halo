@@ -572,34 +572,58 @@ class _Translations$activitiesView$qrp extends Translations$activitiesView$en {
 	@override String get operationDetails => 'operation details';
 	@override String get share => 'share';
 	@override String get shareOperation => 'share operation…';
-	@override String get sharingOperation => 'sharing…';
+	@override String get sharingOperation => 'sharing operation…';
 	@override String get sharedOperation => 'shared operation';
 	@override String get operatorTitle => 'operator';
-	@override String get joinCode => 'join code';
-	@override String get joinCodeHint => 'others can join this operation using this code';
+	@override String get joinCode => 'invite others';
+	@override String get joinCodeHint => 'users can enter the command `JOIN` on their apps and this code:';
+	@override String get joinLinkHint => 'or open this link or qr code';
 	@override String get joinCodeNotSynced => 'not synced yet';
 	@override String get joinCodeWaiting => 'the code arrives once this device syncs.';
-	@override String get newJoinCode => 'new code';
-	@override String get copyJoinCode => 'copy code';
+	@override String get newJoinCode => 'reset';
+	@override String get copyJoinLink => 'copy link';
 	@override String get copiedJoinCode => 'copied the join code';
-	@override String get sharingAutoAdmit => 'accept all new requests as “viewer”';
+	@override String get copiedJoinLink => 'copied the join link';
+	@override String get sharingAutoAdmit => 'auto-accept new members';
 	@override String get sharingAutoAdmitOn => 'anyone with the join code is added as a “viewer”, without asking';
 	@override String get sharingAutoAdmitOff => 'each member has to be approved manually';
 	@override String get shareFailed => 'could not share this operation';
 	@override String get sharingRequests => 'requests';
 	@override String get sharingMembers => 'members';
+	@override String get sharingNoMembers => 'nobody has joined yet';
 	@override String get sharingRemoved => 'removed';
-	@override String sharingDevice({required Object id}) => 'device #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'device #${id} - ${name}';
 	@override String get sharingViewer => 'viewer';
 	@override String get sharingLogger => 'logger';
 	@override String get sharingEditor => 'editor';
 	@override String get sharingManager => 'manager';
+	@override String get sharingApprove => 'approve';
 	@override String get sharingDecline => 'decline';
+	@override String get sharingDeclineTitle => 'decline this request';
+	@override String get sharingDeclineBody => 'the device can ask to join again later.';
+	@override String get sharingDeviceName => 'name for this device';
 	@override String get sharingRemove => 'remove';
 	@override String get sharingLetBackIn => 'let back in';
 	@override String get sharingRefusedTitle => 'member not changed';
 	@override String get sharingRefusedText => 'another decision about this member came first.';
+	@override String get sharingEnded => 'this operation\'s sharing has ended.';
+	@override String get sharingOptions => 'options';
+	@override String get sharedOperationMenu => 'shared operation…';
+	@override String get sharingOperationBand => 'operation';
+	@override String get sharingOwner => 'owner';
+	@override String get sharingManagers => 'managers';
+	@override String get sharingNoManagers => 'no managers';
+	@override String sharingYourRole({required Object role}) => 'your access level: **${role}**';
+	@override String get sharingWaiting => 'your request to join is waiting for approval';
+	@override String get endSharing => 'stop sharing…';
+	@override String get endSharingTitle => 'stop sharing this operation';
+	@override String get endSharingBody => 'members lose access to the operation once their contacts have been synced.\n\nthe operation stays in your logs.\n\nthis cannot be undone.';
+	@override String get endSharingConfirm => 'stop sharing';
+	@override String get endSharingFailed => 'could not stop sharing this operation';
+	@override String get leaveSharedOperation => 'leave shared operation…';
+	@override String get leaveSharedOperationTitle => 'leave shared operation';
+	@override String get leaveSharedOperationBody => 'this operation leaves this device once its contacts are safely synced. you can join again later with a current code.';
+	@override String get leaveSharedOperationConfirm => 'leave';
+	@override String get leaveSharedOperationFailed => 'could not leave this operation';
 	@override String get archive => 'archive';
 	@override String get deleteOperation => 'delete operation';
 	@override String get undeleteOperation => 'undelete operation';
@@ -1814,7 +1838,7 @@ class _Translations$sharedOperations$qrp extends Translations$sharedOperations$e
 	@override String request({required Object call}) => '${call} asks to join';
 	@override String requestTo({required Object call, required Object title}) => '${call} asks to join ${title}';
 	@override String get requestOpen => 'open';
-	@override String joinedTo({required Object title}) => 'you joined ${title}';
+	@override late final _Translations$sharedOperations$joinedAs$qrp joinedAs = _Translations$sharedOperations$joinedAs$qrp._(_root);
 	@override String declinedFor({required Object owner}) => 'your request to join ${owner}’s shared operation was declined';
 	@override String get declined => 'your request to join a shared operation was declined';
 	@override String recoverFrom({required Object title, required Object device}) => 'recover ${title} from ${device}?';
@@ -4571,6 +4595,19 @@ class _Translations$keyboardShortcuts$platform$qrp extends Translations$keyboard
 	@override String get android => 'android';
 }
 
+// Path: sharedOperations.joinedAs
+class _Translations$sharedOperations$joinedAs$qrp extends Translations$sharedOperations$joinedAs$en {
+	_Translations$sharedOperations$joinedAs$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
+
+	final TranslationsQrp _root; // ignore: unused_field
+
+	// Translations
+	@override String watch({required Object title}) => 'you\'ve been accepted as viewer on operation `${title}`';
+	@override String log({required Object title}) => 'you\'ve been accepted as logger on operation `${title}`';
+	@override String edit({required Object title}) => 'you\'ve been accepted as editor on operation `${title}`';
+	@override String manage({required Object title}) => 'you\'ve been accepted as manager on operation `${title}`';
+}
+
 // Path: sharedOperations.proposed
 class _Translations$sharedOperations$proposed$qrp extends Translations$sharedOperations$proposed$en {
 	_Translations$sharedOperations$proposed$qrp._(TranslationsQrp root) : this._root = root, super.internal(root);
@@ -4608,10 +4645,17 @@ class _Translations$sharedOperations$ended$qrp extends Translations$sharedOperat
 	@override String get keep => 'keep a copy';
 	@override String get noThanks => 'no thanks';
 	@override String notKept({required Object title}) => 'could not keep a copy of ${title}. try again?';
+	@override String noAccount({required Object title}) => 'could not keep a copy of ${title}: this device is not signed in to an account';
+	@override String notEligible({required Object title}) => 'could not keep a copy of ${title}: it is not offered to this device';
+	@override String deleted({required Object title}) => 'could not keep a copy of ${title}: its owner deleted it';
 	@override String get untitled => 'a shared operation';
 	@override String purgedEnded({required Object title}) => 'removed ${title} from this device: its sharing has ended';
 	@override String purgedRemoved({required Object title}) => 'removed ${title} from this device: you were removed from it';
 	@override String purgedLeft({required Object title}) => 'removed ${title} from this device: you left it';
+	@override String purgedLost({required num count, required Object title, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		one: 'removed ${title} from this device. ${n} contact never reached the sync server and was lost',
+		other: 'removed ${title} from this device. ${n} contacts never reached the sync server and were lost',
+	);
 }
 
 // Path: sharedOperations.refused
@@ -7816,34 +7860,58 @@ extension on TranslationsQrp {
 			'activitiesView.operationDetails' => 'operation details',
 			'activitiesView.share' => 'share',
 			'activitiesView.shareOperation' => 'share operation…',
-			'activitiesView.sharingOperation' => 'sharing…',
+			'activitiesView.sharingOperation' => 'sharing operation…',
 			'activitiesView.sharedOperation' => 'shared operation',
 			'activitiesView.operatorTitle' => 'operator',
-			'activitiesView.joinCode' => 'join code',
-			'activitiesView.joinCodeHint' => 'others can join this operation using this code',
+			'activitiesView.joinCode' => 'invite others',
+			'activitiesView.joinCodeHint' => 'users can enter the command `JOIN` on their apps and this code:',
+			'activitiesView.joinLinkHint' => 'or open this link or qr code',
 			'activitiesView.joinCodeNotSynced' => 'not synced yet',
 			'activitiesView.joinCodeWaiting' => 'the code arrives once this device syncs.',
-			'activitiesView.newJoinCode' => 'new code',
-			'activitiesView.copyJoinCode' => 'copy code',
+			'activitiesView.newJoinCode' => 'reset',
+			'activitiesView.copyJoinLink' => 'copy link',
 			'activitiesView.copiedJoinCode' => 'copied the join code',
-			'activitiesView.sharingAutoAdmit' => 'accept all new requests as “viewer”',
+			'activitiesView.copiedJoinLink' => 'copied the join link',
+			'activitiesView.sharingAutoAdmit' => 'auto-accept new members',
 			'activitiesView.sharingAutoAdmitOn' => 'anyone with the join code is added as a “viewer”, without asking',
 			'activitiesView.sharingAutoAdmitOff' => 'each member has to be approved manually',
 			'activitiesView.shareFailed' => 'could not share this operation',
 			'activitiesView.sharingRequests' => 'requests',
 			'activitiesView.sharingMembers' => 'members',
+			'activitiesView.sharingNoMembers' => 'nobody has joined yet',
 			'activitiesView.sharingRemoved' => 'removed',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'device #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'device #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'viewer',
 			'activitiesView.sharingLogger' => 'logger',
 			'activitiesView.sharingEditor' => 'editor',
 			'activitiesView.sharingManager' => 'manager',
+			'activitiesView.sharingApprove' => 'approve',
 			'activitiesView.sharingDecline' => 'decline',
+			'activitiesView.sharingDeclineTitle' => 'decline this request',
+			'activitiesView.sharingDeclineBody' => 'the device can ask to join again later.',
+			'activitiesView.sharingDeviceName' => 'name for this device',
 			'activitiesView.sharingRemove' => 'remove',
 			'activitiesView.sharingLetBackIn' => 'let back in',
 			'activitiesView.sharingRefusedTitle' => 'member not changed',
 			'activitiesView.sharingRefusedText' => 'another decision about this member came first.',
+			'activitiesView.sharingEnded' => 'this operation\'s sharing has ended.',
+			'activitiesView.sharingOptions' => 'options',
+			'activitiesView.sharedOperationMenu' => 'shared operation…',
+			'activitiesView.sharingOperationBand' => 'operation',
+			'activitiesView.sharingOwner' => 'owner',
+			'activitiesView.sharingManagers' => 'managers',
+			'activitiesView.sharingNoManagers' => 'no managers',
+			'activitiesView.sharingYourRole' => ({required Object role}) => 'your access level: **${role}**',
+			'activitiesView.sharingWaiting' => 'your request to join is waiting for approval',
+			'activitiesView.endSharing' => 'stop sharing…',
+			'activitiesView.endSharingTitle' => 'stop sharing this operation',
+			'activitiesView.endSharingBody' => 'members lose access to the operation once their contacts have been synced.\n\nthe operation stays in your logs.\n\nthis cannot be undone.',
+			'activitiesView.endSharingConfirm' => 'stop sharing',
+			'activitiesView.endSharingFailed' => 'could not stop sharing this operation',
+			'activitiesView.leaveSharedOperation' => 'leave shared operation…',
+			'activitiesView.leaveSharedOperationTitle' => 'leave shared operation',
+			'activitiesView.leaveSharedOperationBody' => 'this operation leaves this device once its contacts are safely synced. you can join again later with a current code.',
+			'activitiesView.leaveSharedOperationConfirm' => 'leave',
+			'activitiesView.leaveSharedOperationFailed' => 'could not leave this operation',
 			'activitiesView.archive' => 'archive',
 			'activitiesView.deleteOperation' => 'delete operation',
 			'activitiesView.undeleteOperation' => 'undelete operation',
@@ -8209,6 +8277,8 @@ extension on TranslationsQrp {
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol}, starting…',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} on port ${port}. clients connected: ${clients}.',
 			'settings.catServer.listeningNoRadio' => ({required Object protocol, required Object port}) => '${protocol} on port ${port}, but no main vfo radio is connected.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.failed' => ({required Object protocol, required Object port, required Object error}) => '${protocol} cannot listen on port ${port}: ${error}',
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: another program is using it, often ${protocol} itself. close that program or choose another port.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: this computer does not allow it. choose a port above 1024.',
@@ -8233,8 +8303,6 @@ extension on TranslationsQrp {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => 'not sent: ${command} (${reason})',
 			'settings.cluster.server' => 'cluster server',
 			'settings.cluster.selectServer' => 'select server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.serverOther' => 'other',
 			'settings.cluster.sortBy' => 'sort by',
 			'settings.cluster.sortName' => 'name',
@@ -8723,6 +8791,8 @@ extension on TranslationsQrp {
 			'settings.accounts.loggedInAs' => ({required Object identity}) => 'logged in as ${identity}',
 			'settings.accounts.pressSaveToKeep' => 'press save to keep this account connected.',
 			'settings.accounts.connectedTo' => ({required Object label}) => 'connected to ${label}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.connect' => 'connect',
 			'settings.accounts.signsInAt' => ({required Object host, required Object extension}) => 'signs in at ${host}, for ${extension}',
 			'settings.accounts.oauthClientRegisteredTo' => ({required Object owner, required Object extension}) => 'this sign-in is registered to ${owner}, so ${extension} can\'t use it',
@@ -8747,8 +8817,6 @@ extension on TranslationsQrp {
 			'settings.accounts.saveFailed' => ({required Object error}) => 'save failed: ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => 'login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'accounts are unavailable right now — try again in a moment',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.browserLoginTitle' => 'finish signing in with your web browser',
 			'settings.accounts.relayLoginWaiting' => 'waiting for you to finish signing in — this will continue automatically once you do.',
 			'settings.accounts.loginNoResponse' => 'the sign-in hasn\'t responded to this device yet. if you already finished in your browser, cancel and try connecting again.',
@@ -9237,6 +9305,8 @@ extension on TranslationsQrp {
 			'settings.station.rgoTroubleshootingTitle' => 'if the radio connects but shows no frequency',
 			'settings.station.rgoTroubleshooting' => 'the rgo one speaks kenwood cat over its usb port, for firmware 1.11 or later (menu 37 shows yours). frequency, mode, transmit, power, the s-meter and cw keying have all been run on the radio.\n\n- **use the usb port.** it shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear ttl cat port only.\n- **leave hold rts high and hold dtr high off** (under advanced settings). with menus 32 and 33 on, the radio keys cw from dtr and transmits on rts.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
 			'settings.station.kenwoodTroubleshootingTitle' => 'if the radio connects but shows no frequency',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.kenwoodTroubleshooting' => 'this driver is proven against kenwood\'s ts-590sg and ts-480, qrp labs\' qmx and qcx-mini, and elecraft\'s kx2 and kx3. the rest of the line is written from published cat references, so please report what happens either way.\n\nif the radio does not respond, almost always one of:\n\n- **speed must match** the radio\'s cat menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **some rigs need cat enabled** in the menu before they respond at all.\n- **kenwood radios wait for rts**: their cat port uses it as a handshake, so hold rts high (under advanced settings) must be on. a connection set up before it was on by default may have it off. on a digirig or another cable that keys ptt from rts, turn it off, or the radio transmits.\n\n**several sdr front-ends speak this same protocol**, so this entry is worth trying for those too; elecraft rigs are listed separately, under elecraft. if the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.',
 			'settings.station.statusConnected' => 'connected',
 			'settings.station.statusLost' => 'disconnected',
@@ -9261,8 +9331,6 @@ extension on TranslationsQrp {
 			'settings.station.configurationSection' => 'more details',
 			'settings.station.noTransceiverSelected' => 'no transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'use ${name} for the main vfo',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, zero: 'no transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} antenna', other: '${count} antennas', ), 
@@ -9751,6 +9819,8 @@ extension on TranslationsQrp {
 			'settings.developer.extDevServerDisconnect' => 'disconnect',
 			'settings.developer.extDevServerConnecting' => 'connecting…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'serving ${count} extension: ${keys}', other: 'serving ${count} extensions: ${keys}', ), 
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.extDevServerDisconnected' => 'not connected',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'last reload: ${key} at ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} extension failing to build', other: '${count} extensions failing to build', ), 
@@ -9775,8 +9845,6 @@ extension on TranslationsQrp {
 			'settings.about.notices' => 'notices & messages',
 			'settings.about.noticesDescription' => 'announcements and status messages',
 			'settings.about.releaseNotes' => 'release notes',
-			_ => null,
-		} ?? switch (path) {
 			'settings.about.copiedVersion' => 'copied version details to clipboard',
 			'settings.about.credits' => 'credits',
 			'settings.about.creditsDescription' => 'the people who make this app',
@@ -10265,6 +10333,8 @@ extension on TranslationsQrp {
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'could not reach your activities, so ${refs} was left off — try that link again',
 			'deepLink.askTitle' => ({required Object sender}) => 'link from ${sender}',
 			'deepLink.askTitleUnknown' => 'link from another app',
+			_ => null,
+		} ?? switch (path) {
 			'deepLink.askTune' => ({required Object where}) => 'tune the radio to ${where}?',
 			'deepLink.askQso' => ({required Object calls}) => 'fill in a contact with ${calls}?',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => 'fill in a contact with ${calls} and tune the radio to ${where}?',
@@ -10289,8 +10359,6 @@ extension on TranslationsQrp {
 			'confirmDevice.linkIt' => 'link device',
 			'switchAccounts.noAccountDetails' => 'no account details yet',
 			'switchAccounts.currentAccount' => 'current account',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => 'other accounts',
 			'switchAccounts.linkToAnother' => 'link to another account',
 			'switchAccounts.linkWithSibling' => 'link with other ham2k app',
@@ -10473,7 +10541,10 @@ extension on TranslationsQrp {
 			'sharedOperations.request' => ({required Object call}) => '${call} asks to join',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} asks to join ${title}',
 			'sharedOperations.requestOpen' => 'open',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'you joined ${title}',
+			'sharedOperations.joinedAs.watch' => ({required Object title}) => 'you\'ve been accepted as viewer on operation `${title}`',
+			'sharedOperations.joinedAs.log' => ({required Object title}) => 'you\'ve been accepted as logger on operation `${title}`',
+			'sharedOperations.joinedAs.edit' => ({required Object title}) => 'you\'ve been accepted as editor on operation `${title}`',
+			'sharedOperations.joinedAs.manage' => ({required Object title}) => 'you\'ve been accepted as manager on operation `${title}`',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'your request to join ${owner}’s shared operation was declined',
 			'sharedOperations.declined' => 'your request to join a shared operation was declined',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'recover ${title} from ${device}?',
@@ -10498,10 +10569,14 @@ extension on TranslationsQrp {
 			'sharedOperations.ended.keep' => 'keep a copy',
 			'sharedOperations.ended.noThanks' => 'no thanks',
 			'sharedOperations.ended.notKept' => ({required Object title}) => 'could not keep a copy of ${title}. try again?',
+			'sharedOperations.ended.noAccount' => ({required Object title}) => 'could not keep a copy of ${title}: this device is not signed in to an account',
+			'sharedOperations.ended.notEligible' => ({required Object title}) => 'could not keep a copy of ${title}: it is not offered to this device',
+			'sharedOperations.ended.deleted' => ({required Object title}) => 'could not keep a copy of ${title}: its owner deleted it',
 			'sharedOperations.ended.untitled' => 'a shared operation',
 			'sharedOperations.ended.purgedEnded' => ({required Object title}) => 'removed ${title} from this device: its sharing has ended',
 			'sharedOperations.ended.purgedRemoved' => ({required Object title}) => 'removed ${title} from this device: you were removed from it',
 			'sharedOperations.ended.purgedLeft' => ({required Object title}) => 'removed ${title} from this device: you left it',
+			'sharedOperations.ended.purgedLost' => ({required num count, required Object title, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'removed ${title} from this device. ${n} contact never reached the sync server and was lost', other: 'removed ${title} from this device. ${n} contacts never reached the sync server and were lost', ), 
 			'sharedOperations.noAnswer' => 'the device nearby with that join code didn\'t respond. try again',
 			'sharedOperations.refused.title' => 'change not saved',
 			'sharedOperations.refused.sharingEnded' => 'this shared operation has ended. you can still read it, but not change it',

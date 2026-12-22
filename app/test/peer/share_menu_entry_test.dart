@@ -60,4 +60,22 @@ void main() {
     expect(entry(operation(deleted: true)), ShareMenuEntry.none);
     expect(entry(operation(sharing: {'state': 'shared', 'ownerTag': _mine}, deleted: true), row()), ShareMenuEntry.none);
   });
+
+  test('Leave is offered while a membership stands or waits, managers included, and never to the owner', () {
+    bool leave(SharedOperationRow? row, {bool experiment = true}) => canLeaveSharedOperation(row, experiment: experiment);
+    expect(leave(row(role: 'member', level: 'log', status: 'active')), isTrue);
+    expect(leave(row(role: 'member', level: 'manage', status: 'active')), isTrue);
+    expect(leave(row(role: 'member', status: 'pending')), isTrue);
+    expect(leave(row()), isFalse, reason: "the owner ends a sharing; leaving would strand the members");
+    expect(
+      leave(row(role: 'member', status: 'active', state: 'ended')),
+      isFalse,
+      reason: 'already on its way off this device',
+    );
+    expect(leave(row(role: 'member', status: 'active', removed: true)), isFalse);
+    expect(leave(row(role: 'member', status: 'left')), isFalse);
+    expect(leave(row(role: 'member', status: 'declined')), isFalse);
+    expect(leave(null), isFalse);
+    expect(leave(row(role: 'member', status: 'active'), experiment: false), isFalse);
+  });
 }

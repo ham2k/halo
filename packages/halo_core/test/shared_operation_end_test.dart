@@ -150,7 +150,9 @@ void main() {
     expect(await operations.unsyncedBatch(10), isEmpty);
     expect(methods().where((m) => m != 'listSharedOperations' && m != 'syncSharedOperation'), ['leaveSharedOperation']);
     expect(calls.firstWhere((c) => c.$1 == 'leaveSharedOperation').$2, {'uuid': ended.uuid, 'purged': true});
-    expect(purges.single, (uuid: ended.uuid, title: 'Field Day', why: 'ended'));
+    final purge = purges.single;
+    expect((purge.uuid, purge.title, purge.why), (ended.uuid, 'Field Day', 'ended'));
+    expect(purge.lost, isEmpty);
   });
 
   test("a contact LoFi lacks holds the purge until a round has carried it up", () async {
@@ -266,7 +268,7 @@ void main() {
 
     await sync.runOnce();
     await sync.runOnce();
-    expect(offers, [(uuid: operation.uuid, title: 'Field Day', why: 'ended')]);
+    expect(offers, [(uuid: operation.uuid, title: 'Field Day', why: 'ended', lost: const <String>[])]);
     expect(await held(operation), isTrue);
 
     expect(await sync.takeCopy(operation.uuid), isNull);
@@ -287,15 +289,47 @@ void main() {
     expect(methods(), isNot(contains('copySharedOperation')));
   });
 
-  test('a copy LoFi refuses leaves the offer standing', () async {
+  test('a copy refused for now leaves the offer standing', () async {
     final operation = await member(copy: 'eligible');
-    answer = (method, _) => method == 'copySharedOperation' ? const {'error': 'no', 'code': 'not_eligible'} : const {};
+    answer = (method, _) => method == 'copySharedOperation' ? const {'error': 'Service Unavailable', 'error_status': 503} : const {};
 
-    expect(await sync.takeCopy(operation.uuid), 'not_eligible');
+    expect(await sync.takeCopy(operation.uuid), 'unexpected');
     await sync.runOnce();
 
     expect(await held(operation), isTrue);
   });
+
+  test('a copy refused before LoFi sees the end leaves the offer standing: the end is on its way', () async {
+    final operation = await member(copy: 'eligible');
+    answer = (method, _) => method == 'copySharedOperation' ? const {'error': 'Forbidden', 'error_status': 403, 'code': 'not_ended'} : const {};
+
+    expect(await sync.takeCopy(operation.uuid), 'not_ended');
+    await sync.runOnce();
+
+    expect(await held(operation), isTrue);
+  });
+
+  test('a copy refused for want of an account keeps the log: signing in and asking again still gets it', () async {
+    final operation = await member(copy: 'eligible');
+    answer = (method, _) => method == 'copySharedOperation' ? const {'error': 'Unauthorized', 'error_status': 401, 'code': 'no_account'} : const {};
+
+    expect(await sync.takeCopy(operation.uuid), 'no_account');
+    await sync.runOnce();
+
+    expect(await held(operation), isTrue);
+  });
+
+  for (final code in SharedOperationEnd.lastingCopyRefusals) {
+    test('a copy refused as $code counts as declined: asking again would hold the log here forever', () async {
+      final operation = await member(copy: 'eligible');
+      answer = (method, _) => method == 'copySharedOperation' ? {'error': 'Forbidden', 'error_status': 403, 'code': code} : const {};
+
+      expect(await sync.takeCopy(operation.uuid), code);
+      await sync.runOnce();
+
+      expect(await held(operation), isFalse);
+    });
+  }
 
   test('a removed device is offered no copy, and purges', () async {
     final operation = await member(state: 'shared', removed: true, copy: 'eligible');
@@ -346,7 +380,7 @@ void main() {
     expect(await held(operation), isTrue);
   });
 
-  test("after a 410, a change to a contact LoFi held died with the log, and one LoFi cannot read goes with the purge, reported", () async {
+  test("after a 410, a change to a contact LoFi held died with the log, and one LoFi cannot read goes with the purge, counted in its notice", () async {
     final unsynced = <Qso>[];
     final operation = await member(state: 'shared', pendingBands: ['40m', '15m'], unsynced: unsynced);
     final [edited, unreadable] = unsynced;
@@ -370,8 +404,8 @@ void main() {
     await sync.runOnce();
 
     expect(await held(operation), isFalse);
-    expect(errors.single.toString(), contains(unreadable.uuid));
-    expect(errors.single.toString(), isNot(contains(edited.uuid)), reason: 'LoFi held that contact; only the edit is lost');
+    expect(purges.single.lost, [unreadable.uuid], reason: 'LoFi held the edited contact; only the edit is lost');
+    expect(errors, isEmpty, reason: 'the purge notice tells of the loss; a generic error on top would say it twice');
   });
 
   test('a contact LoFi never held holds the purge however often it is refused, outside a 410', () async {
@@ -416,6 +450,7 @@ void main() {
 
     expect(await held(operation), isFalse);
     expect(errors, isEmpty);
+    expect(purges.single.lost, isEmpty);
   });
 
   test('a request pending when the sharing ended goes, and nothing is said of it', () async {

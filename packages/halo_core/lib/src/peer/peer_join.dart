@@ -115,11 +115,13 @@ Future<PeerMessage> answerJoin(
     if (refused['status'] == 'removed') return PeerMessage.joinRefused('removed');
   }
 
+  final stationCall = asQsonString((await OperationsRepository(db).get(uuid))?.data['stationCall']);
   return PeerMessage.joinedAs(
     {
       'operation': {
         'uuid': uuid,
         'title': ?share.title,
+        if (stationCall != null && stationCall.isNotEmpty) 'stationCall': stationCall,
         'sharing': {'state': 'shared', 'ownerTag': ?ownerTag, 'ownerCall': ?share.call},
       },
       'member': await shared.member(uuid, deviceTag),

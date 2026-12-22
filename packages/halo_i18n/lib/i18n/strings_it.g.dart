@@ -579,7 +579,6 @@ class _Translations$activitiesView$it extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Non ancora sincronizzato';
 	@override String get joinCodeWaiting => 'Il codice arriva quando questo dispositivo si sincronizza.';
 	@override String get newJoinCode => 'Nuovo Codice';
-	@override String get copyJoinCode => 'Copia codice';
 	@override String get copiedJoinCode => 'Codice di invito copiato';
 	@override String get sharingAutoAdmit => 'Accetta tutte le nuove richieste come “visualizzatore”';
 	@override String get sharingAutoAdmitOn => 'Chiunque abbia il codice di invito viene aggiunto come “visualizzatore”, senza chiedere';
@@ -588,8 +587,6 @@ class _Translations$activitiesView$it extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'Richieste';
 	@override String get sharingMembers => 'Membri';
 	@override String get sharingRemoved => 'Rimossi';
-	@override String sharingDevice({required Object id}) => 'Dispositivo #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Dispositivo #${id} - ${name}';
 	@override String get sharingViewer => 'Visualizzatore';
 	@override String get sharingLogger => 'Logger';
 	@override String get sharingEditor => 'Editor';
@@ -1800,7 +1797,6 @@ class _Translations$sharedOperations$it extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} chiede di unirsi';
 	@override String requestTo({required Object call, required Object title}) => '${call} chiede di unirsi a ${title}';
 	@override String get requestOpen => 'Apri';
-	@override String joinedTo({required Object title}) => 'Ti sei unito a ${title}';
 	@override String declinedFor({required Object owner}) => 'La tua richiesta di unirti all\'operazione condivisa di ${owner} è stata rifiutata';
 	@override String get declined => 'La tua richiesta di unirti a un\'operazione condivisa è stata rifiutata';
 	@override String recoverFrom({required Object title, required Object device}) => 'Recuperare ${title} da ${device}?';
@@ -7621,7 +7617,6 @@ extension on TranslationsIt {
 			'activitiesView.joinCodeNotSynced' => 'Non ancora sincronizzato',
 			'activitiesView.joinCodeWaiting' => 'Il codice arriva quando questo dispositivo si sincronizza.',
 			'activitiesView.newJoinCode' => 'Nuovo Codice',
-			'activitiesView.copyJoinCode' => 'Copia codice',
 			'activitiesView.copiedJoinCode' => 'Codice di invito copiato',
 			'activitiesView.sharingAutoAdmit' => 'Accetta tutte le nuove richieste come “visualizzatore”',
 			'activitiesView.sharingAutoAdmitOn' => 'Chiunque abbia il codice di invito viene aggiunto come “visualizzatore”, senza chiedere',
@@ -7630,8 +7625,6 @@ extension on TranslationsIt {
 			'activitiesView.sharingRequests' => 'Richieste',
 			'activitiesView.sharingMembers' => 'Membri',
 			'activitiesView.sharingRemoved' => 'Rimossi',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Dispositivo #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Dispositivo #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Visualizzatore',
 			'activitiesView.sharingLogger' => 'Logger',
 			'activitiesView.sharingEditor' => 'Editor',
@@ -8031,11 +8024,11 @@ extension on TranslationsIt {
 			'settings.cluster.serverOther' => 'Altro',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Ancora nessun host inserito, quindi gli spots vanno a ${node}',
 			'settings.cluster.customHost' => 'Server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Porta',
 			'settings.cluster.password' => 'Password',
 			'settings.cluster.passwordDescription' => 'Solo se necessaria',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Password memorizzata per ${node}',
 			'settings.cluster.scrollback' => 'Righe conservate',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} righe',
@@ -8545,11 +8538,11 @@ extension on TranslationsIt {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'il servizio di accesso ha rifiutato di scambiare il codice (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'il servizio di accesso ha risposto senza i token',
 			'settings.accounts.noKeyringTitle' => 'Impossibile salvare gli accessi agli account',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger non riesce a raggiungere un servizio portachiavi su questo computer, quindi gli accessi agli account non possono essere salvati né letti — la connessione di un account fallirà finché il problema non sarà risolto. Installa e avvia **gnome-keyring**, **KWallet** o **KeePassXC**, oppure sblocca il portachiavi che hai già, poi riavvia. Logging, esportazioni e file di dati non ne risentono; la sincronizzazione del log resta disattivata nel frattempo.',
 			'settings.accounts.noKeyringInline' => 'Impossibile salvare gli accessi: il portachiavi di questo computer non è raggiungibile. Installa e avvia gnome-keyring, KWallet o KeePassXC, oppure sblocca quello che hai.',
 			'settings.accounts.noSecureStorageInline' => 'Impossibile salvare gli accessi: l\'archiviazione sicura di questo computer non è raggiungibile.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'Configurazione Stazione & Controllo CAT',
 			'settings.station.none' => 'Nessun apparato configurato',
 			'settings.station.add' => 'Aggiungi',
@@ -9059,11 +9052,11 @@ extension on TranslationsIt {
 			'settings.station.statusConnecting' => 'Connessione in corso…',
 			'settings.station.statusDisconnecting' => 'Disconnessione in corso…',
 			'settings.station.statusError' => 'Connessione fallita',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Impostazioni attuali della radio',
 			'settings.station.antennaBands' => 'Bande',
 			'settings.station.antennaType' => 'Tipo di antenna',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Scegli un tipo di antenna',
 			'settings.station.antennaTypes.dipole' => 'Dipolo',
 			'settings.station.antennaTypes.vertical' => 'Verticale',
@@ -9573,11 +9566,11 @@ extension on TranslationsIt {
 			'commands.settingSecretUnset' => '(non impostato)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selezionati',
 			'commands.settingExpectsOnOff' => 'on o off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'uno tra: ${choices}',
 			'commands.settingExpectsNumber' => 'un numero',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” non è più disponibile',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Nessuna radio connessa può manipolare in CW',
 			'commands.noKeyer' => 'Nessuna radio connessa può manipolare in CW o riprodurre memorie vocali',
 			'commands.keyerNeedsOperation' => 'Apri un\'operazione per usare il keyer CW',
@@ -10087,11 +10080,11 @@ extension on TranslationsIt {
 			'offline.retryDisabled' => 'La sincronizzazione è disattivata, quindi non c\'è nulla con cui fare una prova.',
 			'offline.syncService' => 'Ham2K LoFi Sync',
 			'offline.retryInFlight' => 'Tentativo già in corso — attendi.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Impostazioni di base per tutte le esportazioni, con modelli separati di nome file e titolo per le attività con referenze e per le altre attività. Ogni tipo di esportazione può fornire i propri valori predefiniti o le proprie impostazioni personalizzate.',
 			'exportSettings.referenceActivities' => 'Attività con Referenze',
 			'exportSettings.otherActivities' => 'Altre Attività',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'Campi ADIF',
 			'exportSettings.loadFailed' => 'Impossibile caricare le impostazioni di esportazione.',
 			'exportSettings.retry' => 'Riprova',
@@ -10155,7 +10148,6 @@ extension on TranslationsIt {
 			'sharedOperations.request' => ({required Object call}) => '${call} chiede di unirsi',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} chiede di unirsi a ${title}',
 			'sharedOperations.requestOpen' => 'Apri',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'Ti sei unito a ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'La tua richiesta di unirti all\'operazione condivisa di ${owner} è stata rifiutata',
 			'sharedOperations.declined' => 'La tua richiesta di unirti a un\'operazione condivisa è stata rifiutata',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Recuperare ${title} da ${device}?',

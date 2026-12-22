@@ -574,7 +574,6 @@ class _Translations$activitiesView$zh extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => '尚未同步';
 	@override String get joinCodeWaiting => '此设备同步后即会显示加入码。';
 	@override String get newJoinCode => '新加入码';
-	@override String get copyJoinCode => '复制加入码';
 	@override String get copiedJoinCode => '已复制加入码';
 	@override String get sharingAutoAdmit => '以“查看者”身份接受所有新请求';
 	@override String get sharingAutoAdmitOn => '任何持有加入码的人都会直接以“查看者”身份加入，无需询问';
@@ -583,8 +582,6 @@ class _Translations$activitiesView$zh extends Translations$activitiesView$en {
 	@override String get sharingRequests => '请求';
 	@override String get sharingMembers => '成员';
 	@override String get sharingRemoved => '已移除';
-	@override String sharingDevice({required Object id}) => '设备 #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => '设备 #${id} - ${name}';
 	@override String get sharingViewer => '查看者';
 	@override String get sharingLogger => '记录员';
 	@override String get sharingEditor => '编辑者';
@@ -1764,7 +1761,6 @@ class _Translations$sharedOperations$zh extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} 申请加入';
 	@override String requestTo({required Object call, required Object title}) => '${call} 申请加入 ${title}';
 	@override String get requestOpen => '打开';
-	@override String joinedTo({required Object title}) => '您已加入 ${title}';
 	@override String declinedFor({required Object owner}) => '您加入 ${owner} 的共享操作的申请已被拒绝';
 	@override String get declined => '您加入共享操作的申请已被拒绝';
 	@override String recoverFrom({required Object device, required Object title}) => '从 ${device} 恢复 ${title}？';
@@ -7478,7 +7474,6 @@ extension on TranslationsZh {
 			'activitiesView.joinCodeNotSynced' => '尚未同步',
 			'activitiesView.joinCodeWaiting' => '此设备同步后即会显示加入码。',
 			'activitiesView.newJoinCode' => '新加入码',
-			'activitiesView.copyJoinCode' => '复制加入码',
 			'activitiesView.copiedJoinCode' => '已复制加入码',
 			'activitiesView.sharingAutoAdmit' => '以“查看者”身份接受所有新请求',
 			'activitiesView.sharingAutoAdmitOn' => '任何持有加入码的人都会直接以“查看者”身份加入，无需询问',
@@ -7487,8 +7482,6 @@ extension on TranslationsZh {
 			'activitiesView.sharingRequests' => '请求',
 			'activitiesView.sharingMembers' => '成员',
 			'activitiesView.sharingRemoved' => '已移除',
-			'activitiesView.sharingDevice' => ({required Object id}) => '设备 #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => '设备 #${id} - ${name}',
 			'activitiesView.sharingViewer' => '查看者',
 			'activitiesView.sharingLogger' => '记录员',
 			'activitiesView.sharingEditor' => '编辑者',
@@ -7888,11 +7881,11 @@ extension on TranslationsZh {
 			'settings.cluster.serverOther' => '其他',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => '尚未输入主机，因此 Spot 发往 ${node}',
 			'settings.cluster.customHost' => '服务器',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => '端口',
 			'settings.cluster.password' => '密码',
 			'settings.cluster.passwordDescription' => '仅在需要时填写',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => '已保存 ${node} 的密码',
 			'settings.cluster.scrollback' => '保留行数',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} 行',
@@ -8402,11 +8395,11 @@ extension on TranslationsZh {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => '登录服务拒绝兑换授权码（HTTP ${status}：${code}）',
 			'settings.accounts.tokenReplyUnreadable' => '登录服务的回复中没有令牌',
 			'settings.accounts.noKeyringTitle' => '无法保存账户登录信息',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger 无法访问此电脑上的密钥环服务，因此无法存储或读取账户登录信息——在解决此问题之前，连接账户将会失败。请安装并启动 **gnome-keyring**、**KWallet** 或 **KeePassXC**，或解锁您现有的密钥环，然后重新启动。记录、导出和数据文件不受影响；在此期间日志同步保持关闭。',
 			'settings.accounts.noKeyringInline' => '无法保存登录信息：无法访问此电脑的密钥环。请安装并启动 gnome-keyring、KWallet 或 KeePassXC，或解锁您现有的密钥环。',
 			'settings.accounts.noSecureStorageInline' => '无法保存登录信息：无法访问此电脑的安全存储。',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => '台站配置与 CAT 控制',
 			'settings.station.none' => '未配置器材',
 			'settings.station.add' => '添加',
@@ -8916,11 +8909,11 @@ extension on TranslationsZh {
 			'settings.station.statusConnecting' => '正在连接…',
 			'settings.station.statusDisconnecting' => '正在断开连接…',
 			'settings.station.statusError' => '连接失败',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => '当前电台设置',
 			'settings.station.antennaBands' => '波段',
 			'settings.station.antennaType' => '天线类型',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => '请选择天线类型',
 			'settings.station.antennaTypes.dipole' => '偶极天线',
 			'settings.station.antennaTypes.vertical' => '垂直天线',
@@ -9430,11 +9423,11 @@ extension on TranslationsZh {
 			'commands.settingSecretUnset' => '（未设置）',
 			'commands.settingSelectedCount' => ({required Object count}) => '已选择 ${count} 个',
 			'commands.settingExpectsOnOff' => 'on 或 off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '以下之一：${choices}',
 			'commands.settingExpectsNumber' => '一个数字',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”已不再可用',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => '没有已连接的电台能键控 CW',
 			'commands.noKeyer' => '没有已连接的电台能键控 CW 或播放语音存储',
 			'commands.keyerNeedsOperation' => '请打开一个操作以使用 CW 键控器',
@@ -9944,11 +9937,11 @@ extension on TranslationsZh {
 			'offline.retryDisabled' => '同步已关闭，因此没有可用于探测的服务。',
 			'offline.syncService' => 'Ham2K LoFi 同步',
 			'offline.retryInFlight' => '正在尝试——请稍候。',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => '所有导出的基本设置，参考活动和其他活动分别使用各自的文件名和标题模板。每种导出类型都可以提供自己的默认设置或自定义设置。',
 			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'ADIF 字段',
 			'exportSettings.loadFailed' => '无法加载导出设置。',
 			'exportSettings.retry' => '重试',
@@ -10012,7 +10005,6 @@ extension on TranslationsZh {
 			'sharedOperations.request' => ({required Object call}) => '${call} 申请加入',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} 申请加入 ${title}',
 			'sharedOperations.requestOpen' => '打开',
-			'sharedOperations.joinedTo' => ({required Object title}) => '您已加入 ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => '您加入 ${owner} 的共享操作的申请已被拒绝',
 			'sharedOperations.declined' => '您加入共享操作的申请已被拒绝',
 			'sharedOperations.recoverFrom' => ({required Object device, required Object title}) => '从 ${device} 恢复 ${title}？',

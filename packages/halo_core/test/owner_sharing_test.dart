@@ -42,7 +42,7 @@ class _Transport {
 
   List<(String, Map<String, dynamic>)> sharingCalls() => [
     for (final call in calls)
-      if (const {'startSharing', 'rotateJoinCode', 'getSharing', 'setAutoAdmit'}.contains(call.$1)) call,
+      if (const {'startSharing', 'rotateJoinCode', 'getSharing', 'setAutoAdmit', 'endSharing'}.contains(call.$1)) call,
   ];
 }
 
@@ -415,6 +415,126 @@ void main() {
     test("is the owner's alone", () async {
       await shared.put(SharedOperationsCompanion.insert(uuid: op, role: 'member', state: 'shared', learnedFrom: 'lofi'));
       expect(() => sharing.setAutoAdmit(op, on: true), throwsStateError);
+    });
+  });
+
+  group('ending it', () {
+    Future<void> sharedOnLofi() async {
+      await sharing.start(op, ownerTag: _account);
+      await shared.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null)));
+    }
+
+    test('ends here at once: the record says so for the owner\'s other devices, and the code goes off the air', () async {
+      await sharedOnLofi();
+
+      await sharing.end(op);
+
+      final record = asQsonMap((await operations.get(op))!.data['sharing'])!;
+      expect(record['state'], 'ended');
+      expect(record['endedAt'], isA<String>());
+      expect((await shared.get(op))!.state, 'ended');
+      expect(await shareOnAir(db, op), isNull, reason: 'an ended sharing admits nobody, so its code must not be handed out');
+    });
+
+    test('goes up to LoFi under the stamp it was made at, once', () async {
+      await sharedOnLofi();
+      await sharing.end(op);
+      final at = pendingSharingOf((await shared.get(op))!)!.at;
+      transport.answer = (method, args) => {
+        'sharing': {'state': 'ended'},
+        'code': null,
+      };
+
+      await sync.runOnce();
+      await sync.runOnce();
+
+      expect(transport.sharingCalls().map((c) => (c.$1, c.$2['uuid'], c.$2['at'])), [('endSharing', op, at)]);
+      expect((await shared.get(op))!.pendingSharing, isNull);
+    });
+
+    test('LoFi answering ended needs nothing more', () async {
+      await sharedOnLofi();
+      await sharing.end(op);
+      transport.answer = (method, args) => {'error': 'Conflict', 'error_status': 409, 'code': 'ended'};
+
+      await sync.runOnce();
+
+      final row = (await shared.get(op))!;
+      expect((row.state, row.pendingSharing), ('ended', null));
+    });
+
+    test('an end LoFi answers not_shared goes up again with the refresh: a member admitted in the room may still carry the sharing up live', () async {
+      await sharing.start(op, ownerTag: _account);
+      await sharing.end(op);
+      transport.answer = (method, args) =>
+          method == 'listSharedOperations' ? {'shared_operations': <Object>[]} : {'error': 'Conflict', 'error_status': 409, 'code': 'not_shared'};
+
+      await sync.runOnce();
+      await sync.runOnce();
+      expect(transport.sharingCalls(), hasLength(1), reason: 'not once per logged contact');
+      expect(pendingSharingOf((await shared.get(op))!)?.call, 'end');
+
+      sync.notifyMembershipChanged();
+      await sync.runOnce();
+      expect(transport.sharingCalls(), hasLength(2));
+    });
+
+    test('an end LoFi still answers not_shared once the carrying window is over needs nothing more', () async {
+      await sharing.start(op, ownerTag: _account);
+      await sharing.end(op);
+      final old = realNowMillis() - SharedOperationSync.unconfirmedMembershipLimit.inMilliseconds - 1;
+      await shared.patch(op, SharedOperationsCompanion(pendingSharing: Value(encodePendingSharing((call: 'end', at: old, autoAdmitAt: null)))));
+      transport.answer = (method, args) => {'error': 'Conflict', 'error_status': 409, 'code': 'not_shared'};
+
+      await sync.runOnce();
+
+      expect((await shared.get(op))!.pendingSharing, isNull);
+    });
+
+    test("an end made on another of the owner's devices, arriving in the record, ends the sharing here too", () async {
+      await sharedOnLofi();
+      final operation = (await operations.get(op))!;
+      await operations.saveData(
+        Operation(
+          uuid: op,
+          data: {
+            ...operation.data,
+            'sharing': {...asQsonMap(operation.data['sharing'])!, 'state': 'ended'},
+          },
+        ),
+        followRefs: false,
+        lifecycleOnly: true,
+      );
+
+      await sync.runOnce();
+
+      final row = (await shared.get(op))!;
+      expect((row.state, row.pendingSharing), ('ended', null));
+      expect(await shareOnAir(db, op), isNull, reason: 'its code would go on admitting devices in the room');
+      expect(transport.sharingCalls().map((c) => c.$1), [
+        'endSharing',
+      ], reason: 'the device that ended it may never sync again, and LoFi would go on admitting members');
+    });
+
+    test('any other refusal keeps the end to carry: members would keep logging into a sharing the owner ended', () async {
+      await sharedOnLofi();
+      await sharing.end(op);
+      transport.answer = (method, args) => {'error': 'Bad Gateway', 'error_status': 502};
+
+      await sync.runOnce();
+
+      expect(pendingSharingOf((await shared.get(op))!)?.call, 'end');
+    });
+
+    test('an ended sharing ends no further, and a member cannot end it', () async {
+      await sharedOnLofi();
+      await sharing.end(op);
+      expect(() => sharing.end(op), throwsStateError);
+      expect(() => sharing.rotate(op), throwsStateError);
+
+      final other = (await operations.create(stationCall: 'KI2D', userTitle: 'Theirs')).uuid;
+      await shared.put(SharedOperationsCompanion.insert(uuid: other, role: 'member', state: 'shared', learnedFrom: 'lofi'));
+      expect(() => sharing.end(other), throwsStateError);
     });
   });
 

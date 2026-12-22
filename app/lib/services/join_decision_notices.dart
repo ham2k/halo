@@ -52,7 +52,7 @@ void listenForJoinDecisions(HaLoServices services) {
         late final StreamSubscription<Operation?> arrival;
         arrival = services.operations.watchOperation(uuid).where((record) => record != null && !record.deleted).take(1).listen((record) {
           if (identical(awaitingLog[uuid], arrival)) awaitingLog.remove(uuid);
-          _tellJoined(services, uuid, title: shareTitleOf(record!), owner: row.ownerCall);
+          _tellJoined(services, uuid, record: record!, level: row.level, owner: row.ownerCall);
         }, onError: (Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'sharing:decisions'));
         unawaited(awaitingLog[uuid]?.cancel());
         awaitingLog[uuid] = arrival;
@@ -80,8 +80,23 @@ const _declinedPrefix = 'sharing:declined:';
   return null;
 }
 
-void _tellJoined(HaLoServices services, String operation, {required String? title, required String? owner}) {
+void _tellJoined(HaLoServices services, String operation, {required Operation record, required String? level, required String? owner}) {
   final strings = t.sharedOperations;
+  // Named as the operation list names it, the station call first, in a code
+  // span: the notice is markdown, and a title is the operator's own text.
+  // A backtick in it would end the span.
+  final station = record.stationCall;
+  final title = shareTitleOf(record);
+  final name = [if (station.isNotEmpty) station, if (title != null && title != station) title].join(' ').replaceAll('`', "'");
+  final accepted = strings.joinedAs;
+  final text = name.isEmpty
+      ? (owner != null ? strings.joinedFor(owner: owner) : strings.joined)
+      : switch (level) {
+          'log' => accepted.log(title: name),
+          'edit' => accepted.edit(title: name),
+          'manage' => accepted.manage(title: name),
+          _ => accepted.watch(title: name),
+        };
   final key = '$_joinedPrefix$operation';
   services.statusBar.dismissNotice(joinOutcomeNoticeKey);
   services.statusBar.showNotice(
@@ -90,7 +105,7 @@ void _tellJoined(HaLoServices services, String operation, {required String? titl
     // Its Open is the point of it, and no action survives a restart; the
     // operation list shows the operation by then.
     persist: false,
-    text: title != null ? strings.joinedTo(title: title) : (owner != null ? strings.joinedFor(owner: owner) : strings.joined),
+    text: text,
     actions: [
       StatusBarAction(
         label: strings.requestOpen,

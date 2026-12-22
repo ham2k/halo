@@ -70,9 +70,9 @@ void main() {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await tester.tap(find.text('K7Q 2XM'));
-    await tester.tap(find.bySemanticsLabel(strings.copyJoinCode));
+    await tester.tap(find.bySemanticsLabel(strings.copyJoinLink));
     await settle();
-    expect(copied, ['K7Q2XM', 'K7Q2XM'], reason: 'the code itself copies as well as its button');
+    expect(copied, ['K7Q2XM', 'com.ham2k:///join?code=K7Q2XM'], reason: 'the code copies as typed for JOIN, the link as a link the join reads');
     expect(find.bySemanticsLabel(strings.joinCodeNotSynced), findsOneWidget, reason: 'a change long past waiting for LoFi');
 
     await tester.runAsync(() => services.sharedOperations.patch(op, const SharedOperationsCompanion(pendingSharing: Value(null))));

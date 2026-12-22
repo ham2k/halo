@@ -189,15 +189,17 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
       ShareMenuEntry.placeholder || ShareMenuEntry.none => ListTile(enabled: false, leading: const Icon(MdiIcons.shareVariant), title: Text(t.share)),
       ShareMenuEntry.share || ShareMenuEntry.needsAccount => ListTile(
         enabled: entry == ShareMenuEntry.share,
-        leading: const Icon(MdiIcons.shareVariant),
+        leading: const Icon(MdiIcons.accountGroup),
         title: Text(t.shareOperation),
         onTap: () => open(() => _share(operation.uuid)),
       ),
       // With no row yet, on another of the owner's devices: the start takes
       // one for the sharing the record carries.
       ShareMenuEntry.sharing => ListTile(
-        leading: const Icon(MdiIcons.shareVariant),
-        title: Text(t.sharingOperation),
+        leading: const Icon(MdiIcons.accountGroup),
+        // A manager's device opens the same pane, as a member of someone
+        // else's operation.
+        title: Text(sharing == null || sharing.role == 'owner' ? t.sharingOperation : t.sharedOperationMenu),
         onTap: () => open(() => sharing == null ? _share(operation.uuid) : showJoinCodeDialog(context, widget.services, operation.uuid)),
       ),
     };
@@ -587,6 +589,17 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                 },
               ),
             if (shareEntry != ShareMenuEntry.none) _shareRow(dialogContext, shareEntry, operation, sharing),
+            // A manager's Sharing… pane carries the same options.
+            if (shareEntry != ShareMenuEntry.sharing &&
+                canLeaveSharedOperation(sharing, experiment: services.settings.experimentEnabled(kSharedOperationsExperiment)))
+              ListTile(
+                leading: const Icon(MdiIcons.accountGroup),
+                title: Text(t.sharedOperationMenu),
+                onTap: () {
+                  Navigator.of(dialogContext).pop();
+                  unawaited(showMemberSharingDialog(context, widget.services, operation.uuid));
+                },
+              ),
             ListTile(enabled: false, leading: Icon(MdiIcons.archiveOutline), title: Text(t.archive)),
             if (operation.deleted)
               ListTile(

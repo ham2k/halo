@@ -1257,8 +1257,8 @@ class Translations$activitiesView$en {
 	/// en: 'Share Operation…'
 	String get shareOperation => 'Share Operation…';
 
-	/// en: 'Sharing…'
-	String get sharingOperation => 'Sharing…';
+	/// en: 'Sharing Operation…'
+	String get sharingOperation => 'Sharing Operation…';
 
 	/// en: 'Shared Operation'
 	String get sharedOperation => 'Shared Operation';
@@ -1266,11 +1266,14 @@ class Translations$activitiesView$en {
 	/// en: 'Operator'
 	String get operatorTitle => 'Operator';
 
-	/// en: 'Join Code'
-	String get joinCode => 'Join Code';
+	/// en: 'Invite Others'
+	String get joinCode => 'Invite Others';
 
-	/// en: 'Others can join this operation using this code'
-	String get joinCodeHint => 'Others can join this operation using this code';
+	/// en: 'Users can enter the command `JOIN` on their apps and this code:'
+	String get joinCodeHint => 'Users can enter the command `JOIN` on their apps and this code:';
+
+	/// en: 'Or open this link or QR code'
+	String get joinLinkHint => 'Or open this link or QR code';
 
 	/// en: 'Not synced yet'
 	String get joinCodeNotSynced => 'Not synced yet';
@@ -1278,17 +1281,20 @@ class Translations$activitiesView$en {
 	/// en: 'The code arrives once this device syncs.'
 	String get joinCodeWaiting => 'The code arrives once this device syncs.';
 
-	/// en: 'New Code'
-	String get newJoinCode => 'New Code';
+	/// en: 'Reset'
+	String get newJoinCode => 'Reset';
 
-	/// en: 'Copy code'
-	String get copyJoinCode => 'Copy code';
+	/// en: 'Copy link'
+	String get copyJoinLink => 'Copy link';
 
 	/// en: 'Copied the join code'
 	String get copiedJoinCode => 'Copied the join code';
 
-	/// en: 'Accept all new requests as “viewer”'
-	String get sharingAutoAdmit => 'Accept all new requests as “viewer”';
+	/// en: 'Copied the join link'
+	String get copiedJoinLink => 'Copied the join link';
+
+	/// en: 'Auto-accept new members'
+	String get sharingAutoAdmit => 'Auto-accept new members';
 
 	/// en: 'Anyone with the join code is added as a “viewer”, without asking'
 	String get sharingAutoAdmitOn => 'Anyone with the join code is added as a “viewer”, without asking';
@@ -1305,14 +1311,11 @@ class Translations$activitiesView$en {
 	/// en: 'Members'
 	String get sharingMembers => 'Members';
 
+	/// en: 'Nobody has joined yet'
+	String get sharingNoMembers => 'Nobody has joined yet';
+
 	/// en: 'Removed'
 	String get sharingRemoved => 'Removed';
-
-	/// en: 'Device #${id}'
-	String sharingDevice({required Object id}) => 'Device #${id}';
-
-	/// en: 'Device #${id} - ${name}'
-	String sharingDeviceNamed({required Object id, required Object name}) => 'Device #${id} - ${name}';
 
 	/// en: 'Viewer'
 	String get sharingViewer => 'Viewer';
@@ -1326,8 +1329,20 @@ class Translations$activitiesView$en {
 	/// en: 'Manager'
 	String get sharingManager => 'Manager';
 
+	/// en: 'Approve'
+	String get sharingApprove => 'Approve';
+
 	/// en: 'Decline'
 	String get sharingDecline => 'Decline';
+
+	/// en: 'Decline this request'
+	String get sharingDeclineTitle => 'Decline this request';
+
+	/// en: 'The device can ask to join again later.'
+	String get sharingDeclineBody => 'The device can ask to join again later.';
+
+	/// en: 'Name for this device'
+	String get sharingDeviceName => 'Name for this device';
 
 	/// en: 'Remove'
 	String get sharingRemove => 'Remove';
@@ -1340,6 +1355,63 @@ class Translations$activitiesView$en {
 
 	/// en: 'Another decision about this member came first.'
 	String get sharingRefusedText => 'Another decision about this member came first.';
+
+	/// en: 'This operation's sharing has ended.'
+	String get sharingEnded => 'This operation\'s sharing has ended.';
+
+	/// en: 'Options'
+	String get sharingOptions => 'Options';
+
+	/// en: 'Shared Operation…'
+	String get sharedOperationMenu => 'Shared Operation…';
+
+	/// en: 'Operation'
+	String get sharingOperationBand => 'Operation';
+
+	/// en: 'Owner'
+	String get sharingOwner => 'Owner';
+
+	/// en: 'Managers'
+	String get sharingManagers => 'Managers';
+
+	/// en: 'No managers'
+	String get sharingNoManagers => 'No managers';
+
+	/// en: 'Your access level: **${role}**'
+	String sharingYourRole({required Object role}) => 'Your access level: **${role}**';
+
+	/// en: 'Your request to join is waiting for approval'
+	String get sharingWaiting => 'Your request to join is waiting for approval';
+
+	/// en: 'Stop Sharing…'
+	String get endSharing => 'Stop Sharing…';
+
+	/// en: 'Stop sharing this operation'
+	String get endSharingTitle => 'Stop sharing this operation';
+
+	/// en: 'Members lose access to the operation once their contacts have been synced. The operation stays in your logs. This cannot be undone.'
+	String get endSharingBody => 'Members lose access to the operation once their contacts have been synced.\n\nThe operation stays in your logs.\n\nThis cannot be undone.';
+
+	/// en: 'Stop Sharing'
+	String get endSharingConfirm => 'Stop Sharing';
+
+	/// en: 'Could not stop sharing this operation'
+	String get endSharingFailed => 'Could not stop sharing this operation';
+
+	/// en: 'Leave Shared Operation…'
+	String get leaveSharedOperation => 'Leave Shared Operation…';
+
+	/// en: 'Leave Shared Operation'
+	String get leaveSharedOperationTitle => 'Leave Shared Operation';
+
+	/// en: 'This operation leaves this device once its contacts are safely synced. You can join again later with a current code.'
+	String get leaveSharedOperationBody => 'This operation leaves this device once its contacts are safely synced. You can join again later with a current code.';
+
+	/// en: 'Leave'
+	String get leaveSharedOperationConfirm => 'Leave';
+
+	/// en: 'Could not leave this operation'
+	String get leaveSharedOperationFailed => 'Could not leave this operation';
 
 	/// en: 'Archive'
 	String get archive => 'Archive';
@@ -4105,8 +4177,7 @@ class Translations$sharedOperations$en {
 	/// en: 'Open'
 	String get requestOpen => 'Open';
 
-	/// en: 'You joined ${title}'
-	String joinedTo({required Object title}) => 'You joined ${title}';
+	late final Translations$sharedOperations$joinedAs$en joinedAs = Translations$sharedOperations$joinedAs$en.internal(_root);
 
 	/// en: 'Your request to join ${owner}’s shared operation was declined'
 	String declinedFor({required Object owner}) => 'Your request to join ${owner}’s shared operation was declined';
@@ -10387,6 +10458,27 @@ class Translations$keyboardShortcuts$platform$en {
 	String get android => 'Android';
 }
 
+// Path: sharedOperations.joinedAs
+class Translations$sharedOperations$joinedAs$en {
+	Translations$sharedOperations$joinedAs$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'You've been accepted as viewer on operation `${title}`'
+	String watch({required Object title}) => 'You\'ve been accepted as viewer on operation `${title}`';
+
+	/// en: 'You've been accepted as logger on operation `${title}`'
+	String log({required Object title}) => 'You\'ve been accepted as logger on operation `${title}`';
+
+	/// en: 'You've been accepted as editor on operation `${title}`'
+	String edit({required Object title}) => 'You\'ve been accepted as editor on operation `${title}`';
+
+	/// en: 'You've been accepted as manager on operation `${title}`'
+	String manage({required Object title}) => 'You\'ve been accepted as manager on operation `${title}`';
+}
+
 // Path: sharedOperations.proposed
 class Translations$sharedOperations$proposed$en {
 	Translations$sharedOperations$proposed$en.internal(this._root);
@@ -10461,6 +10553,15 @@ class Translations$sharedOperations$ended$en {
 	/// en: 'Could not keep a copy of ${title}. Try again?'
 	String notKept({required Object title}) => 'Could not keep a copy of ${title}. Try again?';
 
+	/// en: 'Could not keep a copy of ${title}: this device is not signed in to an account'
+	String noAccount({required Object title}) => 'Could not keep a copy of ${title}: this device is not signed in to an account';
+
+	/// en: 'Could not keep a copy of ${title}: it is not offered to this device'
+	String notEligible({required Object title}) => 'Could not keep a copy of ${title}: it is not offered to this device';
+
+	/// en: 'Could not keep a copy of ${title}: its owner deleted it'
+	String deleted({required Object title}) => 'Could not keep a copy of ${title}: its owner deleted it';
+
 	/// en: 'a shared operation'
 	String get untitled => 'a shared operation';
 
@@ -10472,6 +10573,12 @@ class Translations$sharedOperations$ended$en {
 
 	/// en: 'Removed ${title} from this device: you left it'
 	String purgedLeft({required Object title}) => 'Removed ${title} from this device: you left it';
+
+	/// en: '(one) {Removed ${title} from this device. ${n} contact never reached the sync server and was lost} (other) {Removed ${title} from this device. ${n} contacts never reached the sync server and were lost}'
+	String purgedLost({required num count, required Object title, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count,
+		one: 'Removed ${title} from this device. ${n} contact never reached the sync server and was lost',
+		other: 'Removed ${title} from this device. ${n} contacts never reached the sync server and were lost',
+	);
 }
 
 // Path: sharedOperations.refused
@@ -15738,34 +15845,58 @@ extension on Translations {
 			'activitiesView.operationDetails' => 'Operation Details',
 			'activitiesView.share' => 'Share',
 			'activitiesView.shareOperation' => 'Share Operation…',
-			'activitiesView.sharingOperation' => 'Sharing…',
+			'activitiesView.sharingOperation' => 'Sharing Operation…',
 			'activitiesView.sharedOperation' => 'Shared Operation',
 			'activitiesView.operatorTitle' => 'Operator',
-			'activitiesView.joinCode' => 'Join Code',
-			'activitiesView.joinCodeHint' => 'Others can join this operation using this code',
+			'activitiesView.joinCode' => 'Invite Others',
+			'activitiesView.joinCodeHint' => 'Users can enter the command `JOIN` on their apps and this code:',
+			'activitiesView.joinLinkHint' => 'Or open this link or QR code',
 			'activitiesView.joinCodeNotSynced' => 'Not synced yet',
 			'activitiesView.joinCodeWaiting' => 'The code arrives once this device syncs.',
-			'activitiesView.newJoinCode' => 'New Code',
-			'activitiesView.copyJoinCode' => 'Copy code',
+			'activitiesView.newJoinCode' => 'Reset',
+			'activitiesView.copyJoinLink' => 'Copy link',
 			'activitiesView.copiedJoinCode' => 'Copied the join code',
-			'activitiesView.sharingAutoAdmit' => 'Accept all new requests as “viewer”',
+			'activitiesView.copiedJoinLink' => 'Copied the join link',
+			'activitiesView.sharingAutoAdmit' => 'Auto-accept new members',
 			'activitiesView.sharingAutoAdmitOn' => 'Anyone with the join code is added as a “viewer”, without asking',
 			'activitiesView.sharingAutoAdmitOff' => 'Each member has to be approved manually',
 			'activitiesView.shareFailed' => 'Could not share this operation',
 			'activitiesView.sharingRequests' => 'Requests',
 			'activitiesView.sharingMembers' => 'Members',
+			'activitiesView.sharingNoMembers' => 'Nobody has joined yet',
 			'activitiesView.sharingRemoved' => 'Removed',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Device #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Device #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Viewer',
 			'activitiesView.sharingLogger' => 'Logger',
 			'activitiesView.sharingEditor' => 'Editor',
 			'activitiesView.sharingManager' => 'Manager',
+			'activitiesView.sharingApprove' => 'Approve',
 			'activitiesView.sharingDecline' => 'Decline',
+			'activitiesView.sharingDeclineTitle' => 'Decline this request',
+			'activitiesView.sharingDeclineBody' => 'The device can ask to join again later.',
+			'activitiesView.sharingDeviceName' => 'Name for this device',
 			'activitiesView.sharingRemove' => 'Remove',
 			'activitiesView.sharingLetBackIn' => 'Let back in',
 			'activitiesView.sharingRefusedTitle' => 'Member not changed',
 			'activitiesView.sharingRefusedText' => 'Another decision about this member came first.',
+			'activitiesView.sharingEnded' => 'This operation\'s sharing has ended.',
+			'activitiesView.sharingOptions' => 'Options',
+			'activitiesView.sharedOperationMenu' => 'Shared Operation…',
+			'activitiesView.sharingOperationBand' => 'Operation',
+			'activitiesView.sharingOwner' => 'Owner',
+			'activitiesView.sharingManagers' => 'Managers',
+			'activitiesView.sharingNoManagers' => 'No managers',
+			'activitiesView.sharingYourRole' => ({required Object role}) => 'Your access level: **${role}**',
+			'activitiesView.sharingWaiting' => 'Your request to join is waiting for approval',
+			'activitiesView.endSharing' => 'Stop Sharing…',
+			'activitiesView.endSharingTitle' => 'Stop sharing this operation',
+			'activitiesView.endSharingBody' => 'Members lose access to the operation once their contacts have been synced.\n\nThe operation stays in your logs.\n\nThis cannot be undone.',
+			'activitiesView.endSharingConfirm' => 'Stop Sharing',
+			'activitiesView.endSharingFailed' => 'Could not stop sharing this operation',
+			'activitiesView.leaveSharedOperation' => 'Leave Shared Operation…',
+			'activitiesView.leaveSharedOperationTitle' => 'Leave Shared Operation',
+			'activitiesView.leaveSharedOperationBody' => 'This operation leaves this device once its contacts are safely synced. You can join again later with a current code.',
+			'activitiesView.leaveSharedOperationConfirm' => 'Leave',
+			'activitiesView.leaveSharedOperationFailed' => 'Could not leave this operation',
 			'activitiesView.archive' => 'Archive',
 			'activitiesView.deleteOperation' => 'Delete Operation',
 			'activitiesView.undeleteOperation' => 'Undelete Operation',
@@ -16131,6 +16262,8 @@ extension on Translations {
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol}, starting…',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} on port ${port}. Clients connected: ${clients}.',
 			'settings.catServer.listeningNoRadio' => ({required Object protocol, required Object port}) => '${protocol} on port ${port}, but no Main VFO radio is connected.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.failed' => ({required Object protocol, required Object port, required Object error}) => '${protocol} cannot listen on port ${port}: ${error}',
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: another program is using it, often ${protocol} itself. Close that program or choose another port.',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} cannot listen on port ${port}: this computer does not allow it. Choose a port above 1024.',
@@ -16155,8 +16288,6 @@ extension on Translations {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => 'Not sent: ${command} (${reason})',
 			'settings.cluster.server' => 'Cluster Server',
 			'settings.cluster.selectServer' => 'Select Server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.serverOther' => 'Other',
 			'settings.cluster.sortBy' => 'Sort by',
 			'settings.cluster.sortName' => 'Name',
@@ -16645,6 +16776,8 @@ extension on Translations {
 			'settings.accounts.loggedInAs' => ({required Object identity}) => 'Logged in as ${identity}',
 			'settings.accounts.pressSaveToKeep' => 'Press Save to keep this account connected.',
 			'settings.accounts.connectedTo' => ({required Object label}) => 'Connected to ${label}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.connect' => 'Connect',
 			'settings.accounts.signsInAt' => ({required Object host, required Object extension}) => 'Signs in at ${host}, for ${extension}',
 			'settings.accounts.oauthClientRegisteredTo' => ({required Object owner, required Object extension}) => 'This sign-in is registered to ${owner}, so ${extension} can\'t use it',
@@ -16669,8 +16802,6 @@ extension on Translations {
 			'settings.accounts.saveFailed' => ({required Object error}) => 'Save failed: ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => 'Login failed: ${error}',
 			'settings.accounts.lookupFailed' => 'Accounts are unavailable right now — try again in a moment',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.browserLoginTitle' => 'Finish signing in with your web browser',
 			'settings.accounts.relayLoginWaiting' => 'Waiting for you to finish signing in — this will continue automatically once you do.',
 			'settings.accounts.loginNoResponse' => 'The sign-in hasn\'t responded to this device yet. If you already finished in your browser, cancel and try connecting again.',
@@ -17159,6 +17290,8 @@ extension on Translations {
 			'settings.station.rgoTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.rgoTroubleshooting' => 'The RGO ONE speaks Kenwood CAT over its USB port, for firmware 1.11 or later (menu 37 shows yours). Frequency, mode, transmit, power, the S-meter and CW keying have all been run on the radio.\n\n- **Use the USB port.** It shows up as a serial port, and answers at any speed: menu 22 sets the speed of the rear TTL CAT port only.\n- **Leave Hold RTS high and Hold DTR high off** (under Advanced Settings). With menus 32 and 33 on, the radio keys CW from DTR and transmits on RTS.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.kenwoodTroubleshootingTitle' => 'If the radio connects but shows no frequency',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.kenwoodTroubleshooting' => 'This driver is proven against Kenwood\'s TS-590SG and TS-480, QRP Labs\' QMX and QCX-mini, and Elecraft\'s KX2 and KX3. The rest of the line is written from published CAT references, so please report what happens either way.\n\nIf the radio does not respond, almost always one of:\n\n- **Speed must match** the radio\'s CAT menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **Some rigs need CAT enabled** in the menu before they respond at all.\n- **Kenwood radios wait for RTS**: their CAT port uses it as a handshake, so Hold RTS high (under Advanced Settings) must be on. A connection set up before it was on by default may have it off. On a Digirig or another cable that keys PTT from RTS, turn it off, or the radio transmits.\n\n**Several SDR front-ends speak this same protocol**, so this entry is worth trying for those too; Elecraft rigs are listed separately, under Elecraft. If the frequency is right but the mode is wrong or missing, that is the one part that differs across the line — the app works it out from the radio and falls back to asking directly, so the mode may simply lag.',
 			'settings.station.statusConnected' => 'Connected',
 			'settings.station.statusLost' => 'Disconnected',
@@ -17183,8 +17316,6 @@ extension on Translations {
 			'settings.station.configurationSection' => 'More details',
 			'settings.station.noTransceiverSelected' => 'No transceiver selected',
 			'settings.station.makeMainVfo' => ({required Object name}) => 'Use ${name} for the Main VFO',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, zero: 'No transceivers', one: '${count} transceiver', other: '${count} transceivers', ), 
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} station control device', other: '${count} station control devices', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} antenna', other: '${count} antennas', ), 
@@ -17673,6 +17804,8 @@ extension on Translations {
 			'settings.developer.extDevServerDisconnect' => 'Disconnect',
 			'settings.developer.extDevServerConnecting' => 'Connecting…',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Serving ${count} extension: ${keys}', other: 'Serving ${count} extensions: ${keys}', ), 
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.extDevServerDisconnected' => 'Not connected',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => 'Last reload: ${key} at ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} extension failing to build', other: '${count} extensions failing to build', ), 
@@ -17697,8 +17830,6 @@ extension on Translations {
 			'settings.about.notices' => 'Notices & Messages',
 			'settings.about.noticesDescription' => 'Announcements and status messages',
 			'settings.about.releaseNotes' => 'Release Notes',
-			_ => null,
-		} ?? switch (path) {
 			'settings.about.copiedVersion' => 'Copied version details to clipboard',
 			'settings.about.credits' => 'Credits',
 			'settings.about.creditsDescription' => 'The people who make this app',
@@ -18187,6 +18318,8 @@ extension on Translations {
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => 'Could not reach your activities, so ${refs} was left off — try that link again',
 			'deepLink.askTitle' => ({required Object sender}) => 'Link from ${sender}',
 			'deepLink.askTitleUnknown' => 'Link from another app',
+			_ => null,
+		} ?? switch (path) {
 			'deepLink.askTune' => ({required Object where}) => 'Tune the radio to ${where}?',
 			'deepLink.askQso' => ({required Object calls}) => 'Fill in a contact with ${calls}?',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => 'Fill in a contact with ${calls} and tune the radio to ${where}?',
@@ -18211,8 +18344,6 @@ extension on Translations {
 			'confirmDevice.linkIt' => 'Link Device',
 			'switchAccounts.noAccountDetails' => 'No account details yet',
 			'switchAccounts.currentAccount' => 'Current account',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => 'Other accounts',
 			'switchAccounts.linkToAnother' => 'Link to another account',
 			'switchAccounts.linkWithSibling' => 'Link with other Ham2K App',
@@ -18395,7 +18526,10 @@ extension on Translations {
 			'sharedOperations.request' => ({required Object call}) => '${call} asks to join',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} asks to join ${title}',
 			'sharedOperations.requestOpen' => 'Open',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'You joined ${title}',
+			'sharedOperations.joinedAs.watch' => ({required Object title}) => 'You\'ve been accepted as viewer on operation `${title}`',
+			'sharedOperations.joinedAs.log' => ({required Object title}) => 'You\'ve been accepted as logger on operation `${title}`',
+			'sharedOperations.joinedAs.edit' => ({required Object title}) => 'You\'ve been accepted as editor on operation `${title}`',
+			'sharedOperations.joinedAs.manage' => ({required Object title}) => 'You\'ve been accepted as manager on operation `${title}`',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'Your request to join ${owner}’s shared operation was declined',
 			'sharedOperations.declined' => 'Your request to join a shared operation was declined',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Recover ${title} from ${device}?',
@@ -18420,10 +18554,14 @@ extension on Translations {
 			'sharedOperations.ended.keep' => 'Keep a copy',
 			'sharedOperations.ended.noThanks' => 'No thanks',
 			'sharedOperations.ended.notKept' => ({required Object title}) => 'Could not keep a copy of ${title}. Try again?',
+			'sharedOperations.ended.noAccount' => ({required Object title}) => 'Could not keep a copy of ${title}: this device is not signed in to an account',
+			'sharedOperations.ended.notEligible' => ({required Object title}) => 'Could not keep a copy of ${title}: it is not offered to this device',
+			'sharedOperations.ended.deleted' => ({required Object title}) => 'Could not keep a copy of ${title}: its owner deleted it',
 			'sharedOperations.ended.untitled' => 'a shared operation',
 			'sharedOperations.ended.purgedEnded' => ({required Object title}) => 'Removed ${title} from this device: its sharing has ended',
 			'sharedOperations.ended.purgedRemoved' => ({required Object title}) => 'Removed ${title} from this device: you were removed from it',
 			'sharedOperations.ended.purgedLeft' => ({required Object title}) => 'Removed ${title} from this device: you left it',
+			'sharedOperations.ended.purgedLost' => ({required num count, required Object title, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Removed ${title} from this device. ${n} contact never reached the sync server and was lost', other: 'Removed ${title} from this device. ${n} contacts never reached the sync server and were lost', ), 
 			'sharedOperations.noAnswer' => 'The device nearby with that join code didn\'t respond. Try again',
 			'sharedOperations.refused.title' => 'Change not saved',
 			'sharedOperations.refused.sharingEnded' => 'This shared operation has ended. You can still read it, but not change it',

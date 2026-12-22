@@ -473,6 +473,8 @@ const ham2kThemeTokens = <String, ThemeValue>{
     dark: ThemeMix(ThemeRef('surface'), ThemeRef('notice'), 0.1),
   ),
   'supporter.border': ThemeLiteral(0xFFB07B4B),
+  // White in every theme: a camera reads a QR code as dark on light.
+  'qr.background': ThemeLiteral(0xFFFFFFFF),
 
   // ---- What stock Material widgets paint with: the `ColorScheme` roles whose
   // meaning is not a theme color's. The neutrals keep Material's names and

@@ -50,6 +50,7 @@ import 'operation/activities_view.dart';
 import 'operation/call_info_panel.dart';
 import 'operation/information_panel.dart';
 import 'operation/join_code_dialog.dart';
+import 'operation/member_sharing_dialog.dart';
 import 'operation/share_menu_entry.dart';
 import 'operation/information_panel_settings.dart';
 import 'operation/log_find_bar.dart';

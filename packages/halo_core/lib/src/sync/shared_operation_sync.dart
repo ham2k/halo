@@ -176,6 +176,10 @@ class SharedOperationSync {
   /// Operations whose member rows the owner's devices are to read again.
   final _membersDue = <String>{};
 
+  /// Ended operations whose end LoFi answered `not_shared`, asked again only
+  /// with the membership refresh ([_sendEnd]).
+  final _endsNotShared = <String>{};
+
   /// When each operation's next pull may go: after the owner's loop delay
   /// while pages are left, the check period once caught up, sooner on a push.
   final _pullDue = <String, DateTime>{};
@@ -299,6 +303,11 @@ class SharedOperationSync {
               return wait;
             }),
           );
+        } else if (row.role == 'owner' && row.state == 'ended' && pendingSharingOf(row)?.call == 'end') {
+          if (refreshing || !_endsNotShared.contains(row.uuid)) soonest(await _guarded(row.uuid, () => _sendEnd(row)));
+        } else if (row.role == 'owner' && row.state == 'shared' && await _endedInRecord(row)) {
+          final ended = await shared.get(row.uuid);
+          if (ended != null) soonest(await _guarded(row.uuid, () => _sendEnd(ended)));
         } else if (row.role == 'owner' && row.state == 'shared') {
           // The code is read again with the member rows: a rotation made on
           // another of the owner's devices reaches this one no other way.
@@ -562,6 +571,53 @@ class SharedOperationSync {
                   pendingSharing: Value(encodePendingSharing((call: sharing is Map ? 'rotate' : 'start', at: realNowMillis(), autoAdmitAt: null))),
                 ),
         );
+    return true;
+  }
+
+  /// Tells LoFi the owner ended the sharing of [row] here
+  /// ([OwnerSharing.end]). A sharing LoFi already holds as ended, or never
+  /// held, needs no more; any other refusal throws, so the row backs off and
+  /// the end goes up again.
+  ///
+  /// An end LoFi answers `not_shared` stays to go up again with each
+  /// membership refresh until [unconfirmedMembershipLimit] after it was
+  /// made: a member admitted in the room may still carry the sharing up as
+  /// live, and LoFi take it once the owner's devices upload (§4.4), with no
+  /// end to follow it.
+  Future<Duration?> _sendEnd(SharedOperationRow row) async {
+    final sent = row.pendingSharing!;
+    final at = pendingSharingOf(row)!.at;
+    final response = await transport(Hooks.syncTransportEndSharing, {'uuid': row.uuid, 'at': at});
+    final code = response['code'];
+    if (response['error'] != null && code != 'ended' && code != 'not_shared') {
+      throw StateError('end of sharing ${row.uuid} not taken: ${response['error']} (${response['error_status']})');
+    }
+    if (response['error'] != null && code == 'not_shared' && realNowMillis() - at < unconfirmedMembershipLimit.inMilliseconds) {
+      _endsNotShared.add(row.uuid);
+      return null;
+    }
+    _endsNotShared.remove(row.uuid);
+    await (db.update(
+      db.sharedOperations,
+    )..where((s) => s.uuid.equals(row.uuid) & s.pendingSharing.equals(sent))).write(const SharedOperationsCompanion(pendingSharing: Value(null)));
+    return null;
+  }
+
+  /// Whether the record of [row], an owner row still `shared`, says the
+  /// sharing ended: an end made on another of the owner's devices reaches
+  /// this one in the record, by account sync, and LoFi says nothing more of
+  /// it unless asked. Ends the row here when it does, so its code goes off
+  /// the air and no room admits anyone, and queues the end to carry up as
+  /// well: the device that ended it may never sync again, and LoFi would
+  /// then go on admitting members to a sharing its owner ended.
+  Future<bool> _endedInRecord(SharedOperationRow row) async {
+    final sharing = asQsonMap((await operations.get(row.uuid))?.data['sharing']);
+    if (sharing?['state'] != 'ended') return false;
+    final endedAt = sharing?['endedAt'];
+    final at = (endedAt is String ? DateTime.tryParse(endedAt)?.millisecondsSinceEpoch : null) ?? realNowMillis();
+    await (db.update(db.sharedOperations)..where((s) => s.uuid.equals(row.uuid) & s.state.equals('shared'))).write(
+      SharedOperationsCompanion(state: const Value('ended'), pendingSharing: Value(encodePendingSharing((call: 'end', at: at, autoAdmitAt: null)))),
+    );
     return true;
   }
 

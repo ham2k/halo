@@ -45,7 +45,7 @@ void main() {
   StatusBarNotice? notice(HaLoServices services) => services.statusBar.activeNotices.where((n) => n.key.endsWith(_op)).firstOrNull;
 
   Future<StatusBarNotice?> offered(HaLoServices services, {String? title = 'Field Day'}) async {
-    offers.add((uuid: _op, title: title, why: 'ended'));
+    offers.add((uuid: _op, title: title, why: 'ended', lost: const <String>[]));
     await pumpEventQueue();
     return notice(services);
   }
@@ -86,12 +86,12 @@ void main() {
       ('removed', strings.purgedRemoved(title: 'Field Day')),
       ('left', strings.purgedLeft(title: 'Field Day')),
     ]) {
-      purges.add((uuid: _op, title: 'Field Day', why: why));
+      purges.add((uuid: _op, title: 'Field Day', why: why, lost: const <String>[]));
       await pumpEventQueue();
       expect(notice(services)?.text, text, reason: why);
       services.statusBar.dismissNotice(notice(services)!.key);
     }
-    purges.add((uuid: _op, title: null, why: 'ended'));
+    purges.add((uuid: _op, title: null, why: 'ended', lost: const <String>[]));
     await pumpEventQueue();
     expect(notice(services)?.text, strings.purgedEnded(title: strings.untitled));
   });
@@ -116,10 +116,34 @@ void main() {
     final services = await listening();
     await offered(services);
 
-    purges.add((uuid: _op, title: 'Field Day', why: 'ended'));
+    purges.add((uuid: _op, title: 'Field Day', why: 'ended', lost: const <String>[]));
     await pumpEventQueue();
 
     expect(services.statusBar.activeNotices.where((n) => n.key.endsWith(_op)).map((n) => n.text), [strings.purgedEnded(title: 'Field Day')]);
+  });
+
+  test('a purge that took contacts LoFi never had says how many, and stays until read: the operator lost part of their log', () async {
+    final services = await listening();
+
+    purges.add((uuid: _op, title: 'Field Day', why: 'removed', lost: const ['q1', 'q2', 'q3']));
+    await pumpEventQueue();
+
+    final told = notice(services)!;
+    expect(told.text, strings.purgedLost(count: 3, n: '3', title: 'Field Day'));
+    expect(told.persist, isTrue);
+  });
+
+  test('a copy refused for good says why, and the purge that follows leaves it up to be read', () async {
+    final services = await listening();
+    await offered(services);
+
+    tellCopyRefused(services, (uuid: _op, title: 'Field Day', why: 'ended', lost: const <String>[]), 'deleted');
+    purges.add((uuid: _op, title: 'Field Day', why: 'ended', lost: const <String>[]));
+    await pumpEventQueue();
+
+    final texts = services.statusBar.activeNotices.where((n) => n.key.endsWith(_op)).map((n) => n.text);
+    expect(texts, containsAll([strings.deleted(title: 'Field Day'), strings.purgedEnded(title: 'Field Day')]));
+    expect(texts, isNot(contains(strings.offer(title: 'Field Day'))), reason: 'nothing is left to answer');
   });
 
   test('an operation open in a view, and only while it is, holds its purge', () async {
@@ -136,7 +160,7 @@ void main() {
   test('nothing while the experiment is off', () async {
     final services = await listening(experiment: false);
     expect(await offered(services), isNull);
-    purges.add((uuid: _op, title: 'Field Day', why: 'ended'));
+    purges.add((uuid: _op, title: 'Field Day', why: 'ended', lost: const <String>[]));
     await pumpEventQueue();
     expect(notice(services), isNull);
   });

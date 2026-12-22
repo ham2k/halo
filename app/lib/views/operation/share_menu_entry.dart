@@ -1,8 +1,8 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Which sharing item an operation's Tools menu shows
-// (docs/design/shared-operations.md §7.1).
+// Which sharing items an operation's Tools menu shows
+// (docs/design/shared-operations.md §7.1, §7.6).
 
 import 'package:halo_core/halo_core.dart';
 
@@ -47,3 +47,10 @@ ShareMenuEntry shareMenuEntryFor(Operation operation, SharedOperationRow? row, {
   final ownShared = sharing['state'] == 'shared' && accountTag != null && sharing['ownerTag'] == accountTag;
   return ownShared ? ShareMenuEntry.sharing : ShareMenuEntry.none;
 }
+
+/// Whether the Tools menu offers Leave Shared Operation… (§7.6): on a member
+/// device, managers included, whose membership stands or waits on a
+/// decision. One removed, left or declined, or of a sharing that ended, is
+/// leaving already.
+bool canLeaveSharedOperation(SharedOperationRow? row, {required bool experiment}) =>
+    experiment && row != null && row.role == 'member' && row.state == 'shared' && !row.removed && (row.status == 'active' || row.status == 'pending');

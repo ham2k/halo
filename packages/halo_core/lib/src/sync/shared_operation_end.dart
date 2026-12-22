@@ -7,8 +7,10 @@
 part of 'shared_operation_sync.dart';
 
 /// A shared operation whose membership ended on this device: its [uuid], its
-/// [title] when it has one, and [why]: `ended`, `removed` or `left`.
-typedef SharedOperationEnding = ({String uuid, String? title, String why});
+/// [title] when it has one, [why]: `ended`, `removed` or `left`, and, once
+/// purged, the contacts logged here LoFi never took ([lost]): gone with the
+/// purge, which the operator is told of.
+typedef SharedOperationEnding = ({String uuid, String? title, String why, List<String> lost});
 
 extension SharedOperationEnd on SharedOperationSync {
   /// Why member row [row]'s membership is over, or null while it stands. A
@@ -23,14 +25,23 @@ extension SharedOperationEnd on SharedOperationSync {
     return null;
   }
 
+  /// The refusals of a copy that asking again cannot change (§4.6): a
+  /// device LoFi offers none, and a log its owner deleted. Each counts as
+  /// the copy declined, so the purge goes on. `no_account` is not one: the
+  /// operator can sign in and ask again, and declining would purge the
+  /// contacts they wanted to keep.
+  static const lastingCopyRefusals = {'not_eligible', 'deleted'};
+
   /// Takes the copy LoFi offers of ended operation [uuid] (§4.6), into this
   /// account; the copy arrives through account sync. Returns LoFi's refusal
   /// code, or null once it is taken.
   Future<String?> takeCopy(String uuid) async {
     final response = await transport(Hooks.syncTransportCopySharedOperation, {'uuid': uuid});
     if (response['error'] != null) {
-      log?.call('[sync] shared operation $uuid: copy refused: ${response['error']} (${response['code']})');
-      return '${response['code'] ?? 'unexpected'}';
+      final code = '${response['code'] ?? 'unexpected'}';
+      log?.call('[sync] shared operation $uuid: copy refused: ${response['error']} ($code)');
+      if (lastingCopyRefusals.contains(code)) await declineCopy(uuid);
+      return code;
     }
     await shared.patch(uuid, const SharedOperationsCompanion(copy: Value('taken')));
     notifyChanged();
@@ -54,7 +65,7 @@ extension SharedOperationEnd on SharedOperationSync {
     final deviceTag = db.recordMaker?.call()?.deviceTag;
     if (deviceTag == null || await _owesLofi(current, deviceTag)) return;
     final record = (await operations.byUuids([row.uuid])).firstOrNull;
-    final ending = (uuid: row.uuid, title: record == null ? null : shareTitleOf(record), why: why);
+    final ending = (uuid: row.uuid, title: record == null ? null : shareTitleOf(record), why: why, lost: const <String>[]);
     if (why == 'ended' && current.copy == 'eligible') {
       if (_offered.add(row.uuid)) onCopyOffer?.call(ending);
       return;
@@ -92,11 +103,12 @@ extension SharedOperationEnd on SharedOperationSync {
   /// and import files, its peer cursors and events, its member rows and its
   /// `SharedOperations` row. A local removal, never a tombstone: nothing of
   /// it syncs, since the log is still its owner's. Then LoFi is told, and
-  /// [onPurged] hears of it unless [quiet].
+  /// [onPurged] hears of it, with the contacts lost, unless [quiet]: then
+  /// [onError] hears of any lost, as nobody else will.
   Future<void> _purge(SharedOperationEnding ending, {required bool quiet}) async {
     final uuid = ending.uuid;
     final dropped = await qsos.neverHeldInOperation(uuid);
-    if (dropped.isNotEmpty) {
+    if (dropped.isNotEmpty && quiet) {
       onError?.call(
         StateError('purged ${dropped.length} contact(s) of $uuid LoFi never took: ${dropped.join(', ')}'),
         StackTrace.current,
@@ -117,7 +129,7 @@ extension SharedOperationEnd on SharedOperationSync {
     _pullDue.remove(uuid);
     _unreadable.removeAll(dropped);
     log?.call('[sync] shared operation $uuid: purged (${ending.why})');
-    if (!quiet) onPurged?.call(ending);
+    if (!quiet) onPurged?.call((uuid: uuid, title: ending.title, why: ending.why, lost: dropped));
     await _tellPurged(uuid);
   }
 

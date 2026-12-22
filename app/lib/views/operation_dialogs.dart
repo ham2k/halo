@@ -87,6 +87,23 @@ Future<bool> confirmDeleteOperation(BuildContext context, HaLoServices services,
   return confirmed == true;
 }
 
+/// Confirms a sharing step that cannot be taken back, as ending a sharing
+/// or leaving one (docs/design/shared-operations.md §7.2, §7.6): [title]
+/// says what is about to happen, [body] what follows from it. Returns
+/// whether the operator confirmed.
+Future<bool> confirmSharingStep(BuildContext context, {required String title, required String body, required String action}) async {
+  final confirmed = await showHaloDialog<bool>(
+    context: context,
+    builder: (context) => HaloDialog(
+      title: Text(title),
+      content: Text(body),
+      cancel: TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.t.common.cancel)),
+      actions: [FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(action))],
+    ),
+  );
+  return confirmed == true;
+}
+
 /// Confirms the PURGETESTS command: lists every Test Operation this device
 /// holds and asks once for all of them, rather than one dialog per
 /// operation — the point of the command is bulk cleanup. Purging itself is

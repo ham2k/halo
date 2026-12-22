@@ -579,7 +579,6 @@ class _Translations$activitiesView$tr extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Henüz senkronize edilmedi';
 	@override String get joinCodeWaiting => 'Kod, bu cihaz senkronize olduğunda gelir.';
 	@override String get newJoinCode => 'Yeni Kod';
-	@override String get copyJoinCode => 'Kodu kopyala';
 	@override String get copiedJoinCode => 'Katılım kodu kopyalandı';
 	@override String get sharingAutoAdmit => 'Tüm yeni istekleri “izleyici” olarak kabul et';
 	@override String get sharingAutoAdmitOn => 'Katılım koduna sahip herkes, sorulmadan “izleyici” olarak ekleniyor';
@@ -588,8 +587,6 @@ class _Translations$activitiesView$tr extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'İstekler';
 	@override String get sharingMembers => 'Üyeler';
 	@override String get sharingRemoved => 'Kaldırılanlar';
-	@override String sharingDevice({required Object id}) => 'Cihaz #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Cihaz #${id} - ${name}';
 	@override String get sharingViewer => 'İzleyici';
 	@override String get sharingLogger => 'Loglayıcı';
 	@override String get sharingEditor => 'Düzenleyici';
@@ -1800,7 +1797,6 @@ class _Translations$sharedOperations$tr extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} katılmak istiyor';
 	@override String requestTo({required Object call, required Object title}) => '${call}, ${title} operasyonuna katılmak istiyor';
 	@override String get requestOpen => 'Aç';
-	@override String joinedTo({required Object title}) => '${title} operasyonuna katıldınız';
 	@override String declinedFor({required Object owner}) => '${owner} tarafından paylaşılan operasyona katılma isteğiniz reddedildi';
 	@override String get declined => 'Paylaşılan bir operasyona katılma isteğiniz reddedildi';
 	@override String recoverFrom({required Object title, required Object device}) => '${title}, ${device} cihazından kurtarılsın mı?';
@@ -7621,7 +7617,6 @@ extension on TranslationsTr {
 			'activitiesView.joinCodeNotSynced' => 'Henüz senkronize edilmedi',
 			'activitiesView.joinCodeWaiting' => 'Kod, bu cihaz senkronize olduğunda gelir.',
 			'activitiesView.newJoinCode' => 'Yeni Kod',
-			'activitiesView.copyJoinCode' => 'Kodu kopyala',
 			'activitiesView.copiedJoinCode' => 'Katılım kodu kopyalandı',
 			'activitiesView.sharingAutoAdmit' => 'Tüm yeni istekleri “izleyici” olarak kabul et',
 			'activitiesView.sharingAutoAdmitOn' => 'Katılım koduna sahip herkes, sorulmadan “izleyici” olarak ekleniyor',
@@ -7630,8 +7625,6 @@ extension on TranslationsTr {
 			'activitiesView.sharingRequests' => 'İstekler',
 			'activitiesView.sharingMembers' => 'Üyeler',
 			'activitiesView.sharingRemoved' => 'Kaldırılanlar',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Cihaz #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Cihaz #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'İzleyici',
 			'activitiesView.sharingLogger' => 'Loglayıcı',
 			'activitiesView.sharingEditor' => 'Düzenleyici',
@@ -8031,11 +8024,11 @@ extension on TranslationsTr {
 			'settings.cluster.serverOther' => 'Diğer',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Henüz sunucu girilmedi, bu yüzden spotlar ${node} sunucusuna gidiyor',
 			'settings.cluster.customHost' => 'Sunucu',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Şifre',
 			'settings.cluster.passwordDescription' => 'Yalnızca gerekiyorsa',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => '${node} için kayıtlı şifre var',
 			'settings.cluster.scrollback' => 'Saklanan satır',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} satır',
@@ -8545,11 +8538,11 @@ extension on TranslationsTr {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'giriş hizmeti kodu token ile takas etmedi (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'giriş hizmeti token\'lar olmadan yanıt verdi',
 			'settings.accounts.noKeyringTitle' => 'Hesap giriş bilgileri kaydedilemiyor',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger bu bilgisayarda bir anahtarlık hizmetine ulaşamıyor, bu yüzden hesap giriş bilgileri saklanamıyor veya okunamıyor — bu çözülene kadar hesap bağlamak başarısız olur. **gnome-keyring**, **KWallet** veya **KeePassXC** yükleyip başlatın ya da mevcut anahtarlığınızın kilidini açın, ardından yeniden başlatın. Loglama, dışa aktarma ve veri dosyaları etkilenmez; bu durum sürdükçe log senkronizasyonu kapalı kalır.',
 			'settings.accounts.noKeyringInline' => 'Giriş bilgileri kaydedilemiyor: bu bilgisayarın anahtarlığına ulaşılamıyor. gnome-keyring, KWallet veya KeePassXC yükleyip başlatın ya da mevcut olanın kilidini açın.',
 			'settings.accounts.noSecureStorageInline' => 'Giriş bilgileri kaydedilemiyor: bu bilgisayarın güvenli depolamasına ulaşılamıyor.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'İstasyon Yapılandırması ve CAT Kontrolü',
 			'settings.station.none' => 'Yapılandırılmış ekipman yok',
 			'settings.station.add' => 'Ekle',
@@ -9059,11 +9052,11 @@ extension on TranslationsTr {
 			'settings.station.statusConnecting' => 'Bağlanıyor…',
 			'settings.station.statusDisconnecting' => 'Bağlantı kesiliyor…',
 			'settings.station.statusError' => 'Bağlantı başarısız',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Mevcut telsiz ayarları',
 			'settings.station.antennaBands' => 'Bantlar',
 			'settings.station.antennaType' => 'Anten türü',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Bir anten türü seçin',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Dikey',
@@ -9573,11 +9566,11 @@ extension on TranslationsTr {
 			'commands.settingSecretUnset' => '(ayarlanmadı)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} seçili',
 			'commands.settingExpectsOnOff' => 'on veya off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'şunlardan biri: ${choices}',
 			'commands.settingExpectsNumber' => 'bir sayı',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” artık kullanılamıyor',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor',
 			'commands.noKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor veya ses hafızalarını çalamıyor',
 			'commands.keyerNeedsOperation' => 'CW keyer\'ı kullanmak için bir operasyon açın',
@@ -10087,11 +10080,11 @@ extension on TranslationsTr {
 			'offline.retryDisabled' => 'Senkronizasyon kapalı, bu yüzden yoklama yapılacak bir şey yok.',
 			'offline.syncService' => 'Ham2K LoFi senkronizasyonu',
 			'offline.retryInFlight' => 'Zaten deneniyor — bekleyin.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Tüm dışa aktarımlar için temel ayarlar; referans aktiviteleri ve diğer aktiviteler için ayrı dosya adı ve başlık şablonlarıyla. Her dışa aktarma türü kendi varsayılanlarını veya özel ayarlarını sağlayabilir.',
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'ADIF Alanları',
 			'exportSettings.loadFailed' => 'Dışa aktarma ayarları yüklenemedi.',
 			'exportSettings.retry' => 'Tekrar dene',
@@ -10155,7 +10148,6 @@ extension on TranslationsTr {
 			'sharedOperations.request' => ({required Object call}) => '${call} katılmak istiyor',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call}, ${title} operasyonuna katılmak istiyor',
 			'sharedOperations.requestOpen' => 'Aç',
-			'sharedOperations.joinedTo' => ({required Object title}) => '${title} operasyonuna katıldınız',
 			'sharedOperations.declinedFor' => ({required Object owner}) => '${owner} tarafından paylaşılan operasyona katılma isteğiniz reddedildi',
 			'sharedOperations.declined' => 'Paylaşılan bir operasyona katılma isteğiniz reddedildi',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => '${title}, ${device} cihazından kurtarılsın mı?',

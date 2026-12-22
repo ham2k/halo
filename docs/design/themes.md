@@ -539,6 +539,7 @@ drawn where a build failed, and takes nothing from the tree around it.
 | `home.branding.name` | `#212121` | | The product name over it |
 | `supporter.background` | `surface` and `notice`, mixed 28% | mixed 10% | The supporter row: the post-it's paper faded into the surface |
 | `supporter.border` | `#B07B4B` | | The rule along its top |
+| `qr.background` | `#FFFFFF` | | Behind a QR code: a camera reads it as dark on light, in any theme |
 
 A postcard is light or dark by its map's style, not by the mode, so it has a
 set for each. Its glow sets it off from a pane of its own tone: each set's

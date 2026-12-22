@@ -355,6 +355,7 @@ const _pinnedTokens = <String, (int, int)>{
   'home.branding.name': (0xFF212121, 0xFF212121),
   'supporter.background': (0xFFFBFAE6, 0xFF30322C),
   'supporter.border': (0xFFB07B4B, 0xFFB07B4B),
+  'qr.background': (0xFFFFFFFF, 0xFFFFFFFF),
 };
 
 /// What each of [_painted] is in the built-in theme: light, then dark.

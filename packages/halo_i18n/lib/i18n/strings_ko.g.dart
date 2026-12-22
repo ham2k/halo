@@ -574,7 +574,6 @@ class _Translations$activitiesView$ko extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => '아직 동기화되지 않음';
 	@override String get joinCodeWaiting => '이 기기가 동기화되면 코드가 표시됩니다.';
 	@override String get newJoinCode => '새로운 코드';
-	@override String get copyJoinCode => '코드 복사';
 	@override String get copiedJoinCode => '참여 코드 복사됨';
 	@override String get sharingAutoAdmit => '새 요청을 모두 “뷰어”로 수락';
 	@override String get sharingAutoAdmitOn => '참여 코드를 가진 사람은 누구나 묻지 않고 “뷰어”로 추가됩니다';
@@ -583,8 +582,6 @@ class _Translations$activitiesView$ko extends Translations$activitiesView$en {
 	@override String get sharingRequests => '요청';
 	@override String get sharingMembers => '멤버';
 	@override String get sharingRemoved => '제거됨';
-	@override String sharingDevice({required Object id}) => '기기 #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => '기기 #${id} - ${name}';
 	@override String get sharingViewer => '뷰어';
 	@override String get sharingLogger => '로거';
 	@override String get sharingEditor => '편집자';
@@ -1764,7 +1761,6 @@ class _Translations$sharedOperations$ko extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call}님이 참여를 요청합니다';
 	@override String requestTo({required Object call, required Object title}) => '${call}님이 ${title} 참여를 요청합니다';
 	@override String get requestOpen => '열기';
-	@override String joinedTo({required Object title}) => '${title}에 참여했습니다';
 	@override String declinedFor({required Object owner}) => '${owner}님의 공유 운용에 보낸 참여 요청이 거절되었습니다';
 	@override String get declined => '공유 운용 참여 요청이 거절되었습니다';
 	@override String recoverFrom({required Object device, required Object title}) => '${device}에서 ${title}을(를) 복구할까요?';
@@ -7478,7 +7474,6 @@ extension on TranslationsKo {
 			'activitiesView.joinCodeNotSynced' => '아직 동기화되지 않음',
 			'activitiesView.joinCodeWaiting' => '이 기기가 동기화되면 코드가 표시됩니다.',
 			'activitiesView.newJoinCode' => '새로운 코드',
-			'activitiesView.copyJoinCode' => '코드 복사',
 			'activitiesView.copiedJoinCode' => '참여 코드 복사됨',
 			'activitiesView.sharingAutoAdmit' => '새 요청을 모두 “뷰어”로 수락',
 			'activitiesView.sharingAutoAdmitOn' => '참여 코드를 가진 사람은 누구나 묻지 않고 “뷰어”로 추가됩니다',
@@ -7487,8 +7482,6 @@ extension on TranslationsKo {
 			'activitiesView.sharingRequests' => '요청',
 			'activitiesView.sharingMembers' => '멤버',
 			'activitiesView.sharingRemoved' => '제거됨',
-			'activitiesView.sharingDevice' => ({required Object id}) => '기기 #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => '기기 #${id} - ${name}',
 			'activitiesView.sharingViewer' => '뷰어',
 			'activitiesView.sharingLogger' => '로거',
 			'activitiesView.sharingEditor' => '편집자',
@@ -7888,11 +7881,11 @@ extension on TranslationsKo {
 			'settings.cluster.serverOther' => '기타',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => '아직 호스트를 입력하지 않아 스팟이 ${node}(으)로 전송됩니다',
 			'settings.cluster.customHost' => '서버',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => '포트',
 			'settings.cluster.password' => '비밀번호',
 			'settings.cluster.passwordDescription' => '필요한 경우에만',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => '${node}의 비밀번호 저장됨',
 			'settings.cluster.scrollback' => '보관할 줄 수',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count}줄',
@@ -8402,11 +8395,11 @@ extension on TranslationsKo {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => '로그인 서비스가 코드 교환을 거부함 (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => '로그인 서비스의 응답에 토큰이 없음',
 			'settings.accounts.noKeyringTitle' => '계정 로그인 정보를 저장할 수 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger가 이 컴퓨터의 키링 서비스에 연결할 수 없어 계정 로그인 정보를 저장하거나 읽을 수 없습니다. 이 문제가 해결될 때까지 계정 연결이 실패합니다. **gnome-keyring**, **KWallet** 또는 **KeePassXC**를 설치하고 실행하거나, 기존 키링의 잠금을 해제한 후 다시 시작하세요. 로깅, 내보내기 및 데이터 파일은 영향을 받지 않으며, 그동안 로그 동기화는 꺼져 있습니다.',
 			'settings.accounts.noKeyringInline' => '로그인 정보를 저장할 수 없음: 이 컴퓨터의 키링에 연결할 수 없습니다. gnome-keyring, KWallet 또는 KeePassXC를 설치하고 실행하거나, 기존 키링의 잠금을 해제하세요.',
 			'settings.accounts.noSecureStorageInline' => '로그인 정보를 저장할 수 없음: 이 컴퓨터의 보안 저장소에 연결할 수 없습니다.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => '무선국 구성 및 CAT 제어',
 			'settings.station.none' => '구성된 장비 없음',
 			'settings.station.add' => '추가',
@@ -8916,11 +8909,11 @@ extension on TranslationsKo {
 			'settings.station.statusConnecting' => '연결 중…',
 			'settings.station.statusDisconnecting' => '연결 해제 중…',
 			'settings.station.statusError' => '연결 실패',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => '현재 무전기 설정',
 			'settings.station.antennaBands' => '밴드',
 			'settings.station.antennaType' => '안테나 유형',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => '안테나 유형을 선택하세요',
 			'settings.station.antennaTypes.dipole' => '다이폴',
 			'settings.station.antennaTypes.vertical' => '버티컬',
@@ -9430,11 +9423,11 @@ extension on TranslationsKo {
 			'commands.settingSecretUnset' => '(설정되지 않음)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count}개 선택됨',
 			'commands.settingExpectsOnOff' => 'on 또는 off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '다음 중 하나: ${choices}',
 			'commands.settingExpectsNumber' => '숫자',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”을(를) 더 이상 사용할 수 없습니다',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'CW를 키잉할 수 있는 연결된 무전기가 없습니다',
 			'commands.noKeyer' => 'CW를 키잉하거나 보이스 메모리를 재생할 수 있는 연결된 무전기가 없습니다',
 			'commands.keyerNeedsOperation' => 'CW 키어를 사용하려면 운용을 여세요',
@@ -9944,11 +9937,11 @@ extension on TranslationsKo {
 			'offline.retryDisabled' => '동기화가 꺼져 있어 연결을 확인할 방법이 없습니다.',
 			'offline.syncService' => 'Ham2K LoFi 동기화',
 			'offline.retryInFlight' => '이미 시도 중입니다. 잠시만 기다리세요.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => '모든 내보내기에 적용되는 기본 설정으로, 레퍼런스 활동과 기타 활동에 각각 별도의 파일 이름 및 제목 템플릿이 있습니다. 내보내기 유형마다 자체 기본값이나 사용자 정의 설정을 둘 수 있습니다.',
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'ADIF 필드',
 			'exportSettings.loadFailed' => '내보내기 설정을 로드할 수 없습니다.',
 			'exportSettings.retry' => '다시 시도',
@@ -10012,7 +10005,6 @@ extension on TranslationsKo {
 			'sharedOperations.request' => ({required Object call}) => '${call}님이 참여를 요청합니다',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call}님이 ${title} 참여를 요청합니다',
 			'sharedOperations.requestOpen' => '열기',
-			'sharedOperations.joinedTo' => ({required Object title}) => '${title}에 참여했습니다',
 			'sharedOperations.declinedFor' => ({required Object owner}) => '${owner}님의 공유 운용에 보낸 참여 요청이 거절되었습니다',
 			'sharedOperations.declined' => '공유 운용 참여 요청이 거절되었습니다',
 			'sharedOperations.recoverFrom' => ({required Object device, required Object title}) => '${device}에서 ${title}을(를) 복구할까요?',

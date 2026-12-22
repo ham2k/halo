@@ -584,7 +584,6 @@ class _Translations$activitiesView$ro extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Nesincronizat încă';
 	@override String get joinCodeWaiting => 'Codul apare după ce acest dispozitiv se sincronizează.';
 	@override String get newJoinCode => 'Cod Nou';
-	@override String get copyJoinCode => 'Copiază codul';
 	@override String get copiedJoinCode => 'Codul de alăturare a fost copiat';
 	@override String get sharingAutoAdmit => 'Acceptă toate cererile noi ca „observator”';
 	@override String get sharingAutoAdmitOn => 'Oricine are codul de alăturare este adăugat ca „observator”, fără confirmare';
@@ -593,8 +592,6 @@ class _Translations$activitiesView$ro extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'Cereri';
 	@override String get sharingMembers => 'Membri';
 	@override String get sharingRemoved => 'Eliminați';
-	@override String sharingDevice({required Object id}) => 'Dispozitivul #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Dispozitivul #${id} - ${name}';
 	@override String get sharingViewer => 'Observator';
 	@override String get sharingLogger => 'Logger';
 	@override String get sharingEditor => 'Editor';
@@ -1836,7 +1833,6 @@ class _Translations$sharedOperations$ro extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} cere să se alăture';
 	@override String requestTo({required Object call, required Object title}) => '${call} cere să se alăture operațiunii ${title}';
 	@override String get requestOpen => 'Deschide';
-	@override String joinedTo({required Object title}) => 'Te-ai alăturat operațiunii ${title}';
 	@override String declinedFor({required Object owner}) => 'Cererea ta de a te alătura operațiunii partajate a lui ${owner} a fost refuzată';
 	@override String get declined => 'Cererea ta de a te alătura unei operațiuni partajate a fost refuzată';
 	@override String recoverFrom({required Object title, required Object device}) => 'Recuperezi ${title} de pe ${device}?';
@@ -7764,7 +7760,6 @@ extension on TranslationsRo {
 			'activitiesView.joinCodeNotSynced' => 'Nesincronizat încă',
 			'activitiesView.joinCodeWaiting' => 'Codul apare după ce acest dispozitiv se sincronizează.',
 			'activitiesView.newJoinCode' => 'Cod Nou',
-			'activitiesView.copyJoinCode' => 'Copiază codul',
 			'activitiesView.copiedJoinCode' => 'Codul de alăturare a fost copiat',
 			'activitiesView.sharingAutoAdmit' => 'Acceptă toate cererile noi ca „observator”',
 			'activitiesView.sharingAutoAdmitOn' => 'Oricine are codul de alăturare este adăugat ca „observator”, fără confirmare',
@@ -7773,8 +7768,6 @@ extension on TranslationsRo {
 			'activitiesView.sharingRequests' => 'Cereri',
 			'activitiesView.sharingMembers' => 'Membri',
 			'activitiesView.sharingRemoved' => 'Eliminați',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Dispozitivul #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Dispozitivul #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Observator',
 			'activitiesView.sharingLogger' => 'Logger',
 			'activitiesView.sharingEditor' => 'Editor',
@@ -8174,11 +8167,11 @@ extension on TranslationsRo {
 			'settings.cluster.serverOther' => 'Altul',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Niciun server introdus încă, așa că spoturile merg la ${node}',
 			'settings.cluster.customHost' => 'Server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Parolă',
 			'settings.cluster.passwordDescription' => 'Doar dacă este necesară',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Parolă salvată pentru ${node}',
 			'settings.cluster.scrollback' => 'Linii păstrate',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} linii',
@@ -8688,11 +8681,11 @@ extension on TranslationsRo {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'serviciul de autentificare a refuzat schimbul codului (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'serviciul de autentificare a răspuns fără token-uri',
 			'settings.accounts.noKeyringTitle' => 'Autentificările conturilor nu pot fi salvate',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger nu poate accesa un serviciu keyring pe acest calculator, deci autentificările conturilor nu pot fi stocate sau citite — conectarea unui cont va eșua până la rezolvare. Instalează și pornește **gnome-keyring**, **KWallet** sau **KeePassXC** ori deblochează keyring-ul pe care îl ai deja, apoi repornește. Logarea, exporturile și fișierele de date nu sunt afectate; sincronizarea jurnalului rămâne oprită cât timp durează această situație.',
 			'settings.accounts.noKeyringInline' => 'Autentificările nu pot fi salvate: keyring-ul acestui calculator nu poate fi accesat. Instalează și pornește gnome-keyring, KWallet sau KeePassXC ori deblochează-l pe cel pe care îl ai.',
 			'settings.accounts.noSecureStorageInline' => 'Autentificările nu pot fi salvate: stocarea securizată a acestui calculator nu poate fi accesată.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'Configurația Stației și Control CAT',
 			'settings.station.none' => 'Niciun echipament configurat',
 			'settings.station.add' => 'Adaugă',
@@ -9202,11 +9195,11 @@ extension on TranslationsRo {
 			'settings.station.statusConnecting' => 'Se conectează…',
 			'settings.station.statusDisconnecting' => 'Se deconectează…',
 			'settings.station.statusError' => 'Conectarea a eșuat',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Setările curente ale radioului',
 			'settings.station.antennaBands' => 'Benzi',
 			'settings.station.antennaType' => 'Tip de antenă',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Alege un tip de antenă',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Verticală',
@@ -9716,11 +9709,11 @@ extension on TranslationsRo {
 			'commands.settingSecretUnset' => '(nesetat)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} selectate',
 			'commands.settingExpectsOnOff' => 'on sau off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'una dintre: ${choices}',
 			'commands.settingExpectsNumber' => 'un număr',
 			'commands.settingVanished' => ({required Object label}) => '„${label}” nu mai este disponibil',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Niciun radio conectat nu poate manipula CW',
 			'commands.noKeyer' => 'Niciun radio conectat nu poate manipula CW sau reda memorii vocale',
 			'commands.keyerNeedsOperation' => 'Deschide o operațiune pentru a folosi keyer-ul CW',
@@ -10230,11 +10223,11 @@ extension on TranslationsRo {
 			'offline.retryDisabled' => 'Sincronizarea este dezactivată, așa că nu există nimic cu care să se testeze conexiunea.',
 			'offline.syncService' => 'Sincronizare Ham2K LoFi',
 			'offline.retryInFlight' => 'Se încearcă deja — mai așteaptă puțin.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Setări de bază pentru toate exporturile, cu șabloane separate de nume de fișier și titlu pentru activitățile de referință și pentru alte activități. Fiecare tip de export poate avea propriile valori implicite sau setări personalizate.',
 			'exportSettings.referenceActivities' => 'Activități de Referință',
 			'exportSettings.otherActivities' => 'Alte Activități',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'Câmpuri ADIF',
 			'exportSettings.loadFailed' => 'Setările de export nu au putut fi încărcate.',
 			'exportSettings.retry' => 'Reîncearcă',
@@ -10298,7 +10291,6 @@ extension on TranslationsRo {
 			'sharedOperations.request' => ({required Object call}) => '${call} cere să se alăture',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} cere să se alăture operațiunii ${title}',
 			'sharedOperations.requestOpen' => 'Deschide',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'Te-ai alăturat operațiunii ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'Cererea ta de a te alătura operațiunii partajate a lui ${owner} a fost refuzată',
 			'sharedOperations.declined' => 'Cererea ta de a te alătura unei operațiuni partajate a fost refuzată',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Recuperezi ${title} de pe ${device}?',

@@ -574,7 +574,6 @@ class _Translations$activitiesView$ja extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => '未同期';
 	@override String get joinCodeWaiting => 'このデバイスが同期されるとコードが届きます。';
 	@override String get newJoinCode => '新しいコード';
-	@override String get copyJoinCode => 'コードをコピー';
 	@override String get copiedJoinCode => '参加コードをコピーしました';
 	@override String get sharingAutoAdmit => '新しいリクエストをすべて「閲覧者」として承認';
 	@override String get sharingAutoAdmitOn => '参加コードを知っている人は、確認なしで「閲覧者」として追加されます';
@@ -583,8 +582,6 @@ class _Translations$activitiesView$ja extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'リクエスト';
 	@override String get sharingMembers => 'メンバー';
 	@override String get sharingRemoved => '削除済み';
-	@override String sharingDevice({required Object id}) => 'デバイス#${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'デバイス#${id} - ${name}';
 	@override String get sharingViewer => '閲覧者';
 	@override String get sharingLogger => '記録者';
 	@override String get sharingEditor => '編集者';
@@ -1764,7 +1761,6 @@ class _Translations$sharedOperations$ja extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call}が参加を希望しています';
 	@override String requestTo({required Object call, required Object title}) => '${call}が${title}への参加を希望しています';
 	@override String get requestOpen => '開く';
-	@override String joinedTo({required Object title}) => '${title}に参加しました';
 	@override String declinedFor({required Object owner}) => '${owner}の共有オペレーションへの参加リクエストは拒否されました';
 	@override String get declined => '共有オペレーションへの参加リクエストは拒否されました';
 	@override String recoverFrom({required Object device, required Object title}) => '${device}から${title}を復元しますか？';
@@ -7478,7 +7474,6 @@ extension on TranslationsJa {
 			'activitiesView.joinCodeNotSynced' => '未同期',
 			'activitiesView.joinCodeWaiting' => 'このデバイスが同期されるとコードが届きます。',
 			'activitiesView.newJoinCode' => '新しいコード',
-			'activitiesView.copyJoinCode' => 'コードをコピー',
 			'activitiesView.copiedJoinCode' => '参加コードをコピーしました',
 			'activitiesView.sharingAutoAdmit' => '新しいリクエストをすべて「閲覧者」として承認',
 			'activitiesView.sharingAutoAdmitOn' => '参加コードを知っている人は、確認なしで「閲覧者」として追加されます',
@@ -7487,8 +7482,6 @@ extension on TranslationsJa {
 			'activitiesView.sharingRequests' => 'リクエスト',
 			'activitiesView.sharingMembers' => 'メンバー',
 			'activitiesView.sharingRemoved' => '削除済み',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'デバイス#${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'デバイス#${id} - ${name}',
 			'activitiesView.sharingViewer' => '閲覧者',
 			'activitiesView.sharingLogger' => '記録者',
 			'activitiesView.sharingEditor' => '編集者',
@@ -7888,11 +7881,11 @@ extension on TranslationsJa {
 			'settings.cluster.serverOther' => 'その他',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'ホストが未入力のため、スポットは${node}に送られます',
 			'settings.cluster.customHost' => 'サーバー',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'ポート',
 			'settings.cluster.password' => 'パスワード',
 			'settings.cluster.passwordDescription' => '必要な場合のみ',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => '${node}のパスワードは保存済みです',
 			'settings.cluster.scrollback' => '保持する行数',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count}行',
@@ -8402,11 +8395,11 @@ extension on TranslationsJa {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'ログインサービスがコードの交換に応じませんでした（HTTP ${status}: ${code}）',
 			'settings.accounts.tokenReplyUnreadable' => 'ログインサービスの応答にトークンが含まれていませんでした',
 			'settings.accounts.noKeyringTitle' => 'アカウントのログイン情報を保存できません',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Loggerはこのパソコンのキーリングサービスに接続できないため、アカウントのログイン情報を保存することも読み取ることもできません。これが解決するまで、アカウントの接続は失敗します。**gnome-keyring**、**KWallet**、**KeePassXC**のいずれかをインストールして起動するか、既存のキーリングのロックを解除してから、再起動してください。ロギング、エクスポート、データファイルには影響ありません。この状態が続く間、ログの同期はオフのままです。',
 			'settings.accounts.noKeyringInline' => 'ログイン情報を保存できません: このパソコンのキーリングに接続できません。gnome-keyring、KWallet、KeePassXCのいずれかをインストールして起動するか、既存のキーリングのロックを解除してください。',
 			'settings.accounts.noSecureStorageInline' => 'ログイン情報を保存できません: このパソコンのセキュアストレージに接続できません。',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'ステーション設定とCAT制御',
 			'settings.station.none' => '機器が設定されていません',
 			'settings.station.add' => '追加',
@@ -8916,11 +8909,11 @@ extension on TranslationsJa {
 			'settings.station.statusConnecting' => '接続中…',
 			'settings.station.statusDisconnecting' => '切断中…',
 			'settings.station.statusError' => '接続に失敗しました',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => '現在の無線機の設定',
 			'settings.station.antennaBands' => 'バンド',
 			'settings.station.antennaType' => 'アンテナの種類',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'アンテナの種類を選択してください',
 			'settings.station.antennaTypes.dipole' => 'ダイポール',
 			'settings.station.antennaTypes.vertical' => 'バーチカル',
@@ -9430,11 +9423,11 @@ extension on TranslationsJa {
 			'commands.settingSecretUnset' => '（未設定）',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count}件選択中',
 			'commands.settingExpectsOnOff' => 'onまたはoff',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => '次のいずれか: ${choices}',
 			'commands.settingExpectsNumber' => '数値',
 			'commands.settingVanished' => ({required Object label}) => '「${label}」は利用できなくなりました',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'CWをキーイングできる無線機が接続されていません',
 			'commands.noKeyer' => 'CWのキーイングやボイスメモリーの再生ができる無線機が接続されていません',
 			'commands.keyerNeedsOperation' => 'CWキーヤーを使うにはオペレーションを開いてください',
@@ -9944,11 +9937,11 @@ extension on TranslationsJa {
 			'offline.retryDisabled' => '同期がオフのため、確認に使えるものがありません。',
 			'offline.syncService' => 'Ham2K LoFi 同期',
 			'offline.retryInFlight' => 'すでに試行中です。しばらくお待ちください。',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'すべてのエクスポートの基本設定です。参照コードのあるアクティビティとその他のアクティビティで、ファイル名とタイトルのテンプレートが別々になっています。エクスポート種別ごとに、独自のデフォルトやカスタム設定を持たせることができます。',
 			'exportSettings.referenceActivities' => '参照コードのあるアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'ADIFフィールド',
 			'exportSettings.loadFailed' => 'エクスポート設定を読み込めませんでした。',
 			'exportSettings.retry' => '再試行',
@@ -10012,7 +10005,6 @@ extension on TranslationsJa {
 			'sharedOperations.request' => ({required Object call}) => '${call}が参加を希望しています',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call}が${title}への参加を希望しています',
 			'sharedOperations.requestOpen' => '開く',
-			'sharedOperations.joinedTo' => ({required Object title}) => '${title}に参加しました',
 			'sharedOperations.declinedFor' => ({required Object owner}) => '${owner}の共有オペレーションへの参加リクエストは拒否されました',
 			'sharedOperations.declined' => '共有オペレーションへの参加リクエストは拒否されました',
 			'sharedOperations.recoverFrom' => ({required Object device, required Object title}) => '${device}から${title}を復元しますか？',

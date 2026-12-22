@@ -205,7 +205,13 @@ reopened with RESTART; ending sharing cannot, and a log the owner has only
 paused or completed stays shared.
 
 Only the owner's devices start or end a sharing. A manager's device holds an
-operation-scoped permission and cannot.
+operation-scoped permission and cannot. An end takes effect on the device
+that made it at once, and reaches the owner's other devices in the
+record's `sharing`, which ends theirs as it arrives. One LoFi answers
+`not_shared`, a sharing it never heard of, goes up again with each
+membership refresh for 7 days: a member admitted in the room may still
+carry the sharing up as live (§4.4), and LoFi would take it with no end to
+follow.
 
 **Deleting** a shared operation ends its sharing first, with the same effect
 on members. Its tombstone on LoFi counts as holding everything: LoFi answers
@@ -1214,17 +1220,26 @@ effect at once over peer links (§6.6) and goes up to LoFi when it can
 
 ### 7.1 Sharing an operation
 
-The operation's **Tools** menu has **Share operation…** on the owner's
+The operation's **Tools** menu has **Share Operation…** on the owner's
 devices, while the operation is private and the device is signed in to an
 account, with internet or without. Choosing it starts the sharing on this
 device (§3) and opens the Sharing panel. Until the panel exists, the
-**Shared Operation** pane stands in for it: a **Join Code** band with the
-code, a copy button and **New code**, and a **Members** band with the
-auto-admit switch and the rows below; waiting requests take a **Requests**
-band above it. While the operation is shared, the
-same item reads **Sharing…** and opens the panel, on the owner's devices and
-on a manager's. A viewer, logger or editor does not see it. An operation
-whose sharing ended shows neither, since it cannot be shared again.
+**Shared Operation** pane stands in for it: an **Invite Others** band with
+the code (tapping it copies it), the deep link with a copy button, and the
+QR to their right with **Reset**, which rotates the code, beneath it, on the
+owner's devices; a **Requests** band while any wait; a **Members** band,
+saying "Nobody has joined yet" while empty; and an **Options** band with
+**Auto-accept new members** (auto-admit, owner only), the device's name
+(§7.6), and **Stop Sharing…** on the owner's devices or **Leave Shared
+Operation…** on a manager's. Request and member rows read alike: the call in
+bold and the device's short id on the first line, the device's name and note
+beneath, and the level picker and its buttons on the right. **Decline** asks
+first. While the operation is shared, the same item reads **Sharing
+Operation…** and opens the panel, on the owner's devices, and **Shared
+Operation…** on a manager's. Every item carries the `accountGroup` icon. A
+viewer, logger or editor gets **Shared Operation…** too, opening the pane
+§7.6 describes. An operation whose sharing ended shows none, since it cannot
+be shared again.
 
 ### 7.2 The Sharing panel
 
@@ -1250,11 +1265,11 @@ From the top:
 - **Resources** (§6.9): this device's own, each with an **Offer** switch;
   and, for the owner and managers, every resource offered in X, each with
   the member devices that may use it, picked from the members.
-- **Owner only**: the **Accept all new requests as “viewer”** switch, which is
-  auto-admit, with a line underneath saying what it does in its current
-  position; **New code**, which rotates it; and **End sharing**, behind
-  a confirmation that says it cannot be undone and that members lose the log
-  once their contacts are safely on LoFi.
+- **Owner only**: the **Auto-accept new members** switch, which is
+  auto-admit at `watch`; **Reset**, which rotates the code; and **Stop
+  Sharing…**, behind a confirmation that says it cannot be undone, that the
+  operation stays in the owner's logs, and that members lose it once their
+  contacts are synced.
 
 A change not yet on LoFi carries a small **not synced** mark until LoFi has
 it (§6.3).
@@ -1272,8 +1287,8 @@ through LoFi if not (§5.3). The command answers in the status bar:
 - admitted as a viewer: the operation arrives, over the peer link or by
   operation sync, and opens;
 - a request filed: "Asked to join <title>. Waiting for <owner call>.";
-  once it is decided, in the room or by LoFi, a notice says so: "You joined
-  <title>", with **Open**, once the log has arrived, or that the request
+  once it is decided, in the room or by LoFi, a notice says so: "You've been
+  accepted as <level> on operation <call> at <title>", with **Open**, once the log has arrived, or that the request
   was declined, which takes down the waiting notice. A decision this device
   already knew when the app started, and a removal, ring nothing, and a
   removal or a new request takes down the notice of a decision;
@@ -1305,7 +1320,8 @@ for the beacon timeout, or a peer link that closed.
 
 Shared operations are a group of their own at the **top** of the operation
 list, and the group is absent when empty. Each row carries the
-`accountGroup` icon in front. The group holds:
+`accountGroup` icon in front; until the group exists, a shared operation's
+row carries it beside its count. The group holds:
 
 - the owner's own operations while shared;
 - operations this device is an active member of, each showing the owner's
@@ -1343,8 +1359,12 @@ typing, as anyone does; a finished one is the owner's to reopen (§2).
 
 ### 7.6 Leaving, and the copy
 
-A member's device has **Leave shared operation…** in the operation's
-**Tools** menu, behind a confirmation that says the log leaves this device
+A member's device has **Shared Operation…** in the operation's **Tools**
+menu. Below `manage` it opens a pane of its own: the operation with this
+device's access level, or that its request waits for approval; the owner's
+call; the managers; and **Options**, with the name other devices see this
+one by, and **Leave Shared Operation…**. That item, here and on a manager's
+Options, sits behind a confirmation that says the log leaves this device
 once its contacts are safely on LoFi. Leaving writes the device's row `left`
 (§4.3) and then purges the operation as §6.7 says. The device may join again
 later with a current code.
@@ -1352,11 +1372,20 @@ later with a current code.
 When a sharing ends and LoFi says this device is eligible for a copy
 (§4.6), the device asks once a launch, in a status-bar notice, until it is
 answered: "<title> has ended. Keep a copy in your logs?" **Keep a copy**
-calls `copy`; **No thanks** lets the purge go ahead. A copy LoFi refuses,
-or one that cannot be asked for, asks again in the same notice.
+calls `copy`; **No thanks** lets the purge go ahead. A copy that cannot be
+asked for, or one LoFi refuses for now, asks again in the same notice. One
+refused for good (`not_eligible`, `deleted`) says why, and counts as No
+thanks. One refused for want of an account (`no_account`) says so and asks
+again, since signing in still gets it.
+
+**Leave Shared Operation…** is not offered to the owner, who ends the
+sharing instead, nor once the device is leaving already: removed, left,
+declined, or the sharing ended.
 
 Once the operation has left the device, a notice says so, and why: its
-sharing ended, the device was removed, or it left.
+sharing ended, the device was removed, or it left. When the purge took
+contacts LoFi never had (§6.7), the notice says how many instead, and stays
+until it is dismissed.
 
 ## 8. Accepted limits
 

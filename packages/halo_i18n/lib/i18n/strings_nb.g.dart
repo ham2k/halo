@@ -579,7 +579,6 @@ class _Translations$activitiesView$nb extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Ikke synkronisert ennå';
 	@override String get joinCodeWaiting => 'Koden kommer når denne enheten har synkronisert.';
 	@override String get newJoinCode => 'Ny kode';
-	@override String get copyJoinCode => 'Kopier kode';
 	@override String get copiedJoinCode => 'Invitasjonskode kopiert';
 	@override String get sharingAutoAdmit => 'Godta alle nye forespørsler som “leser”';
 	@override String get sharingAutoAdmitOn => 'Alle med invitasjonskoden legges til som “leser”, uten at du blir spurt';
@@ -588,8 +587,6 @@ class _Translations$activitiesView$nb extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'Forespørsler';
 	@override String get sharingMembers => 'Medlemmer';
 	@override String get sharingRemoved => 'Fjernet';
-	@override String sharingDevice({required Object id}) => 'Enhet #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Enhet #${id} - ${name}';
 	@override String get sharingViewer => 'Leser';
 	@override String get sharingLogger => 'Loggfører';
 	@override String get sharingEditor => 'Redaktør';
@@ -1800,7 +1797,6 @@ class _Translations$sharedOperations$nb extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} ber om å bli med';
 	@override String requestTo({required Object call, required Object title}) => '${call} ber om å bli med i ${title}';
 	@override String get requestOpen => 'Åpne';
-	@override String joinedTo({required Object title}) => 'Du ble med i ${title}';
 	@override String declinedFor({required Object owner}) => 'Forespørselen din om å bli med i den delte operasjonen til ${owner} ble avslått';
 	@override String get declined => 'Forespørselen din om å bli med i en delt operasjon ble avslått';
 	@override String recoverFrom({required Object title, required Object device}) => 'Gjenopprette ${title} fra ${device}?';
@@ -7621,7 +7617,6 @@ extension on TranslationsNb {
 			'activitiesView.joinCodeNotSynced' => 'Ikke synkronisert ennå',
 			'activitiesView.joinCodeWaiting' => 'Koden kommer når denne enheten har synkronisert.',
 			'activitiesView.newJoinCode' => 'Ny kode',
-			'activitiesView.copyJoinCode' => 'Kopier kode',
 			'activitiesView.copiedJoinCode' => 'Invitasjonskode kopiert',
 			'activitiesView.sharingAutoAdmit' => 'Godta alle nye forespørsler som “leser”',
 			'activitiesView.sharingAutoAdmitOn' => 'Alle med invitasjonskoden legges til som “leser”, uten at du blir spurt',
@@ -7630,8 +7625,6 @@ extension on TranslationsNb {
 			'activitiesView.sharingRequests' => 'Forespørsler',
 			'activitiesView.sharingMembers' => 'Medlemmer',
 			'activitiesView.sharingRemoved' => 'Fjernet',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Enhet #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Enhet #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Leser',
 			'activitiesView.sharingLogger' => 'Loggfører',
 			'activitiesView.sharingEditor' => 'Redaktør',
@@ -8031,11 +8024,11 @@ extension on TranslationsNb {
 			'settings.cluster.serverOther' => 'Annen',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Ingen vert oppgitt ennå, så spots går til ${node}',
 			'settings.cluster.customHost' => 'Server',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Passord',
 			'settings.cluster.passwordDescription' => 'Bare om nødvendig',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Passord lagret for ${node}',
 			'settings.cluster.scrollback' => 'Linjer som beholdes',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} linjer',
@@ -8545,11 +8538,11 @@ extension on TranslationsNb {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'innloggingstjenesten ville ikke veksle inn koden (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'innloggingstjenesten svarte uten tokenene',
 			'settings.accounts.noKeyringTitle' => 'Kontoinnlogginger kan ikke lagres',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger får ikke kontakt med en nøkkelringtjeneste på denne datamaskinen, så kontoinnlogginger kan ikke lagres eller leses — tilkobling av en konto vil mislykkes til dette er ordnet. Installer og start **gnome-keyring**, **KWallet** eller **KeePassXC**, eller lås opp nøkkelringen du allerede har, og start deretter på nytt. Logging, eksport og datafiler påvirkes ikke; loggsynkronisering er av så lenge dette varer.',
 			'settings.accounts.noKeyringInline' => 'Innlogginger kan ikke lagres: nøkkelringen på denne datamaskinen kan ikke nås. Installer og start gnome-keyring, KWallet eller KeePassXC, eller lås opp den du har.',
 			'settings.accounts.noSecureStorageInline' => 'Innlogginger kan ikke lagres: den sikre lagringen på denne datamaskinen kan ikke nås.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'Stasjonsoppsett og CAT-styring',
 			'settings.station.none' => 'Ikke noe utstyr konfigurert',
 			'settings.station.add' => 'Legg til',
@@ -9059,11 +9052,11 @@ extension on TranslationsNb {
 			'settings.station.statusConnecting' => 'Kobler til…',
 			'settings.station.statusDisconnecting' => 'Kobler fra…',
 			'settings.station.statusError' => 'Tilkoblingen mislyktes',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Gjeldende radioinnstillinger',
 			'settings.station.antennaBands' => 'Bånd',
 			'settings.station.antennaType' => 'Antennetype',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Velg en antennetype',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertikal',
@@ -9573,11 +9566,11 @@ extension on TranslationsNb {
 			'commands.settingSecretUnset' => '(ikke angitt)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} valgt',
 			'commands.settingExpectsOnOff' => 'on eller off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'en av: ${choices}',
 			'commands.settingExpectsNumber' => 'et tall',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” er ikke lenger tilgjengelig',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Ingen tilkoblet radio kan nøkle CW',
 			'commands.noKeyer' => 'Ingen tilkoblet radio kan nøkle CW eller spille av taleminner',
 			'commands.keyerNeedsOperation' => 'Åpne en operasjon for å bruke CW-keyeren',
@@ -10087,11 +10080,11 @@ extension on TranslationsNb {
 			'offline.retryDisabled' => 'Synkronisering er slått av, så det finnes ingenting å teste med.',
 			'offline.syncService' => 'Ham2K LoFi-synkronisering',
 			'offline.retryInFlight' => 'Prøver allerede — vent litt.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Grunninnstillinger for alle eksporter, med egne maler for filnavn og tittel for referanseaktiviteter og andre aktiviteter. Hver eksporttype kan ha sine egne standardinnstillinger eller tilpassede innstillinger.',
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'ADIF-felt',
 			'exportSettings.loadFailed' => 'Eksportinnstillingene kunne ikke lastes.',
 			'exportSettings.retry' => 'Prøv igjen',
@@ -10155,7 +10148,6 @@ extension on TranslationsNb {
 			'sharedOperations.request' => ({required Object call}) => '${call} ber om å bli med',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} ber om å bli med i ${title}',
 			'sharedOperations.requestOpen' => 'Åpne',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'Du ble med i ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'Forespørselen din om å bli med i den delte operasjonen til ${owner} ble avslått',
 			'sharedOperations.declined' => 'Forespørselen din om å bli med i en delt operasjon ble avslått',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Gjenopprette ${title} fra ${device}?',

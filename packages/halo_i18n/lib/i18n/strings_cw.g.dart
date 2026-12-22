@@ -572,34 +572,58 @@ class _Translations$activitiesView$cw extends Translations$activitiesView$en {
 	@override String get operationDetails => '——— ·——· · ·—· ·— — ·· ——— —· / —·· · — ·— ·· ·—·· ···';
 	@override String get share => '··· ···· ·— ·—· ·';
 	@override String get shareOperation => '··· ···· ·— ·—· · / ——— ·——· · ·—· ·— — ·· ——— —· …';
-	@override String get sharingOperation => '··· ···· ·— ·—· ·· —· ——· …';
+	@override String get sharingOperation => '··· ···· ·— ·—· ·· —· ——· / ——— ·——· · ·—· ·— — ·· ——— —· …';
 	@override String get sharedOperation => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get operatorTitle => '——— ·——· · ·—· ·— — ——— ·—·';
-	@override String get joinCode => '·——— ——— ·· —· / —·—· ——— —·· ·';
-	@override String get joinCodeHint => '——— — ···· · ·—· ··· / —·—· ·— —· / ·——— ——— ·· —· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ··— ··· ·· —· ——· / — ···· ·· ··· / —·—· ——— —·· ·';
+	@override String get joinCode => '·· —· ···— ·· — · / ——— — ···· · ·—· ···';
+	@override String get joinCodeHint => '··— ··· · ·—· ··· / —·—· ·— —· / · —· — · ·—· / — ···· · / —·—· ——— —— —— ·— —· —·· / `JOIN` / ——— —· / — ···· · ·· ·—· / ·— ·——· ·——· ··· / ·— —· —·· / — ···· ·· ··· / —·—· ——— —·· · ———···';
+	@override String get joinLinkHint => '——— ·—· / ——— ·——· · —· / — ···· ·· ··· / ·—·· ·· —· —·— / ——— ·—· / ——·— ·—· / —·—· ——— —·· ·';
 	@override String get joinCodeNotSynced => '—· ——— — / ··· —·—— —· —·—· · —·· / —·—— · —';
 	@override String get joinCodeWaiting => '— ···· · / —·—· ——— —·· · / ·— ·—· ·—· ·· ···— · ··· / ——— —· —·—· · / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··· —·—— —· —·—· ··· ·—·—·—';
-	@override String get newJoinCode => '—· · ·—— / —·—· ——— —·· ·';
-	@override String get copyJoinCode => '—·—· ——— ·——· —·—— / —·—· ——— —·· ·';
+	@override String get newJoinCode => '·—· · ··· · —';
+	@override String get copyJoinLink => '—·—· ——— ·——· —·—— / ·—·· ·· —· —·—';
 	@override String get copiedJoinCode => '—·—· ——— ·——· ·· · —·· / — ···· · / ·——— ——— ·· —· / —·—· ——— —·· ·';
-	@override String get sharingAutoAdmit => '·— —·—· —·—· · ·——· — / ·— ·—·· ·—·· / —· · ·—— / ·—· · ——·— ··— · ··· — ··· / ·— ··· / “ ···— ·· · ·—— · ·—· ”';
+	@override String get copiedJoinLink => '—·—· ——— ·——· ·· · —·· / — ···· · / ·——— ——— ·· —· / ·—·· ·· —· —·—';
+	@override String get sharingAutoAdmit => '·— ··— — ——— —····— ·— —·—· —·—· · ·——· — / —· · ·—— / —— · —— —··· · ·—· ···';
 	@override String get sharingAutoAdmitOn => '·— —· —·—— ——— —· · / ·—— ·· — ···· / — ···· · / ·——— ——— ·· —· / —·—· ——— —·· · / ·· ··· / ·— —·· —·· · —·· / ·— ··· / ·— / “ ···— ·· · ·—— · ·—· ” ——··—— / ·—— ·· — ···· ——— ··— — / ·— ··· —·— ·· —· ——·';
 	@override String get sharingAutoAdmitOff => '· ·— —·—· ···· / —— · —— —··· · ·—· / ···· ·— ··· / — ——— / —··· · / ·— ·——· ·——· ·—· ——— ···— · —·· / —— ·— —· ··— ·— ·—·· ·—·· —·——';
 	@override String get shareFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get sharingRequests => '·—· · ——·— ··— · ··· — ···';
 	@override String get sharingMembers => '—— · —— —··· · ·—· ···';
+	@override String get sharingNoMembers => '—· ——— —··· ——— —·· —·—— / ···· ·— ··· / ·——— ——— ·· —· · —·· / —·—— · —';
 	@override String get sharingRemoved => '·—· · —— ——— ···— · —··';
-	@override String sharingDevice({required Object id}) => '—·· · ···— ·· —·—· · / # ${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => '—·· · ···— ·· —·—· · / # ${id} / —····— / ${name}';
 	@override String get sharingViewer => '···— ·· · ·—— · ·—·';
 	@override String get sharingLogger => '·—·· ——— ——· ——· · ·—·';
 	@override String get sharingEditor => '· —·· ·· — ——— ·—·';
 	@override String get sharingManager => '—— ·— —· ·— ——· · ·—·';
+	@override String get sharingApprove => '·— ·——· ·——· ·—· ——— ···— ·';
 	@override String get sharingDecline => '—·· · —·—· ·—·· ·· —· ·';
+	@override String get sharingDeclineTitle => '—·· · —·—· ·—·· ·· —· · / — ···· ·· ··· / ·—· · ——·— ··— · ··· —';
+	@override String get sharingDeclineBody => '— ···· · / —·· · ···— ·· —·—· · / —·—· ·— —· / ·— ··· —·— / — ——— / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ·—·—·—';
+	@override String get sharingDeviceName => '—· ·— —— · / ··—· ——— ·—· / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
 	@override String get sharingRemove => '·—· · —— ——— ···— ·';
 	@override String get sharingLetBackIn => '·—·· · — / —··· ·— —·—· —·— / ·· —·';
 	@override String get sharingRefusedTitle => '—— · —— —··· · ·—· / —· ——— — / —·—· ···· ·— —· ——· · —··';
 	@override String get sharingRefusedText => '·— —· ——— — ···· · ·—· / —·· · —·—· ·· ··· ·· ——— —· / ·— —··· ——— ··— — / — ···· ·· ··· / —— · —— —··· · ·—· / —·—· ·— —— · / ··—· ·· ·—· ··· — ·—·—·—';
+	@override String get sharingEnded => '— ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ··· ···· ·— ·—· ·· —· ——· / ···· ·— ··· / · —· —·· · —·· ·—·—·—';
+	@override String get sharingOptions => '——— ·——· — ·· ——— —· ···';
+	@override String get sharedOperationMenu => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· …';
+	@override String get sharingOperationBand => '——— ·——· · ·—· ·— — ·· ——— —·';
+	@override String get sharingOwner => '——— ·—— —· · ·—·';
+	@override String get sharingManagers => '—— ·— —· ·— ——· · ·—· ···';
+	@override String get sharingNoManagers => '—· ——— / —— ·— —· ·— ——· · ·—· ···';
+	@override String sharingYourRole({required Object role}) => '—·—— ——— ··— ·—· / ·— —·—· —·—· · ··· ··· / ·—·· · ···— · ·—·· ———··· / ** ${role} **';
+	@override String get sharingWaiting => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·· ··· / ·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / ·— ·——· ·——· ·—· ——— ···— ·— ·—··';
+	@override String get endSharing => '··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——· …';
+	@override String get endSharingTitle => '··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
+	@override String get endSharingBody => '—— · —— —··· · ·—· ··· / ·—·· ——— ··· · / ·— —·—· —·—· · ··· ··· / — ——— / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ——— —· —·—· · / — ···· · ·· ·—· / —·—· ——— —· — ·— —·—· — ··· / ···· ·— ···— · / —··· · · —· / ··· —·—— —· —·—· · —·· ·—·—·—\n\n— ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ··· — ·— —·—— ··· / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· ·—·—·—\n\n— ···· ·· ··· / —·—· ·— —· —· ——— — / —··· · / ··— —· —·· ——— —· · ·—·—·—';
+	@override String get endSharingConfirm => '··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——·';
+	@override String get endSharingFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
+	@override String get leaveSharedOperation => '·—·· · ·— ···— · / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· …';
+	@override String get leaveSharedOperationTitle => '·—·· · ·— ···— · / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·';
+	@override String get leaveSharedOperationBody => '— ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—·· · ·— ···— · ··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ——— —· —·—· · / ·· — ··· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—· · / ··· ·— ··—· · ·—·· —·—— / ··· —·—— —· —·—· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· / ·—— ·· — ···· / ·— / —·—· ··— ·—· ·—· · —· — / —·—· ——— —·· · ·—·—·—';
+	@override String get leaveSharedOperationConfirm => '·—·· · ·— ···— ·';
+	@override String get leaveSharedOperationFailed => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—·· · ·— ···— · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get archive => '·— ·—· —·—· ···· ·· ···— ·';
 	@override String get deleteOperation => '—·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get undeleteOperation => '··— —· —·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·';
@@ -1814,7 +1838,7 @@ class _Translations$sharedOperations$cw extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —·';
 	@override String requestTo({required Object call, required Object title}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —· / ${title}';
 	@override String get requestOpen => '——— ·——· · —·';
-	@override String joinedTo({required Object title}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ${title}';
+	@override late final _Translations$sharedOperations$joinedAs$cw joinedAs = _Translations$sharedOperations$joinedAs$cw._(_root);
 	@override String declinedFor({required Object owner}) => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ${owner} ’ ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
 	@override String get declined => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··';
 	@override String recoverFrom({required Object title, required Object device}) => '·—· · —·—· ——— ···— · ·—· / ${title} / ··—· ·—· ——— —— / ${device} ··——··';
@@ -4571,6 +4595,19 @@ class _Translations$keyboardShortcuts$platform$cw extends Translations$keyboardS
 	@override String get android => '·— —· —·· ·—· ——— ·· —··';
 }
 
+// Path: sharedOperations.joinedAs
+class _Translations$sharedOperations$joinedAs$cw extends Translations$sharedOperations$joinedAs$en {
+	_Translations$sharedOperations$joinedAs$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String watch({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / ···— ·· · ·—— · ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`';
+	@override String log({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / ·—·· ——— ——· ——· · ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`';
+	@override String edit({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / · —·· ·· — ——— ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`';
+	@override String manage({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / —— ·— —· ·— ——· · ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`';
+}
+
 // Path: sharedOperations.proposed
 class _Translations$sharedOperations$proposed$cw extends Translations$sharedOperations$proposed$en {
 	_Translations$sharedOperations$proposed$cw._(TranslationsCw root) : this._root = root, super.internal(root);
@@ -4608,10 +4645,17 @@ class _Translations$sharedOperations$ended$cw extends Translations$sharedOperati
 	@override String get keep => '—·— · · ·——· / ·— / —·—· ——— ·——· —·——';
 	@override String get noThanks => '—· ——— / — ···· ·— —· —·— ···';
 	@override String notKept({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ··——··';
+	@override String noAccount({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ———··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / —· ——— — / ··· ·· ——· —· · —·· / ·· —· / — ——— / ·— —· / ·— —·—· —·—· ——— ··— —· —';
+	@override String notEligible({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ———··· / ·· — / ·· ··· / —· ——— — / ——— ··—· ··—· · ·—· · —·· / — ——— / — ···· ·· ··· / —·· · ···— ·· —·—· ·';
+	@override String deleted({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ———··· / ·· — ··· / ——— ·—— —· · ·—· / —·· · ·—·· · — · —·· / ·· —';
 	@override String get untitled => '·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String purgedEnded({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / ·· — ··· / ··· ···· ·— ·—· ·· —· ——· / ···· ·— ··· / · —· —·· · —··';
 	@override String purgedRemoved({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—— · ·—· · / ·—· · —— ——— ···— · —·· / ··—· ·—· ——— —— / ·· —';
 	@override String purgedLeft({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—·· · ··—· — / ·· —';
+	@override String purgedLost({required num count, required Object title, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		one: '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ${n} / —·—· ——— —· — ·— —·—· — / —· · ···— · ·—· / ·—· · ·— —·—· ···· · —·· / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·— —· —·· / ·—— ·— ··· / ·—·· ——— ··· —',
+		other: '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ${n} / —·—· ——— —· — ·— —·—· — ··· / —· · ···— · ·—· / ·—· · ·— —·—· ···· · —·· / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·— —· —·· / ·—— · ·—· · / ·—·· ——— ··· —',
+	);
 }
 
 // Path: sharedOperations.refused
@@ -7816,34 +7860,58 @@ extension on TranslationsCw {
 			'activitiesView.operationDetails' => '——— ·——· · ·—· ·— — ·· ——— —· / —·· · — ·— ·· ·—·· ···',
 			'activitiesView.share' => '··· ···· ·— ·—· ·',
 			'activitiesView.shareOperation' => '··· ···· ·— ·—· · / ——— ·——· · ·—· ·— — ·· ——— —· …',
-			'activitiesView.sharingOperation' => '··· ···· ·— ·—· ·· —· ——· …',
+			'activitiesView.sharingOperation' => '··· ···· ·— ·—· ·· —· ——· / ——— ·——· · ·—· ·— — ·· ——— —· …',
 			'activitiesView.sharedOperation' => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.operatorTitle' => '——— ·——· · ·—· ·— — ——— ·—·',
-			'activitiesView.joinCode' => '·——— ——— ·· —· / —·—· ——— —·· ·',
-			'activitiesView.joinCodeHint' => '——— — ···· · ·—· ··· / —·—· ·— —· / ·——— ——— ·· —· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ··— ··· ·· —· ——· / — ···· ·· ··· / —·—· ——— —·· ·',
+			'activitiesView.joinCode' => '·· —· ···— ·· — · / ——— — ···· · ·—· ···',
+			'activitiesView.joinCodeHint' => '··— ··· · ·—· ··· / —·—· ·— —· / · —· — · ·—· / — ···· · / —·—· ——— —— —— ·— —· —·· / `JOIN` / ——— —· / — ···· · ·· ·—· / ·— ·——· ·——· ··· / ·— —· —·· / — ···· ·· ··· / —·—· ——— —·· · ———···',
+			'activitiesView.joinLinkHint' => '——— ·—· / ——— ·——· · —· / — ···· ·· ··· / ·—·· ·· —· —·— / ——— ·—· / ——·— ·—· / —·—· ——— —·· ·',
 			'activitiesView.joinCodeNotSynced' => '—· ——— — / ··· —·—— —· —·—· · —·· / —·—— · —',
 			'activitiesView.joinCodeWaiting' => '— ···· · / —·—· ——— —·· · / ·— ·—· ·—· ·· ···— · ··· / ——— —· —·—· · / — ···· ·· ··· / —·· · ···— ·· —·—· · / ··· —·—— —· —·—· ··· ·—·—·—',
-			'activitiesView.newJoinCode' => '—· · ·—— / —·—· ——— —·· ·',
-			'activitiesView.copyJoinCode' => '—·—· ——— ·——· —·—— / —·—· ——— —·· ·',
+			'activitiesView.newJoinCode' => '·—· · ··· · —',
+			'activitiesView.copyJoinLink' => '—·—· ——— ·——· —·—— / ·—·· ·· —· —·—',
 			'activitiesView.copiedJoinCode' => '—·—· ——— ·——· ·· · —·· / — ···· · / ·——— ——— ·· —· / —·—· ——— —·· ·',
-			'activitiesView.sharingAutoAdmit' => '·— —·—· —·—· · ·——· — / ·— ·—·· ·—·· / —· · ·—— / ·—· · ——·— ··— · ··· — ··· / ·— ··· / “ ···— ·· · ·—— · ·—· ”',
+			'activitiesView.copiedJoinLink' => '—·—· ——— ·——· ·· · —·· / — ···· · / ·——— ——— ·· —· / ·—·· ·· —· —·—',
+			'activitiesView.sharingAutoAdmit' => '·— ··— — ——— —····— ·— —·—· —·—· · ·——· — / —· · ·—— / —— · —— —··· · ·—· ···',
 			'activitiesView.sharingAutoAdmitOn' => '·— —· —·—— ——— —· · / ·—— ·· — ···· / — ···· · / ·——— ——— ·· —· / —·—· ——— —·· · / ·· ··· / ·— —·· —·· · —·· / ·— ··· / ·— / “ ···— ·· · ·—— · ·—· ” ——··—— / ·—— ·· — ···· ——— ··— — / ·— ··· —·— ·· —· ——·',
 			'activitiesView.sharingAutoAdmitOff' => '· ·— —·—· ···· / —— · —— —··· · ·—· / ···· ·— ··· / — ——— / —··· · / ·— ·——· ·——· ·—· ——— ···— · —·· / —— ·— —· ··— ·— ·—·· ·—·· —·——',
 			'activitiesView.shareFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.sharingRequests' => '·—· · ——·— ··— · ··· — ···',
 			'activitiesView.sharingMembers' => '—— · —— —··· · ·—· ···',
+			'activitiesView.sharingNoMembers' => '—· ——— —··· ——— —·· —·—— / ···· ·— ··· / ·——— ——— ·· —· · —·· / —·—— · —',
 			'activitiesView.sharingRemoved' => '·—· · —— ——— ···— · —··',
-			'activitiesView.sharingDevice' => ({required Object id}) => '—·· · ···— ·· —·—· · / # ${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => '—·· · ···— ·· —·—· · / # ${id} / —····— / ${name}',
 			'activitiesView.sharingViewer' => '···— ·· · ·—— · ·—·',
 			'activitiesView.sharingLogger' => '·—·· ——— ——· ——· · ·—·',
 			'activitiesView.sharingEditor' => '· —·· ·· — ——— ·—·',
 			'activitiesView.sharingManager' => '—— ·— —· ·— ——· · ·—·',
+			'activitiesView.sharingApprove' => '·— ·——· ·——· ·—· ——— ···— ·',
 			'activitiesView.sharingDecline' => '—·· · —·—· ·—·· ·· —· ·',
+			'activitiesView.sharingDeclineTitle' => '—·· · —·—· ·—·· ·· —· · / — ···· ·· ··· / ·—· · ——·— ··— · ··· —',
+			'activitiesView.sharingDeclineBody' => '— ···· · / —·· · ···— ·· —·—· · / —·—· ·— —· / ·— ··· —·— / — ——— / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ·—·—·—',
+			'activitiesView.sharingDeviceName' => '—· ·— —— · / ··—· ——— ·—· / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
 			'activitiesView.sharingRemove' => '·—· · —— ——— ···— ·',
 			'activitiesView.sharingLetBackIn' => '·—·· · — / —··· ·— —·—· —·— / ·· —·',
 			'activitiesView.sharingRefusedTitle' => '—— · —— —··· · ·—· / —· ——— — / —·—· ···· ·— —· ——· · —··',
 			'activitiesView.sharingRefusedText' => '·— —· ——— — ···· · ·—· / —·· · —·—· ·· ··· ·· ——— —· / ·— —··· ——— ··— — / — ···· ·· ··· / —— · —— —··· · ·—· / —·—· ·— —— · / ··—· ·· ·—· ··· — ·—·—·—',
+			'activitiesView.sharingEnded' => '— ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ··· ···· ·— ·—· ·· —· ——· / ···· ·— ··· / · —· —·· · —·· ·—·—·—',
+			'activitiesView.sharingOptions' => '——— ·——· — ·· ——— —· ···',
+			'activitiesView.sharedOperationMenu' => '··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· …',
+			'activitiesView.sharingOperationBand' => '——— ·——· · ·—· ·— — ·· ——— —·',
+			'activitiesView.sharingOwner' => '——— ·—— —· · ·—·',
+			'activitiesView.sharingManagers' => '—— ·— —· ·— ——· · ·—· ···',
+			'activitiesView.sharingNoManagers' => '—· ——— / —— ·— —· ·— ——· · ·—· ···',
+			'activitiesView.sharingYourRole' => ({required Object role}) => '—·—— ——— ··— ·—· / ·— —·—· —·—· · ··· ··· / ·—·· · ···— · ·—·· ———··· / ** ${role} **',
+			'activitiesView.sharingWaiting' => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·· ··· / ·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / ·— ·——· ·——· ·—· ——— ···— ·— ·—··',
+			'activitiesView.endSharing' => '··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——· …',
+			'activitiesView.endSharingTitle' => '··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
+			'activitiesView.endSharingBody' => '—— · —— —··· · ·—· ··· / ·—·· ——— ··· · / ·— —·—· —·—· · ··· ··· / — ——— / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ——— —· —·—· · / — ···· · ·· ·—· / —·—· ——— —· — ·— —·—· — ··· / ···· ·— ···— · / —··· · · —· / ··· —·—— —· —·—· · —·· ·—·—·—\n\n— ···· · / ——— ·——· · ·—· ·— — ·· ——— —· / ··· — ·— —·—— ··· / ·· —· / —·—— ——— ··— ·—· / ·—·· ——— ——· ··· ·—·—·—\n\n— ···· ·· ··· / —·—· ·— —· —· ——— — / —··· · / ··— —· —·· ——— —· · ·—·—·—',
+			'activitiesView.endSharingConfirm' => '··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——·',
+			'activitiesView.endSharingFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ··· — ——— ·——· / ··· ···· ·— ·—· ·· —· ——· / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
+			'activitiesView.leaveSharedOperation' => '·—·· · ·— ···— · / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· …',
+			'activitiesView.leaveSharedOperationTitle' => '·—·· · ·— ···— · / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
+			'activitiesView.leaveSharedOperationBody' => '— ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—·· · ·— ···— · ··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ——— —· —·—· · / ·· — ··· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—· · / ··· ·— ··—· · ·—·· —·—— / ··· —·—— —· —·—· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· / ·—— ·· — ···· / ·— / —·—· ··— ·—· ·—· · —· — / —·—· ——— —·· · ·—·—·—',
+			'activitiesView.leaveSharedOperationConfirm' => '·—·· · ·— ···— ·',
+			'activitiesView.leaveSharedOperationFailed' => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—·· · ·— ···— · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.archive' => '·— ·—· —·—· ···· ·· ···— ·',
 			'activitiesView.deleteOperation' => '—·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'activitiesView.undeleteOperation' => '··— —· —·· · ·—·· · — · / ——— ·——· · ·—· ·— — ·· ——— —·',
@@ -8209,6 +8277,8 @@ extension on TranslationsCw {
 			'settings.catServer.starting' => ({required Object protocol}) => '${protocol} ——··—— / ··· — ·— ·—· — ·· —· ——· …',
 			'settings.catServer.listening' => ({required Object protocol, required Object port, required Object clients}) => '${protocol} / ——— —· / ·——· ——— ·—· — / ${port} ·—·—·— / —·—· ·—·· ·· · —· — ··· / —·—· ——— —· —· · —·—· — · —·· ———··· / ${clients} ·—·—·—',
 			'settings.catServer.listeningNoRadio' => ({required Object protocol, required Object port}) => '${protocol} / ——— —· / ·——· ——— ·—· — / ${port} ——··—— / —··· ··— — / —· ——— / —— ·— ·· —· / ···— ··—· ——— / ·—· ·— —·· ·· ——— / ·· ··· / —·—· ——— —· —· · —·—· — · —·· ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.failed' => ({required Object protocol, required Object port, required Object error}) => '${protocol} / —·—· ·— —· —· ——— — / ·—·· ·· ··· — · —· / ——— —· / ·——· ——— ·—· — / ${port} ———··· / ${error}',
 			'settings.catServer.portInUse' => ({required Object protocol, required Object port}) => '${protocol} / —·—· ·— —· —· ——— — / ·—·· ·· ··· — · —· / ——— —· / ·——· ——— ·—· — / ${port} ———··· / ·— —· ——— — ···· · ·—· / ·——· ·—· ——— ——· ·—· ·— —— / ·· ··· / ··— ··· ·· —· ——· / ·· — ——··—— / ——— ··—· — · —· / ${protocol} / ·· — ··· · ·—·· ··—· ·—·—·— / —·—· ·—·· ——— ··· · / — ···· ·— — / ·——· ·—· ——— ——· ·—· ·— —— / ——— ·—· / —·—· ···· ——— ——— ··· · / ·— —· ——— — ···· · ·—· / ·——· ——— ·—· — ·—·—·—',
 			'settings.catServer.portDenied' => ({required Object protocol, required Object port}) => '${protocol} / —·—· ·— —· —· ——— — / ·—·· ·· ··· — · —· / ——— —· / ·——· ——— ·—· — / ${port} ———··· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· / —·· ——— · ··· / —· ——— — / ·— ·—·· ·—·· ——— ·—— / ·· — ·—·—·— / —·—· ···· ——— ——— ··· · / ·— / ·——· ——— ·—· — / ·— —··· ——— ···— · / ·———— ————— ··——— ····— ·—·—·—',
@@ -8233,8 +8303,6 @@ extension on TranslationsCw {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => '—· ——— — / ··· · —· — ———··· / ${command} / —·——· ${reason} —·——·—',
 			'settings.cluster.server' => '—·—· ·—·· ··— ··· — · ·—· / ··· · ·—· ···— · ·—·',
 			'settings.cluster.selectServer' => '··· · ·—·· · —·—· — / ··· · ·—· ···— · ·—·',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.serverOther' => '——— — ···· · ·—·',
 			'settings.cluster.sortBy' => '··· ——— ·—· — / —··· —·——',
 			'settings.cluster.sortName' => '—· ·— —— ·',
@@ -8723,6 +8791,8 @@ extension on TranslationsCw {
 			'settings.accounts.loggedInAs' => ({required Object identity}) => '·—·· ——— ——· ——· · —·· / ·· —· / ·— ··· / ${identity}',
 			'settings.accounts.pressSaveToKeep' => '·——· ·—· · ··· ··· / ··· ·— ···— · / — ——— / —·— · · ·——· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· — / —·—· ——— —· —· · —·—· — · —·· ·—·—·—',
 			'settings.accounts.connectedTo' => ({required Object label}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${label}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.accounts.connect' => '—·—· ——— —· —· · —·—· —',
 			'settings.accounts.signsInAt' => ({required Object host, required Object extension}) => '··· ·· ——· —· ··· / ·· —· / ·— — / ${host} ——··—— / ··—· ——— ·—· / ${extension}',
 			'settings.accounts.oauthClientRegisteredTo' => ({required Object owner, required Object extension}) => '— ···· ·· ··· / ··· ·· ——· —· —····— ·· —· / ·· ··· / ·—· · ——· ·· ··· — · ·—· · —·· / — ——— / ${owner} ——··—— / ··· ——— / ${extension} / —·—· ·— —· ·————· — / ··— ··· · / ·· —',
@@ -8747,8 +8817,6 @@ extension on TranslationsCw {
 			'settings.accounts.saveFailed' => ({required Object error}) => '··· ·— ···— · / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'settings.accounts.loginFailed' => ({required Object error}) => '·—·· ——— ——· ·· —· / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'settings.accounts.lookupFailed' => '·— —·—· —·—· ——— ··— —· — ··· / ·— ·—· · / ··— —· ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ·—· ·· ——· ···· — / —· ——— ·—— / — / — ·—· —·—— / ·— ——· ·— ·· —· / ·· —· / ·— / —— ——— —— · —· —',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.browserLoginTitle' => '··—· ·· —· ·· ··· ···· / ··· ·· ——· —· ·· —· ——· / ·· —· / ·—— ·· — ···· / —·—— ——— ··— ·—· / ·—— · —··· / —··· ·—· ——— ·—— ··· · ·—·',
 			'settings.accounts.relayLoginWaiting' => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / —·—— ——— ··— / — ——— / ··—· ·· —· ·· ··· ···· / ··· ·· ——· —· ·· —· ——· / ·· —· / — / — ···· ·· ··· / ·—— ·· ·—·· ·—·· / —·—· ——— —· — ·· —· ··— · / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·—— / ——— —· —·—· · / —·—— ——— ··— / —·· ——— ·—·—·—',
 			'settings.accounts.loginNoResponse' => '— ···· · / ··· ·· ——· —· —····— ·· —· / ···· ·— ··· —· ·————· — / ·—· · ··· ·——· ——— —· —·· · —·· / — ——— / — ···· ·· ··· / —·· · ···— ·· —·—· · / —·—— · — ·—·—·— / ·· ··—· / —·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ··—· ·· —· ·· ··· ···· · —·· / ·· —· / —·—— ——— ··— ·—· / —··· ·—· ——— ·—— ··· · ·—· ——··—— / —·—· ·— —· —·—· · ·—·· / ·— —· —·· / — ·—· —·—— / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— ——· ·— ·· —· ·—·—·—',
@@ -9237,6 +9305,8 @@ extension on TranslationsCw {
 			'settings.station.rgoTroubleshootingTitle' => '·· ··—· / — ···· · / ·—· ·— —·· ·· ——— / —·—· ——— —· —· · —·—· — ··· / —··· ··— — / ··· ···· ——— ·—— ··· / —· ——— / ··—· ·—· · ——·— ··— · —· —·—· —·——',
 			'settings.station.rgoTroubleshooting' => '— ···· · / ·—· ——· ——— / ——— —· · / ··· ·——· · ·— —·— ··· / —·— · —· ·—— ——— ——— —·· / —·—· ·— — / ——— ···— · ·—· / ·· — ··· / ··— ··· —··· / ·——· ——— ·—· — ——··—— / ··—· ——— ·—· / ··—· ·· ·—· —— ·—— ·— ·—· · / ·———— ·—·—·— ·———— ·———— / ——— ·—· / ·—·· ·— — · ·—· / —·——· —— · —· ··— / ···—— ——··· / ··· ···· ——— ·—— ··· / —·—— ——— ··— ·—· ··· —·——·— ·—·—·— / ··—· ·—· · ——·— ··— · —· —·—· —·—— ——··—— / —— ——— —·· · ——··—— / — ·—· ·— —· ··· —— ·· — ——··—— / ·——· ——— ·—— · ·—· ——··—— / — ···· · / ··· —····— —— · — · ·—· / ·— —· —·· / —·—· ·—— / —·— · —·—— ·· —· ——· / ···· ·— ···— · / ·— ·—·· ·—·· / —··· · · —· / ·—· ··— —· / ——— —· / — ···· · / ·—· ·— —·· ·· ——— ·—·—·—\n\n—····— / ** ··— ··· · / — ···· · / ··— ··· —··· / ·——· ——— ·—· — ·—·—·— ** / ·· — / ··· ···· ——— ·—— ··· / ··— ·——· / ·— ··· / ·— / ··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ——··—— / ·— —· —·· / ·— —· ··· ·—— · ·—· ··· / ·— — / ·— —· —·—— / ··· ·——· · · —·· ———··· / —— · —· ··— / ··——— ··——— / ··· · — ··· / — ···· · / ··· ·——· · · —·· / ——— ··—· / — ···· · / ·—· · ·— ·—· / — — ·—·· / —·—· ·— — / ·——· ——— ·—· — / ——— —· ·—·· —·—— ·—·—·—\n—····— / ** ·—·· · ·— ···— · / ···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ···· / ·— —· —·· / ···· ——— ·—·· —·· / —·· — ·—· / ···· ·· ——· ···· / ——— ··—· ··—· ** / —·——· ··— —· —·· · ·—· / ·— —·· ···— ·— —· —·—· · —·· / ··· · — — ·· —· ——· ··· —·——·— ·—·—·— / ·—— ·· — ···· / —— · —· ··— ··· / ···—— ··——— / ·— —· —·· / ···—— ···—— / ——— —· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / —·— · —·—— ··· / —·—· ·—— / ··—· ·—· ——— —— / —·· — ·—· / ·— —· —·· / — ·—· ·— —· ··· —— ·· — ··· / ——— —· / ·—· — ··· ·—·—·—\n—····— / ** ·— —· ——— — ···· · ·—· / ·— ·——· ·——· / —— ·— —·—— / ···· ——— ·—·· —·· / — ···· · / ·——· ——— ·—· — ** ———··· / ·—— ··· ·——— — —····— —··— ——··—— / ··—· ·—·· —·· ·· ——· ·· / ·— —· —·· / ·—· ·· ——· —·—· — ·—·· —·· / ·— ·—·· ·—·· / —·— · · ·——· / ·· — / ——— ·——· · —· ·—·—·—',
 			'settings.station.kenwoodTroubleshootingTitle' => '·· ··—· / — ···· · / ·—· ·— —·· ·· ——— / —·—· ——— —· —· · —·—· — ··· / —··· ··— — / ··· ···· ——— ·—— ··· / —· ——— / ··—· ·—· · ——·— ··— · —· —·—· —·——',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.kenwoodTroubleshooting' => '— ···· ·· ··· / —·· ·—· ·· ···— · ·—· / ·· ··· / ·——· ·—· ——— ···— · —· / ·— ——· ·— ·· —· ··· — / —·— · —· ·—— ——— ——— —·· ·————· ··· / — ··· —····— ····· ————· ————— ··· ——· / ·— —· —·· / — ··· —····— ····— ———·· ————— ——··—— / ——·— ·—· ·——· / ·—·· ·— —··· ··· ·————· / ——·— —— —··— / ·— —· —·· / ——·— —·—· —··— —····— —— ·· —· ·· ——··—— / ·— —· —·· / · ·—·· · —·—· ·—· ·— ··—· — ·————· ··· / —·— —··— ··——— / ·— —· —·· / —·— —··— ···—— ·—·—·— / — ···· · / ·—· · ··· — / ——— ··—· / — ···· · / ·—·· ·· —· · / ·· ··· / ·—— ·—· ·· — — · —· / ··—· ·—· ——— —— / ·——· ··— —··· ·—·· ·· ··· ···· · —·· / —·—· ·— — / ·—· · ··—· · ·—· · —· —·—· · ··· ——··—— / ··· ——— / ·——· ·—·· · ·— ··· · / ·—· · ·——· ——— ·—· — / ·—— ···· ·— — / ···· ·— ·——· ·——· · —· ··· / · ·· — ···· · ·—· / ·—— ·— —·—— ·—·—·—\n\n·· ··—· / — ···· · / ·—· ·— —·· ·· ——— / —·· ——— · ··· / —· ——— — / ·—· · ··· ·——· ——— —· —·· ——··—— / ·— ·—·· —— ——— ··· — / ·— ·—·· ·—— ·— —·—— ··· / ——— —· · / ——— ··—· ———···\n\n—····— / ** ··· ·——· · · —·· / —— ··— ··· — / —— ·— — —·—· ···· ** / — ···· · / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ·— — / —— · —· ··— ·—·—·— / ·—— ·· — ···· / ·— / —— ·· ··· —— ·— — —·—· ···· ——··—— / — ···· · / ·—· ·— —·· ·· ——— / ··· · —· —·· ··· / —··· ·— —·—· —·— / ——· ·— ·—· —··· ·— ——· · / ——— ·—· / —· ——— — ···· ·· —· ——· ——··—— / ·— —· —·· / —· · ···— · ·—· / ·— —· / · ·—· ·—· ——— ·—· ·—·—·—\n—····— / ** ·— —· ——— — ···· · ·—· / ·— ·——· ·——· / —— ·— —·—— / ···· ——— ·—·· —·· / — ···· · / ·——· ——— ·—· — ** ———··· / ·—— ··· ·——— — —····— —··— ——··—— / ··—· ·—·· —·· ·· ——· ·· / ·— —· —·· / ·—· ·· ——· —·—· — ·—·· —·· / ·— ·—·· ·—·· / —·— · · ·——· / ·· — / ——— ·——· · —· ·—·—·—\n—····— / ** ··· ——— —— · / ·—· ·· ——· ··· / —· · · —·· / —·—· ·— — / · —· ·— —··· ·—·· · —·· ** / ·· —· / — ···· · / —— · —· ··— / —··· · ··—· ——— ·—· · / — ···· · —·—— / ·—· · ··· ·——· ——— —· —·· / ·— — / ·— ·—·· ·—·· ·—·—·—\n—····— / ** —·— · —· ·—— ——— ——— —·· / ·—· ·— —·· ·· ——— ··· / ·—— ·— ·· — / ··—· ——— ·—· / ·—· — ··· ** ———··· / — ···· · ·· ·—· / —·—· ·— — / ·——· ——— ·—· — / ··— ··· · ··· / ·· — / ·— ··· / ·— / ···· ·— —· —·· ··· ···· ·— —·— · ——··—— / ··· ——— / ···· ——— ·—·· —·· / ·—· — ··· / ···· ·· ——· ···· / —·——· ··— —· —·· · ·—· / ·— —·· ···— ·— —· —·—· · —·· / ··· · — — ·· —· ——· ··· —·——·— / —— ··— ··· — / —··· · / ——— —· ·—·—·— / ·— / —·—· ——— —· —· · —·—· — ·· ——— —· / ··· · — / ··— ·——· / —··· · ··—· ——— ·—· · / ·· — / ·—— ·— ··· / ——— —· / —··· —·—— / —·· · ··—· ·— ··— ·—·· — / —— ·— —·—— / ···· ·— ···— · / ·· — / ——— ··—· ··—· ·—·—·— / ——— —· / ·— / —·· ·· ——· ·· ·—· ·· ——· / ——— ·—· / ·— —· ——— — ···· · ·—· / —·—· ·— —··· ·—·· · / — ···· ·— — / —·— · —·—— ··· / ·——· — — / ··—· ·—· ——— —— / ·—· — ··· ——··—— / — ··— ·—· —· / ·· — / ——— ··—· ··—· ——··—— / ——— ·—· / — ···· · / ·—· ·— —·· ·· ——— / — ·—· ·— —· ··· —— ·· — ··· ·—·—·—\n\n** ··· · ···— · ·—· ·— ·—·· / ··· —·· ·—· / ··—· ·—· ——— —· — —····— · —· —·· ··· / ··· ·——· · ·— —·— / — ···· ·· ··· / ··· ·— —— · / ·——· ·—· ——— — ——— —·—· ——— ·—·· ** ——··—— / ··· ——— / — ···· ·· ··· / · —· — ·—· —·—— / ·· ··· / ·—— ——— ·—· — ···· / — ·—· —·—— ·· —· ——· / ··—· ——— ·—· / — ···· ——— ··· · / — ——— ——— —·—·—· / · ·—·· · —·—· ·—· ·— ··—· — / ·—· ·· ——· ··· / ·— ·—· · / ·—·· ·· ··· — · —·· / ··· · ·——· ·— ·—· ·— — · ·—·· —·—— ——··—— / ··— —· —·· · ·—· / · ·—·· · —·—· ·—· ·— ··—· — ·—·—·— / ·· ··—· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ·· ··· / ·—· ·· ——· ···· — / —··· ··— — / — ···· · / —— ——— —·· · / ·· ··· / ·—— ·—· ——— —· ——· / ——— ·—· / —— ·· ··· ··· ·· —· ——· ——··—— / — ···· ·— — / ·· ··· / — ···· · / ——— —· · / ·——· ·— ·—· — / — ···· ·— — / —·· ·· ··—· ··—· · ·—· ··· / ·— —·—· ·—· ——— ··· ··· / — ···· · / ·—·· ·· —· · / — / — ···· · / ·— ·——· ·——· / ·—— ——— ·—· —·— ··· / ·· — / ——— ··— — / ··—· ·—· ——— —— / — ···· · / ·—· ·— —·· ·· ——— / ·— —· —·· / ··—· ·— ·—·· ·—·· ··· / —··· ·— —·—· —·— / — ——— / ·— ··· —·— ·· —· ——· / —·· ·· ·—· · —·—· — ·—·· —·—— ——··—— / ··· ——— / — ···· · / —— ——— —·· · / —— ·— —·—— / ··· ·· —— ·——· ·—·· —·—— / ·—·· ·— ——· ·—·—·—',
 			'settings.station.statusConnected' => '—·—· ——— —· —· · —·—· — · —··',
 			'settings.station.statusLost' => '—·· ·· ··· —·—· ——— —· —· · —·—· — · —··',
@@ -9261,8 +9331,6 @@ extension on TranslationsCw {
 			'settings.station.configurationSection' => '—— ——— ·—· · / —·· · — ·— ·· ·—·· ···',
 			'settings.station.noTransceiverSelected' => '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· / ··· · ·—·· · —·—· — · —··',
 			'settings.station.makeMainVfo' => ({required Object name}) => '··— ··· · / ${name} / ··—· ——— ·—· / — ···· · / —— ·— ·· —· / ···— ··—· ———',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.sectionTransceivers' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, zero: '—· ——— / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', one: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—·', other: '${count} / — ·—· ·— —· ··· —·—· · ·· ···— · ·—· ···', ), 
 			'settings.station.sectionStationControl' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· ·', other: '${count} / ··· — ·— — ·· ——— —· / —·—· ——— —· — ·—· ——— ·—·· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
@@ -9751,6 +9819,8 @@ extension on TranslationsCw {
 			'settings.developer.extDevServerDisconnect' => '—·· ·· ··· —·—· ——— —· —· · —·—· —',
 			'settings.developer.extDevServerConnecting' => '—·—· ——— —· —· · —·—· — ·· —· ——· …',
 			'settings.developer.extDevServerConnected' => ({required num count, required Object keys}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '··· · ·—· ···— ·· —· ——· / ${count} / · —··— — · —· ··· ·· ——— —· ———··· / ${keys}', other: '··· · ·—· ···— ·· —· ——· / ${count} / · —··— — · —· ··· ·· ——— —· ··· ———··· / ${keys}', ), 
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.extDevServerDisconnected' => '—· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			'settings.developer.extDevServerLastReload' => ({required Object key, required Object time}) => '·—·· ·— ··· — / ·—· · ·—·· ——— ·— —·· ———··· / ${key} / ·— — / ${time}',
 			'settings.developer.extDevServerBuildErrors' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / · —··— — · —· ··· ·· ——— —· / ··—· ·— ·· ·—·· ·· —· ——· / — ——— / —··· ··— ·· ·—·· —··', other: '${count} / · —··— — · —· ··· ·· ——— —· ··· / ··—· ·— ·· ·—·· ·· —· ——· / — ——— / —··· ··— ·· ·—·· —··', ), 
@@ -9775,8 +9845,6 @@ extension on TranslationsCw {
 			'settings.about.notices' => '—· ——— — ·· —·—· · ··· / ·—··· / —— · ··· ··· ·— ——· · ···',
 			'settings.about.noticesDescription' => '·— —· —· ——— ··— —· —·—· · —— · —· — ··· / ·— —· —·· / ··· — ·— — ··— ··· / —— · ··· ··· ·— ——· · ···',
 			'settings.about.releaseNotes' => '·—· · ·—·· · ·— ··· · / —· ——— — · ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.about.copiedVersion' => '—·—· ——— ·——· ·· · —·· / ···— · ·—· ··· ·· ——— —· / —·· · — ·— ·· ·—·· ··· / — ——— / —·—· ·—·· ·· ·——· —··· ——— ·— ·—· —··',
 			'settings.about.credits' => '—·—· ·—· · —·· ·· — ···',
 			'settings.about.creditsDescription' => '— ···· · / ·——· · ——— ·——· ·—·· · / ·—— ···· ——— / —— ·— —·— · / — ···· ·· ··· / ·— ·——· ·——·',
@@ -10265,6 +10333,8 @@ extension on TranslationsCw {
 			'deepLink.activitiesUnavailable' => ({required Object refs}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·—· · ·— —·—· ···· / —·—— ——— ··— ·—· / ·— —·—· — ·· ···— ·· — ·· · ··· ——··—— / ··· ——— / ${refs} / ·—— ·— ··· / ·—·· · ··—· — / ——— ··—· ··—· / — / — ·—· —·—— / — ···· ·— — / ·—·· ·· —· —·— / ·— ——· ·— ·· —·',
 			'deepLink.askTitle' => ({required Object sender}) => '·—·· ·· —· —·— / ··—· ·—· ——— —— / ${sender}',
 			'deepLink.askTitleUnknown' => '·—·· ·· —· —·— / ··—· ·—· ——— —— / ·— —· ——— — ···· · ·—· / ·— ·——· ·——·',
+			_ => null,
+		} ?? switch (path) {
 			'deepLink.askTune' => ({required Object where}) => '— ··— —· · / — ···· · / ·—· ·— —·· ·· ——— / — ——— / ${where} ··——··',
 			'deepLink.askQso' => ({required Object calls}) => '··—· ·· ·—·· ·—·· / ·· —· / ·— / —·—· ——— —· — ·— —·—· — / ·—— ·· — ···· / ${calls} ··——··',
 			'deepLink.askQsoTuned' => ({required Object calls, required Object where}) => '··—· ·· ·—·· ·—·· / ·· —· / ·— / —·—· ——— —· — ·— —·—· — / ·—— ·· — ···· / ${calls} / ·— —· —·· / — ··— —· · / — ···· · / ·—· ·— —·· ·· ——— / — ——— / ${where} ··——··',
@@ -10289,8 +10359,6 @@ extension on TranslationsCw {
 			'confirmDevice.linkIt' => '·—·· ·· —· —·— / —·· · ···— ·· —·—· ·',
 			'switchAccounts.noAccountDetails' => '—· ——— / ·— —·—· —·—· ——— ··— —· — / —·· · — ·— ·· ·—·· ··· / —·—— · —',
 			'switchAccounts.currentAccount' => '—·—· ··— ·—· ·—· · —· — / ·— —·—· —·—· ——— ··— —· —',
-			_ => null,
-		} ?? switch (path) {
 			'switchAccounts.otherAccounts' => '——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — ···',
 			'switchAccounts.linkToAnother' => '·—·· ·· —· —·— / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· —',
 			'switchAccounts.linkWithSibling' => '·—·· ·· —· —·— / ·—— ·· — ···· / ——— — ···· · ·—· / ···· ·— —— ··——— —·— / ·— ·——· ·——·',
@@ -10473,7 +10541,10 @@ extension on TranslationsCw {
 			'sharedOperations.request' => ({required Object call}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —·',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} / ·— ··· —·— ··· / — ——— / ·——— ——— ·· —· / ${title}',
 			'sharedOperations.requestOpen' => '——— ·——· · —·',
-			'sharedOperations.joinedTo' => ({required Object title}) => '—·—— ——— ··— / ·——— ——— ·· —· · —·· / ${title}',
+			'sharedOperations.joinedAs.watch' => ({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / ···— ·· · ·—— · ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`',
+			'sharedOperations.joinedAs.log' => ({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / ·—·· ——— ——· ——· · ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`',
+			'sharedOperations.joinedAs.edit' => ({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / · —·· ·· — ——— ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`',
+			'sharedOperations.joinedAs.manage' => ({required Object title}) => '—·—— ——— ··— ·————· ···— · / —··· · · —· / ·— —·—· —·—· · ·——· — · —·· / ·— ··· / —— ·— —· ·— ——· · ·—· / ——— —· / ——— ·——· · ·—· ·— — ·· ——— —· / `${title}`',
 			'sharedOperations.declinedFor' => ({required Object owner}) => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ${owner} ’ ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··',
 			'sharedOperations.declined' => '—·—— ——— ··— ·—· / ·—· · ——·— ··— · ··· — / — ——— / ·——— ——— ·· —· / ·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ·—— ·— ··· / —·· · —·—· ·—·· ·· —· · —··',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => '·—· · —·—· ——— ···— · ·—· / ${title} / ··—· ·—· ——— —— / ${device} ··——··',
@@ -10498,10 +10569,14 @@ extension on TranslationsCw {
 			'sharedOperations.ended.keep' => '—·— · · ·——· / ·— / —·—· ——— ·——· —·——',
 			'sharedOperations.ended.noThanks' => '—· ——— / — ···· ·— —· —·— ···',
 			'sharedOperations.ended.notKept' => ({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· ··——··',
+			'sharedOperations.ended.noAccount' => ({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ———··· / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / —· ——— — / ··· ·· ——· —· · —·· / ·· —· / — ——— / ·— —· / ·— —·—· —·—· ——— ··— —· —',
+			'sharedOperations.ended.notEligible' => ({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ———··· / ·· — / ·· ··· / —· ——— — / ——— ··—· ··—· · ·—· · —·· / — ——— / — ···· ·· ··· / —·· · ···— ·· —·—· ·',
+			'sharedOperations.ended.deleted' => ({required Object title}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / —·— · · ·——· / ·— / —·—· ——— ·——· —·—— / ——— ··—· / ${title} ———··· / ·· — ··· / ——— ·—— —· · ·—· / —·· · ·—·· · — · —·· / ·· —',
 			'sharedOperations.ended.untitled' => '·— / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'sharedOperations.ended.purgedEnded' => ({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / ·· — ··· / ··· ···· ·— ·—· ·· —· ——· / ···· ·— ··· / · —· —·· · —··',
 			'sharedOperations.ended.purgedRemoved' => ({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—— · ·—· · / ·—· · —— ——— ···— · —·· / ··—· ·—· ——— —— / ·· —',
 			'sharedOperations.ended.purgedLeft' => ({required Object title}) => '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ———··· / —·—— ——— ··— / ·—·· · ··—· — / ·· —',
+			'sharedOperations.ended.purgedLost' => ({required num count, required Object title, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ${n} / —·—· ——— —· — ·— —·—· — / —· · ···— · ·—· / ·—· · ·— —·—· ···· · —·· / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·— —· —·· / ·—— ·— ··· / ·—·· ——— ··· —', other: '·—· · —— ——— ···— · —·· / ${title} / ··—· ·—· ——— —— / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / ${n} / —·—· ——— —· — ·— —·—· — ··· / —· · ···— · ·—· / ·—· · ·— —·—· ···· · —·· / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / ·— —· —·· / ·—— · ·—· · / ·—·· ——— ··· —', ), 
 			'sharedOperations.noAnswer' => '— ···· · / —·· · ···— ·· —·—· · / —· · ·— ·—· —··· —·—— / ·—— ·· — ···· / — ···· ·— — / ·——— ——— ·· —· / —·—· ——— —·· · / —·· ·· —·· —· ·————· — / ·—· · ··· ·——· ——— —· —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —·',
 			'sharedOperations.refused.title' => '—·—· ···· ·— —· ——· · / —· ——— — / ··· ·— ···— · —··',
 			'sharedOperations.refused.sharingEnded' => '— ···· ·· ··· / ··· ···· ·— ·—· · —·· / ——— ·——· · ·—· ·— — ·· ——— —· / ···· ·— ··· / · —· —·· · —·· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ··· — ·· ·—·· ·—·· / ·—· · ·— —·· / ·· — ——··—— / —··· ··— — / —· ——— — / —·—· ···· ·— —· ——· · / ·· —',

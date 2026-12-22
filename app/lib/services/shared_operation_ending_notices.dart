@@ -8,8 +8,11 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:halo_core/halo_core.dart' show SharedOperationEnd, SharedOperationEnding;
 import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart' show formatNumber;
 
 import '../config/experiments.dart' show kSharedOperationsExperiment;
 import 'error_reporting_service.dart';
@@ -29,8 +32,23 @@ void listenForSharedOperationEndings(HaLoServices services, {Stream<SharedOperat
     final title = ending.title == null || ending.title!.isEmpty ? strings.untitled : ending.title!;
     // An offer still up has nothing left to answer for.
     services.statusBar.dismissNotice(_copyKey(ending));
+    final key = '$_purgedKeyPrefix${ending.uuid}';
+    final lost = ending.lost;
+    if (lost.isNotEmpty) {
+      ErrorReportingService.report(
+        StateError('purged ${lost.length} contact(s) of ${ending.uuid} LoFi never took: ${lost.join(', ')}'),
+        StackTrace.current,
+        context: 'sync:shared purge',
+        notice: ErrorNotice(
+          services.statusBar,
+          key: key,
+          text: strings.purgedLost(count: lost.length, n: formatNumber(lost.length), title: title),
+        ),
+      );
+      return;
+    }
     services.statusBar.showNotice(
-      key: '$_purgedKeyPrefix${ending.uuid}',
+      key: key,
       icon: 'account-group',
       persist: false,
       text: switch (ending.why) {
@@ -43,8 +61,9 @@ void listenForSharedOperationEndings(HaLoServices services, {Stream<SharedOperat
 }
 
 /// The copy offer for [ending]; [failed] when an attempt to take it just
-/// failed, which asks again.
-void _offerCopy(HaLoServices services, SharedOperationEnding ending, {bool failed = false}) {
+/// failed, which asks again, saying so in LoFi's words when [refused] is a
+/// refusal the operator can act on.
+void _offerCopy(HaLoServices services, SharedOperationEnding ending, {bool failed = false, String? refused}) {
   final strings = t.sharedOperations.ended;
   final key = _copyKey(ending);
   final title = ending.title;
@@ -54,7 +73,7 @@ void _offerCopy(HaLoServices services, SharedOperationEnding ending, {bool faile
     // The offer comes again at the next launch while it stands unanswered.
     persist: false,
     text: failed
-        ? strings.notKept(title: title == null || title.isEmpty ? strings.untitled : title)
+        ? (refused == 'no_account' ? strings.noAccount : strings.notKept)(title: title == null || title.isEmpty ? strings.untitled : title)
         : title == null || title.isEmpty
         ? strings.offerAny
         : strings.offer(title: title),
@@ -82,8 +101,13 @@ void _offerCopy(HaLoServices services, SharedOperationEnding ending, {bool faile
 
 Future<void> _takeCopy(HaLoServices services, SharedOperationEnding ending) async {
   try {
-    if (await services.sharedSync.takeCopy(ending.uuid) == null) return;
-    _offerCopy(services, ending, failed: true);
+    final refused = await services.sharedSync.takeCopy(ending.uuid);
+    if (refused == null) return;
+    if (SharedOperationEnd.lastingCopyRefusals.contains(refused)) {
+      tellCopyRefused(services, ending, refused);
+      return;
+    }
+    _offerCopy(services, ending, failed: true, refused: refused);
   } catch (e, st) {
     // Told by the offer asked again, which carries its answers, as an
     // `ErrorNotice` cannot.
@@ -92,7 +116,28 @@ Future<void> _takeCopy(HaLoServices services, SharedOperationEnding ending) asyn
   }
 }
 
+/// Says why LoFi will never give [ending]'s copy ([code], one of
+/// [SharedOperationEnd.lastingCopyRefusals]). Under a key of its own: the
+/// refusal counts as No thanks, so the purge follows within a second and
+/// takes down the offer, which would take this with it unread.
+@visibleForTesting
+void tellCopyRefused(HaLoServices services, SharedOperationEnding ending, String code) {
+  final strings = t.sharedOperations.ended;
+  final title = ending.title == null || ending.title!.isEmpty ? strings.untitled : ending.title!;
+  services.statusBar.dismissNotice(_copyKey(ending));
+  services.statusBar.showNotice(
+    key: '$_refusedKeyPrefix${ending.uuid}',
+    icon: 'alert-circle',
+    persist: false,
+    text: switch (code) {
+      'deleted' => strings.deleted(title: title),
+      _ => strings.notEligible(title: title),
+    },
+  );
+}
+
 String _copyKey(SharedOperationEnding ending) => '$_copyKeyPrefix${ending.uuid}';
 
 const _copyKeyPrefix = 'sharing:copy:';
 const _purgedKeyPrefix = 'sharing:purged:';
+const _refusedKeyPrefix = 'sharing:copy-refused:';

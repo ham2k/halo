@@ -47,8 +47,8 @@ void main() {
     await _settle();
   }
 
-  Future<void> decide(HaLoServices services, String status, {bool removed = false}) async {
-    await services.sharedOperations.patch(_op, SharedOperationsCompanion(status: Value(status), removed: Value(removed)));
+  Future<void> decide(HaLoServices services, String status, {bool removed = false, String? level}) async {
+    await services.sharedOperations.patch(_op, SharedOperationsCompanion(status: Value(status), removed: Value(removed), level: Value(level)));
     await _settle();
   }
 
@@ -59,7 +59,7 @@ void main() {
 
     await logArrives(services);
     final notice = told(services).single;
-    expect(notice.text, t.sharedOperations.joinedTo(title: 'Field Day'));
+    expect(notice.text, t.sharedOperations.joinedAs.watch(title: 'K1HQ Field Day'), reason: 'the station first, as the operation list names it');
     expect(notice.actions.single.label, t.sharedOperations.requestOpen);
     expect(notice.persist, isFalse, reason: 'its Open does not survive a restart');
   });
@@ -71,7 +71,14 @@ void main() {
     expect(told(services), isEmpty);
 
     await logArrives(services, at: 2000);
-    expect(told(services).single.text, t.sharedOperations.joinedTo(title: 'Field Day'));
+    expect(told(services).single.text, t.sharedOperations.joinedAs.watch(title: 'K1HQ Field Day'));
+  });
+
+  test('says the level it was let in at: a logger who reads "viewer" never tries to log', () async {
+    final services = await joining();
+    await decide(services, 'active', level: 'log');
+    await logArrives(services);
+    expect(told(services).single.text, t.sharedOperations.joinedAs.log(title: 'K1HQ Field Day'));
   });
 
   test('declined, it is told whose operation turned it down, and the notice is kept over a restart', () async {

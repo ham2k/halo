@@ -42,7 +42,7 @@ String? normalizeJoinCode(String typed) {
   return code;
 }
 
-/// The sharing call a `pendingSharing` holds (`start`, `rotate`, or
+/// The sharing call a `pendingSharing` holds (`start`, `rotate`, `end`, or
 /// `autoAdmit` alone), and when it was made; and when auto-admit was last
 /// turned on or off here, while a rotation waits to go up beside it.
 typedef PendingSharing = ({String call, int at, int? autoAdmitAt});
@@ -156,6 +156,36 @@ class OwnerSharing {
         : (call: 'rotate', at: realNowMillis(), autoAdmitAt: pending?.call == 'autoAdmit' ? pending!.at : pending?.autoAdmitAt);
     await shared.patch(uuid, SharedOperationsCompanion(code: Value(code), pendingSharing: Value(encodePendingSharing(next))));
     return code;
+  });
+
+  /// Ends the sharing of operation [uuid], shared from this account (§3):
+  /// terminal, and at once here. The record's `sharing` turns `ended`, which
+  /// reaches the owner's other devices, the code goes off the air, and LoFi
+  /// hears of it with the next sync, which tells every member device. A
+  /// start LoFi never took ends here all the same, and LoFi, answering
+  /// `not_shared`, never hears of it.
+  Future<void> end(String uuid) => operations.db.transaction(() async {
+    final row = await shared.get(uuid);
+    if (row == null || row.role != 'owner' || row.state != 'shared') throw StateError('operation $uuid is not shared from this account');
+    final operation = await operations.get(uuid);
+    final sharing = asQsonMap(operation?.data['sharing']);
+    if (operation == null || sharing == null) throw StateError('operation $uuid holds no sharing');
+    final at = realNowMillis();
+    await operations.saveData(
+      Operation(
+        uuid: uuid,
+        data: {
+          ...operation.data,
+          'sharing': {...sharing, 'state': 'ended', 'endedAt': DateTime.fromMillisecondsSinceEpoch(at, isUtc: true).toIso8601String()},
+        },
+      ),
+      followRefs: false,
+      lifecycleOnly: true,
+    );
+    await shared.patch(
+      uuid,
+      SharedOperationsCompanion(state: const Value('ended'), pendingSharing: Value(encodePendingSharing((call: 'end', at: at, autoAdmitAt: null)))),
+    );
   });
 
   /// Turns auto-admit on or off for operation [uuid], shared from this

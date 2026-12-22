@@ -579,7 +579,6 @@ class _Translations$activitiesView$ca extends Translations$activitiesView$en {
 	@override String get joinCodeNotSynced => 'Encara no s\'ha sincronitzat';
 	@override String get joinCodeWaiting => 'El codi arribarà quan aquest dispositiu se sincronitzi.';
 	@override String get newJoinCode => 'Nou codi';
-	@override String get copyJoinCode => 'Copia el codi';
 	@override String get copiedJoinCode => 'S\'ha copiat el codi d\'invitació';
 	@override String get sharingAutoAdmit => 'Accepta totes les sol·licituds noves com a “lector”';
 	@override String get sharingAutoAdmitOn => 'Qualsevol persona amb el codi d\'invitació s\'afegeix com a “lector”, sense preguntar';
@@ -588,8 +587,6 @@ class _Translations$activitiesView$ca extends Translations$activitiesView$en {
 	@override String get sharingRequests => 'Sol·licituds';
 	@override String get sharingMembers => 'Membres';
 	@override String get sharingRemoved => 'Eliminats';
-	@override String sharingDevice({required Object id}) => 'Dispositiu #${id}';
-	@override String sharingDeviceNamed({required Object id, required Object name}) => 'Dispositiu #${id} - ${name}';
 	@override String get sharingViewer => 'Lector';
 	@override String get sharingLogger => 'Registrador';
 	@override String get sharingEditor => 'Editor';
@@ -1800,7 +1797,6 @@ class _Translations$sharedOperations$ca extends Translations$sharedOperations$en
 	@override String request({required Object call}) => '${call} demana unir-s\'hi';
 	@override String requestTo({required Object call, required Object title}) => '${call} demana unir-se a ${title}';
 	@override String get requestOpen => 'Obre';
-	@override String joinedTo({required Object title}) => 'T\'has unit a ${title}';
 	@override String declinedFor({required Object owner}) => 'S\'ha rebutjat la teva sol·licitud per unir-te a l\'operació compartida de ${owner}';
 	@override String get declined => 'S\'ha rebutjat la teva sol·licitud per unir-te a una operació compartida';
 	@override String recoverFrom({required Object title, required Object device}) => 'Recuperar ${title} des de ${device}?';
@@ -7621,7 +7617,6 @@ extension on TranslationsCa {
 			'activitiesView.joinCodeNotSynced' => 'Encara no s\'ha sincronitzat',
 			'activitiesView.joinCodeWaiting' => 'El codi arribarà quan aquest dispositiu se sincronitzi.',
 			'activitiesView.newJoinCode' => 'Nou codi',
-			'activitiesView.copyJoinCode' => 'Copia el codi',
 			'activitiesView.copiedJoinCode' => 'S\'ha copiat el codi d\'invitació',
 			'activitiesView.sharingAutoAdmit' => 'Accepta totes les sol·licituds noves com a “lector”',
 			'activitiesView.sharingAutoAdmitOn' => 'Qualsevol persona amb el codi d\'invitació s\'afegeix com a “lector”, sense preguntar',
@@ -7630,8 +7625,6 @@ extension on TranslationsCa {
 			'activitiesView.sharingRequests' => 'Sol·licituds',
 			'activitiesView.sharingMembers' => 'Membres',
 			'activitiesView.sharingRemoved' => 'Eliminats',
-			'activitiesView.sharingDevice' => ({required Object id}) => 'Dispositiu #${id}',
-			'activitiesView.sharingDeviceNamed' => ({required Object id, required Object name}) => 'Dispositiu #${id} - ${name}',
 			'activitiesView.sharingViewer' => 'Lector',
 			'activitiesView.sharingLogger' => 'Registrador',
 			'activitiesView.sharingEditor' => 'Editor',
@@ -8031,11 +8024,11 @@ extension on TranslationsCa {
 			'settings.cluster.serverOther' => 'Un altre',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'Encara no s\'ha introduït cap servidor, així que els anuncis van a ${node}',
 			'settings.cluster.customHost' => 'Servidor',
-			_ => null,
-		} ?? switch (path) {
 			'settings.cluster.customPort' => 'Port',
 			'settings.cluster.password' => 'Contrasenya',
 			'settings.cluster.passwordDescription' => 'Només si cal',
+			_ => null,
+		} ?? switch (path) {
 			'settings.cluster.passwordStored' => ({required Object node}) => 'Contrasenya desada per a ${node}',
 			'settings.cluster.scrollback' => 'Línies conservades',
 			'settings.cluster.scrollbackOpt' => ({required Object count}) => '${count} línies',
@@ -8545,11 +8538,11 @@ extension on TranslationsCa {
 			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'el servei d\'inici de sessió no ha volgut bescanviar el codi (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'el servei d\'inici de sessió ha respost sense els tokens',
 			'settings.accounts.noKeyringTitle' => 'No es poden desar els inicis de sessió dels comptes',
-			_ => null,
-		} ?? switch (path) {
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger no pot accedir a cap servei de clauer en aquest ordinador, de manera que els inicis de sessió dels comptes no es poden desar ni llegir: connectar un compte fallarà fins que això es resolgui. Instal·la i inicia **gnome-keyring**, **KWallet** o **KeePassXC**, o desbloqueja el clauer que ja tens, i després reinicia. El registre, les exportacions i els fitxers de dades no es veuen afectats; la sincronització del registre es manté desactivada mentre duri.',
 			'settings.accounts.noKeyringInline' => 'No es poden desar els inicis de sessió: no es pot accedir al clauer d\'aquest ordinador. Instal·la i inicia gnome-keyring, KWallet o KeePassXC, o desbloqueja el que tens.',
 			'settings.accounts.noSecureStorageInline' => 'No es poden desar els inicis de sessió: no es pot accedir a l\'emmagatzematge segur d\'aquest ordinador.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.title' => 'Configuració de l\'estació i control CAT',
 			'settings.station.none' => 'No hi ha cap equip configurat',
 			'settings.station.add' => 'Afegeix',
@@ -9059,11 +9052,11 @@ extension on TranslationsCa {
 			'settings.station.statusConnecting' => 'Connectant…',
 			'settings.station.statusDisconnecting' => 'Desconnectant…',
 			'settings.station.statusError' => 'La connexió ha fallat',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.currentRadioSettings' => 'Configuració actual de la ràdio',
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Tipus d\'antena',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.antennaTypeRequired' => 'Tria un tipus d\'antena',
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
@@ -9573,11 +9566,11 @@ extension on TranslationsCa {
 			'commands.settingSecretUnset' => '(sense establir)',
 			'commands.settingSelectedCount' => ({required Object count}) => '${count} seleccionats',
 			'commands.settingExpectsOnOff' => 'on o off',
-			_ => null,
-		} ?? switch (path) {
 			'commands.settingExpectsOneOf' => ({required Object choices}) => 'un d\'aquests: ${choices}',
 			'commands.settingExpectsNumber' => 'un número',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” ja no està disponible',
+			_ => null,
+		} ?? switch (path) {
 			'commands.noCwKeyer' => 'Cap ràdio connectada pot manipular CW',
 			'commands.noKeyer' => 'Cap ràdio connectada pot manipular CW ni reproduir memòries de veu',
 			'commands.keyerNeedsOperation' => 'Obre una operació per utilitzar el keyer de CW',
@@ -10087,11 +10080,11 @@ extension on TranslationsCa {
 			'offline.retryDisabled' => 'La sincronització està desactivada, així que no hi ha res amb què comprovar-ho.',
 			'offline.syncService' => 'Sincronització de Ham2K LoFi',
 			'offline.retryInFlight' => 'Ja s\'està intentant: espera un moment.',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaultsDescription' => 'Configuració base per a totes les exportacions, amb plantilles de nom de fitxer i de títol separades per a activitats de referència i altres activitats. Cada tipus d\'exportació pot tenir els seus propis valors per defecte o una configuració personalitzada.',
 			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.adifFields' => 'Camps ADIF',
 			'exportSettings.loadFailed' => 'No s\'ha pogut carregar la configuració d\'exportació.',
 			'exportSettings.retry' => 'Torna-ho a intentar',
@@ -10155,7 +10148,6 @@ extension on TranslationsCa {
 			'sharedOperations.request' => ({required Object call}) => '${call} demana unir-s\'hi',
 			'sharedOperations.requestTo' => ({required Object call, required Object title}) => '${call} demana unir-se a ${title}',
 			'sharedOperations.requestOpen' => 'Obre',
-			'sharedOperations.joinedTo' => ({required Object title}) => 'T\'has unit a ${title}',
 			'sharedOperations.declinedFor' => ({required Object owner}) => 'S\'ha rebutjat la teva sol·licitud per unir-te a l\'operació compartida de ${owner}',
 			'sharedOperations.declined' => 'S\'ha rebutjat la teva sol·licitud per unir-te a una operació compartida',
 			'sharedOperations.recoverFrom' => ({required Object title, required Object device}) => 'Recuperar ${title} des de ${device}?',
