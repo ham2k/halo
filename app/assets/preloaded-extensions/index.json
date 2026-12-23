@@ -8,9 +8,9 @@
     },
     {
       "key": "ham2k-band-scope",
-      "version": "0.5.1",
-      "file": "ham2k-band-scope-0.5.1.h2kext",
-      "sha256": "eba54b33091a1c4bc8fba7158d8a265f689f0e530be77769476da7e2755993a7"
+      "version": "0.6.0",
+      "file": "ham2k-band-scope-0.6.0.h2kext",
+      "sha256": "17862ed055439d22628afb148b2a45425129ab5cfba92a821d57f1b1fff97f90"
     },
     {
       "key": "ham2k-call-history",
@@ -44,9 +44,9 @@
     },
     {
       "key": "ham2k-pota",
-      "version": "0.2.23",
-      "file": "ham2k-pota-0.2.23.h2kext",
-      "sha256": "abe8fad0405bd5b8acf5dfee7ed2530f2d244cb5b3f23934dd7a0f4e2aef935a"
+      "version": "0.2.24",
+      "file": "ham2k-pota-0.2.24.h2kext",
+      "sha256": "1c4ddd3950bf5b4a059df5669bfb164176aa0b671359f7a47d37a373570ff8df"
     },
     {
       "key": "ham2k-qrz",
@@ -62,9 +62,9 @@
     },
     {
       "key": "ham2k-sota",
-      "version": "0.3.1",
-      "file": "ham2k-sota-0.3.1.h2kext",
-      "sha256": "2748a8cc9276e8acfdc0c2a18bd6e2687ca1ab578fecb25cd34b7789732dba53"
+      "version": "0.3.2",
+      "file": "ham2k-sota-0.3.2.h2kext",
+      "sha256": "f417f2d39b8a926cfc1a184930fe7ddc86d1fe1b6f048bcf13eaff1eac9fe04a"
     },
     {
       "key": "ham2k-spot-history",
@@ -80,9 +80,9 @@
     },
     {
       "key": "ham2k-wwff",
-      "version": "0.2.12",
-      "file": "ham2k-wwff-0.2.12.h2kext",
-      "sha256": "617f9c94ca256905edbf03e34a97ece00cf768c0297bb2d8c92c6fa13d2e92ee"
+      "version": "0.3.1",
+      "file": "ham2k-wwff-0.3.1.h2kext",
+      "sha256": "2335dd8a06ecc2c191d4f9eb109e603517f31a36e277f11c673b2db2d6d33497"
     }
   ]
 }

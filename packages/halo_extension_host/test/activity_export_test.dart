@@ -181,9 +181,9 @@ void main() {
 
     // Each file names its own reference and does NOT mention the other — that is
     // what makes it separately submittable.
-    expect(first, contains('<MY_WWFF_REF:8>KFF-0001'));
+    expect(first, contains('<MY_SIG_INFO:8>KFF-0001'));
     expect(first, isNot(contains('KFF-0002')));
-    expect(second, contains('<MY_WWFF_REF:8>KFF-0002'));
+    expect(second, contains('<MY_SIG_INFO:8>KFF-0002'));
     expect(second, isNot(contains('KFF-0001')));
 
     // Same contacts in both: you submit the whole log to each reference.
@@ -242,7 +242,7 @@ void main() {
             as Map;
     final content = result['content'] as String;
 
-    expect('<MY_WWFF_REF:8>KFF-0002'.allMatches(content).length, 3, reason: 'every record, in both segments');
+    expect('<MY_SIG_INFO:8>KFF-0002'.allMatches(content).length, 3, reason: 'every record, in both segments');
     expect(content, isNot(contains('KFF-0001')));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
