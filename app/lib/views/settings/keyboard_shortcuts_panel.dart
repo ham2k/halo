@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// Settings → Keyboard Shortcuts (`EXP KB`): every command a key can run, the
+// Settings → Keyboard Shortcuts: every command a key can run, the
 // keys bound to it, and where two commands share one; an editor that records
 // a chord, and the set in use, picked from the sets the set manager keeps
 // (docs/design/keyboard-shortcuts.md).
@@ -76,12 +76,14 @@ String midiCapLabel(BuildContext context, String control) => switch (MidiControl
   null => control,
 };
 
-String _contextLabel(Translations t, KeyCommandContext context) => switch (context) {
+/// Where a command's keys work, naming the Chasing view only with [chasing]
+/// on: it is an experiment.
+String _contextLabel(Translations t, KeyCommandContext context, {required bool chasing}) => switch (context) {
   KeyCommandContext.app => t.keyboardShortcuts.contextApp,
-  KeyCommandContext.logView => t.keyboardShortcuts.contextLogView,
+  KeyCommandContext.logView => chasing ? t.keyboardShortcuts.contextLogView : t.keyboardShortcuts.contextLogViewNoChasing,
   KeyCommandContext.operation => t.keyboardShortcuts.contextOperation,
   KeyCommandContext.logging => t.keyboardShortcuts.contextLogging,
-  KeyCommandContext.station => t.keyboardShortcuts.contextStation,
+  KeyCommandContext.station => chasing ? t.keyboardShortcuts.contextStation : t.keyboardShortcuts.contextStationNoChasing,
 };
 
 /// The keys the panel lists as fixed: each with the chords that press it,
@@ -143,10 +145,9 @@ Future<void> editKeyCommand(BuildContext context, HaLoServices services, String 
 KeyBindingOverrides _withChords(KeyBindingOverrides overrides, String id, List<KeyChord> chords) =>
     id.startsWith(textCommandPrefix) ? overrides.withText(id.substring(textCommandPrefix.length), chords) : overrides.withCommand(id, chords);
 
-/// Keyer message [n]'s keys as caps, for the message editors' rows. With
-/// Keyboard Shortcuts on they open the editor for those keys: the row is
-/// where an operator looks for which key sends the message, so it is where
-/// changing it is found.
+/// Keyer message [n]'s keys as caps, for the message editors' rows. They
+/// open the editor for those keys: the row is where an operator looks for
+/// which key sends the message, so it is where changing it is found.
 class KeyerMessageKeys extends StatelessWidget {
   final HaLoServices services;
   final int n;
@@ -159,8 +160,6 @@ class KeyerMessageKeys extends StatelessWidget {
     builder: (context, bindings, _) {
       final id = 'keyer.message$n';
       final caps = _KeyCaps(chords: bindings.chordsFor(id));
-      final service = services.keyBindingsService;
-      if (!service.enabled) return caps;
       return InkWell(
         borderRadius: BorderRadius.circular(4),
         onTap: () => editKeyCommand(context, services, id, keyCommandTitle(context.t, id)),
@@ -326,7 +325,7 @@ class _KeyboardShortcutsPanelState extends State<KeyboardShortcutsPanel> {
         List<Widget?> specRows(KeyCommandContext where) => [
           for (final spec in keyCommandSpecs)
             if (spec.context == where && !unlisted.contains(spec.id))
-              row(spec.id, keyCommandTitle(context.t, spec.id), detail: _contextLabel(context.t, spec.context)),
+              row(spec.id, keyCommandTitle(context.t, spec.id), detail: _contextLabel(context.t, spec.context, chasing: widget.services.chase.enabled)),
         ];
 
         final textRows = [for (final text in overrides.text.keys) row(textCommandId(text), text, code: true)];

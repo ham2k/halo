@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-*Behind the `kb` experiment (`EXP KB`).* The operator picks the keys for the
+The operator picks the keys for the
 app's commands in **Settings → Keyboard Shortcuts**, binds keys to commands
 typed in the ⌘K dialog, keeps several named sets of them to switch between,
 and carries a set to another device as a `.h2kkey` file. The keys the logging fields and dialogs own stay fixed
@@ -10,7 +10,7 @@ and carries a set to another device as a `.h2kkey` file. The keys the logging fi
 
 | Piece | Where |
 |---|---|
-| Chords, the command registry and its defaults, the bindings in force, the legacy matcher | `packages/halo_widgets/lib/src/key_bindings.dart` |
+| Chords, the command registry and its defaults, the bindings in force | `packages/halo_widgets/lib/src/key_bindings.dart` |
 | The sets, the set in use, and the bindings it produces | `app/lib/services/key_bindings_service.dart` |
 | The sets as the set picker and manager see them | `app/lib/services/sets/keyboard_shortcut_set_category.dart` |
 | Running bound command text | `runCommandText` in `app/lib/views/command_engine.dart` |
@@ -43,7 +43,9 @@ A chord is one key and the modifiers held for it, stored as text:
   place is Z, and ⌥Z there must not wipe as ⌥W.
 - **A bare key that types a character matches the character typed**, ⇧ or not.
   PTT's ['] is typed with ⇧ on a German layout. Not a keypad key, which
-  types what a main-row key does and is still a key of its own.
+  types what a main-row key does and is still a key of its own. `\` matches
+  with ⌥ (a Mac) or AltGr (Ctrl+Alt) held too, since most layouts beyond US
+  English type it so; Ctrl+`\` and Alt+`\` are chords of their own.
 - **Key caps draw Apple's symbols as icons** (⌘ ⌥ ⇧ ⌃, Return, ⌫, Tab, the
   arrows) from the bundled Material Design Icons font. The app's own fonts
   hold none of them, so as text each would come from whatever fallback font
@@ -59,10 +61,10 @@ A chord is one key and the modifiers held for it, stored as text:
 |---|---|---|
 | `app.commandDialog` | ⌘K, ⌘⇧K, ⌘⌥K | anywhere |
 | `app.toggleTheme`, `app.toggleLanguage` | ⌘⇧D, ⌘⇧L | anywhere |
-| `app.fontScaleUp` / `Down` / `Reset` | ⌘= ⌘+ / ⌘- / ⌘0 (and numpad) | anywhere |
+| `app.fontScaleUp` / `Down` / `Reset` | ⌘= ⌘+ / ⌘- ⌘_ / ⌘0 (and numpad) | anywhere |
 | `app.densityLooser` / `Denser` / `Auto` | the Font Scale keys with ⇧ | anywhere |
 | `app.toggleMute` | ⌘M | anywhere, with radio audio through the app (`EXP AUDIO`, a desktop), and listed only then: the whole mix muted or back on ([audio.md § 6](audio.md#6-radio-endpoints)) |
-| `app.antennaTx` / `antennaRx` | ⌘T / ⌘R | anywhere: TX and RX typed, the antenna picker of the set the operator is in; a browser keeps ⌘T for itself, so the web build has ⌘R only |
+| `app.antennaTx` / `antennaRx` | ⌘T / ⌘R | anywhere: TX and RX typed, the antenna picker of the set the operator is in; a browser keeps ⌘T for itself and reloads the page on ⌘R, so in the web build ⌘T never arrives and `antennaRx` has no default |
 | `app.antennaTxNext` / `Prev`, `app.antennaRxNext` / `Prev` | ⌥T / ⇧⌥T, ⌥R / ⇧⌥R | anywhere: TX:NEXT, TX:PREV, RX:NEXT and RX:PREV typed |
 | `logView.find` | ⌘F | Operation, Chasing, Logs |
 | `keyer.message1`…`8` | F1…F8, ⌥1…⌥8 | Operation, Chasing; keying a CAT radio |
@@ -79,8 +81,8 @@ A chord is one key and the modifiers held for it, stored as text:
 | `spots.nextMult` / `previousMult` | ⇧⌘↓ / ⇧⌘↑ | Operation, Chasing; not with a logged contact loaded |
 | `text:<command>` | none | anywhere |
 
-⌘ here is the platform's command key: `cmd` on Apple platforms, `ctrl`
-elsewhere. Ids are stable — they are what the settings and files store.
+⌘ here is the platform's command key alone: `cmd` on Apple platforms, `ctrl`
+elsewhere. ⌃K and ⌃F stay text editing's on a Mac, and Win+K Windows'. Ids are stable — they are what the settings and files store.
 
 **The VFO keys** (the Station group) tune the VFO with or without a radio
 connected, since the VFO is what the next contact logs: in the Operation view
@@ -190,8 +192,20 @@ chord has matched:
 - **in any other text field** — ⌘K, a search, a dialog — the field keeps it.
 
 The field's own formatters answer, so a field whose filter changes with its
-mode answers for the mode it is in. A key that types nothing (F9) runs
-wherever it is pressed.
+mode answers for the mode it is in. One that acts on an edit — keyboard mode's
+hands it to the keyer, an exchange field's moves the focus on — answers from
+its `preview` and is never run (`ActingTextInputFormatter`): asking would put a
+character on the air. A key that types nothing (F9) runs wherever it is pressed.
+
+⌥ chords have rules of their own ahead of those:
+
+- **a keyer message and Run/S&P** stand aside in any free text
+  (`focusInFreeText`), on every platform;
+- **⌥W, ⌥Y, ⇧⌥Y and ⌥K**, as those commands' defaults, never stand aside
+  ([logging-fields.md](logging-fields.md)): macOS would type ⌥W as "∑";
+- **off a Mac no other Alt chord does**: Alt with a letter types nothing there,
+  though its event carries the letter;
+- **on a Mac a dead key** (⌥U, ⌥E), which reports no character, is free text's.
 
 ## Fixed keys
 
@@ -216,17 +230,6 @@ commands on a station too, logging-fields.md § Commands on a station), and `!`,
 for band tags (logging-fields.md § Local spots) — which a binding takes from
 every call typed there. The editor judges that by what
 the press typed, since ⇧= is `+` on one layout and not on another.
-
-## The experiment
-
-**With `kb` off, no key changes** but the spot keys, which arrived after
-the experiment and work for everyone on ⌘ or Ctrl, whichever is held. `LegacyKeyBindings` answers each command
-— and whether it yields to a field: only the keyer's ⌥-digits and ⌥U in free text,
-and ['] and [\\] — with the test its handler made before bindings existed — ⌘ or Ctrl on every
-platform, F-keys whatever ⇧ says — so the refactor alone changes nothing an
-operator can press. With `kb` on, the defaults hold only the platform's own
-command key: ⌃K and ⌃F go back to text editing on a Mac, and Win+K to
-Windows.
 
 ## Sets
 
@@ -260,7 +263,7 @@ names never costs an older one the command's defaults.
 
 ## MIDI
 
-Behind `EXP MIDI` as well as `kb`: with a MIDI controller in Station Configuration
+Behind `EXP MIDI`: with a MIDI controller in Station Configuration
 ([cat.md § MIDI controllers](cat.md#midi-controllers)), the editor's **Add MIDI Control**
 binds the next button pressed on it to the command, beside its chords. `midi` maps a command
 id — or a `text:` id — to controls as `MidiControl` writes them (`note:1:60`, `cc:2:64`); a
@@ -274,8 +277,7 @@ that command's chords are, and never as a character a field takes. So every hand
 asking `match`/`claim` as it does for a key, and the command acts exactly where its key would:
 F1 only with an operation in front, Wipe only with the logging panel focused. The release
 follows the button's, so a held command (PTT on Hold) holds for as long as the button does,
-and a device unplugged lets go of what it held. With `kb` off nothing reads `midi`, as nothing
-reads a rebound key.
+and a device unplugged lets go of what it held.
 
 Files and sets carry no `midi`: it belongs to a controller, not a keyboard, so switching sets
 leaves every control where it was. A control bound to command text the set in use does not hold
@@ -336,9 +338,10 @@ hold are all named before Import.
 ## iOS
 
 UIKit takes ⌘ chords before Flutter sees them unless the app registers them
-as UIKeyCommands. With `kb` on, `KeyBindingsService` sends AppDelegate the ⌘
-chords of the `app.*` commands and of bound command text; with it off,
-AppDelegate keeps its own built-in list. Other commands' ⌘ chords (a ⌘F
+as UIKeyCommands. `KeyBindingsService` sends AppDelegate the ⌘ chords of the
+`app.*` commands and of bound command text at launch and on every change;
+AppDelegate's own built-in list stands only until the first arrives, or where
+one could not be read. Other commands' ⌘ chords (a ⌘F
 rebound, say) do not reach the app on an iPad keyboard: native commands run
 through the app-wide handler, and Find and the keyer listen in their views.
 The recorder cannot hear a ⌘ chord there either, so on an iPad one comes

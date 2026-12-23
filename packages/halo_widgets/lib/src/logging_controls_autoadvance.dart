@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 
 import 'logging_controls_exchange.dart';
 import 'ref_text_input.dart';
+import 'text_formatters.dart' show ActingTextInputFormatter;
 
 /// [input]'s `autoadvanceWhen` / `autoadvanceBefore`, compiled the way every
 /// exchange pattern is (anchored, case-insensitive); null when absent,
@@ -53,7 +54,7 @@ bool _takesSpaces(Map<dynamic, dynamic> input) {
 /// Installed after the serial step (whose "." and "," are no characters to
 /// pass on) and ahead of the other formatters — a numeric filter would
 /// otherwise swallow the very letter that is meant for the next field.
-class AutoadvanceFormatter extends TextInputFormatter {
+class AutoadvanceFormatter extends TextInputFormatter with ActingTextInputFormatter {
   AutoadvanceFormatter(this.model, this.key, this.control);
 
   final ExchangeFieldsModel model;
@@ -98,7 +99,7 @@ class AutoadvanceFormatter extends TextInputFormatter {
 /// of the field mid-edit.
 ///
 /// Installed last, so it reads the value the filters leave.
-class AdvanceWhenFormatter extends TextInputFormatter {
+class AdvanceWhenFormatter extends TextInputFormatter with ActingTextInputFormatter {
   const AdvanceWhenFormatter(this.when, this.advance);
 
   final RegExp when;

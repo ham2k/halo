@@ -1201,9 +1201,11 @@ class _Translations$keyboardShortcuts$qrp extends Translations$keyboardShortcuts
 	@override String get groupFixed => 'fixed keys';
 	@override String get contextApp => 'anywhere';
 	@override String get contextLogView => 'operation, chasing and logs views';
+	@override String get contextLogViewNoChasing => 'operation and logs views';
 	@override String get contextOperation => 'operation view, keying a cat radio';
 	@override String get contextLogging => 'in the logging panel';
 	@override String get contextStation => 'operation and chasing views';
+	@override String get contextStationNoChasing => 'operation view';
 	@override String get addCommand => 'add a command…';
 	@override String unknownCommand({required Object command}) => 'unknown command: ${command}';
 	@override late final _Translations$keyboardShortcuts$command$qrp command = _Translations$keyboardShortcuts$command$qrp._(_root);
@@ -10132,9 +10134,11 @@ extension on TranslationsQrp {
 			'keyboardShortcuts.groupFixed' => 'fixed keys',
 			'keyboardShortcuts.contextApp' => 'anywhere',
 			'keyboardShortcuts.contextLogView' => 'operation, chasing and logs views',
+			'keyboardShortcuts.contextLogViewNoChasing' => 'operation and logs views',
 			'keyboardShortcuts.contextOperation' => 'operation view, keying a cat radio',
 			'keyboardShortcuts.contextLogging' => 'in the logging panel',
 			'keyboardShortcuts.contextStation' => 'operation and chasing views',
+			'keyboardShortcuts.contextStationNoChasing' => 'operation view',
 			'keyboardShortcuts.addCommand' => 'add a command…',
 			'keyboardShortcuts.unknownCommand' => ({required Object command}) => 'unknown command: ${command}',
 			'keyboardShortcuts.command.commandDialog' => 'open the command dialog',
@@ -10363,10 +10367,10 @@ extension on TranslationsQrp {
 			'notices.quitDuringImportQuit' => 'quit anyway',
 			'notices.preferencesRestoredTitle' => 'settings restored from a backup',
 			'notices.preferencesRestored' => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
-			'notices.preferencesResetTitle' => 'settings reset',
-			'notices.preferencesReset' => 'the settings file could not be read and there was no backup to fall back on, so the app started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
 			_ => null,
 		} ?? switch (path) {
+			'notices.preferencesResetTitle' => 'settings reset',
+			'notices.preferencesReset' => 'the settings file could not be read and there was no backup to fall back on, so the app started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} was not connected automatically',
 			'notices.autoConnectHeld' => ({required Object name}) => 'this app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. check that the radio is switched on and its cable is plugged in, then press connect on it in settings.',
 			'notices.keychainMoveTitle' => 'some passwords could not be moved',

@@ -162,6 +162,37 @@ void main() {
     await unmount(tester);
   });
 
+  // Off a Mac an Alt chord's event still carries its letter, and keyboard
+  // mode's field keys what it is given as it is given: asked whether it would
+  // take the letter, it must not put one on the air that nobody typed.
+  testWidgets('a command key pressed in keyboard mode keys nothing of its own', (tester) async {
+    await pumpOperation(tester);
+    await chord(tester, LogicalKeyboardKey.altLeft, LogicalKeyboardKey.keyK);
+    await tester.enterText(typingField(), 'TU');
+    await tester.pump();
+    final typing = services.cat.cwTyping.value!;
+    Future<void> alt(LogicalKeyboardKey key, String character) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(key, character: character);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    // A bare key bound to a command, on a character the keyer can send: the
+    // field is asked about it, and the press itself types nothing here.
+    keyBindings.value = const KeyBindingOverrides().withCommand(keyerStopCommandId, [KeyChord.parse('=')!]).resolve();
+    addTearDown(() => keyBindings.value = KeyBindings.resolve());
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal, character: '=');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(typing.text, 'TU');
+    await alt(LogicalKeyboardKey.digit3, '3');
+    expect(typing.text, 'TU');
+    await alt(LogicalKeyboardKey.keyK, 'k');
+    expect(typing.text, 'TU');
+    expect(typing.done, isTrue, reason: '⌥K still ends the mode');
+    await unmount(tester);
+  });
+
   testWidgets('⌥K by the physical key: on a Mac, Option makes K a \'˚\'', (tester) async {
     await pumpOperation(tester);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft, platform: 'web');
@@ -206,7 +237,7 @@ void main() {
     // One UI can make it Home, and the operator's only way to stop a message
     // from the keyboard is a key they bind themselves.
     keyBindings.value = const KeyBindingOverrides().withCommand(keyerStopCommandId, [KeyChord.parse('F12')!]).resolve();
-    addTearDown(() => keyBindings.value = LegacyKeyBindings());
+    addTearDown(() => keyBindings.value = KeyBindings.resolve());
     await pumpOperation(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.f1);
     await tester.pump(const Duration(milliseconds: 100));

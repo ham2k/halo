@@ -8,6 +8,16 @@ import 'package:halo_core/halo_core.dart';
 
 import 'platform_chrome.dart';
 
+/// A formatter that does something with an edit besides returning it: moves the
+/// focus on, or hands the text to a keyer. A key bound to a command asks a
+/// field's formatters whether the field would take its character
+/// ([fieldTakesKey]), and asking must type nothing: these answer with
+/// [preview] and are never run for it.
+mixin ActingTextInputFormatter on TextInputFormatter {
+  /// What [formatEditUpdate] would leave of [newValue], doing nothing else.
+  TextEditingValue preview(TextEditingValue oldValue, TextEditingValue newValue) => newValue;
+}
+
 /// The one uppercase input formatter for the whole package — logging input
 /// is uppercase unless a field is explicitly mixed-case. Any behavior change
 /// (e.g. locale-aware uppercasing, or preserving the composing region when
@@ -260,7 +270,7 @@ class CallsignTextFormatter extends TextInputFormatter {
 ///
 /// On a hardware keyboard the shortcut consumes the key before it reaches text
 /// input, so this never triggers there — the two paths don't double-fire.
-class VirtualSpaceFormatter extends TextInputFormatter {
+class VirtualSpaceFormatter extends TextInputFormatter with ActingTextInputFormatter {
   final VoidCallback onSpace;
 
   /// When set, decides whether a given edit's space is ours to take. A field

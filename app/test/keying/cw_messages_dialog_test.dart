@@ -69,21 +69,13 @@ void main() {
   });
 
   // The row is where an operator looks for which key sends a message, so it
-  // is where changing that key is found — once Keyboard Shortcuts is on;
-  // without it the keys are fixed, and the caps only say which they are.
-  testWidgets("a row's keys open the shortcut editor for its message, with Keyboard Shortcuts on", (tester) async {
+  // is where changing that key is found.
+  testWidgets("a row's keys open the shortcut editor for its message", (tester) async {
     Finder caps() => find.descendant(of: find.byType(KeyerMessageKeys).first, matching: find.byType(InkWell));
     await tester.pumpWidget(host());
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.byType(KeyerMessageKeys), findsNWidgets(SettingsService.cwMessageCount));
-    expect(caps(), findsNothing);
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-
-    await services.settings.setExperimentEnabled('kb', true);
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
     await tester.tap(caps());
     await tester.pumpAndSettle();
     expect(find.text('Send message 1'), findsOneWidget, reason: "the editor, titled by the message's command");

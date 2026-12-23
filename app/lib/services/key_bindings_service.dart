@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Keeps the bindings in force (halo_widgets' `keyBindings`) in step with the
-// settings and the Keyboard Shortcuts experiment, and tells iOS which ⌘
-// chords to claim (docs/design/keyboard-shortcuts.md).
+// settings, and tells iOS which ⌘ chords to claim
+// (docs/design/keyboard-shortcuts.md).
 
 import 'dart:convert';
 
@@ -15,9 +15,6 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'error_reporting_service.dart';
 import 'sets/set_tree.dart';
 import 'settings_service.dart';
-
-/// The Keyboard Shortcuts experiment's key in experiments.yaml.
-const keyBindingsExperiment = 'kb';
 
 /// A named set of keyboard shortcuts: the commands and command text whose
 /// keys differ from the defaults.
@@ -81,8 +78,6 @@ class KeyBindingsService extends ChangeNotifier {
     settings.addListener(_apply);
     _apply();
   }
-
-  bool get enabled => settings.experimentEnabled(keyBindingsExperiment);
 
   Map<String, dynamic> get _stored => settings.jsonMapPref(prefsKey);
 
@@ -182,27 +177,24 @@ class KeyBindingsService extends ChangeNotifier {
 
   KeyBindingOverrides _midiOverrides = const KeyBindingOverrides();
 
-  /// The command a MIDI control presses (KeyBindingOverrides.midi) — none
-  /// with the experiment off, as no rebound key acts then either.
+  /// The command a MIDI control presses (KeyBindingOverrides.midi).
   String? midiCommandFor(String control) => _midiOverrides.midiCommandFor(control);
 
   void _apply() {
     final overrides = this.overrides;
     // A control bound to command text the set in use lacks presses nothing:
     // no row would show what it runs.
-    _midiOverrides = enabled ? KeyBindingOverrides(midi: overrides.midiKeptWith(overrides.text)) : const KeyBindingOverrides();
-    final next = enabled ? overrides.resolve() : LegacyKeyBindings();
+    _midiOverrides = KeyBindingOverrides(midi: overrides.midiKeptWith(overrides.text));
+    final next = overrides.resolve();
     keyBindings.value = next;
     _syncNative(next);
   }
 
   /// iOS hands a ⌘ chord to the app only when it is registered as a
-  /// UIKeyCommand, so the ones the app-wide handler runs are sent there. Null
-  /// puts back the list AppDelegate.swift holds itself, which is the one the
-  /// legacy bindings key.
+  /// UIKeyCommand, so the ones the app-wide handler runs are sent there.
   void _syncNative(KeyBindings bindings) {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
-    final commands = bindings is LegacyKeyBindings ? null : iosKeyCommands(bindings);
+    final commands = iosKeyCommands(bindings);
     final encoded = jsonEncode(commands);
     if (encoded == _lastNative) return;
     // Recorded only once iOS has taken it: a list it refused is sent again on

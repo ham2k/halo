@@ -15,7 +15,6 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
-import '../services/key_bindings_service.dart' show keyBindingsExperiment;
 import 'panel_use_tracker.dart';
 import '../services/link_opener.dart';
 import '../services/settings_service.dart';
@@ -282,14 +281,7 @@ class _SettingsViewState extends State<SettingsView> {
         description: t.settings.panels.stationDescription,
       ),
       // After Extensions & Features (40), before the extensions' own (50).
-      if (settings.experimentEnabled(keyBindingsExperiment))
-        _SettingsPanelEntry(
-          key: 'keyboard',
-          title: t.keyboardShortcuts.title,
-          icon: MdiIcons.keyboard,
-          order: 45,
-          description: t.keyboardShortcuts.description,
-        ),
+      _SettingsPanelEntry(key: 'keyboard', title: t.keyboardShortcuts.title, icon: MdiIcons.keyboard, order: 45, description: t.keyboardShortcuts.description),
       // Between Sync (10) and Accounts (20): both are about where the log
       // goes — cloud first, then the devices beside you.
       if (settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */ )

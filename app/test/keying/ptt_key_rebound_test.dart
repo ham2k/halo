@@ -16,7 +16,7 @@ void main() {
   // where the operator works.
   testWidgets('a ⌘ or Ctrl PTT chord keys the radio, whatever letter it carries', (tester) async {
     keyBindings.value = const KeyBindingOverrides().withCommand(pttCommandId, [KeyChord.parse('ctrl+P')!]).resolve();
-    addTearDown(() => keyBindings.value = LegacyKeyBindings());
+    addTearDown(() => keyBindings.value = KeyBindings.resolve());
     final held = ValueNotifier(false);
     addTearDown(held.dispose);
     final keyed = <String>[];
@@ -34,7 +34,7 @@ void main() {
 
   testWidgets('the bound key alone keys nothing, and the old one is free again', (tester) async {
     keyBindings.value = const KeyBindingOverrides().withCommand(pttCommandId, [KeyChord.parse('F9')!]).resolve();
-    addTearDown(() => keyBindings.value = LegacyKeyBindings());
+    addTearDown(() => keyBindings.value = KeyBindings.resolve());
     final held = ValueNotifier(false);
     addTearDown(held.dispose);
     final keyed = <String>[];

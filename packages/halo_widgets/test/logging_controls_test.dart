@@ -932,7 +932,7 @@ void main() {
   // to type a character into.
   testWidgets('a rebound wipe answers to its new key and not to Alt+W', (tester) async {
     keyBindings.value = const KeyBindingOverrides().withCommand('logging.wipe', [KeyChord.parse('F9')!]).resolve();
-    addTearDown(() => keyBindings.value = LegacyKeyBindings());
+    addTearDown(() => keyBindings.value = KeyBindings.resolve());
     await tester.pumpWidget(host());
 
     final call = find.widgetWithText(TextField, 'Their call');
@@ -950,7 +950,7 @@ void main() {
   // but in a free-text field it is the operator's character.
   testWidgets('a wipe on a bare key fires in the call field', (tester) async {
     keyBindings.value = const KeyBindingOverrides().withCommand('logging.wipe', [KeyChord.parse(']')!]).resolve();
-    addTearDown(() => keyBindings.value = LegacyKeyBindings());
+    addTearDown(() => keyBindings.value = KeyBindings.resolve());
     await tester.pumpWidget(host());
 
     final call = find.widgetWithText(TextField, 'Their call');

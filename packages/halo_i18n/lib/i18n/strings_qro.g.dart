@@ -1201,9 +1201,11 @@ class _Translations$keyboardShortcuts$qro extends Translations$keyboardShortcuts
 	@override String get groupFixed => 'FIXED KEYS';
 	@override String get contextApp => 'ANYWHERE';
 	@override String get contextLogView => 'OPERATION, CHASING AND LOGS VIEWS';
+	@override String get contextLogViewNoChasing => 'OPERATION AND LOGS VIEWS';
 	@override String get contextOperation => 'OPERATION VIEW, KEYING A CAT RADIO';
 	@override String get contextLogging => 'IN THE LOGGING PANEL';
 	@override String get contextStation => 'OPERATION AND CHASING VIEWS';
+	@override String get contextStationNoChasing => 'OPERATION VIEW';
 	@override String get addCommand => 'ADD A COMMAND…';
 	@override String unknownCommand({required Object command}) => 'UNKNOWN COMMAND: ${command}';
 	@override late final _Translations$keyboardShortcuts$command$qro command = _Translations$keyboardShortcuts$command$qro._(_root);
@@ -10132,9 +10134,11 @@ extension on TranslationsQro {
 			'keyboardShortcuts.groupFixed' => 'FIXED KEYS',
 			'keyboardShortcuts.contextApp' => 'ANYWHERE',
 			'keyboardShortcuts.contextLogView' => 'OPERATION, CHASING AND LOGS VIEWS',
+			'keyboardShortcuts.contextLogViewNoChasing' => 'OPERATION AND LOGS VIEWS',
 			'keyboardShortcuts.contextOperation' => 'OPERATION VIEW, KEYING A CAT RADIO',
 			'keyboardShortcuts.contextLogging' => 'IN THE LOGGING PANEL',
 			'keyboardShortcuts.contextStation' => 'OPERATION AND CHASING VIEWS',
+			'keyboardShortcuts.contextStationNoChasing' => 'OPERATION VIEW',
 			'keyboardShortcuts.addCommand' => 'ADD A COMMAND…',
 			'keyboardShortcuts.unknownCommand' => ({required Object command}) => 'UNKNOWN COMMAND: ${command}',
 			'keyboardShortcuts.command.commandDialog' => 'OPEN THE COMMAND DIALOG',
@@ -10363,10 +10367,10 @@ extension on TranslationsQro {
 			'notices.quitDuringImportQuit' => 'QUIT ANYWAY',
 			'notices.preferencesRestoredTitle' => 'SETTINGS RESTORED FROM A BACKUP',
 			'notices.preferencesRestored' => 'THE SETTINGS FILE COULD NOT BE READ, SO THE APP RESTORED THE LAST GOOD COPY OF IT. ANYTHING YOU CHANGED IN YOUR PREVIOUS SESSION MAY NEED SETTING AGAIN. THE UNREADABLE FILE IS KEPT ALONGSIDE IT, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
-			'notices.preferencesResetTitle' => 'SETTINGS RESET',
-			'notices.preferencesReset' => 'THE SETTINGS FILE COULD NOT BE READ AND THERE WAS NO BACKUP TO FALL BACK ON, SO THE APP STARTED WITH ITS DEFAULTS. THE UNREADABLE FILE IS KEPT IN THE APP\'S DATA FOLDER, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
 			_ => null,
 		} ?? switch (path) {
+			'notices.preferencesResetTitle' => 'SETTINGS RESET',
+			'notices.preferencesReset' => 'THE SETTINGS FILE COULD NOT BE READ AND THERE WAS NO BACKUP TO FALL BACK ON, SO THE APP STARTED WITH ITS DEFAULTS. THE UNREADABLE FILE IS KEPT IN THE APP\'S DATA FOLDER, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} WAS NOT CONNECTED AUTOMATICALLY',
 			'notices.autoConnectHeld' => ({required Object name}) => 'THIS APP STOPPED RESPONDING THE LAST TIME IT STARTED CONNECTING TO ${name}, SO IT LEFT IT ALONE THIS TIME RATHER THAN RISK DOING IT AGAIN. CHECK THAT THE RADIO IS SWITCHED ON AND ITS CABLE IS PLUGGED IN, THEN PRESS CONNECT ON IT IN SETTINGS.',
 			'notices.keychainMoveTitle' => 'SOME PASSWORDS COULD NOT BE MOVED',

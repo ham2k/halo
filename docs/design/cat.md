@@ -3212,7 +3212,7 @@ everywhere a label shows, the label editor excepted. A peer gets the length, not
 **Control PTT with Keyboard** (Radio settings, just before Smart VFO Snap): No (the default), Toggle or Hold. In a Phone mode — the DRAFT's, as for the voice
 memories — Toggle keys radio1 over CAT on `'` and unkeys it on `'` again; Hold keys it while `'` is
 down and unkeys it as the key comes up. `'` is the PTT key unless rebound (`radio.ptt`); a PTT Key row
-under the setting names it, and opens its key editor while Keyboard Shortcuts is on. Stored as
+under the setting names it, and opens its key editor. Stored as
 `pttKeyMode`, not as a string under the older `pttKey` — an older build reads that as a bool and would
 throw on a synced string; a store holding only `pttKey: true` reads as Toggle, which is what it did.
 Escape unkeys either one too, alongside every message it stops. A held key also drops when the app

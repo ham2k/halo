@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart' show nowMillis;
 import 'package:halo_i18n/halo_i18n.dart';
-import 'package:halo_widgets/halo_widgets.dart' show DockGroup;
+import 'package:halo_widgets/halo_widgets.dart' show DockGroup, KeyBindings, keyBindings;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
@@ -433,7 +433,9 @@ void main() {
 
   // With a logged contact loaded, ⌘↑/⌘↓ are the QSO list's ends: a spot
   // suggested there would replace the contact being looked at.
-  testWidgets('leave the keys to the log while a logged contact is loaded', (tester) async {
+  testWidgets('leave the keys to the log while a logged contact is loaded', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
+    keyBindings.value = KeyBindings.resolve();
+    addTearDown(() => keyBindings.value = KeyBindings.resolve(platform: TargetPlatform.android));
     await pumpOperation(tester, logged: ['W1AW', 'K1ABC', 'N0DEV']);
     services.radio.setVfo('vfoA', freq: 14015, band: '20m', mode: 'CW');
     services.spots.replaceSpots('feed', [spot('K2B', 14020)]);
@@ -444,8 +446,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
     expect(call(tester), 'N0DEV');
-    // ⌘, which walks the list on every platform; with Keyboard Shortcuts off
-    // it is a spot key's as Ctrl is.
+    // ⌘, which walks the list on every platform and on a Mac is the spot
+    // keys' too: anywhere else this press is no spot key's to stand aside from.
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);

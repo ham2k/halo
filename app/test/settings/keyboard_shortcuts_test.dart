@@ -66,22 +66,17 @@ class _Commands extends ExtensionService {
 
 /// [before] runs on the services before the app is pumped — what the app
 /// reads at launch, an operator's call among it, has to be there by then.
-Future<({HaLoServices services, _Commands commands})> _boot(
-  WidgetTester tester, {
-  bool shortcuts = true,
-  Future<void> Function(HaLoServices services)? before,
-}) async {
+Future<({HaLoServices services, _Commands commands})> _boot(WidgetTester tester, {Future<void> Function(HaLoServices services)? before}) async {
   SharedPreferences.setMockInitialValues({});
   setReleaseNotesForTesting(const []);
   setTesterNotesForTesting(const []);
   final commands = _Commands();
   final HaLoHarness(:services) = await makeHaLoServices(prefs: null, extensions: commands);
-  await services.settings.setExperimentEnabled(keyBindingsExperiment, shortcuts);
   // A set of the operator's own in use: App Defaults takes no changes.
   await services.keyBindingsService.setSets(const [KeyBindingSet(id: 'mine', name: 'Mine')], active: 'mine');
   await before?.call(services);
   // The bindings are one value for the whole test process.
-  addTearDown(() => keyBindings.value = LegacyKeyBindings());
+  addTearDown(() => keyBindings.value = KeyBindings.resolve());
   await tester.pumpWidget(TranslationProvider(child: HaLoApp(services: services)));
   await tester.pumpAndSettle();
   return (services: services, commands: commands);
@@ -108,18 +103,12 @@ Future<void> _unmount(WidgetTester tester) async {
 }
 
 void main() {
-  // Before bindings every chord took Ctrl as ⌘; turning the experiment on is
-  // the one thing allowed to hand ⌃K back to text editing.
-  testWidgets('on a Mac, ⌃K opens the command dialog until Keyboard Shortcuts is on', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (
+  // ⌃K kills to the end of the line in a Mac's text fields: taken for the
+  // dialog too, it would never reach them.
+  testWidgets('on a Mac, ⌘K opens the command dialog and ⌃K is left to text editing', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (
     tester,
   ) async {
-    final (:services, commands: _) = await _boot(tester, shortcuts: false);
-    await _press(tester, [LogicalKeyboardKey.controlLeft], LogicalKeyboardKey.keyK);
-    expect(find.byType(CommandDialog), findsOneWidget);
-    await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyK);
-    expect(find.byType(CommandDialog), findsNothing);
-
-    await services.settings.setExperimentEnabled(keyBindingsExperiment, true);
+    await _boot(tester);
     await _press(tester, [LogicalKeyboardKey.controlLeft], LogicalKeyboardKey.keyK);
     expect(find.byType(CommandDialog), findsNothing);
     await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyK);
@@ -127,29 +116,21 @@ void main() {
     await _unmount(tester);
   });
 
-  // With Keyboard Shortcuts off as well as on: most operators never turn the
-  // experiment on, and the key must not need it.
-  for (final shortcuts in [false, true]) {
-    testWidgets(
-      'on a Mac, ⌘M mutes all radio audio and brings it back${shortcuts ? ' (Keyboard Shortcuts on)' : ''}',
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      (tester) async {
-        final (:services, commands: _) = await _boot(tester, shortcuts: shortcuts, before: (services) => services.settings.setExperimentEnabled('audio', true));
+  testWidgets('on a Mac, ⌘M mutes all radio audio and brings it back', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
+    final (:services, commands: _) = await _boot(tester, before: (services) => services.settings.setExperimentEnabled('audio', true));
 
-        await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyM);
-        expect(services.cat.mixVolumeMuted, isTrue);
-        expect(services.statusBar.items.map((i) => i.text), contains(t.commands.audioMuted));
+    await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyM);
+    expect(services.cat.mixVolumeMuted, isTrue);
+    expect(services.statusBar.items.map((i) => i.text), contains(t.commands.audioMuted));
 
-        await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyM);
-        expect(services.cat.mixVolumeMuted, isFalse);
-        expect(services.statusBar.items.map((i) => i.text), contains(t.commands.audioUnmuted));
-        // The word on a press goes: the red speaker is what stays.
-        await tester.pump(const Duration(seconds: 5));
-        expect(services.statusBar.items.map((i) => i.text), isNot(contains(t.commands.audioUnmuted)));
-        await _unmount(tester);
-      },
-    );
-  }
+    await _press(tester, [LogicalKeyboardKey.metaLeft], LogicalKeyboardKey.keyM);
+    expect(services.cat.mixVolumeMuted, isFalse);
+    expect(services.statusBar.items.map((i) => i.text), contains(t.commands.audioUnmuted));
+    // The word on a press goes: the red speaker is what stays.
+    await tester.pump(const Duration(seconds: 5));
+    expect(services.statusBar.items.map((i) => i.text), isNot(contains(t.commands.audioUnmuted)));
+    await _unmount(tester);
+  });
 
   // Taken with no radio audio to mute, the key would only hide a browser's
   // Minimize, and leave a mute waiting for the audio to come on silent.
@@ -376,13 +357,42 @@ void main() {
 
   // The density and font keys differ by ⇧ alone: matched loosely, ⌃⇧= would
   // also zoom.
-  testWidgets('with Keyboard Shortcuts on, ⇧ still parts Layout Density from Font Scale', (tester) async {
+  testWidgets('⇧ parts Layout Density from Font Scale', (tester) async {
     final (:services, commands: _) = await _boot(tester);
     final scale = services.settings.fontScale;
     final density = services.settings.densityPreference;
     await _press(tester, [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.shiftLeft], LogicalKeyboardKey.minus);
     expect(services.settings.fontScale, scale);
     expect(services.settings.densityPreference, isNot(density));
+    await _unmount(tester);
+  });
+
+  // Chasing is a private experiment: named to everyone, the panel would
+  // announce a view most operators cannot open.
+  testWidgets('the panel names Chasing only while Chasing is on', (tester) async {
+    final (:services, commands: _) = await _boot(tester);
+    tester.view.physicalSize = const Size(1000, 9000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          theme: buildHaLoTheme(Brightness.light),
+          home: Scaffold(body: KeyboardShortcutsPanel(services: services)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // A search opens every category it matches in.
+    await tester.enterText(find.byType(TextField), 'view');
+    await tester.pumpAndSettle();
+    expect(find.text('Operation view'), findsWidgets);
+    expect(find.text('Operation and Logs views'), findsWidgets);
+    expect(find.textContaining('Chasing'), findsNothing);
+
+    await services.settings.setExperimentEnabled('chase', true);
+    await tester.pumpAndSettle();
+    expect(find.text('Operation and Chasing views'), findsWidgets);
     await _unmount(tester);
   });
 

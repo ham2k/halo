@@ -9,9 +9,9 @@ import UIKit
   // UIKit's key-command discovery (which walks the responder chain up to the
   // app delegate, since FlutterAppDelegate is itself a UIResponder) intercepts
   // them before the embedder does, unless the app registers UIKeyCommands
-  // itself. The list below mirrors the default shortcuts in halo_app.dart's
-  // `_handleKeyEvent`, which covers every other platform; with Keyboard
-  // Shortcuts on, KeyBindingsService sends the operator's list in its place.
+  // itself. KeyBindingsService sends the operator's list at launch and on
+  // every change; the built-in one below stands until then, and where a list
+  // sent could not be read.
   private var keyCommandChannel: FlutterMethodChannel?
 
   // The operator's ⌘ chords, from KeyBindingsService's `setKeyCommands`;

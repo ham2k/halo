@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // Keyboard shortcuts as data (docs/design/keyboard-shortcuts.md): what a
-// chord reads as, what it matches, which chords may be bound, and the
-// legacy matcher that keeps `EXP KB` off from changing any key.
+// chord reads as, what it matches, and which chords may be bound.
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -207,6 +206,18 @@ void main() {
       expect(KeyBindings.resolve(platform: TargetPlatform.windows).chordsFor('app.commandDialog'), contains(chord('ctrl+K')));
     });
 
+    // A handler that takes ⌘R keeps the browser from reloading the page.
+    test('leave ⌘R to the browser on the web', () {
+      final spec = keyCommandSpec(antennaRxCommandId)!;
+      expect(spec.defaultChords(TargetPlatform.macOS, true), isEmpty);
+      expect(spec.defaultChords(TargetPlatform.macOS, false), [chord('cmd+R')]);
+      for (final other in keyCommandSpecs) {
+        for (final platform in [TargetPlatform.macOS, TargetPlatform.windows]) {
+          expect(other.defaultChords(platform, true), isNot(anyOf(contains(chord('cmd+R')), contains(chord('ctrl+R')))), reason: other.id);
+        }
+      }
+    });
+
     test('give each keyer message its function key and its ⌥-digit', () {
       for (var n = 1; n <= keyerMessageKeyCount; n++) {
         expect(KeyBindings.resolve().chordsFor('keyer.message$n'), [chord('F$n'), chord('alt+$n')]);
@@ -214,59 +225,68 @@ void main() {
     });
   });
 
-  group('the legacy bindings (EXP KB off)', () {
-    // Before bindings, every handler took ⌘ OR Ctrl on every platform; the
-    // experiment is what is allowed to change that, not the refactor.
-    testWidgets('still take Ctrl as ⌘ on a Mac', (tester) async {
-      final legacy = LegacyKeyBindings(TargetPlatform.macOS);
-      expect(
-        await pressing(tester, LogicalKeyboardKey.keyK, (e) => legacy.matches('app.commandDialog', e), modifiers: [LogicalKeyboardKey.controlLeft]),
-        isTrue,
-      );
-      final resolved = KeyBindings.resolve(platform: TargetPlatform.macOS);
-      expect(
-        await pressing(tester, LogicalKeyboardKey.keyK, (e) => resolved.matches('app.commandDialog', e), modifiers: [LogicalKeyboardKey.controlLeft]),
-        isFalse,
-      );
+  group('the default keys, pressed', () {
+    // ⌃K kills to the end of the line in a Mac's text fields.
+    testWidgets('leave Ctrl to text editing on a Mac', (tester) async {
+      final bindings = KeyBindings.resolve(platform: TargetPlatform.macOS);
+      bool dialogKey(KeyEvent e) => bindings.matches('app.commandDialog', e);
+      expect(await pressing(tester, LogicalKeyboardKey.keyK, dialogKey, modifiers: [LogicalKeyboardKey.controlLeft]), isFalse);
+      expect(await pressing(tester, LogicalKeyboardKey.keyK, dialogKey, modifiers: [LogicalKeyboardKey.metaLeft]), isTrue);
     });
 
-    testWidgets('keep F-keys for messages with ⇧ held, as before', (tester) async {
-      final legacy = LegacyKeyBindings();
-      expect(await pressing(tester, LogicalKeyboardKey.f3, (e) => legacy.matches('keyer.message3', e), modifiers: [LogicalKeyboardKey.shiftLeft]), isTrue);
-    });
-
+    // Matched as any bare key is, with no modifier held, it would never fire
+    // on a layout that needs one to type it.
     testWidgets("take SO2R stereo's backslash by the character, typed with ⌥ or AltGr as most layouts type it", (tester) async {
-      final legacy = LegacyKeyBindings();
-      bool backslash(KeyEvent e) => legacy.matches(so2rStereoCommandId, e);
+      final bindings = KeyBindings.resolve();
+      bool backslash(KeyEvent e) => bindings.matches(so2rStereoCommandId, e);
       expect(await pressing(tester, LogicalKeyboardKey.backslash, backslash, character: r'\'), isTrue);
-      // A German Mac's ⌥⇧7, and AltGr's Ctrl+Alt on Windows.
-      expect(
-        await pressing(tester, LogicalKeyboardKey.digit7, backslash, modifiers: [LogicalKeyboardKey.altLeft, LogicalKeyboardKey.shiftLeft], character: r'\'),
-        isTrue,
-      );
+      // AltGr's Ctrl+Alt on Windows.
       expect(
         await pressing(tester, LogicalKeyboardKey.digit7, backslash, modifiers: [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.altLeft], character: r'\'),
         isTrue,
       );
     });
 
+    // Alt+\ and Ctrl+\ carry the same character, and are chords of their own:
+    // answering to them too would run two commands on one press, with no
+    // conflict shown.
+    testWidgets('take no Alt or Ctrl chord on the backslash for the bare key', (tester) async {
+      final bindings = KeyBindings.resolve();
+      bool backslash(KeyEvent e) => bindings.matches(so2rStereoCommandId, e);
+      for (final modifier in [LogicalKeyboardKey.altLeft, LogicalKeyboardKey.controlLeft]) {
+        expect(
+          await pressing(tester, LogicalKeyboardKey.backslash, backslash, modifiers: [modifier], character: r'\'),
+          isFalse,
+          reason: modifier.keyLabel,
+        );
+      }
+    });
+
+    testWidgets('take the backslash a German Mac types with ⌥⇧7', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
+      final bindings = KeyBindings.resolve();
+      bool backslash(KeyEvent e) => bindings.matches(so2rStereoCommandId, e);
+      expect(
+        await pressing(tester, LogicalKeyboardKey.digit7, backslash, modifiers: [LogicalKeyboardKey.altLeft, LogicalKeyboardKey.shiftLeft], character: r'\'),
+        isTrue,
+      );
+      expect(await pressing(tester, LogicalKeyboardKey.backslash, backslash, modifiers: [LogicalKeyboardKey.controlLeft], character: r'\'), isFalse);
+    });
+
     // N1MM's Run/S&P key. On a Mac ⌥U is the umlaut dead key: matched by the
     // letter it reports, it would never fire there.
     testWidgets('take the style\'s ⌥U by position, and leave it to a text field as a character', (tester) async {
-      final legacy = LegacyKeyBindings();
-      bool styleKey(KeyEvent e) => legacy.claim(styleToggleCommandId, e) != null;
-      expect(
-        await pressing(
-          tester,
-          const LogicalKeyboardKey(0x000000a8),
-          styleKey,
-          modifiers: [LogicalKeyboardKey.altLeft],
-          physicalKey: PhysicalKeyboardKey.keyU,
-          character: '¨',
-          platform: 'web',
-        ),
-        isTrue,
+      final bindings = KeyBindings.resolve();
+      bool styleKey(KeyEvent e) => bindings.claim(styleToggleCommandId, e) != null;
+      Future<bool> umlaut() => pressing(
+        tester,
+        const LogicalKeyboardKey(0x000000a8),
+        styleKey,
+        modifiers: [LogicalKeyboardKey.altLeft],
+        physicalKey: PhysicalKeyboardKey.keyU,
+        character: '¨',
+        platform: 'web',
       );
+      expect(await umlaut(), isTrue);
       final focus = FocusNode();
       final controller = TextEditingController();
       addTearDown(focus.dispose);
@@ -285,27 +305,25 @@ void main() {
       );
       focus.requestFocus();
       await tester.pump();
-      expect(await pressing(tester, LogicalKeyboardKey.keyU, styleKey, modifiers: [LogicalKeyboardKey.altLeft]), isFalse, reason: 'ü in a note');
+      expect(await umlaut(), isFalse, reason: 'ü in a note');
     });
 
-    // ⌥↑ steps DOWN: read as turning a dial, not as pointing up the band. A
-    // matcher keyed on the arrow's direction would swap every press, and one
-    // disagreeing with the defaults would change the keys with the
-    // experiment.
-    testWidgets('step the VFO down on ⌥↑ and up on ⌥↓, coarse with ⇧, as the defaults do', (tester) async {
-      final legacy = LegacyKeyBindings();
-      final defaults = KeyBindings.resolve();
-      Future<List<String>> ids(LogicalKeyboardKey key, List<LogicalKeyboardKey> modifiers) async {
-        final matched = <String>[];
-        await pressing(tester, key, (e) {
-          for (final id in [vfoFineUpCommandId, vfoFineDownCommandId, vfoCoarseUpCommandId, vfoCoarseDownCommandId]) {
-            expect(legacy.matches(id, e), defaults.matches(id, e), reason: id);
-            if (legacy.matches(id, e)) matched.add(id);
-          }
-          return true;
-        }, modifiers: modifiers);
-        return matched;
-      }
+    /// Which of [ids] a press of [key] with [modifiers] held is.
+    Future<List<String>> matched(WidgetTester tester, Iterable<String> ids, LogicalKeyboardKey key, List<LogicalKeyboardKey> modifiers) async {
+      final bindings = KeyBindings.resolve();
+      final found = <String>[];
+      await pressing(tester, key, (e) {
+        found.addAll(ids.where((id) => bindings.matches(id, e)));
+        return true;
+      }, modifiers: modifiers);
+      return found;
+    }
+
+    // ⌥↑ steps DOWN: read as turning a dial, not as pointing up the band.
+    // Defaults named by the arrow's direction would swap every press.
+    testWidgets('step the VFO down on ⌥↑ and up on ⌥↓, coarse with ⇧', (tester) async {
+      const vfoIds = [vfoFineUpCommandId, vfoFineDownCommandId, vfoCoarseUpCommandId, vfoCoarseDownCommandId];
+      Future<List<String>> ids(LogicalKeyboardKey key, List<LogicalKeyboardKey> modifiers) => matched(tester, vfoIds, key, modifiers);
 
       expect(await ids(LogicalKeyboardKey.arrowUp, [LogicalKeyboardKey.altLeft]), [vfoFineDownCommandId]);
       expect(await ids(LogicalKeyboardKey.arrowDown, [LogicalKeyboardKey.altLeft]), [vfoFineUpCommandId]);
@@ -315,23 +333,10 @@ void main() {
       expect(await ids(LogicalKeyboardKey.arrowUp, []), isEmpty);
     });
 
-    // ⌘↓ goes UP the band, as ⌥↓ tunes up it. A legacy matcher that
-    // disagreed with the defaults would change the keys with the experiment.
-    testWidgets('go up the band on ⌘↓ and down it on ⌘↑, to a new multiplier with ⇧, as the defaults do', (tester) async {
-      final legacy = LegacyKeyBindings();
-      final defaults = KeyBindings.resolve();
+    // ⌘↓ goes UP the band, as ⌥↓ tunes up it.
+    testWidgets('go up the band on ⌘↓ and down it on ⌘↑, to a new multiplier with ⇧', (tester) async {
       const spotIds = [spotsNextCommandId, spotsPreviousCommandId, spotsNextMultCommandId, spotsPreviousMultCommandId];
-      Future<List<String>> ids(LogicalKeyboardKey key, List<LogicalKeyboardKey> modifiers) async {
-        final matched = <String>[];
-        await pressing(tester, key, (e) {
-          for (final id in spotIds) {
-            expect(legacy.matches(id, e), defaults.matches(id, e), reason: id);
-            if (legacy.matches(id, e)) matched.add(id);
-          }
-          return true;
-        }, modifiers: modifiers);
-        return matched;
-      }
+      Future<List<String>> ids(LogicalKeyboardKey key, List<LogicalKeyboardKey> modifiers) => matched(tester, spotIds, key, modifiers);
 
       // The test platform is not Apple's, so the defaults' ⌘ is Ctrl.
       expect(await ids(LogicalKeyboardKey.arrowDown, [LogicalKeyboardKey.controlLeft]), [spotsNextCommandId]);
@@ -339,11 +344,6 @@ void main() {
       expect(await ids(LogicalKeyboardKey.arrowDown, [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.shiftLeft]), [spotsNextMultCommandId]);
       expect(await ids(LogicalKeyboardKey.arrowUp, [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.shiftLeft]), [spotsPreviousMultCommandId]);
       expect(await ids(LogicalKeyboardKey.arrowUp, [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.altLeft]), isEmpty);
-    });
-
-    testWidgets('run no bound command text', (tester) async {
-      final legacy = LegacyKeyBindings();
-      expect(await pressing(tester, LogicalKeyboardKey.keyJ, (e) => legacy.textCommandFor(e) != null, modifiers: [LogicalKeyboardKey.metaLeft]), isFalse);
     });
   });
 
@@ -573,35 +573,56 @@ void main() {
       expect(await pressing(tester, LogicalKeyboardKey.f9, yields), isFalse, reason: 'a key that types nothing never yields');
     });
 
-    // Legacy stood aside only for the keyer's ⌥-digits and PTT — EXP KB off
-    // must not start yielding anything else.
-    testWidgets('yields with Keyboard Shortcuts off only where it always did', (tester) async {
-      final legacy = LegacyKeyBindings();
+    /// Whether [id]'s ⌥ chord on [key] stands aside for a note with the keyboard.
+    Future<bool> yieldsInNote(WidgetTester tester, String id, LogicalKeyboardKey key, {String? character}) async {
+      final bindings = KeyBindings.resolve(
+        textBindings: {
+          'NOTE': [chord('alt+E')],
+        },
+      );
       final focus = FocusNode();
       addTearDown(focus.dispose);
       await field(tester, focus);
       focus.requestFocus();
       await tester.pump();
-      expect(
-        await pressing(
-          tester,
-          LogicalKeyboardKey.keyW,
-          (e) => legacy.yieldsToField('logging.wipe', chord('alt+W'), e),
-          modifiers: [LogicalKeyboardKey.altLeft],
-          character: '∑',
-        ),
-        isFalse,
+      return pressing(
+        tester,
+        key,
+        (e) {
+          final matched = id.startsWith(textCommandPrefix) ? bindings.textCommandFor(e)?.chord : bindings.match(id, e);
+          return bindings.yieldsToField(id, matched!, e);
+        },
+        modifiers: [LogicalKeyboardKey.altLeft],
+        character: character,
       );
-      expect(
-        await pressing(
-          tester,
-          LogicalKeyboardKey.digit2,
-          (e) => legacy.yieldsToField('keyer.message2', chord('alt+2'), e),
-          modifiers: [LogicalKeyboardKey.altLeft],
-          character: '@',
-        ),
-        isTrue,
-      );
+    }
+
+    // macOS and browsers report a dead key with no character. Taken for a key
+    // that types nothing, the shortcut would run and the ü or é be lost.
+    testWidgets('is a dead key too, on a Mac', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
+      expect(await yieldsInNote(tester, styleToggleCommandId, LogicalKeyboardKey.keyU, character: ''), isTrue);
+      expect(await yieldsInNote(tester, textCommandId('NOTE'), LogicalKeyboardKey.keyE, character: ''), isTrue);
+    });
+
+    // Off a Mac Alt with a letter types nothing, though its event carries the
+    // letter: left to the field, the press would do nothing at all.
+    testWidgets('is no Alt chord off a Mac', (tester) async {
+      expect(await yieldsInNote(tester, antennaTxNextCommandId, LogicalKeyboardKey.keyT, character: 't'), isFalse);
+      expect(await yieldsInNote(tester, 'logging.wipe', LogicalKeyboardKey.keyW, character: 'w'), isFalse);
+    });
+
+    // The logging panel's own ⌥ keys are claimed wherever they are pressed in
+    // it (docs/design/logging-fields.md); ⌥T is a † like any other.
+    testWidgets("is not the panel's own ⌥ keys on a Mac, whatever they type", variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
+      expect(await yieldsInNote(tester, 'logging.wipe', LogicalKeyboardKey.keyW, character: '∑'), isFalse);
+      expect(await yieldsInNote(tester, 'logging.nextSuggestion', LogicalKeyboardKey.keyY, character: '¥'), isFalse);
+      expect(await yieldsInNote(tester, 'keyer.keyboardMode', LogicalKeyboardKey.keyK, character: '˚'), isFalse);
+      expect(await yieldsInNote(tester, antennaTxNextCommandId, LogicalKeyboardKey.keyT, character: '†'), isTrue);
+    });
+
+    // ⌥1-⌥8 in a note key a message in place of a character, on any layout.
+    testWidgets("is a keyer message's ⌥-digit in a note, on every platform", (tester) async {
+      expect(await yieldsInNote(tester, 'keyer.message2', LogicalKeyboardKey.digit2, character: '2'), isTrue);
     });
   });
 
@@ -637,7 +658,6 @@ void main() {
       final bindings = KeyBindings.resolve(overrides: {'logView.find': []});
       expect(bindings.match('logView.find', down), isNotNull);
       expect(bindings.match('app.commandDialog', down), isNull);
-      expect(LegacyKeyBindings().match('logView.find', down), isNotNull);
     });
 
     test('never yields to a focused field', () {

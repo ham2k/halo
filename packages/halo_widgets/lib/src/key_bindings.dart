@@ -29,6 +29,7 @@ import 'call_field_text.dart' show callsignCharacters;
 import 'logging_controls.dart' show LoggingControls;
 import 'logging_controls_entry_row.dart' show LoggingEntryRow;
 import 'mdi_icons.g.dart';
+import 'text_formatters.dart' show ActingTextInputFormatter;
 
 /// A modifier as a binding stores it. [cmd] and [meta] are the same key to
 /// Flutter — ⌘ on Apple keyboards, Windows or Super elsewhere — and are kept
@@ -223,10 +224,18 @@ class KeyChord {
   /// A bare key that types a character — PTT's ['], a `]` — is the character
   /// typed instead, ⇧ or not: a German layout types ['] with ⇧, and US ⇧[']
   /// is ["], and the platforms disagree about which key name either one
-  /// reports. Not a keypad key, which types what a main-row key does.
+  /// reports. Not a keypad key, which types what a main-row key does. `\` is
+  /// typed with ⌥ (a Mac) or AltGr (Ctrl+Alt elsewhere) on most layouts beyond
+  /// US English, so it matches with those held: it would never fire there
+  /// otherwise. Not with Ctrl or Alt alone, whose events carry the character
+  /// too and which are chords of their own.
   bool matches(KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
     if (modifiers.isEmpty && _name.character != null && _name.character != ' ' && !_name.numpad) {
+      if (_name.character == r'\') {
+        final typedSo = isApplePlatform() ? !keyboard.isControlPressed : keyboard.isControlPressed == keyboard.isAltPressed;
+        return !keyboard.isMetaPressed && typedSo && event.character == r'\';
+      }
       return !keyboard.isMetaPressed && !keyboard.isControlPressed && !keyboard.isAltPressed && event.character == _name.character;
     }
     if (keyboard.isMetaPressed != _hasMeta) return false;
@@ -379,11 +388,14 @@ class KeyCommandSpec {
   /// Apple platforms and Ctrl elsewhere. `mod` is never stored.
   final List<String> defaults;
 
-  const KeyCommandSpec(this.id, this.context, this.defaults);
+  /// The defaults in a browser, where [defaults] would take a key from it.
+  final List<String>? webDefaults;
 
-  List<KeyChord> defaultChords([TargetPlatform? platform]) {
+  const KeyCommandSpec(this.id, this.context, this.defaults, {this.webDefaults});
+
+  List<KeyChord> defaultChords([TargetPlatform? platform, bool web = kIsWeb]) {
     final mod = isApplePlatform(platform) ? 'cmd' : 'ctrl';
-    return [for (final text in defaults) KeyChord.parse(text.replaceAll('mod', mod))!];
+    return [for (final text in web ? webDefaults ?? defaults : defaults) KeyChord.parse(text.replaceAll('mod', mod))!];
   }
 }
 
@@ -400,7 +412,8 @@ final List<KeyCommandSpec> keyCommandSpecs = [
   const KeyCommandSpec('app.toggleTheme', KeyCommandContext.app, ['mod+shift+D']),
   const KeyCommandSpec('app.toggleLanguage', KeyCommandContext.app, ['mod+shift+L']),
   const KeyCommandSpec('app.fontScaleUp', KeyCommandContext.app, ['mod+=', 'mod+Plus', 'mod+NumpadAdd']),
-  const KeyCommandSpec('app.fontScaleDown', KeyCommandContext.app, ['mod+-', 'mod+NumpadSubtract']),
+  // `_` is unshifted on some layouts (French AZERTY's 8).
+  const KeyCommandSpec('app.fontScaleDown', KeyCommandContext.app, ['mod+-', 'mod+_', 'mod+NumpadSubtract']),
   const KeyCommandSpec('app.fontScaleReset', KeyCommandContext.app, ['mod+0', 'mod+Numpad0']),
   const KeyCommandSpec('app.densityLooser', KeyCommandContext.app, ['mod+shift+=', 'mod+shift+Plus', 'mod+shift+NumpadAdd']),
   const KeyCommandSpec('app.densityDenser', KeyCommandContext.app, ['mod+shift+-', 'mod+shift+_', 'mod+shift+NumpadSubtract']),
@@ -409,7 +422,8 @@ final List<KeyCommandSpec> keyCommandSpecs = [
   const KeyCommandSpec(antennaTxCommandId, KeyCommandContext.app, ['mod+T']),
   const KeyCommandSpec(antennaTxNextCommandId, KeyCommandContext.app, ['alt+T']),
   const KeyCommandSpec(antennaTxPrevCommandId, KeyCommandContext.app, ['shift+alt+T']),
-  const KeyCommandSpec(antennaRxCommandId, KeyCommandContext.app, ['mod+R']),
+  // In a browser ⌘R reloads the page.
+  const KeyCommandSpec(antennaRxCommandId, KeyCommandContext.app, ['mod+R'], webDefaults: []),
   const KeyCommandSpec(antennaRxNextCommandId, KeyCommandContext.app, ['alt+R']),
   const KeyCommandSpec(antennaRxPrevCommandId, KeyCommandContext.app, ['shift+alt+R']),
   const KeyCommandSpec('logView.find', KeyCommandContext.logView, ['mod+F']),
@@ -708,9 +722,26 @@ class KeyBindings {
   /// ([fieldTakesKey]). Asked by every handler once its chord has matched.
   bool yieldsToField(String id, KeyChord chord, KeyEvent event) {
     if (event is CommandKeyEvent || chord.hasCommandModifier) return false;
+    final alt = chord.modifiers.contains(KeyModifier.alt);
+    if (alt) {
+      // On every platform, a note is no place to key a message or turn Run
+      // into S&P by mistake.
+      if ((id.startsWith('keyer.message') || id == styleToggleCommandId) && focusInFreeText()) return true;
+      // Claimed wherever the panel has the keyboard: left to a field, macOS
+      // types ⌥W into it as "∑" (docs/design/logging-fields.md).
+      if (_altClaimedCommandIds.contains(id) && keyCommandSpec(id)!.defaultChords().contains(chord)) return false;
+      // Alt with a letter types nothing off a Mac, though its event carries
+      // the letter.
+      if (!isApplePlatform()) return false;
+    }
     final character = _typed(event);
-    return character != null && fieldTakesKey(FocusManager.instance.primaryFocus?.context, character);
+    // ⌥ on a key that types and yet typed nothing is a dead key, the start of
+    // an ü or an é.
+    if (character == null) return alt && chord.character != null && focusInFreeText();
+    return fieldTakesKey(FocusManager.instance.primaryFocus?.context, character);
   }
+
+  static const _altClaimedCommandIds = {'logging.wipe', 'logging.nextSuggestion', 'logging.previousSuggestion', 'keyer.keyboardMode'};
 
   /// The typed command text [event] is bound to, with the chord it matched.
   ({String text, KeyChord chord})? textCommandFor(KeyEvent event) {
@@ -761,116 +792,10 @@ class KeyBindings {
   ];
 }
 
-/// The bindings with Keyboard Shortcuts off (`EXP KB`): each handler's key
-/// test exactly as it was written before bindings existed, so turning the
-/// experiment on is the only thing that can change what a key does. [chords]
-/// still says what each one is pressed as, for labels.
-class LegacyKeyBindings extends KeyBindings {
-  LegacyKeyBindings([TargetPlatform? platform]) : super({for (final spec in keyCommandSpecs) spec.id: spec.defaultChords(platform)});
-
-  @override
-  KeyChord? match(String id, KeyEvent event) {
-    if (event is CommandKeyEvent) return _commandChord(id, event);
-    if (!_legacyMatches(id, event)) return null;
-    final chords = chordsFor(id);
-    // The keyer's ⌥-digit form is the one that types a character — the
-    // caller's free-text guard reads it off the chord.
-    if (id.startsWith('keyer.message') && HardwareKeyboard.instance.isAltPressed) return chords.last;
-    return chords.firstOrNull;
-  }
-
-  @override
-  ({String text, KeyChord chord})? textCommandFor(KeyEvent event) => null;
-
-  /// Only the keys that ever stood aside: the keyer's ⌥-digits and the
-  /// style's ⌥U in free text, and PTT's ['] and SO2R stereo's backslash wherever a field would take
-  /// them.
-  @override
-  bool yieldsToField(String id, KeyChord chord, KeyEvent event) {
-    if (event is CommandKeyEvent) return false;
-    if (id.startsWith('keyer.message') || id == styleToggleCommandId) return chord.modifiers.contains(KeyModifier.alt) && focusInFreeText();
-    if (id == pttCommandId || id == so2rStereoCommandId) {
-      final character = _typed(event);
-      return character != null && fieldTakesKey(FocusManager.instance.primaryFocus?.context, character);
-    }
-    return false;
-  }
-
-  static bool _legacyMatches(String id, KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    final command = keyboard.isMetaPressed || keyboard.isControlPressed;
-    final alt = keyboard.isAltPressed;
-    final shift = keyboard.isShiftPressed;
-    final key = event.logicalKey;
-    bool any(List<LogicalKeyboardKey> keys) => keys.contains(key);
-    const plus = [LogicalKeyboardKey.equal, LogicalKeyboardKey.add, LogicalKeyboardKey.numpadAdd];
-    const minus = [LogicalKeyboardKey.minus, LogicalKeyboardKey.underscore, LogicalKeyboardKey.numpadSubtract];
-    const zero = [LogicalKeyboardKey.digit0, LogicalKeyboardKey.numpad0];
-    switch (id) {
-      case 'app.commandDialog':
-        return command && key == LogicalKeyboardKey.keyK;
-      case 'app.toggleTheme':
-        return command && shift && key == LogicalKeyboardKey.keyD;
-      case 'app.toggleLanguage':
-        return command && shift && key == LogicalKeyboardKey.keyL;
-      case 'app.densityLooser':
-        return command && shift && any(plus);
-      case 'app.densityDenser':
-        return command && shift && any(minus);
-      case 'app.densityAuto':
-        return command && shift && any(zero);
-      case 'app.fontScaleUp':
-        return command && !shift && any(plus);
-      case 'app.fontScaleDown':
-        return command && !shift && any(minus);
-      case 'app.fontScaleReset':
-        return command && !shift && any(zero);
-      case muteCommandId:
-        return command && !shift && !alt && key == LogicalKeyboardKey.keyM;
-      case 'logView.find':
-        return command && !shift && !alt && key == LogicalKeyboardKey.keyF;
-      case 'keyer.keyboardMode':
-        return alt && !command && !shift && event.physicalKey == PhysicalKeyboardKey.keyK;
-      case 'logging.wipe':
-        return alt && !command && !shift && key == LogicalKeyboardKey.keyW;
-      // By position, as ⌥K: in a browser on a Mac ⌥Y arrives as '¥'.
-      case 'logging.nextSuggestion' || 'logging.previousSuggestion':
-        return alt && !command && shift == (id == 'logging.previousSuggestion') && event.physicalKey == PhysicalKeyboardKey.keyY;
-      // By position: on a Mac ⌥U is the umlaut dead key.
-      case styleToggleCommandId:
-        return alt && !command && !shift && event.physicalKey == PhysicalKeyboardKey.keyU;
-      case pttCommandId:
-        return !keyboard.isMetaPressed && !keyboard.isControlPressed && !alt && event.character == "'";
-      // By the character alone: on most layouts beyond US English `\` is
-      // typed with ⌥ (a Mac) or AltGr (Ctrl+Alt elsewhere), and the key would
-      // otherwise never fire there.
-      case so2rStereoCommandId:
-        return !keyboard.isMetaPressed && event.character == r'\';
-      case vfoFineUpCommandId || vfoCoarseUpCommandId:
-        return alt && !command && shift == (id == vfoCoarseUpCommandId) && key == LogicalKeyboardKey.arrowDown;
-      case vfoFineDownCommandId || vfoCoarseDownCommandId:
-        return alt && !command && shift == (id == vfoCoarseDownCommandId) && key == LogicalKeyboardKey.arrowUp;
-      case spotsNextCommandId || spotsNextMultCommandId:
-        return command && !alt && shift == (id == spotsNextMultCommandId) && key == LogicalKeyboardKey.arrowDown;
-      case spotsPreviousCommandId || spotsPreviousMultCommandId:
-        return command && !alt && shift == (id == spotsPreviousMultCommandId) && key == LogicalKeyboardKey.arrowUp;
-    }
-    if (id.startsWith('keyer.message')) {
-      final n = int.tryParse(id.substring('keyer.message'.length));
-      if (n == null) return false;
-      if (command || alt) {
-        return alt && !command && !shift && _keysByPhysical[event.physicalKey]?.name == '$n';
-      }
-      return key == LogicalKeyboardKey(LogicalKeyboardKey.f1.keyId + n - 1);
-    }
-    return false;
-  }
-}
-
 /// The bindings in force — set by the app from its settings, read by every
-/// handler at the moment a key arrives. Starts as the legacy ones, so a
-/// widget built without the app (a test) keys as it always has.
-final ValueNotifier<KeyBindings> keyBindings = ValueNotifier<KeyBindings>(LegacyKeyBindings());
+/// handler at the moment a key arrives. Starts as the defaults, for a widget
+/// built without the app (a test).
+final ValueNotifier<KeyBindings> keyBindings = ValueNotifier<KeyBindings>(KeyBindings.resolve());
 
 /// The key event a command's handler last acted on. A [HardwareKeyboard]
 /// handler cannot stop the focus tree from hearing the same press, so a
@@ -992,7 +917,10 @@ bool _fieldTakes(EditableText field, String character) {
   // Not the length limit: a field that is full right now still takes the
   // character as text, and a key typing it must not run a shortcut instead.
   final formatters = [...?field.inputFormatters].where((formatter) => formatter is! LengthLimitingTextInputFormatter);
-  final after = formatters.fold(typed, (value, formatter) => formatter.formatEditUpdate(before, value));
+  final after = formatters.fold(
+    typed,
+    (value, formatter) => formatter is ActingTextInputFormatter ? formatter.preview(before, value) : formatter.formatEditUpdate(before, value),
+  );
   return character.allMatches(after.text).length > character.allMatches(kept).length;
 }
 

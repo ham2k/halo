@@ -6,18 +6,15 @@
 
 upcoming:
   changes:
+    - "New Keyboard Shortcuts in Settings: change keys, or bind them to commands"
     - "New: Alt-Y in an empty call field takes the station spotted there"
-    - "POTA n-fer spots carry every park, whether you post or hunt them"
-    - "New antenna wiring: picking an antenna sets your switches for you"
+    - "Support for POTA's new n-fer spotting"
     - "Added Kenwood TS-590S, TS-890S and TS-990S to the radio list"
     - "New ANT, TX and RX commands, and ⌘T/⌘R, pick antennas"
-    - "Device editors save as you go, with Done instead of Save"
-    - "Radio pickers list a Flex or K4 once, asking which slice"
+    - "New antenna wiring: picking an antenna sets your switches for you"
     - "Added an SPE amplifier's antenna ports to the antenna wiring"
-    - "New Antennas It Turns setting in a rotator's editor"
-    - "New Audio, CW and Data row holds keying and audio settings"
+    - "New Audio, Band Scope, Keying & Data row in Station Configuration"
     - "New cluster nodes worldwide, sorted by distance or ping (Select Server)"
-    - "New: Escape discards a layout edit, ⌘S or Ctrl+S saves it"
 
 "201":
   changes:

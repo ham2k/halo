@@ -3964,9 +3964,11 @@
     "groupFixed": "Fixed Keys",
     "contextApp": "Anywhere",
     "contextLogView": "Operation, Chasing and Logs views",
+    "contextLogViewNoChasing": "Operation and Logs views",
     "contextOperation": "Operation view, keying a CAT radio",
     "contextLogging": "In the logging panel",
     "contextStation": "Operation and Chasing views",
+    "contextStationNoChasing": "Operation view",
     "addCommand": "Add a Command…",
     "unknownCommand": "Unknown command: ${command}",
     "command": {

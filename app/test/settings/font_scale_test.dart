@@ -366,7 +366,7 @@ void main() {
     // Drives the REAL key handler in main.dart through HaLoApp, so a change
     // to the production key mapping (dropping a key, changing the modifier
     // gate) fails here — a handler copied into the test could not.
-    testWidgets('Cmd+=/-/_/0 drive the app-wide font scale handler', (tester) async {
+    testWidgets('Cmd+=/-/_/0 drive the app-wide font scale handler', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
       SharedPreferences.setMockInitialValues({});
       setReleaseNotesForTesting(const []);
       setTesterNotesForTesting(const []);

@@ -775,8 +775,7 @@ class RadioSettingsGroup extends SettingsGroup {
   final Future<void> Function(BuildContext context)? openCwKeyer;
   final Future<void> Function(BuildContext context)? openPhoneKeyer;
 
-  /// Opens the key editor behind [pttKeyActionKey] — or does nothing,
-  /// where keys cannot be rebound.
+  /// Opens the key editor behind [pttKeyActionKey].
   final Future<void> Function(BuildContext context)? openPttKey;
 
   /// Whether the station has a transceiver of its own. The CAT features are
@@ -849,7 +848,7 @@ class RadioSettingsGroup extends SettingsGroup {
           target: 'current-radio',
         ),
         // Which key, as the Keyboard Shortcuts panel binds it — and opening
-        // that panel's editor for it, while the `kb` experiment is on.
+        // that panel's editor for it.
         if (settings.pttKey)
           {
             'type': 'action',

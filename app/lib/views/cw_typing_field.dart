@@ -105,7 +105,7 @@ class _CwTypingFieldState extends State<CwTypingField> {
           autocorrect: false,
           enableSuggestions: false,
           textInputAction: TextInputAction.send,
-          inputFormatters: [TextInputFormatter.withFunction(_format)],
+          inputFormatters: [_KeyingFormatter(widget.typing, _format)],
           // As tall as the room it is given — the keyer control's panel
           // gives it the message buttons' — with the text centred in it.
           textAlignVertical: TextAlignVertical.center,
@@ -125,6 +125,21 @@ class _CwTypingFieldState extends State<CwTypingField> {
       ),
     );
   }
+}
+
+/// Runs [format], which hands what is typed to the keyer.
+class _KeyingFormatter extends TextInputFormatter with ActingTextInputFormatter {
+  final CwLiveTyping typing;
+  final TextInputFormatFunction format;
+
+  _KeyingFormatter(this.typing, this.format);
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) => format(oldValue, newValue);
+
+  @override
+  TextEditingValue preview(TextEditingValue oldValue, TextEditingValue newValue) =>
+      TextEditingValue(text: newValue.text.toUpperCase().split('').where(typing.accepts).join());
 }
 
 /// Bolds what the keyer already has — the part no edit reaches.

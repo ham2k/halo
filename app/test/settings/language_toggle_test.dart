@@ -26,7 +26,7 @@ void main() {
     setTesterNotesForTesting(const []);
   });
 
-  testWidgets('pressing Cmd+Shift+L toggles the app language/locale', (tester) async {
+  testWidgets('pressing Cmd+Shift+L toggles the app language/locale', variant: TargetPlatformVariant.only(TargetPlatform.macOS), (tester) async {
     final services = await makeServices();
 
     // The setting follows the system, which reads as English under test.

@@ -31,13 +31,9 @@ const appDefaults = KeyBindingsService.appDefaultsId;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  tearDown(() => keyBindings.value = LegacyKeyBindings());
+  tearDown(() => keyBindings.value = KeyBindings.resolve());
 
-  Future<HaLoServices> boot([Map<String, Object> prefs = const {}]) async {
-    final services = (await makeHaLoServices(prefs: prefs)).services;
-    await services.settings.setExperimentEnabled(keyBindingsExperiment, true);
-    return services;
-  }
+  Future<HaLoServices> boot([Map<String, Object> prefs = const {}]) async => (await makeHaLoServices(prefs: prefs)).services;
 
   test("a device's changes from before sets are a set in use, taken over by the first write", () async {
     final before = const KeyBindingOverrides().withCommand('logging.wipe', [chord('F9')]).withText('20M', [chord('alt+2')]).withMidi('logging.wipe', [

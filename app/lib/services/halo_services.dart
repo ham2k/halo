@@ -830,9 +830,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
         catServer: () => catServer,
         openCwKeyer: (context) => showCwMessagesDialog(context, this),
         openPhoneKeyer: (context) => showVoiceMessagesDialog(context, this),
-        openPttKey: (context) async {
-          if (keyBindingsService.enabled) await editKeyCommand(context, this, pttCommandId, keyCommandTitle(context.t, pttCommandId));
-        },
+        openPttKey: (context) => editKeyCommand(context, this, pttCommandId, keyCommandTitle(context.t, pttCommandId)),
         // A peer's radio counts: it is listed with the station's own, and a
         // phone driving one uses every CAT and keyer setting there is.
         hasTransceivers: () =>
