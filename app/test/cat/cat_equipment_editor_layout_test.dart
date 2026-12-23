@@ -10,6 +10,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show switchAntennaNodeConfigKey, switchPortNameConfigKey;
+import 'package:ham2k_logger/services/cat/capability.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart' show CatAntennas;
 import 'package:ham2k_logger/services/cat/drivers/everyware_server.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
@@ -19,6 +20,7 @@ import 'package:ham2k_logger/services/cat/transports/serial_transport.dart';
 import 'package:ham2k_logger/views/station_panel.dart';
 import '../support/fake_serial_ports.dart';
 import '../support/halo_test_support.dart';
+import '../support/station_inventory.dart';
 
 void main() {
   late HaLoServices services;
@@ -50,10 +52,11 @@ void main() {
 
   Future<void> pick(WidgetTester tester, String query, String name) async {
     await showPanel(tester);
+    await openStationInventory(tester);
     await tester.tap(find.text(t.settings.station.add));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.enterText(find.byType(TextField).first, query);
+    await tester.enterText(find.byType(TextField).last, query);
     await tester.pump();
     await tester.tap(find.text(name));
     await tester.pump();
@@ -117,7 +120,9 @@ void main() {
     final node = await services.cat.addNode(typeKey: typeKey, name: name, config: config);
     await showPanel(tester);
     if (find.text(name).evaluate().isEmpty) {
-      // A switch, or a server and any device it already made: every node here is station control.
+      // A switch, or a server and any device it already made: every node here is station control,
+      // listed in the inventory's pane.
+      await openStationInventory(tester);
       await tester.tap(find.text(t.settings.station.sectionStationControl(count: services.cat.nodes.length)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -195,21 +200,24 @@ void main() {
       }
       await tester.tap(find.text(st.switchPortAntenna).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(st.switchNewAntenna).last);
+      await tester.tap(find.text(st.addNewEquipment).last);
+      await tester.pumpAndSettle();
+      // The Add pane, narrowed to what a port connects to.
+      await tester.tap(find.text(st.newAntenna).last);
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, st.name).last, 'Hex Beam');
       await tester.tap(find.text(st.antennaType).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(st.antennaTypes.yagiBeam).last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(t.common.done).last);
+      await tester.tap(find.text(t.common.save).last);
       await tester.pumpAndSettle();
 
       final added = services.cat.nodes.singleWhere((n) => n.name == 'Hex Beam').uuid;
       expect(services.cat.designatedFor(kCategoryAntenna), isNot(added), reason: 'wired, not picked: routing would throw the switch onto it');
       final ports = [
         for (final picker in tester.widgetList<DropdownButton<dynamic>>(find.byType(DropdownButton<dynamic>)))
-          if (picker.items!.any((item) => '${item.value}'.startsWith('newAntenna:'))) picker,
+          if (picker.items!.any((item) => '${item.value}'.startsWith('addNew:${switchAntennaNodeConfigKey('')}'))) picker,
       ];
       expect(ports, hasLength(4));
       expect(ports.first.value, added, reason: 'picked for the port it was added from, while the editor is still open');
@@ -221,6 +229,32 @@ void main() {
       expect(services.cat.wiringFormValues(switcher), {switchAntennaNodeConfigKey('1'): added});
     });
   }
+
+  // A port is fed by a port: the new switch's own id there reads as wired to nothing a route can
+  // throw, and the next save clears it. The port's field sits in a row, among its members.
+  testWidgets("a switch added from a port's list feeds that port from one of its own", (tester) async {
+    final st = t.settings.station;
+    final first = await editSaved(tester, 'sierra-coax-serial', 'Coax relay', const {});
+    await tester.tap(find.text(st.switchPortAntenna).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(st.addNewEquipment).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byType(TextField).last, 'CX-1');
+    await tester.pump();
+    await tester.tap(find.text(st.models.sierraCoax).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(t.common.save).last);
+    await tester.pumpAndSettle();
+    final second = services.cat.nodes.singleWhere((n) => n.typeKey == 'sierra-coax-serial' && n.uuid != first.uuid).uuid;
+
+    await tester.tap(find.text(t.common.done));
+    await tester.pumpAndSettle();
+    final fed = services.cat.wiringFormValues(services.cat.nodeFor(first.uuid)!)[switchAntennaNodeConfigKey('1')];
+    expect(fed, isNot(second), reason: 'a port of it, not the switch');
+    expect(CapabilityAddress.parse(fed ?? '')?.device, second);
+  });
 
   testWidgets('Connection ends in Connect, and beside it what the connection says', (tester) async {
     await editServer(tester, const {});
@@ -469,6 +503,7 @@ void main() {
       await showPanel(tester);
       // The inventory's section opens folded; its row, not the antenna-in-use
       // picker's copy of the name, opens the editor.
+      await openStationInventory(tester);
       await tester.tap(find.text(t.settings.station.sectionAntennas(count: 1)));
       await tester.pump();
       await tester.pump(collapseDuration);

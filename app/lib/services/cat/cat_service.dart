@@ -906,8 +906,8 @@ class CatService extends ChangeNotifier
     /// not usable.
     String via = 'manual',
 
-    /// Whether a new antenna, keyer or key becomes the radio in use's pick, as one added from
-    /// the Add dialog does. One added to wire into a switch is not one the operator reached for.
+    /// Whether the new device becomes what the station uses (the VFO, or the radio in use's pick),
+    /// as one added from the Add dialog does; one from a list's "Add New…" is that list's to pick.
     bool designate = true,
   }) async {
     final made = EquipmentNode(
@@ -947,7 +947,7 @@ class CatService extends ChangeNotifier
       // where `vfoA` comes from, and configuring a rig — which is not the same
       // as reaching for it — must not silently take the panel back off the
       // radio they are working through.
-      if (category == kCategoryTransceiver && _radio1 is! PeerRadio) _radio1 = LocalRadio(stored.uuid);
+      if (designate && category == kCategoryTransceiver && _radio1 is! PeerRadio) _radio1 = LocalRadio(stored.uuid);
       // Same rule as radio1, for antenna/key, and for the radio in use: the
       // newest one designated, so adding the antenna this rig runs needs no
       // separate picker visit. Only this rig's, since the picks are per
@@ -963,8 +963,8 @@ class CatService extends ChangeNotifier
       // And the newest SDR is the scope of the radio in use, for the
       // antenna's reason: only a radio of this station's, since neither a
       // peer's nor "no radio" has a spectrum here for it to stand in for.
-      if (category == kCategorySdr && _radio1 is LocalRadio) _designateNow(kCapabilityScope, stored.uuid);
-      if (category == kCategoryGps) _gpsReceiverAdded(stored.uuid);
+      if (designate && category == kCategorySdr && _radio1 is LocalRadio) _designateNow(kCapabilityScope, stored.uuid);
+      if (designate && category == kCategoryGps) _gpsReceiverAdded(stored.uuid);
       // A remote K4 is both its receivers.
       if (_isK4Remote(stored)) _settleDeviceIds();
     });
@@ -976,7 +976,8 @@ class CatService extends ChangeNotifier
   }
 
   /// Adds a discovered device as configured equipment, with no typing.
-  Future<EquipmentNode> addDiscovered(DiscoveredEquipment found) => addNode(typeKey: found.typeKey, name: found.name, config: found.config, via: 'discovery');
+  Future<EquipmentNode> addDiscovered(DiscoveredEquipment found, {bool designate = true}) =>
+      addNode(typeKey: found.typeKey, name: found.name, config: found.config, via: 'discovery', designate: designate);
 
   @override
   Future<void> updateNode(EquipmentNode edited) async {

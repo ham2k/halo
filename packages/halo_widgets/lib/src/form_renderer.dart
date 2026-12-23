@@ -14,6 +14,7 @@ import 'category_band.dart';
 import 'collapsible_section.dart';
 import 'collapsing_sliver.dart';
 import 'connection_toggle.dart';
+import 'form_pane.dart' show showFormDialog;
 import 'halo_dialog.dart';
 import 'halo_markdown.dart';
 import 'icon_resolver.dart';
@@ -1394,107 +1395,3 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
     }
   }
 }
-
-/// Helper function to display the FormRenderer inside an AlertDialog.
-Future<Map<String, dynamic>?> showFormDialog(
-  BuildContext context, {
-  required Map<String, dynamic> formDefinition,
-  required Map<String, dynamic> initialState,
-  FormValidator? validator,
-  FormTransformer? transformer,
-  FormOnChange? onChange,
-  FormAction? onAction,
-  FormManageAccount? onManageAccount,
-  FormOpenLink? onOpenLink,
-  bool developerMode = false,
-  String? saveLabel,
-  bool settingsList = false,
-
-  /// A destructive action for the footer's leading edge, as
-  /// `showFormPane`'s: the dialog closes first, completing with null, and
-  /// then the callback runs.
-  ({String label, VoidCallback onPressed, Color color, IconData? icon})? destructiveAction,
-
-  /// How the form's markdown draws its images: an extension's form, its own
-  /// (see [MarkdownImages]). Passed in rather than read from above, because
-  /// the dialog's route sits outside the caller's tree. Null draws each as
-  /// its alt text.
-  MarkdownSizedImageBuilder? markdownImages,
-}) {
-  final theme = Theme.of(context);
-  final formKey = GlobalKey<FormRendererState>();
-  final submittingNotifier = ValueNotifier<bool>(false);
-
-  return showHaloDialog<Map<String, dynamic>>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => HaloDialog(
-      wide: true,
-      // The shell supplies the header band, its padding AND the title type
-      // (the view-header style), so only the subtitle styles itself.
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(formDefinition['title'] as String? ?? t.formChrome.formTitle),
-          if (formDefinition['subtitle'] != null) ...[
-            const SizedBox(height: Space.xs),
-            Text(formDefinition['subtitle'] as String, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          ],
-        ],
-      ),
-      // A settings list takes the shell's own list padding — rows to the
-      // card's edges, contents inset — rather than a form's prose padding.
-      list: settingsList,
-      contentPadding: settingsList ? null : const EdgeInsets.fromLTRB(Space.xxl, Space.xl, Space.xxl, Space.xl),
-      // Width comes from the shared sizing, and the shell scrolls the body.
-      content: _withMarkdownImages(
-        markdownImages,
-        FormRenderer(
-          key: formKey,
-          formDefinition: formDefinition,
-          initialState: initialState,
-          validator: validator,
-          transformer: transformer,
-          onChange: onChange,
-          onAction: onAction,
-          onManageAccount: onManageAccount,
-          onOpenLink: onOpenLink,
-          developerMode: developerMode,
-          settingsList: settingsList,
-          showActions: false,
-          showTitle: false,
-          submittingNotifier: submittingNotifier,
-          onSubmit: (values) => Navigator.of(context).pop(values),
-          onCancel: () => Navigator.of(context).pop(null),
-        ),
-      ),
-      // The shell's footer band supplies the background and padding.
-      actions: [
-        ValueListenableBuilder<bool>(
-          valueListenable: submittingNotifier,
-          builder: (context, isSubmitting, _) => formActionsRow(
-            saveLabel: saveLabel,
-            isSubmitting: isSubmitting,
-            onCancel: () => Navigator.of(context).pop(null),
-            onSave: () => formKey.currentState?.submit(),
-            destructive: destructiveAction == null
-                ? null
-                : (
-                    label: destructiveAction.label,
-                    color: destructiveAction.color,
-                    icon: destructiveAction.icon,
-                    // This context is the dialog's own, so the pop is too.
-                    onPressed: () {
-                      Navigator.of(context).pop(null);
-                      destructiveAction.onPressed();
-                    },
-                  ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _withMarkdownImages(MarkdownSizedImageBuilder? images, Widget child) => images == null ? child : MarkdownImages(builder: images, child: child);

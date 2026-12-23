@@ -97,6 +97,32 @@ extension _EditorAnnotations on StationPanel {
           'description': st.rotatorAntennasDescription,
           'options': antennas,
         },
+      // A row of its own: a multiselect's list is a dialog of switches, with no place for an action.
+      _addNewRow(rotatorAntennasConfigKey, const {kCategoryAntenna}),
+    ];
+  }
+
+  /// The rotator an antenna is on, for the types that point somewhere: the other end of a
+  /// rotator's Antennas It Turns, so either editor says it (station-model.md § 7).
+  List<Map<String, dynamic>> _antennaRotator(BuildContext context) {
+    final st = context.t.settings.station;
+    final visible = {'field': antennaTypeFieldKey, 'equals': rotatableAntennaTypes};
+    return [
+      {'type': 'header', 'style': 'category', 'title': st.switchWiringHeader, 'hideWhenEmpty': true},
+      {
+        'type': 'field',
+        'fieldType': 'select',
+        'key': antennaRotatorConfigKey,
+        'label': st.antennaRotator,
+        'description': st.antennaRotatorDescription,
+        'visibleWhen': visible,
+        'options': [
+          {'value': '', 'label': st.noneSelected},
+          for (final node in _cat.nodes)
+            if (_cat.typeFor(node)?.category == kCategoryRotator) {'value': node.uuid, 'label': _cat.displayNameFor(node)},
+          _addNewOption(antennaRotatorConfigKey, const {kCategoryRotator}),
+        ],
+      },
     ];
   }
 
@@ -388,14 +414,16 @@ extension _EditorAnnotations on StationPanel {
           'options': [
             {'value': '', 'label': st.switchPortFeedsNone},
             for (final jack in _withWired(_cat.radioJacks, wired[switchPortFeedsConfigKey(port.key)])) {'value': jack.value, 'label': jack.label},
+            _addNewOption(switchPortFeedsConfigKey(port.key), const {kCategoryTransceiver}),
           ],
         },
     ];
   }
 
-  /// What a "Connected to" field offers: nothing, what [feeds] lists, and a new antenna, added on
-  /// the spot and picked for the field keyed [key] ([_newAntennaAction]). What [wired] has for
-  /// [key] is offered too where [feeds] no longer lists it ([_withWired]).
+  /// What a "Connected to" field offers: nothing, what [feeds] lists, and "Add New…" for an
+  /// antenna, a switch or an amplifier, added on the spot and picked for the field keyed [key]
+  /// ([_addNewOption]). What [wired] has for [key] is offered too where [feeds] no longer lists it
+  /// ([_withWired]).
   List<Map<String, dynamic>> _feedOptions(
     Translations$settings$station$en st,
     List<({String value, String label})> feeds,
@@ -404,31 +432,8 @@ extension _EditorAnnotations on StationPanel {
   }) => [
     {'value': '', 'label': st.switchNoAntenna},
     for (final feed in _withWired(feeds, wired[key])) {'value': feed.value, 'label': feed.label},
-    {'value': '$_newAntennaAction$key', 'label': st.switchNewAntenna, 'isAction': true},
+    _addNewOption(key, const {kCategoryAntenna, kCategoryAntennaSwitch, kCategoryAmplifier}),
   ];
-
-  /// Runs a "New Antenna…" option: an antenna added at once and opened in its own editor over this
-  /// one, then picked for the field the option sits in, with [elements] offering it. Null for any
-  /// other action; no update when the operator removes it in its editor, which leaves the field as
-  /// it was.
-  ///
-  /// Added as wiring only, never as the set's antenna: picked, routing would throw the switch onto
-  /// an antenna the operator was only describing.
-  Future<FormActionResult?> _runNewAntennaAction(BuildContext context, String actionKey, List<Map<String, dynamic>> Function() elements) async {
-    if (!actionKey.startsWith(_newAntennaAction)) return null;
-    final st = context.t.settings.station;
-    final type = _supportedVariants(antennaModel).first;
-    final EquipmentNode added;
-    try {
-      added = await _cat.addNode(typeKey: type.key, name: _cat.suggestedNameFor(type.key), config: type.defaultConfig, designate: false);
-    } catch (e, stack) {
-      ErrorReportingService.report(e, stack, context: 'station:new-antenna', told: true);
-      return FormActionResult(message: st.newAntennaFailed);
-    }
-    if (context.mounted) await _openEditor(context, model: antennaModel, type: type, node: added);
-    if (_cat.nodeFor(added.uuid) == null) return const FormActionResult();
-    return FormActionResult(fieldUpdates: {actionKey.substring(_newAntennaAction.length): added.uuid}, elements: elements());
-  }
 
   /// [options] with [stored] added where it is not among them: a select whose value is none of
   /// its options has nothing to show, and the operator would read the wiring as gone.
@@ -703,7 +708,6 @@ String _rotatorReading(Translations$settings$station$en st, RotatorPosition posi
 
 const _rotatorTargetAzimuthKey = 'rotatorTargetAzimuth';
 const _rotatorTargetElevationKey = 'rotatorTargetElevation';
-const _newAntennaAction = 'newAntenna:';
 const _rotatorTurnAction = 'rotatorTurn';
 const _rotatorStopAction = 'rotatorStop';
 const _connectAction = 'equipmentConnect';

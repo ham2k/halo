@@ -15,6 +15,7 @@ import '../services/cat/equipment.dart';
 import '../services/halo_services.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/settings_service.dart';
+import 'station_panel.dart' show addKeyFromPicker;
 import 'station_rows.dart';
 import 'voice_messages_dialog.dart' show peerDeviceLabel, showComputerVoiceSettingsDialog;
 
@@ -22,6 +23,9 @@ import 'voice_messages_dialog.dart' show peerDeviceLabel, showComputerVoiceSetti
 /// paddle on the desk keys nothing here; it is the logged key's
 /// ([loggedKeyNodes]).
 List<EquipmentNode> keyNodes(HaLoServices services) => services.cat.keyerCandidates;
+
+/// What a key picker's "Add New…" adds: [keyNodes]' kinds.
+const keyingCategories = {kCategoryKeyer, kCategoryTransceiver};
 
 /// The keys a contact can log as its `key`: the paddles on the desk.
 List<EquipmentNode> loggedKeyNodes(HaLoServices services) => [
@@ -56,6 +60,7 @@ Widget cwKeyPicker(BuildContext context, HaLoServices services, {required List<E
         (value: peerRadioValue(peer), label: st.keyOnDevice(device: peer.deviceName.isEmpty ? peer.deviceId : peer.deviceName)),
     ],
     onChanged: (uuid) => unawaited(cat.setDesignated(kCategoryKey, uuid)),
+    onAdd: () => addKeyFromPicker(context, services),
   );
 }
 

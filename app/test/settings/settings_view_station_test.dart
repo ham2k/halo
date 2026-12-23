@@ -27,6 +27,7 @@ import 'package:ham2k_logger/views/station_rows.dart';
 import '../support/fake_gs232_line.dart';
 import '../support/fake_serial_ports.dart';
 import '../support/halo_test_support.dart';
+import '../support/station_inventory.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -86,6 +87,9 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
+    // The page's way in says there is nothing yet; the inventory's pane says so too, and adds.
+    expect(find.text('No equipment yet'), findsOneWidget);
+    await openStationInventory(tester);
     expect(find.text('No equipment configured'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Add'), findsOneWidget);
   });
@@ -111,8 +115,9 @@ void main() {
       await services.cat.setRadio1(PeerRadio(PeerRadioSelection(deviceId: 'remote-device', radioId: 'remote-rig', radioName: radioName)));
       await tester.tap(find.text('Station Configuration'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1 transceiver'));
-      await tester.pumpAndSettle();
+      await openStationInventory(tester);
+      // The heading counts the rows under it, the absent peer's among them.
+      expect(find.text('2 transceivers'), findsOneWidget);
 
       final label = radioName.isEmpty ? 'remote-rig' : radioName;
       // Both the current rig and its inventory row keep the saved selection
@@ -191,8 +196,9 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 antenna'), findsOneWidget, reason: 'the antenna is in the inventory, under its own heading');
     expect(find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna'), findsNothing);
+    await openStationInventory(tester);
+    expect(find.text('1 antenna'), findsOneWidget, reason: 'the antenna is in the inventory, under its own heading');
   });
 
   testWidgets('the current transceiver heads the panel with its address and state, and the inventory lists it again', (tester) async {
@@ -217,8 +223,8 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
-    // Once, in the Current Configuration band: the inventory's sections start
-    // closed, so a panel opened to check the rig is not a list to scroll.
+    // Once, in the Current Configuration band: the inventory is a pane of its
+    // own, so a panel opened to check the rig is not a list to scroll.
     expect(find.text('Left Radio'), findsOneWidget);
     expect(find.text('flex.local:4992'), findsOneWidget);
     // State and control are one icon: an unplugged plug, which connects when
@@ -228,17 +234,16 @@ void main() {
     expect(find.text('Not connected'), findsNothing, reason: 'the grey of its address says so, and the word would take the reading\'s place');
 
     // Opened, the inventory names it again, its glyph lit as one the station uses.
+    await openStationInventory(tester);
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     expect(find.text('Left Radio'), findsNWidgets(2));
     expect(glyphColor(tester, 'Left Radio', last: true), Theme.of(tester.element(find.text('Left Radio').last)).colorScheme.primary);
   });
 
-  testWidgets('a shut inventory section keeps the break before CAT Control Preferences', (tester) async {
-    // In a sectioned list every row after a band belongs to that band's
-    // section, and a folding section folds all of them — so a spacer written
-    // as a plain row after the inventory closes up whenever the last section
-    // is shut, which is how every section starts.
+  // The page is what is in use; the whole station is a pane behind one row, which says how much
+  // is in it. A Flex is one device, however many slices it has.
+  testWidgets('the Equipment Inventory is a row under CAT Control Preferences, counting devices, that opens its pane', (tester) async {
     await pumpSettings(
       tester,
       equipment: {
@@ -250,14 +255,63 @@ void main() {
             'name': 'Left Radio',
             'config': {'host': 'flex.local', 'port': 4992},
           },
+          'ant-1': {'typeKey': 'antenna-none', 'name': 'Dipole', 'config': <String, dynamic>{}},
         },
       },
     );
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
-    final gap = tester.getTopLeft(find.text(t.settings.station.catControlPreferences)).dy - tester.getBottomLeft(find.text('1 transceiver')).dy;
-    expect(gap, greaterThanOrEqualTo(Space.xl * 2));
+    final row = find.widgetWithText(ListTile, 'Equipment Inventory');
+    expect(row, findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('2 devices')), findsOneWidget);
+    expect(find.widgetWithText(CategoryBand, 'Equipment Inventory'), findsNothing, reason: 'a row, not a band of the page');
+    expect(tester.getTopLeft(row).dy, greaterThan(tester.getTopLeft(find.text(t.settings.station.catControlPreferences)).dy));
+    expect(find.text('1 antenna'), findsNothing, reason: 'the sections are the pane\'s, not the page\'s');
+
+    await openStationInventory(tester);
+    expect(find.text('1 transceiver'), findsOneWidget);
+    expect(find.text('1 antenna'), findsOneWidget);
+  });
+
+  // The pane is the whole station, read at a glance: a heading that folds hides the rows the
+  // operator opened it for, and in a long station a search is the way to one device.
+  testWidgets('the inventory lists every device open under its heading, and its search narrows them', (tester) async {
+    await pumpSettings(
+      tester,
+      equipment: {
+        'version': 1,
+        'nodes': {
+          'ant-1': {'typeKey': 'antenna-none', 'name': 'Dipole', 'config': <String, dynamic>{}},
+          'ant-2': {'typeKey': 'antenna-none', 'name': 'Hex Beam', 'config': <String, dynamic>{}},
+          'keyer': {'typeKey': 'winkeyer-serial', 'name': 'WinKeyer', 'config': <String, dynamic>{}},
+        },
+      },
+    );
+    await tester.tap(find.text('Station Configuration'));
+    await tester.pumpAndSettle();
+    await openStationInventory(tester);
+    for (final name in ['Dipole', 'Hex Beam', 'WinKeyer']) {
+      expect(find.text(name).hitTestable(), findsOneWidget, reason: '$name shows with no heading tapped');
+    }
+    expect(find.widgetWithText(SectionHeader, t.settings.station.sectionTransceivers(count: 0)), findsOneWidget);
+    expect(tester.widget<SectionHeader>(find.widgetWithText(SectionHeader, '2 antennas')).onTap, isNull, reason: 'a heading, not a fold');
+
+    final search = find.widgetWithText(TextField, t.settings.station.searchHint);
+    await tester.enterText(search, 'hex');
+    await tester.pump();
+    expect(find.text('Hex Beam'), findsOneWidget);
+    expect(find.text('Dipole'), findsNothing);
+    expect(find.text('WinKeyer'), findsNothing);
+    expect(find.widgetWithText(SectionHeader, '1 other device'), findsNothing, reason: 'a kind with nothing matching has no heading');
+    // The Transceivers heading shows on a station with none, but not over a search's matches: there
+    // it would read as radios the search is not showing.
+    expect(find.widgetWithText(SectionHeader, t.settings.station.sectionTransceivers(count: 0)), findsNothing);
+
+    await tester.enterText(search, 'yagi');
+    await tester.pump();
+    expect(find.text(t.settings.station.inventoryNoMatches), findsOneWidget);
+    expect(find.text(t.settings.station.none), findsNothing, reason: 'the station has equipment; the search found none of it');
   });
 
   // What moves the antennas is read with the antennas it moves, ahead of them; under "other
@@ -285,16 +339,17 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
+    await openStationInventory(tester);
     double top(String title) => tester.getTopLeft(find.widgetWithText(SectionHeader, title)).dy;
     expect(top('2 station control devices'), lessThan(top('1 antenna')));
     expect(top('1 antenna'), lessThan(top('1 other device')), reason: 'the keyer, and only it');
   });
 
-  testWidgets('the panel is categories over sections, and both pin', (tester) async {
+  testWidgets('the panel is categories, the inventory sections, and both pin', (tester) async {
     // Two heading levels, and the difference between them is what says which
     // is which: a category runs edge to edge on its band, a section is
-    // accent-on-surface over a rule inside one. Both hold the top of the pane
-    // while their rows scroll under them.
+    // accent-on-surface over a rule. Both hold the top of their pane while
+    // their rows scroll under them.
     await pumpSettings(
       tester,
       viewSize: const Size(1200, 900),
@@ -314,10 +369,11 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
-    for (final title in ['Current Configuration', 'Equipment Inventory', 'CAT Control Preferences']) {
+    for (final title in ['Current Configuration', 'CAT Control Preferences']) {
       expect(find.widgetWithText(CategoryBand, title), findsOneWidget, reason: '"$title" is a category');
     }
-    // The inventory's own kinds, as sections under it, counted.
+    // The inventory's own kinds, as sections of its pane, counted.
+    await openStationInventory(tester);
     expect(find.widgetWithText(SectionHeader, '1 transceiver'), findsOneWidget);
     expect(find.widgetWithText(SectionHeader, '1 antenna'), findsOneWidget);
     // A kind with nothing in it gets no heading at all — transceivers aside.
@@ -328,21 +384,19 @@ void main() {
     expect(find.ancestor(of: find.widgetWithText(SectionHeader, '1 transceiver'), matching: find.byType(PinnedHeaderSliver)), findsOneWidget);
   });
 
-  testWidgets('Add Equipment is a button in the Inventory heading', (tester) async {
-    // It was the last ROW of the inventory, which on a long one is the single
-    // place an operator has to scroll to reach.
+  testWidgets("Add Equipment is a button in the inventory pane's header", (tester) async {
+    // A row at the end of the inventory is the one place an operator has to scroll to on a long
+    // one; and the page itself adds nothing, since every picker on it ends in Add New….
     await pumpSettings(tester);
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Add'), findsNothing, reason: 'not on the page');
 
+    await openStationInventory(tester);
     final button = find.widgetWithText(FilledButton, 'Add');
     expect(button, findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Add'), findsNothing, reason: 'and no longer a row');
-    expect(
-      find.ancestor(of: button, matching: find.widgetWithText(CategoryBand, 'Equipment Inventory')),
-      findsOneWidget,
-      reason: 'it rides the heading it belongs to',
-    );
+    expect(find.widgetWithText(ListTile, 'Add'), findsNothing, reason: 'and not a row');
+    expect(tester.getTopLeft(button).dy, lessThan(tester.getTopLeft(find.text('No equipment configured')).dy), reason: 'above the list, in the header');
   });
 
   testWidgets('adding by hand goes through the type list into that type\'s own form', (tester) async {
@@ -350,6 +404,7 @@ void main() {
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
 
+    await openStationInventory(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     // Not pumpAndSettle: while nothing has announced itself the dialog shows
     // a CircularProgressIndicator, which never settles.
@@ -441,6 +496,7 @@ void main() {
       await tester.tap(find.text('Station Configuration'));
       await tester.pumpAndSettle();
     }
+    await openStationInventory(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -569,20 +625,17 @@ void main() {
     await pumpSettings(tester);
     await openAddDialog(tester);
 
-    final before = tester.state(find.byType(AnimatedRotation).first);
+    final caret = find.descendant(of: catalogue, matching: find.byType(AnimatedRotation)).first;
+    final before = tester.state(caret);
     await tester.tap(find.text('Icom'));
     await tester.pump();
-    expect(
-      tester.state(find.byType(AnimatedRotation).first),
-      same(before),
-      reason: 'the caret has to be the same widget mid-turn, not a fresh one at the far angle',
-    );
+    expect(tester.state(caret), same(before), reason: 'the caret has to be the same widget mid-turn, not a fresh one at the far angle');
 
     // ...and it is genuinely between the two angles part-way through. Scoped
     // to the caret's own AnimatedRotation: the pane's slide and the shelf's
     // cross-fade put Transforms of their own ahead of it in the tree.
     await tester.pump(const Duration(milliseconds: 100));
-    final rotated = tester.widget<Transform>(find.descendant(of: find.byType(AnimatedRotation).first, matching: find.byType(Transform)).first);
+    final rotated = tester.widget<Transform>(find.descendant(of: caret, matching: find.byType(Transform)).first);
     expect(rotated.transform.entry(0, 1).abs(), greaterThan(0.01), reason: 'mid-turn, not parked at either angle');
 
     // Not pumpAndSettle: the discovery spinner never settles.
@@ -617,7 +670,7 @@ void main() {
     }
 
     final shelfBand = bandBehind(find.text('Elecraft'));
-    final searchBand = bandBehind(find.widgetWithText(TextField, 'Search equipment'));
+    final searchBand = bandBehind(find.widgetWithText(TextField, 'Search equipment').last);
     // The built-in light value of `dialog.secondaryHeader`, which no other
     // token has: read back through the helper, the expectation would follow
     // the helper to whichever token it reads.
@@ -722,7 +775,7 @@ void main() {
     // itself, and headers over one-row groups would be most of what came
     // back. So a match shows without its group ever being opened, which is
     // also what makes these assertions mean anything.
-    await tester.enterText(find.widgetWithText(TextField, 'Search equipment'), 'icom');
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'icom');
     await tester.pump();
     expect(find.text('Icom IC-705'), findsOneWidget);
     expect(find.text('Icom - Generic'), findsOneWidget);
@@ -732,7 +785,7 @@ void main() {
     // Matching the transport too is the point: an operator with a cable in
     // their hand knows how the radio plugs in long before they know whether
     // its protocol is called CI-V.
-    await tester.enterText(find.widgetWithText(TextField, 'Search equipment'), 'usb');
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'usb');
     await tester.pump();
     expect(find.text('Icom IC-705'), findsOneWidget, reason: 'it has a USB serial pairing');
     expect(find.text('Radio controlled via rigctld'), findsNothing, reason: 'network only');
@@ -750,12 +803,12 @@ void main() {
     // The brand is searchable even where the model's name carries it and the
     // shelf would have said it anyway — flattening throws the heading away,
     // so the haystack has to hold what the heading held.
-    await tester.enterText(find.widgetWithText(TextField, 'Search equipment'), 'xiegu');
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'xiegu');
     await tester.pump();
     expect(find.text('Xiegu X6100'), findsOneWidget);
     expect(find.text('Icom - Generic'), findsNothing);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Search equipment'), 'zzzz');
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'zzzz');
     await tester.pump();
     expect(find.text('No equipment matches'), findsOneWidget);
   });
@@ -765,7 +818,7 @@ void main() {
     // operator would set up a radio from guesses and blame the app.
     final services = await pumpSettings(tester);
     await openAddDialog(tester);
-    final search = find.widgetWithText(TextField, 'Search equipment');
+    final search = find.widgetWithText(TextField, 'Search equipment').last;
 
     await tester.enterText(search, 'tx-500');
     await tester.pump();
@@ -820,6 +873,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Station Configuration'));
       await tester.pumpAndSettle();
+      await openStationInventory(tester);
       await tester.tap(find.text('1 station control device'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tower').first);
@@ -925,6 +979,7 @@ void main() {
       expect(built.stateFor('tower').status, EquipmentStatus.connected);
       await tester.tap(find.text('Station Configuration'));
       await tester.pumpAndSettle();
+      await openStationInventory(tester);
       await tester.tap(find.text('1 station control device'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tower').first);
@@ -1019,7 +1074,7 @@ void main() {
     await tester.pumpAndSettle();
     await openAddDialog(tester);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Search equipment'), 'winkey');
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'winkey');
     await tester.pump();
     expect(find.text('WinKeyer (K1EL or compatible)'), findsOneWidget);
     expect(find.text(otherEquipment), findsNothing, reason: 'a query flattens every shelf, this one included');
@@ -1134,6 +1189,7 @@ void main() {
 
     await settle();
     await tapVisible(find.text('Station Configuration'));
+    await openStationInventory(tester);
     await tapVisible(find.widgetWithText(FilledButton, 'Add').last);
     await tapVisible(find.text('Development Tools'));
     await tapVisible(find.text('Simulated Radio').last);
@@ -1191,6 +1247,7 @@ void main() {
     );
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
+    await openStationInventory(tester);
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     expect(find.text('My K4 Sub'), findsNothing, reason: 'the Sub is a receiver of the K4, not equipment of its own');
@@ -1250,6 +1307,7 @@ void main() {
 
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
+    await openStationInventory(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -1309,6 +1367,7 @@ void main() {
     );
     await tester.tap(find.text('Station Configuration'));
     await tester.pumpAndSettle();
+    await openStationInventory(tester);
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('The 705').last);
@@ -1349,6 +1408,7 @@ void main() {
     await tester.pumpAndSettle();
     // The row, not the Main VFO dropdown above it — the name appears in both.
     // The inventory's sections start closed; the row is in Transceivers.
+    await openStationInventory(tester);
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('The 705').last);
@@ -1407,6 +1467,7 @@ void main() {
 
     // The row, not the Main VFO dropdown above it — the name appears in both.
     // The inventory's sections start closed; the row is in Transceivers.
+    await openStationInventory(tester);
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('The 705').last);
@@ -1460,6 +1521,7 @@ void main() {
 
     // The inventory's rows show which radio the station uses, and pick
     // nothing: one place to pick the main VFO, the menu.
+    await openStationInventory(tester);
     await tester.tap(find.text('2 transceivers'));
     await tester.pumpAndSettle();
     final primary = Theme.of(tester.element(find.text('Left Radio'))).colorScheme.primary;
@@ -1491,6 +1553,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Shack Flex'), findsOneWidget);
     expect(find.text('Slice B'), findsOneWidget, reason: 'the radio in use, and which of its slices');
+    await openStationInventory(tester);
     await tester.tap(find.text('1 transceiver'));
     await tester.pumpAndSettle();
     expect(find.text('Slice B'), findsOneWidget, reason: "the current row's, and none on the inventory's");
@@ -1513,6 +1576,7 @@ void main() {
     await tester.pumpAndSettle();
     // With no category to file it under it is other equipment — counted
     // there, and listed once that section is open.
+    await openStationInventory(tester);
     await tester.tap(find.text('1 other device'));
     await tester.pumpAndSettle();
 

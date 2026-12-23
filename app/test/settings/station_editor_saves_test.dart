@@ -18,6 +18,7 @@ import 'package:ham2k_logger/views/station_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/station_inventory.dart';
 
 class _OpenConnection implements EquipmentConnection {
   final _data = StreamController<Uint8List>();
@@ -203,6 +204,7 @@ void main() {
     await tester.tap(find.text(t.common.done));
     await tester.pumpAndSettle();
 
+    await openStationInventory(tester);
     await tester.tap(find.widgetWithText(FilledButton, t.settings.station.add));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

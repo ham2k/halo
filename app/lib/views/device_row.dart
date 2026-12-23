@@ -14,6 +14,7 @@ import '../services/cat/equipment.dart';
 import '../services/cat/equipment_registry.dart';
 import 'equipment_glyphs.dart';
 import 'station_panel.dart' show equipmentStatusLabel;
+import 'station_rows.dart' show rowButtonOverhang;
 
 /// How a device's link reads on its row: its transport glyph and connection details take its
 /// colour, green while up, red while it failed, and the row's own grey otherwise.
@@ -143,9 +144,12 @@ class DeviceRow extends StatelessWidget {
                 ),
             ],
           );
+    // The glyph's button overhang is the gap before the title, and the leading slot is the glyph's
+    // own width: ListTile's defaults put the name 4px further in than on every other row.
     return ListTile(
       contentPadding: contentPadding,
-      horizontalTitleGap: horizontalTitleGap,
+      horizontalTitleGap: horizontalTitleGap ?? rowButtonOverhang,
+      minLeadingWidth: 0,
       leading: leading,
       title: Row(
         children: [

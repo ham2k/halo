@@ -11,11 +11,13 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:flutter_markdown/flutter_markdown.dart' show MarkdownSizedImageBuilder;
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
 import 'form_renderer.dart';
 import 'halo_dialog.dart';
+import 'halo_markdown.dart';
 import 'modal_pane.dart';
 import 'spacing.dart';
 
@@ -80,7 +82,18 @@ Future<Map<String, dynamic>?> showFormPane(
   /// blocks the save of every edit, so the pane stays open on it, saying why. Completes with the
   /// values once they all pass.
   bool savesAsEdited = false,
+
+  /// A form that saves as edited whose edits are taken back as a whole on the way out — the
+  /// editor of equipment added a moment ago from a picker, where backing out means "I did not
+  /// want it after all". The footer is Cancel and Save instead of Done, and every way out but
+  /// Save (a tap outside, Escape, the close button) is Cancel: the PANE CLOSES FIRST, then this
+  /// runs, as [destructiveAction] does. Save checks every field, as Done does.
+  VoidCallback? onDiscard,
 }) {
+  assert(
+    onDiscard == null || (savesAsEdited && destructiveAction == null),
+    'onDiscard is the way out of a form that saves as edited, in place of its destructive action',
+  );
   final formKey = GlobalKey<FormRendererState>();
   final submittingNotifier = ValueNotifier<bool>(false);
   // An action (or an actionable select option) can replace the element
@@ -93,7 +106,9 @@ Future<Map<String, dynamic>?> showFormPane(
   return showModalPane<Map<String, dynamic>>(
     context,
     title: formDefinition['title'] as String?,
-    barrierDismissible: savesAsEdited,
+    // Not a form whose dismissal discards: a stray click beside a device just added would throw
+    // it away with everything typed into it. Escape, the close button and Cancel are meant.
+    barrierDismissible: savesAsEdited && onDiscard == null,
     scrollable: false,
     closeLabel: t.common.close,
     builder: (context) => ValueListenableBuilder<bool>(
@@ -112,7 +127,13 @@ Future<Map<String, dynamic>?> showFormPane(
       builder: (context, isSubmitting, child) => PopScope(
         canPop: !isSubmitting && !savesAsEdited,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && !isSubmitting && savesAsEdited) unawaited(formKey.currentState?.submit());
+          if (didPop || isSubmitting || !savesAsEdited) return;
+          if (onDiscard == null) {
+            unawaited(formKey.currentState?.submit());
+          } else {
+            Navigator.of(context).pop(null);
+            onDiscard();
+          }
         },
         child: child!,
       ),
@@ -185,7 +206,18 @@ Future<Map<String, dynamic>?> showFormPane(
             builder: (context, isSubmitting, _) => Container(
               decoration: haloDialogFooterBandDecoration(context),
               padding: const EdgeInsets.symmetric(horizontal: Space.xxl, vertical: Space.lg),
-              child: savesAsEdited
+              child: savesAsEdited && onDiscard != null
+                  ? formActionsRow(
+                      saveLabel: saveLabel,
+                      isSubmitting: isSubmitting,
+                      onCancel: () {
+                        Navigator.of(context).pop(null);
+                        onDiscard();
+                      },
+                      onSave: () => formKey.currentState?.submit(),
+                      secondary: secondaryAction,
+                    )
+                  : savesAsEdited
                   ? _doneFooter(context, onDone: () => formKey.currentState?.submit(), destructiveAction: destructiveAction, secondaryAction: secondaryAction)
                   : formActionsRow(
                       saveLabel: saveLabel,
@@ -311,3 +343,115 @@ Widget _doneFooter(
     cancel: TextButton(onPressed: onDone, child: label(t.common.done)),
   );
 }
+
+/// Helper function to display the FormRenderer inside an AlertDialog.
+Future<Map<String, dynamic>?> showFormDialog(
+  BuildContext context, {
+  required Map<String, dynamic> formDefinition,
+  required Map<String, dynamic> initialState,
+  FormValidator? validator,
+  FormTransformer? transformer,
+  FormOnChange? onChange,
+  FormAction? onAction,
+  FormManageAccount? onManageAccount,
+  FormOpenLink? onOpenLink,
+  bool developerMode = false,
+  String? saveLabel,
+  bool settingsList = false,
+
+  /// A destructive action for the footer's leading edge, as
+  /// `showFormPane`'s: the dialog closes first, completing with null, and
+  /// then the callback runs.
+  ({String label, VoidCallback onPressed, Color color, IconData? icon})? destructiveAction,
+
+  /// How the form's markdown draws its images: an extension's form, its own
+  /// (see [MarkdownImages]). Passed in rather than read from above, because
+  /// the dialog's route sits outside the caller's tree. Null draws each as
+  /// its alt text.
+  MarkdownSizedImageBuilder? markdownImages,
+}) {
+  final theme = Theme.of(context);
+  final formKey = GlobalKey<FormRendererState>();
+  final submittingNotifier = ValueNotifier<bool>(false);
+
+  // As showFormPane's: an action can replace the element list mid-edit — a device added from a
+  // select's "Add New…" becoming one of its options.
+  final elementsNotifier = ValueNotifier<List<Map<String, dynamic>>>((formDefinition['elements'] as List?)?.cast<Map<String, dynamic>>() ?? const []);
+
+  return showHaloDialog<Map<String, dynamic>>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => HaloDialog(
+      wide: true,
+      // The shell supplies the header band, its padding AND the title type
+      // (the view-header style), so only the subtitle styles itself.
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(formDefinition['title'] as String? ?? t.formChrome.formTitle),
+          if (formDefinition['subtitle'] != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(formDefinition['subtitle'] as String, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ],
+      ),
+      // A settings list takes the shell's own list padding — rows to the
+      // card's edges, contents inset — rather than a form's prose padding.
+      list: settingsList,
+      contentPadding: settingsList ? null : const EdgeInsets.fromLTRB(Space.xxl, Space.xl, Space.xxl, Space.xl),
+      // Width comes from the shared sizing, and the shell scrolls the body.
+      content: _withMarkdownImages(
+        markdownImages,
+        ValueListenableBuilder<List<Map<String, dynamic>>>(
+          valueListenable: elementsNotifier,
+          builder: (context, elements, _) => FormRenderer(
+            key: formKey,
+            formDefinition: {...formDefinition, 'elements': elements},
+            initialState: initialState,
+            validator: validator,
+            transformer: transformer,
+            onChange: onChange,
+            onAction: onAction,
+            onElementsChanged: (updated) => elementsNotifier.value = updated,
+            onManageAccount: onManageAccount,
+            onOpenLink: onOpenLink,
+            developerMode: developerMode,
+            settingsList: settingsList,
+            showActions: false,
+            showTitle: false,
+            submittingNotifier: submittingNotifier,
+            onSubmit: (values) => Navigator.of(context).pop(values),
+            onCancel: () => Navigator.of(context).pop(null),
+          ),
+        ),
+      ),
+      // The shell's footer band supplies the background and padding.
+      actions: [
+        ValueListenableBuilder<bool>(
+          valueListenable: submittingNotifier,
+          builder: (context, isSubmitting, _) => formActionsRow(
+            saveLabel: saveLabel,
+            isSubmitting: isSubmitting,
+            onCancel: () => Navigator.of(context).pop(null),
+            onSave: () => formKey.currentState?.submit(),
+            destructive: destructiveAction == null
+                ? null
+                : (
+                    label: destructiveAction.label,
+                    color: destructiveAction.color,
+                    icon: destructiveAction.icon,
+                    // This context is the dialog's own, so the pop is too.
+                    onPressed: () {
+                      Navigator.of(context).pop(null);
+                      destructiveAction.onPressed();
+                    },
+                  ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _withMarkdownImages(MarkdownSizedImageBuilder? images, Widget child) => images == null ? child : MarkdownImages(builder: images, child: child);

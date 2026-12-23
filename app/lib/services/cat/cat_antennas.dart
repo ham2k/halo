@@ -11,6 +11,9 @@ part of 'cat_service.dart';
 /// The station blob's key for its wiring.
 const _wiringKey = 'wiring';
 
+/// The station's wiring at one moment: its edges and rotations, for putting back.
+typedef StationWiring = ({List<WiringEdge> edges, Map<String, String> rotations});
+
 /// The station blob's key for the jacks each radio last named, by its device entry.
 const _jacksKey = 'radioJacks';
 
@@ -20,6 +23,10 @@ const _rotationsKey = 'rotations';
 /// A rotator's editor field listing the antennas it turns: the station's, taken out of the
 /// rotator's config on save, as the Wiring fields are.
 const rotatorAntennasConfigKey = 'turnsAntennas';
+
+/// An antenna's editor field naming the rotator it is on, the other end of
+/// [rotatorAntennasConfigKey]: empty for none. Taken out of the antenna's config on save.
+const antennaRotatorConfigKey = 'turnedBy';
 
 /// How long a route sent waits for the switches to say they moved before what they say is read as
 /// the operator's: until then, the old position they report is the route still on its way.
@@ -100,10 +107,22 @@ extension CatAntennas on CatService {
   }
 
   /// The wiring as it is, for [_restoreWiring] to put back.
-  ({List<WiringEdge> edges, Map<String, String> rotations}) _wiringSnapshot() => (edges: [..._wiring], rotations: {..._rotations});
+  StationWiring _wiringSnapshot() => (edges: [..._wiring], rotations: {..._rotations});
+
+  /// The wiring as it stands, for [removeAdded] to put back.
+  StationWiring get wiringNow => _wiringSnapshot();
+
+  /// Removes [uuid], a device just added and backed out of, and puts the wiring back as it was
+  /// [before] it: its editor saves as it is edited, and a save moves other devices' edges and
+  /// rotations onto it (a jack it now feeds, an antenna it now turns), which removing it alone
+  /// would leave unwired rather than as they were. Put back first, so the removal's save keeps it.
+  Future<void> removeAdded(String uuid, StationWiring before) {
+    _restoreWiring(before);
+    return removeNode(uuid);
+  }
 
   /// Puts back the wiring an edit that failed to save had changed.
-  void _restoreWiring(({List<WiringEdge> edges, Map<String, String> rotations}) saved) {
+  void _restoreWiring(StationWiring saved) {
     _wiring
       ..clear()
       ..addAll(saved.edges);
@@ -714,10 +733,14 @@ extension CatAntennas on CatService {
     };
   }
 
-  /// A rotator editor's field of the antennas it turns ([rotatorAntennasConfigKey]), from the
-  /// rotations; nothing for anything else.
-  Map<String, List<String>> rotationFormValues(EquipmentNode node) =>
-      typeFor(node)?.category == kCategoryRotator ? {rotatorAntennasConfigKey: antennasTurnedBy(node.uuid)} : const {};
+  /// A rotator editor's field of the antennas it turns ([rotatorAntennasConfigKey]), or an
+  /// antenna editor's of the rotator it is on ([antennaRotatorConfigKey]), from the rotations;
+  /// nothing for anything else.
+  Map<String, Object> rotationFormValues(EquipmentNode node) => switch (typeFor(node)?.category) {
+    kCategoryRotator => {rotatorAntennasConfigKey: antennasTurnedBy(node.uuid)},
+    kCategoryAntenna => {antennaRotatorConfigKey: rotatorTurning(node.uuid) ?? ''},
+    _ => const {},
+  };
 
   static bool _isWiringFormKey(String key) => isSwitchAntennaNodeConfigKey(key) || isSwitchPortFeedsConfigKey(key);
 
@@ -725,10 +748,17 @@ extension CatAntennas on CatService {
   /// setting of either end. A field left empty removes its edge.
   EquipmentNode _takeWiring(EquipmentNode node) => _takeEdges(_takeRotations(node));
 
-  /// [node] with a rotator's list of the antennas it turns taken out of its config and into the
-  /// rotations: each listed antenna is this rotator's from now on, whichever turned it before, and
-  /// each it no longer lists is turned by none.
+  /// [node] with a rotator's list of the antennas it turns, or an antenna's rotator, taken out of
+  /// its config and into the rotations: each listed antenna is this rotator's from now on, whichever
+  /// turned it before, and each it no longer lists is turned by none.
   EquipmentNode _takeRotations(EquipmentNode node) {
+    if (node.config.containsKey(antennaRotatorConfigKey)) {
+      if (typeFor(node)?.category == kCategoryAntenna) {
+        _rotations.remove(node.uuid);
+        if (node.config[antennaRotatorConfigKey] case final String rotator when _isOfCategory(rotator, kCategoryRotator)) _rotations[node.uuid] = rotator;
+      }
+      node = node.copyWith(config: {...node.config}..remove(antennaRotatorConfigKey));
+    }
     if (!node.config.containsKey(rotatorAntennasConfigKey)) return node;
     if (typeFor(node)?.category == kCategoryRotator) {
       _rotations.removeWhere((_, rotator) => rotator == node.uuid);

@@ -295,6 +295,15 @@ void main() {
       expect(cat.gpsReceiver, first.uuid);
     });
 
+    // One added from a list's "Add New…" is that list's to pick: the GPS menu picks it itself, and
+    // a receiver taking over here would move the station's fix behind the operator's back.
+    test('a receiver added without designating leaves the one locating the station', () async {
+      final first = await cat.addNode(typeKey: 'gps-fake');
+      final second = await cat.addNode(typeKey: 'gps-fake', designate: false);
+      expect(cat.gpsReceiver, first.uuid);
+      expect(cat.gpsReceiver, isNot(second.uuid));
+    });
+
     test('removing the picked receiver connects the one that takes over', () async {
       final first = await cat.addNode(typeKey: 'gps-fake');
       final second = await cat.addNode(typeKey: 'gps-fake');

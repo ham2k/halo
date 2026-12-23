@@ -3132,6 +3132,12 @@
         "other": "${count} OTHER DEVICES"
       },
       "equipmentInventory": "EQUIPMENT INVENTORY",
+      "inventoryNoMatches": "NO EQUIPMENT MATCHES",
+      "equipmentInventoryDescription": {
+        "zero": "NO EQUIPMENT YET",
+        "one": "${count} DEVICE",
+        "other": "${count} DEVICES"
+      },
       "equipmentInUse": "RADIO CONTROLS",
       "noTransceiver": "NONE",
       "peerRadioNotAvailable": "NOT AVAILABLE",
@@ -3421,8 +3427,8 @@
       "switchPortNumber": "PORT $port",
       "switchPortShortLabel": "SHORT LABEL",
       "switchPortShortLabelPlaceholder": "OPTIONAL",
-      "switchNewAntenna": "NEW ANTENNA…",
-      "newAntennaFailed": "THE ANTENNA COULD NOT BE ADDED.",
+      "addNewEquipment": "ADD NEW…",
+      "newEquipmentFailed": "THE EQUIPMENT COULD NOT BE ADDED.",
       "switchPortAntenna": "CONNECTED TO",
       "switchPortInhibitedHint": "TRANSMIT INHIBITED",
       "switchPortReading": "${port}: ${antenna}",
@@ -3502,6 +3508,8 @@
       "rotatorAntennas": "ANTENNAS IT TURNS",
       "rotatorAntennasDescription": "A LOGGING SET ON ONE OF THESE ANTENNAS AIMS WITH THIS ROTATOR.",
       "rotatorAntennasNone": "ADD YOUR ANTENNAS TO THIS STATION FIRST, THEN LIST HERE THE ONES THIS ROTATOR TURNS.",
+      "antennaRotator": "ROTATOR",
+      "antennaRotatorDescription": "THE ROTATOR THIS ANTENNA IS ON. A LOGGING SET ON THIS ANTENNA AIMS WITH IT.",
       "rotatorCurrentStateHeader": "CURRENT STATE: $position",
       "rotatorDisconnected": "DISCONNECTED",
       "rotatorAzimuthReading": "$degrees° AZIMUTH",

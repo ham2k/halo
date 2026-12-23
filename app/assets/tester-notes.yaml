@@ -4,6 +4,10 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
+upcoming:
+  changes:
+    - "New: every equipment picker ends in Add New…"
+
 "203":
   changes:
     - "New Keyboard Shortcuts in Settings: change keys, or bind them to commands"

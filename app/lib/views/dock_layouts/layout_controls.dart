@@ -143,6 +143,13 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
                             panelConfig[key] = value;
                             dockServices.panels.markConfigChanged(embeddablePanel.id);
                           },
+                          // Native panels only, as in showPanelSettings: an extension's action
+                          // would have to reach a hook, which nothing here routes.
+                          onAction: embeddablePanel.source != PanelSource.native
+                              ? null
+                              : (actionKey, method, state) async => builderContext.mounted
+                                    ? runNativePanelAction(builderContext, dockServices, embeddablePanel, actionKey, method, embedded: true)
+                                    : null,
                         ),
                       )
                     : null),

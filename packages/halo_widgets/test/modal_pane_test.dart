@@ -548,6 +548,40 @@ void main() {
       expect((await result)?['theirName'], 'Hiram');
     });
 
+    // A form whose way out discards what it holds (a device just added) is left only on purpose:
+    // a stray click beside the card would throw away everything typed into it, unasked.
+    testWidgets('a pane that discards on dismissal ignores a tap outside, and Escape still discards', (tester) async {
+      setWidth(tester, 900);
+      addTearDown(tester.view.reset);
+      final context = await pumpHost(tester);
+
+      var discarded = 0;
+      unawaited(
+        showFormPane(
+          context,
+          formDefinition: {
+            'title': 'New radio',
+            'elements': [
+              {'type': 'field', 'key': 'host', 'fieldType': 'text', 'label': 'Host'},
+            ],
+          },
+          initialState: const {},
+          savesAsEdited: true,
+          onDiscard: () => discarded++,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 400));
+      await tester.pumpAndSettle();
+      expect(find.text('New radio'), findsOneWidget);
+      expect(discarded, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('New radio'), findsNothing);
+      expect(discarded, 1);
+    });
+
     testWidgets('Escape closes the pane, same as the close button', (tester) async {
       setWidth(tester, 900);
       addTearDown(tester.view.reset);

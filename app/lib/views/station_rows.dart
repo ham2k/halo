@@ -5,6 +5,7 @@
 // the inventory's rows, and the small pieces they share. Split from
 // station_panel.dart, which assembles them.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -268,6 +269,23 @@ class TransceiverRow extends StatelessWidget {
   }
 }
 
+/// A picker menu's last row, "Add New…": a device added on the spot, for the menu to pick.
+class AddNewEquipmentRow extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const AddNewEquipmentRow({super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    horizontalTitleGap: rowButtonOverhang,
+    minLeadingWidth: 0,
+    leading: Icon(MdiIcons.plus),
+    title: Text(context.t.settings.station.addNewEquipment),
+    onTap: onTap,
+    mouseCursor: SystemMouseCursors.click,
+  );
+}
+
 /// The peer's radio driving `vfoA`, heading the panel in the Current
 /// Transceiver band.
 ///
@@ -386,6 +404,8 @@ class EquipmentTile extends StatelessWidget {
     // silently disappearing along with the user's settings.
     if (resolvedType == null) {
       return ListTile(
+        horizontalTitleGap: rowButtonOverhang,
+        minLeadingWidth: 0,
         leading: Icon(MdiIcons.helpCircleOutline, color: theme.colorScheme.error),
         title: DeviceName(displayName),
         subtitle: Text(st.unknownType(typeKey: node.typeKey)),
@@ -428,9 +448,10 @@ class EquipmentTile extends StatelessWidget {
     final inset = (ListTileTheme.of(context).contentPadding ?? EdgeInsets.zero).resolve(Directionality.of(context));
     final row = DeviceRow(
       // A device under an Everyware server sits under it, indented: it is
-      // that server's, not equipment of its own standing.
+      // that server's, not equipment of its own standing. In the station its
+      // label starts where the current radio's does, in the gutter's column.
       contentPadding: inset.copyWith(
-        left: inset.left + (resolvedType.transportKey == EverywareDeviceTransport.transportKey ? Space.xl : 0),
+        left: (plug ? currentRowGutters(context).left : inset.left) + (resolvedType.transportKey == EverywareDeviceTransport.transportKey ? Space.xl : 0),
         right: plug ? currentRowGutters(context).right : null,
       ),
       leading: glyph,
@@ -651,7 +672,7 @@ class StationConnectionToggle extends StatelessWidget {
 /// Picks which node of a single-designation category (antenna, key) is "in
 /// use" — the same shape as the main VFO dropdown above it, minus the tune
 /// button since these nodes have nothing to connect.
-class DesignationDropdown extends StatelessWidget {
+class DesignationDropdown extends StatefulWidget {
   final String label;
   final List<EquipmentNode> nodes;
   final String? selected;
@@ -676,6 +697,10 @@ class DesignationDropdown extends StatelessWidget {
   /// puts its radio port on some antenna.
   final bool allowNone;
 
+  /// "Add New…" as the list's last row: adds a device and answers its id, which is then picked,
+  /// or null when the operator backed out. Null for no such row.
+  final Future<String?> Function()? onAdd;
+
   const DesignationDropdown({
     super.key,
     required this.label,
@@ -688,14 +713,36 @@ class DesignationDropdown extends StatelessWidget {
     this.filled = false,
     this.tag,
     this.allowNone = true,
+    this.onAdd,
   });
+
+  @override
+  State<DesignationDropdown> createState() => _DesignationDropdownState();
+}
+
+/// The value of [DesignationDropdown.onAdd]'s row: never a pick.
+const _addNewValue = '\u0000add-new';
+
+class _DesignationDropdownState extends State<DesignationDropdown> {
+  /// Bumped to put the field back on what is picked: a dropdown keeps showing the row last tapped,
+  /// and "Add New…" is not a pick.
+  var _generation = 0;
+
+  /// Picks what [onAdd] added through the [DesignationDropdown.onChanged] of when it was asked,
+  /// mounted or not: callers key the dropdown on what is picked, and the add itself can change
+  /// that, leaving this state disposed by the time the answer comes.
+  Future<void> _add(Future<String?> Function() onAdd) async {
+    final onChanged = widget.onChanged;
+    setState(() => _generation++);
+    if (await onAdd() case final added?) onChanged(added);
+  }
 
   /// The name, and the tag at the row's end, in grey: it says something about the row, and
   /// read at the name's weight it would compete with it.
   Widget _nodeItem(BuildContext context, EquipmentNode node) {
-    final name = Text(displayName(node), overflow: TextOverflow.ellipsis);
+    final name = Text(widget.displayName(node), overflow: TextOverflow.ellipsis);
     final scheme = Theme.of(context).colorScheme;
-    return switch (tag?.call(node)) {
+    return switch (widget.tag?.call(node)) {
       final tag? => Row(
         spacing: Space.sm,
         children: [
@@ -709,9 +756,12 @@ class DesignationDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DesignationDropdown(:nodes, :selected, :extras, :allowNone, :noneLabel, :displayName, :filled, :label, :tag, :onAdd) = widget;
     final known = nodes.any((n) => n.uuid == selected) || extras.any((e) => e.value == selected);
     final decoration = poloFieldDecoration(context, label);
+    final st = context.t.settings.station;
     return DropdownButtonFormField<String?>(
+      key: ValueKey(_generation),
       isExpanded: true,
       initialValue: known ? selected : null,
       icon: dropdownTrailingIcon,
@@ -725,6 +775,7 @@ class DesignationDropdown extends StatelessWidget {
             value: extra.value,
             child: Text(extra.label, overflow: TextOverflow.ellipsis),
           ),
+        if (onAdd != null) DropdownMenuItem<String?>(value: _addNewValue, child: Text(st.addNewEquipment)),
       ],
       selectedItemBuilder: tag == null
           ? null
@@ -732,8 +783,9 @@ class DesignationDropdown extends StatelessWidget {
               if (allowNone) Text(noneLabel),
               for (final node in nodes) Text(displayName(node), overflow: TextOverflow.ellipsis),
               for (final extra in extras) Text(extra.label, overflow: TextOverflow.ellipsis),
+              if (onAdd != null) Text(st.addNewEquipment),
             ],
-      onChanged: onChanged,
+      onChanged: (value) => value == _addNewValue && onAdd != null ? unawaited(_add(onAdd)) : widget.onChanged(value),
     );
   }
 }

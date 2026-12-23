@@ -22,6 +22,7 @@ import 'package:ham2k_logger/views/station_rows.dart';
 
 import '../support/fake_voice_audio.dart';
 import '../support/halo_test_support.dart';
+import '../support/station_inventory.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -105,6 +106,29 @@ void main() {
     expect(find.widgetWithText(StationPill, 'ANT → Hex'), findsWidgets, reason: "the port by the operator's label");
     expect(find.text('None'), findsNothing, reason: 'a switch always has its radio port on some antenna');
   });
+
+  // A radio wired through a switch is on what the switch reaches, and an antenna just added is on
+  // no port yet: picked, the set would name an antenna no route puts it on. An unwired radio's
+  // pick is just the pick, so it keeps Add New.
+  for (final wired in [false, true]) {
+    testWidgets("the antenna picker's Add New is there ${wired ? 'not ' : ''}on a radio ${wired ? '' : 'un'}wired through a switch", (tester) async {
+      final radio = await services.cat.addNode(typeKey: 'kenwood-serial', name: 'Main Radio');
+      final dipole = await services.cat.addNode(typeKey: 'antenna-none', name: 'Dipole');
+      if (wired) {
+        final relay = await services.cat.addNode(typeKey: 'sierra-coax-serial', name: 'Coax relay');
+        await services.cat.updateNode(
+          relay.copyWith(config: {...relay.config, 'antennaNode_1': dipole.uuid, 'portFeeds_C': '${radio.uuid}/switch:ant/in:ANT'}),
+        );
+        expect(services.cat.antennasReachable(), isNotNull);
+      }
+      await tester.pumpWidget(wrap(StationPanel(services: services, compact: true, onMoreSettings: () {})));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(DropdownButtonFormField<String?>, 'Antenna'));
+      await tester.pumpAndSettle();
+      expect(find.text(t.settings.station.addNewEquipment), wired ? findsNothing : findsWidgets);
+    });
+  }
 
   // Under SO2R both sets' antennas change while logging, so both sit with the rig's controls, Radio
   // B's named for it: two fields reading "Antenna" would leave the operator guessing which is which.
@@ -600,6 +624,7 @@ void main() {
 
     await tester.pumpWidget(wrap(StationPanel(services: services)));
     await tester.pumpAndSettle();
+    await openStationInventory(tester);
     await tester.tap(find.text('3 transceivers'));
     await tester.pumpAndSettle();
 
@@ -620,6 +645,7 @@ void main() {
     }
     await tester.pumpWidget(wrap(StationPanel(services: services)));
     await tester.pumpAndSettle();
+    await openStationInventory(tester);
     await tester.tap(find.text('2 transceivers'));
     await tester.pumpAndSettle();
 

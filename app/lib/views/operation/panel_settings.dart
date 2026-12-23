@@ -24,12 +24,64 @@ import '../../services/panel_menu.dart';
 import '../../services/panel_service.dart';
 import '../../settings/system_lists.dart';
 import '../dock_layouts/layout_menu.dart' show saveTextFile;
+import '../station_panel.dart' show addEquipmentFromPicker;
 import 'remote_screen/remote_screen_panel.dart';
 import 'remote_screen/remote_screen_picker.dart';
 
 /// The `method` a panel's `type: 'action'` element names to reload whatever
 /// its pane is showing, without closing the sheet or saving anything.
 const String panelRefreshMethod = 'refresh';
+
+/// The `method` of a native panel's select option that adds equipment for its field: "Add New…"
+/// ([panelAddEquipmentOption]).
+const String panelAddEquipmentMethod = 'addEquipment';
+
+/// A native panel's select option adding a device of one of [categories] for the field keyed
+/// [key], picked there once the operator saves its editor ([runNativePanelAction]).
+Map<String, dynamic> panelAddEquipmentOption(String key, Set<String> categories) => {
+  'value': '$key:${categories.join(',')}',
+  'label': t.settings.station.addNewEquipment,
+  'isAction': true,
+  'method': panelAddEquipmentMethod,
+};
+
+/// Runs a native [panel]'s form action, for its settings dialog and for the pane options' embedded
+/// form ([embedded], whose elements carry no action buttons). Null for an action it has nothing to
+/// say about.
+Future<FormActionResult?> runNativePanelAction(
+  BuildContext context,
+  HaLoServices services,
+  PanelDefinition panel,
+  String actionKey,
+  String method, {
+  bool embedded = false,
+}) async {
+  if (method == panelRefreshMethod) {
+    services.panels.requestRefresh(panel.id);
+    return null;
+  }
+  if (method == remoteScreenChooseMethod) {
+    final chosen = await showRemoteScreenPicker(context, views: services.peerScreenViews);
+    // Dismissed, not chosen — leave whatever the pane already
+    // shows rather than clearing it out from under the operator.
+    if (chosen == null) return null;
+    return FormActionResult(fieldUpdates: {remoteScreenTargetKey: chosen.encode()});
+  }
+  if (method == panelAddEquipmentMethod) {
+    final split = actionKey.lastIndexOf(':');
+    final added = await addEquipmentFromPicker(context, services, actionKey.substring(split + 1).split(',').toSet());
+    if (added == null) return const FormActionResult();
+    // The panel's fields as they are now: its definition is registered again as the station
+    // changes, and the device just added is one of its options only there.
+    final current = services.panels[panel.id] ?? panel;
+    return FormActionResult(
+      fieldUpdates: {actionKey.substring(0, split): added},
+      elements: await panelFormElements(services.systemLists, current, embedded: embedded),
+    );
+  }
+  debugPrint('[panels] ${panel.id}: no action named "$method"');
+  return null;
+}
 
 /// Whether a form's value is the same as what the config held. A config
 /// omits a field it has never been given, while the form renderer seeds an
@@ -90,22 +142,7 @@ Future<void> showPanelSettings(BuildContext context, {required HaLoServices serv
     // a pane, and the counter is the seam between them.
     onAction: panel.source != PanelSource.native
         ? null
-        : (actionKey, method, state) async {
-            if (method == panelRefreshMethod) {
-              services.panels.requestRefresh(panel.id);
-              return null;
-            }
-            if (method == remoteScreenChooseMethod) {
-              if (!context.mounted) return null;
-              final chosen = await showRemoteScreenPicker(context, views: services.peerScreenViews);
-              // Dismissed, not chosen — leave whatever the pane already
-              // shows rather than clearing it out from under the operator.
-              if (chosen == null) return null;
-              return FormActionResult(fieldUpdates: {remoteScreenTargetKey: chosen.encode()});
-            }
-            debugPrint('[panels] ${panel.id}: no action named "$method"');
-            return null;
-          },
+        : (actionKey, method, state) async => context.mounted ? runNativePanelAction(context, services, panel, actionKey, method) : null,
   );
   if (result == null) return;
   var changed = false;

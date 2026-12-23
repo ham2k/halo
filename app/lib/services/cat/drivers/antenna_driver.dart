@@ -12,6 +12,12 @@ import 'type_only_equipment_driver.dart';
 /// the operator only ever sees its label.
 const antennaTypeValues = ['dipole', 'vertical', 'yagiBeam', 'loop', 'longWire', 'dummyLoad', 'other'];
 
+/// The config field holding an antenna's type, one of [antennaTypeValues].
+const antennaTypeFieldKey = 'antennaType';
+
+/// The antenna types a rotator is offered for: the ones that point somewhere.
+const rotatableAntennaTypes = ['dipole', 'yagiBeam'];
+
 class AntennaDriver extends TypeOnlyEquipmentDriver {
   const AntennaDriver();
 
@@ -22,7 +28,7 @@ class AntennaDriver extends TypeOnlyEquipmentDriver {
   String get name => 'Antenna';
 
   @override
-  String get typeFieldKey => 'antennaType';
+  String get typeFieldKey => antennaTypeFieldKey;
 
   @override
   List<String> get typeValues => antennaTypeValues;

@@ -263,4 +263,65 @@ void main() {
       expect(find.textContaining('245°'), findsNothing);
     });
   });
+
+  // Rows of different kinds stacked on one page: a label even a few pixels off
+  // the others' column reads as a row that belongs to something else. ListTile's
+  // own leading width and title gap are the trap, so every row overrides both.
+  group('every row starts its label in one column', () {
+    double labelLeft(WidgetTester tester, String label) => tester.getTopLeft(find.text(label)).dx;
+
+    for (final inset in [16.0, 60.0]) {
+      testWidgets('in the station, with a ${inset.toInt()}px row inset', (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            ListTileTheme(
+              contentPadding: EdgeInsets.symmetric(horizontal: inset),
+              child: Column(
+                children: [
+                  CurrentTransceiverTile(
+                    displayName: 'Radio',
+                    connection: address,
+                    picker: const SizedBox(width: transceiverPickerWidth),
+                    state: const EquipmentState(),
+                    unconfigured: false,
+                    onEdit: () {},
+                    onConnect: () {},
+                    onDisconnect: () {},
+                  ),
+                  // The Audio, Band Scope, Keying & Data row's shape.
+                  const CurrentRowFrame(
+                    child: ListTile(leading: Icon(MdiIcons.headset, size: 24), title: Text('Audio')),
+                  ),
+                  tile('antenna-genius-tcp', const EquipmentState(), name: 'Switch'),
+                ],
+              ),
+            ),
+          ),
+        );
+        final column = labelLeft(tester, 'Radio');
+        expect(labelLeft(tester, 'Audio'), column);
+        expect(labelLeft(tester, 'Switch'), column, reason: 'a switch under the radio is part of the same block');
+      });
+
+      testWidgets('in the inventory and the pickers, with a ${inset.toInt()}px row inset', (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            ListTileTheme(
+              contentPadding: EdgeInsets.symmetric(horizontal: inset),
+              child: Column(
+                children: [
+                  TransceiverRow(name: 'Pickable', connection: address, selected: false, onSelect: () {}),
+                  tile('antenna-genius-tcp', const EquipmentState(), plug: false, name: 'Listed'),
+                  AddNewEquipmentRow(onTap: () {}),
+                ],
+              ),
+            ),
+          ),
+        );
+        final column = labelLeft(tester, 'Pickable');
+        expect(labelLeft(tester, 'Listed'), column);
+        expect(labelLeft(tester, t.settings.station.addNewEquipment), column);
+      });
+    }
+  });
 }

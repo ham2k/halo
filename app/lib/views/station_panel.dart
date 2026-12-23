@@ -35,6 +35,7 @@ import '../services/cat/transports/everyware_transport.dart' show EverywareDevic
 import '../services/cat/transports/none_transport.dart' show NoneTransport;
 import '../services/cat/transports/placeholder_transport.dart' show PlaceholderTransport;
 import '../services/cat/transports/serial_transport.dart' show SerialTransportConfig, serialDtrHighConfigKey, serialRtsHighConfigKey;
+import '../services/cat/drivers/antenna_driver.dart' show antennaTypeFieldKey, rotatableAntennaTypes;
 import '../services/cat/drivers/antenna_genius_driver.dart';
 import '../services/cat/drivers/icom_civ_driver.dart' show civScopeAdjustApp, civScopeAdjustConfigKey, civScopeAdjustRadio, civScopeConfigKey;
 import '../services/cat/drivers/flexradio_driver.dart' show FlexRadioDriver, flexOwnSliceOf, flexStationNameConfigKey;
@@ -72,6 +73,8 @@ part 'station_panel_setup.dart';
 part 'station_panel_everyware.dart';
 part 'station_panel_save.dart';
 part 'station_panel_receivers.dart';
+part 'station_panel_add.dart';
+part 'station_panel_inventory.dart';
 part 'station_power_field.dart';
 
 /// Shown as the HINT of a secret field whose value is already in the keychain,
@@ -143,22 +146,7 @@ class StationPanel extends StatelessWidget {
   CatService get _cat => services.cat;
 
   Future<void> _addEquipment(BuildContext context) async {
-    // Only FlexRadio announces itself today, over a UDP broadcast the web
-    // build's transport can't open — starting discovery there would just
-    // bind a socket that never reports anything, and `_showAddDialog`
-    // would spin its "searching" state forever for no reason.
-    final canDiscover = _cat.registry.types.any((type) => type.discoverer != null && type.isSupportedOnThisPlatform);
-    // Discovery holds a bound UDP socket, so it runs only while the dialog
-    // that shows its results is open — and the socket has to be released
-    // even if the dialog throws, or `isDiscovering` stays true and every
-    // later Add silently reuses an orphaned subscription.
-    if (canDiscover) _cat.startDiscovery();
-    final AddChoice? choice;
-    try {
-      choice = await _showAddDialog(context, showDiscovery: canDiscover);
-    } finally {
-      if (canDiscover) _cat.stopDiscovery();
-    }
+    final choice = await _showAddDialog(context, showDiscovery: _canDiscover);
     if (choice == null || !context.mounted) return;
 
     if (choice.discovered != null) {
@@ -213,6 +201,12 @@ class StationPanel extends StatelessWidget {
     }
   }
 
+  /// Only FlexRadio announces itself today, over a UDP broadcast the web
+  /// build's transport can't open — starting discovery there would just
+  /// bind a socket that never reports anything, and the Add pane
+  /// would spin its "searching" state forever for no reason.
+  bool get _canDiscover => _cat.registry.types.any((type) => type.discoverer != null && type.isSupportedOnThisPlatform);
+
   /// A Modal Pane, not a dialog card: the catalogue is a long list under
   /// pinned brand headers, and a header only earns its pin against the full
   /// height a pane gives it. `scrollable: false` because the pane scrolls
@@ -221,29 +215,51 @@ class StationPanel extends StatelessWidget {
   /// No "Done" button: a pane carries its own dismissal in the header, and
   /// there is never a choice to discard — every row here either pops with a
   /// pick or adds nothing.
-  Future<AddChoice?> _showAddDialog(BuildContext context, {required bool showDiscovery}) {
-    return showModalPane<AddChoice>(
-      context,
-      title: context.t.settings.station.addTitle,
-      scrollable: false,
-      // Full height, always: the catalogue changes size as the operator works
-      // it — a shelf folds open, a query narrows the list — and a card that
-      // resized with it would walk every row under the pointer between one
-      // keystroke and the next.
-      fillHeight: true,
-      closeLabel: context.t.common.done,
-      builder: (context) => AddEquipmentDialog(
-        cat: _cat,
-        showDiscovery: showDiscovery,
-        showAntennaAndKey: services.settings.trackStationInfo && services.settings.stationInfoTrackedFields.any((f) => f == 'antenna' || f == 'key'),
-        showSdr: services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */,
-        showSo2rSwitch: services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */,
-        showMidi: services.settings.experimentEnabled('midi') /* stored key, see experiments.yaml */,
-        showDevelopmentTools: services.settings.developerMode,
-        supportedVariants: _supportedVariants,
-      ),
-    );
+  ///
+  /// Discovery holds a bound UDP socket, so it runs only while the pane
+  /// that shows its results is open — and the socket has to be released
+  /// even if the pane throws, or `isDiscovering` stays true and every
+  /// later Add silently reuses an orphaned subscription.
+  Future<AddChoice?> _showAddDialog(
+    BuildContext context, {
+    required bool showDiscovery,
+    Set<String>? categories,
+    bool Function(EquipmentType type)? accepts,
+  }) async {
+    if (showDiscovery) _cat.startDiscovery();
+    try {
+      return await showModalPane<AddChoice>(
+        context,
+        title: context.t.settings.station.addTitle,
+        scrollable: false,
+        // Full height, always: the catalogue changes size as the operator works
+        // it — a shelf folds open, a query narrows the list — and a card that
+        // resized with it would walk every row under the pointer between one
+        // keystroke and the next.
+        fillHeight: true,
+        closeLabel: context.t.common.done,
+        builder: (context) => _addDialog(showDiscovery: showDiscovery, categories: categories, accepts: accepts),
+      );
+    } finally {
+      if (showDiscovery) _cat.stopDiscovery();
+    }
   }
+
+  /// The Add Equipment pane's contents. A picker's [categories] list antennas and keys whatever
+  /// the station tracks: the operator asking for one in a list has said they want it.
+  AddEquipmentDialog _addDialog({required bool showDiscovery, Set<String>? categories, bool Function(EquipmentType type)? accepts}) => AddEquipmentDialog(
+    cat: _cat,
+    showDiscovery: showDiscovery,
+    categories: categories,
+    accepts: accepts,
+    showAntennaAndKey:
+        categories != null || services.settings.trackStationInfo && services.settings.stationInfoTrackedFields.any((f) => f == 'antenna' || f == 'key'),
+    showSdr: services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */,
+    showSo2rSwitch: services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */,
+    showMidi: services.settings.experimentEnabled('midi') /* stored key, see experiments.yaml */,
+    showDevelopmentTools: services.settings.developerMode,
+    supportedVariants: _supportedVariants,
+  );
 
   /// The inventory cut into its sections, in the order they are listed.
   ///
@@ -251,7 +267,16 @@ class StationPanel extends StatelessWidget {
   /// before the antennas they move; everything else that is not a radio or an
   /// antenna shares the last one: keys and keyers are each one or two nodes in
   /// a shack, and a heading apiece would be more heading than list.
-  List<({String title, String category, List<EquipmentNode> nodes})> _inventorySections(BuildContext context, List<EquipmentNode> nodes) {
+  ///
+  /// [peerRadios] is how many peers' radios the Transceivers section lists beside [nodes]'
+  /// radios. [searching] drops that section too where it lists nothing: a heading over no rows
+  /// would read as matches the search is not showing.
+  List<({String title, String category, List<EquipmentNode> nodes})> _inventorySections(
+    BuildContext context,
+    List<EquipmentNode> nodes, {
+    required int peerRadios,
+    bool searching = false,
+  }) {
     final st = context.t.settings.station;
     // A device is one row, however many receivers it has.
     List<EquipmentNode> inCategory(bool Function(String?) matches) => [
@@ -266,11 +291,11 @@ class StationPanel extends StatelessWidget {
     final stationControl = _devicesUnderServers(inCategory(control.contains));
     final antennas = inCategory((category) => category == kCategoryAntenna);
     final other = inCategory((category) => category != kCategoryTransceiver && category != kCategoryAntenna && !control.contains(category));
-    // Peers' radios count as Transceivers rows. That section always shows;
-    // the others only when they have something in them.
-    final radios = transceivers.length + services.peerRemoteRadios.all.length;
+    // Peers' radios count as Transceivers rows. That section shows unless a search leaves it
+    // empty; the others only when they have something in them.
+    final radios = transceivers.length + peerRadios;
     return [
-      (title: st.sectionTransceivers(count: radios), category: kCategoryTransceiver, nodes: transceivers),
+      if (radios > 0 || !searching) (title: st.sectionTransceivers(count: radios), category: kCategoryTransceiver, nodes: transceivers),
       if (stationControl.isNotEmpty)
         (title: st.sectionStationControl(count: stationControl.length), category: kCategoryStationController, nodes: stationControl),
       if (antennas.isNotEmpty) (title: st.sectionAntennas(count: antennas.length), category: kCategoryAntenna, nodes: antennas),
@@ -313,7 +338,19 @@ class StationPanel extends StatelessWidget {
   ///
   /// The upside of that same contract is what makes it worth it: switching
   /// transport and back keeps what was typed, with no state to thread.
-  Future<bool> _openEditor(BuildContext context, {required EquipmentModel model, required EquipmentType type, required EquipmentNode node}) async {
+  ///
+  /// [addedOver] is the wiring from before [node] was added a moment ago from a picker
+  /// ([_addFromList]): its editor offers Cancel and Save rather than Remove and Done, and Cancel —
+  /// or any other way out but Save — removes it again, unasked, with the wiring put back. It still
+  /// saves as it is edited, so a Connect in it reaches the device as it is on screen.
+  Future<bool> _openEditor(
+    BuildContext context, {
+    required EquipmentModel model,
+    required EquipmentType type,
+    required EquipmentNode node,
+    StationWiring? addedOver,
+  }) async {
+    final added = addedOver != null;
     final st = context.t.settings.station;
     final name = node.name;
     final config = node.config;
@@ -507,6 +544,7 @@ class StationPanel extends StatelessWidget {
         if (model.category == kCategoryAntennaSwitch) ...[..._switchCurrentState(context, node), ..._switchWiring(context, type, node)],
         if (model.category == kCategoryTransceiver) ..._radioJackWiring(context, node),
         if (model.category == kCategoryRotator) ...[..._rotatorCurrentState(context, node), ..._rotatorAntennas(context)],
+        if (model.category == kCategoryAntenna) ..._antennaRotator(context),
         if (model.category == kCategoryAmplifier) ...[
           ..._amplifierCurrentState(context, node),
           if (type.driver.antennaPortCount > 0) ..._switchWiring(context, type, node),
@@ -609,14 +647,17 @@ class StationPanel extends StatelessWidget {
     // ask for one more, not one each.
     Future<void>? relinking;
     var relinkAgain = false;
+    // Set by Cancel on a device just added: what is still on its way to the node goes nowhere.
+    var discarded = false;
     void relink() {
+      if (discarded) return;
       if (relinking != null) {
         relinkAgain = true;
         return;
       }
       relinking = _relinkEdited(node.uuid).catchError(_editorSaveFailed).whenComplete(() {
         relinking = null;
-        if (relinkAgain) {
+        if (relinkAgain && !discarded) {
           relinkAgain = false;
           relink();
         }
@@ -625,6 +666,7 @@ class StationPanel extends StatelessWidget {
 
     void save(Map<String, dynamic> state) => saving = saving
         .then((_) async {
+          if (discarded) return;
           final saved = await _saveEdited(
             node.uuid,
             typeForState(state),
@@ -698,7 +740,7 @@ class StationPanel extends StatelessWidget {
         if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
         if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
         if (!context.mounted) return null;
-        if (await _runNewAntennaAction(context, actionKey, buildElements) case final added?) {
+        if (await _runAddNewAction(context, actionKey, state, buildElements) case final added?) {
           if (added.fieldUpdates case final updates?) save({...state, ...updates});
           return added;
         }
@@ -714,16 +756,19 @@ class StationPanel extends StatelessWidget {
           elements: actionResult.fieldUpdates == null ? null : buildElements(),
         );
       },
+      onDiscard: added ? () => discarded = true : null,
       // Closes the editor before confirming: the question is about the
       // equipment, and the pane left behind it would edit a node about to be gone.
-      destructiveAction: (
-        label: st.remove,
-        color: Theme.of(context).colorScheme.error,
-        icon: MdiIcons.trashCanOutline,
-        // showFormPane closes the pane before calling this, so all
-        // that is left here is the confirmation.
-        onPressed: () => removing = _removeEquipment(context, node),
-      ),
+      destructiveAction: added
+          ? null
+          : (
+              label: st.remove,
+              color: Theme.of(context).colorScheme.error,
+              icon: MdiIcons.trashCanOutline,
+              // showFormPane closes the pane before calling this, so all
+              // that is left here is the confirmation.
+              onPressed: () => removing = _removeEquipment(context, node),
+            ),
       // Unlike Remove this does NOT close the editor — the report opens over
       // it (see showFormPane's secondaryAction). Of the device as stored now,
       // which is the editor's: it saves as it goes.
@@ -757,6 +802,15 @@ class StationPanel extends StatelessWidget {
     // field held back.
     if (done != null) save(done);
     await saving;
+    if (discarded) {
+      // Until none is running: a relink that was asked for again starts its next run as the
+      // last one completes, and one connecting after the removal would bring the device back.
+      for (var running = relinking; running != null; running = relinking) {
+        await running;
+      }
+      await _cat.removeAdded(node.uuid, addedOver!);
+      return true;
+    }
     return await removing ?? false;
   }
 
@@ -954,6 +1008,7 @@ class StationPanel extends StatelessWidget {
           onEdit: () => pick(_peerValue(_selectionFor(peer))),
         ),
       TransceiverRow(name: st.noTransceiver, connection: '', selected: _cat.radio1 == null, onSelect: () => pick(null), onEdit: () => pick(null)),
+      _addRadioMenuRow(context, close, radioB: false),
     ];
   }
 
@@ -999,24 +1054,6 @@ class StationPanel extends StatelessWidget {
         // to a local radio the operator had deliberately stepped off, and
         // the pick is what re-engages by itself when the peer returns.
         final absentSelection = selection != null && !peerRadios.any((r) => selection.matches(r.deviceId, r.radio.id)) ? selection : null;
-        // Keep nullable peer field reads outside the inventory loop. Dart
-        // 3.12.2 AOT hoists radioName.isEmpty above the null guard when this
-        // row is built inside that loop, crashing macOS release builds with
-        // a local radio selected. See docs/quirks.md.
-        final absentPeerRow = compact || absentSelection == null
-            ? null
-            : TransceiverRow(
-                name: absentSelection.radioName.isEmpty ? absentSelection.radioId : absentSelection.radioName,
-                connection: st.peerRadioNotAvailable,
-                connectionIcon: MdiIcons.lan,
-                selected: true,
-                unavailable: true,
-                onEdit: () => showPeerRadioElsewhere(
-                  context,
-                  radio: absentSelection.radioName.isEmpty ? absentSelection.radioId : absentSelection.radioName,
-                  device: absentSelection.deviceName.isEmpty ? absentSelection.deviceId : absentSelection.deviceName,
-                ),
-              );
 
         final keyOutside = services.settings.trackStationInfo && services.settings.stationInfoTrackedFields.contains('key');
         final radio2 = so2r ? _cat.radio2 : null;
@@ -1072,6 +1109,7 @@ class StationPanel extends StatelessWidget {
                             displayName: _displayName,
                             noneLabel: st.noneSelected,
                             onChanged: (uuid) => unawaited(_cat.setDesignated(kDesignationLoggedKey, uuid)),
+                            onAdd: () => _addFromList(context, const {kCategoryKey}),
                           ),
                       ],
                     ),
@@ -1131,20 +1169,10 @@ class StationPanel extends StatelessWidget {
                   ),
                 ],
               ),
-              // What the station is made OF. Compact shows only what is in use
-              // — the rig driving the main VFO, and the key if it is a device
-              // of its own — as quick-glance connect/status rows, not the whole
-              // catalogue Add Equipment and the other radios imply.
-              CategoryBand(
-                compact ? st.equipmentInUse : st.equipmentInventory,
-                // In the heading rather than as a last row: adding is what this
-                // category is FOR, and a row at the bottom of a long inventory
-                // is the one place an operator has to scroll to find it. Absent
-                // in compact, which lists what is in use and adds nothing.
-                trailing: compact
-                    ? null
-                    : FilledButton.icon(icon: const Icon(MdiIcons.plus, size: 18), label: Text(st.add), onPressed: () => _addEquipment(context)),
-              ),
+              // What is in use, as quick-glance connect/status rows: the rig driving the main VFO
+              // above, the SO2R switcher and the key when they are devices of their own. The whole
+              // station is the inventory's pane, behind its row under CAT Control Preferences.
+              if (compact) CategoryBand(st.equipmentInUse),
               if (compact) ...[
                 // The SO2R switcher, when it is a device of its own.
                 if (_cat.so2rSwitch case final uuid? when uuid != so2rSwitchRadios && uuid != so2rSwitchComputer)
@@ -1177,65 +1205,6 @@ class StationPanel extends StatelessWidget {
                       onConnect: () => _cat.connect(keyer.uuid),
                       onDisconnect: () => _cat.disconnect(keyer.uuid),
                     ),
-              ] else ...[
-                if (nodes.isEmpty) ListTile(title: Text(st.none)),
-                // Under the category, one section per kind — a shack's radios
-                // are not a list its antennas belong in. A section with nothing
-                // in it is absent rather than empty: an operator with no
-                // antennas configured is not owed a heading saying so.
-                for (final section in _inventorySections(context, nodes)) ...[
-                  SectionHeader(
-                    section.title,
-                    // By category: the title's count changes under the operator.
-                    expanded: expanded.contains(section.category),
-                    onTap: () => toggle(section.category),
-                  ),
-                  for (final node in section.nodes)
-                    if (section.category == kCategoryTransceiver && _cat.typeFor(node) != null)
-                      // No channel beside the name: the row is the device, a K4
-                      // with both its receivers or a Flex with all its slices,
-                      // and which one a set logs from is picked, not listed.
-                      // It is in use, and reads as, whichever entry set A logs
-                      // from: a Flex on slice B is not offered its slice A.
-                      TransceiverRow(
-                        name: _displayName(node),
-                        connection: connectionTextFor(context, _cat.typeFor(node), node.config),
-                        transportType: _cat.typeFor(node),
-                        selected: inStation(_cat, node.uuid),
-                        onEdit: () => _editEquipment(context, node),
-                        state: _cat.stateFor(_inventoryEntryOf(node)),
-                        unconfigured: _cat.typeFor(node)?.isUnconfigured(node.config) ?? false,
-                      )
-                    else
-                      EquipmentTile(
-                        node: node,
-                        type: _cat.typeFor(node),
-                        state: _cat.stateFor(node.uuid),
-                        displayName: _displayName(node),
-                        isMainVfo: _cat.isRadio1(node.uuid),
-                        onEdit: () => _editEquipment(context, node),
-                        onRemoveUnknown: () => _removeEquipment(context, node),
-                        onConnect: () => _cat.connect(node.uuid),
-                        onDisconnect: () => _cat.disconnect(node.uuid),
-                        plug: false,
-                        inStation: inStation(_cat, node.uuid),
-                        so2rAudio: _cat.so2rSwitch == node.uuid ? _cat.so2rAudio.value : null,
-                      ),
-                  // A peer's radio is picked from the same list as this
-                  // device's own: it drives the same one `vfoA`, so a second
-                  // control for it would offer two answers to one question.
-                  if (section.category == kCategoryTransceiver) ...[
-                    for (final peer in peerRadios)
-                      TransceiverRow(
-                        name: peer.radio.name,
-                        connection: st.peerRadioOnDevice(device: peer.deviceName),
-                        connectionIcon: MdiIcons.lan,
-                        selected: selection?.matches(peer.deviceId, peer.radio.id) ?? false,
-                        onEdit: () => showPeerRadioElsewhere(context, radio: peer.radio.name, device: peer.deviceName),
-                      ),
-                    ?absentPeerRow,
-                  ],
-                ],
               ],
               // The antennas each set is on, where the operator changes them while logging.
               if (compact && antennas.isNotEmpty) ...[
@@ -1259,13 +1228,22 @@ class StationPanel extends StatelessWidget {
                 },
               if (!compact) ...[
                 // Its own sliver, not a row: as a row it would belong to the
-                // last inventory section above and fold away with it.
+                // band above.
                 const SectionedSlivers(
                   slivers: [SliverToBoxAdapter(child: SizedBox(height: Space.xl * 2))],
                 ),
                 // The CAT Control preferences, the same rows Application
                 // Preferences shows, less its link back to this panel.
                 CategoryBand(st.catControlPreferences),
+                ListTile(
+                  leading: Icon(MdiIcons.formatListBulleted),
+                  // Bold, as every settings row's title is: it is one of CAT Control Preferences' rows.
+                  title: Text(st.equipmentInventory, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                  subtitle: Text(st.equipmentInventoryDescription(count: _cat.nodes.where((node) => _cat.deviceEntryFor(node.uuid) == node.uuid).length)),
+                  trailing: Icon(MdiIcons.chevronRight),
+                  onTap: () => _showInventory(context),
+                  mouseCursor: SystemMouseCursors.click,
+                ),
                 settingsGroupRows(services: services, groupKey: 'radio', excludeKeys: const {moreStationSettingsKey, stationConfigurationSectionKey}),
               ],
             ],

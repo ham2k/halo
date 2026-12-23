@@ -1053,8 +1053,8 @@ and these rules are what keep it one:
   and the `SectionHeader`s after it are gathered into it, so their bands pin
   UNDER the category's rather than pushing it off — the two-deep stack the
   Settings panel gets from its accordion, for a surface whose categories do
-  not fold (the Station panel's Current Configuration, Equipment Inventory
-  and CAT Control Preferences). The band is
+  not fold (the Station panel's Current Configuration and CAT Control
+  Preferences). The band is
   a `PinnedHeaderSliver`, so it is as tall as it lays out to — a title that
   wraps at a large font scale takes the room it needs rather than a stated
   extent's guess — and nested bands STACK: a section band pins under whatever
@@ -1065,7 +1065,7 @@ and these rules are what keep it one:
   — `CategoryBand`, which a declared form asks for with
   `style: 'category'` (the station equipment editor's Current State and
   Wiring). It takes an optional `trailing` control that belongs to the whole
-  category — the Station panel's Add Equipment button — because a control over
+  category — the Equipment Inventory pane's Add Equipment button — because a control over
   a category has nowhere else to sit: as the last ROW of a long list it is the
   one thing an operator has to scroll to find. Its ground runs to the surface's edges and only its title takes the
   row inset, so a host that pads its content horizontally has to spend that
@@ -1120,7 +1120,7 @@ behaves one way wherever the operator meets it:
     editor's docs);
   - a SECTION inside one folds on the unfilled heading — a `SectionHeader`
     given `expanded` and `onTap` inside a `SectionedListView`, which folds the
-    rows after it up to the next band (the Station panel's inventory). Every
+    rows after it up to the next band. Every
     `FormRenderer` `style: 'section'` header folds this way, open unless it
     declares `collapsed: true`; a host that passes `sectionFolds` keeps the
     operator's choice across visits (every settings surface does, on this

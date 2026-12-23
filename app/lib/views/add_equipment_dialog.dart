@@ -56,6 +56,15 @@ class AddEquipmentDialog extends StatefulWidget {
 
   final List<EquipmentType> Function(EquipmentModel model) supportedVariants;
 
+  /// The categories a picker asked for ([kCategoryAntenna] for an antenna picker), or null for
+  /// every kind of equipment. Only these are listed, and what announced itself only where it is
+  /// one of them.
+  final Set<String>? categories;
+
+  /// Narrows [categories] further, by the pairing a model is added as: a key picker's radios only
+  /// where they key as they come. Null for every model the categories allow.
+  final bool Function(EquipmentType type)? accepts;
+
   const AddEquipmentDialog({
     super.key,
     required this.cat,
@@ -66,7 +75,29 @@ class AddEquipmentDialog extends StatefulWidget {
     this.showMidi = false,
     this.showDevelopmentTools = false,
     required this.supportedVariants,
+    this.categories,
+    this.accepts,
   });
+
+  /// Every model this pane lists, with the pairings it offers for it: the catalogue, and the
+  /// equipment added by what it is rather than by make. In the registry's order.
+  List<(EquipmentModel, List<EquipmentType>)> get offeredModels => [
+    for (final model in cat.registry.models)
+      if (_fits(model.category) && _offers(model))
+        if (supportedVariants(model) case final variants when variants.isNotEmpty && (accepts?.call(variants.first) ?? true)) (model, variants),
+  ];
+
+  bool _fits(String? category) => categories == null || categories!.contains(category);
+
+  bool _offers(EquipmentModel model) {
+    if (developmentToolModelKeys.contains(model.key)) return showDevelopmentTools;
+    if (identical(model, antennaModel) || identical(model, keyModel)) return showAntennaAndKey;
+    if (identical(model, midiControllerModel)) return showMidi;
+    if (sdrModels.contains(model)) return showSdr;
+    if (model.category == kCategorySo2rSwitch) return showSo2rSwitch;
+    if (identical(model, winkeyerModel) || identical(model, nmeaGpsModel) || identical(model, gpsdModel)) return true;
+    return !model.hiddenFromCatalog;
+  }
 
   @override
   State<AddEquipmentDialog> createState() => _AddEquipmentDialogState();
@@ -126,6 +157,9 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
   @override
   void initState() {
     super.initState();
+    // A picker's pane is a short list of what it holds, with nothing announcing itself on most:
+    // its first shelf opens instead, so what was asked for is in sight.
+    if (widget.categories != null && !widget.showDiscovery) _openGroup = _firstShelf;
     // Started with the pane rather than with the shelf: the shelf opens
     // itself, and an operator who shuts it and comes back is not asking to be
     // told the search began all over again.
@@ -257,12 +291,15 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
     final so2rSwitches = <_AddRow>[];
     final developmentTools = <_AddRow>[];
     final devMode = HaLoColors.of(context).devMode;
-    for (final model in widget.cat.registry.models) {
-      if (model.hiddenFromCatalog) continue;
-      final variants = widget.supportedVariants(model);
-      if (variants.isEmpty) continue;
+    final offered = <EquipmentModel, List<EquipmentType>>{};
+    for (final (model, variants) in widget.offeredModels) {
+      // Listed by what it is, under Other Equipment below.
+      if (model.hiddenFromCatalog) {
+        offered[model] = variants;
+        continue;
+      }
       if (developmentToolModelKeys.contains(model.key)) {
-        if (widget.showDevelopmentTools) developmentTools.add(_AddRow.forModel(model, variants, color: devMode));
+        developmentTools.add(_AddRow.forModel(model, variants, color: devMode));
         continue;
       }
       final row = _AddRow.forModel(model, variants);
@@ -280,7 +317,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
         amplifiers.add(row);
       } else if (model.category == kCategorySo2rSwitch) {
         // Station plumbing, for the switches' reason.
-        if (widget.showSo2rSwitch) so2rSwitches.add(row);
+        so2rSwitches.add(row);
       } else {
         catalogue.putIfAbsent(_shelfOf(model), () => []).add(row);
       }
@@ -299,37 +336,31 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
     so2rSwitches.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
     final other = <_AddRow>[
-      if (widget.showAntennaAndKey) ...[
-        _AddRow(title: st.newAntenna, icon: MdiIcons.antenna, choice: AddChoice.model(antennaModel)),
-        _AddRow(title: st.newKey, icon: MdiIcons.key, choice: AddChoice.model(keyModel)),
-      ],
+      if (offered.containsKey(antennaModel)) _AddRow(title: st.newAntenna, icon: MdiIcons.antenna, choice: AddChoice.model(antennaModel)),
+      if (offered.containsKey(keyModel)) _AddRow(title: st.newKey, icon: MdiIcons.key, choice: AddChoice.model(keyModel)),
       // Beside the plain key rather than in the catalogue: a keyer is where
       // an operator looks for their key, whatever its make.
-      _AddRow(
-        title: st.newKeyer,
-        icon: MdiIcons.keyboardVariant,
-        choice: AddChoice.model(winkeyerModel),
+      if (offered[winkeyerModel] case final variants?)
         // A named make with a cable, unlike the two inert rows above it:
         // the glyph says how it plugs in, the same way it does in the
         // catalogue.
-        variants: widget.supportedVariants(winkeyerModel),
-      ),
+        _AddRow(title: st.newKeyer, icon: MdiIcons.keyboardVariant, choice: AddChoice.model(winkeyerModel), variants: variants),
       // Beside the keyer, for the same reason: a make-less thing, which an
       // operator looks for by what it is. Only where this device has a way
       // to reach one — a serial port or a socket; the web build has neither
       // a socket nor, outside Chromium, a serial port.
-      if (widget.supportedVariants(nmeaGpsModel) case final variants when variants.isNotEmpty)
+      if (offered[nmeaGpsModel] case final variants?)
         _AddRow(title: st.newGpsReceiver, icon: MdiIcons.crosshairsGps, choice: const AddChoice.model(nmeaGpsModel), variants: variants),
-      if (widget.supportedVariants(gpsdModel) case final variants when variants.isNotEmpty)
+      if (offered[gpsdModel] case final variants?)
         _AddRow(title: st.newGpsd, icon: MdiIcons.crosshairsGps, choice: const AddChoice.model(gpsdModel), variants: variants),
       ...switches,
       ...rotators,
       ...amplifiers,
       ...so2rSwitches,
-      if (widget.showMidi) _AddRow(title: st.newMidiController, icon: MdiIcons.midi, choice: const AddChoice.model(midiControllerModel)),
-      if (widget.showSdr)
-        for (final model in sdrModels)
-          if (widget.supportedVariants(model) case final variants when variants.isNotEmpty) _AddRow.forModel(model, variants),
+      if (offered.containsKey(midiControllerModel))
+        _AddRow(title: st.newMidiController, icon: MdiIcons.midi, choice: const AddChoice.model(midiControllerModel)),
+      for (final model in sdrModels)
+        if (offered[model] case final variants?) _AddRow.forModel(model, variants),
     ];
 
     return [
@@ -339,7 +370,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
       // — discovery runs for as long as this pane is open, so a title that
       // switched between "searching" and "found" would name one unfinished
       // activity twice.
-      if (widget.showDiscovery) (key: _discoveryKey, title: st.detectedEquipment, rows: _discoveredRows(context)),
+      if (widget.showDiscovery && widget._fits(kCategoryTransceiver)) (key: _discoveryKey, title: st.detectedEquipment, rows: _discoveredRows(context)),
       for (final brand in featuredBrands)
         if (catalogue[brand] case final rows? when rows.isNotEmpty) (key: brand, title: brand, rows: rows),
       if (catalogue[_softwareKey] case final rows? when rows.isNotEmpty) (key: _softwareKey, title: st.softwareIntermediaries, rows: rows),
@@ -370,13 +401,14 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
           choice: const AddChoice.none(),
         ),
       for (final device in widget.cat.discovered)
-        _AddRow(
-          title: device.name,
-          icon: iconForCategory(widget.cat.registry.typeFor(device.typeKey)?.category),
-          choice: AddChoice.discovered(device),
-          subtitle: device.detail,
-          variants: [?widget.cat.registry.typeFor(device.typeKey)],
-        ),
+        if (widget._fits(widget.cat.registry.typeFor(device.typeKey)?.category))
+          _AddRow(
+            title: device.name,
+            icon: iconForCategory(widget.cat.registry.typeFor(device.typeKey)?.category),
+            choice: AddChoice.discovered(device),
+            subtitle: device.detail,
+            variants: [?widget.cat.registry.typeFor(device.typeKey)],
+          ),
       if (_searching) _AddRow(title: '', icon: MdiIcons.magnify, choice: const AddChoice.none(), searching: true),
     ];
   }
@@ -399,6 +431,7 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
         final st = context.t.settings.station;
         final query = _searchController.text.trim().toLowerCase();
         final groups = _groups(context);
+        if (_openGroup == _firstShelf) _openGroup = groups.firstOrNull?.key;
         // A search crosses every group, and the answer to "which brand?" is
         // the row itself — headers over one-row groups would be most of what
         // came back. So a query flattens the lot into one list, in the same
@@ -611,6 +644,9 @@ const _discoverySpinnerLinger = Duration(seconds: 3);
 /// open shelf and the list key, and the operator never sees them; the heading
 /// each draws is [context.t.settings.station]'s.
 const _discoveryKey = '<discovered>';
+
+/// [_AddEquipmentDialogState._openGroup] until the list is first built: its first shelf.
+const _firstShelf = '<first>';
 const _softwareKey = '<software>';
 const _otherBrandsKey = '<other-brands>';
 const _otherEquipmentKey = '<other-equipment>';

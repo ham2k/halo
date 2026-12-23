@@ -287,6 +287,7 @@ extension SharedDashboardPanels<T extends StatefulWidget> on DockHost<T> {
               },
               for (final node in cat.nodes)
                 if (cat.typeFor(node)?.category == kCategoryTransceiver) {'label': cat.radioNameFor(node), 'value': node.uuid},
+              panelAddEquipmentOption(radioNodeKey, const {kCategoryTransceiver}),
             ],
           },
           {

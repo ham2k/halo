@@ -1150,6 +1150,32 @@ A bind that fails — the port already held, or a sandbox refusing it — surfac
 dialog rather than an empty list, since "nothing found" and "we never got to look" are otherwise
 indistinguishable.
 
+**The Station page is what is in use**: the current configuration, then CAT Control Preferences, whose
+first row, Equipment Inventory, opens everything the station is made of in a pane of its own, with
+Add Equipment in its header. That pane lists every device open under a plain heading per kind, with a
+search box above that narrows it by name, connection and model. The page lists no device it does not use, since every picker on it adds
+what it lists:
+
+**Every list that picks equipment ends in "Add New…"** — the radio menus, the antenna, key, GPS,
+SO2R switch, scope and second-receiver pickers, the CW Messages key, a Radio pane's radio, and in an
+editor a port's or jack's Connected To, a switch's radio port, a rotator's antennas and a dipole's or
+beam's rotator. It opens the same dialog narrowed to what the list holds
+(`AddEquipmentDialog.categories`; discovery only for a radio), and where one model is all that fits —
+an antenna, a key — goes straight to its editor. A key picker narrows it further to what keys as it
+comes (`accepts`: a keyer, or a radio whose driver keys CW with its default settings), and picks the
+device saved only if it still keys. A radio wired through a switch has no Add New on its antenna
+pickers: they list what the switches reach, and a new antenna is on no port until a switch's own
+Connected To puts it there. The device is added at once and takes nothing over (`designate: false`:
+not the VFO, not the radio in use's antenna, key, scope or GPS), and its editor still saves as it is
+edited, so a Connect in it reaches what is on screen; but its footer is **Cancel** and **Save**
+(`showFormPane`'s `onDiscard`), and Cancel, like Escape and the close button, takes the device back
+out unasked — the operator only just asked for it, and a Remove confirmation would question a choice
+they never made. A click beside the pane does nothing: it would throw away what was typed. Taken
+back out, the wiring is put back as it was before the add (`CatService.removeAdded`), since the
+editor's saves may have moved other devices' edges or rotations onto it. Saved, it is the list's
+pick: a set's radio, the field's value, one more antenna a rotator turns, a port of a new switch or a
+jack of a new radio for a wiring field.
+
 ## The VFO, in both directions
 
 The radio designated **`radio1`** — data-model.md's term for the transceiver providing `vfoA` —
@@ -3869,7 +3895,10 @@ since the guide gives no count for it; two inputs on each.
 **A rotator turns antennas.** A rotator's editor lists the antennas it turns,
 under Wiring, kept in the station blob's `rotations` (antenna to rotator) and
 taken out of the rotator's config on save, as the Wiring fields are. One mast
-turns once: an antenna listed on a second rotator leaves the first. A set's
+turns once: an antenna listed on a second rotator leaves the first. The same
+pair is edited from the antenna's end too: a dipole's or a beam's editor has a
+Rotator field under Wiring (the types that point somewhere; a vertical's has
+none), which writes the same `rotations` entry. A set's
 rotator is the one turning the antenna the set transmits on (`rotatorInUse`),
 or where none does, the one turning the antenna it receives on apart, so a
 rotatable receive loop is aimed while listening; it changes when the antennas

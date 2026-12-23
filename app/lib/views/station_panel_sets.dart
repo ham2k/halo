@@ -23,6 +23,7 @@ extension _SetRows on StationPanel {
         return [
           for (final device in _pickableRadios) _radioPickerRow(context, device, radioB: true, close: close),
           TransceiverRow(name: st.noTransceiver, connection: '', selected: _cat.radio2 == null, onSelect: () => pick(null), onEdit: () => pick(null)),
+          _addRadioMenuRow(context, close, radioB: true),
         ];
       },
       builder: (context, toggle) {
@@ -84,6 +85,7 @@ extension _SetRows on StationPanel {
             if (_cat.so2rComputerSwitches) (value: so2rSwitchComputer, label: st.so2rSwitchComputer),
           ],
           onChanged: (pick) => unawaited(_cat.setSo2rSwitch(pick)),
+          onAdd: () => _addFromList(context, const {kCategorySo2rSwitch}),
         ),
         controls: [
           IconButton(
@@ -146,6 +148,7 @@ extension _SetRows on StationPanel {
             onSelect: () => pick(null),
             onEdit: () => pick(null),
           ),
+          _addNewMenuRow(context, close, const {kCategoryGps}, _cat.setGpsSource),
         ];
       },
       builder: (context, toggle) {
@@ -232,6 +235,10 @@ extension _SetRows on StationPanel {
       tag: route,
       allowNone: !(reachable?.contains(current) ?? false),
       onChanged: (uuid) => unawaited(_cat.setDesignated(kCategoryAntenna, uuid, radio: radio)),
+      // Only where the radio is unwired: a wired one lists what its switches reach, and an antenna
+      // just added is on no port yet — picked, it would name an antenna no route can put it on.
+      // It is wired from a switch's port, whose own Add New is there for it.
+      onAdd: reachable == null ? () => _addFromList(context, const {kCategoryAntenna}) : null,
     );
     final Widget row;
     if (receiving == null) {
@@ -254,6 +261,8 @@ extension _SetRows on StationPanel {
               displayName: _displayName,
               noneLabel: st.receiveAntennaSameAsTransmit,
               tag: (node) => route(node, receive: true),
+              // No Add New: a receive antenna is picked apart only through the wiring, which a
+              // new antenna is not on yet (see the transmit field's).
               onChanged: (uuid) => unawaited(_cat.setDesignated(kSlotReceiveAntenna, uuid, radio: radio)),
             ),
           ),
@@ -320,6 +329,7 @@ extension _SetRows on StationPanel {
             : _displayName,
         noneLabel: st.noneSelected,
         onChanged: (uuid) => unawaited(_cat.setDesignated(category, uuid, radio: radio2)),
+        onAdd: () => isKey ? addKeyFromPicker(context, services) : _addFromList(context, const {kCategoryKey}),
       ),
     );
   }
@@ -346,6 +356,7 @@ extension _SetRows on StationPanel {
         // A radio offering no scope of its own (an FT-891) has nothing for the default to show.
         noneLabel: _cat.capabilitiesOf(uuid).any((c) => c.kind == kCapabilityScope || c.kind == kCapabilityIq) ? st.scopeRadiosOwn : st.scopeRadioHasNone,
         onChanged: (pick) => unawaited(_cat.setDesignated(kCapabilityScope, pick, radio: radio)),
+        onAdd: () => _addFromList(context, const {kCategorySdr}),
       ),
     );
   }
@@ -376,6 +387,7 @@ extension _SetRows on StationPanel {
           displayName: _displayName,
           noneLabel: st.noneSelected,
           onChanged: (pick) => unawaited(_cat.setDesignated(kSlotSecondReceiver, pick, radio: radio)),
+          onAdd: () => _addFromList(context, const {kCategoryTransceiver}),
         ),
       ),
       if (picked != null)

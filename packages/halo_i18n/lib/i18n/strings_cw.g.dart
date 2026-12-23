@@ -3901,6 +3901,12 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 		other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···',
 	);
 	@override String get equipmentInventory => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——';
+	@override String get inventoryNoMatches => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···';
+	@override String equipmentInventoryDescription({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count,
+		zero: '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—— · —',
+		one: '${count} / —·· · ···— ·· —·—· ·',
+		other: '${count} / —·· · ···— ·· —·—· · ···',
+	);
 	@override String get equipmentInUse => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···';
 	@override String get noTransceiver => '—· ——— —· ·';
 	@override String get peerRadioNotAvailable => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·';
@@ -4097,8 +4103,8 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String switchPortNumber({required Object port}) => '·——· ——— ·—· — / ${port}';
 	@override String get switchPortShortLabel => '··· ···· ——— ·—· — / ·—·· ·— —··· · ·—··';
 	@override String get switchPortShortLabelPlaceholder => '——— ·——· — ·· ——— —· ·— ·—··';
-	@override String get switchNewAntenna => '—· · ·—— / ·— —· — · —· —· ·— …';
-	@override String get newAntennaFailed => '— ···· · / ·— —· — · —· —· ·— / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—';
+	@override String get addNewEquipment => '·— —·· —·· / —· · ·—— …';
+	@override String get newEquipmentFailed => '— ···· · / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—';
 	@override String get switchPortAntenna => '—·—· ——— —· —· · —·—· — · —·· / — ———';
 	@override String get switchPortInhibitedHint => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··';
 	@override String switchPortReading({required Object port, required Object antenna}) => '${port} ———··· / ${antenna}';
@@ -4178,6 +4184,8 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get rotatorAntennas => '·— —· — · —· —· ·— ··· / ·· — / — ··— ·—· —· ···';
 	@override String get rotatorAntennasDescription => '·— / ·—·· ——— ——· ——· ·· —· ——· / ··· · — / ——— —· / ——— —· · / ——— ··—· / — ···· · ··· · / ·— —· — · —· —· ·— ··· / ·— ·· —— ··· / ·—— ·· — ···· / — ···· ·· ··· / ·—· ——— — ·— — ——— ·—· ·—·—·—';
 	@override String get rotatorAntennasNone => '·— —·· —·· / —·—— ——— ··— ·—· / ·— —· — · —· —· ·— ··· / — ——— / — ···· ·· ··· / ··· — ·— — ·· ——— —· / ··—· ·· ·—· ··· — ——··—— / — ···· · —· / ·—·· ·· ··· — / ···· · ·—· · / — ···· · / ——— —· · ··· / — ···· ·· ··· / ·—· ——— — ·— — ——— ·—· / — ··— ·—· —· ··· ·—·—·—';
+	@override String get antennaRotator => '·—· ——— — ·— — ——— ·—·';
+	@override String get antennaRotatorDescription => '— ···· · / ·—· ——— — ·— — ——— ·—· / — ···· ·· ··· / ·— —· — · —· —· ·— / ·· ··· / ——— —· ·—·—·— / ·— / ·—·· ——— ——· ——· ·· —· ——· / ··· · — / ——— —· / — ···· ·· ··· / ·— —· — · —· —· ·— / ·— ·· —— ··· / ·—— ·· — ···· / ·· — ·—·—·—';
 	@override String rotatorCurrentStateHeader({required Object position}) => '—·—· ··— ·—· ·—· · —· — / ··· — ·— — · ———··· / ${position}';
 	@override String get rotatorDisconnected => '—·· ·· ··· —·—· ——— —· —· · —·—· — · —··';
 	@override String rotatorAzimuthReading({required Object degrees}) => '${degrees} ° / ·— ——·· ·· —— ··— — ····';
@@ -9392,6 +9400,8 @@ extension on TranslationsCw {
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ·— —· — · —· —· ·—', other: '${count} / ·— —· — · —· —· ·— ···', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·', other: '${count} / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.equipmentInventory' => '· ——·— ··— ·· ·——· —— · —· — / ·· —· ···— · —· — ——— ·—· —·——',
+			'settings.station.inventoryNoMatches' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···',
+			'settings.station.equipmentInventoryDescription' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, zero: '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —·—— · —', one: '${count} / —·· · ···— ·· —·—· ·', other: '${count} / —·· · ···— ·· —·—· · ···', ), 
 			'settings.station.equipmentInUse' => '·—· ·— —·· ·· ——— / —·—· ——— —· — ·—· ——— ·—·· ···',
 			'settings.station.noTransceiver' => '—· ——— —· ·',
 			'settings.station.peerRadioNotAvailable' => '—· ——— — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· ·',
@@ -9664,8 +9674,8 @@ extension on TranslationsCw {
 			'settings.station.switchPortNumber' => ({required Object port}) => '·——· ——— ·—· — / ${port}',
 			'settings.station.switchPortShortLabel' => '··· ···· ——— ·—· — / ·—·· ·— —··· · ·—··',
 			'settings.station.switchPortShortLabelPlaceholder' => '——— ·——· — ·· ——— —· ·— ·—··',
-			'settings.station.switchNewAntenna' => '—· · ·—— / ·— —· — · —· —· ·— …',
-			'settings.station.newAntennaFailed' => '— ···· · / ·— —· — · —· —· ·— / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—',
+			'settings.station.addNewEquipment' => '·— —·· —·· / —· · ·—— …',
+			'settings.station.newEquipmentFailed' => '— ···· · / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—',
 			'settings.station.switchPortAntenna' => '—·—· ——— —· —· · —·—· — · —·· / — ———',
 			'settings.station.switchPortInhibitedHint' => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··',
 			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port} ———··· / ${antenna}',
@@ -9739,6 +9749,8 @@ extension on TranslationsCw {
 			'settings.station.rotatorAntennas' => '·— —· — · —· —· ·— ··· / ·· — / — ··— ·—· —· ···',
 			'settings.station.rotatorAntennasDescription' => '·— / ·—·· ——— ——· ——· ·· —· ——· / ··· · — / ——— —· / ——— —· · / ——— ··—· / — ···· · ··· · / ·— —· — · —· —· ·— ··· / ·— ·· —— ··· / ·—— ·· — ···· / — ···· ·· ··· / ·—· ——— — ·— — ——— ·—· ·—·—·—',
 			'settings.station.rotatorAntennasNone' => '·— —·· —·· / —·—— ——— ··— ·—· / ·— —· — · —· —· ·— ··· / — ——— / — ···· ·· ··· / ··· — ·— — ·· ——— —· / ··—· ·· ·—· ··· — ——··—— / — ···· · —· / ·—·· ·· ··· — / ···· · ·—· · / — ···· · / ——— —· · ··· / — ···· ·· ··· / ·—· ——— — ·— — ——— ·—· / — ··— ·—· —· ··· ·—·—·—',
+			'settings.station.antennaRotator' => '·—· ——— — ·— — ——— ·—·',
+			'settings.station.antennaRotatorDescription' => '— ···· · / ·—· ——— — ·— — ——— ·—· / — ···· ·· ··· / ·— —· — · —· —· ·— / ·· ··· / ——— —· ·—·—·— / ·— / ·—·· ——— ——· ——· ·· —· ——· / ··· · — / ——— —· / — ···· ·· ··· / ·— —· — · —· —· ·— / ·— ·· —— ··· / ·—— ·· — ···· / ·· — ·—·—·—',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => '—·—· ··— ·—· ·—· · —· — / ··· — ·— — · ———··· / ${position}',
 			'settings.station.rotatorDisconnected' => '—·· ·· ··· —·—· ——— —· —· · —·—· — · —··',
 			'settings.station.rotatorAzimuthReading' => ({required Object degrees}) => '${degrees} ° / ·— ——·· ·· —— ··— — ····',
@@ -9849,12 +9861,12 @@ extension on TranslationsCw {
 			'settings.developer.trackBleeding' => '—··· ·—·· · · —·· ·· —· ——·',
 			'settings.developer.checkingTrack' => ({required Object track}) => '—·—· ···· · —·—· —·— ·· —· ——· / ·—··—· ${track} ·—··—· / ··—· ——— ·—· / ·— / —·—· ——— —·· · / ·——· ··— ··· ···· …',
 			'settings.developer.patchDownloaded' => '—·—· ——— —·· · / ·——· ··— ··· ···· / —·· ——— ·—— —· ·—·· ——— ·— —·· · —·· / — / ·—· · ··· — ·— ·—· — / — ···· · / ·— ·——· ·——· / — ——— / ·— ·——· ·——· ·—·· —·—— / ·· — ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.noNewPatch' => ({required Object track}) => '—· ——— / —· · ·—— / —·—· ——— —·· · / ·——· ··— ··· ···· / ——— —· / ·—··—· ${track} ·—··—· ·—·—·—',
 			'settings.developer.noPatchInstalled' => '—· ——— / —·—· ——— —·· · / ·——· ··— ··· ···· / ·· —· ··· — ·— ·—·· ·—·· · —·· / — / ·—· ··— —· —· ·· —· ——· / — ···· · / ·—· · ·—·· · ·— ··· · / —··· ·· —· ·— ·—· —·—— ·—·—·—',
 			'settings.developer.runningPatch' => ({required Object patch}) => '·—· ··— —· —· ·· —· ——· / —·—· ——— —·· · / ·——· ··— ··· ···· / # ${patch} ·—·—·—',
 			'settings.developer.deepLinks' => '—·· · · ·——· / ·—·· ·· —· —·— ···',
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.registerUrlSchemes' => '·—· · ——· ·· ··· — · ·—· / ··— ·—· ·—·· / ··· —·—· ···· · —— · ···',
 			'settings.developer.registerUrlSchemesDescription' => '·—·· · — / —·—· ——— —— ·—·—·— ···· ·— —— ··——— —·— ———··· —··—· —··—· / ·—·· ·· —· —·— ··· / ——— ·——· · —· / — ···· ·· ··· / —·—· ——— ·——· —·—— / ——— ··—· / — ···· · / ·— ·——· ·——·',
 			'settings.developer.registerUrlSchemesDone' => '— ···· ·· ··· / —·—· ——— ·——· —·—— / —· ——— ·—— / ——— ·——· · —· ··· / —·—· ——— —— ·—·—·— ···· ·— —— ··——— —·— ———··· —··—· —··—· / ·—·· ·· —· —·— ···',
@@ -10363,12 +10375,12 @@ extension on TranslationsCw {
 			'notices.unfinishedImport' => ({required Object filename, required Object total}) => '— ···· ·· ··· / ·— ·——· ·——· / —·—· ·—·· ——— ··· · —·· / —··· · ··—· ——— ·—· · / ·· — / ··—· ·· —· ·· ··· ···· · —·· / ·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} ——··—— / ··· ——— / ··· ——— —— · / ——— ··—· / ·· — ··· / ${total} / —·—· ——— —· — ·— —·—· — ··· / —— ·— —·—— / —··· · / —— ·· ··· ··· ·· —· ——· ·—·—·— / ·· —— ·——· ——— ·—· — / — ···· · / ··—· ·· ·—·· · / ·— ——· ·— ·· —· / — ——— / ·— —·· —·· / — ···· · / ·—· · ··· — ———··· / — ···· · / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·· —· / — ···· · / ·—·· ——— ——· / ·— ·—· · / —— ·— — —·—· ···· · —·· ——··—— / —· ——— — / ·— —·· —·· · —·· / — ·—— ·· —·—· · ·—·—·—',
 			'notices.quitDuringImportTitle' => '·— —· / ·· —— ·——· ——— ·—· — / ·· ··· / ··· — ·· ·—·· ·—·· / ·—· ··— —· —· ·· —· ——·',
 			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} / ·· ··· / ··· — ·· ·—·· ·—·· / —··· · ·· —· ——· / ·· —— ·——· ——— ·—· — · —·· / —·——· ${written} / ——— ··—· / ${total} / —·—· ——— —· — ·— —·—· — ··· —·——·— ·—·—·— / ——·— ··— ·· — — ·· —· ——· / —· ——— ·—— / ··· — ——— ·——· ··· / — ···· · / ·· —— ·——· ——— ·—· — / — ···· · ·—· · ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'notices.quitDuringImportKeep' => '—·— · · ·——· / ·· —— ·——· ——— ·—· — ·· —· ——·',
 			'notices.quitDuringImportQuit' => '——·— ··— ·· — / ·— —· —·—— ·—— ·— —·——',
 			'notices.preferencesRestoredTitle' => '··· · — — ·· —· ——· ··· / ·—· · ··· — ——— ·—· · —·· / ··—· ·—· ——— —— / ·— / —··· ·— —·—· —·— ··— ·——·',
 			'notices.preferencesRestored' => '— ···· · / ··· · — — ·· —· ——· ··· / ··—· ·· ·—·· · / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· ——··—— / ··· ——— / — ···· · / ·— ·——· ·——· / ·—· · ··· — ——— ·—· · —·· / — ···· · / ·—·· ·— ··· — / ——· ——— ——— —·· / —·—· ——— ·——· —·—— / ——— ··—· / ·· — ·—·—·— / ·— —· —·—— — ···· ·· —· ——· / —·—— ——— ··— / —·—· ···· ·— —· ——· · —·· / ·· —· / —·—— ——— ··— ·—· / ·——· ·—· · ···— ·· ——— ··— ··· / ··· · ··· ··· ·· ——— —· / —— ·— —·—— / —· · · —·· / ··· · — — ·· —· ——· / ·— ——· ·— ·· —· ·—·—·— / — ···· · / ··— —· ·—· · ·— —·· ·— —··· ·—·· · / ··—· ·· ·—·· · / ·· ··· / —·— · ·——· — / ·— ·—·· ——— —· ——· ··· ·· —·· · / ·· — ——··—— / —· ·— —— · —·· / ··· ···· ·— ·—· · —·· ··——·— ·——· ·—· · ··—· · ·—· · —· —·—· · ··· ·—·—·— —·—· ——— ·—· ·—· ··— ·——· — —····— … ·—·—·— ·——— ··· ——— —· ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'notices.preferencesResetTitle' => '··· · — — ·· —· ——· ··· / ·—· · ··· · —',
 			'notices.preferencesReset' => '— ···· · / ··· · — — ·· —· ——· ··· / ··—· ·· ·—·· · / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· / ·— —· —·· / — ···· · ·—· · / ·—— ·— ··· / —· ——— / —··· ·— —·—· —·— ··— ·——· / — ——— / ··—· ·— ·—·· ·—·· / —··· ·— —·—· —·— / ——— —· ——··—— / ··· ——— / — ···· · / ·— ·——· ·——· / ··· — ·— ·—· — · —·· / ·—— ·· — ···· / ·· — ··· / —·· · ··—· ·— ··— ·—·· — ··· ·—·—·— / — ···· · / ··— —· ·—· · ·— —·· ·— —··· ·—·· · / ··—· ·· ·—·· · / ·· ··· / —·— · ·——· — / ·· —· / — ···· · / ·— ·——· ·——· ·————· ··· / —·· ·— — ·— / ··—· ——— ·—·· —·· · ·—· ——··—— / —· ·— —— · —·· / ··· ···· ·— ·—· · —·· ··——·— ·——· ·—· · ··—· · ·—· · —· —·—· · ··· ·—·—·— —·—· ——— ·—· ·—· ··— ·——· — —····— … ·—·—·— ·——— ··· ——— —· ·—·—·—',
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} / ·—— ·— ··· / —· ——— — / —·—· ——— —· —· · —·—· — · —·· / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·——',

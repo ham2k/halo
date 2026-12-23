@@ -3132,6 +3132,12 @@
         "other": "${count} other devices"
       },
       "equipmentInventory": "equipment inventory",
+      "inventoryNoMatches": "no equipment matches",
+      "equipmentInventoryDescription": {
+        "zero": "no equipment yet",
+        "one": "${count} device",
+        "other": "${count} devices"
+      },
       "equipmentInUse": "radio controls",
       "noTransceiver": "none",
       "peerRadioNotAvailable": "not available",
@@ -3421,8 +3427,8 @@
       "switchPortNumber": "port $port",
       "switchPortShortLabel": "short label",
       "switchPortShortLabelPlaceholder": "optional",
-      "switchNewAntenna": "new antenna…",
-      "newAntennaFailed": "the antenna could not be added.",
+      "addNewEquipment": "add new…",
+      "newEquipmentFailed": "the equipment could not be added.",
       "switchPortAntenna": "connected to",
       "switchPortInhibitedHint": "transmit inhibited",
       "switchPortReading": "${port}: ${antenna}",
@@ -3502,6 +3508,8 @@
       "rotatorAntennas": "antennas it turns",
       "rotatorAntennasDescription": "a logging set on one of these antennas aims with this rotator.",
       "rotatorAntennasNone": "add your antennas to this station first, then list here the ones this rotator turns.",
+      "antennaRotator": "rotator",
+      "antennaRotatorDescription": "the rotator this antenna is on. a logging set on this antenna aims with it.",
       "rotatorCurrentStateHeader": "current state: $position",
       "rotatorDisconnected": "disconnected",
       "rotatorAzimuthReading": "$degrees° azimuth",

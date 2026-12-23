@@ -220,6 +220,12 @@ mixin _RowFields on State<FormRenderer> {
     );
     if (picked == null || !mounted) return;
     final val = picked.first;
+    // The `isAction` contract every select honours (the dropdown's, in form_renderer.dart): an
+    // option that runs an action — an "Add New…" — never becomes the field's value.
+    if (options.firstWhereOrNull((option) => option['value'] == val) case final option? when option['isAction'] == true) {
+      unawaited(_runAction(val as String, option['method'] as String? ?? ''));
+      return;
+    }
     setState(() {
       _values[key] = val;
       _errors.remove(key);

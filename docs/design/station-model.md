@@ -51,7 +51,7 @@ frequency when it differs, and a mode. That is what `vfoA` and `vfoB` already ar
 
 ## 3. Devices
 
-A device is the inventory entry: one row in Station Configuration, one model from the catalogue,
+A device is the inventory entry: one row in Station Configuration's Equipment Inventory, one model from the catalogue,
 one transport, one set of connection parameters. Everything
 [cat.md § Transport ≠ driver](cat.md#transport--driver) says about models, variants, persisted
 type keys and secrets holds unchanged.

@@ -3901,6 +3901,12 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 		other: '${count} other devices',
 	);
 	@override String get equipmentInventory => 'equipment inventory';
+	@override String get inventoryNoMatches => 'no equipment matches';
+	@override String equipmentInventoryDescription({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count,
+		zero: 'no equipment yet',
+		one: '${count} device',
+		other: '${count} devices',
+	);
 	@override String get equipmentInUse => 'radio controls';
 	@override String get noTransceiver => 'none';
 	@override String get peerRadioNotAvailable => 'not available';
@@ -4097,8 +4103,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String switchPortNumber({required Object port}) => 'port ${port}';
 	@override String get switchPortShortLabel => 'short label';
 	@override String get switchPortShortLabelPlaceholder => 'optional';
-	@override String get switchNewAntenna => 'new antenna…';
-	@override String get newAntennaFailed => 'the antenna could not be added.';
+	@override String get addNewEquipment => 'add new…';
+	@override String get newEquipmentFailed => 'the equipment could not be added.';
 	@override String get switchPortAntenna => 'connected to';
 	@override String get switchPortInhibitedHint => 'transmit inhibited';
 	@override String switchPortReading({required Object port, required Object antenna}) => '${port}: ${antenna}';
@@ -4178,6 +4184,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get rotatorAntennas => 'antennas it turns';
 	@override String get rotatorAntennasDescription => 'a logging set on one of these antennas aims with this rotator.';
 	@override String get rotatorAntennasNone => 'add your antennas to this station first, then list here the ones this rotator turns.';
+	@override String get antennaRotator => 'rotator';
+	@override String get antennaRotatorDescription => 'the rotator this antenna is on. a logging set on this antenna aims with it.';
 	@override String rotatorCurrentStateHeader({required Object position}) => 'current state: ${position}';
 	@override String get rotatorDisconnected => 'disconnected';
 	@override String rotatorAzimuthReading({required Object degrees}) => '${degrees}° azimuth';
@@ -9392,6 +9400,8 @@ extension on TranslationsQrp {
 			'settings.station.sectionAntennas' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} antenna', other: '${count} antennas', ), 
 			'settings.station.sectionOtherEquipment' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} other device', other: '${count} other devices', ), 
 			'settings.station.equipmentInventory' => 'equipment inventory',
+			'settings.station.inventoryNoMatches' => 'no equipment matches',
+			'settings.station.equipmentInventoryDescription' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, zero: 'no equipment yet', one: '${count} device', other: '${count} devices', ), 
 			'settings.station.equipmentInUse' => 'radio controls',
 			'settings.station.noTransceiver' => 'none',
 			'settings.station.peerRadioNotAvailable' => 'not available',
@@ -9664,8 +9674,8 @@ extension on TranslationsQrp {
 			'settings.station.switchPortNumber' => ({required Object port}) => 'port ${port}',
 			'settings.station.switchPortShortLabel' => 'short label',
 			'settings.station.switchPortShortLabelPlaceholder' => 'optional',
-			'settings.station.switchNewAntenna' => 'new antenna…',
-			'settings.station.newAntennaFailed' => 'the antenna could not be added.',
+			'settings.station.addNewEquipment' => 'add new…',
+			'settings.station.newEquipmentFailed' => 'the equipment could not be added.',
 			'settings.station.switchPortAntenna' => 'connected to',
 			'settings.station.switchPortInhibitedHint' => 'transmit inhibited',
 			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
@@ -9739,6 +9749,8 @@ extension on TranslationsQrp {
 			'settings.station.rotatorAntennas' => 'antennas it turns',
 			'settings.station.rotatorAntennasDescription' => 'a logging set on one of these antennas aims with this rotator.',
 			'settings.station.rotatorAntennasNone' => 'add your antennas to this station first, then list here the ones this rotator turns.',
+			'settings.station.antennaRotator' => 'rotator',
+			'settings.station.antennaRotatorDescription' => 'the rotator this antenna is on. a logging set on this antenna aims with it.',
 			'settings.station.rotatorCurrentStateHeader' => ({required Object position}) => 'current state: ${position}',
 			'settings.station.rotatorDisconnected' => 'disconnected',
 			'settings.station.rotatorAzimuthReading' => ({required Object degrees}) => '${degrees}° azimuth',
@@ -9849,12 +9861,12 @@ extension on TranslationsQrp {
 			'settings.developer.trackBleeding' => 'bleeding',
 			'settings.developer.checkingTrack' => ({required Object track}) => 'checking "${track}" for a code push…',
 			'settings.developer.patchDownloaded' => 'code push downloaded — restart the app to apply it.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.noNewPatch' => ({required Object track}) => 'no new code push on "${track}".',
 			'settings.developer.noPatchInstalled' => 'no code push installed — running the release binary.',
 			'settings.developer.runningPatch' => ({required Object patch}) => 'running code push #${patch}.',
 			'settings.developer.deepLinks' => 'deep links',
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.registerUrlSchemes' => 'register url schemes',
 			'settings.developer.registerUrlSchemesDescription' => 'let com.ham2k:// links open this copy of the app',
 			'settings.developer.registerUrlSchemesDone' => 'this copy now opens com.ham2k:// links',
@@ -10363,12 +10375,12 @@ extension on TranslationsQrp {
 			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'this app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. import the file again to add the rest: the contacts already in the log are matched, not added twice.',
 			'notices.quitDuringImportTitle' => 'an import is still running',
 			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). quitting now stops the import there.',
+			_ => null,
+		} ?? switch (path) {
 			'notices.quitDuringImportKeep' => 'keep importing',
 			'notices.quitDuringImportQuit' => 'quit anyway',
 			'notices.preferencesRestoredTitle' => 'settings restored from a backup',
 			'notices.preferencesRestored' => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
-			_ => null,
-		} ?? switch (path) {
 			'notices.preferencesResetTitle' => 'settings reset',
 			'notices.preferencesReset' => 'the settings file could not be read and there was no backup to fall back on, so the app started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} was not connected automatically',

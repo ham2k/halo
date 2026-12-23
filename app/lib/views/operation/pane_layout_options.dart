@@ -708,7 +708,19 @@ class EmbeddedPanelSettingsForm extends StatefulWidget {
   /// persist a whole config rather than one field at a time.
   final Future<void> Function(String key, dynamic value, Map<String, dynamic> state) onFieldChange;
 
-  const EmbeddedPanelSettingsForm({super.key, required this.fields, required this.initial, required this.developerMode, required this.onFieldChange});
+  /// A select option's action — a native panel's "Add New…" ([runNativePanelAction]). What it
+  /// fills in is committed as a field the operator changed; the elements it hands back replace
+  /// [fields].
+  final FormAction? onAction;
+
+  const EmbeddedPanelSettingsForm({
+    super.key,
+    required this.fields,
+    required this.initial,
+    required this.developerMode,
+    required this.onFieldChange,
+    this.onAction,
+  });
 
   @override
   State<EmbeddedPanelSettingsForm> createState() => _EmbeddedPanelSettingsFormState();
@@ -716,6 +728,7 @@ class EmbeddedPanelSettingsForm extends StatefulWidget {
 
 class _EmbeddedPanelSettingsFormState extends State<EmbeddedPanelSettingsForm> {
   late final Map<String, dynamic> _values = Map.of(widget.initial);
+  late var _fields = widget.fields;
 
   /// Returns null: nothing here rewrites the form's own state, it only
   /// mirrors the change into `_values` and carries it out to whatever
@@ -724,6 +737,15 @@ class _EmbeddedPanelSettingsFormState extends State<EmbeddedPanelSettingsForm> {
     _values[key] = value;
     await widget.onFieldChange(key, value, state);
     return null;
+  }
+
+  Future<FormActionResult?> _onAction(String actionKey, String method, Map<String, dynamic> state) async {
+    final result = await widget.onAction!(actionKey, method, state);
+    final updates = result?.fieldUpdates ?? const {};
+    for (final MapEntry(:key, :value) in updates.entries) {
+      await _onChange(key, value, {...state, ...updates});
+    }
+    return result;
   }
 
   // Scrolls itself, matching the contract every panelSettingsBuilder result
@@ -736,7 +758,7 @@ class _EmbeddedPanelSettingsFormState extends State<EmbeddedPanelSettingsForm> {
     shrinkWrap: true,
     slivers: [
       FormRenderer(
-        formDefinition: {'elements': widget.fields},
+        formDefinition: {'elements': _fields},
         initialState: _values,
         showActions: false,
         showTitle: false,
@@ -744,6 +766,8 @@ class _EmbeddedPanelSettingsFormState extends State<EmbeddedPanelSettingsForm> {
         developerMode: widget.developerMode,
         settingsList: true,
         onChange: _onChange,
+        onAction: widget.onAction == null ? null : _onAction,
+        onElementsChanged: (updated) => setState(() => _fields = updated),
         onSubmit: (_) {},
         onCancel: () {},
       ),

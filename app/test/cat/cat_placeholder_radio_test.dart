@@ -33,6 +33,7 @@ import 'package:ham2k_logger/services/cat/telemetry_poller.dart';
 import 'package:ham2k_logger/services/cat/transports/placeholder_transport.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/station_inventory.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -381,6 +382,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      await openStationInventory(tester);
       await tester.tap(find.text(t.settings.station.add));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -394,21 +396,21 @@ void main() {
       // is a lazy list only a few rows deep here, so a query matching
       // several entries pushes the last of them out of the built range and
       // the assertion fails for the fold rather than for the catalogue.
-      await tester.enterText(find.byType(TextField).first, 'simulated radio');
+      await tester.enterText(find.byType(TextField).last, 'simulated radio');
       await tester.pump();
       expect(find.text(t.settings.station.models.placeholderRadio), findsNothing);
 
       // A dialog showing nothing at all would pass the line above only by
       // accident, so one real rig, reached the same way, anchors it.
-      await tester.enterText(find.byType(TextField).first, 'rigctld');
+      await tester.enterText(find.byType(TextField).last, 'rigctld');
       await tester.pump();
       expect(find.text(t.settings.station.models.rigctld), findsOneWidget);
 
-      Navigator.of(tester.element(find.byType(TextField).first)).pop();
+      Navigator.of(tester.element(find.byType(TextField).last)).pop();
       await services.settings.setDeveloperMode(true);
       await openAddDialog(tester);
       for (final name in [t.settings.station.models.placeholderRadio, t.settings.station.models.simulatedRotator, t.settings.station.models.simulatedSwitch]) {
-        await tester.enterText(find.byType(TextField).first, name);
+        await tester.enterText(find.byType(TextField).last, name);
         await tester.pump();
         // In the developer-mode orange: a stand-in for equipment, marked as one.
         // The row, not the search box that now holds the same words.
@@ -420,7 +422,7 @@ void main() {
     Future<void> pickPlaceholder(WidgetTester tester) async {
       await services.settings.setDeveloperMode(true);
       await openAddDialog(tester);
-      await tester.enterText(find.byType(TextField).first, 'simulated radio');
+      await tester.enterText(find.byType(TextField).last, 'simulated radio');
       await tester.pump();
       await tester.tap(find.text(t.settings.station.models.placeholderRadio));
       await tester.pump();
