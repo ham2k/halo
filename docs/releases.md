@@ -900,6 +900,13 @@ once it has signed and notarized them, so a macOS run that failed in signing or
 notarization takes a new build number. The iOS upload waits out App Store
 Connect's 5xx answers for about half an hour before it gives up.
 
+**Windows spends nothing**, so a Next release that failed on Windows alone keeps
+its number: land the fix on `main` before anything else changes there, then push
+an annotated `rebuild-windows-next-<build>` tag on it. That starts the Windows
+build and no other, and publishes it like the release's own run. The build
+number comes from the tree, so a tag pushed after the next cut would rebuild
+that one instead.
+
 **All three editions have a Shorebird app** — `shorebird init` created one per
 flavor, and CD registers a release for each, so Dev takes code pushes too. **Web gets
 none**: it reloads the latest bundle on load.
