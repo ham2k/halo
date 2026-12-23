@@ -736,4 +736,77 @@ void main() {
       expect(sessionA.state, PeerSessionState.live);
     });
   });
+  // The heartbeat is the whole of a control link's liveness (peer-network.md
+  // §3). The side under test is a real WebSocketPeerLink; the far side is a
+  // raw WebSocket the test speaks for, so it can fall silent, never beat, or
+  // keep beating while this side stalls. Timings are shrunk; the logic does
+  // not depend on their size.
+  group('WebSocketPeerLink heartbeat', () {
+    late HttpServer http;
+    late WebSocket peer;
+    late WebSocketPeerLink link;
+
+    Future<void> connect({Duration interval = const Duration(milliseconds: 40), Duration cutoff = const Duration(milliseconds: 200)}) async {
+      http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final accepted = http.first.then(WebSocketTransformer.upgrade);
+      final dialled = await WebSocket.connect('ws://127.0.0.1:${http.port}');
+      peer = await accepted;
+      link = WebSocketPeerLink(dialled, heartbeatInterval: interval, silenceCutoff: cutoff);
+    }
+
+    tearDown(() async {
+      await link.close();
+      await peer.close();
+      await http.close(force: true);
+    });
+
+    Future<bool> closedWithin(Duration wait) => link.closed.then((_) => true).timeout(wait, onTimeout: () => false);
+
+    // A dart:io ping closed the link on one late pong. The cutoff is what
+    // lets a stalled peer ride through; without the close at all, a dead
+    // peer reads Connected for ever.
+    test('a peer that beat and then fell silent is closed after the cutoff, not before', () async {
+      await connect();
+      peer.add(WebSocketPeerLink.heartbeat);
+      expect(await closedWithin(const Duration(milliseconds: 120)), isFalse, reason: 'inside the cutoff');
+      expect(await closedWithin(const Duration(seconds: 2)), isTrue);
+    });
+
+    test('a peer that never beats, an older build, is never closed for its silence', () async {
+      await connect();
+      expect(await closedWithin(const Duration(milliseconds: 600)), isFalse);
+    });
+
+    test('a peer that keeps sending anything at all stays connected', () async {
+      await connect();
+      peer.add(WebSocketPeerLink.heartbeat);
+      final talking = Timer.periodic(const Duration(milliseconds: 50), (_) => peer.add(utf8.encode('{"t":"events"}')));
+      addTearDown(talking.cancel);
+      expect(await closedWithin(const Duration(milliseconds: 600)), isFalse);
+    });
+
+    test('this side beats, and the session never sees a heartbeat', () async {
+      await connect();
+      final beats = peer.where((m) => m is List<int> && utf8.decode(m) == utf8.decode(WebSocketPeerLink.heartbeat)).first;
+      expect(await beats.timeout(const Duration(seconds: 2)), isNotNull);
+
+      final seen = <String>[];
+      link.inbound.listen((m) => seen.add(utf8.decode(m)));
+      peer.add(WebSocketPeerLink.heartbeat);
+      peer.add(utf8.encode('{"t":"hello"}'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(seen, ['{"t":"hello"}']);
+    });
+
+    // After this side's own stall, the peer's beats sit unread behind the
+    // late tick; judged then, every link on a device that paused would drop.
+    test("this side's own stall is not taken for the peer's silence", () async {
+      await connect();
+      final beating = Timer.periodic(const Duration(milliseconds: 30), (_) => peer.add(WebSocketPeerLink.heartbeat));
+      addTearDown(beating.cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      sleep(const Duration(milliseconds: 500));
+      expect(await closedWithin(const Duration(milliseconds: 150)), isFalse);
+    });
+  });
 }

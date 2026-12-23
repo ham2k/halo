@@ -1,7 +1,7 @@
 # Peer network
 
-> Status: **proposal.** §1 and §2 describe what is built. §3–§6 are the
-> next stages, in build order. §7–§9 are deferred until those land.
+> Status: **proposal.** §1–§3 describe what is built. §4–§6 are the next
+> stages, in build order. §7–§9 are deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -49,7 +49,6 @@ What that costs:
   which only the higher id hears the other connects once that side's operator
   taps Link, and from then on redials from that side, half a minute after a
   drop.
-- **A link that dies without a FIN stays up.** Only media links ping.
 - **A full mesh grows as N²:** 190 links and up to 380 deliveries of every
   change at 20 devices, and more concurrent BLE connections than a phone
   supports.
@@ -77,9 +76,29 @@ relays through the outbox, and a relay that can skip a record loses it.
 
 ## 3. Liveness
 
-Control links ping, like media links, every 10 s. A link whose peer roamed,
-slept or left the network closes, and the peer is redialled when it is heard
-again.
+A control link sends a heartbeat every 10 s, a `ping` message the receiving
+link takes off before any session sees it, and closes once nothing at all
+has been heard from the peer for 45 s. The peer is redialled when it is
+heard again.
+
+- **Several missed beats, not one.** dart:io's own WebSocket ping closes on
+  a single late pong, and a pong is answered on the far side's main isolate:
+  a keychain prompt, a slow plugin call or a long batch on weak Wi-Fi would
+  drop every link that device holds. BLE links keep the same kind of cutoff
+  on their own framing.
+- **Any message counts**, not only a heartbeat.
+- **Only a peer that beats is judged.** A build that predates the heartbeat
+  reads `ping` as an unknown type and ignores it, sends none of its own, and
+  its link is never closed for its silence.
+- **This side's own stall is not the peer's.** A heartbeat that runs far
+  later than its interval gives the peer a fresh cutoff, since its messages
+  may be waiting unread behind the stall.
+- **Media links** keep dart:io's 10 s ping: a frozen picture is the failure
+  that matters there, and a viewer reopens the link at once.
+
+A phone the OS suspends in the background loses its links within about a
+minute, and redials when it comes back; the catch-up resumes from each
+peer's cursor, so nothing is sent twice.
 
 ## 4. Discovery
 

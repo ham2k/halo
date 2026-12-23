@@ -73,6 +73,10 @@ abstract final class PeerMessageType {
   /// which operation I am sharing right now, if any.
   static const hello = 'hello';
 
+  /// A control link's heartbeat (peer-network.md §3), taken off the link
+  /// before any session sees it. Carries nothing.
+  static const ping = 'ping';
+
   /// "I have decided you may send me data." Sent once this side either
   /// already trusted the peer or the operator has just confirmed it. Data
   /// only flows once BOTH sides have sent this — see `PeerSession`.

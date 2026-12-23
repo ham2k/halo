@@ -39,7 +39,9 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
   /// another AP, a laptop lid closing — otherwise stays open for as long as
   /// the OS takes to notice, while the pane shows a perfectly sharp, frozen
   /// picture. With a ping interval the socket CLOSES, which is a state both
-  /// ends already handle.
+  /// ends already handle. One missed pong closes it, which a media link can
+  /// afford: a viewer reopens it at once. A control link cannot, and keeps
+  /// its own heartbeat instead ([WebSocketPeerLink.heartbeatInterval]).
   static const Duration mediaPingInterval = Duration(seconds: 10);
 
   WebSocketPeerLinkServer._(this._server, this._controller, this._mediaController) {
@@ -82,8 +84,7 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
             unawaited(socket.close());
             return;
           }
-          if (isMedia) socket.pingInterval = mediaPingInterval;
-          final link = WebSocketPeerLink(socket, remoteAddress: from);
+          final link = WebSocketPeerLink(socket, remoteAddress: from, media: isMedia);
           if (isMedia) {
             _mediaController.add(PeerMediaConnection(ticket: ticket, link: link));
           } else {
@@ -167,19 +168,43 @@ Future<PeerLink> dialPeerLink(String address, int port, {Duration timeout = cons
       throw TimeoutException('peer dial to $address:$port timed out', timeout);
     },
   );
-  if (mediaTicket != null) socket.pingInterval = WebSocketPeerLinkServer.mediaPingInterval;
-  return WebSocketPeerLink(socket, remoteAddress: address);
+  return WebSocketPeerLink(socket, remoteAddress: address, media: mediaTicket != null);
 }
 
 /// A [PeerLink] over one WebSocket. Same contract as CAT's
 /// `EquipmentConnection`: [send] never throws, liveness is reported only
 /// through [closed], and [close] is idempotent.
+///
+/// A control link proves itself alive with a heartbeat (peer-network.md
+/// §3): a [heartbeat] message every [heartbeatInterval], and it closes once
+/// nothing at all has been heard from the peer for [silenceCutoff]. Not
+/// dart:io's `pingInterval`, which closes on ONE late pong: the pong is
+/// answered on the far side's main isolate, so a keychain prompt or a slow
+/// plugin call there, or a long catch-up batch on weak Wi-Fi, would drop
+/// every link it holds. The cutoff spans several heartbeats, as BLE's does.
 @visibleForTesting
 class WebSocketPeerLink implements PeerLink {
-  WebSocketPeerLink(this._socket, {this.remoteAddress}) {
+  WebSocketPeerLink(
+    this._socket, {
+    this.remoteAddress,
+    bool media = false,
+    this.heartbeatInterval = const Duration(seconds: 10),
+    this.silenceCutoff = const Duration(seconds: 45),
+  }) {
+    if (media) {
+      _socket.pingInterval = WebSocketPeerLinkServer.mediaPingInterval;
+    } else {
+      _lastTickMillis = realNowMillis();
+      _heartbeatTimer = Timer.periodic(heartbeatInterval, (_) => _beat());
+    }
     _subscription = _socket.listen(
       (data) {
         if (_controller.isClosed) return;
+        _lastHeardMillis = realNowMillis();
+        if (data is List<int> && _isHeartbeat(data)) {
+          _peerBeats = true;
+          return;
+        }
         // A peer sending text where bytes were expected is still a valid
         // message — WebSocket carries both, and the envelope is UTF-8 JSON
         // either way.
@@ -198,6 +223,46 @@ class WebSocketPeerLink implements PeerLink {
   }
 
   final WebSocket _socket;
+
+  /// What a control link sends each [heartbeatInterval]. A message type no
+  /// session acts on, so a build that predates the heartbeat reads it as an
+  /// unknown type and ignores it ([PeerMessage.decode]); this one takes it
+  /// off the link before the session sees it.
+  static final List<int> heartbeat = const PeerMessage(PeerMessageType.ping).encode();
+
+  final Duration heartbeatInterval;
+  final Duration silenceCutoff;
+  Timer? _heartbeatTimer;
+
+  /// When the peer was last heard, any message at all, and when this side's
+  /// heartbeat last ran. On [realNowMillis]: a protocol timeout, which a
+  /// time-travelled clock must not trip on every link at once
+  /// (docs/design/time.md §1).
+  int _lastHeardMillis = realNowMillis();
+  int _lastTickMillis = 0;
+
+  /// Whether the peer sends heartbeats. Until it has, its silence proves
+  /// nothing: a build that predates them sends none, and a link to it must
+  /// not close for that.
+  bool _peerBeats = false;
+
+  static bool _isHeartbeat(List<int> data) => listEquals(data, heartbeat);
+
+  void _beat() {
+    if (_isClosed) return;
+    final now = realNowMillis();
+    // A tick far later than its interval means THIS side stalled, and the
+    // peer's messages may be waiting behind it, unread: its silence is not
+    // its own, so it gets a fresh cutoff from now.
+    if (now - _lastTickMillis > heartbeatInterval.inMilliseconds * 2) _lastHeardMillis = now;
+    _lastTickMillis = now;
+    if (_peerBeats && now - _lastHeardMillis > silenceCutoff.inMilliseconds) {
+      debugPrint('[peer] link to ${remoteAddress ?? 'peer'} silent past ${silenceCutoff.inSeconds}s; closing');
+      unawaited(close());
+      return;
+    }
+    send(heartbeat);
+  }
 
   @override
   final String? remoteAddress;
@@ -243,6 +308,7 @@ class WebSocketPeerLink implements PeerLink {
   void _finish() {
     if (_isClosed) return;
     _isClosed = true;
+    _heartbeatTimer?.cancel();
     unawaited(_subscription?.cancel());
     _subscription = null;
     if (!_controller.isClosed) unawaited(_controller.close());
