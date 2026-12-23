@@ -17,6 +17,8 @@ What changes, and why:
   sized at run time: MSVC's C compiler has no variable-length arrays.
 - `ft8/decode.c`: `ft8_decode_multi_symbols`'s scratch is sized to its
   bound (three symbols, 512 tones), for the same reason.
+- `ft8/message.c`: `unpackgrid` writes its "R " with `strcpy`: MSVC's C
+  library has no `stpcpy`.
 - `fft/_kiss_fft_guts.h`: an include guard. In one translation unit
   `kiss_fft.c` and `kiss_fftr.c` both include it.
 - `common/monitor.c`: the window is filled only when its allocation

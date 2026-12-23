@@ -905,7 +905,7 @@ its number: land the fix on `main` before anything else changes there, then push
 an annotated `rebuild-windows-next-<build>` tag on it. That starts the Windows
 build and no other, and publishes it like the release's own run. The build
 number comes from the tree, so a tag pushed after the next cut would rebuild
-that one instead.
+that one instead. A second attempt needs a tag of its own: add `-2`.
 
 **All three editions have a Shorebird app** — `shorebird init` created one per
 flavor, and CD registers a release for each, so Dev takes code pushes too. **Web gets

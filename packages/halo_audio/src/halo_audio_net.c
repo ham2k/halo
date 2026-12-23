@@ -12,6 +12,7 @@
 // the rest of its traffic.
 
 #if defined(_WIN32)
+#include <time.h>
 typedef SOCKET net_fd;
 #define NET_NO_FD INVALID_SOCKET
 #define net_close closesocket
