@@ -4,7 +4,7 @@
 #
 # How to write one, and what never goes in: docs/releases.md §2.7.
 
-upcoming:
+"203":
   changes:
     - "New Keyboard Shortcuts in Settings: change keys, or bind them to commands"
     - "New: Alt-Y in an empty call field takes the station spotted there"
