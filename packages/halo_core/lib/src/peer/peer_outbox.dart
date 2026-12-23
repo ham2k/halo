@@ -34,15 +34,15 @@ class PeerOutbox {
 
   String? _activeOperationUuid;
 
-  /// The highest `updatedAtMillis` already scanned for [activeOperationUuid],
-  /// Reset whenever sharing (re)starts — see [activeOperationUuid]'s setter
-  /// for why a reset rather than a value carried across.
-  int _watermarkMillis = 0;
+  /// The highest `localSeq` already scanned for [activeOperationUuid] (the
+  /// stamp this device gives every store, peer-network.md §2). Reset whenever
+  /// sharing (re)starts — see [activeOperationUuid]'s setter.
+  int _watermark = 0;
 
   /// Bumped on every [activeOperationUuid] switch, checked by [scanNow]
   /// after its transaction commits — a scan started against operation A
   /// that is still in flight when sharing switches to B must not overwrite
-  /// B's freshly-reset `_watermarkMillis` with A's stale one. The rows A's
+  /// B's freshly-reset `_watermark` with A's stale one. The rows A's
   /// scan already wrote to `PeerEvents` are harmless to keep either way.
   int _generation = 0;
 
@@ -81,17 +81,12 @@ class PeerOutbox {
   set activeOperationUuid(String? operationUuid) {
     if (_activeOperationUuid == operationUuid) return;
     _activeOperationUuid = operationUuid;
-    // Reset, so the next scan re-reads the whole operation.
-    //
-    // Deriving this from the outbox instead (MAX of the recorded stamps)
-    // looks like a free optimization and is not: a record can arrive from a
-    // peer or from cloud sync carrying THAT device's stamp, which may sit
-    // ahead of this device's clock. That would raise the watermark past local
-    // writes made in the meantime, and they would never be emitted at all. A
-    // reset is what heals it — the re-read finds them whatever their stamp —
-    // and it is paid once per share, not per scan. Nothing is re-sent for it:
-    // [_alreadyRecorded] filters out everything the outbox already holds.
-    _watermarkMillis = 0;
+    // Reset, so the next scan re-reads the whole operation: the stamps are one
+    // counter for every operation, and the newly shared one's records were
+    // stored below a mark another operation's scans raised. Paid once per
+    // share, not per scan, and nothing is re-sent for it: [_alreadyRecorded]
+    // filters out everything the outbox already holds.
+    _watermark = 0;
     _generation++;
     _debounceTimer?.cancel();
     _debounceStartedAt = null;
@@ -124,19 +119,16 @@ class PeerOutbox {
   /// the real trigger; callers (and tests) that need the outbox caught up
   /// deterministically call this directly instead of waiting on a timer.
   ///
-  /// Known gap, bounded rather than closed: within one share session a
-  /// record whose stamp sits BELOW the running watermark is not re-read, so a
-  /// record carrying a faster peer's stamp can gate local writes until that
-  /// clock catches up. Sharing the boundary millisecond exactly IS handled —
-  /// the filter is `>=`, and [_alreadyRecorded] suppresses the duplicates
-  /// that admits. The miss is never permanent: the watermark resets whenever
-  /// sharing restarts, and the record's next edit re-stamps it past the mark.
+  /// Records are found by `localSeq`, never by the `updatedAtMillis` they
+  /// carry: a record merged from a peer or from LoFi keeps the stamp its
+  /// writer gave it, which can sit below anything this device wrote since,
+  /// and a relay that skipped it would lose it (peer-network.md §2).
   ///
-  /// The same applies to one record edited TWICE inside a single millisecond:
-  /// the second edit's stamp equals the one already on its row, so it reads
-  /// as already recorded and its content waits for the next edit or re-share.
-  /// The `>=` filter covers a DIFFERENT record sharing that millisecond, not
-  /// the same one changing twice within it.
+  /// Known gap: one record edited TWICE inside a single millisecond. The
+  /// second edit is found, but its `updatedAtMillis` equals the one already
+  /// recorded, so it reads as already out and its content waits for the next
+  /// edit or re-share. A receiver holding the first would refuse it as not
+  /// newer anyway.
   Future<void> scanNow() async {
     if (_scanning) return;
     final operationUuid = _activeOperationUuid;
@@ -147,22 +139,27 @@ class PeerOutbox {
     // check above and the guard protects nothing.
     _scanning = true;
     try {
-      final since = _watermarkMillis;
-      // `>=`, not `>`. Two records can share a millisecond — a batch import,
-      // or simply two writes landing inside one tick — and a strict `>` drops
-      // the second one silently, permanently: the watermark persists, so
-      // nothing re-reads that millisecond and the record stays missing until
-      // it is next edited. The cost of `>=` is re-reading the boundary
-      // millisecond's rows, which [_alreadyRecorded] then filters out.
-      final opQuery = db.select(db.operations)..where((o) => o.uuid.equals(operationUuid));
-      if (since > 0) opQuery.where((o) => o.updatedAtMillis.isBiggerOrEqualValue(since));
-      final opRows = await opQuery.get();
+      final since = _watermark;
+      // One read transaction, so the counter and both queries see the same
+      // moment. The new mark is the counter as read there, not the highest
+      // stamp the rows carry: every row of the operation stored up to it has
+      // just been read, and rows stored before v32 carry no stamp at all, so
+      // a mark taken from them would stay at 0 and every scan would re-read
+      // the whole operation. `notifyChanged` fires on every write anywhere in
+      // the app, cloud sync of other operations included.
+      final (opRows, qsoRows, newWatermark) = await db.transaction(() async {
+        final counter = await (db.select(db.localStamps)..where((c) => c.id.equals(1))).getSingleOrNull();
+        final opQuery = db.select(db.operations)..where((o) => o.uuid.equals(operationUuid));
+        if (since > 0) opQuery.where((o) => o.localSeq.isBiggerThanValue(since));
+        final qsoQuery = db.select(db.qsos)..where((q) => q.operation.equals(operationUuid));
+        if (since > 0) qsoQuery.where((q) => q.localSeq.isBiggerThanValue(since));
+        return (await opQuery.get(), await qsoQuery.get(), math.max(since, counter?.value ?? 0));
+      });
 
-      final qsoQuery = db.select(db.qsos)..where((q) => q.operation.equals(operationUuid));
-      if (since > 0) qsoQuery.where((q) => q.updatedAtMillis.isBiggerOrEqualValue(since));
-      final qsoRows = await qsoQuery.get();
-
-      if (opRows.isEmpty && qsoRows.isEmpty) return;
+      if (opRows.isEmpty && qsoRows.isEmpty) {
+        if (_generation == generation) _watermark = newWatermark;
+        return;
+      }
 
       // The outbox is its own record of what has been emitted, so a record
       // whose current stamp is already on a row needs no second one.
@@ -174,32 +171,13 @@ class PeerOutbox {
       // exists for) on every scan, including a first share. Re-emitting one
       // is merely noisy: the prune collapses it and the receiver's staleness
       // gate absorbs it.
-      final recorded = await _alreadyRecorded(operationUuid, since);
+      final recorded = await _alreadyRecorded(operationUuid, since > 0 ? {...opRows.map((r) => r.uuid), ...qsoRows.map((r) => r.uuid)} : null);
       bool alreadyOut(String uuid, int? stamp) => stamp != null && recorded[uuid] == stamp;
-
-      // From what the scan SAW, not from what it emits. A row that was
-      // filtered out is one the outbox already holds, so the mark may pass
-      // it — and if it may not, the watermark stays where a re-share left it
-      // (0) and every later scan re-reads the whole operation from scratch.
-      // `notifyChanged` fires on every write anywhere in the app, including
-      // cloud sync applying records for other operations, so that repeats
-      // indefinitely until something in THIS operation is edited.
-      var newWatermark = since;
-      void includeInWatermark(int? updatedAtMillis) {
-        if (updatedAtMillis != null && updatedAtMillis > newWatermark) newWatermark = updatedAtMillis;
-      }
-
-      for (final row in opRows) {
-        includeInWatermark(row.updatedAtMillis);
-      }
-      for (final row in qsoRows) {
-        includeInWatermark(row.updatedAtMillis);
-      }
 
       opRows.removeWhere((r) => alreadyOut(r.uuid, r.updatedAtMillis));
       qsoRows.removeWhere((r) => alreadyOut(r.uuid, r.updatedAtMillis));
       if (opRows.isEmpty && qsoRows.isEmpty) {
-        if (_generation == generation) _watermarkMillis = newWatermark;
+        if (_generation == generation) _watermark = newWatermark;
         return;
       }
 
@@ -242,7 +220,7 @@ class PeerOutbox {
       });
       // Only if sharing is still on the same operation it was when this scan
       // started — see [_generation]'s doc.
-      if (_generation == generation) _watermarkMillis = newWatermark;
+      if (_generation == generation) _watermark = newWatermark;
       // AFTER the insert commits, never inside its transaction: the prune is
       // housekeeping, and a DELETE that throws (a concurrent writer holding
       // the table, a full disk) would otherwise roll back the snapshots it
@@ -261,26 +239,44 @@ class PeerOutbox {
     }
   }
 
-  /// The stamp already on record for each record touched at or after
-  /// [since] — what lets the scan re-read the boundary millisecond without
-  /// emitting a duplicate for anything it has already captured.
+  /// The stamp already on record for each of [recordUuids], or for every
+  /// record of the operation when null (a first scan): what keeps a record
+  /// the outbox already holds, as it stands, from being emitted again. A
+  /// record merged back from a peer with the content this device sent is
+  /// stored again, and so found again; without this, two devices would pass
+  /// it back and forth for ever.
   ///
   /// Bounded by [_pruneSuperseded]: at most one row per record survives, so
   /// this is one small map, not the whole history.
-  Future<Map<String, int?>> _alreadyRecorded(String operationUuid, int since) async {
+  Future<Map<String, int?>> _alreadyRecorded(String operationUuid, Set<String>? recordUuids) async {
     // selectOnly, not select: a full row drags its whole JSON snapshot into
-    // memory, and with `since == 0` that is every snapshot in the operation —
+    // memory, and for a first scan that is every snapshot in the operation —
     // to read two small columns.
     final recordUuid = db.peerEvents.recordUuid;
     final stamp = db.peerEvents.updatedAtMillis;
-    final query = db.selectOnly(db.peerEvents)
-      ..addColumns([recordUuid, stamp])
-      ..where(db.peerEvents.operationUuid.equals(operationUuid))
-      // Ordered so that where two rows exist for one record (an earlier prune
-      // that failed), the NEWEST stamp is the one that survives into the map.
-      ..orderBy([OrderingTerm(expression: db.peerEvents.seq)]);
-    if (since > 0) query.where(db.peerEvents.updatedAtMillis.isBiggerOrEqualValue(since));
-    return {for (final row in await query.get()) row.read(recordUuid)!: row.read(stamp)};
+    Future<List<TypedResult>> read(List<String>? slice) {
+      final query = db.selectOnly(db.peerEvents)
+        ..addColumns([recordUuid, stamp])
+        ..where(db.peerEvents.operationUuid.equals(operationUuid))
+        // Ordered so that where two rows exist for one record (an earlier
+        // prune that failed), the NEWEST stamp is the one that survives into
+        // the map.
+        ..orderBy([OrderingTerm(expression: db.peerEvents.seq)]);
+      if (slice != null) query.where(recordUuid.isIn(slice));
+      return query.get();
+    }
+
+    final rows = <TypedResult>[];
+    if (recordUuids == null) {
+      rows.addAll(await read(null));
+    } else {
+      // Chunked under SQLite's bound-variable limit, as [_pruneSuperseded] is.
+      final ids = recordUuids.toList();
+      for (var i = 0; i < ids.length; i += 300) {
+        rows.addAll(await read(ids.sublist(i, math.min(i + 300, ids.length))));
+      }
+    }
+    return {for (final row in rows) row.read(recordUuid)!: row.read(stamp)};
   }
 
   /// Drops every row for [operationUuid] that a later row has superseded,

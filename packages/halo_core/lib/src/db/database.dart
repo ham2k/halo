@@ -69,6 +69,14 @@ class Operations extends Table {
   /// for everything app-polo writes; the sweep derives one on its first pass.
   TextColumn get status => text().nullable()();
 
+  /// This device's own order of writes ([kLocalSeqTriggers]): set from
+  /// [LocalStamps] each time the row is stored here, from any source. Never
+  /// travels. The peer outbox finds what changed by it rather than by
+  /// [updatedAtMillis], which a record merged from elsewhere carries from the
+  /// device that wrote it, at or below what the outbox last scanned
+  /// (peer-network.md §2). Null for a row stored before v32 and not since.
+  IntColumn get localSeq => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {uuid};
 }
@@ -108,6 +116,9 @@ const kTheirCallMatchedSql = 'upper(trim(their_call, $_dartWhitespaceSql))';
 // The callsign picker (`watchDistinctOurCalls`) is kept off it, as a range
 // over nearly every row with a lookup each is slower than its scan.
 @TableIndex(name: 'qsos_our_call_start', columns: {#ourCall, #startAtMillis})
+// The peer outbox's scan: one operation's contacts stored here since its
+// watermark (`PeerOutbox.scanNow`).
+@TableIndex(name: 'qsos_operation_local_seq', columns: {#operation, #localSeq})
 class Qsos extends Table {
   TextColumn get uuid => text()();
   TextColumn get operation => text()();
@@ -130,6 +141,9 @@ class Qsos extends Table {
 
   /// See `Operations.updatedAtMillis`.
   IntColumn get updatedAtMillis => integer().nullable()();
+
+  /// See `Operations.localSeq`.
+  IntColumn get localSeq => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {uuid};
@@ -656,6 +670,41 @@ final kExternalIdTriggers = [
   ),
 ];
 
+/// The counter behind `localSeq` on `operations` and `qsos`: one row, id 1,
+/// holding the last stamp given out. One counter for both tables, so one
+/// watermark covers a scan of both. A counter rather than `MAX(local_seq)+1`:
+/// a hard delete of the newest row would hand its stamp to the next write,
+/// below a watermark that already passed it.
+class LocalStamps extends Table {
+  IntColumn get id => integer()();
+  IntColumn get value => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Stamp `localSeq` on every store of an operation or a contact ([LocalStamps]).
+/// Triggers rather than repository code: a write path added later that
+/// forgot to stamp would silently keep its records off every peer.
+///
+/// On update, only for the columns that travel: a flag only this device
+/// reads (`synced`, `local_data`) changes nothing a peer is sent. The
+/// trigger's own `UPDATE` sets `local_seq` alone, outside that list, so it
+/// never fires itself. The counter is bumped with an upsert clause, never
+/// `OR REPLACE`: SQLite runs a trigger body under the policy of the statement
+/// that fired it, and a merge's upsert would make that ABORT
+/// ([kExternalIdTriggers]).
+final kLocalSeqTriggers = [
+  for (final (table, travels) in [('operations', 'data, deleted, purged, updated_at_millis'), ('qsos', 'operation, data, deleted, purged, updated_at_millis')])
+    for (final (event, suffix) in [('INSERT', 'insert'), ('UPDATE OF $travels', 'update')])
+      Trigger(
+        'CREATE TRIGGER ${table}_local_seq_$suffix AFTER $event ON $table BEGIN '
+            'INSERT INTO local_stamps (id, value) VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET value = value + 1; '
+            'UPDATE $table SET local_seq = (SELECT value FROM local_stamps WHERE id = 1) WHERE uuid = NEW.uuid; END',
+        '${table}_local_seq_$suffix',
+      ),
+];
+
 @DriftDatabase(
   tables: [
     Operations,
@@ -677,6 +726,7 @@ final kExternalIdTriggers = [
     SharedMembers,
     SharedRecoveries,
     Drafts,
+    LocalStamps,
   ],
 )
 class HaLoDatabase extends _$HaLoDatabase {
@@ -688,10 +738,10 @@ class HaLoDatabase extends _$HaLoDatabase {
   RecordMaker? Function()? recordMaker;
 
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 32;
 
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers, ...kLocalSeqTriggers];
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -855,6 +905,18 @@ class HaLoDatabase extends _$HaLoDatabase {
         if (from >= 22 && from < 31) {
           for (final trigger in kExternalIdTriggers) {
             await m.database.customStatement('DROP TRIGGER IF EXISTS ${trigger.entityName}');
+            await m.createTrigger(trigger);
+          }
+        }
+        // No backfill: a row stored before this keeps a null stamp until it
+        // is next written, and a share's first scan reads the whole
+        // operation whatever its stamps.
+        if (from < 32) {
+          await m.addColumn(operations, operations.localSeq);
+          await m.addColumn(qsos, qsos.localSeq);
+          await m.createTable(localStamps);
+          await m.createIndex(qsosOperationLocalSeq);
+          for (final trigger in kLocalSeqTriggers) {
             await m.createTrigger(trigger);
           }
         }

@@ -1,7 +1,7 @@
 # Peer network
 
-> Status: **proposal.** §1 describes what is built. §2–§6 are the next
-> stages, in build order. §7–§9 are deferred until those land.
+> Status: **proposal.** §1 and §2 describe what is built. §3–§6 are the
+> next stages, in build order. §7–§9 are deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -56,12 +56,24 @@ What that costs:
 
 ## 2. The outbox stamp
 
-The outbox scan finds what changed by a **local stamp**, written when a
-record is stored on this device, from any source, rather than by the
-`updatedAtMillis` the record carries. A record merged from a peer carries
-that peer's stamp, which can sit below the scan's watermark, so today it may
-never enter this device's outbox. Every later stage relays through the
-outbox, and a relay that can skip a record loses it.
+The outbox scan finds what changed by a **local stamp**, `local_seq`, written
+whenever a record is stored on this device, from any source, rather than by
+the `updatedAtMillis` the record carries. A record merged from a peer or from
+LoFi keeps its writer's stamp, which can sit below what the scan last read;
+found by that, it would never enter this device's outbox. Every later stage
+relays through the outbox, and a relay that can skip a record loses it.
+
+- **A counter, not a clock.** One counter for `operations` and `qsos`,
+  bumped on every store and never reused, so a travelled or skewed clock
+  cannot hide a write, and a hard delete cannot hand its stamp on.
+- **Written by triggers** (`kLocalSeqTriggers`), so no write path can forget
+  it: on insert, and on an update of a column a peer is sent. A flag only
+  this device reads, such as `synced`, leaves it alone.
+- **The scan's mark is the counter** as read with the rows, so a log stored
+  before the stamp existed is read once per share, not on every scan.
+- **What was already sent is not sent again.** A record stored again with
+  the `updatedAtMillis` the outbox already holds for it is skipped, so a
+  change that comes back from a peer does not go round for ever.
 
 ## 3. Liveness
 

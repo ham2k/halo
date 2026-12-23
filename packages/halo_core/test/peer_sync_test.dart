@@ -432,13 +432,7 @@ void main() {
       await outbox.scanNow();
 
       final events = await outbox.eventsSince(op.uuid, 0);
-      expect(
-        events.map((e) => e.recordUuid),
-        contains(second.uuid),
-        reason:
-            'a strict > on the watermark drops a record sharing that millisecond, '
-            'and a persisted watermark makes that miss permanent',
-      );
+      expect(events.map((e) => e.recordUuid), contains(second.uuid), reason: 'two records sharing a millisecond are two stores, and both are found');
     });
 
     test('an existing cursor stays valid across a prune — seq is never reused', () async {
@@ -477,35 +471,109 @@ void main() {
       expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(qso.uuid));
     });
 
-    test('a record gated by a faster peer\'s stamp is picked up when sharing restarts', () async {
-      // A record arriving from a peer (or from cloud sync) carries THAT
-      // device's stamp, which can sit ahead of this device's clock and gate
-      // local writes made before it catches up. The watermark reset is what
-      // heals that; deriving the watermark from the outbox instead would make
-      // the miss permanent.
+    // A record merged from elsewhere keeps the stamp its writer gave it. Found
+    // by that stamp, one at or below the last scan is never found, and a
+    // device relaying through its outbox loses it (peer-network.md §2).
+    test('a record merged from a peer with a stamp below the last scan reaches the outbox', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      final ahead = realNowMillis() + 90000;
-      await qsos.mergeFromPeer([
-        {
-          'uuid': 'from-fast-peer',
-          'operation': op.uuid,
-          'their': {'call': 'K1ABC'},
-          'updatedAtMillis': ahead,
-        },
-      ]);
       outbox.activeOperationUuid = op.uuid;
-      await outbox.scanNow();
-
       final local = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
       await outbox.scanNow();
 
-      outbox.activeOperationUuid = null;
-      outbox.activeOperationUuid = op.uuid;
+      final behind = realNowMillis() - 90000;
+      await qsos.mergeFromPeer([
+        {
+          'uuid': 'from-slow-peer',
+          'operation': op.uuid,
+          'their': {'call': 'K1ABC'},
+          'updatedAtMillis': behind,
+        },
+        // An update, through the merge's upsert, as well as an insert.
+        {
+          ...(await qsos.get(local.uuid))!.data,
+          'uuid': local.uuid,
+          'operation': op.uuid,
+          'notes': 'edited there',
+          'updatedAtMillis': (await qsos.get(local.uuid))!.updatedAtMillis! + 1,
+        },
+      ]);
       await outbox.scanNow();
 
-      expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(local.uuid));
+      final events = await outbox.eventsSince(op.uuid, 0);
+      expect(events.map((e) => e.recordUuid), contains('from-slow-peer'));
+      expect(events.singleWhere((e) => e.recordUuid == local.uuid).data, contains('edited there'));
+    });
+
+    test('a write made while the clock is travelled back still reaches the outbox', () async {
+      addTearDown(AppClock.instance.reset);
+      // A test operation: a travelled clock refuses writes to any other.
+      final op = await operations.create(stationCall: 'KI2D/T');
+      outbox.activeOperationUuid = op.uuid;
+      await qsos.add(op.uuid, {
+        'their': {'call': 'W1AW'},
+      });
+      await outbox.scanNow();
+
+      AppClock.instance.travel(delta: const Duration(days: -3));
+      final travelled = await qsos.add(op.uuid, {
+        'their': {'call': 'K1ABC'},
+      });
+      await outbox.scanNow();
+
+      expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(travelled.uuid));
+    });
+
+    // A stamp taken as the table's highest plus one would hand a deleted
+    // newest row's stamp to the next write, at a mark the scan already passed.
+    test('a stamp freed by a hard delete is never given out again', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      outbox.activeOperationUuid = op.uuid;
+      final newest = await qsos.add(op.uuid, {
+        'their': {'call': 'W1AW'},
+      });
+      await outbox.scanNow();
+
+      await db.customStatement('DELETE FROM qsos WHERE uuid = ?', [newest.uuid]);
+      final next = await qsos.add(op.uuid, {
+        'their': {'call': 'K1ABC'},
+      });
+      await outbox.scanNow();
+
+      expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(next.uuid));
+    });
+
+    // Every store is found again, a merge that brings back what this device
+    // sent included. Emitted again, it would go back to the device that sent
+    // it, and round again, for ever.
+    test('a record stored again as it stands is not emitted twice', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      outbox.activeOperationUuid = op.uuid;
+      final qso = await qsos.add(op.uuid, {
+        'their': {'call': 'W1AW'},
+      });
+      await outbox.scanNow();
+      final before = await outbox.latestSeq(op.uuid);
+
+      await db.customStatement('UPDATE qsos SET data = data WHERE uuid = ?', [qso.uuid]);
+      await outbox.scanNow();
+
+      expect(await outbox.latestSeq(op.uuid), before);
+    });
+
+    // Only the columns a peer is sent: a flag this device alone reads, flipped
+    // after every LoFi round, must not send the whole log round again.
+    test('marking a contact synced does not stamp it', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      final qso = await qsos.add(op.uuid, {
+        'their': {'call': 'W1AW'},
+      });
+      final stamped = (await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingle()).localSeq;
+
+      await db.customStatement('UPDATE qsos SET synced = 1 WHERE uuid = ?', [qso.uuid]);
+
+      expect((await (db.select(db.qsos)..where((q) => q.uuid.equals(qso.uuid))).getSingle()).localSeq, stamped);
     });
 
     test('pruning is scoped to the scanned operation, never a neighbour', () async {

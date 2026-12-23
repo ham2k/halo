@@ -45,6 +45,16 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  32: [
+    'DROP TRIGGER operations_local_seq_insert',
+    'DROP TRIGGER operations_local_seq_update',
+    'DROP TRIGGER qsos_local_seq_insert',
+    'DROP TRIGGER qsos_local_seq_update',
+    'DROP INDEX qsos_operation_local_seq',
+    'DROP TABLE local_stamps',
+    'ALTER TABLE operations DROP COLUMN local_seq',
+    'ALTER TABLE qsos DROP COLUMN local_seq',
+  ],
   // Undoing a REWRITTEN trigger means putting v30's `OR REPLACE` shape back,
   // not dropping it: v30 had both triggers.
   31: [
@@ -118,7 +128,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 30;
+const _highestUpgradeFrom = 31;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask

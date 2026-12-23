@@ -149,6 +149,17 @@ class $OperationsTable extends Operations
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _localSeqMeta = const VerificationMeta(
+    'localSeq',
+  );
+  @override
+  late final GeneratedColumn<int> localSeq = GeneratedColumn<int>(
+    'local_seq',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -163,6 +174,7 @@ class $OperationsTable extends Operations
     purgedLocally,
     updatedAtMillis,
     status,
+    localSeq,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -262,6 +274,12 @@ class $OperationsTable extends Operations
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
       );
     }
+    if (data.containsKey('local_seq')) {
+      context.handle(
+        _localSeqMeta,
+        localSeq.isAcceptableOrUnknown(data['local_seq']!, _localSeqMeta),
+      );
+    }
     return context;
   }
 
@@ -319,6 +337,10 @@ class $OperationsTable extends Operations
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       ),
+      localSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}local_seq'],
+      ),
     );
   }
 
@@ -375,6 +397,14 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
   /// blob. Null for every operation written before the lifecycle existed and
   /// for everything app-polo writes; the sweep derives one on its first pass.
   final String? status;
+
+  /// This device's own order of writes ([kLocalSeqTriggers]): set from
+  /// [LocalStamps] each time the row is stored here, from any source. Never
+  /// travels. The peer outbox finds what changed by it rather than by
+  /// [updatedAtMillis], which a record merged from elsewhere carries from the
+  /// device that wrote it, at or below what the outbox last scanned
+  /// (peer-network.md §2). Null for a row stored before v32 and not since.
+  final int? localSeq;
   const OperationRow({
     required this.uuid,
     required this.data,
@@ -388,6 +418,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
     required this.purgedLocally,
     this.updatedAtMillis,
     this.status,
+    this.localSeq,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -413,6 +444,9 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
     }
     if (!nullToAbsent || status != null) {
       map['status'] = Variable<String>(status);
+    }
+    if (!nullToAbsent || localSeq != null) {
+      map['local_seq'] = Variable<int>(localSeq);
     }
     return map;
   }
@@ -441,6 +475,9 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
       status: status == null && nullToAbsent
           ? const Value.absent()
           : Value(status),
+      localSeq: localSeq == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localSeq),
     );
   }
 
@@ -462,6 +499,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
       purgedLocally: serializer.fromJson<bool>(json['purgedLocally']),
       updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
       status: serializer.fromJson<String?>(json['status']),
+      localSeq: serializer.fromJson<int?>(json['localSeq']),
     );
   }
   @override
@@ -480,6 +518,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
       'purgedLocally': serializer.toJson<bool>(purgedLocally),
       'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
       'status': serializer.toJson<String?>(status),
+      'localSeq': serializer.toJson<int?>(localSeq),
     };
   }
 
@@ -496,6 +535,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
     bool? purgedLocally,
     Value<int?> updatedAtMillis = const Value.absent(),
     Value<String?> status = const Value.absent(),
+    Value<int?> localSeq = const Value.absent(),
   }) => OperationRow(
     uuid: uuid ?? this.uuid,
     data: data ?? this.data,
@@ -515,6 +555,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
         ? updatedAtMillis.value
         : this.updatedAtMillis,
     status: status.present ? status.value : this.status,
+    localSeq: localSeq.present ? localSeq.value : this.localSeq,
   );
   OperationRow copyWithCompanion(OperationsCompanion data) {
     return OperationRow(
@@ -538,6 +579,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
           ? data.updatedAtMillis.value
           : this.updatedAtMillis,
       status: data.status.present ? data.status.value : this.status,
+      localSeq: data.localSeq.present ? data.localSeq.value : this.localSeq,
     );
   }
 
@@ -555,7 +597,8 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
           ..write('purged: $purged, ')
           ..write('purgedLocally: $purgedLocally, ')
           ..write('updatedAtMillis: $updatedAtMillis, ')
-          ..write('status: $status')
+          ..write('status: $status, ')
+          ..write('localSeq: $localSeq')
           ..write(')'))
         .toString();
   }
@@ -574,6 +617,7 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
     purgedLocally,
     updatedAtMillis,
     status,
+    localSeq,
   );
   @override
   bool operator ==(Object other) =>
@@ -590,7 +634,8 @@ class OperationRow extends DataClass implements Insertable<OperationRow> {
           other.purged == this.purged &&
           other.purgedLocally == this.purgedLocally &&
           other.updatedAtMillis == this.updatedAtMillis &&
-          other.status == this.status);
+          other.status == this.status &&
+          other.localSeq == this.localSeq);
 }
 
 class OperationsCompanion extends UpdateCompanion<OperationRow> {
@@ -606,6 +651,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
   final Value<bool> purgedLocally;
   final Value<int?> updatedAtMillis;
   final Value<String?> status;
+  final Value<int?> localSeq;
   final Value<int> rowid;
   const OperationsCompanion({
     this.uuid = const Value.absent(),
@@ -620,6 +666,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
     this.purgedLocally = const Value.absent(),
     this.updatedAtMillis = const Value.absent(),
     this.status = const Value.absent(),
+    this.localSeq = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   OperationsCompanion.insert({
@@ -635,6 +682,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
     this.purgedLocally = const Value.absent(),
     this.updatedAtMillis = const Value.absent(),
     this.status = const Value.absent(),
+    this.localSeq = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uuid = Value(uuid);
   static Insertable<OperationRow> custom({
@@ -650,6 +698,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
     Expression<bool>? purgedLocally,
     Expression<int>? updatedAtMillis,
     Expression<String>? status,
+    Expression<int>? localSeq,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -665,6 +714,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
       if (purgedLocally != null) 'purged_locally': purgedLocally,
       if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
       if (status != null) 'status': status,
+      if (localSeq != null) 'local_seq': localSeq,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -682,6 +732,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
     Value<bool>? purgedLocally,
     Value<int?>? updatedAtMillis,
     Value<String?>? status,
+    Value<int?>? localSeq,
     Value<int>? rowid,
   }) {
     return OperationsCompanion(
@@ -697,6 +748,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
       purgedLocally: purgedLocally ?? this.purgedLocally,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
       status: status ?? this.status,
+      localSeq: localSeq ?? this.localSeq,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -740,6 +792,9 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (localSeq.present) {
+      map['local_seq'] = Variable<int>(localSeq.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -761,6 +816,7 @@ class OperationsCompanion extends UpdateCompanion<OperationRow> {
           ..write('purgedLocally: $purgedLocally, ')
           ..write('updatedAtMillis: $updatedAtMillis, ')
           ..write('status: $status, ')
+          ..write('localSeq: $localSeq, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -916,6 +972,17 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _localSeqMeta = const VerificationMeta(
+    'localSeq',
+  );
+  @override
+  late final GeneratedColumn<int> localSeq = GeneratedColumn<int>(
+    'local_seq',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -931,6 +998,7 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
     purged,
     scoreCache,
     updatedAtMillis,
+    localSeq,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1032,6 +1100,12 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
         ),
       );
     }
+    if (data.containsKey('local_seq')) {
+      context.handle(
+        _localSeqMeta,
+        localSeq.isAcceptableOrUnknown(data['local_seq']!, _localSeqMeta),
+      );
+    }
     return context;
   }
 
@@ -1093,6 +1167,10 @@ class $QsosTable extends Qsos with TableInfo<$QsosTable, QsoRow> {
         DriftSqlType.int,
         data['${effectivePrefix}updated_at_millis'],
       ),
+      localSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}local_seq'],
+      ),
     );
   }
 
@@ -1124,6 +1202,9 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
 
   /// See `Operations.updatedAtMillis`.
   final int? updatedAtMillis;
+
+  /// See `Operations.localSeq`.
+  final int? localSeq;
   const QsoRow({
     required this.uuid,
     required this.operation,
@@ -1138,6 +1219,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     required this.purged,
     this.scoreCache,
     this.updatedAtMillis,
+    this.localSeq,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1169,6 +1251,9 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     if (!nullToAbsent || updatedAtMillis != null) {
       map['updated_at_millis'] = Variable<int>(updatedAtMillis);
     }
+    if (!nullToAbsent || localSeq != null) {
+      map['local_seq'] = Variable<int>(localSeq);
+    }
     return map;
   }
 
@@ -1197,6 +1282,9 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
       updatedAtMillis: updatedAtMillis == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedAtMillis),
+      localSeq: localSeq == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localSeq),
     );
   }
 
@@ -1219,6 +1307,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
       purged: serializer.fromJson<bool>(json['purged']),
       scoreCache: serializer.fromJson<String?>(json['scoreCache']),
       updatedAtMillis: serializer.fromJson<int?>(json['updatedAtMillis']),
+      localSeq: serializer.fromJson<int?>(json['localSeq']),
     );
   }
   @override
@@ -1238,6 +1327,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
       'purged': serializer.toJson<bool>(purged),
       'scoreCache': serializer.toJson<String?>(scoreCache),
       'updatedAtMillis': serializer.toJson<int?>(updatedAtMillis),
+      'localSeq': serializer.toJson<int?>(localSeq),
     };
   }
 
@@ -1255,6 +1345,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     bool? purged,
     Value<String?> scoreCache = const Value.absent(),
     Value<int?> updatedAtMillis = const Value.absent(),
+    Value<int?> localSeq = const Value.absent(),
   }) => QsoRow(
     uuid: uuid ?? this.uuid,
     operation: operation ?? this.operation,
@@ -1273,6 +1364,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     updatedAtMillis: updatedAtMillis.present
         ? updatedAtMillis.value
         : this.updatedAtMillis,
+    localSeq: localSeq.present ? localSeq.value : this.localSeq,
   );
   QsoRow copyWithCompanion(QsosCompanion data) {
     return QsoRow(
@@ -1295,6 +1387,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
       updatedAtMillis: data.updatedAtMillis.present
           ? data.updatedAtMillis.value
           : this.updatedAtMillis,
+      localSeq: data.localSeq.present ? data.localSeq.value : this.localSeq,
     );
   }
 
@@ -1313,7 +1406,8 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
           ..write('synced: $synced, ')
           ..write('purged: $purged, ')
           ..write('scoreCache: $scoreCache, ')
-          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('localSeq: $localSeq')
           ..write(')'))
         .toString();
   }
@@ -1333,6 +1427,7 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
     purged,
     scoreCache,
     updatedAtMillis,
+    localSeq,
   );
   @override
   bool operator ==(Object other) =>
@@ -1350,7 +1445,8 @@ class QsoRow extends DataClass implements Insertable<QsoRow> {
           other.synced == this.synced &&
           other.purged == this.purged &&
           other.scoreCache == this.scoreCache &&
-          other.updatedAtMillis == this.updatedAtMillis);
+          other.updatedAtMillis == this.updatedAtMillis &&
+          other.localSeq == this.localSeq);
 }
 
 class QsosCompanion extends UpdateCompanion<QsoRow> {
@@ -1367,6 +1463,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
   final Value<bool> purged;
   final Value<String?> scoreCache;
   final Value<int?> updatedAtMillis;
+  final Value<int?> localSeq;
   final Value<int> rowid;
   const QsosCompanion({
     this.uuid = const Value.absent(),
@@ -1382,6 +1479,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
     this.purged = const Value.absent(),
     this.scoreCache = const Value.absent(),
     this.updatedAtMillis = const Value.absent(),
+    this.localSeq = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QsosCompanion.insert({
@@ -1398,6 +1496,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
     this.purged = const Value.absent(),
     this.scoreCache = const Value.absent(),
     this.updatedAtMillis = const Value.absent(),
+    this.localSeq = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uuid = Value(uuid),
        operation = Value(operation);
@@ -1415,6 +1514,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
     Expression<bool>? purged,
     Expression<String>? scoreCache,
     Expression<int>? updatedAtMillis,
+    Expression<int>? localSeq,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1431,6 +1531,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
       if (purged != null) 'purged': purged,
       if (scoreCache != null) 'score_cache': scoreCache,
       if (updatedAtMillis != null) 'updated_at_millis': updatedAtMillis,
+      if (localSeq != null) 'local_seq': localSeq,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1449,6 +1550,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
     Value<bool>? purged,
     Value<String?>? scoreCache,
     Value<int?>? updatedAtMillis,
+    Value<int?>? localSeq,
     Value<int>? rowid,
   }) {
     return QsosCompanion(
@@ -1465,6 +1567,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
       purged: purged ?? this.purged,
       scoreCache: scoreCache ?? this.scoreCache,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      localSeq: localSeq ?? this.localSeq,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1511,6 +1614,9 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
     if (updatedAtMillis.present) {
       map['updated_at_millis'] = Variable<int>(updatedAtMillis.value);
     }
+    if (localSeq.present) {
+      map['local_seq'] = Variable<int>(localSeq.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1533,6 +1639,7 @@ class QsosCompanion extends UpdateCompanion<QsoRow> {
           ..write('purged: $purged, ')
           ..write('scoreCache: $scoreCache, ')
           ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('localSeq: $localSeq, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9597,6 +9704,189 @@ class DraftsCompanion extends UpdateCompanion<DraftRow> {
   }
 }
 
+class $LocalStampsTable extends LocalStamps
+    with TableInfo<$LocalStampsTable, LocalStamp> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalStampsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_stamps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalStamp> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalStamp map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalStamp(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalStampsTable createAlias(String alias) {
+    return $LocalStampsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalStamp extends DataClass implements Insertable<LocalStamp> {
+  final int id;
+  final int value;
+  const LocalStamp({required this.id, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['value'] = Variable<int>(value);
+    return map;
+  }
+
+  LocalStampsCompanion toCompanion(bool nullToAbsent) {
+    return LocalStampsCompanion(id: Value(id), value: Value(value));
+  }
+
+  factory LocalStamp.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalStamp(
+      id: serializer.fromJson<int>(json['id']),
+      value: serializer.fromJson<int>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'value': serializer.toJson<int>(value),
+    };
+  }
+
+  LocalStamp copyWith({int? id, int? value}) =>
+      LocalStamp(id: id ?? this.id, value: value ?? this.value);
+  LocalStamp copyWithCompanion(LocalStampsCompanion data) {
+    return LocalStamp(
+      id: data.id.present ? data.id.value : this.id,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalStamp(')
+          ..write('id: $id, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalStamp && other.id == this.id && other.value == this.value);
+}
+
+class LocalStampsCompanion extends UpdateCompanion<LocalStamp> {
+  final Value<int> id;
+  final Value<int> value;
+  const LocalStampsCompanion({
+    this.id = const Value.absent(),
+    this.value = const Value.absent(),
+  });
+  LocalStampsCompanion.insert({
+    this.id = const Value.absent(),
+    required int value,
+  }) : value = Value(value);
+  static Insertable<LocalStamp> custom({
+    Expression<int>? id,
+    Expression<int>? value,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (value != null) 'value': value,
+    });
+  }
+
+  LocalStampsCompanion copyWith({Value<int>? id, Value<int>? value}) {
+    return LocalStampsCompanion(id: id ?? this.id, value: value ?? this.value);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalStampsCompanion(')
+          ..write('id: $id, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$HaLoDatabase extends GeneratedDatabase {
   _$HaLoDatabase(QueryExecutor e) : super(e);
   $HaLoDatabaseManager get managers => $HaLoDatabaseManager(this);
@@ -9628,6 +9918,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     this,
   );
   late final $DraftsTable drafts = $DraftsTable(this);
+  late final $LocalStampsTable localStamps = $LocalStampsTable(this);
   late final Index qsosOperationStart = Index(
     'qsos_operation_start',
     'CREATE INDEX qsos_operation_start ON qsos (operation, start_at_millis)',
@@ -9651,6 +9942,10 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   late final Index qsosOurCallStart = Index(
     'qsos_our_call_start',
     'CREATE INDEX qsos_our_call_start ON qsos (our_call, start_at_millis)',
+  );
+  late final Index qsosOperationLocalSeq = Index(
+    'qsos_operation_local_seq',
+    'CREATE INDEX qsos_operation_local_seq ON qsos (operation, local_seq)',
   );
   late final Index inboundCapturesDedupeKey = Index(
     'inbound_captures_dedupe_key',
@@ -9700,12 +9995,14 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     sharedMembers,
     sharedRecoveries,
     drafts,
+    localStamps,
     qsosOperationStart,
     qsosTheirCallStart,
     qsosOperationCounters,
     qsosSyncedStart,
     qsosTheirCallMatchedStart,
     qsosOurCallStart,
+    qsosOperationLocalSeq,
     inboundCapturesDedupeKey,
     peerEventsOperationSeq,
     peerEventsOperationRecord,
@@ -9729,6 +10026,7 @@ typedef $$OperationsTableCreateCompanionBuilder =
       Value<bool> purgedLocally,
       Value<int?> updatedAtMillis,
       Value<String?> status,
+      Value<int?> localSeq,
       Value<int> rowid,
     });
 typedef $$OperationsTableUpdateCompanionBuilder =
@@ -9745,6 +10043,7 @@ typedef $$OperationsTableUpdateCompanionBuilder =
       Value<bool> purgedLocally,
       Value<int?> updatedAtMillis,
       Value<String?> status,
+      Value<int?> localSeq,
       Value<int> rowid,
     });
 
@@ -9814,6 +10113,11 @@ class $$OperationsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localSeq => $composableBuilder(
+    column: $table.localSeq,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9886,6 +10190,11 @@ class $$OperationsTableOrderingComposer
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get localSeq => $composableBuilder(
+    column: $table.localSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OperationsTableAnnotationComposer
@@ -9940,6 +10249,9 @@ class $$OperationsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get localSeq =>
+      $composableBuilder(column: $table.localSeq, builder: (column) => column);
 }
 
 class $$OperationsTableTableManager
@@ -9985,6 +10297,7 @@ class $$OperationsTableTableManager
                 Value<bool> purgedLocally = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
                 Value<String?> status = const Value.absent(),
+                Value<int?> localSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OperationsCompanion(
                 uuid: uuid,
@@ -9999,6 +10312,7 @@ class $$OperationsTableTableManager
                 purgedLocally: purgedLocally,
                 updatedAtMillis: updatedAtMillis,
                 status: status,
+                localSeq: localSeq,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10015,6 +10329,7 @@ class $$OperationsTableTableManager
                 Value<bool> purgedLocally = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
                 Value<String?> status = const Value.absent(),
+                Value<int?> localSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => OperationsCompanion.insert(
                 uuid: uuid,
@@ -10029,6 +10344,7 @@ class $$OperationsTableTableManager
                 purgedLocally: purgedLocally,
                 updatedAtMillis: updatedAtMillis,
                 status: status,
+                localSeq: localSeq,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -10080,6 +10396,7 @@ typedef $$QsosTableCreateCompanionBuilder =
       Value<bool> purged,
       Value<String?> scoreCache,
       Value<int?> updatedAtMillis,
+      Value<int?> localSeq,
       Value<int> rowid,
     });
 typedef $$QsosTableUpdateCompanionBuilder =
@@ -10097,6 +10414,7 @@ typedef $$QsosTableUpdateCompanionBuilder =
       Value<bool> purged,
       Value<String?> scoreCache,
       Value<int?> updatedAtMillis,
+      Value<int?> localSeq,
       Value<int> rowid,
     });
 
@@ -10170,6 +10488,11 @@ class $$QsosTableFilterComposer extends Composer<_$HaLoDatabase, $QsosTable> {
 
   ColumnFilters<int> get updatedAtMillis => $composableBuilder(
     column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localSeq => $composableBuilder(
+    column: $table.localSeq,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10246,6 +10569,11 @@ class $$QsosTableOrderingComposer extends Composer<_$HaLoDatabase, $QsosTable> {
     column: $table.updatedAtMillis,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get localSeq => $composableBuilder(
+    column: $table.localSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$QsosTableAnnotationComposer
@@ -10301,6 +10629,9 @@ class $$QsosTableAnnotationComposer
     column: $table.updatedAtMillis,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get localSeq =>
+      $composableBuilder(column: $table.localSeq, builder: (column) => column);
 }
 
 class $$QsosTableTableManager
@@ -10344,6 +10675,7 @@ class $$QsosTableTableManager
                 Value<bool> purged = const Value.absent(),
                 Value<String?> scoreCache = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int?> localSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QsosCompanion(
                 uuid: uuid,
@@ -10359,6 +10691,7 @@ class $$QsosTableTableManager
                 purged: purged,
                 scoreCache: scoreCache,
                 updatedAtMillis: updatedAtMillis,
+                localSeq: localSeq,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10376,6 +10709,7 @@ class $$QsosTableTableManager
                 Value<bool> purged = const Value.absent(),
                 Value<String?> scoreCache = const Value.absent(),
                 Value<int?> updatedAtMillis = const Value.absent(),
+                Value<int?> localSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QsosCompanion.insert(
                 uuid: uuid,
@@ -10391,6 +10725,7 @@ class $$QsosTableTableManager
                 purged: purged,
                 scoreCache: scoreCache,
                 updatedAtMillis: updatedAtMillis,
+                localSeq: localSeq,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -14715,6 +15050,138 @@ typedef $$DraftsTableProcessedTableManager =
       DraftRow,
       PrefetchHooks Function()
     >;
+typedef $$LocalStampsTableCreateCompanionBuilder =
+    LocalStampsCompanion Function({Value<int> id, required int value});
+typedef $$LocalStampsTableUpdateCompanionBuilder =
+    LocalStampsCompanion Function({Value<int> id, Value<int> value});
+
+class $$LocalStampsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $LocalStampsTable> {
+  $$LocalStampsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalStampsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $LocalStampsTable> {
+  $$LocalStampsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalStampsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $LocalStampsTable> {
+  $$LocalStampsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$LocalStampsTableTableManager
+    extends
+        RootTableManager<
+          _$HaLoDatabase,
+          $LocalStampsTable,
+          LocalStamp,
+          $$LocalStampsTableFilterComposer,
+          $$LocalStampsTableOrderingComposer,
+          $$LocalStampsTableAnnotationComposer,
+          $$LocalStampsTableCreateCompanionBuilder,
+          $$LocalStampsTableUpdateCompanionBuilder,
+          (
+            LocalStamp,
+            BaseReferences<_$HaLoDatabase, $LocalStampsTable, LocalStamp>,
+          ),
+          LocalStamp,
+          PrefetchHooks Function()
+        > {
+  $$LocalStampsTableTableManager(_$HaLoDatabase db, $LocalStampsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalStampsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalStampsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalStampsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> value = const Value.absent(),
+              }) => LocalStampsCompanion(id: id, value: value),
+          createCompanionCallback:
+              ({Value<int> id = const Value.absent(), required int value}) =>
+                  LocalStampsCompanion.insert(id: id, value: value),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalStampsTable, LocalStamp>(table),
+                  BaseReferences<_$HaLoDatabase, $LocalStampsTable, LocalStamp>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalStampsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$HaLoDatabase,
+      $LocalStampsTable,
+      LocalStamp,
+      $$LocalStampsTableFilterComposer,
+      $$LocalStampsTableOrderingComposer,
+      $$LocalStampsTableAnnotationComposer,
+      $$LocalStampsTableCreateCompanionBuilder,
+      $$LocalStampsTableUpdateCompanionBuilder,
+      (
+        LocalStamp,
+        BaseReferences<_$HaLoDatabase, $LocalStampsTable, LocalStamp>,
+      ),
+      LocalStamp,
+      PrefetchHooks Function()
+    >;
 
 class $HaLoDatabaseManager {
   final _$HaLoDatabase _db;
@@ -14756,4 +15223,6 @@ class $HaLoDatabaseManager {
       $$SharedRecoveriesTableTableManager(_db, _db.sharedRecoveries);
   $$DraftsTableTableManager get drafts =>
       $$DraftsTableTableManager(_db, _db.drafts);
+  $$LocalStampsTableTableManager get localStamps =>
+      $$LocalStampsTableTableManager(_db, _db.localStamps);
 }
