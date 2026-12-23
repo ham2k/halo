@@ -661,11 +661,11 @@ static void skim_search(Skim* s, ModemEmit* emit) {
     if (claimed[t] >= 0) continue;
     // Within a channel's reach, it is that channel's to hear, beside the
     // station it claimed: a second channel there reads the same signal.
-    int near = 0;
-    for (int i = 0; i < SKIM_MAX_CHANNELS && !near; i++) {
-      near = s->channels[i].used && fabs(s->channels[i].hz - station_hz[t]) < SKIM_SEPARATION_HZ;
+    int in_reach = 0;
+    for (int i = 0; i < SKIM_MAX_CHANNELS && !in_reach; i++) {
+      in_reach = s->channels[i].used && fabs(s->channels[i].hz - station_hz[t]) < SKIM_SEPARATION_HZ;
     }
-    if (near) continue;
+    if (in_reach) continue;
     int held = 0;
     for (int i = 0; i < SKIM_MAX_CHANNELS && !s->rtty && !held; i++) held = skim_louder_near(&s->channels[i], station_hz[t], station_db[t]);
     // A hard key's clicks, each a peak held and closed in turn, would keep
