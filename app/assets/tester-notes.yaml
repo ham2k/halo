@@ -12,6 +12,7 @@ upcoming:
     - "Added Kenwood TS-590S, TS-890S and TS-990S to the radio list"
     - "New ANT, TX and RX commands, and ⌘T/⌘R, pick antennas"
     - "Device editors save as you go, with Done instead of Save"
+    - "Radio pickers list a Flex or K4 once, asking which slice"
     - "Added an SPE amplifier's antenna ports to the antenna wiring"
     - "New Antennas It Turns setting in a rotator's editor"
     - "New Audio, CW and Data row holds keying and audio settings"

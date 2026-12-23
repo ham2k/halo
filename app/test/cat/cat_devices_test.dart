@@ -249,34 +249,41 @@ void main() {
       expect(cat.nodes.map((node) => node.uuid), ['shack', 'remote']);
     });
 
-    test('offer the slices the radio last said were open, and picking one adds it as an entry', () async {
-      // Read while the radio is off: a slice picked then is reached once it
-      // is on, and one the radio did not mention cannot be offered at all.
+    test('offer the slices a live connection says are open, and picking one adds it as an entry', () async {
+      // Never from what the radio had open when it was last heard: a slice picked from that list may
+      // have closed since, or its number gone to another station's slice.
+      final radio = _FakeFlexRadio();
       final cat = await load({
         'version': 4,
         'nodes': {
           'flex-a': {
-            'typeKey': 'flexradio-tcp',
-            'name': 'Shack Flex',
+            ...flex('0'),
+            'typeKey': _fakeFlexTypeKey,
             'config': {
-              'host': 'flex.local',
-              'port': 4992,
-              'slice': '0',
+              ...flex('0')['config'] as Map<String, dynamic>,
               voiceOutputConfigKey: 'Set A speakers',
               flexKnownSlicesConfigKey: [
                 {'key': '0', 'label': 'A'},
-                {'key': '2', 'label': 'C', 'usedBy': 'Maestro'},
+                {'key': '1', 'label': 'B', 'usedBy': 'SmartSDR'},
               ],
             },
           },
         },
-      });
+      }, registry: radio.registry);
+      expect(cat.flexSlicesToAdd('flex-a'), isEmpty, reason: 'the radio is off');
+      await cat.connect('flex-a');
+      radio.say(
+        'S1|client 0x2 connected program=Maestro\n'
+        'S1|slice 0 in_use=1 index_letter=A\n'
+        'S1|slice 2 in_use=1 index_letter=C client_handle=0x2\n',
+      );
+      await pumpEventQueue();
       expect(cat.flexSlicesToAdd('flex-a').map((slice) => (slice.key, slice.usedBy)), [('2', 'Maestro')], reason: 'slice A has its entry already');
       final added = (await cat.addFlexSlice('flex-a', '2'))!;
       expect(added, 'flex-a/rx:2');
       expect(cat.nodeFor(added)!.config, {'host': 'flex.local', 'port': 4992, 'slice': '2'}, reason: "the radio's settings, not slice A's sound devices");
       expect(cat.flexSlicesToAdd('flex-a'), isEmpty);
-      expect(cat.radioNameFor(cat.nodeFor(added)!), 'Shack Flex · Slice C');
+      await cat.disconnect('flex-a');
     });
 
     test("name each slice by the radio's letter and whose it is: this app, or another program and where it runs", () async {
@@ -340,13 +347,19 @@ void main() {
       // Two connections are two subscriptions, and the second `sub slice
       // all` breaks the first slice's audio in the operator's headphones.
       final radio = _FakeFlexRadio();
-      final cat = await load({
-        'version': 4,
-        'nodes': {
-          'flex-a': {...flex('0'), 'typeKey': _fakeFlexTypeKey},
-          'flex-b': {...flex('1'), 'typeKey': _fakeFlexTypeKey},
+      final cat = await load(
+        {
+          'version': 4,
+          'nodes': {
+            'flex-a': {...flex('0'), 'typeKey': _fakeFlexTypeKey},
+            'flex-b': {...flex('1'), 'typeKey': _fakeFlexTypeKey},
+          },
+          // Set B on slice B: a slice entry nothing uses goes once the radio is heard.
+          ..._setBOn('flex-b'),
         },
-      }, registry: radio.registry);
+        registry: radio.registry,
+        flexTidyDelay: const Duration(minutes: 1),
+      );
       await cat.connect('flex-a');
       await cat.connect('flex-a/rx:1');
       expect(radio.opened, 1);
@@ -358,6 +371,7 @@ void main() {
       await pumpEventQueue();
       expect(cat.stateFor('flex-a').vfo.freqKHz, 14074);
       expect(cat.stateFor('flex-a/rx:1').vfo.freqKHz, 7030, reason: 'each slice reads its own from the one stream');
+      // Slice C is added and not picked: a tidy that ran in the test would drop it.
       final added = (await cat.addFlexSlice('flex-a', '2'))!;
       await pumpEventQueue();
       expect(cat.stateFor(added).status, EquipmentStatus.connected, reason: 'a slice picked while the radio is on joins it');
@@ -381,6 +395,8 @@ void main() {
           'flex-a': {...flex('0'), 'typeKey': _fakeFlexTypeKey},
           'flex-b': {...flex('1'), 'typeKey': _fakeFlexTypeKey},
         },
+        // Set B on slice B: a slice entry nothing uses goes once the radio is heard.
+        ..._setBOn('flex-b'),
       }, registry: radio.registry);
       await cat.connect('flex-a');
       await cat.connect('flex-a/rx:1');
@@ -406,6 +422,88 @@ void main() {
       expect(radio.opened, 3, reason: "no move while the radio is still saying whose each slice is");
       await cat.disconnect('flex-a');
       await cat.disconnect('flex-a/rx:1');
+    });
+
+    test("keep an open slice's entry whoever holds it, and lose one closed on the radio once nothing uses it", () async {
+      // A set is put on a slice from the radio's one row, which makes its entry when picked: one for
+      // a slice the radio closed would pile up, each a slice nothing hears. One for an open slice
+      // stays: a peer or a panel may be on it, which nothing here can see, and it is that slice's
+      // one choice in the question either way.
+      final radio = _FakeFlexRadio();
+      final cat = await load({
+        'version': 4,
+        'nodes': {
+          'flex-a': {...flex('0'), 'typeKey': _fakeFlexTypeKey},
+          'flex-b': {...flex('1'), 'typeKey': _fakeFlexTypeKey},
+          'flex-c': {
+            ...flex('2'),
+            'typeKey': _fakeFlexTypeKey,
+            'config': {...flex('2')['config'] as Map<String, dynamic>, voiceOutputConfigKey: 'Set B speakers'},
+          },
+        },
+      }, registry: radio.registry);
+      await cat.connect('flex-a');
+      radio.say('S1|radio slices=1\nS1|slice 0 in_use=1\nS1|slice 1 in_use=1\nS1|slice 2 in_use=0\n');
+      await pumpEventQueue();
+      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
+      expect(cat.entriesOf('flex-a'), ['flex-a', 'flex-a/rx:1', 'flex-a/rx:2'], reason: 'slice B is open; slice C keeps its own voice settings');
+      radio.say('S1|slice 1 in_use=0\n');
+      await pumpEventQueue();
+      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
+      expect(cat.entriesOf('flex-a'), ['flex-a', 'flex-a/rx:2'], reason: 'slice B is closed, and nothing uses it');
+      await cat.disconnect('flex-a');
+    });
+
+    test("offer a set each open slice once: not HaLo's own slice A twice, nor a closed one kept for its settings", () async {
+      // The radio's entry attaches to slice 0 by number, and HaLo's slice A is slice 0 on the radio:
+      // listed by entry, the picker would offer "Slice A on this app" twice. And an entry kept for an
+      // antenna of its own is still a slice the radio has closed, which no set can listen to.
+      final radio = _FakeFlexRadio();
+      final cat = await load({
+        'version': 4,
+        'nodes': {
+          'flex-a': {
+            ...flex('0'),
+            'typeKey': _fakeFlexTypeKey,
+            'config': {...flex('0')['config'] as Map<String, dynamic>, flexClientIdConfigKey: 'HALO-ID'},
+          },
+          'flex-a/rx:own-A': {
+            ...flex('0'),
+            'typeKey': _fakeFlexTypeKey,
+            'config': {'host': 'flex.local', 'port': 4992, flexOwnSliceConfigKey: 'A'},
+          },
+          'flex-a/rx:3': {...flex('3'), 'typeKey': _fakeFlexTypeKey},
+          'dipole': {'typeKey': 'fake-type', 'name': 'dipole'},
+        },
+        // Set B's radio, kept with SO2R off: no radio of a set's while SO2R is off.
+        'sets': {'A': 'a', 'B': 'd'},
+        'positions': {
+          'a': {
+            'radio': {'local': 'flex-a/rx:own-A'},
+            'slots': <String, dynamic>{},
+          },
+          'd': {
+            'radio': {'local': 'flex-a/rx:3'},
+            'slots': {'antenna': 'dipole'},
+          },
+        },
+      }, registry: radio.registry);
+      await settings.setExperimentEnabled('so2r', false);
+      await cat.connect('flex-a');
+      radio.say(
+        'S1|radio slices=2\n'
+        'S1|client 0x2 connected client_id=HALO-ID program=Ham2K station=Chirimena\n'
+        'S1|slice 0 in_use=1 index_letter=A client_handle=0x2\n'
+        'S1|slice 3 in_use=0 index_letter=D\n',
+      );
+      await pumpEventQueue();
+      expect(cat.flexFreeSlices('flex-a'), isNotNull, reason: 'the radio has said what it has open');
+      expect(cat.entriesOf('flex-a'), contains('flex-a/rx:3'), reason: 'kept for the antenna picked for it');
+      expect(cat.flexEntriesOpen('flex-a'), ['flex-a/rx:own-A']);
+      await cat.disconnect('flex-a');
+      expect(cat.flexEntriesOpen('flex-a'), ['flex-a/rx:own-A'], reason: 'while it is off, only the slice set A is on, nothing it last said was open');
     });
 
     test('lose a slice closed on the radio that nothing uses, and keep one a set logs from', () async {
@@ -820,9 +918,9 @@ void main() {
       await cat.disconnect('flex-a');
     });
 
-    test('keep the slices the radio says are open, from whichever slice says so, for the picker while it is off', () async {
-      // Without this the picker offers nothing to add until the radio is on
-      // AND one of its slices connected, and nothing at all once it is off.
+    test('keep the slices the radio says are open, from whichever slice says so, and offer none of them while it is off', () async {
+      // Kept to name a set's slice, and whose it is, while the radio is off; never to offer one,
+      // which a slice closed since would turn into a set on nothing.
       final radio = _FakeFlexRadio();
       final cat = await load({
         'version': 4,
@@ -830,6 +928,8 @@ void main() {
           'flex-a': {...flex('0'), 'typeKey': _fakeFlexTypeKey},
           'flex-b': {...flex('1'), 'typeKey': _fakeFlexTypeKey},
         },
+        // Set B on slice B: a slice entry nothing uses goes once the radio is heard.
+        ..._setBOn('flex-b'),
       }, registry: radio.registry);
       await cat.connect('flex-a/rx:1');
       radio.say(
@@ -846,7 +946,7 @@ void main() {
         {'key': '2', 'label': 'C', 'usedBy': 'Maestro', 'holder': 'Maestro', 'app': 'Maestro'},
       ], reason: "slice B's report lands on the device, and only the open slices");
       await cat.disconnect('flex-a/rx:1');
-      expect(cat.flexSlicesToAdd('flex-a').map((slice) => slice.key), ['2']);
+      expect(cat.flexSlicesToAdd('flex-a'), isEmpty, reason: 'what the radio had open is no account of what it has now');
     });
 
     test('follow the device: an edit to its address is every slice\'s, and removing it removes them all', () async {
@@ -1004,3 +1104,14 @@ class _FakeConnection implements EquipmentConnection {
     unawaited(_data.close());
   }
 }
+
+/// A stored station whose set B is on [node].
+Map<String, dynamic> _setBOn(String node) => {
+  'positions': {
+    'b': {
+      'radio': {'local': node},
+      'slots': <String, dynamic>{},
+    },
+  },
+  'sets': {'B': 'b'},
+};

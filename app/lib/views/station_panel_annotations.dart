@@ -510,7 +510,7 @@ extension _EditorAnnotations on StationPanel {
   /// pane fails where the row's own message is out of sight.
   List<Map<String, dynamic>> _connectionRow(BuildContext context, EquipmentNode node) {
     final st = context.t.settings.station;
-    final state = _cat.stateFor(node.uuid);
+    final state = _cat.stateFor(_connectionEntryOf(node));
     final connected = state.status == EquipmentStatus.connected;
     // The plug and the line beside it in the link's colors, as the station rows draw them.
     final tone = switch (deviceLinkOf(state)) {
@@ -659,11 +659,15 @@ extension _EditorAnnotations on StationPanel {
   FormActionResult? _runRotatorAction(BuildContext context, EquipmentNode? node, String actionKey, Map<String, dynamic> values) {
     if (node == null || !_rotatorActions.contains(actionKey)) return null;
     if (actionKey == _connectAction) {
-      unawaited(_cat.connect(node.uuid));
+      // A Flex a set is on connects that set's slice, and asks for another if the radio has closed it.
+      final entry = _connectionEntryOf(node);
+      final radioB = entry == _cat.radio2;
+      final onASet = _isFlexDevice(node) && _setEntryOn(node.uuid, radioB: radioB) != null;
+      unawaited(onASet ? _oncePerSet(radioB, () => _connectLastSlice(context, node, radioB: radioB)) : _cat.connect(node.uuid));
       return const FormActionResult();
     }
     if (actionKey == _disconnectAction) {
-      unawaited(_cat.disconnect(node.uuid));
+      unawaited(_cat.disconnect(_connectionEntryOf(node)));
       return const FormActionResult();
     }
     if (actionKey == _rotatorStopAction) {
@@ -760,4 +764,4 @@ bool isRotatorFormKey(String key) => key == _rotatorTargetAzimuthKey || key == _
 const _fullDuplexFormKey = 'fullDuplex';
 
 /// Whether [key] is a command an editor sends as it is touched rather than a setting it saves.
-bool isEditorCommandFormKey(String key) => isRotatorFormKey(key) || key == _fullDuplexFormKey;
+bool isEditorCommandFormKey(String key) => isRotatorFormKey(key) || key == _fullDuplexFormKey || _isReceiverFormKey(key);

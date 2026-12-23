@@ -21,21 +21,7 @@ extension _SetRows on StationPanel {
         }
 
         return [
-          for (final node in _cat.nodes)
-            if (_cat.typeFor(node)?.category == kCategoryTransceiver) ...[
-              TransceiverRow(
-                name: _displayName(node),
-                channel: _cat.channelNameFor(node),
-                connection: connectionTextFor(context, _cat.typeFor(node), node.config),
-                transportType: _cat.typeFor(node),
-                selected: _cat.isRadio2(node.uuid),
-                set: _cat.setOfRadio(node.uuid),
-                state: _cat.stateFor(node.uuid),
-                onSelect: () => pick(node.uuid),
-                onEdit: () => pick(node.uuid),
-              ),
-              ..._flexSliceRows(context, node, pick),
-            ],
+          for (final device in _pickableRadios) _radioPickerRow(context, device, radioB: true, close: close),
           TransceiverRow(name: st.noTransceiver, connection: '', selected: _cat.radio2 == null, onSelect: () => pick(null), onEdit: () => pick(null)),
         ];
       },
@@ -422,53 +408,6 @@ extension _SetRows on StationPanel {
   Widget _phoneKeyingLine(BuildContext context, {required String radio}) {
     final parts = phoneKeyingParts(context, services, radio: radio);
     return _keyingLine(picker: parts.picker, controls: parts.controls);
-  }
-
-  /// After the last of a Flex's entries, a row for each slice open on the
-  /// radio that has none yet: picking it adds it ([CatService.addFlexSlice])
-  /// and picks it, each saying whose it is ([CatDevices.flexSliceName]).
-  List<Widget> _flexSliceRows(BuildContext context, EquipmentNode node, void Function(String uuid) pick) {
-    final device = _cat.deviceEntryFor(node.uuid);
-    final listed = _cat.nodeFor(device);
-    if (listed == null || _cat.entriesOf(device).last != node.uuid) return const [];
-    final slices = _cat.flexSlicesToAdd(device);
-    void add(String key) => unawaited(
-      _cat.addFlexSlice(device, key).then((id) {
-        if (id != null) pick(id);
-      }),
-    );
-    // A slice of HaLo's own: HaLo becomes a station on the radio for it,
-    // which only a radio with a slice free can take.
-    final refused = context.t.settings.station.flexNewSliceRefused;
-    void open() => unawaited(
-      _cat.openFlexSlice(device).then((id) {
-        if (id == null) return _flexSliceNotice(refused);
-        pick(id);
-      }),
-    );
-    final connection = connectionTextFor(context, _cat.typeFor(listed), listed.config);
-    return [
-      for (final slice in slices)
-        TransceiverRow(
-          name: _displayName(listed),
-          channel: _cat.flexSliceName(device, slice.key),
-          connection: connection,
-          transportType: _cat.typeFor(listed),
-          selected: false,
-          onSelect: () => add(slice.key),
-          onEdit: () => add(slice.key),
-        ),
-      if ((_cat.flexFreeSlices(device) ?? 0) > 0)
-        TransceiverRow(
-          name: _displayName(listed),
-          channel: context.t.settings.station.flexNewSlice,
-          connection: connection,
-          transportType: _cat.typeFor(listed),
-          selected: false,
-          onSelect: open,
-          onEdit: open,
-        ),
-    ];
   }
 
   /// What SmartSDR and the radio's other stations call HaLo's own station

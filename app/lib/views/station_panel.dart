@@ -37,7 +37,7 @@ import '../services/cat/transports/placeholder_transport.dart' show PlaceholderT
 import '../services/cat/transports/serial_transport.dart' show SerialTransportConfig, serialDtrHighConfigKey, serialRtsHighConfigKey;
 import '../services/cat/drivers/antenna_genius_driver.dart';
 import '../services/cat/drivers/icom_civ_driver.dart' show civScopeAdjustApp, civScopeAdjustConfigKey, civScopeAdjustRadio, civScopeConfigKey;
-import '../services/cat/drivers/flexradio_driver.dart' show FlexRadioDriver, flexStationNameConfigKey;
+import '../services/cat/drivers/flexradio_driver.dart' show FlexRadioDriver, flexOwnSliceOf, flexStationNameConfigKey;
 import '../config/device_identity.dart' show resolvedDeviceIdentity;
 import '../services/cat/drivers/rotator_config.dart';
 import '../services/cat/drivers/everyware_codec.dart' show EverywareSwitchKind;
@@ -71,6 +71,7 @@ part 'station_panel_sets.dart';
 part 'station_panel_setup.dart';
 part 'station_panel_everyware.dart';
 part 'station_panel_save.dart';
+part 'station_panel_receivers.dart';
 part 'station_power_field.dart';
 
 /// Shown as the HINT of a secret field whose value is already in the keychain,
@@ -490,6 +491,8 @@ class StationPanel extends StatelessWidget {
         // the fold whenever the chosen pairing has nothing in it, and opens
         // it on an error inside.
         {'type': 'disclosure', 'key': _advancedDisclosureKey, 'title': st.advancedSettings, 'elements': addressRows(connection.where(isLinkAdvanced).toList())},
+        // Which of the radio's receivers each set on it is on, with the link it shares.
+        if (model.category == kCategoryTransceiver) ..._receiverElements(context, node),
         if (connectable) ..._connectionRow(context, node),
         // Which of the operator's own antennas is on each of the switch's
         // antenna ports. Here rather than in the driver's own
@@ -594,6 +597,7 @@ class StationPanel extends StatelessWidget {
       // The wiring is the station's, not the node's: its fields open on the edges.
       ..._cat.wiringFormValues(node),
       ..._cat.rotationFormValues(node),
+      ..._receiverFormValues(node),
     };
 
     // One save at a time, in the order the edits were made: each reads the node the last one wrote,
@@ -667,6 +671,7 @@ class StationPanel extends StatelessWidget {
       // operator put it; the switch's confirmation lands in the panel behind.
       // Then the edit is saved, with whatever it moved beside it.
       onChange: (key, value, values) async {
+        if (_isReceiverFormKey(key)) return _receiverPicked(context, node, key, value);
         Future<Map<String, dynamic>?> changed() async {
           if (_radioOwnSettingChanged(node, key, value) case final updates?) return updates;
           if (!isSwitchPortRoutingFormKey(key)) return typeForState(values).fieldChanged(key, value, config: values);
@@ -688,6 +693,8 @@ class StationPanel extends StatelessWidget {
       // translates. A field an action fills in (a granted USB device, a new
       // antenna) is saved like a typed one.
       onAction: (actionKey, method, state) async {
+        if (await _receiverActionPicked(context, node, actionKey, buildElements) case final picked?) return picked;
+        if (!context.mounted) return null;
         if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
         if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
         if (!context.mounted) return null;
@@ -936,21 +943,7 @@ class StationPanel extends StatelessWidget {
     }
 
     return [
-      for (final node in _cat.nodes)
-        if (_cat.typeFor(node)?.category == kCategoryTransceiver) ...[
-          TransceiverRow(
-            name: _displayName(node),
-            channel: _cat.channelNameFor(node),
-            connection: connectionTextFor(context, _cat.typeFor(node), node.config),
-            transportType: _cat.typeFor(node),
-            selected: _cat.isRadio1(node.uuid),
-            set: _cat.setOfRadio(node.uuid),
-            state: _cat.stateFor(node.uuid),
-            onSelect: () => pick(node.uuid),
-            onEdit: () => pick(node.uuid),
-          ),
-          ..._flexSliceRows(context, node, pick),
-        ],
+      for (final device in _pickableRadios) _radioPickerRow(context, device, radioB: false, close: close),
       for (final peer in services.peerRemoteRadios.all)
         TransceiverRow(
           name: peer.radio.name,

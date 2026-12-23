@@ -3525,6 +3525,15 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String flexSliceAt({required Object letter, required Object station}) => 'slice ${letter} at ${station}';
 	@override String get flexNewSlice => 'new slice';
 	@override String get flexNewSliceRefused => 'the radio did not open a new slice';
+	@override String slicePickTitle({required Object name}) => 'which slice of ${name}?';
+	@override String receiverPickTitle({required Object name}) => 'which receiver of ${name}?';
+	@override String receiverInUseBy({required Object radio}) => 'in use by radio ${radio}';
+	@override String get noMoreSlices => 'this app is already using every slice this radio can open.';
+	@override String get noMoreReceivers => 'this app is already using every receiver this radio has.';
+	@override String get sliceField => 'slice';
+	@override String get receiverField => 'receiver';
+	@override String sliceForRadio({required Object radio}) => 'slice for radio ${radio}';
+	@override String receiverForRadio({required Object radio}) => 'receiver for radio ${radio}';
 	@override String get flexCloseSliceRefused => 'the radio did not close the slice';
 	@override String get flexStationRefused => 'the radio refused this app as a station';
 	@override String flexSliceOtherStation({required Object station}) => 'not keyed: still trying to reach ${station}, who controls the slice';
@@ -8967,6 +8976,15 @@ extension on TranslationsQrp {
 			'settings.station.flexSliceAt' => ({required Object letter, required Object station}) => 'slice ${letter} at ${station}',
 			'settings.station.flexNewSlice' => 'new slice',
 			'settings.station.flexNewSliceRefused' => 'the radio did not open a new slice',
+			'settings.station.slicePickTitle' => ({required Object name}) => 'which slice of ${name}?',
+			'settings.station.receiverPickTitle' => ({required Object name}) => 'which receiver of ${name}?',
+			'settings.station.receiverInUseBy' => ({required Object radio}) => 'in use by radio ${radio}',
+			'settings.station.noMoreSlices' => 'this app is already using every slice this radio can open.',
+			'settings.station.noMoreReceivers' => 'this app is already using every receiver this radio has.',
+			'settings.station.sliceField' => 'slice',
+			'settings.station.receiverField' => 'receiver',
+			'settings.station.sliceForRadio' => ({required Object radio}) => 'slice for radio ${radio}',
+			'settings.station.receiverForRadio' => ({required Object radio}) => 'receiver for radio ${radio}',
 			'settings.station.flexCloseSliceRefused' => 'the radio did not close the slice',
 			'settings.station.flexStationRefused' => 'the radio refused this app as a station',
 			'settings.station.flexSliceOtherStation' => ({required Object station}) => 'not keyed: still trying to reach ${station}, who controls the slice',
@@ -9319,6 +9337,8 @@ extension on TranslationsQrp {
 			'settings.station.yaesuTroubleshootingTitle' => 'if the radio connects but shows no frequency',
 			'settings.station.yaesuTroubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low. on a digirig, signalink or most home-brew cables that same line is ptt, so raising it would key your transmitter. on the radio\'s own usb port, **hold rts high** under advanced settings is the alternative. where that setting lives differs by model (menu **05-08** on an ft-891).\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **modes follow the ft-891\'s table.** most of the yaesu line matches it, but a radio that numbers its modes differently will show and set the wrong one for those. the frequency is unaffected.',
 			'settings.station.ftdx3000Troubleshooting' => '**menu 037 cat select must be usb** for cat over the radio\'s usb port; set to rs232c, cat is on the jack on the back.\n\nthis entry was written from published cat documentation and has not been run against an ftdx3000. if it half-works, that is worth reporting.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.yaesuRs232Troubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **the cat jack is rs-232.** it needs a usb-to-serial adapter and a straight-through db-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low unless **hold rts high** is on under advanced settings.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n\nthis entry was written from published cat documentation and has not been run against one of these radios. if it half-works, that is worth reporting.',
 			'settings.station.yaesuUsbTroubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **use the first of the radio\'s two usb ports.** cat is normally on the first (the **enhanced** com port on windows); the second (**standard**) is for ptt and keying. the picker points at the first wherever it can tell the two apart.\n- **cat rts off at the radio, or hold rts high on.** with the radio\'s **cat rts** menu on, it stays silent while rts is low — it may answer once as the port opens, then nothing. picking the radio\'s own usb port turns on **hold rts high** under advanced settings. on a digirig, signalink or most home-brew cables rts is ptt, and holding it high keys your transmitter: turn cat rts off at the radio instead.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
 			'settings.station.k4SerialNotes' => 'connect the k4’s rear usb-b (pc) socket. either usb-pc1 or usb-pc2 works for cat; choose an unused port and match its serial usb-pcn: baud rate setting on the radio. this app prefills 38400; change it if needed. another application must use the other port or ethernet.\n\nthis connection controls the radio and its keyers; it does not send audio to this app.',
@@ -9328,8 +9348,6 @@ extension on TranslationsQrp {
 			'settings.station.k4ReceiverMain' => 'main',
 			'settings.station.k4ReceiverSub' => 'sub',
 			'settings.station.k4SubReceiverOff' => 'the k4 sub receiver is off',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.k4RemotePasswordRequired' => 'enter the k4’s network password to connect securely.',
 			'settings.station.k4RemoteHandshakeFailed' => 'the k4 could not establish a secure connection. check its network password and remote access settings.',
 			'settings.station.k4RemoteUnreachable' => 'the k4’s secure connection could not be reached. check its address, port and remote access settings.',
@@ -9833,6 +9851,8 @@ extension on TranslationsQrp {
 			'settings.developer.noPatchInstalled' => 'no code push installed — running the release binary.',
 			'settings.developer.runningPatch' => ({required Object patch}) => 'running code push #${patch}.',
 			'settings.developer.deepLinks' => 'deep links',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.registerUrlSchemes' => 'register url schemes',
 			'settings.developer.registerUrlSchemesDescription' => 'let com.ham2k:// links open this copy of the app',
 			'settings.developer.registerUrlSchemesDone' => 'this copy now opens com.ham2k:// links',
@@ -9842,8 +9862,6 @@ extension on TranslationsQrp {
 			'settings.developer.systemInformation' => 'system information',
 			'settings.developer.appVersion' => 'app version',
 			'settings.developer.dataFolder' => 'data folder',
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.worktree' => 'worktree',
 			'settings.developer.launchedAt' => 'started',
 			'settings.developer.loading' => '(loading…)',
@@ -10347,6 +10365,8 @@ extension on TranslationsQrp {
 			'notices.preferencesRestored' => 'the settings file could not be read, so the app restored the last good copy of it. anything you changed in your previous session may need setting again. the unreadable file is kept alongside it, named shared_preferences.corrupt-….json.',
 			'notices.preferencesResetTitle' => 'settings reset',
 			'notices.preferencesReset' => 'the settings file could not be read and there was no backup to fall back on, so the app started with its defaults. the unreadable file is kept in the app\'s data folder, named shared_preferences.corrupt-….json.',
+			_ => null,
+		} ?? switch (path) {
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} was not connected automatically',
 			'notices.autoConnectHeld' => ({required Object name}) => 'this app stopped responding the last time it started connecting to ${name}, so it left it alone this time rather than risk doing it again. check that the radio is switched on and its cable is plugged in, then press connect on it in settings.',
 			'notices.keychainMoveTitle' => 'some passwords could not be moved',
@@ -10356,8 +10376,6 @@ extension on TranslationsQrp {
 			'notices.syncAccountReplacedTitle' => 'this mac is syncing with a new account',
 			'notices.so2rSplit' => ({required Object radio}) => 'radio ${radio} is working split under so2r.',
 			'notices.so2rSplitEnd' => 'end split',
-			_ => null,
-		} ?? switch (path) {
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'failed to switch to \'${wanted}\', so \'${connected}\' is in use',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'failed to switch to \'${wanted}\'',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'the app could not bring this mac\'s sync identity along when it moved its passwords in the keychain, so the sync server put it on a new account (#${account}) and your log is syncing there now. to sync with your previous account (#${previous}) instead, link this mac to it again in sync settings.',

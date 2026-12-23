@@ -20,8 +20,10 @@ from the local CAT port, so switching pairings preserves both values.
 
 Station Configuration lists the K4 once. Adding it adds both receivers: Main
 under the device's id, which takes the logging radio as any new transceiver
-does, and Sub under `<device>/rx:sub`, which the radio pickers list as
-"K4 · Sub". Neither has a receiver setting, since which receiver an entry
+does, and Sub under `<device>/rx:sub`. The radio pickers list the K4 once:
+a set nothing else here uses takes Main, and a set picked while the other
+is on the K4 is asked, Sub offered and the other's receiver shown in use.
+The K4's editor moves a set between them. Neither has a receiver setting, since which receiver an entry
 tracks is part of its id. Editing it from any row edits the K4, Sub in use
 or not, and the connection settings it edits are both receivers', the
 row's plug connects and disconnects both, and removing the K4 removes both and

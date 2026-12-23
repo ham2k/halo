@@ -209,8 +209,8 @@ computer is its `station`, left off when the client named none (the program stan
 the 15 characters a NetBIOS name keeps; HaLo's station going by the program's name, on a computer
 with no name of its own, matches nobody.
 
-**HaLo's own station on a Flex.** "New Slice" in the radio pickers, offered while the radio has a
-slice free, registers HaLo as a GUI client of the radio (`client gui`, program `Ham2K`, station
+**HaLo's own station on a Flex.** "New Slice", offered while the radio has a slice free where a
+set is put on the radio (its picker's question, and the Slice field in its editor), registers HaLo as a GUI client of the radio (`client gui`, program `Ham2K`, station
 this computer's name or the one the Flex's editor gives it) on a connection of its own, beside the
 one bound to another station; the pool keys it `host:port#station`. The radio opens a slice and a
 panadapter for a new station by itself, and each later "New Slice" opens another with
@@ -242,8 +242,11 @@ slices are that station's, and stay.
 
 A Flex slice entry that nothing of the operator's is on — no set logs from it, no position has
 picked it, it has no picks or settings of its own — goes once its connection has settled that the
-radio is not running that slice: closed in SmartSDR, say. Slice A is the radio's own entry and
-stays; a slice a set logs from stays and says it is not open.
+radio is not running that slice: closed in SmartSDR, say. One whose own connection is not up goes
+the same way once a live connection to the radio says the slice is closed, and nothing of the
+operator's has been on it for a while; never while the radio is off, nor for a slice still open,
+whoever holds it. Slice A is the radio's own entry and stays; a slice a set logs from stays and
+says it is not open.
 
 A receiver that finds the connection dead (gone silent, or its driver says so) closes it for every
 receiver on it: released alone, the other receivers would keep the dead connection open, and its

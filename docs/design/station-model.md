@@ -594,10 +594,20 @@ Each is a full task. Nothing is visible to the operator before phase 3.
    and the radio picker listing the slices the radio has. The Flex and Everyware are verified on
    hardware, the K4 against fakes and captures only.
    *Status: the first stage is built, with the owner's order being the configured one (§ 8.1). Of
-   the second, the Flex's nodes are merged into one device, the radio picker lists the slices
-   the radio has open, or last said it had while it is off, and the slices share one connection,
-   each a facade on the radio's session (cat.md, "One connection, several receivers"). A slice
-   closed on the radio that nothing uses is dropped. Slices held by two stations (multiFLEX)
+   the second, the Flex's nodes are merged into one device, and the slices share one connection,
+   each a facade on the radio's session (cat.md, "One connection, several receivers"). A set's
+   radio picker lists a radio with several receivers once, a Flex or a K4 alike, and asks which
+   receiver only when there is a choice: the slices a live connection says the radio has open and
+   a new slice while it has one free, a K4's Main and Sub, with the other set's receiver shown and
+   not offered. A K4 nothing here uses takes its Main, and a Flex with nothing open opens a new
+   slice, without asking. What a Flex last said it had open is never offered: a slice closed since
+   would put a set on nothing. A Flex no connection has described is connected instead, on the
+   slice the set was last on, and the question comes only once the radio says that slice is not
+   open; the editor's Connect does the same for a set on the radio. The radio's editor changes the
+   receiver a set is on.
+   A slice entry nothing of the operator's is on goes once a live connection says its slice is
+   closed; one for an open slice stays, whoever holds it, since a peer or a panel may be on it
+   and the question lists each open slice once, entry or not. Slices held by two stations (multiFLEX)
    ride a connection each, bound to its station, since a key, the power and a DAX channel are
    each the bound station's own (cat.md, "A Flex with several stations").*
 5. **Split, a second receiver, diversity** (§ 5.2). New in the app's VFO, the drivers and the

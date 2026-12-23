@@ -3525,6 +3525,15 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String flexSliceAt({required Object letter, required Object station}) => 'SLICE ${letter} AT ${station}';
 	@override String get flexNewSlice => 'NEW SLICE';
 	@override String get flexNewSliceRefused => 'THE RADIO DID NOT OPEN A NEW SLICE';
+	@override String slicePickTitle({required Object name}) => 'WHICH SLICE OF ${name}?';
+	@override String receiverPickTitle({required Object name}) => 'WHICH RECEIVER OF ${name}?';
+	@override String receiverInUseBy({required Object radio}) => 'IN USE BY RADIO ${radio}';
+	@override String get noMoreSlices => 'THIS APP IS ALREADY USING EVERY SLICE THIS RADIO CAN OPEN.';
+	@override String get noMoreReceivers => 'THIS APP IS ALREADY USING EVERY RECEIVER THIS RADIO HAS.';
+	@override String get sliceField => 'SLICE';
+	@override String get receiverField => 'RECEIVER';
+	@override String sliceForRadio({required Object radio}) => 'SLICE FOR RADIO ${radio}';
+	@override String receiverForRadio({required Object radio}) => 'RECEIVER FOR RADIO ${radio}';
 	@override String get flexCloseSliceRefused => 'THE RADIO DID NOT CLOSE THE SLICE';
 	@override String get flexStationRefused => 'THE RADIO REFUSED THIS APP AS A STATION';
 	@override String flexSliceOtherStation({required Object station}) => 'NOT KEYED: STILL TRYING TO REACH ${station}, WHO CONTROLS THE SLICE';
@@ -8967,6 +8976,15 @@ extension on TranslationsQro {
 			'settings.station.flexSliceAt' => ({required Object letter, required Object station}) => 'SLICE ${letter} AT ${station}',
 			'settings.station.flexNewSlice' => 'NEW SLICE',
 			'settings.station.flexNewSliceRefused' => 'THE RADIO DID NOT OPEN A NEW SLICE',
+			'settings.station.slicePickTitle' => ({required Object name}) => 'WHICH SLICE OF ${name}?',
+			'settings.station.receiverPickTitle' => ({required Object name}) => 'WHICH RECEIVER OF ${name}?',
+			'settings.station.receiverInUseBy' => ({required Object radio}) => 'IN USE BY RADIO ${radio}',
+			'settings.station.noMoreSlices' => 'THIS APP IS ALREADY USING EVERY SLICE THIS RADIO CAN OPEN.',
+			'settings.station.noMoreReceivers' => 'THIS APP IS ALREADY USING EVERY RECEIVER THIS RADIO HAS.',
+			'settings.station.sliceField' => 'SLICE',
+			'settings.station.receiverField' => 'RECEIVER',
+			'settings.station.sliceForRadio' => ({required Object radio}) => 'SLICE FOR RADIO ${radio}',
+			'settings.station.receiverForRadio' => ({required Object radio}) => 'RECEIVER FOR RADIO ${radio}',
 			'settings.station.flexCloseSliceRefused' => 'THE RADIO DID NOT CLOSE THE SLICE',
 			'settings.station.flexStationRefused' => 'THE RADIO REFUSED THIS APP AS A STATION',
 			'settings.station.flexSliceOtherStation' => ({required Object station}) => 'NOT KEYED: STILL TRYING TO REACH ${station}, WHO CONTROLS THE SLICE',
@@ -9319,6 +9337,8 @@ extension on TranslationsQro {
 			'settings.station.yaesuTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.yaesuTroubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **CAT RTS MUST BE OFF AT THE RADIO.** WITH IT ON, THE RADIO WAITS FOR A HANDSHAKE LINE THE APP KEEPS LOW. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES THAT SAME LINE IS PTT, SO RAISING IT WOULD KEY YOUR TRANSMITTER. ON THE RADIO\'S OWN USB PORT, **HOLD RTS HIGH** UNDER ADVANCED SETTINGS IS THE ALTERNATIVE. WHERE THAT SETTING LIVES DIFFERS BY MODEL (MENU **05-08** ON AN FT-891).\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n- **MODES FOLLOW THE FT-891\'S TABLE.** MOST OF THE YAESU LINE MATCHES IT, BUT A RADIO THAT NUMBERS ITS MODES DIFFERENTLY WILL SHOW AND SET THE WRONG ONE FOR THOSE. THE FREQUENCY IS UNAFFECTED.',
 			'settings.station.ftdx3000Troubleshooting' => '**MENU 037 CAT SELECT MUST BE USB** FOR CAT OVER THE RADIO\'S USB PORT; SET TO RS232C, CAT IS ON THE JACK ON THE BACK.\n\nTHIS ENTRY WAS WRITTEN FROM PUBLISHED CAT DOCUMENTATION AND HAS NOT BEEN RUN AGAINST AN FTDX3000. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.yaesuRs232Troubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **THE CAT JACK IS RS-232.** IT NEEDS A USB-TO-SERIAL ADAPTER AND A STRAIGHT-THROUGH DB-9 CABLE — A NULL-MODEM CABLE SWAPS THE LINES, AND THE RADIO NEVER RECEIVES A THING.\n- **CAT RTS MUST BE OFF AT THE RADIO.** WITH IT ON, THE RADIO WAITS FOR A HANDSHAKE LINE THE APP KEEPS LOW UNLESS **HOLD RTS HIGH** IS ON UNDER ADVANCED SETTINGS.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n\nTHIS ENTRY WAS WRITTEN FROM PUBLISHED CAT DOCUMENTATION AND HAS NOT BEEN RUN AGAINST ONE OF THESE RADIOS. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.yaesuUsbTroubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **USE THE FIRST OF THE RADIO\'S TWO USB PORTS.** CAT IS NORMALLY ON THE FIRST (THE **ENHANCED** COM PORT ON WINDOWS); THE SECOND (**STANDARD**) IS FOR PTT AND KEYING. THE PICKER POINTS AT THE FIRST WHEREVER IT CAN TELL THE TWO APART.\n- **CAT RTS OFF AT THE RADIO, OR HOLD RTS HIGH ON.** WITH THE RADIO\'S **CAT RTS** MENU ON, IT STAYS SILENT WHILE RTS IS LOW — IT MAY ANSWER ONCE AS THE PORT OPENS, THEN NOTHING. PICKING THE RADIO\'S OWN USB PORT TURNS ON **HOLD RTS HIGH** UNDER ADVANCED SETTINGS. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES RTS IS PTT, AND HOLDING IT HIGH KEYS YOUR TRANSMITTER: TURN CAT RTS OFF AT THE RADIO INSTEAD.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.k4SerialNotes' => 'CONNECT THE K4’S REAR USB-B (PC) SOCKET. EITHER USB-PC1 OR USB-PC2 WORKS FOR CAT; CHOOSE AN UNUSED PORT AND MATCH ITS SERIAL USB-PCN: BAUD RATE SETTING ON THE RADIO. THIS APP PREFILLS 38400; CHANGE IT IF NEEDED. ANOTHER APPLICATION MUST USE THE OTHER PORT OR ETHERNET.\n\nTHIS CONNECTION CONTROLS THE RADIO AND ITS KEYERS; IT DOES NOT SEND AUDIO TO THIS APP.',
@@ -9328,8 +9348,6 @@ extension on TranslationsQro {
 			'settings.station.k4ReceiverMain' => 'MAIN',
 			'settings.station.k4ReceiverSub' => 'SUB',
 			'settings.station.k4SubReceiverOff' => 'THE K4 SUB RECEIVER IS OFF',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.k4RemotePasswordRequired' => 'ENTER THE K4’S NETWORK PASSWORD TO CONNECT SECURELY.',
 			'settings.station.k4RemoteHandshakeFailed' => 'THE K4 COULD NOT ESTABLISH A SECURE CONNECTION. CHECK ITS NETWORK PASSWORD AND REMOTE ACCESS SETTINGS.',
 			'settings.station.k4RemoteUnreachable' => 'THE K4’S SECURE CONNECTION COULD NOT BE REACHED. CHECK ITS ADDRESS, PORT AND REMOTE ACCESS SETTINGS.',
@@ -9833,6 +9851,8 @@ extension on TranslationsQro {
 			'settings.developer.noPatchInstalled' => 'NO CODE PUSH INSTALLED — RUNNING THE RELEASE BINARY.',
 			'settings.developer.runningPatch' => ({required Object patch}) => 'RUNNING CODE PUSH #${patch}.',
 			'settings.developer.deepLinks' => 'DEEP LINKS',
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.registerUrlSchemes' => 'REGISTER URL SCHEMES',
 			'settings.developer.registerUrlSchemesDescription' => 'LET COM.HAM2K:// LINKS OPEN THIS COPY OF THE APP',
 			'settings.developer.registerUrlSchemesDone' => 'THIS COPY NOW OPENS COM.HAM2K:// LINKS',
@@ -9842,8 +9862,6 @@ extension on TranslationsQro {
 			'settings.developer.systemInformation' => 'SYSTEM INFORMATION',
 			'settings.developer.appVersion' => 'APP VERSION',
 			'settings.developer.dataFolder' => 'DATA FOLDER',
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.worktree' => 'WORKTREE',
 			'settings.developer.launchedAt' => 'STARTED',
 			'settings.developer.loading' => '(LOADING…)',
@@ -10347,6 +10365,8 @@ extension on TranslationsQro {
 			'notices.preferencesRestored' => 'THE SETTINGS FILE COULD NOT BE READ, SO THE APP RESTORED THE LAST GOOD COPY OF IT. ANYTHING YOU CHANGED IN YOUR PREVIOUS SESSION MAY NEED SETTING AGAIN. THE UNREADABLE FILE IS KEPT ALONGSIDE IT, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
 			'notices.preferencesResetTitle' => 'SETTINGS RESET',
 			'notices.preferencesReset' => 'THE SETTINGS FILE COULD NOT BE READ AND THERE WAS NO BACKUP TO FALL BACK ON, SO THE APP STARTED WITH ITS DEFAULTS. THE UNREADABLE FILE IS KEPT IN THE APP\'S DATA FOLDER, NAMED SHARED_PREFERENCES.CORRUPT-….JSON.',
+			_ => null,
+		} ?? switch (path) {
 			'notices.autoConnectHeldTitle' => ({required Object name}) => '${name} WAS NOT CONNECTED AUTOMATICALLY',
 			'notices.autoConnectHeld' => ({required Object name}) => 'THIS APP STOPPED RESPONDING THE LAST TIME IT STARTED CONNECTING TO ${name}, SO IT LEFT IT ALONE THIS TIME RATHER THAN RISK DOING IT AGAIN. CHECK THAT THE RADIO IS SWITCHED ON AND ITS CABLE IS PLUGGED IN, THEN PRESS CONNECT ON IT IN SETTINGS.',
 			'notices.keychainMoveTitle' => 'SOME PASSWORDS COULD NOT BE MOVED',
@@ -10356,8 +10376,6 @@ extension on TranslationsQro {
 			'notices.syncAccountReplacedTitle' => 'THIS MAC IS SYNCING WITH A NEW ACCOUNT',
 			'notices.so2rSplit' => ({required Object radio}) => 'RADIO ${radio} IS WORKING SPLIT UNDER SO2R.',
 			'notices.so2rSplitEnd' => 'END SPLIT',
-			_ => null,
-		} ?? switch (path) {
 			'notices.antennaRouteRefused' => ({required Object wanted, required Object connected}) => 'FAILED TO SWITCH TO \'${wanted}\', SO \'${connected}\' IS IN USE',
 			'notices.antennaRouteRefusedNone' => ({required Object wanted}) => 'FAILED TO SWITCH TO \'${wanted}\'',
 			'notices.syncAccountReplaced' => ({required Object account, required Object previous}) => 'THE APP COULD NOT BRING THIS MAC\'S SYNC IDENTITY ALONG WHEN IT MOVED ITS PASSWORDS IN THE KEYCHAIN, SO THE SYNC SERVER PUT IT ON A NEW ACCOUNT (#${account}) AND YOUR LOG IS SYNCING THERE NOW. TO SYNC WITH YOUR PREVIOUS ACCOUNT (#${previous}) INSTEAD, LINK THIS MAC TO IT AGAIN IN SYNC SETTINGS.',
