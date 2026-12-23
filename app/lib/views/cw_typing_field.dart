@@ -77,12 +77,6 @@ class _CwTypingFieldState extends State<CwTypingField> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = LoggingColors.fromTheme(theme).accent;
-    final style = theme.textTheme.bodyMedium ?? const TextStyle();
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: accent),
-    );
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -100,25 +94,18 @@ class _CwTypingFieldState extends State<CwTypingField> {
         child: TextField(
           controller: _controller,
           focusNode: _focus,
-          style: style,
+          // The logging fields' face: what goes out reads letter by letter.
+          style: haloMonoStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           enableSuggestions: false,
           textInputAction: TextInputAction.send,
           inputFormatters: [_KeyingFormatter(widget.typing, _format)],
-          // As tall as the room it is given — the keyer control's panel
-          // gives it the message buttons' — with the text centred in it.
-          textAlignVertical: TextAlignVertical.center,
-          // Outlined like the message buttons, with their corners and
-          // colour.
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
-            border: border,
-            enabledBorder: border,
-            focusedBorder: border.copyWith(borderSide: BorderSide(color: accent, width: 2)),
-            hintText: context.t.settings.radio.cwMessages.keyboardField,
-            hintStyle: style.copyWith(color: style.color?.withValues(alpha: 0.38)),
+          decoration: poloFieldDecoration(
+            context,
+            context.t.settings.radio.cwMessages.keyboardField,
+            labelColor: LoggingColors.fromTheme(theme).text,
+            labelMaxLines: 1,
           ),
           onSubmitted: (_) => widget.typing.finish(),
         ),

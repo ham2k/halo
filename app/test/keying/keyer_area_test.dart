@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
-import 'package:halo_widgets/halo_widgets.dart' show EsmFacts, HaloDialog, MdiIcons;
+import 'package:halo_widgets/halo_widgets.dart' show EsmFacts, HaloDialog, LayoutDensity, LoggingColors, MdiIcons;
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/cw_live_typing.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
@@ -669,12 +669,15 @@ void main() {
       expect(outline.side.color, onAccent);
 
       // Keyboard mode's field has a ground of its own, not the panel's, and
-      // there the accent is the color that reads: the panel hands it back.
+      // there the logging text is the color that reads: the panel's ink on
+      // it is the accent's contrast, lost on the field's fill.
       await tester.tap(find.byIcon(MdiIcons.keyboardOutline));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final typed = tester.widget<TextField>(inPanel(find.byType(TextField))).decoration!;
-      expect((typed.enabledBorder! as OutlineInputBorder).borderSide.color, accent);
+      final text = LoggingColors.fromTheme(Theme.of(tester.element(find.byType(KeyerControls)))).text;
+      expect(text, isNot(onAccent), reason: 'sanity');
+      expect(typed.floatingLabelStyle!.color, text);
       await tester.pump(const Duration(seconds: 62));
     });
 
@@ -946,8 +949,12 @@ void main() {
 
     /// What the logging panel puts around them: a call field holding the
     /// focus, and Space bound panel-wide to advance to the next field.
-    Widget panelHost() => TranslationProvider(
+    Widget panelHost({double textScale = 1}) => TranslationProvider(
       child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(
           body: CallbackShortcuts(
             bindings: {const SingleActivator(LogicalKeyboardKey.space): () => advanced++},
@@ -955,7 +962,17 @@ void main() {
               children: [
                 TextField(focusNode: callFocus, autofocus: true),
                 FyiArea(services: services, keyer: true),
-                KeyerControls(services: services, phone: false, onSendMessage: (n, radio) => sent.add(n)),
+                // An open control's panel: a field's height at least, its
+                // content centred in it.
+                Builder(
+                  builder: (context) => ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: LayoutDensity.metricsOf(context).controlPanelMinHeight),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: KeyerControls(services: services, phone: false, onSendMessage: (n, radio) => sent.add(n)),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -996,7 +1013,31 @@ void main() {
       expect(field(), findsOneWidget);
       expect(button('CQ').hitTestable(), findsNothing, reason: 'under the field');
       expect(tester.getTopLeft(find.byIcon(MdiIcons.repeatOff)), repeatAt);
-      expect(tester.getSize(field()).height, tester.getSize(find.ancestor(of: button('CQ'), matching: find.byType(Material)).first).height);
+      // The buttons are shorter than a field: squeezed to their height, the
+      // field's label runs into what is typed.
+      await tester.enterText(field(), 'cq');
+      await tester.pump();
+      expect(
+        tester.getRect(find.descendant(of: field(), matching: find.text('Type to send'))).bottom,
+        lessThanOrEqualTo(tester.getRect(find.descendant(of: field(), matching: find.byType(EditableText))).top),
+      );
+      await tester.pump(const Duration(seconds: 62));
+    });
+
+    // The room an open panel keeps is a field's height at the normal text
+    // size; a larger one makes the field taller than that, and a field held
+    // to the room is cut at its top and bottom: the label, and the focus
+    // underline, gone.
+    testWidgets('with a larger text size, the field stands at its whole height', (tester) async {
+      await connectPlaceholder(tester);
+      await messages({1: ('CQ CQ DE N0DEV K', 'CQ')});
+      await tester.pumpWidget(panelHost(textScale: 2));
+      await tester.tap(find.byIcon(MdiIcons.keyboardOutline));
+      await tester.pump();
+      final room = tester.getRect(find.byType(KeyerControls));
+      final rect = tester.getRect(field());
+      expect(rect.top, greaterThanOrEqualTo(room.top));
+      expect(rect.bottom, lessThanOrEqualTo(room.bottom));
       await tester.pump(const Duration(seconds: 62));
     });
 

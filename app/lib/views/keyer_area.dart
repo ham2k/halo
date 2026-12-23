@@ -31,6 +31,7 @@ import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -406,18 +407,15 @@ class KeyerControls extends StatelessWidget {
                         valueListenable: keyer.cwTyping,
                         builder: (context, typing, buttons) => typing == null
                             ? buttons!
-                            : Stack(
-                                children: [
-                                  Visibility(visible: false, maintainSize: true, maintainAnimation: true, maintainState: true, child: buttons!),
-                                  // Short of the last button's gap to what follows.
-                                  Positioned.fill(
-                                    right: Space.sm,
-                                    child: Theme(
-                                      data: theme,
-                                      child: CwTypingField(key: ObjectKey(typing), typing: typing),
-                                    ),
-                                  ),
-                                ],
+                            : _OverButtons(
+                                minHeight: LayoutDensity.metricsOf(context).controlPanelMinHeight,
+                                // Short of the last button's gap to what follows.
+                                endGap: Space.sm,
+                                buttons: Visibility(visible: false, maintainSize: true, maintainAnimation: true, maintainState: true, child: buttons!),
+                                field: Theme(
+                                  data: theme,
+                                  child: CwTypingField(key: ObjectKey(typing), typing: typing),
+                                ),
                               ),
                         child: _MessageButtons(
                           services: services,
@@ -807,6 +805,108 @@ class _MessageButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keyboard mode's field over the message buttons: at the buttons' width,
+/// short of [endGap], so what follows them stays where it is, and as tall
+/// as the taller of the two and [minHeight] — the room every open panel
+/// keeps for one text field — with both centred in that height.
+///
+/// Neither child alone can size it. Sized by the buttons, which are shorter
+/// than a field, the field's label runs into its text; held to [minHeight],
+/// which is a field's height only at the normal text size, a larger text
+/// size cuts the field at its top and bottom. And a text field takes all the
+/// width it is offered, so it cannot be the one that sets the width.
+class _OverButtons extends MultiChildRenderObjectWidget {
+  final double minHeight;
+  final double endGap;
+
+  _OverButtons({required Widget buttons, required Widget field, required this.minHeight, required this.endGap}) : super(children: [buttons, field]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderOverButtons(minHeight, endGap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOverButtons renderObject) {
+    renderObject
+      ..minHeight = minHeight
+      ..endGap = endGap;
+  }
+}
+
+class _OverButtonsParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderOverButtons extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _OverButtonsParentData>, RenderBoxContainerDefaultsMixin<RenderBox, _OverButtonsParentData> {
+  _RenderOverButtons(this._minHeight, this._endGap);
+
+  double _minHeight;
+  set minHeight(double value) {
+    if (value == _minHeight) return;
+    _minHeight = value;
+    markNeedsLayout();
+  }
+
+  double _endGap;
+  set endGap(double value) {
+    if (value == _endGap) return;
+    _endGap = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _buttons => firstChild!;
+  RenderBox get _field => childAfter(firstChild!)!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _OverButtonsParentData) child.parentData = _OverButtonsParentData();
+  }
+
+  BoxConstraints _fieldConstraints(double width, BoxConstraints constraints) {
+    final fieldWidth = (width - _endGap).clamp(0.0, double.infinity);
+    return BoxConstraints(minWidth: fieldWidth, maxWidth: fieldWidth, maxHeight: constraints.maxHeight);
+  }
+
+  Size _sizeFor(BoxConstraints constraints, Size buttons, Size field) =>
+      constraints.constrain(Size(buttons.width, [_minHeight, buttons.height, field.height].reduce((a, b) => a > b ? a : b)));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final buttons = _buttons.getDryLayout(constraints.loosen());
+    final width = constraints.constrainWidth(buttons.width);
+    return _sizeFor(constraints, buttons, _field.getDryLayout(_fieldConstraints(width, constraints)));
+  }
+
+  @override
+  void performLayout() {
+    _buttons.layout(constraints.loosen(), parentUsesSize: true);
+    final width = constraints.constrainWidth(_buttons.size.width);
+    _field.layout(_fieldConstraints(width, constraints), parentUsesSize: true);
+    size = _sizeFor(constraints, _buttons.size, _field.size);
+    for (final child in [_buttons, _field]) {
+      (child.parentData! as _OverButtonsParentData).offset = Offset(0, (size.height - child.size.height) / 2);
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _buttons.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _buttons.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      [_minHeight, _buttons.getMinIntrinsicHeight(width), _field.getMinIntrinsicHeight(width - _endGap)].reduce((a, b) => a > b ? a : b);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      [_minHeight, _buttons.getMaxIntrinsicHeight(width), _field.getMaxIntrinsicHeight(width - _endGap)].reduce((a, b) => a > b ? a : b);
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
 }
 
 /// A row of message buttons, scrolled sideways by dragging it with a mouse
