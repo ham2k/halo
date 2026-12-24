@@ -643,6 +643,38 @@ void main() {
     expect(find.text('Icom IC-705'), findsOneWidget);
   });
 
+  // An antenna is equipment whatever is logged: the wiring, the rotators and the antenna commands
+  // read it. A plain key only matters to the QSOs it is logged on, so it waits for that.
+  testWidgets('the catalogue offers a New Antenna whatever is tracked, and a New Key only while the key is', (tester) async {
+    final services = await pumpSettings(tester);
+    final st = t.settings.station;
+    await services.settings.setTrackStationInfo(false);
+    await openAddDialog(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'new');
+    await tester.pump();
+    expect(find.text(st.newAntenna), findsOneWidget);
+    expect(find.text(st.newKey), findsNothing);
+    Navigator.of(tester.element(find.text(st.newAntenna))).pop();
+    await tester.pumpAndSettle();
+
+    // Tracking the antenna alone says nothing about a key.
+    await services.settings.setTrackStationInfo(true);
+    await services.settings.setStationInfoTrackedFields({'antenna'});
+    await openAddDialog(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'new');
+    await tester.pump();
+    expect(find.text(st.newAntenna), findsOneWidget);
+    expect(find.text(st.newKey), findsNothing);
+    Navigator.of(tester.element(find.text(st.newAntenna))).pop();
+    await tester.pumpAndSettle();
+
+    await services.settings.setStationInfoTrackedFields({'key'});
+    await openAddDialog(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'new');
+    await tester.pump();
+    expect(find.text(st.newKey), findsOneWidget);
+  });
+
   testWidgets('a shelf heading is styled like a Settings category, not like a plain band', (tester) async {
     // Same kind of thing, one pane apart: a shelf of rows under a band that
     // folds. Two styles for that would read as two mechanisms, so the heading

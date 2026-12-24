@@ -242,10 +242,16 @@ void main() {
             {'filename': 'a.adi', 'content': 'one'},
             {'filename': 'b.adi', 'content': 'two'},
           ]);
-          await Future<void>.delayed(const Duration(milliseconds: 100));
         });
+        // The prompt follows real file reads, which a loaded machine slows past any fixed wait:
+        // keep letting them run until it is up, up to a bound that fails rather than hangs.
+        final prompt = find.text(t.operation.export.replace(count: 1, names: 'a.adi'));
+        for (var i = 0; i < 250 && prompt.evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump();
+        }
         await tester.pumpAndSettle();
-        expect(find.text(t.operation.export.replace(count: 1, names: 'a.adi')), findsOneWidget);
+        expect(prompt, findsOneWidget);
         await tester.tap(find.text(replace ? t.operation.export.replaceConfirm : t.common.cancel));
         await tester.pumpAndSettle();
 

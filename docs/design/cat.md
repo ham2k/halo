@@ -1153,7 +1153,9 @@ indistinguishable.
 **The Station page is what is in use**: the current configuration, then CAT Control Preferences, whose
 first row, Equipment Inventory, opens everything the station is made of in a pane of its own, with
 Add Equipment in its header. That pane lists every device open under a plain heading per kind, with a
-search box above that narrows it by name, connection and model. The page lists no device it does not use, since every picker on it adds
+search box above that narrows it by name, connection and model. Add Equipment always offers a New
+Antenna, since the wiring, the rotators and the antenna commands read antennas whatever is logged; a
+New Key only while the key is tracked on QSOs, the one thing that reads it. The page lists no device it does not use, since every picker on it adds
 what it lists:
 
 **Every list that picks equipment ends in "Add New…"** — the radio menus, the antenna, key, GPS,

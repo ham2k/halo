@@ -245,15 +245,14 @@ class StationPanel extends StatelessWidget {
     }
   }
 
-  /// The Add Equipment pane's contents. A picker's [categories] list antennas and keys whatever
-  /// the station tracks: the operator asking for one in a list has said they want it.
+  /// The Add Equipment pane's contents. A picker's [categories] list keys whatever the station
+  /// tracks: the operator asking for one in a list has said they want it.
   AddEquipmentDialog _addDialog({required bool showDiscovery, Set<String>? categories, bool Function(EquipmentType type)? accepts}) => AddEquipmentDialog(
     cat: _cat,
     showDiscovery: showDiscovery,
     categories: categories,
     accepts: accepts,
-    showAntennaAndKey:
-        categories != null || services.settings.trackStationInfo && services.settings.stationInfoTrackedFields.any((f) => f == 'antenna' || f == 'key'),
+    showKey: categories != null || services.settings.trackStationInfo && services.settings.stationInfoTrackedFields.contains('key'),
     showSdr: services.settings.experimentEnabled('fall') /* stored key, see experiments.yaml */,
     showSo2rSwitch: services.settings.experimentEnabled('so2r') /* stored key, see experiments.yaml */,
     showMidi: services.settings.experimentEnabled('midi') /* stored key, see experiments.yaml */,

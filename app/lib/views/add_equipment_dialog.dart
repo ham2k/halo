@@ -36,10 +36,12 @@ class AddEquipmentDialog extends StatefulWidget {
   /// which case the section is absent rather than permanently empty.
   final bool showDiscovery;
 
-  /// Whether the operator has opted to track an antenna or a key against
-  /// QSOs — see [SettingsService.stationInfoTrackedFields]. Off, the "Other
-  /// Equipment" section would only ever grow a list nothing reads.
-  final bool showAntennaAndKey;
+  /// Whether "Other Equipment" offers a plain key (a paddle on the desk): only
+  /// the key logged against QSOs reads one — see
+  /// [SettingsService.stationInfoTrackedFields] — so off, it would grow a list
+  /// nothing reads. An antenna is always offered: the wiring, the rotators and
+  /// the antenna commands read it whatever is logged.
+  final bool showKey;
 
   /// Whether "Other Equipment" offers the SDR receivers — behind `EXP SDR`.
   final bool showSdr;
@@ -69,7 +71,7 @@ class AddEquipmentDialog extends StatefulWidget {
     super.key,
     required this.cat,
     required this.showDiscovery,
-    required this.showAntennaAndKey,
+    required this.showKey,
     this.showSdr = false,
     this.showSo2rSwitch = false,
     this.showMidi = false,
@@ -91,7 +93,8 @@ class AddEquipmentDialog extends StatefulWidget {
 
   bool _offers(EquipmentModel model) {
     if (developmentToolModelKeys.contains(model.key)) return showDevelopmentTools;
-    if (identical(model, antennaModel) || identical(model, keyModel)) return showAntennaAndKey;
+    if (identical(model, keyModel)) return showKey;
+    if (identical(model, antennaModel)) return true;
     if (identical(model, midiControllerModel)) return showMidi;
     if (sdrModels.contains(model)) return showSdr;
     if (model.category == kCategorySo2rSwitch) return showSo2rSwitch;
