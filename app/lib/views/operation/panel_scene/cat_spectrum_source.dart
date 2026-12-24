@@ -197,7 +197,7 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
       cat.vfoFreqKHzFor(uuid),
       state.vfo.freqKHz,
       state.vfo.mode,
-      if (live) ...[state.passband?.lowHz, state.passband?.highHz, state.telemetry.transmitting],
+      if (live) ...[state.passband?.lowHz, state.passband?.highHz, state.telemetry.transmitting, state.ritXit],
       if (_keyed(uuid, live)) cat.pttHeldOn(uuid),
     ];
   }

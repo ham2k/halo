@@ -34,8 +34,11 @@ import 'package:ham2k_logger/services/cat/spectrum.dart';
 import 'package:ham2k_logger/services/cat/transport.dart';
 import 'package:ham2k_logger/services/cat/transports/websocket_transport.dart';
 
-class _FakeSink implements EquipmentSink, SpectrumSink, BinaryFramesSink, TuneCarrierSink, MonitorLevelSink {
+class _FakeSink implements EquipmentSink, SpectrumSink, BinaryFramesSink, TuneCarrierSink, MonitorLevelSink, RitXitSink {
   final sent = <String>[];
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
   final monitorLevels = <double?>[];
   final readings = <VfoReading>[];
   final power = <num>[];
@@ -316,6 +319,56 @@ void main() {
     });
   });
 
+  group('RIT and XIT', () {
+    test("are the receiver's, each with an offset of its own, once the server has said all four", () {
+      // Shown before all four are known, a switch not yet said would read as off.
+      session.feed('rit_enable:0,true;rit_offset:0,-150;xit_enable:0,false;');
+      expect(sink.ritXits, isEmpty);
+      // Another receiver's are not this one's.
+      session.feed('xit_offset:1,700;xit_offset:0,200;');
+      expect(sink.ritXits, [const RitXit(rit: true, ritHz: -150, xitHz: 200)]);
+      session.feed('xit_enable:0,true;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: -150, xit: true, xitHz: 200));
+    });
+
+    test('a set sends only what differs, reads each back, and a read-back that differs stands', () {
+      session.feed('rit_enable:0,false;rit_offset:0,0;xit_enable:0,false;xit_offset:0,0;');
+      sink.sent.clear();
+      session.setRitXit(const RitXit(rit: true, ritHz: 120));
+      expect(sink.sent, ['RIT_ENABLE:0,true;', 'RIT_ENABLE:0;', 'RIT_OFFSET:0,120;', 'RIT_OFFSET:0;']);
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 120), reason: 'reported as set, before the server says so');
+      // Dropped inside another client's hold: the read-back is what the receiver has.
+      session.feed('rit_offset:0,0;');
+      expect(sink.ritXits.last, const RitXit(rit: true));
+      sink.sent.clear();
+      session.setRitXit(const RitXit(rit: true));
+      expect(sink.sent, isEmpty);
+    });
+
+    // A held key's sets outrun the server's answers: an answer to an earlier one, taken, pulls
+    // the offset back and the next step starts there. Whether or not the server also echoes each
+    // set, the last read-back stands, so a set another client's hold dropped still shows.
+    test('a held key steps from each step, and the last read-back stands', () {
+      session.feed('rit_enable:0,true;rit_offset:0,0;xit_enable:0,false;xit_offset:0,0;');
+      session.setRitXit(const RitXit(rit: true, ritHz: 10));
+      session.setRitXit(const RitXit(rit: true, ritHz: 20));
+      session.feed('rit_offset:0,10;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 20), reason: "the first set's answer predates the second");
+      session.setRitXit(const RitXit(rit: true, ritHz: 30));
+      session.feed('rit_offset:0,20;rit_offset:0,30;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 30));
+      session.setRitXit(const RitXit(rit: true, ritHz: 40));
+      session.feed('rit_offset:0,30;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 30), reason: 'the last read-back stands: the set was dropped');
+    });
+
+    test('nothing is set before the server has said them', () {
+      // Set from nothing, a change of one would switch off what the receiver has on.
+      session.setRitXit(const RitXit(rit: true));
+      expect(sink.sent, isEmpty);
+    });
+  });
+
   group('staying alive', () {
     test('connecting asks for the state and turns the meters on', () {
       session.startUpdates();
@@ -329,6 +382,10 @@ void main() {
         'DDS:0;',
         'MON_VOLUME;',
         'MON_ENABLE;',
+        'RIT_ENABLE:0;',
+        'RIT_OFFSET:0;',
+        'XIT_ENABLE:0;',
+        'XIT_OFFSET:0;',
         'RX_SENSORS_ENABLE:true,250;',
         'TX_SENSORS_ENABLE:true,250;',
       ]);

@@ -23,7 +23,11 @@ import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import '../support/fake_clock.dart';
 
-class _FakeSink implements EquipmentSink, MonitorLevelSink, RadioVolumeSink {
+class _FakeSink implements EquipmentSink, MonitorLevelSink, RadioVolumeSink, RitXitSink {
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
+
   final volumes = <double?>[];
   @override
   void reportRadioVolume(RadioVolume output, double? level) => volumes.add(level);
@@ -93,6 +97,9 @@ extension on RigctldSession {
 /// every extended answer — so this is about keeping those assertions about
 /// the poll they are describing. The watch has its own tests below.
 RigctldSession _stateOnlySession(EquipmentSink sink) => RigctldSession(sink, const {telemetryIntervalConfigKey: 600000});
+
+/// RIT and XIT, read on a connection's first poll and a fraction as often after.
+const _firstPollRitXit = ['+j\n', '+z\n', '+u RIT\n', '+u XIT\n'];
 
 void main() {
   group('mode names', () {
@@ -361,7 +368,7 @@ void main() {
       // `f` answers with a bare number indistinguishable from a plain `m`'s
       // passband line without order bookkeeping.
       session.feed('ChkVFO: 0\n');
-      expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
+      expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', ..._firstPollRitXit, '+l AF\n', '+s\n']);
       session.teardown();
     });
 
@@ -372,7 +379,7 @@ void main() {
         session.startUpdates();
         sink.sent.clear();
         async.elapse(kPollSlow + const Duration(milliseconds: 10));
-        expect(sink.sent, ['+f\n', '+m\n', '+l AF\n', '+s\n']);
+        expect(sink.sent, ['+f\n', '+m\n', ..._firstPollRitXit, '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -432,7 +439,7 @@ void main() {
         final session = _stateOnlySession(sink);
         session.startUpdates();
         session.feed('RPRT -4\n');
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', ..._firstPollRitXit, '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -447,7 +454,7 @@ void main() {
         async.elapse(const Duration(milliseconds: 1900));
         expect(sink.sent, ['+\\chk_vfo\n']);
         async.elapse(const Duration(milliseconds: 200));
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', ..._firstPollRitXit, '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -523,7 +530,7 @@ void main() {
         session.startUpdates();
         expect(sink.sent, ['+\\chk_vfo\n'], reason: 'asked again, not assumed from the last connection');
         session.feed('ChkVFO: 0\n');
-        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', '+l AF\n', '+s\n']);
+        expect(sink.sent, ['+\\chk_vfo\n', '+f\n', '+m\n', ..._firstPollRitXit, '+l AF\n', '+s\n']);
         session.teardown();
       });
     });
@@ -1190,6 +1197,121 @@ void main() {
         session.setAfGain(0.5);
         expect(sink.sent.last, 'L AF 0.500\n');
         expect(sink.volumes.last, isNull, reason: 'set, and not shown');
+        session.teardown();
+      });
+    });
+  });
+
+  group('RIT and XIT', () {
+    test('are each offset, and switched by the RIT and XIT functions', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 1\n');
+        expect(sink.sent, containsAll(['+j currVFO\n', '+z currVFO\n', '+u currVFO RIT\n', '+u currVFO XIT\n']));
+        // Shown only once all four are read: a switch not yet said would read as off.
+        session.feed('get_rit: currVFO\nRIT: 150\nRPRT 0\nget_xit: currVFO\nXIT: -300\nRPRT 0\nget_func: currVFO:RIT\n1\nRPRT 0\n');
+        expect(sink.ritXits, isEmpty);
+        session.feed('get_func: currVFO:XIT\n0\nRPRT 0\n');
+        expect(sink.ritXits, [const RitXit(rit: true, ritHz: 150, xitHz: -300)]);
+        session.teardown();
+      });
+    });
+
+    test('a set sends only what differs, then reads them back', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nRIT: 0\nXIT: 0\nget_func: RIT\n0\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        sink.sent.clear();
+        session.setRitXit(const RitXit(xit: true, xitHz: 200));
+        expect(sink.sent, ['Z 200\n', 'U XIT 1\n', ..._firstPollRitXit]);
+        expect(sink.ritXits.last, const RitXit(xit: true, xitHz: 200), reason: 'reported as set, before the read-back');
+        session.teardown();
+      });
+    });
+
+    test('without the functions, a clarifier is on while it is offset, and off sets the offset to 0', () {
+      // A backend with no RIT function switches RIT by its offset: a switch read from nothing would
+      // never show it on, and an off that left the offset would leave it on.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nRIT: 120\nXIT: 0\nget_func: RIT\nRPRT -11\nget_func: XIT\nRPRT -11\n');
+        // XIT off at 0 has nothing to send to come on; RIT, offset, can still be switched off.
+        expect(sink.ritXits, [const RitXit(rit: true, ritHz: 120, xitSwitches: false)]);
+        sink.sent.clear();
+        session.setRitXit(const RitXit(ritHz: 120));
+        expect(sink.sent.first, 'J 0\n');
+        expect(sink.sent, isNot(contains(startsWith('U '))));
+        expect(sink.ritXits.last, const RitXit(ritSwitches: false, xitSwitches: false));
+        // From 0, a nudge is how such a backend's clarifier comes on: dropped, the offset could
+        // never be moved from where it starts.
+        sink.sent.clear();
+        session.setRitXit(const RitXit(ritHz: 10, ritSwitches: false, xitSwitches: false));
+        expect(sink.sent.first, 'J 10\n');
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 10, xitSwitches: false));
+        session.teardown();
+      });
+    });
+
+    // rigctld answers in turn: the poll's +j asked before a set answers after it with the old
+    // offset. Taken, it pulls the offset back, and a held key's next step starts there.
+    test('an answer to a read asked before a set does not undo it', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\n');
+        session.setRitXit(const RitXit());
+        expect(sink.ritXits, isEmpty, reason: 'nothing read yet');
+        session.feed('RIT: 0\nXIT: 0\nget_func: RIT\n1\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        expect(sink.ritXits.last, const RitXit(rit: true));
+        // The next round of reads goes out with the fifth poll; a set made while they are on the
+        // way is answered after them.
+        sink.sent.clear();
+        for (var i = 0; i < 5 && !sink.sent.contains('+j\n'); i++) {
+          async.elapse(const Duration(seconds: 5));
+        }
+        expect(sink.sent, contains('+j\n'));
+        session.setRitXit(const RitXit(rit: true, ritHz: 50));
+        session.feed('RIT: 0\nXIT: 0\nget_func: RIT\n1\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 50));
+        session.feed('RIT: 50\nXIT: 0\nget_func: RIT\n1\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 50));
+        session.teardown();
+      });
+    });
+
+    // Left showing, the row would keep values no read moves again, with every control dead.
+    test('a backend that refuses a read it answered before takes the controls away', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nRIT: 150\nXIT: 0\nget_func: RIT\n1\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        expect(sink.ritXits.last, isNotNull);
+        session.feed('get_rit:\nRPRT -1\n');
+        expect(sink.ritXits.last, isNull);
+        session.teardown();
+      });
+    });
+
+    test('a backend that refuses either offset is offered neither, and not asked again', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nRIT: 0\nget_xit:\nRPRT -11\nget_func: RIT\n0\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        expect(sink.ritXits, isEmpty);
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 60));
+        expect(sink.sent, isNot(contains('+j\n')));
+        session.setRitXit(const RitXit(rit: true));
+        expect(sink.sent, isNot(contains(startsWith('J'))));
         session.teardown();
       });
     });

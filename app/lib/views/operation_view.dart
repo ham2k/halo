@@ -23,6 +23,7 @@ import '../services/hook_payloads.dart' show operationPayloadFor;
 import '../config/experiments.dart' show kSharedOperationsExperiment;
 import '../services/error_reporting_service.dart';
 import '../services/shared_operations_service.dart';
+import '../services/cat/rit_xit_keys.dart';
 import '../services/cat/vfo_keys.dart';
 import '../services/cat/zero_beat.dart';
 import '../services/spot_board_service.dart' show SpotBoardSubscription;
@@ -564,6 +565,7 @@ class _OperationViewState extends State<OperationView>
     HardwareKeyboard.instance.addHandler(_onFindKeyEvent);
     // ⌥↑/⌥↓ and the rest of the VFO keys — see [onVfoKey].
     HardwareKeyboard.instance.addHandler(_onVfoKeyEvent);
+    HardwareKeyboard.instance.addHandler(_onRitXitKeyEvent);
     // ⌘↑/⌘↓ and the rest of the spot keys — see [SpotKeys].
     HardwareKeyboard.instance.addHandler(_onSpotKeyEvent);
     // Keeps spots flowing, judged against this operation and its log (shown
@@ -735,6 +737,15 @@ class _OperationViewState extends State<OperationView>
     );
   }
 
+  /// The RIT and XIT keys, on screen and front-most as the VFO keys are, on the operator's radio
+  /// ([onRitXitKey]).
+  bool _onRitXitKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    if (testerOverlayCovering.value || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    final cat = widget.services.cat;
+    return onRitXitKey(event, cat: cat, statusBar: widget.services.statusBar, radioUuid: operatorRadioUuid(cat));
+  }
+
   final _spotKeys = SpotKeys();
 
   /// The VFO of the radio the operator works: radio1's, or under SO2R the set
@@ -823,6 +834,7 @@ class _OperationViewState extends State<OperationView>
     HardwareKeyboard.instance.removeHandler(_onWakeKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onVfoKeyEvent);
+    HardwareKeyboard.instance.removeHandler(_onRitXitKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onSpotKeyEvent);
     _wakeHold.release();
     _gpsFollower.dispose();

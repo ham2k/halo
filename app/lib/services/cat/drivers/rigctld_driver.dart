@@ -213,7 +213,8 @@ class RigctldSession
         RawCommandSession,
         ReceiveLevelSession,
         MonitorLevelSession,
-        RadioVolumeSession {
+        RadioVolumeSession,
+        RitXitSession {
   final EquipmentSink _sink;
 
   RigctldSession(this._sink, [this._config = const {}]);
@@ -379,6 +380,11 @@ class RigctldSession
     _send('+f$_vfo');
     _send('+m$_vfo');
     if (++_monitorPolls % _monitorReadEvery == 0) _readMonitor();
+    if (_ritXitPolls++ % _monitorReadEvery == 0) {
+      _ritXitReadsOut.clear();
+      _ritXitAnswersToSkip.clear();
+      _readRitXit();
+    }
     // The radio's volume knob: a turn of it shows at the next poll. A backend without `AF` answers
     // `RPRT -11` and is not asked again.
     _readLevel(_volumeLevel);
@@ -451,6 +457,12 @@ class RigctldSession
       final code = int.tryParse(line.substring('RPRT '.length).trim());
       if (command == 'get_split_vfo') {
         if (code != null && _retiringLevelErrors.contains(code) && !_rawGrace.active) _splitRefused = true;
+      } else if (command == 'get_rit' || command == 'get_xit') {
+        if (code != null && _retiringLevelErrors.contains(code) && !_rawGrace.active) {
+          _refusedLevels[command] = code;
+          _reportDiagnostic();
+          _reportRitXit();
+        }
       } else if (code != null && code != 0 && !_rawGrace.active) {
         _commandRefused(command, code);
       }
@@ -463,6 +475,7 @@ class RigctldSession
           _refusedLevels[pending] = code;
           _reportDiagnostic();
           if (pending == _monitorGainLevel || pending == _monitorFunc) _reportMonitor();
+          if (pending == _ritFunc || pending == _xitFunc) _reportRitXit();
           // Given up, as cat.md's radio volume says, with its slider: one a set put there shows a
           // level no read will move again.
           if (pending == _volumeLevel && _volumeShown != null) {
@@ -490,6 +503,11 @@ class RigctldSession
 
     if (line.startsWith('get_split_vfo:')) {
       _pendingCommand = 'get_split_vfo';
+      return;
+    }
+
+    if (line.startsWith('get_rit:') || line.startsWith('get_xit:')) {
+      _pendingCommand = line.substring(0, line.indexOf(':'));
       return;
     }
 
@@ -556,6 +574,16 @@ class RigctldSession
         _report(VfoReading(mode: mode));
         if (mode != _monitorMode) _monitorModeChanged(mode);
       }
+    } else if (line.startsWith('RIT: ') || line.startsWith('XIT: ')) {
+      if (_staleRitXitAnswer(line.startsWith('RIT') ? _ritOffsetRead : _xitOffsetRead)) return;
+      if (int.tryParse(line.substring(5).trim()) case final hz?) {
+        if (line.startsWith('RIT')) {
+          _ritHz = hz;
+        } else {
+          _xitHz = hz;
+        }
+        _reportRitXit();
+      }
     } else if (line.startsWith('PTT: ')) {
       final ptt = int.tryParse(line.substring('PTT: '.length).trim());
       // Anything else is a backend that does not implement it, and is left
@@ -615,6 +643,14 @@ class RigctldSession
       case _monitorFunc:
         _monitorOn = value != 0;
         _reportMonitor();
+      case _ritFunc:
+        if (_staleRitXitAnswer(_ritFunc)) return;
+        _ritOn = value != 0;
+        _reportRitXit();
+      case _xitFunc:
+        if (_staleRitXitAnswer(_xitFunc)) return;
+        _xitOn = value != 0;
+        _reportRitXit();
       case 'KEYSPD':
         // Zero is a backend with no keyer speed to report, not a keyer
         // stopped: pacing keeps its default rather than computing at 0 WPM.
@@ -799,6 +835,106 @@ class RigctldSession
     _readLevel(_monitorGainLevel);
   }
 
+  /// Hamlib's RIT and XIT: `get_rit`/`set_rit` (`j`/`J`) and `get_xit`/`set_xit` (`z`/`Z`) move
+  /// each by its offset in Hz, and the `RIT` and `XIT` functions switch each, on a backend that has
+  /// them. On one that refuses a function, its clarifier is on while its offset is not 0, which is
+  /// how such a backend sets it: switching it off sets the offset to 0, and switching it on with
+  /// no offset has nothing to send. Shown only once both offsets are read: a backend that refuses
+  /// either is offered neither, rather than a switch that moves nothing.
+  static const _ritFunc = 'RIT', _xitFunc = 'XIT';
+
+  int? _ritHz, _xitHz;
+  bool? _ritOn, _xitOn;
+  int _ritXitPolls = 0;
+  RitXit? _ritXitReported;
+
+  bool get _ritXitRefused => _refusedLevels.containsKey('get_rit') || _refusedLevels.containsKey('get_xit');
+
+  /// A clarifier's switch: the function where the backend has it, else whether it is offset.
+  bool? _clarifierOn(String func, bool? on, int hz) => _refusedLevels.containsKey(func) ? hz != 0 : on;
+
+  RitXit? get _ritXit {
+    final ritHz = _ritHz, xitHz = _xitHz;
+    if (_ritXitRefused || ritHz == null || xitHz == null) return null;
+    final rit = _clarifierOn(_ritFunc, _ritOn, ritHz), xit = _clarifierOn(_xitFunc, _xitOn, xitHz);
+    if (rit == null || xit == null) return null;
+    // Without the function, on is an offset: a switch off at 0 has nothing to send to come on.
+    return RitXit(
+      rit: rit,
+      xit: xit,
+      ritHz: ritHz,
+      xitHz: xitHz,
+      ritSwitches: !_refusedLevels.containsKey(_ritFunc) || rit,
+      xitSwitches: !_refusedLevels.containsKey(_xitFunc) || xit,
+    );
+  }
+
+  /// Only on a change; null once the backend refuses a read it answered before, so the controls go
+  /// rather than stay on values no read will move.
+  void _reportRitXit() {
+    final ritXit = _ritXit;
+    if (ritXit == _ritXitReported) return;
+    _ritXitReported = ritXit;
+    if (_sink case final RitXitSink sink) sink.reportRitXit(ritXit);
+  }
+
+  /// Reads of each sent and not yet answered, and how many of those answers came from before a
+  /// set: rigctld answers in turn, so a read asked before a set answers after it with what the
+  /// radio had. Taken, it would pull the offset back, and a held key's next step would start there.
+  /// Counted from each poll: a read refused or never answered is not carried past it.
+  static const _ritOffsetRead = 'j', _xitOffsetRead = 'z';
+  final _ritXitReadsOut = <String, int>{};
+  final _ritXitAnswersToSkip = <String, int>{};
+
+  bool _staleRitXitAnswer(String read) {
+    _ritXitReadsOut.update(read, (n) => n > 0 ? n - 1 : 0, ifAbsent: () => 0);
+    final skip = _ritXitAnswersToSkip[read] ?? 0;
+    if (skip == 0) return false;
+    _ritXitAnswersToSkip[read] = skip - 1;
+    return true;
+  }
+
+  void _readRitXit() {
+    if (_ritXitRefused) return;
+    _send('+j$_vfo');
+    _send('+z$_vfo');
+    _readFunc(_ritFunc);
+    _readFunc(_xitFunc);
+    for (final read in [
+      _ritOffsetRead,
+      _xitOffsetRead,
+      if (!_refusedLevels.containsKey(_ritFunc)) _ritFunc,
+      if (!_refusedLevels.containsKey(_xitFunc)) _xitFunc,
+    ]) {
+      _ritXitReadsOut.update(read, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
+
+  /// Sets what differs, then reads all four back, as [setMonitorLevel] reads its gain.
+  @override
+  void setRitXit(RitXit ritXit) {
+    final now = _ritXit;
+    if (now == null) return;
+    _ritXitAnswersToSkip.addAll(_ritXitReadsOut);
+    void clarifier(String func, String setOffset, {required bool on, required bool wasOn, required int hz, required int wasHz}) {
+      final switched = !_refusedLevels.containsKey(func);
+      // Without the function, the offset is the switch: switched off is 0, and a nudge from 0 is
+      // what switches it on.
+      final offset = switched || !(wasOn && !on) ? hz : 0;
+      if (offset != wasHz) _send('$setOffset$_vfo $offset');
+      if (switched && on != wasOn) _send('U$_vfo $func ${on ? 1 : 0}');
+    }
+
+    clarifier(_ritFunc, 'J', on: ritXit.rit, wasOn: now.rit, hz: ritXit.ritHz, wasHz: now.ritHz);
+    clarifier(_xitFunc, 'Z', on: ritXit.xit, wasOn: now.xit, hz: ritXit.xitHz, wasHz: now.xitHz);
+    _ritHz = _refusedLevels.containsKey(_ritFunc) && now.rit && !ritXit.rit ? 0 : ritXit.ritHz;
+    _xitHz = _refusedLevels.containsKey(_xitFunc) && now.xit && !ritXit.xit ? 0 : ritXit.xitHz;
+    _ritOn = ritXit.rit;
+    _xitOn = ritXit.xit;
+    _reportRitXit();
+    _readRitXit();
+  }
+
   /// Whether the app keyed the radio, so [teardown] can unkey it.
   bool _keyedByUs = false;
 
@@ -900,6 +1036,12 @@ class RigctldSession
     _monitorGain = null;
     _monitorOn = null;
     _monitorMode = null;
+    _ritHz = _xitHz = null;
+    _ritOn = _xitOn = null;
+    _ritXitPolls = 0;
+    _ritXitReported = null;
+    _ritXitReadsOut.clear();
+    _ritXitAnswersToSkip.clear();
     _probeOutcome = null;
     _refusedCommand = null;
     _ceilingNote = null;

@@ -74,7 +74,7 @@ class ThetisDriver extends EquipmentDriver {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => ThetisSession(sink, config: config);
 }
 
-class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeyerSession, RawCommandSession, MonitorLevelSession {
+class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeyerSession, RawCommandSession, MonitorLevelSession, RitXitSession {
   final EquipmentSink _sink;
   final Map<String, dynamic> _config;
 
@@ -143,7 +143,10 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     final text = ascii.decode(chunk, allowInvalid: true);
     // Not on the air: a refusal there may be of something Thetis will not
     // do while transmitting, and would cost the read for the connection.
-    if (!_telemetry.transmitting && !_rawGrace.active && text.contains(thetisRefusal)) _monitorRead.heardRefusal();
+    if (!_telemetry.transmitting && !_rawGrace.active && text.contains(thetisRefusal)) {
+      _monitorRead.heardRefusal();
+      _ritXitRead.heardRefusal();
+    }
     for (final frame in _framer.add(text)) {
       final command = thetisCommandOf(frame);
       if (command != null) _handle(command.command, command.params);
@@ -171,6 +174,18 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
       case 'ZZMO' when params == '0' || params == '1':
         _monitorOn = params == '1';
         _reportMonitor();
+      case thetisRitOn || thetisXitOn || thetisRitOffset || thetisXitOffset when _staleClarifierAnswer(command):
+        return;
+      case thetisRitOn || thetisXitOn when params == '0' || params == '1':
+        _ritXitRead.reset();
+        _clarifiers[command] = params == '1';
+        _reportRitXit();
+      case thetisRitOffset || thetisXitOffset:
+        if (parseThetisClarifierOffsetParams(params) case final hz?) {
+          _ritXitRead.reset();
+          _clarifiers[command] = hz;
+          _reportRitXit();
+        }
       // Split, and VFO B, where Thetis transmits while it is (docs/design/station-model.md § 5.2).
       case 'ZZSP':
         final split = switch (params) {
@@ -227,6 +242,7 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     _send('ZZSP;');
     if (_split == true) _send('ZZFB;');
     _readMonitor();
+    _readRitXit();
   }
 
   // ------------------------------------------------------------- monitor
@@ -276,6 +292,82 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     _send(buildThetisReadMonitorGainCommand());
     _monitorGain = gain;
     _reportMonitor();
+  }
+
+  // ------------------------------------------------------------ RIT and XIT
+
+  /// What Thetis last said of each of [thetisRitOn], [thetisXitOn], [thetisRitOffset] and
+  /// [thetisXitOffset]: each clarifier keeps its own offset.
+  final _clarifiers = <String, Object>{};
+
+  /// A Thetis that refuses them is not asked again.
+  late final _ritXitRead = OptionalRead(_sink, 'Thetis refuses ZZRT; RIT and XIT not asked again', onGiveUp: _reportRitXit);
+
+  RitXit? _ritXitReported;
+
+  RitXit? get _ritXit => !_ritXitRead.available
+      ? null
+      : switch ((_clarifiers[thetisRitOn], _clarifiers[thetisXitOn], _clarifiers[thetisRitOffset], _clarifiers[thetisXitOffset])) {
+          (final bool rit, final bool xit, final int ritHz, final int xitHz) => RitXit(rit: rit, xit: xit, ritHz: ritHz, xitHz: xitHz),
+          _ => null,
+        };
+
+  void _reportRitXit() {
+    final ritXit = _ritXit;
+    if (ritXit == _ritXitReported) return;
+    _ritXitReported = ritXit;
+    if (_sink case final RitXitSink sink) sink.reportRitXit(ritXit);
+  }
+
+  /// Reads of each clarifier command sent and not yet answered, and how many of those answers came
+  /// from before a set: Thetis answers in turn, so a read asked before a set answers after it with
+  /// what it had. Taken, that answer would pull the offset back, and a held key's next step would
+  /// start there. Counted from each poll: a read Thetis never answers is not carried past it.
+  final _clarifierReadsOut = <String, int>{};
+  final _clarifierAnswersToSkip = <String, int>{};
+
+  void _readClarifier(String command) {
+    _clarifierReadsOut.update(command, (n) => n + 1, ifAbsent: () => 1);
+    _send('$command;');
+  }
+
+  bool _staleClarifierAnswer(String command) {
+    _clarifierReadsOut.update(command, (n) => n > 0 ? n - 1 : 0, ifAbsent: () => 0);
+    final skip = _clarifierAnswersToSkip[command] ?? 0;
+    if (skip == 0) return false;
+    _clarifierAnswersToSkip[command] = skip - 1;
+    return true;
+  }
+
+  /// With the monitor, on every state poll.
+  void _readRitXit() {
+    if (!_ritXitRead.judge()) return;
+    _ritXitRead.sent();
+    _clarifierReadsOut.clear();
+    _clarifierAnswersToSkip.clear();
+    for (final command in [thetisRitOn, thetisRitOffset, thetisXitOn, thetisXitOffset]) {
+      _readClarifier(command);
+    }
+  }
+
+  /// Sets what differs, then reads each back, as [setMonitorLevel] reads its gain.
+  @override
+  void setRitXit(RitXit ritXit) {
+    final now = _ritXit;
+    if (now == null) return;
+    for (final (command, set, differs) in [
+      (thetisRitOn, buildThetisSetClarifierCommand(thetisRitOn, ritXit.rit), ritXit.rit != now.rit),
+      (thetisRitOffset, buildThetisSetClarifierOffsetCommand(thetisRitOffset, ritXit.ritHz), ritXit.ritHz != now.ritHz),
+      (thetisXitOn, buildThetisSetClarifierCommand(thetisXitOn, ritXit.xit), ritXit.xit != now.xit),
+      (thetisXitOffset, buildThetisSetClarifierOffsetCommand(thetisXitOffset, ritXit.xitHz), ritXit.xitHz != now.xitHz),
+    ]) {
+      if (!differs) continue;
+      _clarifierAnswersToSkip[command] = _clarifierReadsOut[command] ?? 0;
+      _send(set);
+      _readClarifier(command);
+    }
+    _clarifiers.addAll({thetisRitOn: ritXit.rit, thetisXitOn: ritXit.xit, thetisRitOffset: ritXit.ritHz, thetisXitOffset: ritXit.xitHz});
+    _reportRitXit();
   }
 
   bool? _split;
@@ -365,6 +457,11 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     _framer.reset();
     _versionSaid = false;
     _monitorRead.reset();
+    _ritXitRead.reset();
+    _clarifiers.clear();
+    _ritXitReported = null;
+    _clarifierReadsOut.clear();
+    _clarifierAnswersToSkip.clear();
     _send(buildThetisReadVersionCommand());
     _requestState();
     // Once, not per poll: CWX's speed moves only when someone sets it, and

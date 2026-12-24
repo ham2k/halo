@@ -178,6 +178,14 @@ double? parseTciMonitorVolume(String arg) {
   return (db.clamp(tciMonitorFloorDb, 0) - tciMonitorFloorDb) / -tciMonitorFloorDb;
 }
 
+/// RIT and XIT, per receiver: `RIT_ENABLE`/`XIT_ENABLE` switch each, and `RIT_OFFSET`/`XIT_OFFSET`
+/// move each by its own offset in Hz. The server pushes each as it changes.
+const tciRitEnable = 'RIT_ENABLE', tciRitOffset = 'RIT_OFFSET', tciXitEnable = 'XIT_ENABLE', tciXitOffset = 'XIT_OFFSET';
+
+String buildTciReadReceiverCommand(String name) => '$name:$tciReceiver;';
+
+String buildTciSetReceiverCommand(String name, Object value) => '$name:$tciReceiver,$value;';
+
 String buildTciReadMonitorEnableCommand() => 'MON_ENABLE;';
 
 String buildTciSetMonitorEnableCommand(bool on) => 'MON_ENABLE:$on;';

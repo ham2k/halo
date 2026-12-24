@@ -30,7 +30,11 @@ import '../support/fake_serial_ports.dart';
 /// Just long enough for the radio's silence to count as no answer.
 final _pastAnswerTimeout = civAnswerTimeout + const Duration(milliseconds: 10);
 
-class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, MonitorLevelSink, RadioVolumeSink {
+class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, RitXitSink, MonitorLevelSink, RadioVolumeSink {
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
+
   final volumes = <double?>[];
   @override
   void reportRadioVolume(RadioVolume output, double? level) {
@@ -457,7 +461,7 @@ void main() {
         sink.sent.clear();
         sink.answer = session.handleData;
         feed(_fromRadio([0xFB]));
-        expect(sink.sent.length, lessThan(9), reason: "one of each question, the poll's eight at most");
+        expect(sink.sent.length, lessThan(12), reason: "one of each question, the poll's eleven at most");
         session.teardown();
       });
     });
@@ -845,7 +849,7 @@ void main() {
     test('polls for frequency and mode, and stops when told', () {
       fakeAsync((async) {
         session.startUpdates();
-        expect(sink.sent, hasLength(9), reason: 'asks once immediately, the keyer speed, the tuner, the split and the AF gain included');
+        expect(sink.sent, hasLength(12), reason: 'asks once immediately, the keyer speed, the tuner, the split, RIT and ∆TX and the AF gain included');
         sink.sent.clear();
 
         // Counted apart from the TX watch, which runs on its own much
@@ -853,7 +857,7 @@ void main() {
         // any count of the state poll.
         async.elapse(const Duration(seconds: 5));
         final state = sink.sent.where((f) => !_isTxWatch(f)).toList();
-        expect(state, hasLength(8), reason: 'the keyer speed is not polled; the tuner, the split and the AF gain are');
+        expect(state, hasLength(11), reason: 'the keyer speed is not polled; the tuner, the split, RIT and ∆TX and the AF gain are');
 
         sink.sent.clear();
         session.stopUpdates();
@@ -992,6 +996,148 @@ void main() {
     test("the other VFO's mode is 0x26 0x01, DATA as its own byte", () {
       session.setSplitMode('DATA-USB');
       expect(sink.sent.single, [0xFE, 0xFE, ic705, us, 0x26, 0x01, 0x01, 0x01, 0x01, 0xFD]);
+    });
+  });
+
+  group('RIT and ∆TX', () {
+    const readOffset = [0xFE, 0xFE, ic705, us, 0x21, 0x00, 0xFD];
+    const readRit = [0xFE, 0xFE, ic705, us, 0x21, 0x01, 0xFD];
+    const readXit = [0xFE, 0xFE, ic705, us, 0x21, 0x02, 0xFD];
+
+    // Digits least-significant pair first, as a frequency's are: read the other way, 1.25 kHz
+    // would tune the clarifier to 2.501 kHz.
+    test('the offset is two BCD bytes, low digits first, and a sign', () {
+      expect(encodeCivRitOffset(1250), [0x50, 0x12, 0x00]);
+      expect(encodeCivRitOffset(-30), [0x30, 0x00, 0x01]);
+      expect(decodeCivRitOffset([0x50, 0x12, 0x00]), 1250);
+      expect(decodeCivRitOffset([0x30, 0x00, 0x01]), -30);
+      expect(decodeCivRitOffset([0x5A, 0x12, 0x00]), isNull);
+      expect(decodeCivRitOffset([0x50, 0x12, 0x02]), isNull);
+    });
+
+    test('are read on the state poll, and said once all three are known, sharing one offset', () {
+      fakeAsync((async) {
+        session.startUpdates();
+        async.flushMicrotasks();
+        expect(sink.sent, containsAll([readOffset, readRit, readXit]));
+        feed(_fromRadio([0x21, 0x00, 0x20, 0x01, 0x01]));
+        feed(_fromRadio([0x21, 0x01, 0x01]));
+        expect(sink.ritXits, isEmpty, reason: 'the ∆TX switch is not known yet');
+        feed(_fromRadio([0x21, 0x02, 0x00]));
+        expect(sink.ritXits, [const RitXit(rit: true, ritHz: -120, xitHz: -120, shared: true)]);
+        // The next poll restating them says nothing new; a turn of the knob does.
+        feed(_fromRadio([0x21, 0x01, 0x01]));
+        feed(_fromRadio([0x21, 0x00, 0x40, 0x00, 0x00]));
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 40, xitHz: 40, shared: true));
+        expect(sink.ritXits, hasLength(2));
+        session.teardown();
+      });
+    });
+
+    test('a set sends only what differs, and moves the one offset whichever side asked', () {
+      feed(_fromRadio([0x21, 0x00, 0x00, 0x00, 0x00]));
+      feed(_fromRadio([0x21, 0x01, 0x00]));
+      feed(_fromRadio([0x21, 0x02, 0x00]));
+      sink.sent.clear();
+      session.setRitXit(const RitXit(xit: true, ritHz: 0, xitHz: 250, shared: true));
+      expect(sink.sent, [
+        [0xFE, 0xFE, ic705, us, 0x21, 0x00, 0x50, 0x02, 0x00, 0xFD],
+        [0xFE, 0xFE, ic705, us, 0x21, 0x02, 0x01, 0xFD],
+      ]);
+      expect(sink.ritXits.last, const RitXit(xit: true, ritHz: 250, xitHz: 250, shared: true));
+      sink.sent.clear();
+      session.setRitXit(const RitXit(xit: true, ritHz: 250, xitHz: 250, shared: true));
+      expect(sink.sent, isEmpty);
+    });
+
+    test('nothing is set before the radio has said what it has', () {
+      session.setRitXit(const RitXit(rit: true, ritHz: 100, xitHz: 100, shared: true));
+      expect(sink.sent.where((f) => f.length > 5 && f[4] == 0x21), isEmpty);
+    });
+
+    group('on a serial radio that answers only when told', () {
+      setUp(() {
+        session = IcomCivSession(sink, radioAddress: ic705, controllerAddress: us, config: const {'baudRate': 19200});
+        sink.answer = null;
+      });
+
+      /// ACKs whatever is on the wire until [frame] is.
+      void ackUntil(List<int> frame) {
+        for (var i = 0; i < 30 && !listEquals(sink.sent.last, frame); i++) {
+          feed(_fromRadio([0xFB]));
+        }
+        expect(sink.sent.last, frame);
+      }
+
+      // An older radio has no 0x21: asked anyway, it costs exchanges and refusals on every poll.
+      test('a radio that refuses RIT twice has none, and is not asked again', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          ackUntil(readOffset);
+          feed(_fromRadio([0xFA]));
+          async.elapse(const Duration(seconds: 5));
+          ackUntil(readOffset);
+          feed(_fromRadio([0xFA]));
+          expect(sink.diagnostics.where((d) => d!.contains('RIT')), hasLength(1));
+          // What was already queued behind the refusal goes out; from the next poll on, nothing.
+          sink.answer = session.handleData;
+          feed(_fromRadio([0xFB]));
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 16));
+          expect(sink.sent.where((f) => f.length > 5 && f[4] == 0x21), isEmpty);
+          expect(sink.ritXits, isEmpty, reason: 'nothing was ever known, so nothing to withdraw');
+          session.teardown();
+        });
+      });
+
+      // CI-V answers in turn: a read asked before a set answers after it with what the radio had
+      // before. Taken, it would pull the offset back, and a held key's next step would start there.
+      test('a read on the wire when a set goes out does not undo it', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          ackUntil(readOffset);
+          feed(_fromRadio([0x21, 0x00, 0x00, 0x00, 0x00]));
+          ackUntil(readRit);
+          feed(_fromRadio([0x21, 0x01, 0x01]));
+          ackUntil(readXit);
+          feed(_fromRadio([0x21, 0x02, 0x00]));
+          expect(sink.ritXits.last, const RitXit(rit: true, shared: true));
+          async.elapse(const Duration(seconds: 5));
+          ackUntil(readOffset);
+          session.setRitXit(const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
+          expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
+          feed(_fromRadio([0x21, 0x00, 0x00, 0x00, 0x00]));
+          expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
+          sink.answer = session.handleData;
+          feed(_fromRadio([0xFB]));
+          session.teardown();
+        });
+      });
+
+      // RIT without ∆TX: the clarifier the radio has stays offered.
+      test('a radio that refuses ∆TX keeps RIT, with XIT off and never set', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          for (var poll = 0; poll < 2; poll++) {
+            if (poll > 0) async.elapse(const Duration(seconds: 5));
+            ackUntil(readOffset);
+            feed(_fromRadio([0x21, 0x00, 0x00, 0x00, 0x00]));
+            ackUntil(readRit);
+            feed(_fromRadio([0x21, 0x01, 0x00]));
+            ackUntil(readXit);
+            feed(_fromRadio([0xFA]));
+          }
+          expect(sink.ritXits.last, const RitXit(shared: true, xitSwitches: false), reason: 'an XIT switch offered would do nothing');
+          sink.answer = session.handleData;
+          feed(_fromRadio([0xFB]));
+          sink.sent.clear();
+          session.setRitXit(const RitXit(rit: true, xit: true, shared: true));
+          expect(sink.sent.where((f) => f.length > 5 && f[4] == 0x21), [
+            [0xFE, 0xFE, ic705, us, 0x21, 0x01, 0x01, 0xFD],
+          ]);
+          session.teardown();
+        });
+      });
     });
   });
 
@@ -1511,12 +1657,12 @@ void main() {
         fakeAsync((async) {
           session.startUpdates();
           feed(cw);
-          for (var i = 0; i < 10; i++) {
+          for (var i = 0; i < 13; i++) {
             feed(_fromRadio([0xFB]));
           }
           sink.sent.clear();
           async.elapse(const Duration(seconds: 5));
-          for (var i = 0; i < 10; i++) {
+          for (var i = 0; i < 13; i++) {
             feed(_fromRadio([0xFB]));
           }
           expect(sink.sent.where((f) => listEquals(f, readData)), isEmpty, reason: 'CW has no DATA submode');

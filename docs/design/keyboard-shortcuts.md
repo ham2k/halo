@@ -79,6 +79,8 @@ A chord is one key and the modifiers held for it, stored as text:
 | `vfo.coarseUp` / `coarseDown` | ⇧⌥↓ / ⇧⌥↑ | Operation, Chasing; not with a logged contact loaded |
 | `spots.next` / `previous` | ⌘↓ / ⌘↑ | Operation, Chasing; not with a logged contact loaded (below) |
 | `spots.nextMult` / `previousMult` | ⇧⌘↓ / ⇧⌘↑ | Operation, Chasing; not with a logged contact loaded |
+| `radio.ritToggle` / `xitToggle` | ⌥I / ⌥X | Operation, Chasing: the operator's radio's RIT or XIT on or off |
+| `radio.ritXitUp` / `ritXitDown` / `ritXitClear` | ⌥] / ⌥[ / ⌥C | Operation, Chasing: the clarifier nudged one step, a held key repeating, or cleared ([cat.md](cat.md) § RIT and XIT) |
 | `text:<command>` | none | anywhere |
 
 ⌘ here is the platform's command key alone: `cmd` on Apple platforms, `ctrl`
@@ -117,6 +119,11 @@ fields, which hear the same press after the VFO's handler
 (`takeKeyEvent`) rather than move the caret or select too. No other command
 may take ⌥↑ or ⌥↓ alone: none stands aside while a logged contact is
 loaded, so the list would page under it.
+
+**The RIT and XIT keys** (the Station group) act on the radio the VFO keys tune, and only on one
+whose driver reads its clarifiers: elsewhere a press says so on the status bar and types nothing, as
+does ⌥I or ⌥X on a radio whose CAT cannot throw that switch. A held switch or clear acts once; a held
+nudge repeats.
 
 **The spot keys** (the Station group) suggest the nearest spot up or down
 the band from the operator's VFO — the same one the VFO keys tune — as a

@@ -19,8 +19,11 @@ import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart';
 import 'package:ham2k_logger/services/cat/transports/k4_remote_connection.dart' show K4AudioNotSent;
 
-class _Sink implements EquipmentSink, SpectrumSink, PassbandSink, MonitorLevelSink {
+class _Sink implements EquipmentSink, SpectrumSink, PassbandSink, MonitorLevelSink, RitXitSink {
   final readings = <VfoReading>[];
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
   final monitorLevels = <double?>[];
   final frames = <SpectrumFrame>[];
   final settings = <SpectrumSettings>[];
@@ -1008,6 +1011,73 @@ void main() {
       async.flushMicrotasks();
       expect(async.pendingTimers, isEmpty);
     });
+  });
+
+  group('RIT and XIT', () {
+    // Main's alone: XIT moves the one transmitter, which is Main's, and a Sub showing Main's
+    // clarifiers would tell the operator Sub listens where it does not.
+    test('Main reads RT, XT and RO, and Sub reports none', () {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      expect(f.sent.where((text) => text.contains('RT;XT;RO;')), isNotEmpty);
+      f.ready();
+      f.receive('RT1;XT0;RO-0150;');
+      expect(f.mainSink.ritXits.last, const RitXit(rit: true, ritHz: -150, xitHz: -150, shared: true));
+      f.receive(r'RT$0;');
+      expect(f.mainSink.ritXits.last?.rit, isTrue, reason: 'RT\$ is Sub\'s own clarifier');
+      expect(f.subSink.ritXits, isEmpty);
+    });
+
+    // AI4 does not report this connection's own changes: without the read-back, the control
+    // shows what was asked for whether the radio took it or not.
+    test('sets only what differs, then reads back', () {
+      final f = _Fixture()..start();
+      addTearDown(f.close);
+      f.ready();
+      f.receive('RT1;XT0;RO+0100;');
+      f.sent.clear();
+      (f.main as RitXitSession).setRitXit(const RitXit(rit: true, xit: true, ritHz: 200, xitHz: 200, shared: true));
+      expect(f.sent, ['RO+0200;XT1;RT;XT;RO;']);
+      expect(f.mainSink.ritXits.last, const RitXit(rit: true, xit: true, ritHz: 200, xitHz: 200, shared: true), reason: 'taken at once');
+      f.sent.clear();
+      (f.sub as RitXitSession).setRitXit(const RitXit(shared: true));
+      expect(f.sent, isEmpty, reason: 'Sub has no clarifier of Main\'s to set');
+    });
+  });
+
+  // Over the internet the read-back takes a round trip: a held key's repeats each stepping from the
+  // offset before it would move the clarifier far less than the key was held, and the first set's
+  // read-back heard after the second would pull the offset back.
+  test('RIT and XIT: a held key steps from each step, not from the last read-back', () {
+    final f = _Fixture()..start();
+    addTearDown(f.close);
+    f.ready();
+    f.receive('RT1;XT0;RO+0000;');
+    final main = f.main as RitXitSession;
+    main.setRitXit(const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
+    main.setRitXit(const RitXit(rit: true, ritHz: 100, xitHz: 100, shared: true));
+    expect(f.mainSink.ritXits.last?.ritHz, 100);
+    f.receive('RT1;XT0;RO+0050;');
+    expect(f.mainSink.ritXits.last?.ritHz, 100, reason: "the first set's read-back predates the second");
+    f.receive('RT1;XT0;RO+0100;');
+    f.receive('RO+0300;');
+    expect(f.mainSink.ritXits.last?.ritHz, 300, reason: 'a turn of the knob after both is heard');
+  });
+
+  // Passed over with the stale ones, the last read-back of a set the radio refused would leave the
+  // control showing the refused offset.
+  test('RIT and XIT: the last read-back stands, so a refused set shows what the radio has', () {
+    final f = _Fixture()..start();
+    addTearDown(f.close);
+    f.ready();
+    f.receive('RT1;XT0;RO+0000;');
+    final main = f.main as RitXitSession;
+    main.setRitXit(const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
+    // The second set refused: both read-backs say +0050.
+    main.setRitXit(const RitXit(rit: true, ritHz: 100, xitHz: 100, shared: true));
+    f.receive('RT1;XT0;RO+0050;');
+    f.receive('RT1;XT0;RO+0050;');
+    expect(f.mainSink.ritXits.last?.ritHz, 50);
   });
 
   group('the transmit monitor', () {

@@ -28,7 +28,25 @@ enum MidiTargetKind {
 }
 
 /// What the target does, apart from which radio it does it to.
-enum MidiAction { vfoCoarse, vfoFine, ptt, power, wpm, bandUp, bandDown, modeNext, passbandLow, passbandHigh, afGain, rfGain, mute, message, stop }
+enum MidiAction {
+  vfoCoarse,
+  vfoFine,
+  ptt,
+  power,
+  wpm,
+  bandUp,
+  bandDown,
+  modeNext,
+  passbandLow,
+  passbandHigh,
+  ritXit,
+  ritXitClear,
+  afGain,
+  rfGain,
+  mute,
+  message,
+  stop,
+}
 
 class MidiTarget {
   final String id;
@@ -61,6 +79,8 @@ List<MidiTarget> _radioTargets(String radio) => [
   MidiTarget('mode$radio', MidiTargetKind.button, MidiAction.modeNext, radio: radio),
   MidiTarget('passbandLow$radio', MidiTargetKind.encoder, MidiAction.passbandLow, radio: radio, stepPhone: 50, stepCw: 10),
   MidiTarget('passbandHigh$radio', MidiTargetKind.encoder, MidiAction.passbandHigh, radio: radio, stepPhone: 50, stepCw: 10),
+  MidiTarget('ritXit$radio', MidiTargetKind.encoder, MidiAction.ritXit, radio: radio, stepPhone: 50, stepCw: 10),
+  MidiTarget('ritXitClear$radio', MidiTargetKind.button, MidiAction.ritXitClear, radio: radio),
   MidiTarget('af$radio', MidiTargetKind.fader, MidiAction.afGain, radio: radio),
   MidiTarget('rf$radio', MidiTargetKind.fader, MidiAction.rfGain, radio: radio),
   MidiTarget('mute$radio', MidiTargetKind.button, MidiAction.mute, radio: radio),

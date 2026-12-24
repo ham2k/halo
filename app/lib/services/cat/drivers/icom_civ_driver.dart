@@ -46,6 +46,7 @@ part 'icom_civ_volume.dart';
 part 'icom_civ_scope.dart';
 part 'icom_civ_computer_audio.dart';
 part 'icom_civ_tuning.dart';
+part 'icom_civ_rit.dart';
 
 /// Transceive makes the radio announce changes on its own, but it is a
 /// setting on the radio that may simply be off, and nothing in CI-V lets us
@@ -308,7 +309,7 @@ class IcomCivDriver extends EquipmentDriver with _CivScopeOffer, _CivMonitorOffe
 }
 
 class IcomCivSession
-    with _CivScope, _CivTuning, _CivMonitor, _CivVolume, _CivComputerAudio
+    with _CivScope, _CivTuning, _CivRit, _CivMonitor, _CivVolume, _CivComputerAudio
     implements
         ReadBackSession,
         SplitSession,
@@ -512,6 +513,7 @@ class IcomCivSession
   /// radio" — the tuner's shares its command byte with the TX watch, and the
   /// filter width's with the DATA read, so [_awaiting] alone cannot tell
   /// them apart.
+  @override
   List<int>? _onWire;
 
   /// Commands the operator asked for, in order and never merged: a band
@@ -638,18 +640,29 @@ class IcomCivSession
   }
 
   /// The reads a radio may lack — see [OptionalRead].
-  late final List<OptionalRead> _optionalReads = [_dataModeSupport, _tunerSupport, _filterWidthSupport, _antennaSupport, ..._monitorReads, _volumeSupport];
+  late final List<OptionalRead> _optionalReads = [
+    _dataModeSupport,
+    _tunerSupport,
+    _filterWidthSupport,
+    _antennaSupport,
+    ..._monitorReads,
+    ..._ritReads,
+    _volumeSupport,
+  ];
 
   /// The [OptionalRead] that [frame] asks, if it is one of them.
   OptionalRead? _optionalReadFor(List<int>? frame) {
     if (frame == null) return null;
     if (listEquals(frame, _dataModeRead)) return _dataModeSupport;
     if (listEquals(frame, _tunerRead)) return _tunerSupport;
-    if (_splitReadFor(frame) ?? _monitorReadFor(frame) ?? _volumeReadFor(frame) case final read?) return read;
+    if (_splitReadFor(frame) ?? _ritReadFor(frame) ?? _monitorReadFor(frame) ?? _volumeReadFor(frame) case final read?) return read;
     if (listEquals(frame, _filterWidthRead)) return _filterWidthSupport;
     if (listEquals(frame, _antennaRead)) return _antennaSupport;
     return null;
   }
+
+  @override
+  bool get _transmittingNow => _telemetry.transmitting;
 
   void _requestFrequencyAndMode() {
     _poll(buildReadFrequencyFrame(to: radioAddress, from: controllerAddress));
@@ -670,6 +683,7 @@ class IcomCivSession
     // announced on transceive.
     if (_antennaSupport.available) _poll(_antennaRead);
     _requestSplit();
+    _requestRit();
   }
 
   /// One turn of the telemetry cadence: ask whether the radio is keyed, or
@@ -873,6 +887,8 @@ class IcomCivSession
         _splitAnswered(frame.data);
       case civVfoFrequencyCommand:
         _otherVfoAnswered(frame.data);
+      case civRitCommand:
+        _ritAnswered(frame.data);
       case CivCommand.settings:
         if (_lanMod?.heard(frame.data, answering: answeringFrame) ?? false) return;
         if (_usbMod?.heard(frame.data, answering: answeringFrame) ?? false) return;

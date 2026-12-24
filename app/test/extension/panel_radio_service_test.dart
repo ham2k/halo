@@ -591,6 +591,17 @@ void main() {
     expect(cat.tunes, ['a']);
   });
 
+  // A band scope marks where RIT listens and XIT transmits from this; a radio whose driver reads none
+  // has no clarifiers to mark, not clarifiers at zero.
+  test('the clarifiers are reported where the radio reads them, and only while it is live', () {
+    final cat = TestCat(), bridge = PanelRadioService(cat, TestRadio());
+    expect(bridge.read()['ritXit'], isNull);
+    cat.state = cat.state.copyWith(ritXit: const RitXit(rit: true, ritHz: -120, xitHz: -120, shared: true));
+    expect(bridge.read()['ritXit'], {'rit': true, 'xit': false, 'ritHz': -120, 'xitHz': -120, 'shared': true});
+    cat.state = cat.state.copyWith(status: EquipmentStatus.disconnected);
+    expect(bridge.read()['ritXit'], isNull);
+  });
+
   test('the passband is reported and set only where the radio reads one', () async {
     final cat = TestCat(), bridge = PanelRadioService(cat, TestRadio());
     expect(bridge.read()['passband'], isNull);

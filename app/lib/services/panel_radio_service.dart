@@ -120,6 +120,10 @@ class PanelRadioService {
         final p? => {'lowHz': p.lowHz, 'highHz': p.highHz},
         null => null,
       },
+      'ritXit': switch (live ? state.ritXit : null) {
+        final r? => {'rit': r.rit, 'xit': r.xit, 'ritHz': r.ritHz, 'xitHz': r.xitHz, 'shared': r.shared},
+        null => null,
+      },
       'antennas': switch (live ? state.antennas : null) {
         final a? => {'rxPorts': a.rxPorts, 'txPorts': a.txPorts, 'rx': a.rx, 'tx': a.tx, 'separate': a.separate},
         null => null,

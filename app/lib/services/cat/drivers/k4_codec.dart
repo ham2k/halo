@@ -53,6 +53,10 @@ int? k4BandNumber(double freqKHz) => switch (bandForFrequency(freqKHz)) {
 /// The split flag follows the receive VFO and the scan flag, as on the K3.
 final _info = RegExp(r'^(\d{11}) {5}[+-]\d{4}[01][01] 00([01])([1-79])0[01]([01])[01]([0-3])1 $');
 
+/// Where the mode sits in a K31 `IF`, as [_info] lays it out: what the Kenwood line's readers that
+/// count back from the mode take.
+const k4InfoModeOffset = 27;
+
 ({int freqHz, String mode, bool transmitting, bool split})? parseK4Info(String params) {
   final match = _info.firstMatch(params);
   if (match == null) return null;

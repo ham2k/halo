@@ -196,6 +196,10 @@ void main() {
       telemetry: cat.state.telemetry,
     );
     expect(source.dialState(), settled);
+    // `readRadio` gives the clarifiers; a panel showing them on a `radio` trigger would keep the
+    // offset it first read while the operator nudged it.
+    cat.state = cat.state.copyWith(ritXit: const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
+    expect(source.dialState(), isNot(settled), reason: 'RIT and XIT are part of the dial');
     cat.state = EquipmentState(
       status: EquipmentStatus.connected,
       vfo: const VfoReading(freqKHz: 7030, mode: 'CW'),

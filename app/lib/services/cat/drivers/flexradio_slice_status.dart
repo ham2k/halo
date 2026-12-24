@@ -42,6 +42,10 @@ class _SliceStatus {
   /// The DAX channel the slice's audio goes to, 0 for none.
   final int? dax;
 
+  /// `rit_on`/`rit_freq` and `xit_on`/`xit_freq`: each clarifier's switch and its own offset in Hz.
+  final bool? ritOn, xitOn;
+  final int? ritHz, xitHz;
+
   const _SliceStatus({
     required this.label,
     required this.inUse,
@@ -60,5 +64,9 @@ class _SliceStatus {
     this.audioPan,
     this.audioMute,
     this.dax,
+    this.ritOn,
+    this.xitOn,
+    this.ritHz,
+    this.xitHz,
   });
 }

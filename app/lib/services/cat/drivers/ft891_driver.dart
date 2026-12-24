@@ -49,6 +49,7 @@ import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
 import 'yaesu_cat_codec.dart';
 
+part 'yaesu_clarifier.dart';
 part 'yaesu_volume.dart';
 
 /// Belt-and-suspenders resync:
@@ -151,6 +152,7 @@ class Ft891Driver extends EquipmentDriver {
     yaesuKeyerMemoryConfigKey,
     yaesuKeyerMemoryCharsConfigKey,
     yaesuKeyerPlayByChannelConfigKey,
+    yaesuClarifierConfigKey,
   };
 
   /// Nothing WITHOUT a table: Yaesu answers `RM` with a raw 0-255 and
@@ -372,7 +374,7 @@ const yaesuMonitorReadEvery = 5;
 const yaesuSsbPassbandCentreHz = 1500;
 
 class Ft891Session
-    with _YaesuVolume
+    with _YaesuVolume, _YaesuClarifier
     implements
         ReadBackSession,
         SplitRefusingSession,
@@ -477,6 +479,7 @@ class Ft891Session
        _meterInfoKey = config[meterInfoConfigKey] as String?;
 
   /// See [yaesuFrequencyDigitsConfigKey].
+  @override
   final int _frequencyDigits;
 
   /// See [yaesuKeyerMemoryConfigKey].
@@ -531,6 +534,7 @@ class Ft891Session
   /// The node's merged config, kept for [_telemetry]'s cadence — a `late
   /// final` field cannot be initialised from another field.
   // ignore: prefer_initializing_formals
+  @override
   final Map<String, dynamic> _config;
 
   /// Whether to read the meters and print what they answer RAW — the bench
@@ -876,6 +880,7 @@ class Ft891Session
     }
     // Never while transmitting — [_readPassband]'s reason.
     if (!_telemetry.transmitting) _readVolume();
+    if (!_telemetry.transmitting) _readClarifier();
     _readSplit();
   }
 
@@ -928,6 +933,7 @@ class Ft891Session
   }
 
   /// Reports upward, and tells the poller whether the radio is moving.
+  @override
   void _report(VfoReading reading) {
     final merged = VfoReading(freqKHz: reading.freqKHz ?? _lastReported?.freqKHz, mode: reading.mode ?? _lastReported?.mode);
     // The FIRST reading is not the radio moving — it is the answer to the
@@ -978,6 +984,7 @@ class Ft891Session
       _splitRead.heardRefusal();
       _monitorRead.heardRefusal();
       _volumeRead.heardRefusal();
+      _clarifierRead.heardRefusal();
     }
     for (final command in _framer.add(text)) {
       _handle(command);
@@ -1155,11 +1162,7 @@ class Ft891Session
       // frequency and the mode, so a dial turn reaches the app immediately
       // instead of waiting out the poll.
       case 'IF':
-        final info = parseInformationParams(command.params, digits: _frequencyDigits);
-        if (info == null) return;
-        if (info.freqHz != null || info.mode != null) {
-          _report(VfoReading(freqKHz: info.freqHz == null ? null : info.freqHz! / 1000, mode: info.mode));
-        }
+        _informationAnswered(command.params);
     }
     // Every other command is an acknowledgement or something we don't
     // track; ignoring them is what lets AI mode be noisy without harm.

@@ -161,5 +161,21 @@ String buildThetisSetMonitorCommand(bool on) => on ? 'ZZMO1;' : 'ZZMO0;';
 /// `040` → 40. Null unless exactly three digits, 100 or under.
 int? parseThetisMonitorGainParams(String params) => parseThetisDriveParams(params);
 
+/// `ZZRT`/`ZZXS` switch RIT and XIT, `0` or `1`, and `ZZRF`/`ZZXF` hold each's own offset in Hz,
+/// a sign and five digits (`+00150`, `-00300`), from the PowerSDR CAT reference Thetis keeps.
+///
+/// Never `ZZXT` for XIT: Thetis's `ZZXT` is the X2TR switch, which keys an external transverter.
+const thetisRitOn = 'ZZRT', thetisXitOn = 'ZZXS', thetisRitOffset = 'ZZRF', thetisXitOffset = 'ZZXF';
+
+String buildThetisSetClarifierCommand(String command, bool on) => '$command${on ? 1 : 0};';
+
+String buildThetisSetClarifierOffsetCommand(String command, int hz) {
+  final clamped = hz.clamp(-99999, 99999);
+  return '$command${clamped < 0 ? '-' : '+'}${clamped.abs().toString().padLeft(5, '0')};';
+}
+
+/// `+00150` → 150, `-00300` → −300. Null unless a sign and digits.
+int? parseThetisClarifierOffsetParams(String params) => RegExp(r'^[+-]\d{1,5}$').hasMatch(params) ? int.parse(params) : null;
+
 /// What Thetis answers a command it does not know with — `?;`, naming none.
 const thetisRefusal = '?;';

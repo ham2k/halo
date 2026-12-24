@@ -275,6 +275,7 @@ class FlexRadioSession
         SpectrumSilencedSession,
         AntennaTunerSession,
         PassbandSession,
+        RitXitSession,
         RadioAntennaSession,
         So2rRadioAudioSession,
         RawCommandSession,
@@ -481,6 +482,7 @@ class FlexRadioSession
     if (status case _SliceStatus(:final filterLo?, :final filterHi?) when filterLo < filterHi) {
       if (_sink case final PassbandSink sink) sink.reportPassband(Passband(filterLo, filterHi));
     }
+    _reportRitXit();
     // `rxant=ANT1 txant=ANT1 ant_list=ANT1,ANT2,RX_A,RX_B,XVTA,XVTB tx_ant_list=ANT1,ANT2,XVTA,XVTB`,
     // as RadioRoom (FLEX-6600, 4.2.20) states slice A: a slice picks each independently.
     if (status case _SliceStatus(:final rxPorts?, :final txPorts?, :final rxant, :final txant)) {
@@ -722,6 +724,39 @@ class FlexRadioSession
   void setPassband(Passband passband) {
     if (slice < 0) return;
     _changeSlice('filt $slice ${passband.lowHz} ${passband.highHz}', {'filter_lo': '${passband.lowHz}', 'filter_hi': '${passband.highHz}'});
+  }
+
+  /// The slice's clarifiers, each with an offset of its own, once the radio has stated all four
+  /// fields.
+  RitXit? get _ritXit => switch (_radio._slices[slice]) {
+    _SliceStatus(:final ritOn?, :final xitOn?, :final ritHz?, :final xitHz?) => RitXit(rit: ritOn, xit: xitOn, ritHz: ritHz, xitHz: xitHz),
+    _ => null,
+  };
+
+  /// What [_reportRitXit] last said: every slice status restates the slice.
+  RitXit? _ritXitReported;
+
+  void _reportRitXit() {
+    final ritXit = _ritXit;
+    if (ritXit == null || ritXit == _ritXitReported) return;
+    _ritXitReported = ritXit;
+    if (_sink case final RitXitSink sink) sink.reportRitXit(ritXit);
+  }
+
+  /// SmartSDR's RIT and XIT: one `slice set` with only what differs, taken as the slice's own once
+  /// the radio accepts it, as the slice's audio is.
+  @override
+  void setRitXit(RitXit ritXit) {
+    final now = _ritXit;
+    if (slice < 0 || now == null) return;
+    final fields = {
+      if (ritXit.rit != now.rit) 'rit_on': ritXit.rit ? '1' : '0',
+      if (ritXit.ritHz != now.ritHz) 'rit_freq': '${ritXit.ritHz}',
+      if (ritXit.xit != now.xit) 'xit_on': ritXit.xit ? '1' : '0',
+      if (ritXit.xitHz != now.xitHz) 'xit_freq': '${ritXit.xitHz}',
+    };
+    if (fields.isEmpty) return;
+    _changeSlice('slice set $slice ${[for (final MapEntry(:key, :value) in fields.entries) '$key=$value'].join(' ')}', fields);
   }
 
   /// The tracked slice not being in use is a configuration mistake the

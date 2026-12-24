@@ -43,6 +43,8 @@ String midiTargetLabel(BuildContext context, MidiTarget target) {
     MidiAction.modeNext => l.modeNext,
     MidiAction.passbandLow => l.passbandLow,
     MidiAction.passbandHigh => l.passbandHigh,
+    MidiAction.ritXit => l.ritXit,
+    MidiAction.ritXitClear => l.ritXitClear,
     MidiAction.afGain => l.afGain,
     MidiAction.rfGain => l.rfGain,
     MidiAction.mute => l.mute,
@@ -361,7 +363,7 @@ class _TargetRow extends StatelessWidget {
           rows: [for (final coding in MidiEncoderCoding.values) SelectRow(value: coding.name, name: _codingLabel(context, coding))],
           onChanged: (value) => write((config) => MidiMapping.setOption(config, target.id, midiOptCoding, value!)),
         ),
-      if (target.tunes || target.action == MidiAction.passbandLow || target.action == MidiAction.passbandHigh) ...[
+      if (target.tunes || target.action == MidiAction.passbandLow || target.action == MidiAction.passbandHigh || target.action == MidiAction.ritXit) ...[
         _stepField(context, mapping, m.step, cw: false),
         _stepField(context, mapping, m.stepCw, cw: true),
       ],

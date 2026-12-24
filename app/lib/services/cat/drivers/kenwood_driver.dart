@@ -62,6 +62,7 @@ part 'kenwood_k3.dart';
 part 'kenwood_lab599.dart';
 part 'kenwood_meters.dart';
 part 'kenwood_monitor.dart';
+part 'kenwood_rit_xit.dart';
 part 'kenwood_split.dart';
 part 'kenwood_volume.dart';
 
@@ -81,7 +82,7 @@ const kenwoodPassbandReadEvery = 5;
 const kenwoodAntennaReadEvery = 5;
 
 class KenwoodSession
-    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor, _KenwoodVolume, _K4MicInput
+    with _Lab599, _KenwoodMeters, _ElecraftK3, _KenwoodInfoPacing, _K4Metering, _KenwoodSplit, _KenwoodMonitor, _KenwoodVolume, _K4MicInput, _KenwoodRitXit
     implements
         ReadBackSession,
         SplitSession,
@@ -95,7 +96,8 @@ class KenwoodSession
         RadioAntennaSession,
         RawCommandSession,
         ReceiveLevelSession,
-        MonitorLevelSession {
+        MonitorLevelSession,
+        RitXitSession {
   @override
   final EquipmentSink _sink;
   @override
@@ -434,6 +436,7 @@ class KenwoodSession
   }
 
   /// See [KenwoodDriver.passbandDialectKey]. Null reads and sets nothing.
+  @override
   final KenwoodPassbandDialect? passbandDialect;
 
   /// See [KenwoodDriver.receiveLevelsKey].
@@ -898,6 +901,7 @@ class KenwoodSession
 
   void _handleInfo(String params) {
     _info.answered();
+    _ritXitFromInfo(params, _modeOffset);
     if (isK4) {
       final info = parseK4Info(params);
       if (info == null) {
@@ -1431,6 +1435,7 @@ class KenwoodSession
     _lab599Protocol = null;
     _resetK3();
     _resetMonitor();
+    _resetRitXit();
     _heldMeters.clear();
     _rawMeters.clear();
     _started = true;

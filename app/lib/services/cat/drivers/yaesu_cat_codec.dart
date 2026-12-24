@@ -666,6 +666,30 @@ int? parseFrequencyParams(String params, {int digits = yaesuFrequencyDigits}) {
   return (freqHz: int.tryParse(freq), mode: modeNameForCode(params[modeIndex]));
 }
 
+/// `IF`'s clarifier, from the same packet as [parseInformationParams]: P3, the one offset in Hz
+/// that RIT and XIT share, signed (`+0120`), then P4, the RX clarifier (RIT), and P5, the TX
+/// clarifier (XIT), each `0` or `1`. Null unless all three are there in that form.
+({int offsetHz, bool rx, bool tx})? parseClarifierParams(String params, {int digits = yaesuFrequencyDigits}) {
+  final at = 3 + digits;
+  if (params.length < at + 7) return null;
+  final match = RegExp(r'^([+-]\d{4})([01])([01])').firstMatch(params.substring(at));
+  if (match == null) return null;
+  return (offsetHz: int.parse(match[1]!), rx: match[2] == '1', tx: match[3] == '1');
+}
+
+/// Back to zero (`RC;`), then the offset moved there from it (`RU`/`RD` with four digits of Hz):
+/// the line's commands move the offset rather than set it.
+List<String> buildSetClarifierOffsetCommands(int hz) {
+  final step = hz.abs().clamp(0, 9999).toString().padLeft(4, '0');
+  return ['RC;', if (hz > 0) 'RU$step;', if (hz < 0) 'RD$step;'];
+}
+
+String buildSetRxClarifierCommand(bool on) => 'RT${on ? 1 : 0};';
+String buildSetTxClarifierCommand(bool on) => 'XT${on ? 1 : 0};';
+
+/// The FT-710's main-receiver clarifier switches, both at once.
+String buildSetClarifierSwitchesCommand({required bool rx, required bool tx}) => 'CF000${rx ? 1 : 0}${tx ? 1 : 0}000;';
+
 /// `MD01;` → `LSB`. P1 (the fixed `0` for MAIN) is ignored.
 String? parseModeParams(String params) {
   if (params.isEmpty) return null;

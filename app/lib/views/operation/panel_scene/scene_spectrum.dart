@@ -94,7 +94,7 @@ abstract class SceneSpectrumSource {
   /// included.
   Listenable get equipmentChanges;
 
-  /// Every radio's dial — frequency, mode, passband, transmitting, PTT,
+  /// Every radio's dial — frequency, mode, passband, RIT and XIT, transmitting, PTT,
   /// connection and its set's operating style, never a meter — as a list
   /// equal to an earlier answer exactly when none of them moved: what a
   /// panel's `radio` trigger fires on. Read on [readingChanges].

@@ -26,8 +26,11 @@ import 'package:ham2k_logger/services/cat/drivers/thetis_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 
-class _FakeSink implements EquipmentSink, MonitorLevelSink {
+class _FakeSink implements EquipmentSink, MonitorLevelSink, RitXitSink {
   final sent = <String>[];
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
   final monitorLevels = <double?>[];
 
   @override
@@ -293,7 +296,7 @@ void main() {
         sink.sent.clear();
         async.elapse(const Duration(seconds: 10));
         expect(sink.sent.where((c) => c.startsWith('ZZTM') || c.startsWith('ZZMO')), isEmpty);
-        expect(sink.diagnostics.last, contains('ZZTM'));
+        expect(sink.diagnostics, contains(contains('ZZTM')));
         expect(sink.monitorLevels.last, isNull);
         session.teardown();
       });
@@ -316,9 +319,68 @@ void main() {
     });
   });
 
+  group('RIT and XIT', () {
+    // XIT is ZZXS: Thetis's ZZXT is the X2TR switch, and setting it would key a transverter.
+    test('are ZZRT and ZZXS, each with its own offset, once all four are said', () {
+      session.startUpdates();
+      // Shown before all four are known, a switch not yet said would read as off.
+      session.feed('ZZRT1;ZZRF-00150;ZZXS0;');
+      expect(sink.ritXits, isEmpty);
+      session.feed('ZZXF+00300;');
+      expect(sink.ritXits, [const RitXit(rit: true, ritHz: -150, xitHz: 300)]);
+      session.feed('ZZXS1;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: -150, xit: true, xitHz: 300));
+    });
+
+    test('a set sends only what differs, signed and five digits, and reads each back', () {
+      session.startUpdates();
+      session.feed('ZZRT0;ZZRF+00000;ZZXS0;ZZXF+00000;');
+      sink.sent.clear();
+      session.setRitXit(const RitXit(rit: true, ritHz: -75));
+      expect(sink.sent, ['ZZRT1;', 'ZZRT;', 'ZZRF-00075;', 'ZZRF;']);
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: -75), reason: 'reported as set, before the read-back');
+      sink.sent.clear();
+      session.setRitXit(const RitXit(rit: true, ritHz: -75));
+      expect(sink.sent, isEmpty);
+    });
+
+    // Thetis answers in turn: the poll's ZZRF; asked before a set answers after it with the old
+    // offset. Taken, it pulls the offset back, and a held key's next step starts there.
+    test('an answer to a read asked before a set does not undo it', () {
+      session.startUpdates();
+      session.feed('ZZRT1;ZZRF+00000;ZZXS0;ZZXF+00000;');
+      sink.sent.clear();
+      session.setRitXit(const RitXit(rit: true, ritHz: 50));
+      session.setRitXit(const RitXit(rit: true, ritHz: 100));
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 100));
+      // The two read-backs, in turn: the first predates the second set.
+      session.feed('ZZRF+00050;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 100));
+      session.feed('ZZRF+00100;');
+      expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 100));
+      expect(sink.sent, ['ZZRF+00050;', 'ZZRF;', 'ZZRF+00100;', 'ZZRF;']);
+    });
+
+    test('a Thetis that answers ?; to them is not asked again, and offers neither', () {
+      fakeAsync((async) {
+        session.startUpdates();
+        session.feed('ZZMO1;ZZTM030;?;?;?;?;');
+        async.elapse(const Duration(seconds: 10));
+        session.feed('ZZMO1;ZZTM030;?;?;?;?;');
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 10));
+        expect(sink.sent.where((c) => c.startsWith('ZZRT') || c.startsWith('ZZXF')), isEmpty);
+        expect(sink.sent, contains('ZZTM;'), reason: "the monitor's own read is not the clarifiers' refusal");
+        session.setRitXit(const RitXit(rit: true));
+        expect(sink.sent.where((c) => c.startsWith('ZZRT')), isEmpty);
+        session.teardown();
+      });
+    });
+  });
+
   test('connecting asks for the version, the state and the keyer speed', () {
     session.startUpdates();
-    expect(sink.sent, ['ZZVN;', 'ZZFA;', 'ZZMD;', 'ZZPC;', 'ZZSP;', 'ZZMO;', 'ZZTM;', 'ZZKS;']);
+    expect(sink.sent, ['ZZVN;', 'ZZFA;', 'ZZMD;', 'ZZPC;', 'ZZSP;', 'ZZMO;', 'ZZTM;', 'ZZRT;', 'ZZRF;', 'ZZXS;', 'ZZXF;', 'ZZKS;']);
     session.feed('ZZVN2.10.3.9;');
     session.feed('ZZVN2.10.3.9;');
     expect(sink.diagnostics, ['Thetis 2.10.3.9'], reason: 'said once a connection');

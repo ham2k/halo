@@ -447,6 +447,11 @@ final List<KeyCommandSpec> keyCommandSpecs = [
   const KeyCommandSpec(spotsPreviousCommandId, KeyCommandContext.station, ['mod+Up']),
   const KeyCommandSpec(spotsNextMultCommandId, KeyCommandContext.station, ['mod+shift+Down']),
   const KeyCommandSpec(spotsPreviousMultCommandId, KeyCommandContext.station, ['mod+shift+Up']),
+  const KeyCommandSpec(ritToggleCommandId, KeyCommandContext.station, ['alt+I']),
+  const KeyCommandSpec(xitToggleCommandId, KeyCommandContext.station, ['alt+X']),
+  const KeyCommandSpec(ritXitUpCommandId, KeyCommandContext.station, ['alt+]']),
+  const KeyCommandSpec(ritXitDownCommandId, KeyCommandContext.station, ['alt+[']),
+  const KeyCommandSpec(ritXitClearCommandId, KeyCommandContext.station, ['alt+C']),
 ];
 
 /// The operator's VFO one fine or coarse step up or down.
@@ -459,6 +464,10 @@ const _vfoCommandIds = {vfoFineUpCommandId, vfoFineDownCommandId, vfoCoarseUpCom
 const spotsNextCommandId = 'spots.next', spotsPreviousCommandId = 'spots.previous';
 const spotsNextMultCommandId = 'spots.nextMult', spotsPreviousMultCommandId = 'spots.previousMult';
 const _spotCommandIds = {spotsNextCommandId, spotsPreviousCommandId, spotsNextMultCommandId, spotsPreviousMultCommandId};
+
+/// The operator's radio's RIT and XIT: each switched, the offset nudged a step, both cleared.
+const ritToggleCommandId = 'radio.ritToggle', xitToggleCommandId = 'radio.xitToggle';
+const ritXitUpCommandId = 'radio.ritXitUp', ritXitDownCommandId = 'radio.ritXitDown', ritXitClearCommandId = 'radio.ritXitClear';
 
 /// How many keyer messages have a command of their own.
 const keyerMessageKeyCount = 8;

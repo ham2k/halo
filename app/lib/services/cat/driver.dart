@@ -589,6 +589,20 @@ abstract class PassbandSink {
   void reportPassband(Passband? passband);
 }
 
+/// Where a session that reads its radio's RIT and XIT reports them.
+abstract class RitXitSink {
+  /// The clarifiers now; null when they stop being knowable.
+  void reportRitXit(RitXit? ritXit);
+}
+
+/// A transceiver whose CAT sets its RIT and XIT: switches each, and moves its offset. Handed the
+/// whole of what the operator wants, it sends only what differs from what the radio last said.
+/// It reports the result as soon as it knows the radio took it: on the radio's acknowledgement
+/// where its protocol gives one, at once where it does not, its next read correcting a refusal.
+abstract class RitXitSession implements EquipmentSession {
+  void setRitXit(RitXit ritXit);
+}
+
 /// A transceiver whose CAT can set its receive passband.
 ///
 /// The radio decides what it can do: one that sets only a width from a table

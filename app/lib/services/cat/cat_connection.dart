@@ -494,6 +494,10 @@ extension _Connection on CatService {
         if (runtime.connection != connection || stateFor(uuid).passband == passband) return;
         _setState(uuid, stateFor(uuid).copyWith(passband: passband, clearPassband: passband == null));
       },
+      onRitXit: (ritXit) {
+        if (runtime.connection != connection || stateFor(uuid).ritXit == ritXit) return;
+        _setState(uuid, stateFor(uuid).copyWith(ritXit: ritXit, clearRitXit: ritXit == null));
+      },
       onMonitorLevel: (level) {
         if (runtime.connection != connection || stateFor(uuid).monitorLevel == level) return;
         _setState(uuid, stateFor(uuid).copyWith(monitorLevel: level, clearMonitorLevel: level == null));

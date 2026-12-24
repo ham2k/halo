@@ -86,6 +86,10 @@ class _Station implements MidiStation {
   void releasePtt() => held.clear();
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  @override
+  RitXit? ritXit(String radio) => null;
+  @override
+  void setRitXit(String radio, RitXit ritXit) {}
 }
 
 void main() {

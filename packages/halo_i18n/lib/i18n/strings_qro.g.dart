@@ -454,6 +454,8 @@ class _Translations$operation$qro extends Translations$operation$en {
 	@override String get loggingControlsStale => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM';
 	@override String get scoringQsos => 'SCORING QSOS';
 	@override String get vfoKeysNoFrequency => 'NO FREQUENCY TO TUNE FROM — TYPE ONE, OR CONNECT A RADIO';
+	@override String get ritXitKeysNoRadio => 'RIT AND XIT NEED A CONNECTED RADIO THAT REPORTS THEM';
+	@override String ritXitKeysFixedSwitch({required Object clarifier}) => 'THIS RADIO DOESN\'T LET THE APP SWITCH ${clarifier}';
 	@override String get spotKeysNoneUp => 'NO MORE SPOTS UP THE BAND';
 	@override String get spotKeysNoneDown => 'NO MORE SPOTS DOWN THE BAND';
 	@override String get spotKeysNoMultUp => 'NO MORE NEW MULTIPLIERS UP THE BAND';
@@ -4562,6 +4564,11 @@ class _Translations$keyboardShortcuts$command$qro extends Translations$keyboardS
 	@override String get spotsPrevious => 'NEXT SPOT DOWN THE BAND';
 	@override String get spotsNextMult => 'NEXT NEW MULTIPLIER UP THE BAND';
 	@override String get spotsPreviousMult => 'NEXT NEW MULTIPLIER DOWN THE BAND';
+	@override String get ritToggle => 'RIT ON OR OFF';
+	@override String get xitToggle => 'XIT ON OR OFF';
+	@override String get ritXitUp => 'CLARIFIER UP ONE STEP';
+	@override String get ritXitDown => 'CLARIFIER DOWN ONE STEP';
+	@override String get ritXitClear => 'CLEAR THE CLARIFIER';
 }
 
 // Path: keyboardShortcuts.fixed
@@ -5524,6 +5531,11 @@ class _Translations$operation$layout$panels$qro extends Translations$operation$l
 	@override String get radioStopConnecting => 'STOP CONNECTING THIS RADIO';
 	@override String get radioStale => 'NO DATA';
 	@override String get radioTransmitting => 'TX';
+	@override String get radioRit => 'RIT';
+	@override String get radioXit => 'XIT';
+	@override String radioRitXitUp({required Object hz}) => 'CLARIFIER UP ${hz} HZ';
+	@override String radioRitXitDown({required Object hz}) => 'CLARIFIER DOWN ${hz} HZ';
+	@override String get radioRitXitClear => 'CLEAR CLARIFIER';
 	@override String get radioSwr => 'SWR';
 	@override String get radioAlc => 'ALC';
 	@override String get radioComp => 'COMP';
@@ -6768,6 +6780,8 @@ class _Translations$settings$station$midi$targets$qro extends Translations$setti
 	@override String get modeNext => 'NEXT MODE';
 	@override String get passbandLow => 'PASSBAND LOW EDGE';
 	@override String get passbandHigh => 'PASSBAND HIGH EDGE';
+	@override String get ritXit => 'RIT/XIT OFFSET';
+	@override String get ritXitClear => 'CLEAR RIT/XIT';
 	@override String get afGain => 'AF GAIN';
 	@override String get rfGain => 'RF GAIN';
 	@override String get mute => 'MUTE';
@@ -7285,6 +7299,8 @@ extension on TranslationsQro {
 			'operation.loggingControlsStale' => 'ACTIVITY FIELDS MAY BE OUT OF DATE — REOPEN THE OPERATION TO REFRESH THEM',
 			'operation.scoringQsos' => 'SCORING QSOS',
 			'operation.vfoKeysNoFrequency' => 'NO FREQUENCY TO TUNE FROM — TYPE ONE, OR CONNECT A RADIO',
+			'operation.ritXitKeysNoRadio' => 'RIT AND XIT NEED A CONNECTED RADIO THAT REPORTS THEM',
+			'operation.ritXitKeysFixedSwitch' => ({required Object clarifier}) => 'THIS RADIO DOESN\'T LET THE APP SWITCH ${clarifier}',
 			'operation.spotKeysNoneUp' => 'NO MORE SPOTS UP THE BAND',
 			'operation.spotKeysNoneDown' => 'NO MORE SPOTS DOWN THE BAND',
 			'operation.spotKeysNoMultUp' => 'NO MORE NEW MULTIPLIERS UP THE BAND',
@@ -7311,10 +7327,10 @@ extension on TranslationsQro {
 			'operation.lifecycle.lastExportOn' => ({required Object date}) => 'LAST EXPORT ON\n${date}',
 			'operation.lifecycle.justNow' => 'JUST NOW',
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} MINUTE AGO', other: '${count} MINUTES AGO', ), 
-			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} HOUR AGO', other: '${count} HOURS AGO', ), 
-			'operation.titleFor' => ({required Object value}) => 'FOR ${value}',
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} HOUR AGO', other: '${count} HOURS AGO', ), 
+			'operation.titleFor' => ({required Object value}) => 'FOR ${value}',
 			'operation.titleAt' => ({required Object value}) => 'AT ${value}',
 			'operation.segmentNow' => ({required Object description}) => 'NOW ${description}',
 			'operation.testOperationSuffix' => 'TESTING',
@@ -7588,6 +7604,11 @@ extension on TranslationsQro {
 			'operation.layout.panels.radioStopConnecting' => 'STOP CONNECTING THIS RADIO',
 			'operation.layout.panels.radioStale' => 'NO DATA',
 			'operation.layout.panels.radioTransmitting' => 'TX',
+			'operation.layout.panels.radioRit' => 'RIT',
+			'operation.layout.panels.radioXit' => 'XIT',
+			'operation.layout.panels.radioRitXitUp' => ({required Object hz}) => 'CLARIFIER UP ${hz} HZ',
+			'operation.layout.panels.radioRitXitDown' => ({required Object hz}) => 'CLARIFIER DOWN ${hz} HZ',
+			'operation.layout.panels.radioRitXitClear' => 'CLEAR CLARIFIER',
 			'operation.layout.panels.radioSwr' => 'SWR',
 			'operation.layout.panels.radioAlc' => 'ALC',
 			'operation.layout.panels.radioComp' => 'COMP',
@@ -7820,6 +7841,8 @@ extension on TranslationsQro {
 			'map.outlinesDisclaimer' => 'OUTLINES ARE FOR REFERENCE ONLY. DO YOUR OWN RESEARCH!',
 			'map.outlinesCredit' => ({required Object sources}) => 'OUTLINES: ${sources}',
 			'map.boundariesCredit' => ({required Object sources}) => 'BOUNDARIES: ${sources}',
+			_ => null,
+		} ?? switch (path) {
 			'map.facilitiesCredit' => ({required Object sources}) => 'FACILITIES: ${sources}',
 			'map.fullCredits' => 'FULL DATASET CREDITS',
 			'map.fewerCredits' => 'FEWER CREDITS',
@@ -7827,8 +7850,6 @@ extension on TranslationsQro {
 			'map.unavailable' => 'THE MAP ISN\'T AVAILABLE RIGHT NOW.',
 			'map.qthPopupTitle' => ({required Object grid}) => 'QTH: ${grid}',
 			'map.distanceKm' => ({required Object distance}) => '${distance} KM',
-			_ => null,
-		} ?? switch (path) {
 			'map.distanceMiles' => ({required Object distance}) => '${distance} MI',
 			'map.flat' => 'FLAT',
 			'map.globe' => 'GLOBE',
@@ -8334,6 +8355,8 @@ extension on TranslationsQro {
 			'settings.logging.defaultReportFT8.description' => 'USED WHEN SENT OR RCVD IS LEFT EMPTY ON FT8, FT4, JS8, Q65 AND THE JT MODES',
 			'settings.logging.numbersRow.title' => 'NUMBERS ROW',
 			'settings.logging.numbersRow.description' => 'SHOW A ROW OF NUMBER KEYS ABOVE THE KEYBOARD WHILE LOGGING',
+			_ => null,
+		} ?? switch (path) {
 			'settings.logging.numbersRowExtra.title' => 'SLASH AND PERIOD KEY',
 			'settings.logging.numbersRowExtra.description' => 'ADDS A CONTEXTUAL KEY: “/” FOR CALLSIGNS, “.” FOR NUMBERS',
 			'settings.logging.numbersRowVibrate.title' => 'VIBRATE ON KEY PRESS',
@@ -8341,8 +8364,6 @@ extension on TranslationsQro {
 			'settings.logging.bands' => 'PREFERRED BANDS',
 			'settings.logging.modes' => 'PREFERRED MODES',
 			'settings.catServer.title' => 'CAT SERVER',
-			_ => null,
-		} ?? switch (path) {
 			'settings.catServer.description' => 'ALLOW OTHER APPS (WSJT-X, LOGGERS, ETC) TO CONTROL THE RADIO THROUGH HAM2K POWER LOGGER.',
 			'settings.catServer.protocol' => 'PROTOCOL',
 			'settings.catServer.protocolOpts.off' => 'DISABLED',
@@ -8848,6 +8869,8 @@ extension on TranslationsQro {
 			'settings.syncPanel.refresh' => 'REFRESH',
 			'settings.syncPanel.switchAccounts' => 'SWITCH ACCOUNTS',
 			'settings.syncPanel.switchAccountsDescription' => 'LINK THIS DEVICE TO ANOTHER ACCOUNT WITH A QR CODE OR EMAIL',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.connectionRequests' => 'CONNECTION REQUESTS',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'A DEVICE IS WAITING TO JOIN THIS ACCOUNT', other: '${n} DEVICES ARE WAITING TO JOIN THIS ACCOUNT', ), 
 			'settings.syncPanel.accountEmailTitle' => 'ACCOUNT EMAIL',
@@ -8855,8 +8878,6 @@ extension on TranslationsQro {
 			'settings.syncPanel.resendConfirmation' => 'RESEND CONFIRMATION EMAIL',
 			'settings.syncPanel.resendConfirmationDescription' => ({required Object email}) => 'WAITING ON ${email}',
 			'settings.syncPanel.accountEmailResent' => ({required Object email}) => 'SENT AGAIN TO ${email}.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.deviceLinked' => 'THAT DEVICE IS NOW LINKED TO THIS ACCOUNT.',
 			'settings.syncPanel.checking' => 'CHECKING…',
 			'settings.syncPanel.notLinked' => 'NOT LINKED YET',
@@ -9362,6 +9383,8 @@ extension on TranslationsQro {
 			'settings.station.transports.tci' => 'TCI',
 			'settings.station.transports.secureNetwork' => 'SECURE NETWORK/WIFI',
 			'settings.station.transports.usbSerial' => 'USB SERIAL',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transports.wifi' => 'NETWORK/WIFI',
 			'settings.station.transports.bluetoothSerial' => 'BLUETOOTH SERIAL',
 			'settings.station.transports.bleSerial' => 'BLUETOOTH LE',
@@ -9369,8 +9392,6 @@ extension on TranslationsQro {
 			'settings.station.transports.placeholder' => 'PLACEHOLDER',
 			'settings.station.transports.usb' => 'USB',
 			'settings.station.transports.everywareServer' => 'THROUGH ITS EVERYWARE SERVER',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.troubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.ft891Troubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **CAT RTS OFF AT THE RADIO, OR HOLD RTS HIGH ON.** WITH **CAT RTS** ON (FT-891 MENU **05-08**), THE RADIO STAYS SILENT WHILE RTS IS LOW — IT MAY ANSWER ONCE AS THE PORT OPENS, THEN NOTHING. PICKING THE RADIO\'S OWN USB PORT TURNS ON **HOLD RTS HIGH** UNDER ADVANCED SETTINGS. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES RTS IS PTT, AND HOLDING IT HIGH KEYS YOUR TRANSMITTER: TURN CAT RTS OFF AT THE RADIO INSTEAD.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE (MENU **05-06**). WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.yaesuBinaryTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
@@ -9597,6 +9618,8 @@ extension on TranslationsQro {
 			'settings.station.midi.targets.modeNext' => 'NEXT MODE',
 			'settings.station.midi.targets.passbandLow' => 'PASSBAND LOW EDGE',
 			'settings.station.midi.targets.passbandHigh' => 'PASSBAND HIGH EDGE',
+			'settings.station.midi.targets.ritXit' => 'RIT/XIT OFFSET',
+			'settings.station.midi.targets.ritXitClear' => 'CLEAR RIT/XIT',
 			'settings.station.midi.targets.afGain' => 'AF GAIN',
 			'settings.station.midi.targets.rfGain' => 'RF GAIN',
 			'settings.station.midi.targets.mute' => 'MUTE',
@@ -9874,6 +9897,8 @@ extension on TranslationsQro {
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'UPDATED ${days}D ${hours}H AGO',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'UPDATED ${hours}H AGO',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'UPDATED ${hours}H ${minutes}M AGO',
+			_ => null,
+		} ?? switch (path) {
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'UPDATED ${minutes}M AGO',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => 'THE LAST DOWNLOAD HAD ONLY ${imported} OF ${existing} RECORDS AND WAS NOT USED. REFRESH TO ACCEPT IT.',
 			'settings.offlineData.extensionsSection' => 'EXTENSIONS',
@@ -9883,8 +9908,6 @@ extension on TranslationsQro {
 			'settings.profiles.name' => 'NAME',
 			'settings.profiles.email' => 'EMAIL',
 			'settings.profiles.club' => 'CLUB',
-			_ => null,
-		} ?? switch (path) {
 			'settings.profiles.arrlSection' => 'ARRL SECTION',
 			'settings.profiles.racSection' => 'RAC SECTION',
 			'settings.profiles.section' => 'SECTION',
@@ -10229,6 +10252,11 @@ extension on TranslationsQro {
 			'keyboardShortcuts.command.spotsPrevious' => 'NEXT SPOT DOWN THE BAND',
 			'keyboardShortcuts.command.spotsNextMult' => 'NEXT NEW MULTIPLIER UP THE BAND',
 			'keyboardShortcuts.command.spotsPreviousMult' => 'NEXT NEW MULTIPLIER DOWN THE BAND',
+			'keyboardShortcuts.command.ritToggle' => 'RIT ON OR OFF',
+			'keyboardShortcuts.command.xitToggle' => 'XIT ON OR OFF',
+			'keyboardShortcuts.command.ritXitUp' => 'CLARIFIER UP ONE STEP',
+			'keyboardShortcuts.command.ritXitDown' => 'CLARIFIER DOWN ONE STEP',
+			'keyboardShortcuts.command.ritXitClear' => 'CLEAR THE CLARIFIER',
 			'keyboardShortcuts.fixed.callsign' => 'TYPING CALLSIGNS',
 			'keyboardShortcuts.fixed.escape' => 'STOP SENDING, BACK OUT ONE STEP, OR CLOSE',
 			'keyboardShortcuts.fixed.enter' => 'LOG THE CONTACT',
@@ -10383,6 +10411,8 @@ extension on TranslationsQro {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} SPENT TOO MUCH TIME IN ITS TIMERS. THEY\'RE STOPPED UNTIL THE EXTENSIONS RESTART.',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name}\'S TIMERS KEPT FAILING. THEY\'RE STOPPED UNTIL THE EXTENSIONS RESTART.',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} GOT STUCK IN A TIMER. ITS TIMERS ARE STOPPED UNTIL THE EXTENSIONS RESTART.',
+			_ => null,
+		} ?? switch (path) {
 			'gpsFollower.noPermissionTitle' => 'LIVE GPS LOCATION IS PAUSED',
 			'gpsFollower.noPermission' => 'THIS DEVICE LOCATION CANNOT BE DETERMINED. ALLOW LOCATION ACCESS TO KEEP THE OPERATION\'S LOCATION LIVE.',
 			'operationLocationScreen.title' => 'OPERATION LOCATION',
@@ -10397,8 +10427,6 @@ extension on TranslationsQro {
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} NOW — UPDATED EVERY 5 MINUTES',
 			'operationLocationScreen.locating' => 'LOCATING…',
 			'operationLocationScreen.gpsUnavailable' => 'LOCATION UNAVAILABLE',
-			_ => null,
-		} ?? switch (path) {
 			'operationLocationScreen.permissionDenied' => 'LOCATION PERMISSION DENIED',
 			'operationLocationScreen.permissionBlocked' => 'LOCATION PERMISSION BLOCKED',
 			'operationLocationScreen.moreDetails' => 'MORE DETAILS',

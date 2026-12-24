@@ -26,7 +26,11 @@ import 'package:ham2k_logger/services/cat/drivers/yaesu_cat_codec.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import '../support/fake_clock.dart';
 
-class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, RadioVolumeSink {
+class _FakeSink implements EquipmentSink, TunerSink, PassbandSink, RadioVolumeSink, RitXitSink {
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
+
   final volumes = <double?>[];
   @override
   void reportRadioVolume(RadioVolume output, double? level) => volumes.add(level);
@@ -254,6 +258,124 @@ void main() {
           sink.sent.clear();
           async.elapse(const Duration(seconds: 20));
           expect(sink.sent, isNot(contains('AG0;')));
+          session.teardown();
+        });
+      });
+    });
+
+    // The clarifier is a knob on the radio as much as the app's: a readout that does not follow it
+    // shows an offset the operator is not listening on, and one sent where the radio has no such
+    // command is a refusal at every press.
+    group('RIT and XIT', () {
+      // The FT-891's own packet, captured on the radio (see the codec's notes), with the clarifier
+      // fields moved: P3 the offset, P4 the RX clarifier, P5 the TX clarifier.
+      const off = 'IF001014233700+000000200000;';
+      const ritUp120 = 'IF001014233700+012010200000;';
+
+      Ft891Session pinned(String? switches) => Ft891Session(sink, config: {telemetryIntervalConfigKey: 600000, yaesuClarifierConfigKey: ?switches});
+
+      test('are read from IF at every poll, one offset for both, and reported only on a change', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          expect(sink.sent, contains('IF;'));
+          session.feed(off);
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 5));
+          expect(sink.sent, contains('IF;'));
+          session.feed(off);
+          // Auto-Information pushes the same packet when the operator turns the knob.
+          session.feed(ritUp120);
+          session.feed('IF001014233700-005001100000;');
+          expect(sink.ritXits, [
+            const RitXit(shared: true, ritSwitches: false, xitSwitches: false),
+            const RitXit(rit: true, ritHz: 120, xitHz: 120, shared: true, ritSwitches: false, xitSwitches: false),
+            const RitXit(xit: true, ritHz: -50, xitHz: -50, shared: true, ritSwitches: false, xitSwitches: false),
+          ]);
+          session.teardown();
+        });
+      });
+
+      test('are set with RT and XT, and the offset moved from zero with RC and RU or RD', () {
+        final ftdx10 = pinned('rtxt');
+        ftdx10.feed(off);
+        sink.sent.clear();
+        ftdx10.setRitXit(const RitXit(rit: true, ritHz: 120, xitHz: 120, shared: true));
+        expect(sink.sent, ['RT1;', 'RC;', 'RU0120;']);
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 120, xitHz: 120, shared: true), reason: 'a set is answered with nothing');
+        sink.sent.clear();
+        ftdx10.setRitXit(const RitXit(rit: true, xit: true, ritHz: -75, xitHz: -75, shared: true));
+        expect(sink.sent, ['XT1;', 'RC;', 'RD0075;'], reason: 'only what differs');
+        sink.sent.clear();
+        ftdx10.setRitXit(const RitXit(rit: true, xit: true, ritHz: -75, xitHz: -75, shared: true));
+        expect(sink.sent, isEmpty);
+        ftdx10.setRitXit(const RitXit(rit: true, xit: true, shared: true));
+        expect(sink.sent, ['RC;'], reason: 'cleared is back to zero, nothing moved from it');
+      });
+
+      // The radio answers in turn: the poll's IF; asked before a set answers after it with the old
+      // clarifier. Taken, it pulls the offset back, and a held key's next step starts there.
+      test('an IF asked before a set does not undo it, and the next poll is heard again', () {
+        fakeAsync((async) {
+          final ftdx10 = Ft891Session(sink, config: {telemetryIntervalConfigKey: 600000, yaesuClarifierConfigKey: 'rtxt'});
+          ftdx10.startUpdates();
+          ftdx10.feed(off);
+          async.elapse(const Duration(seconds: 5));
+          ftdx10.setRitXit(const RitXit(ritHz: 50, xitHz: 50, shared: true));
+          ftdx10.feed(off);
+          expect(sink.ritXits.last, const RitXit(ritHz: 50, xitHz: 50, shared: true));
+          async.elapse(const Duration(seconds: 5));
+          ftdx10.feed('IF001014233700+005000000000;');
+          expect(sink.ritXits.last, const RitXit(ritHz: 50, xitHz: 50, shared: true));
+          ftdx10.feed(ritUp120);
+          expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 120, xitHz: 120, shared: true), reason: 'a knob turned after the set is heard');
+          ftdx10.teardown();
+        });
+      });
+
+      test("the FT-710's switches go in one CF", () {
+        final ft710 = pinned('cf');
+        ft710.feed(off);
+        sink.sent.clear();
+        ft710.setRitXit(const RitXit(xit: true, shared: true));
+        expect(sink.sent, ['CF00001000;']);
+      });
+
+      test("the FT-891's offset moves, and its switches stay as the radio says", () {
+        // Neither RT nor XT is in its CAT; a press would be refused every time.
+        final ft891 = pinned(null);
+        ft891.feed(off);
+        sink.sent.clear();
+        ft891.setRitXit(const RitXit(rit: true, ritHz: 200, xitHz: 200, shared: true));
+        expect(sink.sent, ['RC;', 'RU0200;']);
+        expect(sink.ritXits.last, const RitXit(ritHz: 200, xitHz: 200, shared: true, ritSwitches: false, xitSwitches: false));
+      });
+
+      test("the FT-450 switches RIT alone, and reads the clarifier one place earlier", () {
+        final ft450 = Ft891Session(sink, config: const {yaesuFrequencyDigitsConfigKey: 8, yaesuClarifierConfigKey: 'rt'});
+        ft450.feed('IF00114233700+012010200000;');
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 120, xitHz: 120, shared: true, xitSwitches: false));
+        sink.sent.clear();
+        ft450.setRitXit(const RitXit(xit: true, ritHz: 120, xitHz: 120, shared: true));
+        expect(sink.sent, ['RT0;'], reason: 'it has no XT');
+      });
+
+      test('nothing is set before the radio has said where they are', () {
+        pinned('rtxt').setRitXit(const RitXit(rit: true, shared: true));
+        expect(sink.sent, isEmpty);
+      });
+
+      test('a radio that refuses IF is not asked again, and the controls go', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          session.feed(off);
+          for (var i = 0; i < 4; i++) {
+            session.feed('?;');
+            async.elapse(const Duration(seconds: 5));
+          }
+          expect(sink.ritXits.last, isNull);
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 20));
+          expect(sink.sent, isNot(contains('IF;')));
           session.teardown();
         });
       });
@@ -626,7 +748,7 @@ void main() {
         // `KS;` once here and never in the poll below: the keyer speed
         // only moves when someone turns the knob.
         // `ID;` once too: which radio answers decides its filter tables.
-        expect(sink.sent, ['AI1;', 'ID;', 'FA;', 'MD0;', 'PC;', 'AC;', 'AG0;', 'ST;', 'KS;']);
+        expect(sink.sent, ['AI1;', 'ID;', 'FA;', 'MD0;', 'PC;', 'AC;', 'AG0;', 'IF;', 'ST;', 'KS;']);
         session.teardown();
         async.flushTimers();
       });
@@ -638,7 +760,7 @@ void main() {
         sink.sent.clear();
 
         async.elapse(const Duration(seconds: 5));
-        expect(sink.sent, ['FA;', 'MD0;', 'PC;', 'AG0;', 'ST;']);
+        expect(sink.sent, ['FA;', 'MD0;', 'PC;', 'AG0;', 'IF;', 'ST;']);
 
         sink.sent.clear();
         session.stopUpdates();

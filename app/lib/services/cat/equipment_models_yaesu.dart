@@ -118,7 +118,13 @@ const ft991aModel = EquipmentModel(
       driver: Ft891Driver(),
       transport: SerialTransport(),
       defaultConfig: {'baudRate': Ft891Driver.defaultBaudRate},
-      overrides: {cwKeyerConfigKey: true, voiceMemoriesConfigKey: yaesuVoiceMemoryCount, voiceCeilingConfigKey: 20, meterInfoConfigKey: 'yaesu/ft-991a'},
+      overrides: {
+        cwKeyerConfigKey: true,
+        voiceMemoriesConfigKey: yaesuVoiceMemoryCount,
+        voiceCeilingConfigKey: 20,
+        meterInfoConfigKey: 'yaesu/ft-991a',
+        yaesuClarifierConfigKey: 'rtxt',
+      },
       restrictions: {'port': _ownUsbCatPort},
       notes: _yaesuUsbSerialNotes,
     ),
@@ -153,6 +159,7 @@ const ft710Model = EquipmentModel(
         yaesuKeyerPlayByChannelConfigKey: true,
         voiceMemoriesConfigKey: yaesuVoiceMemoryCount,
         meterInfoConfigKey: 'yaesu/ft-710',
+        yaesuClarifierConfigKey: 'cf',
       },
       // Only a suggestion — an FT-710 has also answered on the Standard
       // port, so the picker leaves it one tap away.
@@ -179,7 +186,13 @@ const ftdx10Model = EquipmentModel(
       transport: SerialTransport(),
       defaultConfig: {'baudRate': 38400},
       // Ninety seconds a memory, on the SD card, per the Operation Manual.
-      overrides: {cwKeyerConfigKey: true, voiceMemoriesConfigKey: yaesuVoiceMemoryCount, voiceCeilingConfigKey: 90, meterInfoConfigKey: 'yaesu/ftdx10'},
+      overrides: {
+        cwKeyerConfigKey: true,
+        voiceMemoriesConfigKey: yaesuVoiceMemoryCount,
+        voiceCeilingConfigKey: 90,
+        meterInfoConfigKey: 'yaesu/ftdx10',
+        yaesuClarifierConfigKey: 'rtxt',
+      },
       restrictions: {'port': _ownUsbCatPort},
       notes: _yaesuUsbSerialNotes,
     ),
@@ -207,7 +220,13 @@ const ftx1Model = EquipmentModel(
       driver: Ft891Driver(),
       transport: SerialTransport(),
       defaultConfig: {'baudRate': 38400},
-      overrides: {cwKeyerConfigKey: true, voiceMemoriesConfigKey: yaesuVoiceMemoryCount, meterInfoConfigKey: 'yaesu/ftx-1', yaesuHeadPowerConfigKey: true},
+      overrides: {
+        cwKeyerConfigKey: true,
+        voiceMemoriesConfigKey: yaesuVoiceMemoryCount,
+        meterInfoConfigKey: 'yaesu/ftx-1',
+        yaesuHeadPowerConfigKey: true,
+        yaesuClarifierConfigKey: 'rtxt',
+      },
       restrictions: {'port': _ownUsbCatPort},
       notes: _yaesuUsbSerialNotes,
     ),
@@ -263,6 +282,7 @@ const ft450Model = EquipmentModel(
         cwKeyerConfigKey: true,
         yaesuKeyerMemoryConfigKey: 3,
         yaesuKeyerMemoryCharsConfigKey: 40,
+        yaesuClarifierConfigKey: 'rt',
         voiceMemoriesConfigKey: 0,
         meterInfoConfigKey: '',
       },
@@ -300,6 +320,7 @@ const ftdx3000Model = EquipmentModel(
         cwKeyerConfigKey: true,
         voiceMemoriesConfigKey: yaesuVoiceMemoryCount,
         meterInfoConfigKey: 'yaesu/ftdx3000',
+        yaesuClarifierConfigKey: 'rtxt',
       },
       // Its own USB to dual UART bridge, with menu 037 CAT SELECT on USB.
       restrictions: {'port': _ownUsbCatPort},
@@ -424,10 +445,11 @@ const _eightDigitRelativePowerOverrides = {
   yaesuRelativePowerConfigKey: true,
   cwKeyerConfigKey: true,
   voiceMemoriesConfigKey: yaesuVoiceMemoryCount,
+  yaesuClarifierConfigKey: 'rtxt',
 };
 
 /// The FT-950's and FTDX1200's — see [ft950Model].
-const _eightDigitDvs6Overrides = {yaesuFrequencyDigitsConfigKey: 8, cwKeyerConfigKey: true, voiceMemoriesConfigKey: 0};
+const _eightDigitDvs6Overrides = {yaesuFrequencyDigitsConfigKey: 8, cwKeyerConfigKey: true, voiceMemoriesConfigKey: 0, yaesuClarifierConfigKey: 'rtxt'};
 
 /// The FT-450's, FT-950's, FTDX1200's, FT-2000's and FTDX5000's: an RS-232 jack, reached through
 /// whatever adapter the operator bought.

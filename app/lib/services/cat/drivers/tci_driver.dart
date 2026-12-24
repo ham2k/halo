@@ -64,7 +64,7 @@ class TciDriver extends EquipmentDriver with AlwaysOffersScope {
   EquipmentSession createSession(EquipmentSink sink, Map<String, dynamic> config) => TciSession(sink, config: config);
 }
 
-class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession, IqSession, MonitorLevelSession {
+class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommandSession, MultiScopeSession, IqSession, MonitorLevelSession, RitXitSession {
   final EquipmentSink _sink;
 
   /// What `DRIVE`'s 0–100 is a share of.
@@ -177,6 +177,20 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
       case 'mon_enable' when args.isNotEmpty:
         _monitorOn = tciBool(args[0]);
         _reportMonitor();
+      case 'rit_enable' || 'xit_enable' || 'rit_offset' || 'xit_offset' when ours(1) && _staleClarifier(command.name, args[1]):
+        return;
+      case 'rit_enable' when ours(1):
+        _ritOn = tciBool(args[1]);
+        _reportRitXit();
+      case 'xit_enable' when ours(1):
+        _xitOn = tciBool(args[1]);
+        _reportRitXit();
+      case 'rit_offset' when ours(1):
+        if (int.tryParse(args[1]) case final hz?) _ritHz = hz;
+        _reportRitXit();
+      case 'xit_offset' when ours(1):
+        if (int.tryParse(args[1]) case final hz?) _xitHz = hz;
+        _reportRitXit();
       case 'trx' when ours(1):
         _trx = tciBool(args[1]);
         _reportOnAir();
@@ -262,6 +276,71 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
     _send(buildTciReadMonitorVolumeCommand());
     _monitorVolume = volume;
     _reportMonitor();
+  }
+
+  // ------------------------------------------------------------ RIT and XIT
+
+  /// Each switch and offset as the server last said; each clarifier keeps its own offset.
+  bool? _ritOn, _xitOn;
+  int? _ritHz, _xitHz;
+
+  /// What [_reportRitXit] last said.
+  RitXit? _ritXitReported;
+
+  /// By lower-case name: read-backs sent and not yet answered, and the value last set. The server
+  /// answers in turn, so while a held key's sets are in flight, an answer to an earlier one carries
+  /// a value already left — taken, it would pull the clarifier back, and the next step would start
+  /// there. Passed over unless it is the last read-back, which always stands: a set inside another
+  /// client's hold shows what held.
+  final _clarifierReadsOut = <String, int>{};
+  final _clarifierWanted = <String, String>{};
+
+  /// A switch as `true`/`false` whichever way the server spells it, an offset as its digits.
+  static String _clarifierValue(String name, String value) => name.endsWith('_enable') ? '${tciBool(value)}' : value.trim();
+
+  bool _staleClarifier(String name, String value) {
+    final out = _clarifierReadsOut[name] ?? 0;
+    if (out == 0) return false;
+    _clarifierReadsOut[name] = out - 1;
+    return out > 1 && _clarifierValue(name, value) != _clarifierWanted[name];
+  }
+
+  RitXit? get _ritXit => switch ((_ritOn, _xitOn, _ritHz, _xitHz)) {
+    (final rit?, final xit?, final ritHz?, final xitHz?) => RitXit(rit: rit, xit: xit, ritHz: ritHz, xitHz: xitHz),
+    _ => null,
+  };
+
+  void _reportRitXit() {
+    final ritXit = _ritXit;
+    if (ritXit == null || ritXit == _ritXitReported) return;
+    _ritXitReported = ritXit;
+    if (_sink case final RitXitSink sink) sink.reportRitXit(ritXit);
+  }
+
+  /// Sets what differs and reads each back, as [setMonitorLevel] does: a set inside another
+  /// client's hold on the parameter is dropped, and the read shows what held.
+  @override
+  void setRitXit(RitXit ritXit) {
+    final now = _ritXit;
+    if (now == null) return;
+    for (final (name, value, differs) in [
+      (tciRitEnable, ritXit.rit, ritXit.rit != now.rit),
+      (tciRitOffset, ritXit.ritHz, ritXit.ritHz != now.ritHz),
+      (tciXitEnable, ritXit.xit, ritXit.xit != now.xit),
+      (tciXitOffset, ritXit.xitHz, ritXit.xitHz != now.xitHz),
+    ]) {
+      if (!differs) continue;
+      _send(buildTciSetReceiverCommand(name, value));
+      _send(buildTciReadReceiverCommand(name));
+      final key = name.toLowerCase();
+      _clarifierReadsOut.update(key, (n) => n + 1, ifAbsent: () => 1);
+      _clarifierWanted[key] = _clarifierValue(key, '$value');
+    }
+    _ritOn = ritXit.rit;
+    _ritHz = ritXit.ritHz;
+    _xitOn = ritXit.xit;
+    _xitHz = ritXit.xitHz;
+    _reportRitXit();
   }
 
   // ------------------------------------------------------------ commands
@@ -369,6 +448,8 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
   void startUpdates() {
     _framer.reset();
     _identified = false;
+    _clarifierReadsOut.clear();
+    _clarifierWanted.clear();
     // The server sends its state on connect unasked; these reads cover a
     // server that sends less, and are answered like any change.
     for (final read in [
@@ -381,6 +462,7 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
       buildTciReadDdsCommand(),
       buildTciReadMonitorVolumeCommand(),
       buildTciReadMonitorEnableCommand(),
+      for (final name in [tciRitEnable, tciRitOffset, tciXitEnable, tciXitOffset]) buildTciReadReceiverCommand(name),
     ]) {
       _send(read);
     }

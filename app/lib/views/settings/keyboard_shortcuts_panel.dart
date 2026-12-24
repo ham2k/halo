@@ -66,6 +66,11 @@ String keyCommandTitle(Translations t, String id) {
     spotsPreviousCommandId => c.spotsPrevious,
     spotsNextMultCommandId => c.spotsNextMult,
     spotsPreviousMultCommandId => c.spotsPreviousMult,
+    ritToggleCommandId => c.ritToggle,
+    xitToggleCommandId => c.xitToggle,
+    ritXitUpCommandId => c.ritXitUp,
+    ritXitDownCommandId => c.ritXitDown,
+    ritXitClearCommandId => c.ritXitClear,
     _ => id,
   };
 }

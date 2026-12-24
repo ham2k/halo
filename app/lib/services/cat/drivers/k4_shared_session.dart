@@ -85,6 +85,12 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   bool _subOnForSplit = false;
   int? _cwPitchHz;
 
+  /// Main's RIT and XIT switches and the offset they share (`RT`, `XT`, `RO`), as the radio last
+  /// said them. Main's alone: XIT moves the one transmitter, which is Main's, and Sub's own
+  /// clarifier (`RT$`) is not offered.
+  bool? _ritOn, _xitOn;
+  int? _ritXitOffsetHz;
+
   /// `ML`'s level for each monitor class ([k4MonitorClass]), 0…100: one
   /// transmitter, so one of each for both receivers.
   final _monitorLevels = <int, int>{};
@@ -157,7 +163,7 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
       _started = true;
       _radio.startUpdates();
       if (_disposed) return;
-      _send('FA;FB;MD;MD\$;DT;DT\$;DV;SB;FT;BW;BW\$;IS;IS\$;CW;SMH1;');
+      _send('FA;FB;MD;MD\$;DT;DT\$;DV;SB;FT;BW;BW\$;IS;IS\$;CW;RT;XT;RO;SMH1;');
       _encoding.settle();
     }
     for (final report in _global.values.toList()) {
@@ -360,6 +366,19 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
         final center = parseKenwoodShiftParams(params, k4: true);
         if (center == null) return;
         state.centerHz = center;
+      case 'RT' || 'XT' || 'RO' when !sub && _staleRitXitAnswer(command.command, params):
+        return;
+      case 'RT' || 'XT':
+        if (sub || (params != '0' && params != '1')) return;
+        if (command.command == 'RT') {
+          _ritOn = params == '1';
+        } else {
+          _xitOn = params == '1';
+        }
+      case 'RO':
+        final match = RegExp(r'^([+-])(\d{4})$').firstMatch(params);
+        if (sub || match == null) return;
+        _ritXitOffsetHz = int.parse(match[2]!) * (match[1] == '-' ? -1 : 1);
       case 'CW':
         final pitch = parseElecraftPitchParams(params);
         if (pitch == null) return;
@@ -422,6 +441,10 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
         sink.reportPassband(k4ReceiverPassband(mode: state.mode, widthHz: state.widthHz, centerHz: state.centerHz, cwPitchHz: _cwPitchHz));
       }
       if (_disposed || !facade._active) return;
+      if (facade.receiver == K4Receiver.main && _ritXit != null) {
+        if (facade.sink case final RitXitSink sink) sink.reportRitXit(_ritXit);
+      }
+      if (_disposed || !facade._active) return;
       // Nothing until the class's level is read: the slider keeps what it showed.
       if (facade.sink case final MonitorLevelSink sink) {
         if (_monitorRefused) {
@@ -460,6 +483,58 @@ class K4SharedSession implements EquipmentSink, SharedConnectionOwner, TunerSink
   }
 
   void _readReceivers() => _send(r'FA;FB;MD;MD$;DT;DT$;BW;BW$;IS;IS$;');
+
+  RitXit? get _ritXit => switch ((_ritOn, _xitOn, _ritXitOffsetHz)) {
+    (final rit?, final xit?, final hz?) => RitXit(rit: rit, xit: xit, ritHz: hz, xitHz: hz, shared: true),
+    _ => null,
+  };
+
+  /// Read-backs of each of `RT`, `XT` and `RO` sent and not yet answered, and what the latest set
+  /// asked of each. The K4 answers in turn, so a read-back of one set heard after the next carries
+  /// a value already left — taken, it would pull the offset back, and a held key's next step would
+  /// start there. Passed over unless it is the last read-back, which always stands: a set the radio
+  /// refused shows what it has, and an answer lost on the way wedges nothing past the next set.
+  final _ritXitReadsOut = <String, int>{};
+  final _ritXitWanted = <String, String>{};
+
+  bool _staleRitXitAnswer(String command, String params) {
+    final out = _ritXitReadsOut[command] ?? 0;
+    if (out == 0) return false;
+    _ritXitReadsOut[command] = out - 1;
+    return out > 1 && params != _ritXitWanted[command];
+  }
+
+  /// Only what differs, taken as set at once and then read back: AI4 does not report the changes
+  /// this connection makes, so without the read-back the control would show what was asked for
+  /// whether the radio took it or not, and without taking it at once a held key's repeats would
+  /// each step from the offset before the round trip.
+  void _setRitXit(RitXit ritXit) {
+    final now = _ritXit;
+    if (now == null) return;
+    final offset = ritXit.rit == now.rit && ritXit.ritHz == now.ritHz ? ritXit.xitHz : ritXit.ritHz;
+    final commands = [
+      if (offset != now.ritHz) buildElecraftSetRitXitOffsetCommand(offset),
+      if (ritXit.rit != now.rit) buildKenwoodSetRitCommand(ritXit.rit),
+      if (ritXit.xit != now.xit) buildKenwoodSetXitCommand(ritXit.xit),
+    ];
+    if (commands.isEmpty) return;
+    _send('${commands.join()}RT;XT;RO;');
+    _ritOn = ritXit.rit;
+    _xitOn = ritXit.xit;
+    _ritXitOffsetHz = offset.clamp(-RitXit.maxHz, RitXit.maxHz);
+    final wanted = {
+      'RT': _ritOn! ? '1' : '0',
+      'XT': _xitOn! ? '1' : '0',
+      'RO': buildElecraftSetRitXitOffsetCommand(_ritXitOffsetHz!).substring(2).replaceAll(';', ''),
+    };
+    for (final MapEntry(key: command, value: params) in wanted.entries) {
+      _ritXitReadsOut.update(command, (n) => n + 1, ifAbsent: () => 1);
+      _ritXitWanted[command] = params;
+    }
+    for (final facade in _facades.toList()) {
+      _publish(facade);
+    }
+  }
 
   void _publishChannels() {
     final channels = [

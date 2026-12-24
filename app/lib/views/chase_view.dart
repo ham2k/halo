@@ -16,6 +16,7 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import '../services/cat/rit_xit_keys.dart';
 import '../services/cat/vfo_keys.dart';
 import '../services/cat/zero_beat.dart';
 import '../services/chase_service.dart';
@@ -496,6 +497,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     WallClock.seconds.addListener(_onTick);
     HardwareKeyboard.instance.addHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.addHandler(_onVfoKeyEvent);
+    HardwareKeyboard.instance.addHandler(_onRitXitKeyEvent);
     HardwareKeyboard.instance.addHandler(_onSpotKeyEvent);
     // The keyer keys, as in an operation ([KeyingHost]).
     attachKeying();
@@ -509,6 +511,7 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     WallClock.seconds.removeListener(_onTick);
     HardwareKeyboard.instance.removeHandler(_onFindKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onVfoKeyEvent);
+    HardwareKeyboard.instance.removeHandler(_onRitXitKeyEvent);
     HardwareKeyboard.instance.removeHandler(_onSpotKeyEvent);
     detachKeying();
     widget.services.hideChasingContext(_commandContext);
@@ -560,6 +563,15 @@ class _ChaseViewState extends State<ChaseView> with DockHost<ChaseView>, KeyingH
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
     if (testerOverlayCovering.value || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
     return onVfoKey(event, radio: widget.services.radio, statusBar: widget.services.statusBar, vfo: _operatorVfo, qsoLoaded: _selectedQsoUuid != null);
+  }
+
+  /// The RIT and XIT keys, on screen and front-most as the VFO keys are, on the operator's radio
+  /// ([onRitXitKey]).
+  bool _onRitXitKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    if (testerOverlayCovering.value || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    final cat = widget.services.cat;
+    return onRitXitKey(event, cat: cat, statusBar: widget.services.statusBar, radioUuid: operatorRadioUuid(cat));
   }
 
   final _spotKeys = SpotKeys();

@@ -673,6 +673,10 @@ class FlexRadio with _FlexRadioKeying, _FlexRadioMonitor, _FlexRadioPans impleme
         audioPan: int.tryParse(fields['audio_pan'] ?? '') ?? previous?.audioPan,
         audioMute: fields['audio_mute'] != null ? fields['audio_mute'] == '1' : previous?.audioMute,
         dax: int.tryParse(fields['dax'] ?? '') ?? previous?.dax,
+        ritOn: fields['rit_on'] != null ? fields['rit_on'] == '1' : previous?.ritOn,
+        xitOn: fields['xit_on'] != null ? fields['xit_on'] == '1' : previous?.xitOn,
+        ritHz: int.tryParse(fields['rit_freq'] ?? '') ?? previous?.ritHz,
+        xitHz: int.tryParse(fields['xit_freq'] ?? '') ?? previous?.xitHz,
       );
     }
     _publishChannels();

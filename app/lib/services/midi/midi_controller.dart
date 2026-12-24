@@ -106,6 +106,7 @@ class MidiController {
   final _heldFreqHz = <String, _Hold<int>>{};
   final _heldWpm = <String, _Hold<int>>{};
   final _heldPassband = <String, _Hold<Passband>>{};
+  final _heldRitXit = <String, _Hold<RitXit>>{};
 
   /// The base a step on [radio] builds on: the hold, while it stands, else
   /// [reported].
@@ -173,12 +174,14 @@ class MidiController {
         if (station.keyerSpeed(radio) == null && _heldWpm[radio] == null) return MidiOutcome(target, ignored: MidiIgnored.unsupported);
       case MidiAction.passbandLow || MidiAction.passbandHigh:
         if (station.passband(radio) == null) return MidiOutcome(target, ignored: MidiIgnored.unsupported);
+      case MidiAction.ritXit:
+        if (station.ritXit(radio) == null) return MidiOutcome(target, ignored: MidiIgnored.unsupported);
       default:
         break;
     }
     _pendingTicks[target.id] = (_pendingTicks[target.id] ?? 0) + ticks;
     _schedule();
-    final step = target.tunes || target.action == MidiAction.passbandLow || target.action == MidiAction.passbandHigh
+    final step = target.tunes || target.action == MidiAction.passbandLow || target.action == MidiAction.passbandHigh || target.action == MidiAction.ritXit
         ? ' × ${midiStepLabel(mapping.stepFor(target, cw: _superMode(radio) == 'CW'))}'
         : '';
     return MidiOutcome(target, value: '${ticks > 0 ? '+' : '−'}${ticks.abs()}$step');
@@ -235,6 +238,13 @@ class MidiController {
         return MidiOutcome(target, value: next);
       case MidiAction.mute:
         return _mute(target, radio);
+      case MidiAction.ritXitClear:
+        final base = _base(_heldRitXit, radio, station.ritXit(radio), _now());
+        if (base == null) return MidiOutcome(target, ignored: MidiIgnored.unsupported);
+        final cleared = base.cleared();
+        _hold(_heldRitXit, radio, from: base, to: cleared, now: _now());
+        station.setRitXit(radio, cleared);
+        return MidiOutcome(target);
       default:
         return null;
     }
@@ -370,6 +380,7 @@ class MidiController {
       _flushTune(radio, mine.where((t) => t.tunes), ticks, now);
       _flushWpm(radio, mine.where((t) => t.action == MidiAction.wpm), ticks, now);
       _flushPassband(radio, mine.where((t) => t.action == MidiAction.passbandLow || t.action == MidiAction.passbandHigh), ticks, now);
+      _flushRitXit(radio, mine.where((t) => t.action == MidiAction.ritXit), ticks, now);
     }
   }
 
@@ -420,5 +431,19 @@ class MidiController {
     if (next == base) return;
     _hold(_heldPassband, radio, from: base, to: next, now: now);
     station.setPassband(radio, next);
+  }
+
+  /// The clarifier knob nudges what is on, as the radio panel's arrows do ([RitXit.nudged]), from
+  /// the offset it last sent while the radio has yet to report it.
+  void _flushRitXit(String radio, Iterable<MidiTarget> rows, Map<String, int> ticks, int now) {
+    if (rows.isEmpty) return;
+    final base = _base(_heldRitXit, radio, station.ritXit(radio), now);
+    if (base == null) return;
+    final cw = _superMode(radio) == 'CW';
+    final hz = rows.fold<int>(0, (sum, t) => sum + ticks[t.id]! * mapping.stepFor(t, cw: cw));
+    final next = base.nudged(hz);
+    if (next == base) return;
+    _hold(_heldRitXit, radio, from: base, to: next, now: now);
+    station.setRitXit(radio, next);
   }
 }

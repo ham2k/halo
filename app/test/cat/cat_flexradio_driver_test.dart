@@ -61,6 +61,7 @@ class _FakeSink
         TunerSink,
         TuneCarrierSink,
         PassbandSink,
+        RitXitSink,
         RadioAntennaSink,
         MonitorLevelSink,
         RadioVolumeSink,
@@ -102,6 +103,10 @@ class _FakeSink
   final passbands = <Passband?>[];
   @override
   void reportPassband(Passband? passband) => passbands.add(passband);
+
+  final ritXits = <RitXit?>[];
+  @override
+  void reportRitXit(RitXit? ritXit) => ritXits.add(ritXit);
 
   final sent = <String>[];
   final readings = <VfoReading>[];
@@ -2678,6 +2683,48 @@ void main() {
         // on every step.
         async.elapse(const Duration(seconds: 1));
         expect(sentAny('sub slice'), isFalse);
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+  });
+
+  group('RIT and XIT', () {
+    // Field names as FlexLib's Slice names them; RadioRoom had no slice open to capture.
+    const slice0 = 'S0|slice 0 in_use=1 RF_frequency=14.025000 mode=CW rit_on=0 rit_freq=0 xit_on=0 xit_freq=0';
+
+    test('are the tracked slice\'s, each with an offset of its own', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('$slice0\n');
+        // Another slice's clarifiers are not this one's.
+        session.feed('S0|slice 1 in_use=1 RF_frequency=7.030000 mode=CW rit_on=1 rit_freq=300 xit_on=0 xit_freq=0\n');
+        // A push carries only what changed: the rest stands.
+        session.feed('S0|slice 0 rit_on=1 rit_freq=-120\n');
+        session.feed('S0|slice 0 xit_freq=500\n');
+        expect(sink.ritXits, [const RitXit(), const RitXit(rit: true, ritHz: -120), const RitXit(rit: true, ritHz: -120, xitHz: 500)]);
+        session.teardown();
+        async.flushTimers();
+      });
+    });
+
+    test('are set with one `slice set` of what differs, and read as set once the radio takes it', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('$slice0\n');
+        sink.sent.clear();
+        sink.ritXits.clear();
+        session.setRitXit(const RitXit(xit: true, xitHz: 250));
+        expect(sink.sent.single.split('|').last.trim(), 'slice set 0 xit_on=1 xit_freq=250');
+        expect(sink.ritXits, isEmpty);
+        session.feed('R${seqOf('xit_on=1')}|0|\n');
+        expect(sink.ritXits, [const RitXit(xit: true, xitHz: 250)]);
+        // Nothing differs, nothing sent.
+        sink.sent.clear();
+        session.setRitXit(const RitXit(xit: true, xitHz: 250));
+        expect(sink.sent, isEmpty);
         session.teardown();
         async.flushTimers();
       });

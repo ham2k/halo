@@ -289,6 +289,7 @@ for it need not grow a method:
 | `SpectrumSink` | `CatService.spectrumFrames`, `.spectrum`, `.spectrumProblem` | the scope's sweeps and settings (§ Spectrum) |
 | `TunerSink` | `.tuner` | the radio's antenna tuner: in line, bypassed, tuning, or failed; null for a radio that answered it has none |
 | `PassbandSink` | `.passband` | the receive filter's edges in Hz from the tuned frequency; null once it cannot be known (a mode the driver cannot read it in) |
+| `RitXitSink` | `.ritXit` | the radio's RIT and XIT: each switched on or off, each one's offset in Hz from the dial, whether one offset serves both, and which switches its CAT throws; null where the driver cannot read them (§ RIT and XIT) |
 | `MonitorLevelSink` | `.monitorLevel` | the radio's own transmit monitor level for its mode, 0…1 — voice monitor in phone and data, sidetone in CW; 0 while it is switched off; null where the driver cannot read it for the mode (§ The transmit monitor) |
 | `RadioVolumeMuteSink` | `.radioVolumeMutes` | which of those outputs the radio has muted, for one with a mute of its own; the level is kept while muted (§ The radio's own volume) |
 | `ReceiverAudioSink` | `.receiverAudio` | the node's receiver as the radio mixes it on its own outputs: a FlexRadio slice's `audio_level`, `audio_pan` and `audio_mute`, as 0…1, -1…1 and a mute (§ The radio's own volume) |
@@ -4638,6 +4639,55 @@ once the radio answers `R|0`, as an antenna's is, since the radio tells only its
 Only the FlexRadio's has been tried on a radio: RadioRoom (FLEX-6600, 4.3.16) states both gains
 and their `lineout_mute` and `headphone_mute`, answers both `mixer` sets `R|0`, and sends the new
 gain to its other clients; a slice states `audio_level=50 audio_pan=45 audio_mute=0`.
+
+### RIT and XIT
+
+`RitXitSession.setRitXit` and `RitXitSink.reportRitXit` carry a radio's clarifiers as one value,
+`RitXit`: whether RIT (where it listens) and XIT (where it transmits) are on, each one's offset in
+Hz from the dial, `shared` where one offset serves both — every radio here but a FlexRadio slice and
+TCI — and `ritSwitches`/`xitSwitches`, whether its CAT throws each switch. A switch it cannot throw
+is shown as the radio reports it and never moves: an FT-891 moves its offset over CAT and switches
+nothing. `CatService.changeNodeRitXit` takes a change from what the radio last reported (switch one,
+`nudged`, `cleared`) and does nothing before the radio has reported, since a change made from
+nothing would switch off what the radio has on. The driver sends only what differs, and reports the
+result: FlexRadio on the slice's reply, every other driver at once, the read-back or next poll
+correcting a refusal. A driver that reports a set at once passes over the answers to reads asked
+before it: those radios answer in turn, so such an answer comes after the set carrying what the
+radio had, and taken it would pull the offset back, with a held key's next step worked from there.
+Where the driver reads back each set (TCI, the K4's shared session), the last read-back always
+stands, so a set the radio refused shows what it has.
+
+A nudge moves what is on: XIT's offset when XIT alone is on, RIT's otherwise, both when both are on
+and the offsets are separate. A step is 10 Hz in CW and the data modes and 50 Hz in phone. Clear
+zeroes the offsets and leaves the switches, as a rig's own CLEAR does. The offset stops at ±9.999
+kHz (`RitXit.maxHz`).
+
+The clarifiers change nothing about what is logged: a contact logs the VFO as shown, whatever XIT
+moved the transmitter by.
+
+The operator reaches them on the Radio panel, in a row under the frequency shown only for a radio
+whose driver has read them; through the `radio.rit*` keys ([keyboard-shortcuts.md](keyboard-shortcuts.md)),
+which say so on the status bar for a switch the radio cannot throw;
+through a MIDI controller's RIT/XIT Offset knob and Clear button, which set the offsets and leave
+the switches as the radio has them; and an extension reads them as
+`readRadio`'s `ritXit` (API 36).
+
+| driver | read | switches | offset |
+|---|---|---|---|
+| FlexRadio | the slice's `rit_on`, `rit_freq`, `xit_on`, `xit_freq`, pushed | `slice set <n> rit_on= xit_on=` | each its own, `rit_freq=` / `xit_freq=` |
+| Icom CI-V | `0x21 0x00` (offset), `0x21 0x01` (RIT), `0x21 0x02` (∆TX), each state poll | `0x21 0x01`, `0x21 0x02`; RIT alone on a radio that refuses ∆TX | shared, `0x21 0x00`: two BCD bytes, low pair first, then a sign byte |
+| Kenwood, Elecraft K3/KX | the `IF` answer's offset and switches | `RT`, `XT` | shared: `RC;` then `RU`/`RD` with an amount (4 digits on the TS-890S/990S, else 5); `RO±nnnn;` on an Elecraft |
+| Elecraft K4 | `IF`; on the shared session `RT`, `XT`, `RO` for Main, read back after a set | `RT`, `XT` | shared, `RO±nnnn;` |
+| Yaesu (FT-891 driver) | the `IF` answer, each state poll and pushed | `RT`/`XT` (FT-991A, FTDX10, FTX-1, FTDX3000, FT-950, FTDX1200, FT-2000, FTDX5000), `RT` alone (FT-450), `CF` (FT-710), none (FT-891 and the generic entry) | shared: `RC;` then `RU`/`RD` with 4 digits |
+| TCI | `RIT_ENABLE`, `RIT_OFFSET`, `XIT_ENABLE`, `XIT_OFFSET` for receiver 0, pushed | the same | each its own |
+| rigctld | `+j`, `+z` and the `RIT`/`XIT` functions, every fifth poll | `U RIT`, `U XIT`; a backend without them is on while its offset is not 0, so its switch only goes off | each its own, `J`/`Z` |
+| Thetis | `ZZRT`, `ZZXS`, `ZZRF`, `ZZXF`, each state poll | `ZZRT`, `ZZXS` — never `ZZXT`, Thetis's X2TR switch | each its own, sign and five digits |
+
+The Lab599 TX-500, a K4's Sub receiver, the generic Elecraft entry and the Ten-Tec drivers offer
+none: the generic Elecraft entry may be a K2, whose `RU`/`RD` take no amount and which has no `RO`. None of the table's clarifier
+commands has been seen on a radio yet: the FlexRadio fields are FlexLib's, the Thetis commands its
+`CATCommands.cs`, and the rest come from hamlib and the manufacturers' CAT references, as each
+driver's comments cite them.
 
 ## Software intermediaries
 

@@ -71,6 +71,12 @@ class _Station implements MidiStation {
   Passband? passband(String radio) => currentPassband;
   @override
   void setPassband(String radio, Passband p) => passbands.add((radio, p));
+  RitXit? currentRitXit;
+  final ritXits = <(String, RitXit)>[];
+  @override
+  RitXit? ritXit(String radio) => currentRitXit;
+  @override
+  void setRitXit(String radio, RitXit r) => ritXits.add((radio, r));
   ReceiveLevels levels = (af: true, rf: true, mute: false);
   final levelsSet = <String>[];
   @override
@@ -95,6 +101,8 @@ const _pbHigh = MidiControl(MidiControlKind.cc, 1, 24);
 const _af = MidiControl(MidiControlKind.cc, 1, 8);
 const _rf = MidiControl(MidiControlKind.cc, 1, 9);
 const _mute = MidiControl(MidiControlKind.note, 1, 61);
+const _ritXit = MidiControl(MidiControlKind.cc, 1, 10);
+const _ritXitClear = MidiControl(MidiControlKind.note, 1, 62);
 
 MidiControlMessage _cc(MidiControl c, int raw) => MidiControlMessage(c, raw, on: raw >= 64);
 MidiControlMessage _note(MidiControl c, {required bool on}) => MidiControlMessage(c, on ? 100 : 0, on: on);
@@ -115,6 +123,8 @@ void main() {
       'afA': _af.toJson(),
       'rfA': _rf.toJson(),
       'muteA': _mute.toJson(),
+      'ritXitA': _ritXit.toJson(),
+      'ritXitClearA': _ritXitClear.toJson(),
     },
     midiOptionsConfigKey: options,
   });
@@ -337,6 +347,35 @@ void main() {
     controller.handle(_cc(_pbHigh, 65));
     controller.flush();
     expect(station.passbands.single.$2, const Passband(200, 310));
+  });
+
+  group('RIT and XIT', () {
+    // Without the hold, a second turn before the radio has answered the first would nudge from
+    // the stale report and undo it.
+    test('the knob nudges from what it last sent until the radio reports it', () {
+      station.currentRitXit = const RitXit(rit: true);
+      controller.handle(_cc(_ritXit, 65));
+      controller.flush();
+      controller.handle(_cc(_ritXit, 65));
+      controller.flush();
+      expect(station.ritXits.map((r) => r.$2.ritHz), [50, 100]);
+    });
+
+    test('Clear zeroes the offset from what the knob last sent, and leaves the switches', () {
+      station.currentRitXit = const RitXit(rit: true, xit: true);
+      controller.handle(_cc(_ritXit, 65));
+      controller.flush();
+      controller.handle(_note(_ritXitClear, on: true));
+      expect(station.ritXits.last.$2, const RitXit(rit: true, xit: true));
+      expect(station.ritXits, hasLength(2));
+    });
+
+    test('a radio that reports no clarifiers ignores both', () {
+      expect(controller.handle(_cc(_ritXit, 65))?.ignored, MidiIgnored.unsupported);
+      expect(controller.handle(_note(_ritXitClear, on: true))?.ignored, MidiIgnored.unsupported);
+      controller.flush();
+      expect(station.ritXits, isEmpty);
+    });
   });
 
   group('receive levels', () {

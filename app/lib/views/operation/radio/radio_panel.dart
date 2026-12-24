@@ -5,9 +5,9 @@
 // power — and, when it is not connected, a power button to bring it up.
 //
 // The readings come from CatService, which is the only writer of CAT-sourced
-// state (docs/design/cat.md). This pane reads and never writes them: tuning
-// is the logging panel's job, and the one control here that DOES reach the
-// radio is the power button.
+// state (docs/design/cat.md). This pane reads them, and writes only what a
+// rig's own front panel sets beside its dial: the power button, and the RIT
+// and XIT. Tuning is the logging panel's job.
 
 import 'dart:async';
 
@@ -22,6 +22,7 @@ import '../../../services/halo_services.dart';
 import '../../../settings/settings_target_dialog.dart';
 import '../clock/clock_faces.dart' show lcdPalette;
 import 'radio_faces.dart';
+import 'radio_rit_xit.dart';
 
 /// The panel id the views register this pane under, and the descriptor half
 /// of every placement id (`radio#1`). Shared rather than spelled twice: the
@@ -271,6 +272,7 @@ class _RadioPanelState extends State<RadioPanel> {
             // when this pane is showing that radio. On a second-rig pane it
             // would silently open settings for a different radio.
             onTune: node != null && _cat.isRadio1(node.uuid) ? () => _openTuneDialog(context) : null,
+            onRitXit: node == null ? null : (change) => _cat.changeNodeRitXit(node.uuid, change),
             powerButton: node == null
                 ? null
                 : RadioPowerButton(
@@ -329,6 +331,9 @@ class RadioReadout extends StatelessWidget {
   final VoidCallback? onTune;
   final Widget? powerButton;
 
+  /// Changes the radio's RIT and XIT from what it last reported; null shows them without controls.
+  final void Function(RitXit Function(RitXit now) change)? onRitXit;
+
   /// The radio has no port or address yet, so there is nothing to switch on.
   final bool unconfigured;
 
@@ -345,6 +350,7 @@ class RadioReadout extends StatelessWidget {
     this.meters = const {},
     required this.onTune,
     required this.powerButton,
+    this.onRitXit,
   });
 
   @override
@@ -421,6 +427,10 @@ class RadioReadout extends StatelessWidget {
             ),
           ),
         ),
+        // Only for a radio whose driver has read them: a row of switches that change nothing would
+        // say the radio has clarifiers this app cannot reach.
+        if (state.ritXit case final ritXit? when live)
+          RadioRitXitRow(ritXit: ritXit, mode: mode, palette: palette, height: _annunciatorHeight, onChange: onRitXit),
         if (live && meters.isNotEmpty) _meterStrip(context),
       ],
     );

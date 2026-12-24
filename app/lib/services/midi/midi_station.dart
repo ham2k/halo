@@ -52,6 +52,12 @@ abstract interface class MidiStation {
   Passband? passband(String radio);
   void setPassband(String radio, Passband passband);
 
+  /// The radio's RIT and XIT as it last reported them, and the offsets to set: the switches stay
+  /// as the radio has them when the set goes out, so a knob turned while the operator throws RIT on
+  /// the front panel does not throw it back.
+  RitXit? ritXit(String radio);
+  void setRitXit(String radio, RitXit ritXit);
+
   /// Which of AF gain, RF gain and a mute of its own the radio takes.
   ReceiveLevels receiveLevels(String radio);
 
@@ -172,6 +178,17 @@ class CatMidiStation implements MidiStation {
   @override
   void setPassband(String r, Passband passband) {
     if (radioUuid(r) case final uuid?) cat.setNodePassband(uuid, passband);
+  }
+
+  @override
+  RitXit? ritXit(String r) => switch (radioUuid(r)) {
+    final uuid? => cat.stateFor(uuid).ritXit,
+    null => null,
+  };
+
+  @override
+  void setRitXit(String r, RitXit ritXit) {
+    if (radioUuid(r) case final uuid?) cat.changeNodeRitXit(uuid, (now) => now.copyWith(ritHz: ritXit.ritHz, xitHz: ritXit.xitHz));
   }
 
   @override

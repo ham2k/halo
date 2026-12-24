@@ -62,6 +62,11 @@ Extension API 7 adds to the answer:
 - `passband`: `{ lowHz, highHz }`, the receive filter's edges from the tuned
   frequency as the radio shows them (`100`…`2800` in USB, `-2800`…`-100` in
   LSB, around zero in CW), or `null` where its driver cannot read it.
+- `ritXit` (API 36): `{ rit, xit, ritHz, xitHz, shared }`, the radio's
+  clarifiers: whether RIT (where it listens) and XIT (where it transmits)
+  are on, and each one's offset in Hz from the tuned frequency. `shared`
+  means one offset serves both, as on most radios, and the two are the same.
+  `null` where its driver cannot read them.
 - `antennas`: `{ rxPorts, txPorts, rx, tx, separate }`, the radio's ports by
   its own names and which it uses, or `null` where its driver cannot read
   them; `separate` means it picks receive and transmit independently,

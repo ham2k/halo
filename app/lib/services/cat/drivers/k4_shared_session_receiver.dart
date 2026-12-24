@@ -12,6 +12,7 @@ class _K4ReceiverSession
         SplitAudioSession,
         SpectrumSession,
         PassbandSession,
+        RitXitSession,
         MonitorLevelSession,
         NetworkTransmitAudioSession,
         TalkPttSession,
@@ -144,6 +145,12 @@ class _K4ReceiverSession
     // and read back its actual width.
     final width = (passband.widthHz / 10).round().clamp(0, 9999).toString().padLeft(4, '0');
     owner._send('BW${target.suffix}$width;BW${target.suffix};IS${target.suffix};');
+  }
+
+  /// Main's alone: see [K4SharedSession._ritXitOffsetHz].
+  @override
+  void setRitXit(RitXit ritXit) {
+    if (receiver == K4Receiver.main && _usable) owner._setRitXit(ritXit);
   }
 
   /// The level for the mode this receiver is in: one transmitter, so the

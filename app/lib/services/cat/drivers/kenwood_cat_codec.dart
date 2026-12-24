@@ -584,6 +584,45 @@ bool? parseKenwoodInfoSplitAfterMode(String params, int modeOffset) {
   };
 }
 
+/// RIT and XIT, read out of an `IF` packet whose mode position is already known: the signed
+/// offset (`+0150`), then RIT's switch and XIT's, eleven to five characters ahead of the mode,
+/// past the memory channel and the transmit flag. P3, P4 and P5 on the TS-480, TS-590, TS-890 and
+/// TS-2000; `+yyyyrx` on the K3 and K4 (K3S/K3/KX3/KX2 Programmer's Reference, rev. G5, `IF`).
+/// One offset, serving whichever clarifier is on.
+///
+/// Null for a packet too short, or characters that are not a sign, four digits and two switches —
+/// a layout this does not fit, rather than clarifiers that are off.
+({bool rit, bool xit, int offsetHz})? parseKenwoodInfoRitXitBeforeMode(String params, int modeOffset) {
+  final start = modeOffset - 11;
+  if (start < 0 || modeOffset > params.length) return null;
+  final field = params.substring(start, start + 7);
+  final match = RegExp(r'^([+-])(\d{4})([01])([01])$').firstMatch(field);
+  if (match == null) return null;
+  final hz = int.parse(match[2]!);
+  return (rit: match[3] == '1', xit: match[4] == '1', offsetHz: match[1] == '-' ? -hz : hz);
+}
+
+/// `RT` and `XT` switch RIT and XIT, `RT1;` on and `RT0;` off: the same across the TS-480,
+/// TS-590, TS-890, TS-990, TS-2000, K3, KX3, KX2 and K4 references.
+String buildKenwoodSetRitCommand(bool on) => 'RT${on ? 1 : 0};';
+String buildKenwoodSetXitCommand(bool on) => 'XT${on ? 1 : 0};';
+
+/// `RC` clears the one RIT/XIT offset to zero.
+const kenwoodClearRitXitCommand = 'RC;';
+
+/// `RU` and `RD` move the RIT/XIT offset up or down by [hz] from where it is, as Hamlib's
+/// Kenwood backends send them after an `RC`: five digits on the TS-480, TS-590 and TS-2000, four
+/// on the TS-890 and TS-990 ([fourDigits]) — unverified on a radio. Zero sends nothing.
+String? buildKenwoodStepRitXitCommand(int hz, {bool fourDigits = false}) {
+  if (hz == 0) return null;
+  final amount = hz.abs().clamp(0, 9999).toString().padLeft(fourDigits ? 4 : 5, '0');
+  return 'R${hz > 0 ? 'U' : 'D'}$amount;';
+}
+
+/// `RO` sets the RIT/XIT offset outright on Elecraft's radios, `RO+0150;`: a sign and four digits,
+/// 0–9999 Hz (K3S/K3/KX3/KX2 Programmer's Reference and the K4's, `RO`).
+String buildElecraftSetRitXitOffsetCommand(int hz) => 'RO${hz < 0 ? '-' : '+'}${hz.abs().clamp(0, 9999).toString().padLeft(4, '0')};';
+
 /// `FT` picks the transmit VFO: the other one than the radio listens on is
 /// split, the same one simplex.
 String buildKenwoodSetTxVfoCommand({required bool vfoB}) => 'FT${vfoB ? 1 : 0};';

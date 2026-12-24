@@ -5081,8 +5081,8 @@ export interface FyiMessageParams {
 ///   'spots'      the spots board, or a band's annotations, changed (see
 ///                HookContext.getSpots and getBandAnnotations)
 ///   'radio'      a radio's dial moved: frequency, mode, passband, transmit,
-///                PTT or connection — never a meter. Needs requiresRadioRead.
-///                Extension API 13.
+///                PTT or connection, or its RIT and XIT (API 36) — never a
+///                meter. Needs requiresRadioRead. Extension API 13.
 ///   'tick:<n>'   every <n> seconds while the panel is visible (min 1)
 ///
 /// A panel with no triggers renders once when it appears, and again only
@@ -5297,6 +5297,12 @@ export interface PanelRadioState {
    * (extension API 7).
    */
   passband?: { lowHz: number; highHz: number } | null
+  /**
+   * The radio's clarifiers: whether RIT (where it listens) and XIT (where it transmits) are on, and
+   * each one's offset in Hz from the tuned frequency. `shared`: one offset serves both, and
+   * `ritHz` and `xitHz` are the same. Null where its driver cannot read them (extension API 36).
+   */
+  ritXit?: { rit: boolean; xit: boolean; ritHz: number; xitHz: number; shared: boolean } | null
   /**
    * The radio's own antenna ports, by the radio's names, and which it uses — or null where its driver
    * cannot read them. `separate`: it picks receive and transmit antennas independently, as a FlexRadio

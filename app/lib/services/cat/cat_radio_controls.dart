@@ -103,6 +103,22 @@ mixin _RadioControls {
     }
   }
 
+  /// Changes [uuid]'s RIT and XIT from what its radio last reported — switches one, nudges an
+  /// offset, clears both — see [RitXitSession]. A no-op for a radio whose driver cannot, or has not
+  /// read them yet: a change made from nothing would switch off what the radio has on.
+  void changeNodeRitXit(String uuid, RitXit Function(RitXit now) change) {
+    final session = connectedSession(uuid);
+    final now = stateFor(uuid).ritXit;
+    if (session is! RitXitSession || now == null) return;
+    final wanted = change(now);
+    if (wanted == now) return;
+    try {
+      session.setRitXit(wanted);
+    } catch (e, st) {
+      ErrorReportingService.report(e, st, context: 'cat:set-rit-xit');
+    }
+  }
+
   /// Sets [uuid]'s transmit monitor level for its current mode — see
   /// [MonitorLevelSession]. A no-op for a radio whose driver cannot.
   ///

@@ -14,6 +14,7 @@ class _NodeSink
         TunerSink,
         TuneCarrierSink,
         PassbandSink,
+        RitXitSink,
         MonitorLevelSink,
         RadioVolumeSink,
         RadioVolumeMuteSink,
@@ -61,6 +62,7 @@ class _NodeSink
   final void Function(TunerStatus?) onTuner;
   final void Function(bool) onTuneCarrier;
   final void Function(Passband?) onPassband;
+  final void Function(RitXit?) onRitXit;
   final void Function(double?) onMonitorLevel;
   final void Function(RadioVolume, double?) onRadioVolume;
   final void Function(RadioVolume, bool?) onRadioVolumeMuted;
@@ -104,6 +106,7 @@ class _NodeSink
     required this.onTuner,
     required this.onTuneCarrier,
     required this.onPassband,
+    required this.onRitXit,
     required this.onMonitorLevel,
     required this.onRadioVolume,
     required this.onRadioVolumeMuted,
@@ -221,6 +224,9 @@ class _NodeSink
 
   @override
   void reportPassband(Passband? passband) => onPassband(passband);
+
+  @override
+  void reportRitXit(RitXit? ritXit) => onRitXit(ritXit);
 
   @override
   void reportMonitorLevel(double? level) => onMonitorLevel(level);

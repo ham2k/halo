@@ -599,6 +599,69 @@ class Passband {
   String toString() => 'Passband($lowHz..$highHz)';
 }
 
+/// A transceiver's clarifiers: RIT moves where it listens and XIT where it transmits, each by an
+/// offset in Hz from the dial, each switched on or off apart from its offset. [shared]: one
+/// offset serves both, as Kenwood, Elecraft, Icom and Yaesu keep it — [ritHz] and [xitHz] are
+/// then always the same, and setting either sets both. [ritSwitches] and [xitSwitches]: whether
+/// the radio's CAT switches each, as an FT-891's moves the offset and switches neither; a switch it
+/// cannot change stays as the radio reports it.
+@immutable
+class RitXit {
+  final bool rit, xit;
+  final int ritHz, xitHz;
+  final bool shared;
+  final bool ritSwitches, xitSwitches;
+  const RitXit({this.rit = false, this.xit = false, this.ritHz = 0, this.xitHz = 0, this.shared = false, this.ritSwitches = true, this.xitSwitches = true});
+
+  /// The furthest a clarifier is offered to go, either way: what the radios that keep one offset
+  /// take, ±9.999 kHz. A radio with less range clamps to its own.
+  static const maxHz = 9999;
+
+  /// Only an offset asked for is held to [maxHz]: one the radio reports past it (Thetis goes to
+  /// ±99.999 kHz) stays as reported, or a switch thrown would move it too.
+  RitXit copyWith({bool? rit, bool? xit, int? ritHz, int? xitHz}) {
+    final r = ritHz?.clamp(-maxHz, maxHz) ?? this.ritHz, x = xitHz?.clamp(-maxHz, maxHz) ?? this.xitHz;
+    // One offset: whichever was asked for is the offset of both.
+    final offset = xitHz != null && ritHz == null ? x : r;
+    return RitXit(
+      rit: ritSwitches ? rit ?? this.rit : this.rit,
+      xit: xitSwitches ? xit ?? this.xit : this.xit,
+      ritHz: shared ? offset : r,
+      xitHz: shared ? offset : x,
+      shared: shared,
+      ritSwitches: ritSwitches,
+      xitSwitches: xitSwitches,
+    );
+  }
+
+  /// Moved by [hz]: the offset of what is on — RIT's when both or neither are, since listening is
+  /// what an offset is reached for first — and one offset, on a radio with one.
+  RitXit nudged(int hz) => xit && !rit ? copyWith(xitHz: xitHz + hz) : copyWith(ritHz: ritHz + hz, xitHz: rit && xit && !shared ? xitHz + hz : null);
+
+  /// Both offsets back to zero, each left switched as it is: a clarifier cleared is one the
+  /// operator turns the knob from again.
+  RitXit cleared() => copyWith(ritHz: 0, xitHz: 0);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RitXit &&
+      other.rit == rit &&
+      other.xit == xit &&
+      other.ritHz == ritHz &&
+      other.xitHz == xitHz &&
+      other.shared == shared &&
+      other.ritSwitches == ritSwitches &&
+      other.xitSwitches == xitSwitches;
+
+  @override
+  int get hashCode => Object.hash(rit, xit, ritHz, xitHz, shared, ritSwitches, xitSwitches);
+
+  @override
+  String toString() =>
+      'RitXit(rit ${rit ? 'on' : 'off'} $ritHz, xit ${xit ? 'on' : 'off'} $xitHz${shared ? ', shared' : ''}'
+      '${ritSwitches ? '' : ', rit fixed'}${xitSwitches ? '' : ', xit fixed'})';
+}
+
 /// A transceiver's own antenna ports, as its radio names them, and which it is
 /// using. [separate]: the radio picks its receive and transmit antennas
 /// independently — a FlexRadio — rather than one port for both.
@@ -993,6 +1056,10 @@ class EquipmentState {
   /// driver reads one — see [MonitorLevelSink]. Null for a driver that cannot.
   final double? monitorLevel;
 
+  /// The radio's RIT and XIT, when its driver reads them — see [RitXitSink]. Null for a driver
+  /// that cannot.
+  final RitXit? ritXit;
+
   /// The radio's own volume, per output, 0…1, as its driver reads it — see [RadioVolumeSink].
   /// Empty for a driver that cannot, and until it has read one.
   final Map<RadioVolume, double> radioVolumes;
@@ -1113,6 +1180,7 @@ class EquipmentState {
     this.tuner,
     this.passband,
     this.monitorLevel,
+    this.ritXit,
     this.radioVolumes = const {},
     this.radioVolumeMutes = const {},
     this.receiverAudio,
@@ -1149,6 +1217,8 @@ class EquipmentState {
     bool clearPassband = false,
     double? monitorLevel,
     bool clearMonitorLevel = false,
+    RitXit? ritXit,
+    bool clearRitXit = false,
     Map<RadioVolume, double>? radioVolumes,
     Map<RadioVolume, bool>? radioVolumeMutes,
     ReceiverAudio? receiverAudio,
@@ -1194,6 +1264,7 @@ class EquipmentState {
     tuner: clearTuner ? null : (tuner ?? this.tuner),
     passband: clearPassband ? null : (passband ?? this.passband),
     monitorLevel: clearMonitorLevel ? null : (monitorLevel ?? this.monitorLevel),
+    ritXit: clearRitXit ? null : (ritXit ?? this.ritXit),
     radioVolumes: radioVolumes ?? this.radioVolumes,
     radioVolumeMutes: radioVolumeMutes ?? this.radioVolumeMutes,
     receiverAudio: clearReceiverAudio ? null : receiverAudio ?? this.receiverAudio,
