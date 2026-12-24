@@ -42,7 +42,8 @@
 // nothing is served for an operation the operator is not in.
 //
 // The shape of a session, in order:
-//   1. Both sides send `hello`, unprompted, on connect.
+//   1. Both sides send `hello`, unprompted, on connect, and each its
+//      address book (`peers`) once it has the other's.
 //   2. Each side independently decides whether it trusts the other's
 //      deviceId, asking its operator once if it has never seen it
 //      (trust-on-first-use, `PeerTrustStore`). A peer with a part in a
@@ -81,6 +82,7 @@ import '../repo/qsos_repository.dart';
 import '../repo/shared_operations_repository.dart';
 import 'peer_admission.dart';
 import 'peer_apply_failures.dart';
+import 'peer_book.dart';
 import 'peer_join.dart';
 import 'peer_link.dart';
 import 'peer_protocol.dart';
@@ -174,6 +176,12 @@ class PeerSession {
   /// a large catch-up batch's database work.
   final void Function(PeerSession session, PeerMessage message)? onEphemeral;
 
+  /// The peer's address book (`peers`, peer-network.md §4.5), each time it
+  /// sends one. Fired once the peer's hello is in, established or not: the
+  /// book crosses before any trust, and what the far side puts in it for a
+  /// stranger is its own to limit.
+  final void Function(PeerSession session, List<PeerBookEntry> entries)? onPeers;
+
   /// Fired once on becoming established — the moment to send snapshots of
   /// latest-value state (current position, current VFO), since the peer
   /// missed everything broadcast before it arrived.
@@ -220,6 +228,7 @@ class PeerSession {
     this.batchLimit = defaultBatchLimit,
     this.onChanged,
     this.onEphemeral,
+    this.onPeers,
     this.onEstablished,
     this.onRecoveryOffered,
     this.onRecordsSkipped,
@@ -445,6 +454,14 @@ class PeerSession {
     _send(message);
   }
 
+  /// Sends this device's address book, as much of it as this peer is to
+  /// be told ([PeerMessageType.peers]). Dropped until the peer's hello is
+  /// in, and once the session has ended.
+  void sendPeers(List<PeerBookEntry> entries) {
+    if (_peer == null || _closed) return;
+    _send(PeerMessage.peers(entries));
+  }
+
   Future<void> close() async {
     await _finish(PeerSessionState.closed);
   }
@@ -476,6 +493,7 @@ class PeerSession {
       case PeerMessageType.members:
       case PeerMessageType.join:
       case PeerMessageType.joined:
+      case PeerMessageType.peers:
       case PeerMessageType.catchUp:
       case PeerMessageType.events:
       case PeerMessageType.ack:
@@ -530,6 +548,8 @@ class PeerSession {
         await _onJoin(message);
       case PeerMessageType.joined:
         await _onJoined(message);
+      case PeerMessageType.peers:
+        if (_peer != null) onPeers?.call(this, message.bookEntries);
       case PeerMessageType.catchUp:
         await _onCatchUp(message);
       case PeerMessageType.events:

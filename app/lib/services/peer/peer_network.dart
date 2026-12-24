@@ -38,6 +38,10 @@ abstract class PeerNetwork {
   /// here — a direct `dialPeerLink` from app code is the bug, because it is
   /// the one socket a test segment cannot carry.
   Future<PeerLink> dial(String address, int port, {String? mediaTicket});
+
+  /// This device's own addresses, each with its kind (peer-network.md
+  /// §4.1): what its address book lists for itself.
+  Future<List<PeerOwnAddress>> ownAddresses();
 }
 
 /// The real one: UDP broadcast for discovery, WebSocket over TCP for links.
@@ -52,4 +56,7 @@ class RealPeerNetwork implements PeerNetwork {
 
   @override
   Future<PeerLink> dial(String address, int port, {String? mediaTicket}) => dialPeerLink(address, port, mediaTicket: mediaTicket);
+
+  @override
+  Future<List<PeerOwnAddress>> ownAddresses() => listPeerOwnAddresses();
 }

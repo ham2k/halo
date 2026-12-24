@@ -202,6 +202,18 @@ class FakeHost {
   /// Dials from this host waiting on [dialGate].
   int dialsWaiting = 0;
 
+  /// A second address this host is reached at, on a VPN interface: its
+  /// link server answers there too, and its address book lists it as
+  /// `vpn` (peer-network.md §4.1).
+  String? vpnAddress;
+
+  /// Addresses a dial FROM this host cannot reach, refused as a firewall or
+  /// another network would: what makes an address book's order matter.
+  final Set<String> unreachable = {};
+
+  /// What this host's interfaces say it is at.
+  List<PeerOwnAddress> get ownAddresses => [(host: address, kind: PeerAddressKind.lan), if (vpnAddress case final vpn?) (host: vpn, kind: PeerAddressKind.vpn)];
+
   /// When set, media links dialled FROM this host leave from this address
   /// rather than [address]: a device on two networks whose connections to a
   /// peer leave by another interface than its beacons and its session.
@@ -247,12 +259,16 @@ class _FakePeerNetwork implements PeerNetwork {
     final port = fixed == null || fixed._closed ? peerLinkPort : host.lan._nextLinkPort++;
     final server = _FakeLinkServer(port);
     host.lan._linkServers['${host.address}:$port'] = server;
+    if (host.vpnAddress case final vpn?) host.lan._linkServers['$vpn:$port'] = server;
     return server;
   }
 
   @override
   Future<PeerLink> dial(String address, int port, {String? mediaTicket}) async {
     if (host.dialFailure case final failure?) throw failure;
+    if (host.unreachable.contains(address)) {
+      throw SocketException('No route to host', address: InternetAddress(address), port: port);
+    }
     if (host.dialGate case final gate?) {
       host.dialsWaiting++;
       await gate;
@@ -276,6 +292,9 @@ class _FakePeerNetwork implements PeerNetwork {
     server._accept(accepted, ticket: mediaTicket);
     return dialled;
   }
+
+  @override
+  Future<List<PeerOwnAddress>> ownAddresses() async => host.ownAddresses;
 }
 
 class _FakeDatagramSocket extends Stream<RawSocketEvent> implements RawDatagramSocket {

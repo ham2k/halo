@@ -24,6 +24,24 @@ import 'package:flutter/foundation.dart';
 import '../../tools/backoff.dart';
 import 'peer_beacon_types.dart';
 
+/// This device's own IPv4 addresses, each with the kind its interface
+/// gives it ([peerInterfaceKind]). Loopback and link-local are left out:
+/// neither reaches another device by an address it could be told. Empty
+/// when the system will not list its interfaces.
+Future<List<PeerOwnAddress>> listPeerOwnAddresses() async {
+  try {
+    final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    return [
+      for (final interface in interfaces)
+        for (final address in interface.addresses)
+          if (!address.isLoopback && !address.isLinkLocal) (host: address.address, kind: peerInterfaceKind(interface.name, address.address)),
+    ];
+  } on SocketException catch (e) {
+    debugPrint('[peer] could not list network interfaces: $e');
+    return const [];
+  }
+}
+
 /// Opens the shared beacon socket on [port].
 ///
 /// Errors are reported on [PeerBeaconSocket.beacons] rather than thrown, the

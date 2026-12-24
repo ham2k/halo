@@ -2413,6 +2413,8 @@
       "noPairedDevices": "no devices linked yet. turn this on, on another device on this network, to link them.",
       "deviceListProblem": "can't read your linked devices: ${error}",
       "nearby": "nearby",
+      "heardOf": "heard of",
+      "heardThrough": "through ${device}",
       "connected": "connected",
       "viaBluetooth": "via bluetooth",
       "connecting": "connecting…",

@@ -30,6 +30,7 @@ import 'peer_beacon_types.dart';
 import 'peer_link.dart';
 import 'peer_network.dart';
 
+part 'peer_address_book.dart';
 part 'peer_discovery.dart';
 
 /// How often this device says it is here. Frequent enough that opening the
@@ -171,10 +172,21 @@ class PeerService extends ChangeNotifier {
   final Map<String, _TypedAddress> _typed = {};
   bool _probing = false;
 
+  /// The address book's state (peer_address_book.dart).
+  final _PeerBook _book = _PeerBook();
+
   /// The addresses and hostnames the operator typed on the Peers panel
   /// (peer-network.md §4.3), each sent a beacon every beacon interval while
   /// peer sync runs.
   List<String> get typedAddresses => List.unmodifiable(_typed.keys);
+
+  /// Devices known only from another device's address book, not yet heard
+  /// or linked (peer-network.md §4.5), for the Peers panel.
+  List<PeerLead> get leads => _leadsForPanel();
+
+  /// Each linked device's last address book, by its id.
+  @visibleForTesting
+  Map<String, List<PeerBookEntry>> get listings => Map.unmodifiable(_book.listings);
 
   /// Whether typed address [host] turned out to lead back to this device.
   bool isThisDeviceAddress(String host) => _typed[host]?.isThisDevice ?? false;
@@ -707,6 +719,7 @@ class PeerService extends ChangeNotifier {
   }
 
   Future<void> acceptPairing(String peerDeviceId) async {
+    _book.declined.remove(peerDeviceId);
     final runtime = _peers[peerDeviceId];
     if (runtime?.session == null) return;
     runtime!.promptDismissed = false;
@@ -821,6 +834,7 @@ class PeerService extends ChangeNotifier {
   /// not be permanent: without that, a device the operator forgot or declined
   /// could not be paired again short of restarting the app.
   void requestLink(String peerDeviceId) {
+    _book.declined.remove(peerDeviceId);
     final runtime = _peers[peerDeviceId];
     if (runtime == null) return;
     final session = runtime.session;
@@ -874,6 +888,7 @@ class PeerService extends ChangeNotifier {
     if (runtime == null) return;
     runtime.promptDismissed = true;
     runtime.linkRequested = false;
+    _book.declined.add(peerDeviceId);
     await runtime.session?.rejectPairing();
     notifyListeners();
   }
@@ -886,6 +901,7 @@ class PeerService extends ChangeNotifier {
   /// establish after the forget with nothing on screen to show it.
   Future<void> revokeTrust(String peerDeviceId) async {
     await trust.revoke(peerDeviceId);
+    _book.declined.add(peerDeviceId);
     // Before the close, so the drop this causes is not reported back to the
     // operator who just asked for it.
     _announcedConnections.remove(peerDeviceId);
@@ -1014,6 +1030,7 @@ class PeerService extends ChangeNotifier {
     // lost on the way out.
     _announcedConnections.clear();
     _answeredAt.clear();
+    _book.clear();
     for (final typed in _typed.values) {
       typed
         ..unanswered = 0
@@ -1086,6 +1103,8 @@ class PeerService extends ChangeNotifier {
 
   void _announce() {
     _clearRecoveredDiscoveryError();
+    // First: a device that cannot listen depends on dialling its leads most.
+    unawaited(_bookTick());
     final port = _linkServer?.port;
     // Nothing to advertise without somewhere to dial back to. A device whose
     // listen bind failed stays silent rather than announcing a port it isn't
@@ -1132,7 +1151,7 @@ class PeerService extends ChangeNotifier {
       // now only opens a link the far side closes, on every retry.
       if (_unidentifiedSessions.any((s) => s.peer?.deviceId == peerId && s.state != PeerSessionState.closed)) return;
     }
-    if (runtime.isConnected) return;
+    if (runtime.isConnected || _leadDialPending(peerId)) return;
     // A runtime synthesized from an inbound session (rather than a beacon)
     // has no address to dial. Retrying it would fail on `address!` forever,
     // inflating the backoff against a peer we simply have not heard announce
@@ -1209,7 +1228,7 @@ class PeerService extends ChangeNotifier {
 
   /// [origin]: whether this device dialled [link], accepted it, or met the
   /// peer over BLE. [target]: where a dialled link went, `address:port`.
-  void _attach(
+  PeerSession? _attach(
     PeerRuntime? runtime,
     PeerLink link, {
     PeerLinkOrigin origin = PeerLinkOrigin.accepted,
@@ -1218,7 +1237,7 @@ class PeerService extends ChangeNotifier {
   }) {
     if (!_running) {
       unawaited(link.close());
-      return;
+      return null;
     }
     final session = PeerSession(
       link: link,
@@ -1241,6 +1260,7 @@ class PeerService extends ChangeNotifier {
       applyFailures: _applyFailures,
       onRecordsSkipped: _onRecordsSkipped,
       onChanged: _onSessionChanged,
+      onPeers: (session, entries) => _onPeers(session, entries),
       onEphemeral: (session, message) {
         final deviceId = session.peer?.deviceId;
         if (deviceId != null) onEphemeral?.call(deviceId, message);
@@ -1285,6 +1305,7 @@ class PeerService extends ChangeNotifier {
     }
     unawaited(session.start());
     notifyListeners();
+    return session;
   }
 
   void _onSessionChanged(PeerSession session) {
@@ -1306,6 +1327,7 @@ class PeerService extends ChangeNotifier {
       return;
     }
     if (peer != null) {
+      _leadAnswered(session, peer);
       // File an inbound session under its peer once it says who it is. A
       // runtime may not exist yet if this device heard the link before the
       // beacon — the peer is real either way.
@@ -1352,6 +1374,7 @@ class PeerService extends ChangeNotifier {
       if (runtime.linkRequested && session.pairable) {
         unawaited(_answerForLink(runtime));
       }
+      if (identical(runtime.session, session)) _bookSessionFiled(session);
     }
 
     if (session.state == PeerSessionState.closed || session.state == PeerSessionState.refused) {
@@ -1359,6 +1382,7 @@ class PeerService extends ChangeNotifier {
       for (final runtime in _peers.values.toList()) {
         if (!identical(runtime.session, session)) continue;
         runtime.session = null;
+        _dropListing(runtime.beacon.deviceId);
         // Only for the session this peer is actually filed under, so the
         // duplicate-link teardown above — which closes a session nothing
         // tracks — never reads as the peer going away.

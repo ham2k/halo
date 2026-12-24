@@ -1,9 +1,8 @@
 # Peer network
 
-> Status: **proposal.** §1–§3 describe what is built, and so do §4.2–§4.4,
-> §4.6 and the link port of §4.1. The address book (§4.5, with §4.1's
-> address kinds) and §5–§6 are the next stages, in build order. §7–§9 are
-> deferred until those land.
+> Status: **proposal.** §1–§4 describe what is built, except §4.5's group
+> row, which comes with groups (§5.2). §5–§6 are the next stages, in build
+> order. §7–§9 are deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -21,6 +20,8 @@ app.
   (`peer_beacon_io.dart`), answered by a beacon sent to its sender alone
   (§4.2), and a beacon sent to each address the operator typed (§4.3). A
   peer not heard from for 15 s is forgotten, unless a link to it is up.
+  Past that, each device tells its peers the devices it knows and where it
+  reached them, and dials the ones it is told of (§4.5).
   Broadcast rather than multicast because iOS grants the multicast
   entitlement case by case.
 - **Links** are WebSocket over TCP, on TCP 7373 when it is free and on a
@@ -52,8 +53,8 @@ What that costs:
   lowest rate; access points filter it, Android drops it in power-save
   without a multicast lock, and it never crosses a subnet or a VPN. The
   answer to a beacon gets past the first two (§4.2); a device on another
-  subnet or across a VPN is found only by a typed address until the address
-  book (§4.5) is built.
+  subnet or across a VPN is found by a typed address (§4.3), or through a
+  device both reach (§4.5).
 - **A full mesh grows as N²:** 190 links and up to 380 deliveries of every
   change at 20 devices, and more concurrent BLE connections than a phone
   supports.
@@ -122,12 +123,20 @@ kind:
 A device dials a peer's addresses in that order: `lan`, `vpn`, `other`,
 `pop`. A `lan` address outside every subnet of this device's own interfaces
 goes after the `vpn` ones: it is the peer's home network, and dialling it
-from elsewhere only waits out a timeout.
+from elsewhere only waits out a timeout. A subnet is read as the /24 around
+each of this device's own `lan` addresses, since the system reports no
+netmask; a wider home network has its far half dialled a little late.
 
 The kind comes from the interface, never from the address alone. Tailscale's
 `100.64.0.0/10` is also the range carriers give phones on a cellular network,
-where an address in it reaches nothing. Addresses are IPv4 only, since both
-sockets bind IPv4.
+where an address in it reaches nothing. Every platform's VPN names are
+matched on every platform, since none names anything else that way.
+Addresses are IPv4 only, since both sockets bind IPv4, and loopback and
+link-local ones are left out.
+
+An address reached rather than read off an interface takes the kind the
+peer's own entry gives it. Failing that, it is `lan` when private and
+`other` otherwise, which travels no further than `vpn` would.
 
 The **link port** is TCP 7373 when it is free and one the OS picks
 otherwise. A fixed port is what lets an address be typed, and what VPN access
@@ -205,6 +214,24 @@ What goes in:
 - **Addresses it has reached:** the far end of a live link, or a beacon's
   sender. Never one it was only told about. A stale address passed along
   that way would travel round the group forever.
+- **The shared operations it carries,** only those of the operations the
+  receiver counts for as well.
+
+It is rebuilt each beacon interval when anything it is built from moved,
+and every 30 s regardless, which is how a change in a member list reaches
+it. A peer is sent it again only when an entry differs from what it was
+last sent, ages aside. A message is read to 64 entries of 8 addresses each,
+and anything malformed in it costs only that entry or address; a device's
+own entry lists its `vpn` addresses first so the cut never drops them, and
+entries go freshest first. A host is an IPv4 address or a hostname, never
+loopback: a book is dialled with nobody looking at it, and a host carrying
+a port or a path would send a request wherever a stranger pointed it.
+
+A book that arrives on a session not yet filed under its peer is held until
+it is: a session this side trusted on its `hello` is filed only once it
+establishes, and the far side sends its book once. A BLE link carries only
+the sender's own entry, which is what a device in radio range needs to
+reach it over the LAN; its frames queue behind a small window.
 
 What a device does with one:
 
@@ -216,15 +243,37 @@ What a device does with one:
   expire as beacons do: one dial can take longer than a beacon's 15 s. A
   lead that is dialled becomes a peer, and outlives the device that listed
   it.
+- **Either side dials a lead,** whichever id is lower: a lead is often
+  reachable one way only, across a VPN. A dial tries its addresses in
+  §4.1's order until one answers, and all failing counts one failed dial.
+  One that connects pushes the next dial back as a failure would, a minute
+  and doubling, since the session may still be refused; an address another
+  device answers at is struck off for that lead. A lead's backoff starts
+  over when its addresses change. At most 64 leads are kept and 4 dialled
+  at once, whatever a peer lists.
+- **A lead the operator declined or forgot** is not dialled again while
+  peer sync runs, until a Link or an Allow for it.
+- **A lead already linked over the LAN is left alone, and so is one heard
+  by its beacons,** which is dialled as any other peer, except by the
+  higher id once that has had 30 s to work: a network can pass the dial
+  one way only. One linked over BLE only is dialled, since a LAN link
+  replaces that one (§4.6). Nor is a lead dialled while another dial of
+  this side's to it waits for its `hello`. That is how a
+  device met over BLE is reached on the LAN: its own entry lists its
+  addresses.
+- **The Peers panel lists leads** under their own heading, each with the
+  device that listed it, until a link to one comes up. A linked device is
+  not listed there again: its own row shows it.
 
 **What goes to whom.** `vpn` and `other` addresses work from anywhere, so
 they go only where the device would be dialled anyway:
 
 | The peer is | It is sent |
 |---|---|
-| in a group with this device (§5.2) | every entry, every address |
+| in a group with this device (§5.2, not built) | every entry, every address |
 | otherwise, an active member or one of the owner's devices, of a shared operation both carry | the entries of that operation's devices, every address |
-| anything else | `lan` addresses only, and no account tags |
+| on this network, over BLE, or at an address this device's operator typed | `lan` addresses only, and no account tags |
+| anything else | nothing: a host elsewhere that reaches the link port has no claim to what a beacon puts on the LAN (§4.2) |
 
 `lan` addresses are already on the air in every beacon, and are of no use to
 a device that is not on that network, so the address book crosses before
@@ -243,9 +292,10 @@ its own end of a link came to be, so the rule reads nothing else:
   link to a place while its first there waits for a hello.
 - **A peer known only by its link** (no beacon heard) is kept listed while a
   redial to it is pending, for a few minutes of backoff, so the dial back
-  that `hello`'s port is for still finds it. A device learns of some
-peers only from the address book, and either side must be able to reach the
-other.
+  that `hello`'s port is for still finds it.
+
+A device learns of some peers only from the address book, and either side
+must be able to reach the other.
 
 ## 5. The ring
 

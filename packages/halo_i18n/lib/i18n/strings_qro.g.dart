@@ -3236,6 +3236,8 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String get noPairedDevices => 'NO DEVICES LINKED YET. TURN THIS ON, ON ANOTHER DEVICE ON THIS NETWORK, TO LINK THEM.';
 	@override String deviceListProblem({required Object error}) => 'CAN\'T READ YOUR LINKED DEVICES: ${error}';
 	@override String get nearby => 'NEARBY';
+	@override String get heardOf => 'HEARD OF';
+	@override String heardThrough({required Object device}) => 'THROUGH ${device}';
 	@override String get connected => 'CONNECTED';
 	@override String get viaBluetooth => 'VIA BLUETOOTH';
 	@override String get connecting => 'CONNECTING…';
@@ -8763,6 +8765,8 @@ extension on TranslationsQro {
 			'settings.peers.noPairedDevices' => 'NO DEVICES LINKED YET. TURN THIS ON, ON ANOTHER DEVICE ON THIS NETWORK, TO LINK THEM.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'CAN\'T READ YOUR LINKED DEVICES: ${error}',
 			'settings.peers.nearby' => 'NEARBY',
+			'settings.peers.heardOf' => 'HEARD OF',
+			'settings.peers.heardThrough' => ({required Object device}) => 'THROUGH ${device}',
 			'settings.peers.connected' => 'CONNECTED',
 			'settings.peers.viaBluetooth' => 'VIA BLUETOOTH',
 			'settings.peers.connecting' => 'CONNECTING…',
@@ -8851,10 +8855,10 @@ extension on TranslationsQro {
 			'settings.syncPanel.resendConfirmation' => 'RESEND CONFIRMATION EMAIL',
 			'settings.syncPanel.resendConfirmationDescription' => ({required Object email}) => 'WAITING ON ${email}',
 			'settings.syncPanel.accountEmailResent' => ({required Object email}) => 'SENT AGAIN TO ${email}.',
-			'settings.syncPanel.deviceLinked' => 'THAT DEVICE IS NOW LINKED TO THIS ACCOUNT.',
-			'settings.syncPanel.checking' => 'CHECKING…',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.deviceLinked' => 'THAT DEVICE IS NOW LINKED TO THIS ACCOUNT.',
+			'settings.syncPanel.checking' => 'CHECKING…',
 			'settings.syncPanel.notLinked' => 'NOT LINKED YET',
 			'settings.syncPanel.linkedAccount' => ({required Object account, required Object id}) => '${account} (#${id})',
 			'settings.syncPanel.replaceDialogTitle' => 'REPLACE LOCAL DATA?',
@@ -9365,10 +9369,10 @@ extension on TranslationsQro {
 			'settings.station.transports.placeholder' => 'PLACEHOLDER',
 			'settings.station.transports.usb' => 'USB',
 			'settings.station.transports.everywareServer' => 'THROUGH ITS EVERYWARE SERVER',
-			'settings.station.troubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
-			'settings.station.ft891Troubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **CAT RTS OFF AT THE RADIO, OR HOLD RTS HIGH ON.** WITH **CAT RTS** ON (FT-891 MENU **05-08**), THE RADIO STAYS SILENT WHILE RTS IS LOW — IT MAY ANSWER ONCE AS THE PORT OPENS, THEN NOTHING. PICKING THE RADIO\'S OWN USB PORT TURNS ON **HOLD RTS HIGH** UNDER ADVANCED SETTINGS. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES RTS IS PTT, AND HOLDING IT HIGH KEYS YOUR TRANSMITTER: TURN CAT RTS OFF AT THE RADIO INSTEAD.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE (MENU **05-06**). WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.troubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
+			'settings.station.ft891Troubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **CAT RTS OFF AT THE RADIO, OR HOLD RTS HIGH ON.** WITH **CAT RTS** ON (FT-891 MENU **05-08**), THE RADIO STAYS SILENT WHILE RTS IS LOW — IT MAY ANSWER ONCE AS THE PORT OPENS, THEN NOTHING. PICKING THE RADIO\'S OWN USB PORT TURNS ON **HOLD RTS HIGH** UNDER ADVANCED SETTINGS. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES RTS IS PTT, AND HOLDING IT HIGH KEYS YOUR TRANSMITTER: TURN CAT RTS OFF AT THE RADIO INSTEAD.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE (MENU **05-06**). WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.yaesuBinaryTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.yaesuBinaryTroubleshooting' => 'THIS RADIO SPEAKS YAESU\'S OLDER FIVE-BYTE CAT, AND IT DOES NOT RESPOND AT ALL WHEN SOMETHING IS OFF. ALMOST ALWAYS ONE OF:\n\n- **THE CABLE MUST CONVERT LEVELS.** THE CAT JACK ON THE BACK IS NOT RS-232 AND NOT USB; IT NEEDS A CT-62 OR AN EQUIVALENT ADAPTER. A PLAIN AUDIO OR DATA CABLE WON\'T WORK FOR CAT.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU (**#14** ON AN FT-817, **#19** ON AN FT-857 OR FT-897). WITH A MISMATCH, THE RADIO SENDS NOTHING BACK, AND NEVER AN ERROR.\n- **NEVER LET ANYTHING RAISE RTS OR DTR ON THIS PORT.** ON MOST CABLES FOR THESE RADIOS THOSE LINES ARE PTT AND KEYING. AN OLDER INTERFACE POWERED FROM DTR IS THE EXCEPTION: TURN ON **HOLD DTR HIGH** UNDER ADVANCED SETTINGS FOR THAT ONE.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n\nTHIS DRIVER WAS WRITTEN FROM YAESU\'S PUBLISHED CAT CHART AND HAS NOT BEEN RUN AGAINST ONE OF THESE RADIOS. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.tenTecTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
@@ -9879,10 +9883,10 @@ extension on TranslationsQro {
 			'settings.profiles.name' => 'NAME',
 			'settings.profiles.email' => 'EMAIL',
 			'settings.profiles.club' => 'CLUB',
-			'settings.profiles.arrlSection' => 'ARRL SECTION',
-			'settings.profiles.racSection' => 'RAC SECTION',
 			_ => null,
 		} ?? switch (path) {
+			'settings.profiles.arrlSection' => 'ARRL SECTION',
+			'settings.profiles.racSection' => 'RAC SECTION',
 			'settings.profiles.section' => 'SECTION',
 			'settings.search.clear' => 'CLEAR',
 			'settings.search.hint' => 'SEARCH PREFERENCES',
@@ -10393,10 +10397,10 @@ extension on TranslationsQro {
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} NOW — UPDATED EVERY 5 MINUTES',
 			'operationLocationScreen.locating' => 'LOCATING…',
 			'operationLocationScreen.gpsUnavailable' => 'LOCATION UNAVAILABLE',
-			'operationLocationScreen.permissionDenied' => 'LOCATION PERMISSION DENIED',
-			'operationLocationScreen.permissionBlocked' => 'LOCATION PERMISSION BLOCKED',
 			_ => null,
 		} ?? switch (path) {
+			'operationLocationScreen.permissionDenied' => 'LOCATION PERMISSION DENIED',
+			'operationLocationScreen.permissionBlocked' => 'LOCATION PERMISSION BLOCKED',
 			'operationLocationScreen.moreDetails' => 'MORE DETAILS',
 			'operationLocationScreen.stateOrProvince' => 'STATE OR PROVINCE (OPTIONAL)',
 			'operationLocationScreen.controlsUnavailableTitle' => 'ACTIVITY CONTROLS UNAVAILABLE',

@@ -6993,6 +6993,12 @@ class Translations$settings$peers$en {
 	/// en: 'Nearby'
 	String get nearby => 'Nearby';
 
+	/// en: 'Heard Of'
+	String get heardOf => 'Heard Of';
+
+	/// en: 'Through ${device}'
+	String heardThrough({required Object device}) => 'Through ${device}';
+
 	/// en: 'Connected'
 	String get connected => 'Connected';
 
@@ -16844,6 +16850,8 @@ extension on Translations {
 			'settings.peers.noPairedDevices' => 'No devices linked yet. Turn this on, on another device on this network, to link them.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Can\'t read your linked devices: ${error}',
 			'settings.peers.nearby' => 'Nearby',
+			'settings.peers.heardOf' => 'Heard Of',
+			'settings.peers.heardThrough' => ({required Object device}) => 'Through ${device}',
 			'settings.peers.connected' => 'Connected',
 			'settings.peers.viaBluetooth' => 'via Bluetooth',
 			'settings.peers.connecting' => 'Connecting…',
@@ -16932,10 +16940,10 @@ extension on Translations {
 			'settings.syncPanel.resendConfirmation' => 'Resend Confirmation Email',
 			'settings.syncPanel.resendConfirmationDescription' => ({required Object email}) => 'Waiting on ${email}',
 			'settings.syncPanel.accountEmailResent' => ({required Object email}) => 'Sent again to ${email}.',
-			'settings.syncPanel.deviceLinked' => 'That device is now linked to this account.',
-			'settings.syncPanel.checking' => 'Checking…',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.deviceLinked' => 'That device is now linked to this account.',
+			'settings.syncPanel.checking' => 'Checking…',
 			'settings.syncPanel.notLinked' => 'Not linked yet',
 			'settings.syncPanel.linkedAccount' => ({required Object account, required Object id}) => '${account} (#${id})',
 			'settings.syncPanel.replaceDialogTitle' => 'Replace local data?',
@@ -17446,10 +17454,10 @@ extension on Translations {
 			'settings.station.transports.placeholder' => 'Placeholder',
 			'settings.station.transports.usb' => 'USB',
 			'settings.station.transports.everywareServer' => 'Through its Everyware server',
-			'settings.station.troubleshootingTitle' => 'If the radio connects but shows no frequency',
-			'settings.station.ft891Troubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **CAT RTS off at the radio, or Hold RTS high on.** With **CAT RTS** on (FT-891 menu **05-08**), the radio stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio\'s own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead.\n- **Speed must match** the radio\'s CAT RATE (menu **05-06**). With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.troubleshootingTitle' => 'If the radio connects but shows no frequency',
+			'settings.station.ft891Troubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **CAT RTS off at the radio, or Hold RTS high on.** With **CAT RTS** on (FT-891 menu **05-08**), the radio stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio\'s own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead.\n- **Speed must match** the radio\'s CAT RATE (menu **05-06**). With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
 			'settings.station.yaesuBinaryTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.yaesuBinaryTroubleshooting' => 'This radio speaks Yaesu\'s older five-byte CAT, and it does not respond at all when something is off. Almost always one of:\n\n- **The cable must convert levels.** The CAT jack on the back is not RS-232 and not USB; it needs a CT-62 or an equivalent adapter. A plain audio or data cable won\'t work for CAT.\n- **Speed must match** the radio\'s CAT RATE menu (**#14** on an FT-817, **#19** on an FT-857 or FT-897). With a mismatch, the radio sends nothing back, and never an error.\n- **Never let anything raise RTS or DTR on this port.** On most cables for these radios those lines are PTT and keying. An older interface powered from DTR is the exception: turn on **Hold DTR high** under Advanced Settings for that one.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis driver was written from Yaesu\'s published CAT chart and has not been run against one of these radios. If it half-works, that is worth reporting.',
 			'settings.station.tenTecTroubleshootingTitle' => 'If the radio connects but shows no frequency',
@@ -17960,10 +17968,10 @@ extension on Translations {
 			'settings.profiles.name' => 'Name',
 			'settings.profiles.email' => 'Email',
 			'settings.profiles.club' => 'Club',
-			'settings.profiles.arrlSection' => 'ARRL Section',
-			'settings.profiles.racSection' => 'RAC Section',
 			_ => null,
 		} ?? switch (path) {
+			'settings.profiles.arrlSection' => 'ARRL Section',
+			'settings.profiles.racSection' => 'RAC Section',
 			'settings.profiles.section' => 'Section',
 			'settings.search.clear' => 'Clear',
 			'settings.search.hint' => 'Search preferences',
@@ -18474,10 +18482,10 @@ extension on Translations {
 			'operationLocationScreen.liveGpsNow' => ({required Object grid}) => '${grid} now — updated every 5 minutes',
 			'operationLocationScreen.locating' => 'Locating…',
 			'operationLocationScreen.gpsUnavailable' => 'Location unavailable',
-			'operationLocationScreen.permissionDenied' => 'Location permission denied',
-			'operationLocationScreen.permissionBlocked' => 'Location permission blocked',
 			_ => null,
 		} ?? switch (path) {
+			'operationLocationScreen.permissionDenied' => 'Location permission denied',
+			'operationLocationScreen.permissionBlocked' => 'Location permission blocked',
 			'operationLocationScreen.moreDetails' => 'More Details',
 			'operationLocationScreen.stateOrProvince' => 'State or Province (optional)',
 			'operationLocationScreen.controlsUnavailableTitle' => 'Activity controls unavailable',

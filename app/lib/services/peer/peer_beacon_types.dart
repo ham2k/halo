@@ -6,7 +6,7 @@
 // the tests and any UI can name these types without pulling in `dart:io`.
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:halo_core/halo_core.dart' show PeerShare;
+import 'package:halo_core/halo_core.dart' show PeerAddress, PeerAddressKind, PeerShare;
 
 /// One device announcing "I am here, dial me at this port" — plus which
 /// operation it is sharing, if any. Deliberately tiny: a beacon goes out
@@ -143,6 +143,55 @@ bool isLocalPeerAddress(String address) {
   if (octets.any((o) => o == null || o < 0 || o > 255)) return false;
   final [a, b, ...] = octets.cast<int>();
   return a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || (a == 169 && b == 254);
+}
+
+/// One of this device's own addresses, as its interface says what kind it
+/// is (peer-network.md §4.1).
+typedef PeerOwnAddress = ({String host, PeerAddressKind kind});
+
+/// The kind of [address] on the interface named [interfaceName]: `vpn` for
+/// a VPN's interface, whatever its address, then `lan` for a private one
+/// and `other` for the rest. Every platform's VPN names are matched on
+/// every platform, since none of them names anything else.
+///
+/// Never from the address alone: Tailscale's `100.64.0.0/10` is also the
+/// range carriers give phones on a cellular network.
+PeerAddressKind peerInterfaceKind(String interfaceName, String address) {
+  final name = interfaceName.toLowerCase();
+  if (_vpnInterface.hasMatch(name) || name.contains('tailscale') || name.contains('wireguard')) return PeerAddressKind.vpn;
+  return isLocalPeerAddress(address) ? PeerAddressKind.lan : PeerAddressKind.other;
+}
+
+final _vpnInterface = RegExp(r'^(tun|wg|utun)\d*$|^tailscale');
+
+/// Whether [address] is on one of the subnets of [own]. Read as the /24
+/// around each: Dart reports no interface's netmask, and a home network
+/// wider than a /24 is rare enough that dialling its far half a little late
+/// costs less than dialling another network's /24 first.
+bool peerOnSubnet(String address, Iterable<String> own) {
+  final prefix = _slash24(address);
+  return prefix != null && own.any((host) => _slash24(host) == prefix);
+}
+
+String? _slash24(String address) {
+  final parts = address.split('.');
+  return parts.length == 4 ? parts.take(3).join('.') : null;
+}
+
+/// [addresses] in the order a device dials them (peer-network.md §4.1):
+/// `lan` on one of this device's own subnets ([ownLan]), `vpn`, the
+/// remaining `lan` ones, a peer's home network seen from elsewhere, then
+/// `other`. `pop` is left out until relays are built (§8).
+List<PeerAddress> peerDialOrder(Iterable<PeerAddress> addresses, Iterable<String> ownLan) {
+  int rank(PeerAddress address) => switch (address.kind) {
+    PeerAddressKind.lan => peerOnSubnet(address.host, ownLan) ? 0 : 2,
+    PeerAddressKind.vpn => 1,
+    PeerAddressKind.other => 3,
+    PeerAddressKind.pop => 4,
+  };
+  final ordered = addresses.where((address) => address.kind != PeerAddressKind.pop).toList();
+  // A stable sort: within a rank, the order the entry listed them in.
+  return [for (var r = 0; r < 4; r++) ...ordered.where((address) => rank(address) == r)];
 }
 
 /// Whether [text] is something the Peers panel can reach: an IPv4 address

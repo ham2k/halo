@@ -10,6 +10,9 @@ import 'dart:async';
 
 import 'peer_beacon_types.dart';
 
+/// The web build has no peer network, and no addresses to give one.
+Future<List<PeerOwnAddress>> listPeerOwnAddresses() async => const [];
+
 Future<PeerBeaconSocket> openPeerBeaconSocket({int port = peerBeaconPort}) async => _StubBeaconSocket();
 
 class _StubBeaconSocket implements PeerBeaconSocket {

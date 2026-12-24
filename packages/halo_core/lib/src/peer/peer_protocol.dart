@@ -22,6 +22,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'peer_book.dart';
 import 'peer_screen.dart';
 
 /// Bumped whenever a change would make a peer running an older version
@@ -125,6 +126,13 @@ abstract final class PeerMessageType {
   /// operation now, as LoFi's `shared_operations` entry carries it, or why
   /// the request was refused before anyone decided on it.
   static const joined = 'joined';
+
+  /// The address book (peer-network.md §4.5): every device the sender
+  /// knows, with where it reached each, as much as this receiver is told.
+  /// Sent once each side has the other's hello, and again whenever it
+  /// changes. Crosses before any confirmation, so what it holds for a
+  /// stranger is only what a beacon puts on the air anyway.
+  static const peers = 'peers';
 
   /// Ephemeral, latest-value-wins, never persisted (HALO-310's data-class
   /// model): the sender's current GPS fix. A missed one costs nothing — the
@@ -299,6 +307,10 @@ class PeerMessage {
     'call': ?call,
     'share': ?share?.toJson(),
     if (capabilities.isNotEmpty) 'caps': capabilities,
+  });
+
+  static PeerMessage peers(List<PeerBookEntry> entries) => PeerMessage(PeerMessageType.peers, {
+    'devices': [for (final entry in entries) entry.toJson()],
   });
 
   /// Null means "sharing nothing now" — a real state, not an error.
@@ -597,6 +609,14 @@ class PeerMessage {
     final raw = fields['events'];
     if (raw is! List) return const [];
     return [for (final entry in raw) ?PeerEventPayload.from(entry)];
+  }
+
+  /// The entries of a [PeerMessageType.peers], with anything malformed
+  /// dropped and the list cut at [PeerBookEntry.maxEntries].
+  List<PeerBookEntry> get bookEntries {
+    final raw = fields['devices'];
+    if (raw is! List) return const [];
+    return raw.map(PeerBookEntry.fromJson).nonNulls.take(PeerBookEntry.maxEntries).toList();
   }
 
   /// Null unless this is a well-formed [PeerMessageType.hello].

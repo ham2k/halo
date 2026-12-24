@@ -1014,6 +1014,126 @@ void main() {
     });
   });
 
+  group('the address book (peer-network.md §4.5)', () {
+    late _Device deviceC;
+
+    setUp(() => deviceC = _Device('device-c', 'Tablet', lan.host()));
+    tearDown(() => deviceC.dispose());
+
+    Future<void> enableAll() async {
+      for (final device in [deviceA, deviceB, deviceC]) {
+        await device.service.setEnabled(true);
+      }
+    }
+
+    test('two devices that cannot hear each other link through what a third tells them, from either side', () async {
+      // A and C hear no broadcast, so neither finds the other; both find B,
+      // which answers them. B's book is the only way they meet. A, the
+      // lower id, cannot reach C at all: a lead is often reachable one way
+      // only, so C must dial although its id is higher.
+      deviceA.host.hearsBroadcast = false;
+      deviceC.host.hearsBroadcast = false;
+      deviceA.host.unreachable.add(deviceC.host.address);
+      await enableAll();
+
+      await waitFor('A and C to link', () => deviceA.service.peers['device-c']?.isConnected == true && deviceC.service.peers['device-a']?.isConnected == true);
+      expect(linkOpenedBy(deviceA.service.peers['device-c']!.session!.link), deviceC.host.address);
+    });
+
+    test('a fellow member of a shared operation is told every address, a stranger only the LAN ones', () async {
+      // A VPN address works from anywhere, so it goes only where its device
+      // would be dialled anyway. A LAN address is on the air in every
+      // beacon already.
+      final op = await sharedOperation();
+      deviceA.accountTag = 'owner-account';
+      deviceB.accountTag = 'member-account';
+      deviceC.accountTag = 'stranger-account';
+      deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
+      deviceB.db.recordMaker = () => (deviceTag: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', accountTag: 'member-account');
+      for (final (device, role) in [(deviceA, 'owner'), (deviceB, 'member')]) {
+        await SharedOperationsRepository(device.db).put(
+          SharedOperationsCompanion.insert(
+            uuid: op,
+            role: role,
+            state: 'shared',
+            learnedFrom: 'lofi',
+            ownerTag: const Value('owner-account'),
+            level: Value(role == 'member' ? 'log' : null),
+            status: Value(role == 'member' ? 'active' : null),
+          ),
+        );
+        await SharedOperationsRepository(
+          device.db,
+        ).putMember(op, {'deviceTag': 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', 'status': 'active', 'level': 'log'}, synced: true);
+      }
+      deviceB.host.vpnAddress = '100.100.0.2';
+      await enableAll();
+
+      PeerBookEntry? toldOfB(_Device device) => device.service.listings['device-b']?.where((entry) => entry.deviceId == 'device-b').firstOrNull;
+      await waitFor(
+        "B's own entry at A and at C",
+        () => toldOfB(deviceA)?.addresses.any((address) => address.kind == PeerAddressKind.vpn) == true && toldOfB(deviceC)?.addresses.isNotEmpty == true,
+      );
+      expect(toldOfB(deviceA)!.accountTag, 'member-account');
+      expect(toldOfB(deviceA)!.operations, [op]);
+      expect(toldOfB(deviceC)!.addresses, [PeerAddress(deviceB.host.address, peerLinkPort, PeerAddressKind.lan)]);
+      expect(toldOfB(deviceC)!.accountTag, isNull);
+      expect(toldOfB(deviceC)!.operations, isEmpty);
+    });
+
+    test('a stranger reaching this device from off its network is told nothing of the devices on it', () async {
+      // The LAN's device list, names and private addresses, is what a
+      // beacon puts on the air to the segment; a host anywhere else that can
+      // reach the link port has no claim to it.
+      final outsider = _Device('device-x', 'Outsider', lan.host(address: '203.0.113.5'));
+      addTearDown(outsider.dispose);
+      await enableAll();
+      await outsider.service.setEnabled(true);
+
+      await waitFor('A to be told of C', () => deviceA.service.listings['device-b']?.any((entry) => entry.deviceId == 'device-c') == true);
+      await waitFor('the outsider linked', () => outsider.service.peers.values.any((runtime) => runtime.isConnected));
+      // Given time to arrive, had it been sent.
+      await Future<void>.delayed(const Duration(seconds: 4));
+      for (final listing in outsider.service.listings.values) {
+        expect(listing, isEmpty);
+      }
+    });
+
+    test('a book that arrives before its session is filed is kept', () async {
+      // A trusts B from an earlier pairing, and B's operator has not
+      // decided on A. B dials A at an address its operator typed; A, trusting
+      // it, files the session only once B's operator says yes and it
+      // establishes. B sends its book once, before that, and never again
+      // while nothing in it changes.
+      deviceA.host.deaf = true;
+      await deviceA.service.trust.trust('device-b', name: 'Phone');
+      await enableAll();
+      await waitFor('B to link C', () => deviceB.service.peers['device-c']?.isConnected == true);
+      deviceB.service.typedAddresses = [deviceA.host.address];
+      await waitFor('B to ask about A', () => deviceB.service.pendingPairing != null);
+      // Time for B's book to go out while A has not filed the session.
+      await Future<void>.delayed(const Duration(seconds: 4));
+      expect(deviceA.service.listings, isEmpty, reason: 'precondition: A has not taken the book yet');
+      await deviceB.service.acceptPairing('device-a');
+
+      await waitFor('A to be told of C', () => deviceA.service.listings['device-b']?.any((entry) => entry.deviceId == 'device-c') == true);
+    });
+
+    test('a lead lasts only while the device that listed it is linked', () async {
+      // Hearsay with nobody left to vouch for it would be dialled forever,
+      // and listed on the Peers panel as a device nearby.
+      deviceA.host.hearsBroadcast = false;
+      deviceC.host.hearsBroadcast = false;
+      deviceA.host.unreachable.add(deviceC.host.address);
+      deviceC.host.unreachable.add(deviceA.host.address);
+      await enableAll();
+
+      await waitFor('C to be a lead at A, through B', () => deviceA.service.leads.any((lead) => lead.deviceId == 'device-c' && lead.viaName == 'Phone'));
+      await deviceB.service.setEnabled(false);
+      await waitFor('the lead to go with B', () => deviceA.service.leads.isEmpty);
+    });
+  });
+
   test('a device known only by its beacons is dropped by its leaving one', () async {
     // Nothing answers at that port, so B holds it with no session that
     // could carry a `bye` — only a dial to retry, for as long as it is

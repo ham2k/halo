@@ -427,6 +427,24 @@ class _DeviceListState extends State<_DeviceList> {
                   onAllow: widget.onAllow,
                 ),
             ],
+            // Devices another device listed, that this one has neither
+            // heard nor linked yet (docs/design/peer-network.md §4.5): it is
+            // dialling them, and a link that comes up moves each above.
+            // Not a linked device away from here, which its own row above
+            // already shows: one box must not read as two.
+            if ([
+                  for (final lead in widget.services.peerService.leads)
+                    if (!trusted.containsKey(lead.deviceId)) lead,
+                ]
+                case final leads when leads.isNotEmpty) ...[
+              SectionHeader(t.heardOf),
+              for (final lead in leads)
+                ListTile(
+                  leading: _statusDot(context, null),
+                  title: Text(lead.deviceName, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(t.heardThrough(device: lead.viaName)),
+                ),
+            ],
           ]),
         );
       },
