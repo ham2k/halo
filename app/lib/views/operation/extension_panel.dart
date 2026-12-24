@@ -32,9 +32,11 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../services/error_reporting_service.dart';
+import '../../services/integration_service.dart';
 import '../../services/link_opener.dart';
 import '../../services/panel_content_budgets.dart';
 import '../../services/panel_service.dart';
+import '../../services/watcher_service.dart' show WatcherDefinition;
 import 'panel_content_view.dart';
 import 'panel_environment.dart';
 import 'panel_scene/scene_images.dart';
@@ -80,6 +82,11 @@ class ExtensionPanel extends StatefulWidget {
   /// `close`. Null in a placed pane, which ignores it.
   final VoidCallback? onClose;
 
+  /// The integration the panel names ([PanelDefinition.integration]), when
+  /// its extension offers one by that key. Its renders are told whether it
+  /// is on in the operation, and render again as its switch moves.
+  final WatcherDefinition? integration;
+
   const ExtensionPanel({
     super.key,
     required this.panel,
@@ -93,7 +100,17 @@ class ExtensionPanel extends StatefulWidget {
     this.markdownImages,
     this.sceneImages,
     this.onClose,
+    this.integration,
   });
+
+  /// Whether [integration] is on in [context]'s operation, for a render's
+  /// `integrationOn`: null, and not sent, without an integration or an
+  /// operation to be on in. Chasing's stand-in operation, whose uuid is
+  /// empty, is not one: the pane's settings offer no switch there.
+  bool? integrationOnIn(PanelRenderContext context) => switch ((integration, context.operation)) {
+    (final integration?, final operation?) when operation.uuid.isNotEmpty => IntegrationService.isOnIn(integration, operation),
+    _ => null,
+  };
 
   @override
   State<ExtensionPanel> createState() => _ExtensionPanelState();
@@ -363,6 +380,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       return;
     }
     final fired = widget.renderContext.changesFrom(old.renderContext).intersection(_triggers);
+    // Whatever it declares: what it shows of its integration is out of date.
+    if (widget.integrationOnIn(widget.renderContext) != old.integrationOnIn(old.renderContext)) fired.add('integration');
     // The switches and rotators are the radio's to read: the dock hands a
     // spectrum source only to a panel that may.
     if (widget.spectrum == null) fired.remove('equipment');
@@ -584,6 +603,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
         if (ctx.qso != null) 'qso': ctx.qso,
         'qsoCount': ctx.qsoCount,
         'config': config,
+        'integrationOn': ?widget.integrationOnIn(ctx),
         'reason': reason,
         'environment': _environment,
         'clock': {'nowMillis': nowMillis(), 'realNowMillis': realNowMillis()},
@@ -829,6 +849,7 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
         if (ctx.qso != null) 'qso': ctx.qso,
         'qsoCount': ctx.qsoCount,
         'config': config,
+        'integrationOn': ?widget.integrationOnIn(ctx),
         'reason': 'event',
         'environment': _environment,
         'clock': {'nowMillis': nowMillis(), 'realNowMillis': realNowMillis()},

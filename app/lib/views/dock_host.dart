@@ -25,6 +25,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
+import '../services/watcher_service.dart' show WatcherDefinition;
 import '../services/cat/cat_service.dart';
 import '../services/cat/equipment.dart';
 import 'app_shell/system_back.dart';
@@ -1330,7 +1331,11 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
         ...tabActions,
         for (final id in inLayout)
           if (!tabActions.containsKey(id) &&
-              ((dockServices.panels[id]?.formFields.isNotEmpty ?? false) || dockServices.panels[id]?.file != null || dockServices.panels.menuOf(id) != null))
+              ((dockServices.panels[id]?.formFields.isNotEmpty ?? false) ||
+                  dockServices.panels[id]?.file != null ||
+                  dockServices.panels.menuOf(id) != null ||
+                  // A panel that names an integration has its switch there, in an operation.
+                  (dockServices.panels[id] != null && paneIntegrationOf(dockServices.panels[id]!) != null)))
             id: (context) => buildPanelSettingsButton(dockServices.panels[id]!, context: context),
       },
       editing: layoutEditing,

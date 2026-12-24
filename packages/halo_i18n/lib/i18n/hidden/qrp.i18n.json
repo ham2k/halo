@@ -635,6 +635,7 @@
       "availableSection": "available panels",
       "panelSettings": "${panel} settings",
       "panelSettingsAction": "panel settings",
+      "panelIntegrationOn": "on in this operation",
       "panelImportFile": "import from file…",
       "panelExportFile": "export to file…",
       "panelFileSaved": "saved to ${location}",

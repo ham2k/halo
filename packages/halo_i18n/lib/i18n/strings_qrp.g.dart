@@ -2297,6 +2297,7 @@ class _Translations$operation$layout$qrp extends Translations$operation$layout$e
 	@override String get availableSection => 'available panels';
 	@override String panelSettings({required Object panel}) => '${panel} settings';
 	@override String get panelSettingsAction => 'panel settings';
+	@override String get panelIntegrationOn => 'on in this operation';
 	@override String get panelImportFile => 'import from file…';
 	@override String get panelExportFile => 'export to file…';
 	@override String panelFileSaved({required Object location}) => 'saved to ${location}';
@@ -7305,6 +7306,7 @@ extension on TranslationsQrp {
 			'operation.layout.availableSection' => 'available panels',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} settings',
 			'operation.layout.panelSettingsAction' => 'panel settings',
+			'operation.layout.panelIntegrationOn' => 'on in this operation',
 			'operation.layout.panelImportFile' => 'import from file…',
 			'operation.layout.panelExportFile' => 'export to file…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'saved to ${location}',
@@ -7804,9 +7806,9 @@ extension on TranslationsQrp {
 			'map.zoomIn' => 'zoom in',
 			'map.zoomOut' => 'zoom out',
 			'map.resetNorth' => 'reset to north up',
-			'map.postcard.button' => 'operation postcard',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.button' => 'operation postcard',
 			'map.postcard.title' => ({required Object title}) => 'postcard for ${title}',
 			'map.postcard.portrait' => 'portrait',
 			'map.postcard.landscape' => 'landscape',
@@ -8318,9 +8320,9 @@ extension on TranslationsQrp {
 			'settings.catServer.protocolOpts.rigctld' => 'hamlib rigctld',
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'ham radio deluxe®',
-			'settings.catServer.protocolOpts.n3fjp' => 'n3fjp',
 			_ => null,
 		} ?? switch (path) {
+			'settings.catServer.protocolOpts.n3fjp' => 'n3fjp',
 			'settings.catServer.port' => 'port',
 			'settings.catServer.openAccess' => 'open access',
 			'settings.catServer.openAccessOn' => 'any computer on the local network can connect.',
@@ -8832,9 +8834,9 @@ extension on TranslationsQrp {
 			'settings.syncPanel.pendingBannerTitle' => 'new ham2k log filer account detected',
 			'settings.syncPanel.pendingBannerBody' => 'keep this device\'s existing operations and qsos and merge them into the account, or replace them with the account\'s data (a backup stays on this device either way).',
 			'settings.syncPanel.combine' => 'combine',
-			'settings.syncPanel.authIssueTitle' => 'sync can\'t connect',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.authIssueTitle' => 'sync can\'t connect',
 			'settings.syncPanel.authIssueText' => 'ham2k log filer keeps rejecting this device. check your callsign in sync settings.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'log not backed up since ${time}',
 			'settings.syncPanel.stuckText' => 'sync keeps failing. what you log stays on this device until it gets through.',
@@ -9346,9 +9348,9 @@ extension on TranslationsQrp {
 			'settings.station.tciTroubleshooting' => '- **port** is 50001 unless you changed it there. expertsdr2 used 40001.\n- **from another computer**, the server must listen on its network address rather than 127.0.0.1, and its firewall must let the port through.\n- **rated power** is what full drive puts out. the app sets power as a share of it.\n\nthis entry was written from the tci specification and has not been run against a radio. if it half-works, that is worth reporting.',
 			'settings.station.yaesuTroubleshootingTitle' => 'if the radio connects but shows no frequency',
 			'settings.station.yaesuTroubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low. on a digirig, signalink or most home-brew cables that same line is ptt, so raising it would key your transmitter. on the radio\'s own usb port, **hold rts high** under advanced settings is the alternative. where that setting lives differs by model (menu **05-08** on an ft-891).\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n- **modes follow the ft-891\'s table.** most of the yaesu line matches it, but a radio that numbers its modes differently will show and set the wrong one for those. the frequency is unaffected.',
-			'settings.station.ftdx3000Troubleshooting' => '**menu 037 cat select must be usb** for cat over the radio\'s usb port; set to rs232c, cat is on the jack on the back.\n\nthis entry was written from published cat documentation and has not been run against an ftdx3000. if it half-works, that is worth reporting.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.ftdx3000Troubleshooting' => '**menu 037 cat select must be usb** for cat over the radio\'s usb port; set to rs232c, cat is on the jack on the back.\n\nthis entry was written from published cat documentation and has not been run against an ftdx3000. if it half-works, that is worth reporting.',
 			'settings.station.yaesuRs232Troubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **the cat jack is rs-232.** it needs a usb-to-serial adapter and a straight-through db-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **cat rts must be off at the radio.** with it on, the radio waits for a handshake line the app keeps low unless **hold rts high** is on under advanced settings.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.\n\nthis entry was written from published cat documentation and has not been run against one of these radios. if it half-works, that is worth reporting.',
 			'settings.station.yaesuUsbTroubleshooting' => 'the radio is receiving commands but not responding. almost always one of:\n\n- **use the first of the radio\'s two usb ports.** cat is normally on the first (the **enhanced** com port on windows); the second (**standard**) is for ptt and keying. the picker points at the first wherever it can tell the two apart.\n- **cat rts off at the radio, or hold rts high on.** with the radio\'s **cat rts** menu on, it stays silent while rts is low — it may answer once as the port opens, then nothing. picking the radio\'s own usb port turns on **hold rts high** under advanced settings. on a digirig, signalink or most home-brew cables rts is ptt, and holding it high keys your transmitter: turn cat rts off at the radio instead.\n- **speed must match** the radio\'s cat rate menu. with a mismatch, the radio sends back garbage or nothing, and never an error.\n- **another app may hold the port**: wsjt-x, fldigi and rigctld all keep it open.',
 			'settings.station.k4SerialNotes' => 'connect the k4’s rear usb-b (pc) socket. either usb-pc1 or usb-pc2 works for cat; choose an unused port and match its serial usb-pcn: baud rate setting on the radio. this app prefills 38400; change it if needed. another application must use the other port or ethernet.\n\nthis connection controls the radio and its keyers; it does not send audio to this app.',
@@ -9860,9 +9862,9 @@ extension on TranslationsQrp {
 			'settings.developer.trackUnstable' => 'unstable',
 			'settings.developer.trackBleeding' => 'bleeding',
 			'settings.developer.checkingTrack' => ({required Object track}) => 'checking "${track}" for a code push…',
-			'settings.developer.patchDownloaded' => 'code push downloaded — restart the app to apply it.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.developer.patchDownloaded' => 'code push downloaded — restart the app to apply it.',
 			'settings.developer.noNewPatch' => ({required Object track}) => 'no new code push on "${track}".',
 			'settings.developer.noPatchInstalled' => 'no code push installed — running the release binary.',
 			'settings.developer.runningPatch' => ({required Object patch}) => 'running code push #${patch}.',
@@ -10374,9 +10376,9 @@ extension on TranslationsQrp {
 			'notices.unfinishedImportTitle' => 'an import did not finish',
 			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'this app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. import the file again to add the rest: the contacts already in the log are matched, not added twice.',
 			'notices.quitDuringImportTitle' => 'an import is still running',
-			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). quitting now stops the import there.',
 			_ => null,
 		} ?? switch (path) {
+			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). quitting now stops the import there.',
 			'notices.quitDuringImportKeep' => 'keep importing',
 			'notices.quitDuringImportQuit' => 'quit anyway',
 			'notices.preferencesRestoredTitle' => 'settings restored from a backup',

@@ -12,6 +12,7 @@
 
 import 'package:collection/collection.dart' show DeepCollectionEquality;
 import 'package:file_selector/file_selector.dart';
+import 'package:halo_core/halo_core.dart' show Operation;
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
@@ -20,8 +21,11 @@ import '../extension_markdown_images.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/file_pick.dart';
 import '../../services/halo_services.dart';
+import '../../services/integration_service.dart';
 import '../../services/panel_menu.dart';
 import '../../services/panel_service.dart';
+import '../../services/watcher_service.dart' show WatcherDefinition;
+import '../../settings/watcher_settings_rows.dart' show commitWatcherField, watcherFieldRowKey, watcherFormRows;
 import '../../settings/system_lists.dart';
 import '../dock_layouts/layout_menu.dart' show saveTextFile;
 import '../station_panel.dart' show addEquipmentFromPicker;
@@ -114,14 +118,92 @@ Future<List<Map<String, dynamic>>> panelFormElements(SystemLists lists, PanelDef
     if (!embedded || field['type'] != 'action') field,
 ]);
 
-Future<void> showPanelSettings(BuildContext context, {required HaLoServices services, required PanelDefinition panel}) async {
+/// The part of a pane's settings that is the integration its panel names
+/// ([PanelDefinition.integration]), after the panel's own fields: a switch
+/// for [operation], then the integration's own settings, the rows
+/// Settings › Integrations holds for it. Those are app-wide, though reached
+/// from one pane; the switch is this operation's, as in its Integrations
+/// dialog.
+class PanelIntegrationSettings {
+  final WatcherDefinition integration;
+  final Operation operation;
+
+  const PanelIntegrationSettings(this.integration, this.operation);
+
+  /// Where the form keeps the switch: none of the panel's own keys, nor one
+  /// of the integration's rows, which are `<id>/<field>`.
+  String get switchKey => '${integration.id}#on';
+
+  /// The section's elements, and the values they start from: whether it is
+  /// on here, and each setting as Settings shows it.
+  Future<(List<Map<String, dynamic>>, Map<String, dynamic>)> load(HaLoServices services) async {
+    final rows = await watcherFormRows(integration, services.extensions);
+    return (
+      <Map<String, dynamic>>[
+        {'type': 'header', 'title': integration.title},
+        {'type': 'field', 'fieldType': 'checkbox', 'key': switchKey, 'label': t.operation.layout.panelIntegrationOn, 'description': ?integration.description},
+        ...rows,
+      ],
+      <String, dynamic>{
+        switchKey: IntegrationService.isOnIn(integration, operation),
+        for (final row in rows)
+          if (row['key'] case final String key when row.containsKey('value')) key: row['value'],
+      },
+    );
+  }
+
+  /// Whether [key] is one of this section's rows.
+  bool owns(String key) => key == switchKey || key.startsWith('${integration.id}/');
+
+  /// Keeps [value] for the section's row [key]: the switch in this
+  /// operation, a setting for every operation.
+  Future<void> commit(HaLoServices services, String key, Object? value) async {
+    if (key == switchKey) return services.integrations.setOn(integration, operation.uuid, value == true);
+    await commitWatcherField([integration], services.integrations, services.extensions, key, value);
+  }
+
+  /// One edit to the section's row [key], as the embedded form makes it,
+  /// kept unless it matches [previous]; says whether it was kept.
+  Future<bool> commitEdit(HaLoServices services, String key, Object? value, {required Object? previous}) async {
+    final declared = key == switchKey
+        ? false
+        : integration.formFields.where((f) => f['key'] is String && watcherFieldRowKey(integration, f['key'] as String) == key).firstOrNull?['value'];
+    if (sameConfigValue(value, previous, declared)) return false;
+    await commit(services, key, value);
+    return true;
+  }
+
+  /// What the operator changed of the section between [initial] and
+  /// [result], kept.
+  Future<void> commitChanges(HaLoServices services, Map<String, dynamic> initial, Map<String, dynamic> result) async {
+    if ((result[switchKey] == true) != (initial[switchKey] == true)) await commit(services, switchKey, result[switchKey] == true);
+    for (final field in integration.formFields) {
+      if (field['key'] case final String fieldKey) {
+        final key = watcherFieldRowKey(integration, fieldKey);
+        if (!result.containsKey(key) || sameConfigValue(result[key], initial[key], field['value'])) continue;
+        await commit(services, key, result[key]);
+      }
+    }
+  }
+}
+
+/// [panel]'s pane settings: its own form, then the integration it names
+/// when it is in [operation] ([PanelIntegrationSettings]).
+Future<void> showPanelSettings(
+  BuildContext context, {
+  required HaLoServices services,
+  required PanelDefinition panel,
+  PanelIntegrationSettings? integration,
+}) async {
   final current = await services.panels.configFor(panel);
-  final elements = await panelFormElements(services.systemLists, panel);
+  final own = await panelFormElements(services.systemLists, panel);
+  final (section, sectionValues) = integration == null ? (const <Map<String, dynamic>>[], const <String, dynamic>{}) : await integration.load(services);
+  final elements = [...own, ...section];
   if (!context.mounted) return;
   final result = await showFormDialog(
     context,
     formDefinition: {'title': panel.title, 'elements': elements},
-    initialState: current,
+    initialState: {...current, ...sectionValues},
     markdownImages: extensionImagesFor(services.extensions, panel.hookKey),
     developerMode: services.settings.developerMode,
     // A panel's configuration is settings, not a form to fill in — same rows
@@ -146,29 +228,46 @@ Future<void> showPanelSettings(BuildContext context, {required HaLoServices serv
   );
   if (result == null) return;
   var changed = false;
-  // Written field by field through the same path a Tier 1 settings panel
-  // uses, under the PANEL's id — so a panel's config travels with the panel
-  // rather than with whichever extension happens to own it today.
-  for (final field in panel.formValueFields) {
-    final key = field['key'] as String?;
-    if (key == null) continue;
-    if (sameConfigValue(result[key], current[key], field['value'])) continue;
-    await services.extensions.commitSettingsFieldValue(
-      kind: 'simple',
-      hookKey: panel.hookKey ?? panel.id,
-      panelKey: panel.id,
-      fieldKey: key,
-      value: result[key],
-      state: result,
-      isSecret: field['fieldType'] == 'secret',
+  try {
+    // Written field by field through the same path a Tier 1 settings panel
+    // uses, under the PANEL's id — so a panel's config travels with the panel
+    // rather than with whichever extension happens to own it today.
+    for (final field in panel.formValueFields) {
+      final key = field['key'] as String?;
+      if (key == null) continue;
+      if (sameConfigValue(result[key], current[key], field['value'])) continue;
+      await services.extensions.commitSettingsFieldValue(
+        kind: 'simple',
+        hookKey: panel.hookKey ?? panel.id,
+        panelKey: panel.id,
+        fieldKey: key,
+        value: result[key],
+        state: result,
+        isSecret: field['fieldType'] == 'secret',
+      );
+      changed = true;
+    }
+    await integration?.commitChanges(services, sectionValues, result);
+  } catch (e, stack) {
+    // Said here, whatever else the session has said: the dialog is closed,
+    // and no row is left to say the values the operator chose are not kept.
+    ErrorReportingService.report(
+      e,
+      stack,
+      context: 'panel:settings:${panel.id}',
+      notice: ErrorNotice(
+        services.statusBar,
+        key: 'panel:settings:${panel.id}',
+        title: t.operation.layout.panelSettingsFailed(panel: panel.title),
+      ),
     );
-    changed = true;
+  } finally {
+    // The panel is showing content rendered against the OLD config, and a
+    // panel with no triggers would go on showing it forever — the SDK promises
+    // a render when the form changes, and this is the only place that knows it
+    // did.
+    if (changed) services.panels.markConfigChanged(panel.id);
   }
-  // The panel is showing content rendered against the OLD config, and a
-  // panel with no triggers would go on showing it forever — the SDK promises
-  // a render when the form changes, and this is the only place that knows it
-  // did.
-  if (changed) services.panels.markConfigChanged(panel.id);
 }
 
 /// A placement's own form (`PanelContent.form`), its values one object in `config[form.key]`.

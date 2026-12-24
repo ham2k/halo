@@ -63,6 +63,10 @@ your extension.
   `chasing: false`: Chasing then neither lists it nor calls it, even where
   an earlier version was switched on there, and a listener's senders cannot
   add to Chasing's log. Extension API 33.
+- **A panel can carry the switch.** A [panel](panels.md#the-descriptors-other-fields)
+  whose descriptor names the integration in `integration` shows its switch
+  and its fields in the pane's settings, in an operation, and tells each
+  render whether it is on. Extension API 36.
 - **The settings are the same in every operation.** The app keeps them
   under `integration:<hook key>:<key>`, so renaming a `key` loses them.
   Credentials belong in an [account](accounts.md), not in the `form`.

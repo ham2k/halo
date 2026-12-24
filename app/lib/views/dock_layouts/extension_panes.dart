@@ -51,8 +51,20 @@ extension ExtensionPanes on DockHost {
           : null,
       home: operationLocation,
       miles: dockServices.settings.distanceUnits == DistanceUnits.miles,
+      integration: panelIntegrationOf(panel),
     );
   }
+
+  /// The integration [panel] names, when its extension offers one by that
+  /// key: not a listener, which is the whole app's rather than an
+  /// operation's. Only in a view with an operation, the one view that
+  /// listens to the integrations and builds again as they arrive; elsewhere,
+  /// Chasing's stand-in among them, there is nothing for it to be on in.
+  WatcherDefinition? panelIntegrationOf(PanelDefinition panel) => switch ((panel.integrationId, panelRenderContext.operation)) {
+    (final id?, final operation?) when operation.uuid.isNotEmpty =>
+      dockServices.integrations.catalog.where((integration) => integration.id == id && !integration.listener).firstOrNull,
+    _ => null,
+  };
 }
 
 class DockPanelModals implements PanelModals {

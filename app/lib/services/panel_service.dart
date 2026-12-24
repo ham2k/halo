@@ -282,6 +282,15 @@ class PanelDefinition {
   /// and moved would otherwise be a call into the engine nobody answers.
   final bool hearsPlacement;
 
+  /// Extension panels only: the `key` of an integration its hook key
+  /// registers ([integrationId]), whose switch for the operation and whose
+  /// settings the pane's settings show after its own fields, and which its
+  /// renders are told is on or not.
+  final String? integration;
+
+  /// The id the integration [integration] names goes by, or null.
+  String? get integrationId => integration == null || hookKey == null ? null : 'integration:$hookKey:$integration';
+
   const PanelDefinition({
     required this.id,
     required this.title,
@@ -304,6 +313,7 @@ class PanelDefinition {
     this.configKeys = const [],
     this.initialConfig = const {},
     this.file,
+    this.integration,
   });
 
   /// Whether [view] may offer this panel — see [views] for why an empty set
@@ -336,6 +346,7 @@ class PanelDefinition {
     configKeys: configKeys,
     initialConfig: initialConfig,
     file: file,
+    integration: integration,
   );
 
   /// Value equality so a re-registration with identical content is a no-op:
@@ -465,6 +476,14 @@ class PanelDefinition {
       ],
       initialConfig: _initialConfig(entry, panelKey),
       file: _file(entry, panelKey),
+      integration: switch (entry['integration']) {
+        final String key when key.isNotEmpty => key,
+        null => null,
+        final other => () {
+          debugPrint('[panels] "$panelKey" names $other as its integration, which is not a key');
+          return null;
+        }(),
+      },
     );
   }
 

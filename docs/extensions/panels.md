@@ -17,8 +17,8 @@ interface PanelHook {
   onEvent?(args: PanelRenderArgs & { event: PanelSceneEvent }, ctx): Promise<PanelSceneEventResult>
   onPlacement?(args: PanelPlacementArgs, ctx): Promise<void>
 }
-// PanelDescriptor:  { key, title, description?, icon?, preview?, on?, form?, multiple?, expandable?, config?, initialConfig?, file? }
-// PanelRenderArgs:  { panelKey, operation, qso?, qsoCount, config, reason, environment?, clock?, instanceId? }
+// PanelDescriptor:  { key, title, description?, icon?, preview?, on?, form?, multiple?, expandable?, config?, initialConfig?, file?, integration? }
+// PanelRenderArgs:  { panelKey, operation, qso?, qsoCount, config, reason, environment?, clock?, instanceId?, integrationOn? }
 // PanelPlacementArgs: { panelKey, instanceId, placed, visible, fullSize, config }
 // PanelContent:     { kind: 'markdown' | 'svg' | 'html', content, title?, triggers?, form?, menu? }
 //                 | { kind: 'scene', scene, title?, triggers?, form?, menu? }
@@ -224,6 +224,16 @@ against this operation.
   `{ controlId: "file", action: "file", text }`. Nothing is kept until the
   answer's `config` keeps it, so a file that is not yours is refused there,
   in your words.
+- **`integration`** (API 36) names the `key` of an [integration](integrations.md)
+  your extension registers under the same hook key, for a panel that is that
+  integration's face: a scoreboard beside the poster that feeds it. In an
+  operation, the pane's settings then end with the integration's own
+  section, its switch for this operation followed by its `form`, and each
+  render carries `integrationOn`, whether it is on. Switching it renders the
+  panel again with `reason: "integration"`, and so does the app reading your
+  integrations after a first render that went without it. Outside an
+  operation, and in Chasing, neither appears. A key that names no integration of yours, or
+  a listener, which is the whole app's, is ignored.
 
 ### The render result's other fields
 

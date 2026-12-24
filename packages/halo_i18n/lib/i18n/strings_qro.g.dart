@@ -2297,6 +2297,7 @@ class _Translations$operation$layout$qro extends Translations$operation$layout$e
 	@override String get availableSection => 'AVAILABLE PANELS';
 	@override String panelSettings({required Object panel}) => '${panel} SETTINGS';
 	@override String get panelSettingsAction => 'PANEL SETTINGS';
+	@override String get panelIntegrationOn => 'ON IN THIS OPERATION';
 	@override String get panelImportFile => 'IMPORT FROM FILE…';
 	@override String get panelExportFile => 'EXPORT TO FILE…';
 	@override String panelFileSaved({required Object location}) => 'SAVED TO ${location}';
@@ -7305,6 +7306,7 @@ extension on TranslationsQro {
 			'operation.layout.availableSection' => 'AVAILABLE PANELS',
 			'operation.layout.panelSettings' => ({required Object panel}) => '${panel} SETTINGS',
 			'operation.layout.panelSettingsAction' => 'PANEL SETTINGS',
+			'operation.layout.panelIntegrationOn' => 'ON IN THIS OPERATION',
 			'operation.layout.panelImportFile' => 'IMPORT FROM FILE…',
 			'operation.layout.panelExportFile' => 'EXPORT TO FILE…',
 			'operation.layout.panelFileSaved' => ({required Object location}) => 'SAVED TO ${location}',
@@ -7804,9 +7806,9 @@ extension on TranslationsQro {
 			'map.zoomIn' => 'ZOOM IN',
 			'map.zoomOut' => 'ZOOM OUT',
 			'map.resetNorth' => 'RESET TO NORTH UP',
-			'map.postcard.button' => 'OPERATION POSTCARD',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.button' => 'OPERATION POSTCARD',
 			'map.postcard.title' => ({required Object title}) => 'POSTCARD FOR ${title}',
 			'map.postcard.portrait' => 'PORTRAIT',
 			'map.postcard.landscape' => 'LANDSCAPE',
@@ -8318,9 +8320,9 @@ extension on TranslationsQro {
 			'settings.catServer.protocolOpts.rigctld' => 'HAMLIB RIGCTLD',
 			'settings.catServer.protocolOpts.flrig' => 'FLRIG',
 			'settings.catServer.protocolOpts.hrd' => 'HAM RADIO DELUXE®',
-			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			_ => null,
 		} ?? switch (path) {
+			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			'settings.catServer.port' => 'PORT',
 			'settings.catServer.openAccess' => 'OPEN ACCESS',
 			'settings.catServer.openAccessOn' => 'ANY COMPUTER ON THE LOCAL NETWORK CAN CONNECT.',
@@ -8832,9 +8834,9 @@ extension on TranslationsQro {
 			'settings.syncPanel.pendingBannerTitle' => 'NEW HAM2K LOG FILER ACCOUNT DETECTED',
 			'settings.syncPanel.pendingBannerBody' => 'KEEP THIS DEVICE\'S EXISTING OPERATIONS AND QSOS AND MERGE THEM INTO THE ACCOUNT, OR REPLACE THEM WITH THE ACCOUNT\'S DATA (A BACKUP STAYS ON THIS DEVICE EITHER WAY).',
 			'settings.syncPanel.combine' => 'COMBINE',
-			'settings.syncPanel.authIssueTitle' => 'SYNC CAN\'T CONNECT',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.authIssueTitle' => 'SYNC CAN\'T CONNECT',
 			'settings.syncPanel.authIssueText' => 'HAM2K LOG FILER KEEPS REJECTING THIS DEVICE. CHECK YOUR CALLSIGN IN SYNC SETTINGS.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'LOG NOT BACKED UP SINCE ${time}',
 			'settings.syncPanel.stuckText' => 'SYNC KEEPS FAILING. WHAT YOU LOG STAYS ON THIS DEVICE UNTIL IT GETS THROUGH.',
@@ -9346,9 +9348,9 @@ extension on TranslationsQro {
 			'settings.station.tciTroubleshooting' => '- **PORT** IS 50001 UNLESS YOU CHANGED IT THERE. EXPERTSDR2 USED 40001.\n- **FROM ANOTHER COMPUTER**, THE SERVER MUST LISTEN ON ITS NETWORK ADDRESS RATHER THAN 127.0.0.1, AND ITS FIREWALL MUST LET THE PORT THROUGH.\n- **RATED POWER** IS WHAT FULL DRIVE PUTS OUT. THE APP SETS POWER AS A SHARE OF IT.\n\nTHIS ENTRY WAS WRITTEN FROM THE TCI SPECIFICATION AND HAS NOT BEEN RUN AGAINST A RADIO. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.yaesuTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.yaesuTroubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **CAT RTS MUST BE OFF AT THE RADIO.** WITH IT ON, THE RADIO WAITS FOR A HANDSHAKE LINE THE APP KEEPS LOW. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES THAT SAME LINE IS PTT, SO RAISING IT WOULD KEY YOUR TRANSMITTER. ON THE RADIO\'S OWN USB PORT, **HOLD RTS HIGH** UNDER ADVANCED SETTINGS IS THE ALTERNATIVE. WHERE THAT SETTING LIVES DIFFERS BY MODEL (MENU **05-08** ON AN FT-891).\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n- **MODES FOLLOW THE FT-891\'S TABLE.** MOST OF THE YAESU LINE MATCHES IT, BUT A RADIO THAT NUMBERS ITS MODES DIFFERENTLY WILL SHOW AND SET THE WRONG ONE FOR THOSE. THE FREQUENCY IS UNAFFECTED.',
-			'settings.station.ftdx3000Troubleshooting' => '**MENU 037 CAT SELECT MUST BE USB** FOR CAT OVER THE RADIO\'S USB PORT; SET TO RS232C, CAT IS ON THE JACK ON THE BACK.\n\nTHIS ENTRY WAS WRITTEN FROM PUBLISHED CAT DOCUMENTATION AND HAS NOT BEEN RUN AGAINST AN FTDX3000. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.ftdx3000Troubleshooting' => '**MENU 037 CAT SELECT MUST BE USB** FOR CAT OVER THE RADIO\'S USB PORT; SET TO RS232C, CAT IS ON THE JACK ON THE BACK.\n\nTHIS ENTRY WAS WRITTEN FROM PUBLISHED CAT DOCUMENTATION AND HAS NOT BEEN RUN AGAINST AN FTDX3000. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.yaesuRs232Troubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **THE CAT JACK IS RS-232.** IT NEEDS A USB-TO-SERIAL ADAPTER AND A STRAIGHT-THROUGH DB-9 CABLE — A NULL-MODEM CABLE SWAPS THE LINES, AND THE RADIO NEVER RECEIVES A THING.\n- **CAT RTS MUST BE OFF AT THE RADIO.** WITH IT ON, THE RADIO WAITS FOR A HANDSHAKE LINE THE APP KEEPS LOW UNLESS **HOLD RTS HIGH** IS ON UNDER ADVANCED SETTINGS.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n\nTHIS ENTRY WAS WRITTEN FROM PUBLISHED CAT DOCUMENTATION AND HAS NOT BEEN RUN AGAINST ONE OF THESE RADIOS. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.yaesuUsbTroubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **USE THE FIRST OF THE RADIO\'S TWO USB PORTS.** CAT IS NORMALLY ON THE FIRST (THE **ENHANCED** COM PORT ON WINDOWS); THE SECOND (**STANDARD**) IS FOR PTT AND KEYING. THE PICKER POINTS AT THE FIRST WHEREVER IT CAN TELL THE TWO APART.\n- **CAT RTS OFF AT THE RADIO, OR HOLD RTS HIGH ON.** WITH THE RADIO\'S **CAT RTS** MENU ON, IT STAYS SILENT WHILE RTS IS LOW — IT MAY ANSWER ONCE AS THE PORT OPENS, THEN NOTHING. PICKING THE RADIO\'S OWN USB PORT TURNS ON **HOLD RTS HIGH** UNDER ADVANCED SETTINGS. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES RTS IS PTT, AND HOLDING IT HIGH KEYS YOUR TRANSMITTER: TURN CAT RTS OFF AT THE RADIO INSTEAD.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU. WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
 			'settings.station.k4SerialNotes' => 'CONNECT THE K4’S REAR USB-B (PC) SOCKET. EITHER USB-PC1 OR USB-PC2 WORKS FOR CAT; CHOOSE AN UNUSED PORT AND MATCH ITS SERIAL USB-PCN: BAUD RATE SETTING ON THE RADIO. THIS APP PREFILLS 38400; CHANGE IT IF NEEDED. ANOTHER APPLICATION MUST USE THE OTHER PORT OR ETHERNET.\n\nTHIS CONNECTION CONTROLS THE RADIO AND ITS KEYERS; IT DOES NOT SEND AUDIO TO THIS APP.',
@@ -9860,9 +9862,9 @@ extension on TranslationsQro {
 			'settings.developer.trackUnstable' => 'UNSTABLE',
 			'settings.developer.trackBleeding' => 'BLEEDING',
 			'settings.developer.checkingTrack' => ({required Object track}) => 'CHECKING "${track}" FOR A CODE PUSH…',
-			'settings.developer.patchDownloaded' => 'CODE PUSH DOWNLOADED — RESTART THE APP TO APPLY IT.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.developer.patchDownloaded' => 'CODE PUSH DOWNLOADED — RESTART THE APP TO APPLY IT.',
 			'settings.developer.noNewPatch' => ({required Object track}) => 'NO NEW CODE PUSH ON "${track}".',
 			'settings.developer.noPatchInstalled' => 'NO CODE PUSH INSTALLED — RUNNING THE RELEASE BINARY.',
 			'settings.developer.runningPatch' => ({required Object patch}) => 'RUNNING CODE PUSH #${patch}.',
@@ -10374,9 +10376,9 @@ extension on TranslationsQro {
 			'notices.unfinishedImportTitle' => 'AN IMPORT DID NOT FINISH',
 			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'THIS APP CLOSED BEFORE IT FINISHED IMPORTING ${filename}, SO SOME OF ITS ${total} CONTACTS MAY BE MISSING. IMPORT THE FILE AGAIN TO ADD THE REST: THE CONTACTS ALREADY IN THE LOG ARE MATCHED, NOT ADDED TWICE.',
 			'notices.quitDuringImportTitle' => 'AN IMPORT IS STILL RUNNING',
-			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} IS STILL BEING IMPORTED (${written} OF ${total} CONTACTS). QUITTING NOW STOPS THE IMPORT THERE.',
 			_ => null,
 		} ?? switch (path) {
+			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} IS STILL BEING IMPORTED (${written} OF ${total} CONTACTS). QUITTING NOW STOPS THE IMPORT THERE.',
 			'notices.quitDuringImportKeep' => 'KEEP IMPORTING',
 			'notices.quitDuringImportQuit' => 'QUIT ANYWAY',
 			'notices.preferencesRestoredTitle' => 'SETTINGS RESTORED FROM A BACKUP',

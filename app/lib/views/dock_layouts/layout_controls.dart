@@ -50,7 +50,8 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     // A plain-form extension panel's settings embed as an
     // [EmbeddedPanelSettingsForm]; a pane the VIEW answers for natively is
     // reached through a target instead and builds its own form above.
-    final embeddablePanel = _panelSettingsOverride(context, id) == null && panel != null && panel.formFields.isNotEmpty ? panel : null;
+    final integration = panel == null ? null : paneIntegrationOf(panel);
+    final embeddablePanel = _panelSettingsOverride(context, id) == null && panel != null && (panel.formFields.isNotEmpty || integration != null) ? panel : null;
     return IconButton(
       icon: Icon(
         MdiIcons.viewDashboardEdit,
@@ -65,7 +66,13 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
         // the value the dialog opened with reads as "already this" and is
         // dropped, even after a real commit moved it away and back.
         final panelConfig = embeddablePanel != null ? Map<String, dynamic>.of(await dockServices.panels.configFor(embeddablePanel)) : null;
-        final panelFields = embeddablePanel == null ? null : await panelFormElements(dockServices.systemLists, embeddablePanel, embedded: true);
+        final (section, sectionValues) = embeddablePanel == null || integration == null
+            ? (const <Map<String, dynamic>>[], const <String, dynamic>{})
+            : await integration.load(dockServices);
+        panelConfig?.addAll(sectionValues);
+        final panelFields = embeddablePanel == null
+            ? null
+            : [...await panelFormElements(dockServices.systemLists, embeddablePanel, embedded: true), ...section];
         if (!context.mounted) return;
         unawaited(
           showPaneLayoutOptions(
@@ -127,6 +134,10 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
                           initial: panelConfig,
                           developerMode: dockServices.settings.developerMode,
                           onFieldChange: (key, value, state) async {
+                            if (integration != null && integration.owns(key)) {
+                              if (await integration.commitEdit(dockServices, key, value, previous: panelConfig[key])) panelConfig[key] = value;
+                              return;
+                            }
                             final field = embeddablePanel.configFields.firstWhere((f) => f['key'] == key, orElse: () => const {});
                             if (sameConfigValue(value, panelConfig[key], field['value'])) return;
                             await dockServices.extensions.commitSettingsFieldValue(
@@ -168,6 +179,13 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     );
   }
 
+  /// The integration [panel] names, as its pane's settings show it: in an
+  /// operation's view only, the one it is switched on in.
+  PanelIntegrationSettings? paneIntegrationOf(PanelDefinition panel) => switch ((panelIntegrationOf(panel), panelRenderContext.operation)) {
+    (final integration?, final operation?) when operation.uuid.isNotEmpty => PanelIntegrationSettings(integration, operation),
+    _ => null,
+  };
+
   /// An extension panel's own configuration, on its tab — the counterpart of
   /// the logging pane's tune button, and the only route to a form whose fields
   /// configure that pane and nothing else.
@@ -199,7 +217,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
                       cancel: TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(dialogContext.t.common.done)),
                     ),
                   ),
-                  null => showPanelSettings(buttonContext, services: dockServices, panel: panel),
+                  null => showPanelSettings(buttonContext, services: dockServices, panel: panel, integration: paneIntegrationOf(panel)),
                 },
         ),
       ),
@@ -220,13 +238,14 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     );
     final actions = <(String, Future<void> Function())>[
       // Before its first render has said what it offers, the panel's own form is the way in.
-      if (menu == null && panel.formFields.isNotEmpty) (_t.panelSettingsAction, () => showPanelSettings(buttonContext, services: dockServices, panel: panel)),
+      if (menu == null && (panel.formFields.isNotEmpty || paneIntegrationOf(panel) != null))
+        (_t.panelSettingsAction, () => showPanelSettings(buttonContext, services: dockServices, panel: panel, integration: paneIntegrationOf(panel))),
       if (menu?.form case final form?) (form.title, () => showPlacementSettings(buttonContext, services: dockServices, panel: panel, form: form)),
       for (final entry in menu?.entries ?? const <PanelMenuEntry>[])
         (
           entry.label,
           () async => entry.settings
-              ? showPanelSettings(buttonContext, services: dockServices, panel: panel)
+              ? showPanelSettings(buttonContext, services: dockServices, panel: panel, integration: paneIntegrationOf(panel))
               : sendPanelMenuEvent(dockServices, panel, {
                   'controlId': 'menu',
                   'action': entry.event,

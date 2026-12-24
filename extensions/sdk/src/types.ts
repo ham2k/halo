@@ -5142,6 +5142,13 @@ export interface PanelDescriptor {
   /// its text as an event (`action: "file"`, `text`), whose answer's `config`
   /// keeps what the panel accepts. Extension API 23.
   file?: PanelFile
+  /// The `key` of an integration this hook key also registers, whose on/off
+  /// for the operation and whose settings the pane's settings show beside
+  /// the panel's own, and whose state each render carries as
+  /// `PanelRenderArgs.integrationOn`. Only in an operation's views: the
+  /// switch is per operation. Extension API 36; an older app shows the
+  /// integration in Integrations alone.
+  integration?: string
 }
 
 /** See `PanelDescriptor.file`. Extension API 23. */
@@ -5712,8 +5719,13 @@ export interface PanelRenderArgs {
   qsoCount: number
   /// This panel's own config values, keyed by field.
   config: Record<string, JSONValue>
-  /// What caused this render — the trigger name, or 'initial'.
+  /// What caused this render — the trigger name, 'integration' when the
+  /// descriptor's integration was switched, or 'initial'.
   reason: string
+  /// Whether the descriptor's `integration` is on in this operation. Absent
+  /// when the descriptor names none, outside an operation, and on an app
+  /// older than extension API 36.
+  integrationOn?: boolean
 }
 
 /// A panel's content, rendered natively by the core: markdown through the
