@@ -1,7 +1,9 @@
 # Peer network
 
-> Status: **proposal.** §1–§3 describe what is built. §4–§6 are the next
-> stages, in build order. §7–§9 are deferred until those land.
+> Status: **proposal.** §1–§3 describe what is built, and so do §4.2–§4.4,
+> §4.6 and the link port of §4.1. The address book (§4.5, with §4.1's
+> address kinds) and §5–§6 are the next stages, in build order. §7–§9 are
+> deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -16,19 +18,22 @@ app.
 ## 1. What is built
 
 - **Discovery** is a UDP broadcast beacon on port 7373, every 3 s
-  (`peer_beacon_io.dart`). A peer not heard from for 15 s is forgotten,
-  unless a link to it is up. Broadcast rather than multicast because iOS
-  grants the multicast entitlement case by case.
-- **Links** are WebSocket over TCP, on a port the OS picks, published in the
-  beacon (`peer_link_io.dart`). BLE is a second transport with its own
-  discovery (`peer_ble_transport.dart`).
+  (`peer_beacon_io.dart`), answered by a beacon sent to its sender alone
+  (§4.2), and a beacon sent to each address the operator typed (§4.3). A
+  peer not heard from for 15 s is forgotten, unless a link to it is up.
+  Broadcast rather than multicast because iOS grants the multicast
+  entitlement case by case.
+- **Links** are WebSocket over TCP, on TCP 7373 when it is free and on a
+  port the OS picks otherwise, published in the beacon and in `hello`
+  (`peer_link_io.dart`). BLE is a second transport with its own discovery
+  (`peer_ble_transport.dart`).
 - **Every device links to every other**, and the one with the lower device id
   dials. The higher id dials too: at once a device its operator taps Link
   on (that tap is also this side's Allow, recorded once the far side has
-  allowed it too), and a device it trusts once it
-  has heard it for 30 s with no link from it. A pair left with two links
-  keeps the one each end filed first; if the ends chose differently both
-  close, and the lower id's retry comes first.
+  allowed it too) or heard from at an address the operator typed, and a
+  device it trusts once it has heard it for 30 s with no link from it. A
+  pair left with two links keeps the one the lower id opened, at both ends
+  (§4.6).
 - **The log travels** from each device's outbox (`PeerOutbox`), pulled by
   each peer from its own cursor.
 - **A batch that will not apply** drops the session, and the reconnect
@@ -45,10 +50,10 @@ What that costs:
 
 - **Broadcast is unreliable on Wi-Fi.** It is sent unacknowledged at the
   lowest rate; access points filter it, Android drops it in power-save
-  without a multicast lock, and it never crosses a subnet or a VPN. A pair in
-  which only the higher id hears the other connects once that side's operator
-  taps Link, and from then on redials from that side, half a minute after a
-  drop.
+  without a multicast lock, and it never crosses a subnet or a VPN. The
+  answer to a beacon gets past the first two (§4.2); a device on another
+  subnet or across a VPN is found only by a typed address until the address
+  book (§4.5) is built.
 - **A full mesh grows as N²:** 190 links and up to 380 deliveries of every
   change at 20 devices, and more concurrent BLE connections than a phone
   supports.
@@ -142,6 +147,17 @@ found.
   two devices do not answer each other's answers forever. A received packet
   does not say whether it was broadcast, so the mark is the only way to tell.
 - **Each sender is answered at most once per beacon interval.**
+- **An answer goes back to the port the beacon left from,** from the beacon
+  port: the return half of the sender's own flow, which a stateful filter
+  between the two (a VPN's access rules) passes where a new flow is
+  dropped. A beacon to a typed address leaves from a port of its own, so a
+  send with no route to it cannot close the beacon socket, and its answer
+  comes back to that port.
+- **The join code and device tag go only to a sender on a private
+  network** (RFC 1918, link-local, loopback) or at an address the operator
+  typed. A LAN beacon puts them on the air to the whole segment already;
+  any other host that can reach UDP 7373 is not on it. The same goes for
+  `hello` and `sharing` on a link from such an address.
 
 ### 4.3 A typed address
 
@@ -150,6 +166,16 @@ The operator can type an address or a hostname (`10.0.0.5`,
 7373. The reply is a beacon, with the link port in it, and the device dials
 as for any beacon. A host that does not reply is dialled at TCP 7373 anyway,
 for networks that pass TCP and not UDP.
+
+- **Kept until removed.** Typed addresses are listed on the Peers panel,
+  kept on the device, and sent a beacon every beacon interval while peer
+  sync is on, so the device is found again after a restart or a drop.
+- **Two beacon intervals unanswered** and the host is dialled at TCP 7373,
+  each dial backing off as any redial does, until a link to it comes up. A
+  host that turns out to be this device (its own hello comes back) is never
+  dialled again, and the panel says so.
+- **Dialled from this side,** whichever id is lower: the far side may know
+  this device only by the beacon it was sent.
 
 ### 4.4 Several instances on one machine
 
@@ -207,7 +233,17 @@ any trust (shared-operations.md §6.6).
 ### 4.6 Who dials
 
 **Either side may dial.** A pair that ends up with two links keeps the one
-the lower device id opened and closes the other. A device learns of some
+the lower device id opened and closes the other. Each end sees only how
+its own end of a link came to be, so the rule reads nothing else:
+
+- **A LAN link and a BLE one:** the LAN link. A BLE link does not say which
+  end connected.
+- **Two links opened by the same side, or two BLE links:** the one filed
+  first. Neither end can tell them apart, so a device never opens a second
+  link to a place while its first there waits for a hello.
+- **A peer known only by its link** (no beacon heard) is kept listed while a
+  redial to it is pending, for a few minutes of backoff, so the dial back
+  that `hello`'s port is for still finds it. A device learns of some
 peers only from the address book, and either side must be able to reach the
 other.
 

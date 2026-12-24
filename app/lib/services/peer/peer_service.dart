@@ -30,6 +30,8 @@ import 'peer_beacon_types.dart';
 import 'peer_link.dart';
 import 'peer_network.dart';
 
+part 'peer_discovery.dart';
+
 /// How often this device says it is here. Frequent enough that opening the
 /// app on a second device feels immediate, cheap enough to ignore: one small
 /// datagram, and only while sharing is on.
@@ -46,49 +48,6 @@ const _reconnectCap = Duration(seconds: 30);
 /// blocking at BLE rates, with every ephemeral message stuck behind it. At
 /// 20 rows a frame is ~25 KB, a couple of seconds worst case.
 const _bleBatchLimit = 20;
-
-/// One discovered peer and whatever session it currently has.
-class PeerRuntime {
-  PeerRuntime(this.beacon) : lastSeenMillis = realNowMillis();
-
-  PeerBeacon beacon;
-  PeerSession? session;
-
-  /// Bumped on every connect attempt and teardown, re-checked after every
-  /// await — the CAT `attemptSeq` guard, for the same reason: a dial that
-  /// completes after this peer was torn down (or superseded by a newer
-  /// beacon) must not install its session over the newer state.
-  int attemptSeq = 0;
-
-  int failures = 0;
-  Timer? retryTimer;
-
-  /// When a beacon from this peer last arrived — what [_sweepStalePeers]
-  /// reads to forget a device that walked out of range.
-  ///
-  /// The REAL clock, deliberately (docs/design/time.md §1): this is a
-  /// protocol timeout, and a developer time-travelling the app must not make
-  /// every peer on the network drop off the list or linger forever.
-  int lastSeenMillis;
-
-  /// Set once the operator has been asked about this peer, so a peer that is
-  /// declined (or simply left unanswered) is not re-prompted on every beacon.
-  bool promptDismissed = false;
-
-  /// The operator asked to link this peer (`PeerService.requestLink`): this
-  /// side dials it whichever id is lower, and answers its own side of the
-  /// pairing, until a session establishes or the peer refuses. The trust is
-  /// recorded only once the session establishes.
-  bool linkRequested = false;
-
-  /// This device is asking the peer to join the operation it puts on the
-  /// air (`PeerService.joinNearby`): dialled whichever id is lower, and not
-  /// asked about here meanwhile, since the join is what the operator asked
-  /// for, not a pairing.
-  bool joinWanted = false;
-
-  bool get isConnected => session != null && session!.state != PeerSessionState.closed;
-}
 
 class PeerService extends ChangeNotifier {
   PeerService({
@@ -195,6 +154,62 @@ class PeerService extends ChangeNotifier {
   bool get bleAvailable => bleGateway != null;
 
   final Map<String, PeerRuntime> _peers = {};
+
+  /// How each session's link came to be ([_keepsOver]). An Expando, so a
+  /// session closed as a duplicate before any cleanup reaches it is not
+  /// held for the life of the app.
+  final Expando<PeerLinkOrigin> _origins = Expando('peer link origin');
+
+  /// Where each dialled link went, `address:port`, so a second dial to the
+  /// same place is not made while the first is still waiting for its hello.
+  final Expando<String> _dialTargets = Expando('peer dial target');
+
+  /// When each sender's beacon was last answered, so it is answered at most
+  /// once per beacon interval (peer-network.md §4.2).
+  final Map<String, int> _answeredAt = {};
+
+  final Map<String, _TypedAddress> _typed = {};
+  bool _probing = false;
+
+  /// The addresses and hostnames the operator typed on the Peers panel
+  /// (peer-network.md §4.3), each sent a beacon every beacon interval while
+  /// peer sync runs.
+  List<String> get typedAddresses => List.unmodifiable(_typed.keys);
+
+  /// Whether typed address [host] turned out to lead back to this device.
+  bool isThisDeviceAddress(String host) => _typed[host]?.isThisDevice ?? false;
+
+  /// The peer last heard from typed address [host], or null while none has
+  /// been.
+  PeerRuntime? peerAtAddress(String host) {
+    if (isThisDeviceAddress(host)) return null;
+    final resolved = _typed[host]?.resolved;
+    if (resolved == null) return null;
+    return _peers.values.where((runtime) => runtime.beacon.address == resolved).firstOrNull;
+  }
+
+  set typedAddresses(List<String> hosts) {
+    final wanted = {
+      for (final host in hosts.map((h) => h.trim()))
+        if (host.isNotEmpty) host,
+    };
+    final dropped = _typed.keys.where((host) => !wanted.contains(host)).toList();
+    for (final host in dropped) {
+      final resolved = _typed.remove(host)?.resolved;
+      if (resolved == null) continue;
+      for (final runtime in _peers.values) {
+        if (runtime.beacon.address == resolved) runtime.addressTyped = false;
+      }
+    }
+    final added = [
+      for (final host in wanted)
+        if (!_typed.containsKey(host)) host,
+    ];
+    for (final host in added) {
+      _typed[host] = _TypedAddress();
+    }
+    if (added.isNotEmpty && _running) unawaited(_probeTyped());
+  }
 
   /// Sessions on inbound links whose peer has not identified itself yet.
   /// They belong to no [PeerRuntime] until `hello` arrives, so nothing else
@@ -664,10 +679,11 @@ class PeerService extends ChangeNotifier {
     // them to the device. Each is told what this side now shares, and the
     // durable sync engages or idles inside the session accordingly.
     for (final runtime in _peers.values.toList()) {
-      await runtime.session?.setSharing(shared, share: _openShare);
+      final session = runtime.session;
+      await session?.setSharing(shared, share: _shareFor(session.link.remoteAddress, _openShare));
     }
     for (final session in _unidentifiedSessions.toList()) {
-      await session.setSharing(shared, share: _openShare);
+      await session.setSharing(shared, share: _shareFor(session.link.remoteAddress, _openShare));
     }
     _announce();
     notifyListeners();
@@ -997,6 +1013,13 @@ class PeerService extends ChangeNotifier {
     // operator's own instruction, and each would otherwise report itself
     // lost on the way out.
     _announcedConnections.clear();
+    _answeredAt.clear();
+    for (final typed in _typed.values) {
+      typed
+        ..unanswered = 0
+        ..failures = 0
+        ..nextDialMillis = 0;
+    }
     _announceTimer?.cancel();
     _announceTimer = null;
     _sweepTimer?.cancel();
@@ -1068,45 +1091,8 @@ class PeerService extends ChangeNotifier {
     // listen bind failed stays silent rather than announcing a port it isn't
     // on: a peer dialling that would just time out, repeatedly.
     if (port == null) return;
-    _beaconSocket?.announce(
-      PeerBeacon(deviceId: localDeviceId, deviceName: localDeviceName, operationUuid: _openOperationUuid, share: _currentShare, port: port),
-    );
-  }
-
-  void _onBeacon(PeerBeacon beacon) {
-    if (beacon.deviceId == localDeviceId) return; // our own, heard back
-    if (beacon.address == null) return;
-
-    final existing = _peers[beacon.deviceId];
-    if (beacon.leaving) {
-      // A connected peer is left to its session, whose `bye` says the same
-      // thing and ends it the right way.
-      if (existing == null || existing.isConnected) return;
-      _forget(beacon.deviceId);
-      notifyListeners();
-      return;
-    }
-    if (existing == null) {
-      debugPrint(
-        '[peer] discovered "${beacon.deviceName}" (${beacon.deviceId}) '
-        'at ${beacon.address}:${beacon.port}',
-      );
-      final runtime = PeerRuntime(beacon);
-      _peers[beacon.deviceId] = runtime;
-      notifyListeners();
-      unawaited(_maybeDial(runtime));
-      return;
-    }
-    existing.lastSeenMillis = realNowMillis();
-    // A peer that restarted is listening on a NEW ephemeral port, so a stale
-    // address/port must not be dialled forever.
-    final moved = existing.beacon.port != beacon.port || existing.beacon.address != beacon.address;
-    final shareChanged = existing.beacon.share != beacon.share;
-    existing.beacon = beacon;
-    // [nearbyShares] reads the beacon: a share put on or taken off the air
-    // must reach the operation list without waiting for a link.
-    if (shareChanged) notifyListeners();
-    if (moved && !existing.isConnected) unawaited(_maybeDial(existing));
+    _beaconSocket?.announce(_ownBeacon(port));
+    unawaited(_probeTyped());
   }
 
   /// Who dials: the lexicographically lower device id.
@@ -1120,9 +1106,9 @@ class PeerService extends ChangeNotifier {
   /// can travel one way only. So the higher id dials too: at once for a
   /// device the operator tapped Link on ([requestLink]), and after
   /// [dialFallback] for one it trusts and hears but that has not dialled
-  /// it. Two links that result anyway are settled as any duplicate is: each
-  /// end keeps the session it filed first, and if the ends chose
-  /// differently both close, and the lower id's retry comes first.
+  /// it, and at once for one heard from an address the operator typed. Two
+  /// links that result anyway are settled as any duplicate is: both ends
+  /// keep the one the lower id opened ([_keepsOver]).
   bool _weDial(String peerDeviceId) => localDeviceId.compareTo(peerDeviceId) < 0;
 
   /// [fallback]: the higher id's wait on a trusted peer has run out.
@@ -1130,7 +1116,7 @@ class PeerService extends ChangeNotifier {
     if (!_running) return;
     final peerId = runtime.beacon.deviceId;
     if (!_weDial(peerId)) {
-      if (!runtime.linkRequested && !runtime.joinWanted) {
+      if (!runtime.linkRequested && !runtime.joinWanted && !runtime.addressTyped) {
         if (!_linkedDeviceIds.contains(peerId)) return;
         if (!fallback) {
           runtime.retryTimer?.cancel();
@@ -1152,9 +1138,12 @@ class PeerService extends ChangeNotifier {
     // inflating the backoff against a peer we simply have not heard announce
     // yet — the real beacon replaces this and dialling resumes.
     if (runtime.beacon.address == null || runtime.beacon.port == 0) return;
-    final attempt = ++runtime.attemptSeq;
     final beacon = runtime.beacon;
+    final target = '${beacon.address}:${beacon.port}';
+    if (_dialPending(target)) return;
+    final attempt = ++runtime.attemptSeq;
 
+    runtime.dialInFlight = true;
     try {
       final link = await network.dial(beacon.address!, beacon.port);
       // Superseded while the dial was in flight — a teardown, a revoke, or a
@@ -1168,17 +1157,19 @@ class PeerService extends ChangeNotifier {
       // The peer's own link may have arrived and been filed here while this
       // one was dialling. Kept, as a duplicate always is: attaching over it
       // would leave it open with nothing tracking it.
-      if (runtime.isConnected) {
+      if (runtime.isConnected || _dialPending(target)) {
         await link.close();
         return;
       }
-      _attach(runtime, link);
+      _attach(runtime, link, origin: PeerLinkOrigin.dialled, target: target);
       runtime.failures = 0;
     } catch (e) {
       if (attempt != runtime.attemptSeq) return;
       runtime.failures++;
       debugPrint('[peer] dial to ${beacon.deviceId} failed (attempt ${runtime.failures}): $e');
       _scheduleRetry(runtime);
+    } finally {
+      if (attempt == runtime.attemptSeq) runtime.dialInFlight = false;
     }
   }
 
@@ -1213,10 +1204,18 @@ class PeerService extends ChangeNotifier {
       return;
     }
     debugPrint('[peer] BLE link ready');
-    _attach(null, link, batchLimit: _bleBatchLimit);
+    _attach(null, link, origin: PeerLinkOrigin.ble, batchLimit: _bleBatchLimit);
   }
 
-  void _attach(PeerRuntime? runtime, PeerLink link, {int batchLimit = PeerSession.defaultBatchLimit}) {
+  /// [origin]: whether this device dialled [link], accepted it, or met the
+  /// peer over BLE. [target]: where a dialled link went, `address:port`.
+  void _attach(
+    PeerRuntime? runtime,
+    PeerLink link, {
+    PeerLinkOrigin origin = PeerLinkOrigin.accepted,
+    String? target,
+    int batchLimit = PeerSession.defaultBatchLimit,
+  }) {
     if (!_running) {
       unawaited(link.close());
       return;
@@ -1229,8 +1228,9 @@ class PeerService extends ChangeNotifier {
       localAccountTag: localAccountTag?.call(),
       localDeviceTag: db.recordMaker?.call()?.deviceTag,
       localCall: localCall?.call(),
+      localLinkPort: _linkServer?.port,
       sharedOperationUuid: _openOperationUuid,
-      share: _currentShare,
+      share: _shareFor(link.remoteAddress, _currentShare),
       outbox: outbox,
       cursors: cursors,
       trust: trust,
@@ -1276,6 +1276,8 @@ class PeerService extends ChangeNotifier {
             )),
       log: (message) => debugPrint('[peer] $message'),
     );
+    _origins[session] = origin;
+    _dialTargets[session] = target;
     if (runtime != null) {
       runtime.session = session;
     } else {
@@ -1292,6 +1294,17 @@ class PeerService extends ChangeNotifier {
       '[peer] ${peer?.deviceId ?? 'unidentified'} → ${session.state.name}'
       '${session.refusedReason == null ? '' : ' (${session.refusedReason})'}',
     );
+    if (peer != null && peer.deviceId == localDeviceId) {
+      // A typed address that leads back to this device: its own hello came
+      // back. Never a peer, and never dialled again.
+      for (final typed in _typed.values) {
+        if (typed.resolved == session.link.remoteAddress) typed.isThisDevice = true;
+      }
+      _unidentifiedSessions.remove(session);
+      unawaited(session.close());
+      notifyListeners();
+      return;
+    }
     if (peer != null) {
       // File an inbound session under its peer once it says who it is. A
       // runtime may not exist yet if this device heard the link before the
@@ -1300,15 +1313,38 @@ class PeerService extends ChangeNotifier {
         peer.deviceId,
         () => PeerRuntime(PeerBeacon(deviceId: peer.deviceId, deviceName: peer.deviceName, operationUuid: peer.operationUuid, port: 0)),
       );
-      if (runtime.session == null) {
+      // A peer known only by a link it opened, or one met over BLE, has no
+      // address to dial back on until its hello says the port: the link's
+      // far end is the address (peer-network.md §4.1).
+      final from = session.link.remoteAddress;
+      if (runtime.beacon.address == null && from != null && peer.linkPort != null) {
+        runtime.beacon = PeerBeacon(
+          deviceId: peer.deviceId,
+          deviceName: peer.deviceName,
+          operationUuid: peer.operationUuid,
+          deviceTag: peer.deviceTag,
+          port: peer.linkPort!,
+          address: from,
+        );
+        runtime.knownByLink = true;
+      }
+      if (_isTyped(from)) runtime.addressTyped = true;
+      final filed = runtime.session;
+      if (filed == null || filed.state == PeerSessionState.closed) {
         runtime.session = session;
-      } else if (!identical(runtime.session, session)) {
-        // Both sides opened one after all (a duplicate id, or the higher id
-        // dialling on a Link or its fallback as the lower id did). Keep the
-        // one filed first and close this, rather than leaving a live link
-        // nothing tracks or tears down.
-        unawaited(session.close());
-        return;
+      } else if (!identical(filed, session)) {
+        // Both sides opened one: the higher id dialling on a Link, its
+        // fallback or a typed address as the lower id did. Both ends keep
+        // the one the lower id opened, so they agree without a second round;
+        // the other closes, rather than staying up with nothing tracking it.
+        final live = session.state != PeerSessionState.closed && session.state != PeerSessionState.refused;
+        if (live && _keepsOver(session, filed, peer.deviceId)) {
+          runtime.session = session;
+          unawaited(filed.close());
+        } else {
+          unawaited(session.close());
+          return;
+        }
       }
       // By the id the hello gave, which is the one the operator tapped Link
       // on only if this runtime carries the request: a dialled address that
@@ -1350,12 +1386,13 @@ class PeerService extends ChangeNotifier {
 
   void _sweepStalePeers() {
     final cutoff = realNowMillis() - _beaconTimeout.inMilliseconds;
+    _answeredAt.removeWhere((_, at) => at < cutoff);
     final gone = [
       for (final entry in _peers.entries)
         // A connected peer is kept regardless of its beacons: the link is
         // better evidence it is there than a datagram that may simply have
         // been dropped.
-        if (!entry.value.isConnected && entry.value.lastSeenMillis < cutoff) entry.key,
+        if (!entry.value.isConnected && entry.value.lastSeenMillis < cutoff && !_redialPending(entry.value)) entry.key,
     ];
     if (gone.isEmpty) return;
     gone.forEach(_forget);
@@ -1372,6 +1409,10 @@ class PeerService extends ChangeNotifier {
   }
 
   bool _disposed = false;
+
+  /// [notifyListeners], for the discovery half in peer_discovery.dart: an
+  /// extension cannot call a protected member.
+  void _changed() => notifyListeners();
 
   /// Follows operation [uuid]'s record while it is on the air, re-applying
   /// only when its title changes: the record changes with every contact

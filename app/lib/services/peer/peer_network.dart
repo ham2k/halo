@@ -48,7 +48,7 @@ class RealPeerNetwork implements PeerNetwork {
   Future<PeerBeaconSocket> openBeaconSocket({required int port}) => openPeerBeaconSocket(port: port);
 
   @override
-  Future<PeerLinkServer> bindLinkServer() => bindPeerLinkServer();
+  Future<PeerLinkServer> bindLinkServer() => bindPeerLinkServerPreferring(peerLinkPort);
 
   @override
   Future<PeerLink> dial(String address, int port, {String? mediaTicket}) => dialPeerLink(address, port, mediaTicket: mediaTicket);

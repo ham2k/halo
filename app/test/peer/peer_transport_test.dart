@@ -224,7 +224,7 @@ void main() {
     /// a microtask away rather than a wall-clock one.
     PeerBeaconSocket open(FakeAsync async, FakeHost host) {
       PeerBeaconSocket? opened;
-      unawaited(openPeerBeaconSocket(port: fakeBeaconPort, broadcastAddress: host.address, bind: host.binder).then((socket) => opened = socket));
+      unawaited(openPeerBeaconSocket(port: fakeBeaconPort, broadcastAddress: FakeLan.broadcast, bind: host.binder).then((socket) => opened = socket));
       async.flushMicrotasks();
       return opened!;
     }

@@ -884,6 +884,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     peerService.localAccountTag = () => peerAccountTag(settings);
     peerService.offersRecovery = () => settings.experimentEnabled(kSharedOperationsExperiment);
     peerService.localCall = () => settings.activeProfile.operatorCall;
+    peerService.typedAddresses = settings.peerTypedAddresses;
     // A peer link is expected to come and go — a device carried out of
     // range, a park with no WiFi — so both edges are news the operator can
     // act on, and neither is an error. Keyed per device so two peers do not

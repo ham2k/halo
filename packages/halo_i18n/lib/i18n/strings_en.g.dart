@@ -7032,6 +7032,39 @@ class Translations$settings$peers$en {
 	/// en: 'It will stop syncing with this device. You can allow it again later, and contacts already logged are kept.'
 	String get forgetBody => 'It will stop syncing with this device. You can allow it again later, and contacts already logged are kept.';
 
+	/// en: 'Devices by Address'
+	String get byAddress => 'Devices by Address';
+
+	/// en: 'Add a device by address…'
+	String get addAddress => 'Add a device by address…';
+
+	/// en: 'Add a Device by Address'
+	String get addAddressTitle => 'Add a Device by Address';
+
+	/// en: 'Address or hostname'
+	String get addressLabel => 'Address or hostname';
+
+	/// en: 'For a device on a VPN or another network, such as 10.0.0.5 or shack-laptop.example.ts.net'
+	String get addressHint => 'For a device on a VPN or another network, such as 10.0.0.5 or shack-laptop.example.ts.net';
+
+	/// en: 'Add'
+	String get addAddressButton => 'Add';
+
+	/// en: 'Type an address or a hostname, with no port'
+	String get addressInvalid => 'Type an address or a hostname, with no port';
+
+	/// en: 'This device'
+	String get addressThisDevice => 'This device';
+
+	/// en: 'Found ${device}'
+	String addressFound({required Object device}) => 'Found ${device}';
+
+	/// en: 'Not found yet'
+	String get addressNotFound => 'Not found yet';
+
+	/// en: 'Remove'
+	String get removeAddress => 'Remove';
+
 	/// en: 'Link with ${name}'
 	String pairTitle({required Object name}) => 'Link with ${name}';
 
@@ -16824,6 +16857,17 @@ extension on Translations {
 			'settings.peers.forget' => 'Forget',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'Forget ${name}?',
 			'settings.peers.forgetBody' => 'It will stop syncing with this device. You can allow it again later, and contacts already logged are kept.',
+			'settings.peers.byAddress' => 'Devices by Address',
+			'settings.peers.addAddress' => 'Add a device by address…',
+			'settings.peers.addAddressTitle' => 'Add a Device by Address',
+			'settings.peers.addressLabel' => 'Address or hostname',
+			'settings.peers.addressHint' => 'For a device on a VPN or another network, such as 10.0.0.5 or shack-laptop.example.ts.net',
+			'settings.peers.addAddressButton' => 'Add',
+			'settings.peers.addressInvalid' => 'Type an address or a hostname, with no port',
+			'settings.peers.addressThisDevice' => 'This device',
+			'settings.peers.addressFound' => ({required Object device}) => 'Found ${device}',
+			'settings.peers.addressNotFound' => 'Not found yet',
+			'settings.peers.removeAddress' => 'Remove',
 			'settings.peers.pairTitle' => ({required Object name}) => 'Link with ${name}',
 			'settings.peers.pairBody' => 'This device is on your local network and wants to connect.',
 			'settings.peers.pairBodyBle' => 'This device is nearby and wants to connect over Bluetooth LE.',
@@ -16890,6 +16934,8 @@ extension on Translations {
 			'settings.syncPanel.accountEmailResent' => ({required Object email}) => 'Sent again to ${email}.',
 			'settings.syncPanel.deviceLinked' => 'That device is now linked to this account.',
 			'settings.syncPanel.checking' => 'Checking…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.notLinked' => 'Not linked yet',
 			'settings.syncPanel.linkedAccount' => ({required Object account, required Object id}) => '${account} (#${id})',
 			'settings.syncPanel.replaceDialogTitle' => 'Replace local data?',
@@ -16901,8 +16947,6 @@ extension on Translations {
 			'settings.syncPanel.countsServer' => ({required Object qsos, required Object operations}) => 'Server: ${qsos} · ${operations}',
 			'settings.syncPanel.countsLocalChecking' => 'This device: checking…',
 			'settings.syncPanel.countsServerChecking' => 'Server: checking…',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.countsServerUnavailable' => 'Server: not available',
 			'settings.syncPanel.replaceDialogBody' => ({required Object operations, required Object qsos}) => 'This backs up and clears ${operations} and ${qsos} from this device, then downloads the account\'s data instead. The backup stays in this device\'s database.',
 			'settings.syncPanel.replace' => 'Replace',
@@ -17404,6 +17448,8 @@ extension on Translations {
 			'settings.station.transports.everywareServer' => 'Through its Everyware server',
 			'settings.station.troubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.ft891Troubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **CAT RTS off at the radio, or Hold RTS high on.** With **CAT RTS** on (FT-891 menu **05-08**), the radio stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio\'s own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead.\n- **Speed must match** the radio\'s CAT RATE (menu **05-06**). With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.yaesuBinaryTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.yaesuBinaryTroubleshooting' => 'This radio speaks Yaesu\'s older five-byte CAT, and it does not respond at all when something is off. Almost always one of:\n\n- **The cable must convert levels.** The CAT jack on the back is not RS-232 and not USB; it needs a CT-62 or an equivalent adapter. A plain audio or data cable won\'t work for CAT.\n- **Speed must match** the radio\'s CAT RATE menu (**#14** on an FT-817, **#19** on an FT-857 or FT-897). With a mismatch, the radio sends nothing back, and never an error.\n- **Never let anything raise RTS or DTR on this port.** On most cables for these radios those lines are PTT and keying. An older interface powered from DTR is the exception: turn on **Hold DTR high** under Advanced Settings for that one.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis driver was written from Yaesu\'s published CAT chart and has not been run against one of these radios. If it half-works, that is worth reporting.',
 			'settings.station.tenTecTroubleshootingTitle' => 'If the radio connects but shows no frequency',
@@ -17415,8 +17461,6 @@ extension on Translations {
 			'settings.station.guohetecTroubleshooting' => 'The Q900 has two CAT protocols, and this entry uses its native one rather than the FT-817 imitation. Pick **Guohetec Q900** here, not an FT-817 — the imitation supports fewer commands, and the radio does not say which one it is using.\n\n- **The USB-C cable is the CAT link**, and it connects the sound card too. Speed does not matter on it; the port ignores whatever it is set to.\n- **Never let anything raise RTS or DTR on this port.** On a serial cable those lines are PTT and keying.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **A second-generation radio behaves differently** from a first. Long press Menu, then About: HW 2.0 is the second generation.\n\nThis driver was written from the manufacturer\'s published protocol and has not been run against one of these radios. If it half-works, that is worth reporting.',
 			'settings.station.thetisTroubleshootingTitle' => 'If the radio does not connect, or connects but does not follow',
 			'settings.station.thetisTroubleshooting' => 'This connects to **Thetis**, the program that runs the radio, not to the radio itself: an ANAN has no CAT of its own.\n\n- **Thetis\'s CAT server must be running.** In Thetis, Setup → Serial/Network/Midi CAT → Network, check **Server Running**. It is not the TCI server, which is a different thing.\n- **Port** is 13013 unless you changed it there.\n- **From another computer**, Thetis\'s server must listen on its network address rather than 127.0.0.1, and its firewall must let the port through.\n- **Rated power** is what full drive puts out: 100 W on most ANANs, 200 W on the 8000DLE, 10 W on the 10E. The app sets power as a share of it.\n- **CW messages go out through Thetis\'s CWX keyer.** If one does not, open the CWX window in Thetis and try again.\n\nThis entry was written from Thetis\'s published CAT reference and has not been run against a radio. If it half-works, that is worth reporting.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.tciTroubleshootingTitle' => 'If the radio does not connect, or connects but does not follow',
 			'settings.station.thetisTciTroubleshooting' => 'This connects to **Thetis**, the program that runs the radio, over **TCI**, not to the radio itself: an ANAN has no CAT of its own. Thetis\'s **TCI server** must be running; it is set up in Thetis\'s Setup, apart from its TCP/IP CAT server. The band scope needs Thetis 2.10.3.13 or later.',
 			'settings.station.expertSdrTciTroubleshooting' => 'This connects to **ExpertSDR3**, the program that runs the radio, over **TCI**. ExpertSDR3\'s **TCI server** must be turned on in its settings.',
@@ -17918,6 +17962,8 @@ extension on Translations {
 			'settings.profiles.club' => 'Club',
 			'settings.profiles.arrlSection' => 'ARRL Section',
 			'settings.profiles.racSection' => 'RAC Section',
+			_ => null,
+		} ?? switch (path) {
 			'settings.profiles.section' => 'Section',
 			'settings.search.clear' => 'Clear',
 			'settings.search.hint' => 'Search preferences',
@@ -17929,8 +17975,6 @@ extension on Translations {
 			'settings.developer.idleMetricsAverages' => 'Idle avg:',
 			'settings.developer.idleMetricsWindow' => ({required Object seconds, required Object percent}) => '${seconds}s ${percent}%',
 			'settings.developer.experimentsEnabled' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} enabled', other: '${count} enabled', ), 
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.patchTrack' => 'Code Push Track',
 			'settings.developer.patchTrackDescription' => 'Which over-the-air code push ring this device follows. More adventurous rings get fixes earlier, less tested. Code pushes apply on the next restart.',
 			'settings.developer.trackStable' => 'Stable',
@@ -18432,6 +18476,8 @@ extension on Translations {
 			'operationLocationScreen.gpsUnavailable' => 'Location unavailable',
 			'operationLocationScreen.permissionDenied' => 'Location permission denied',
 			'operationLocationScreen.permissionBlocked' => 'Location permission blocked',
+			_ => null,
+		} ?? switch (path) {
 			'operationLocationScreen.moreDetails' => 'More Details',
 			'operationLocationScreen.stateOrProvince' => 'State or Province (optional)',
 			'operationLocationScreen.controlsUnavailableTitle' => 'Activity controls unavailable',
@@ -18443,8 +18489,6 @@ extension on Translations {
 			'versionLabel.build' => ({required Object build}) => 'build ${build}',
 			'notices.emptyHistory' => 'No notices yet',
 			'notices.webStorageInMemory' => 'This browser could not provide persistent storage — the log lives in memory only and will be LOST when this tab closes. Use a current Chrome, Firefox, Safari or Edge.',
-			_ => null,
-		} ?? switch (path) {
 			'notices.webStorageUnreliable' => 'This browser is using fallback storage that is not safe with multiple tabs — keep a single tab open, and keep sync on.',
 			'notices.logFromNewerBuildTitle' => 'This log needs a newer version',
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}',

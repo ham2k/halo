@@ -19,6 +19,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/peer/peer_beacon_types.dart';
+import 'package:ham2k_logger/services/peer/peer_link_types.dart' show peerLinkPort;
 import 'package:ham2k_logger/services/peer/peer_service.dart';
 
 import '../support/peer_network_fakes.dart';
@@ -772,6 +773,247 @@ void main() {
     expect(deviceB.service.peers, isNot(contains('device-a')), reason: 'a device that left is not listed, or dialled, until it announces again');
   });
 
+  test('two links to one peer: both ends keep the same one, whichever each filed first', () {
+    // Each end sees only how its own end of each link came to be, and files
+    // them in its own order. A rule that read anything else (which it filed
+    // first) closes both links whenever the ends disagree; one that reads a
+    // BLE link as accepted at both ends does too, since neither side opened
+    // it as far as the other can tell.
+    const kinds = ['lan-by-lower', 'lan-by-higher', 'ble'];
+    PeerLinkOrigin seenBy(String kind, {required bool lower}) => switch (kind) {
+      'ble' => PeerLinkOrigin.ble,
+      'lan-by-lower' => lower ? PeerLinkOrigin.dialled : PeerLinkOrigin.accepted,
+      _ => lower ? PeerLinkOrigin.accepted : PeerLinkOrigin.dialled,
+    };
+    String kept(String filed, String incoming, {required bool lower}) =>
+        peerLinkKeepsOver(
+          incoming: seenBy(incoming, lower: lower),
+          filed: seenBy(filed, lower: lower),
+          weDial: lower,
+        )
+        ? incoming
+        : filed;
+
+    for (final x in kinds) {
+      for (final y in kinds) {
+        if (x == y) continue;
+        final atLower = {kept(x, y, lower: true), kept(y, x, lower: true)};
+        final atHigher = {kept(x, y, lower: false), kept(y, x, lower: false)};
+        expect(atLower, hasLength(1), reason: 'the lower id keeps $x or $y depending on order');
+        expect(atHigher, hasLength(1), reason: 'the higher id keeps $x or $y depending on order');
+        expect(atLower, atHigher, reason: '$x and $y: the two ends keep different links, so both close');
+      }
+    }
+    expect(kept('ble', 'lan-by-higher', lower: true), 'lan-by-higher', reason: 'a LAN link outlasts a BLE one');
+    expect(kept('lan-by-higher', 'lan-by-lower', lower: true), 'lan-by-lower');
+  });
+
+  group('discovery beyond the broadcast (peer-network.md §4)', () {
+    test('a device that cannot hear broadcasts finds a peer by the answer to its own beacon', () async {
+      // A is the lower id, the side that dials, and hears no broadcast: an
+      // access point filtering it, or a phone in power-save. Without B's
+      // answer A never learns B is there, and B, the higher id, has no
+      // trust to dial on.
+      deviceA.host.hearsBroadcast = false;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+
+      await waitFor('A to find B', () => deviceA.service.peers.containsKey('device-b'));
+      await waitFor('both to ask for pairing', () => deviceA.service.pendingPairing != null && deviceB.service.pendingPairing != null);
+    });
+
+    test('a sender is answered once per beacon interval, and an answer is never answered', () async {
+      List<int> beacon(String id, {bool reply = false}) =>
+          utf8.encode(jsonEncode(PeerBeacon(deviceId: id, deviceName: 'Tablet', port: 9, reply: reply).toJson()));
+      await deviceA.service.setEnabled(true);
+      List<({String from, String to, int port, Map<String, dynamic>? payload})> answers() => lan.unicasts.where((u) => u.from == deviceA.host.address).toList();
+
+      lan.sendRaw(beacon('device-y'), port: fakeBeaconPort, from: '10.0.0.200');
+      lan.sendRaw(beacon('device-y'), port: fakeBeaconPort, from: '10.0.0.200');
+      await waitFor('A to hear it', () => deviceA.service.peers.containsKey('device-y'));
+      await waitFor('the answer to go out', () => answers().isNotEmpty);
+      // An answer is itself a beacon, marked, so the far side does not answer
+      // it back: two devices would otherwise answer each other forever.
+      expect(answers().single.to, '10.0.0.200');
+      // Back to the port the beacon left from, not the beacon port: the
+      // return half of the sender's flow, which a VPN's access rules pass.
+      expect(answers().single.port, 5000);
+      expect(answers().single.payload?['reply'], isTrue);
+      expect(answers().single.payload?['deviceId'], 'device-a');
+
+      lan.sendRaw(beacon('device-x', reply: true), port: fakeBeaconPort, from: '10.0.0.201');
+      await waitFor('A to hear the answer', () => deviceA.service.peers.containsKey('device-x'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(answers().where((u) => u.to == '10.0.0.201'), isEmpty);
+    });
+
+    test('an answer to a sender off this network leaves the join code and device tag off', () async {
+      // Any host that can reach the beacon port gets an answer. A LAN beacon
+      // puts the code on the air to the whole segment already; an address
+      // from anywhere else is told it only when the operator typed it.
+      final op = await sharedOperation();
+      deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'account-1');
+      final code = await OwnerSharing(
+        operations: deviceA.operations,
+        shared: SharedOperationsRepository(deviceA.db),
+      ).start(op, ownerTag: 'account-1', ownerCall: 'KI2D');
+      await deviceA.service.setOpenOperation(op);
+      final probe = utf8.encode(jsonEncode(const PeerBeacon(deviceId: 'device-y', deviceName: 'Scanner', port: 9).toJson()));
+
+      lan.sendRaw(probe, port: fakeBeaconPort, from: '203.0.113.9');
+      lan.sendRaw(probe, port: fakeBeaconPort, from: '10.0.0.200');
+      Map<String, dynamic>? answerTo(String address) => lan.unicasts.where((u) => u.to == address).firstOrNull?.payload;
+      await waitFor('both answers', () => answerTo('203.0.113.9') != null && answerTo('10.0.0.200') != null);
+
+      expect(answerTo('10.0.0.200')?['share']?['code'], code, reason: 'precondition: the code is on the air on the LAN');
+      expect(answerTo('10.0.0.200')?['dev'], isNotNull);
+      expect(answerTo('203.0.113.9')?.containsKey('share'), isFalse);
+      expect(answerTo('203.0.113.9')?.containsKey('dev'), isFalse);
+    });
+
+    test('a typed address that answers its beacons is not dialled at the link port, however often it is sent one', () async {
+      // A answers each sender once per interval, so beacons sent more often
+      // than that go unanswered. Counted per beacon rather than per
+      // interval, a few applies in a row (each sends a round) read as two
+      // unanswered intervals, and B dials the fixed port beside the dial its
+      // beacon already started. Every dial is held, so nothing links them
+      // and only the dials themselves show.
+      deviceA.host.dialFailure = const SocketException('firewalled');
+      final gate = Completer<void>();
+      addTearDown(() => gate.isCompleted ? null : gate.complete());
+      deviceB.host.dialGate = gate.future;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setEnabled(true);
+      deviceB.service.typedAddresses = [deviceA.host.address];
+      await waitFor('B to find A and dial it', () => deviceB.service.peerAtAddress(deviceA.host.address) != null && deviceB.host.dialsWaiting == 1);
+      for (var i = 0; i < 3; i++) {
+        await deviceB.service.setOpenOperation(i.isEven ? op : null);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      expect(deviceB.host.dialsWaiting, 1);
+    });
+
+    test('a typed address that leads back to this device is dialled once, and never listed as a peer', () async {
+      // The device's own beacons are dropped, so its own address goes
+      // unanswered and is dialled; the hello that comes back is its own.
+      deviceA.host.deaf = true;
+      await deviceA.service.setEnabled(true);
+      deviceA.service.typedAddresses = [deviceA.host.address];
+      await waitFor('A to see it is its own', () => deviceA.service.isThisDeviceAddress(deviceA.host.address), timeout: const Duration(seconds: 15));
+      final dialled = lan.linksDialled;
+      await Future<void>.delayed(const Duration(seconds: 7));
+
+      expect(lan.linksDialled, dialled, reason: 'dialled again on every round, it loops for as long as the address is kept');
+      expect(deviceA.service.peers, isNot(contains('device-a')));
+      expect(deviceA.service.peerAtAddress(deviceA.host.address), isNull);
+    });
+
+    test('a typed address is dialled at once, by the higher id too', () async {
+      // A hears nothing, so it never dials. B hears A, but B is the higher
+      // id and does not trust A, so without the typed address B waits
+      // forever ("the higher id's fallback dials only a device it trusts").
+      deviceA.host.deaf = true;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to hear A', () => deviceB.service.peers.containsKey('device-a'));
+
+      deviceB.service.typedAddresses = [deviceA.host.address];
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null, timeout: const Duration(seconds: 10));
+    });
+
+    test('a typed address that answers no beacon is dialled at the fixed link port', () async {
+      // No datagram crosses either way: a network that passes TCP and not
+      // UDP. Only the direct dial reaches A.
+      deviceA.host.deaf = true;
+      deviceB.host.deaf = true;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      expect(deviceA.service.linkServerPort, peerLinkPort, reason: 'precondition: the first instance on a host takes the fixed port');
+
+      deviceB.service.typedAddresses = [deviceA.host.address];
+      await waitFor('A to be asked', () => deviceA.service.pendingPairing != null, timeout: const Duration(seconds: 15));
+    });
+
+    test('a peer known only by the link it opened can be dialled back, at the port its hello says', () async {
+      // B hears nothing: it knows A only from A's link, which says nothing
+      // of where A listens. Without the port in A's hello, B could never
+      // redial A after a drop.
+      deviceB.host.deaf = true;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to be asked', () => deviceB.service.pendingPairing != null);
+
+      final known = deviceB.service.peers['device-a']!.beacon;
+      expect(known.address, deviceA.host.address);
+      expect(known.port, deviceA.service.linkServerPort);
+    });
+
+    test('a peer known only by its link is still there when a slow redial to it completes', () async {
+      // B hears nothing, and knows A only by A's link and the port its hello
+      // said. A cannot dial back, so only B's redial reconnects; held past
+      // two sweeps (every 15 s, the first too soon to find A stale), it
+      // finds A forgotten unless the pending redial keeps A listed.
+      await deviceB.dispose();
+      deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 200));
+      await deviceA.service.trust.trust('device-b', name: 'Phone');
+      await deviceB.service.trust.trust('device-a', name: 'Laptop');
+      await deviceB.service.refreshLinkedDevices();
+      deviceB.host.deaf = true;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('the link to go live', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
+
+      deviceA.host.dialFailure = const SocketException('firewalled');
+      final gate = Completer<void>();
+      deviceB.host.dialGate = gate.future;
+      await deviceB.service.peers['device-a']!.session!.link.close();
+      await waitFor('B to redial', () => deviceB.host.dialsWaiting == 1);
+      await Future<void>.delayed(const Duration(seconds: 32));
+      expect(deviceB.service.peers, contains('device-a'));
+
+      gate.complete();
+      await waitFor('the link to come back', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+
+    test('a pair that both dial keeps the link the lower id opened, at both ends', () async {
+      // B types A's address, so both dial as each hears the other, and both
+      // dials are held so they connect together. Each end keeping the link
+      // it filed first would close both links, since each files its own
+      // dial first.
+      await deviceA.service.trust.trust('device-b', name: 'Phone');
+      await deviceB.service.trust.trust('device-a', name: 'Laptop');
+      deviceB.service.typedAddresses = [deviceA.host.address];
+      final gate = Completer<void>();
+      deviceA.host.dialGate = gate.future;
+      deviceB.host.dialGate = gate.future;
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('both to dial', () => deviceA.host.dialsWaiting == 1 && deviceB.host.dialsWaiting == 1);
+      gate.complete();
+      await waitFor(
+        'both to be live',
+        () =>
+            deviceA.service.peers['device-b']?.session?.state == PeerSessionState.live &&
+            deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(lan.linksDialled, 2, reason: 'precondition: both sides dialled');
+      expect(lan.openLinks, 2, reason: 'one link left, its two ends');
+      expect(linkOpenedBy(deviceA.service.peers['device-b']!.session!.link), deviceA.host.address);
+      expect(linkOpenedBy(deviceB.service.peers['device-a']!.session!.link), deviceA.host.address);
+    });
+  });
+
   test('a device known only by its beacons is dropped by its leaving one', () async {
     // Nothing answers at that port, so B holds it with no session that
     // could carry a `bye` — only a dial to retry, for as long as it is
@@ -874,8 +1116,7 @@ void main() {
     await deviceB.service.setOpenOperation(op);
     await waitFor('peers to find each other', () => deviceA.service.peers.isNotEmpty);
 
-    // B's, still up — so the counts below are A's alone.
-    final othersSockets = lan.openSockets - 1;
+    // B's, still up — so the server count below is A's alone.
     final othersServers = lan.openLinkServers - 1;
 
     await deviceA.service.setEnabled(false);
@@ -886,7 +1127,7 @@ void main() {
     // in-memory segment no later bind can fail: "starting again works" is
     // evidence on real sockets and none at all here, so a teardown that
     // leaked both would look identical without this.
-    await waitFor('A\'s sockets to be released', () => lan.openSockets == othersSockets && lan.openLinkServers == othersServers);
+    await waitFor('A\'s sockets to be released', () => lan.openSocketsOf(deviceA.host) == 0 && lan.openLinkServers == othersServers);
 
     await deviceA.service.setEnabled(true);
     await waitFor('discovery to work a second time', () => deviceA.service.peers.isNotEmpty);

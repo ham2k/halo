@@ -30,6 +30,7 @@
 // pinning the dart:io facts this file assumes.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -74,6 +75,10 @@ class FakeLan {
   /// again works" is no longer evidence that anything was let go.
   int get openSockets => _bound.where((s) => !s._closed).length;
 
+  /// The datagram sockets [host] holds open: its beacon socket, and the one
+  /// its unicast beacons leave from once it has sent one.
+  int openSocketsOf(FakeHost host) => _bound.where((s) => !s._closed && identical(s.host, host)).length;
+
   /// Link servers still accepting, across every host. Same reasoning:
   /// `bindLinkServer` hands out a fresh port every time, so a leaked server
   /// is invisible to anything but a count.
@@ -111,16 +116,34 @@ class FakeLan {
     _deliverTo(payload, port, InternetAddress(from), fromPort);
   }
 
-  void _deliver(_FakeDatagramSocket from, List<int> payload, int port) {
-    // Every socket on the port, the sender included: a broadcast loops back
-    // to the sending host's own sockets, which is why `PeerService` has to
-    // drop beacons carrying its own device id ("our own, heard back").
-    _deliverTo(payload, port, InternetAddress(from.host.address), from.port);
+  /// What a beacon socket on this segment broadcasts to. Anything else a
+  /// socket sends to is one host's address, and reaches that host alone.
+  static const broadcast = '255.255.255.255';
+
+  /// Every datagram sent to one address rather than broadcast, in order:
+  /// beacon answers and beacons to a typed address (peer-network.md §4.2,
+  /// §4.3). [payload] is null for one that is not JSON.
+  final List<({String from, String to, int port, Map<String, dynamic>? payload})> unicasts = [];
+
+  void _deliver(_FakeDatagramSocket from, List<int> payload, InternetAddress to, int port) {
+    if (to.address != broadcast) {
+      Map<String, dynamic>? decoded;
+      try {
+        decoded = (jsonDecode(utf8.decode(payload)) as Map).cast<String, dynamic>();
+      } catch (_) {}
+      unicasts.add((from: from.host.address, to: to.address, port: port, payload: decoded));
+    }
+    // A broadcast reaches every socket on the port, the sender included: it
+    // loops back to the sending host's own sockets, which is why
+    // `PeerService` has to drop beacons carrying its own device id ("our
+    // own, heard back").
+    _deliverTo(payload, port, InternetAddress(from.host.address), from.port, to: to.address == broadcast ? null : to.address);
   }
 
-  void _deliverTo(List<int> payload, int port, InternetAddress from, int fromPort) {
+  void _deliverTo(List<int> payload, int port, InternetAddress from, int fromPort, {String? to}) {
     for (final socket in _bound.toList()) {
       if (socket.port != port || socket._closed || socket.host.deaf) continue;
+      if (to == null ? !socket.host.hearsBroadcast : socket.host.address != to) continue;
       socket._enqueue(Datagram(Uint8List.fromList(payload), from, fromPort));
     }
   }
@@ -161,10 +184,23 @@ class FakeHost {
   /// interface the listener is not on. Links are untouched.
   bool deaf = false;
 
+  /// Broadcasts never reach this host, while datagrams sent to its own
+  /// address do: an access point filtering broadcast, or an Android phone
+  /// in power-save without a multicast lock (peer-network.md §1).
+  bool hearsBroadcast = true;
+
   /// When set, every dial FROM this host throws it instead of connecting —
   /// a firewall between the two devices (`SocketException`), or a bug in
   /// the transport (anything else).
   Object? dialFailure;
+
+  /// When set, every dial FROM this host waits for it before connecting:
+  /// what lets a test have two devices dial each other at the same moment,
+  /// which nothing else on an in-memory segment can arrange.
+  Future<void>? dialGate;
+
+  /// Dials from this host waiting on [dialGate].
+  int dialsWaiting = 0;
 
   /// When set, media links dialled FROM this host leave from this address
   /// rather than [address]: a device on two networks whose connections to a
@@ -200,11 +236,15 @@ class _FakePeerNetwork implements PeerNetwork {
   @override
   Future<PeerBeaconSocket> openBeaconSocket({required int port}) =>
       // The REAL socket, over a fake binder — see the file header.
-      openPeerBeaconSocket(port: port, broadcastAddress: host.address, bind: host.binder);
+      openPeerBeaconSocket(port: port, broadcastAddress: FakeLan.broadcast, bind: host.binder);
 
   @override
   Future<PeerLinkServer> bindLinkServer() async {
-    final port = host.lan._nextLinkPort++;
+    // The fixed port while it is free on this host, as the real binding
+    // prefers it, and a fresh one otherwise: a second instance on one
+    // machine (peer-network.md §4.4).
+    final fixed = host.lan._linkServers['${host.address}:$peerLinkPort'];
+    final port = fixed == null || fixed._closed ? peerLinkPort : host.lan._nextLinkPort++;
     final server = _FakeLinkServer(port);
     host.lan._linkServers['${host.address}:$port'] = server;
     return server;
@@ -213,6 +253,11 @@ class _FakePeerNetwork implements PeerNetwork {
   @override
   Future<PeerLink> dial(String address, int port, {String? mediaTicket}) async {
     if (host.dialFailure case final failure?) throw failure;
+    if (host.dialGate case final gate?) {
+      host.dialsWaiting++;
+      await gate;
+      host.dialsWaiting--;
+    }
     final server = host.lan._linkServers['$address:$port'];
     // Nothing listening answers the way a dial to a peer that has left does:
     // an exception, not a link that never delivers.
@@ -280,7 +325,7 @@ class _FakeDatagramSocket extends Stream<RawSocketEvent> implements RawDatagramS
       });
       return 0;
     }
-    host.lan._deliver(this, buffer, port);
+    host.lan._deliver(this, buffer, address, port);
     return buffer.length;
   }
 
@@ -401,9 +446,14 @@ class _FakeLinkServer implements PeerLinkServer {
 
 /// Two ends of one link, each delivering into the other, registered on
 /// [lan] so [FakeLan.openLinks] can count them.
+/// The address of the host that dialled [link], for either end of a link
+/// over a [FakeLan]: what tells which of two devices opened the link both
+/// hold.
+String? linkOpenedBy(PeerLink link) => link is _FakeLink ? link.openedBy : null;
+
 (PeerLink, PeerLink) _linkPair(FakeLan lan, {required String dialledAddress, required String fromAddress}) {
-  final a = _FakeLink(dialledAddress);
-  final b = _FakeLink(fromAddress);
+  final a = _FakeLink(dialledAddress, openedBy: fromAddress);
+  final b = _FakeLink(fromAddress, openedBy: fromAddress);
   a._peer = b;
   b._peer = a;
   lan._links.addAll([a, b]);
@@ -413,7 +463,9 @@ class _FakeLinkServer implements PeerLinkServer {
 /// Message-oriented, like every real `PeerLink`: one `send` is exactly one
 /// element on the far side's `inbound`, never joined and never split.
 class _FakeLink implements PeerLink {
-  _FakeLink(this.remoteAddress);
+  _FakeLink(this.remoteAddress, {required this.openedBy});
+
+  final String openedBy;
 
   @override
   final String remoteAddress;

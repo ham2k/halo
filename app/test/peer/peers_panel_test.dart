@@ -245,6 +245,58 @@ void main() {
     });
   });
 
+  testWidgets('an address typed for a device no beacon reaches is kept, listed, and can be removed', (tester) async {
+    // Kept across restarts: a device across a VPN has no other way to be
+    // found again (docs/design/peer-network.md §4.3).
+    await settings.setPeerSyncEnabled(true);
+    await pump(tester);
+    final strings = t.settings.peers;
+
+    await tester.ensureVisible(find.text(strings.addAddress));
+    await tester.pump();
+    await tester.tap(find.text(strings.addAddress));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.widgetWithText(TextField, strings.addressLabel), '  shack-laptop.example.ts.net ');
+    await tester.tap(find.widgetWithText(FilledButton, strings.addAddressButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(settings.peerTypedAddresses, ['shack-laptop.example.ts.net']);
+    expect(find.text('shack-laptop.example.ts.net'), findsOneWidget);
+    expect(find.text(strings.addressNotFound), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, strings.removeAddress));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(settings.peerTypedAddresses, isEmpty);
+    expect(find.text('shack-laptop.example.ts.net'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('an address with a port is refused in the dialog, not kept to go unfound forever', (tester) async {
+    await settings.setPeerSyncEnabled(true);
+    await pump(tester);
+    final strings = t.settings.peers;
+
+    await tester.ensureVisible(find.text(strings.addAddress));
+    await tester.pump();
+    await tester.tap(find.text(strings.addAddress));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.widgetWithText(TextField, strings.addressLabel), 'shack-laptop.example.ts.net:7373');
+    await tester.tap(find.widgetWithText(FilledButton, strings.addAddressButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text(strings.addressInvalid), findsOneWidget);
+    expect(settings.peerTypedAddresses, isEmpty);
+    await tester.tap(find.text(t.common.cancel));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await unmount(tester);
+  });
+
   testWidgets('forgetting a device asks first, and cancelling really does nothing', (tester) async {
     final trust = PeerTrustStore(db);
     await trust.trust('device-b', name: 'Phone');

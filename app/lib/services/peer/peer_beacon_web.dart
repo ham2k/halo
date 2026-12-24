@@ -29,5 +29,11 @@ class _StubBeaconSocket implements PeerBeaconSocket {
   void announce(PeerBeacon beacon) {}
 
   @override
+  Future<String?> sendTo(PeerBeacon beacon, String host) async => null;
+
+  @override
+  void answer(PeerBeacon beacon, String address, int port) {}
+
+  @override
   Future<void> close() async {}
 }

@@ -21,6 +21,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
 import '../services/error_reporting_service.dart';
 import '../services/peer/ble/peer_ble_transport.dart';
+import '../services/peer/peer_beacon_types.dart' show isTypeablePeerHost;
 import '../services/peer/peer_service.dart';
 import 'peer_pairing_dialog.dart';
 import 'peer_screen_sources.dart';
@@ -108,6 +109,21 @@ class _PeersPanelState extends State<PeersPanel> {
     await _peers.revokeTrust(deviceId);
   }
 
+  Future<void> _addAddress() async {
+    final host = await showHaloDialog<String>(context: context, builder: (_) => const _AddAddressDialog());
+    final trimmed = host?.trim() ?? '';
+    final settings = widget.services.settings;
+    if (trimmed.isEmpty || settings.peerTypedAddresses.contains(trimmed)) return;
+    await settings.setPeerTypedAddresses([...settings.peerTypedAddresses, trimmed]);
+    widget.services.updatePeerSharing();
+  }
+
+  Future<void> _removeAddress(String host) async {
+    final settings = widget.services.settings;
+    await settings.setPeerTypedAddresses([...settings.peerTypedAddresses.where((h) => h != host)]);
+    widget.services.updatePeerSharing();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t.settings.peers;
@@ -192,6 +208,24 @@ class _PeersPanelState extends State<PeersPanel> {
             ),
           ],
         ),
+        // For a device no beacon reaches, across a VPN or on another
+        // network (docs/design/peer-network.md §4.3). Below the devices it
+        // finds: an address leads to one of them.
+        if (enabled) ...[
+          SectionHeader(t.byAddress),
+          for (final host in settings.peerTypedAddresses)
+            ListTile(
+              leading: const Icon(MdiIcons.ipNetworkOutline),
+              title: Text(host),
+              subtitle: Text(switch (_peers.peerAtAddress(host)) {
+                _ when _peers.isThisDeviceAddress(host) => t.addressThisDevice,
+                final runtime? => t.addressFound(device: peerDisplayName(null, runtime, runtime.beacon.deviceId)),
+                null => t.addressNotFound,
+              }),
+              trailing: TextButton(onPressed: () => _removeAddress(host), child: Text(t.removeAddress)),
+            ),
+          ListTile(leading: const Icon(MdiIcons.plus), title: Text(t.addAddress), onTap: _addAddress),
+        ],
         // Last, past the devices: it is a section in its own right rather
         // than a sub-switch of the master one, and everything above it is
         // about reaching the other devices at all.
@@ -531,6 +565,65 @@ class _LinkedDevicesListState extends State<LinkedDevicesList> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Asks for an address or hostname, and pops with what was typed.
+class _AddAddressDialog extends StatefulWidget {
+  const _AddAddressDialog();
+
+  @override
+  State<_AddAddressDialog> createState() => _AddAddressDialogState();
+}
+
+class _AddAddressDialogState extends State<_AddAddressDialog> {
+  final _controller = TextEditingController();
+  bool _invalid = false;
+
+  /// Pops with the text only when it is something the peer layer can
+  /// reach; otherwise says why, rather than keeping an address that would
+  /// read "Not found yet" forever.
+  void _submit() {
+    final text = _controller.text.trim();
+    if (!isTypeablePeerHost(text)) {
+      setState(() => _invalid = true);
+      return;
+    }
+    Navigator.of(context).pop(text);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t.settings.peers;
+    return HaloDialog(
+      title: Text(t.addAddressTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        autocorrect: false,
+        keyboardType: TextInputType.url,
+        decoration: InputDecoration(
+          labelText: t.addressLabel,
+          helperText: t.addressHint,
+          helperMaxLines: 3,
+          errorText: _invalid ? t.addressInvalid : null,
+          errorMaxLines: 3,
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: (_) {
+          if (_invalid) setState(() => _invalid = false);
+        },
+        onSubmitted: (_) => _submit(),
+      ),
+      cancel: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t.common.cancel)),
+      actions: [FilledButton(onPressed: _submit, child: Text(t.addAddressButton))],
     );
   }
 }

@@ -134,6 +134,10 @@ class PeerSession {
   /// The callsign of this device's current profile, said in the hello.
   final String? localCall;
 
+  /// The port this device's link server listens on, said in the hello so
+  /// the peer can dial back; null while it has none.
+  final int? localLinkPort;
+
   /// Decides, operation by operation, what this session carries.
   final PeerAdmission admission;
 
@@ -209,6 +213,7 @@ class PeerSession {
     this.localAccountTag,
     this.localDeviceTag,
     this.localCall,
+    this.localLinkPort,
     PeerAdmission? admission,
     PeerJoinLimit? joinLimit,
     this.localCapabilities = const [],
@@ -331,6 +336,7 @@ class PeerSession {
         deviceTag: localDeviceTag,
         call: localCall,
         capabilities: localCapabilities,
+        linkPort: localLinkPort,
       ),
     );
     return Future.value();

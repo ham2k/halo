@@ -23,11 +23,9 @@ import 'package:halo_core/halo_core.dart';
 
 import 'peer_link_types.dart';
 
-/// Accepts incoming peer links on an ephemeral port.
-///
-/// The port is chosen by the OS (bind to 0) and published in the beacon
-/// rather than fixed: two HaLo windows on one machine must both be able to
-/// listen, which a hard-coded port would prevent.
+/// Accepts incoming peer links, on [peerLinkPort] when it is free and on a
+/// port the OS picks otherwise ([bindPeerLinkServerPreferring]), published
+/// in the beacon and in `hello` either way.
 class WebSocketPeerLinkServer implements PeerLinkServer {
   /// Media links upgrade at this path. Everything else on this port is the
   /// control protocol, so one bound socket and one published beacon serve
@@ -136,6 +134,18 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
 Future<PeerLinkServer> bindPeerLinkServer({int port = 0}) async {
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port, shared: false);
   return WebSocketPeerLinkServer._(server, StreamController<PeerLink>.broadcast(), StreamController<PeerMediaConnection>.broadcast());
+}
+
+/// Binds [port], or one the OS picks when another program holds it: a
+/// second instance on this machine, such as the other edition
+/// (peer-network.md §4.4). Throws only if neither binds.
+Future<PeerLinkServer> bindPeerLinkServerPreferring(int port) async {
+  try {
+    return await bindPeerLinkServer(port: port);
+  } on SocketException catch (e) {
+    debugPrint('[peer] link port $port taken (${e.osError?.message ?? e.message}), listening on one the OS picks');
+    return bindPeerLinkServer();
+  }
 }
 
 /// Dials [address]:[port].

@@ -3249,6 +3249,17 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String get forget => 'FORGET';
 	@override String forgetTitle({required Object name}) => 'FORGET ${name}?';
 	@override String get forgetBody => 'IT WILL STOP SYNCING WITH THIS DEVICE. YOU CAN ALLOW IT AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.';
+	@override String get byAddress => 'DEVICES BY ADDRESS';
+	@override String get addAddress => 'ADD A DEVICE BY ADDRESS…';
+	@override String get addAddressTitle => 'ADD A DEVICE BY ADDRESS';
+	@override String get addressLabel => 'ADDRESS OR HOSTNAME';
+	@override String get addressHint => 'FOR A DEVICE ON A VPN OR ANOTHER NETWORK, SUCH AS 10.0.0.5 OR SHACK-LAPTOP.EXAMPLE.TS.NET';
+	@override String get addAddressButton => 'ADD';
+	@override String get addressInvalid => 'TYPE AN ADDRESS OR A HOSTNAME, WITH NO PORT';
+	@override String get addressThisDevice => 'THIS DEVICE';
+	@override String addressFound({required Object device}) => 'FOUND ${device}';
+	@override String get addressNotFound => 'NOT FOUND YET';
+	@override String get removeAddress => 'REMOVE';
 	@override String pairTitle({required Object name}) => 'LINK WITH ${name}';
 	@override String get pairBody => 'THIS DEVICE IS ON YOUR LOCAL NETWORK AND WANTS TO CONNECT.';
 	@override String get pairBodyBle => 'THIS DEVICE IS NEARBY AND WANTS TO CONNECT OVER BLUETOOTH LE.';
@@ -8765,6 +8776,17 @@ extension on TranslationsQro {
 			'settings.peers.forget' => 'FORGET',
 			'settings.peers.forgetTitle' => ({required Object name}) => 'FORGET ${name}?',
 			'settings.peers.forgetBody' => 'IT WILL STOP SYNCING WITH THIS DEVICE. YOU CAN ALLOW IT AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.',
+			'settings.peers.byAddress' => 'DEVICES BY ADDRESS',
+			'settings.peers.addAddress' => 'ADD A DEVICE BY ADDRESS…',
+			'settings.peers.addAddressTitle' => 'ADD A DEVICE BY ADDRESS',
+			'settings.peers.addressLabel' => 'ADDRESS OR HOSTNAME',
+			'settings.peers.addressHint' => 'FOR A DEVICE ON A VPN OR ANOTHER NETWORK, SUCH AS 10.0.0.5 OR SHACK-LAPTOP.EXAMPLE.TS.NET',
+			'settings.peers.addAddressButton' => 'ADD',
+			'settings.peers.addressInvalid' => 'TYPE AN ADDRESS OR A HOSTNAME, WITH NO PORT',
+			'settings.peers.addressThisDevice' => 'THIS DEVICE',
+			'settings.peers.addressFound' => ({required Object device}) => 'FOUND ${device}',
+			'settings.peers.addressNotFound' => 'NOT FOUND YET',
+			'settings.peers.removeAddress' => 'REMOVE',
 			'settings.peers.pairTitle' => ({required Object name}) => 'LINK WITH ${name}',
 			'settings.peers.pairBody' => 'THIS DEVICE IS ON YOUR LOCAL NETWORK AND WANTS TO CONNECT.',
 			'settings.peers.pairBodyBle' => 'THIS DEVICE IS NEARBY AND WANTS TO CONNECT OVER BLUETOOTH LE.',
@@ -8831,6 +8853,8 @@ extension on TranslationsQro {
 			'settings.syncPanel.accountEmailResent' => ({required Object email}) => 'SENT AGAIN TO ${email}.',
 			'settings.syncPanel.deviceLinked' => 'THAT DEVICE IS NOW LINKED TO THIS ACCOUNT.',
 			'settings.syncPanel.checking' => 'CHECKING…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.notLinked' => 'NOT LINKED YET',
 			'settings.syncPanel.linkedAccount' => ({required Object account, required Object id}) => '${account} (#${id})',
 			'settings.syncPanel.replaceDialogTitle' => 'REPLACE LOCAL DATA?',
@@ -8842,8 +8866,6 @@ extension on TranslationsQro {
 			'settings.syncPanel.countsServer' => ({required Object qsos, required Object operations}) => 'SERVER: ${qsos} · ${operations}',
 			'settings.syncPanel.countsLocalChecking' => 'THIS DEVICE: CHECKING…',
 			'settings.syncPanel.countsServerChecking' => 'SERVER: CHECKING…',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.countsServerUnavailable' => 'SERVER: NOT AVAILABLE',
 			'settings.syncPanel.replaceDialogBody' => ({required Object operations, required Object qsos}) => 'THIS BACKS UP AND CLEARS ${operations} AND ${qsos} FROM THIS DEVICE, THEN DOWNLOADS THE ACCOUNT\'S DATA INSTEAD. THE BACKUP STAYS IN THIS DEVICE\'S DATABASE.',
 			'settings.syncPanel.replace' => 'REPLACE',
@@ -9345,6 +9367,8 @@ extension on TranslationsQro {
 			'settings.station.transports.everywareServer' => 'THROUGH ITS EVERYWARE SERVER',
 			'settings.station.troubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.ft891Troubleshooting' => 'THE RADIO IS RECEIVING COMMANDS BUT NOT RESPONDING. ALMOST ALWAYS ONE OF:\n\n- **CAT RTS OFF AT THE RADIO, OR HOLD RTS HIGH ON.** WITH **CAT RTS** ON (FT-891 MENU **05-08**), THE RADIO STAYS SILENT WHILE RTS IS LOW — IT MAY ANSWER ONCE AS THE PORT OPENS, THEN NOTHING. PICKING THE RADIO\'S OWN USB PORT TURNS ON **HOLD RTS HIGH** UNDER ADVANCED SETTINGS. ON A DIGIRIG, SIGNALINK OR MOST HOME-BREW CABLES RTS IS PTT, AND HOLDING IT HIGH KEYS YOUR TRANSMITTER: TURN CAT RTS OFF AT THE RADIO INSTEAD.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE (MENU **05-06**). WITH A MISMATCH, THE RADIO SENDS BACK GARBAGE OR NOTHING, AND NEVER AN ERROR.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.yaesuBinaryTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
 			'settings.station.yaesuBinaryTroubleshooting' => 'THIS RADIO SPEAKS YAESU\'S OLDER FIVE-BYTE CAT, AND IT DOES NOT RESPOND AT ALL WHEN SOMETHING IS OFF. ALMOST ALWAYS ONE OF:\n\n- **THE CABLE MUST CONVERT LEVELS.** THE CAT JACK ON THE BACK IS NOT RS-232 AND NOT USB; IT NEEDS A CT-62 OR AN EQUIVALENT ADAPTER. A PLAIN AUDIO OR DATA CABLE WON\'T WORK FOR CAT.\n- **SPEED MUST MATCH** THE RADIO\'S CAT RATE MENU (**#14** ON AN FT-817, **#19** ON AN FT-857 OR FT-897). WITH A MISMATCH, THE RADIO SENDS NOTHING BACK, AND NEVER AN ERROR.\n- **NEVER LET ANYTHING RAISE RTS OR DTR ON THIS PORT.** ON MOST CABLES FOR THESE RADIOS THOSE LINES ARE PTT AND KEYING. AN OLDER INTERFACE POWERED FROM DTR IS THE EXCEPTION: TURN ON **HOLD DTR HIGH** UNDER ADVANCED SETTINGS FOR THAT ONE.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n\nTHIS DRIVER WAS WRITTEN FROM YAESU\'S PUBLISHED CAT CHART AND HAS NOT BEEN RUN AGAINST ONE OF THESE RADIOS. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.tenTecTroubleshootingTitle' => 'IF THE RADIO CONNECTS BUT SHOWS NO FREQUENCY',
@@ -9356,8 +9380,6 @@ extension on TranslationsQro {
 			'settings.station.guohetecTroubleshooting' => 'THE Q900 HAS TWO CAT PROTOCOLS, AND THIS ENTRY USES ITS NATIVE ONE RATHER THAN THE FT-817 IMITATION. PICK **GUOHETEC Q900** HERE, NOT AN FT-817 — THE IMITATION SUPPORTS FEWER COMMANDS, AND THE RADIO DOES NOT SAY WHICH ONE IT IS USING.\n\n- **THE USB-C CABLE IS THE CAT LINK**, AND IT CONNECTS THE SOUND CARD TOO. SPEED DOES NOT MATTER ON IT; THE PORT IGNORES WHATEVER IT IS SET TO.\n- **NEVER LET ANYTHING RAISE RTS OR DTR ON THIS PORT.** ON A SERIAL CABLE THOSE LINES ARE PTT AND KEYING.\n- **ANOTHER APP MAY HOLD THE PORT**: WSJT-X, FLDIGI AND RIGCTLD ALL KEEP IT OPEN.\n- **A SECOND-GENERATION RADIO BEHAVES DIFFERENTLY** FROM A FIRST. LONG PRESS MENU, THEN ABOUT: HW 2.0 IS THE SECOND GENERATION.\n\nTHIS DRIVER WAS WRITTEN FROM THE MANUFACTURER\'S PUBLISHED PROTOCOL AND HAS NOT BEEN RUN AGAINST ONE OF THESE RADIOS. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
 			'settings.station.thetisTroubleshootingTitle' => 'IF THE RADIO DOES NOT CONNECT, OR CONNECTS BUT DOES NOT FOLLOW',
 			'settings.station.thetisTroubleshooting' => 'THIS CONNECTS TO **THETIS**, THE PROGRAM THAT RUNS THE RADIO, NOT TO THE RADIO ITSELF: AN ANAN HAS NO CAT OF ITS OWN.\n\n- **THETIS\'S CAT SERVER MUST BE RUNNING.** IN THETIS, SETUP → SERIAL/NETWORK/MIDI CAT → NETWORK, CHECK **SERVER RUNNING**. IT IS NOT THE TCI SERVER, WHICH IS A DIFFERENT THING.\n- **PORT** IS 13013 UNLESS YOU CHANGED IT THERE.\n- **FROM ANOTHER COMPUTER**, THETIS\'S SERVER MUST LISTEN ON ITS NETWORK ADDRESS RATHER THAN 127.0.0.1, AND ITS FIREWALL MUST LET THE PORT THROUGH.\n- **RATED POWER** IS WHAT FULL DRIVE PUTS OUT: 100 W ON MOST ANANS, 200 W ON THE 8000DLE, 10 W ON THE 10E. THE APP SETS POWER AS A SHARE OF IT.\n- **CW MESSAGES GO OUT THROUGH THETIS\'S CWX KEYER.** IF ONE DOES NOT, OPEN THE CWX WINDOW IN THETIS AND TRY AGAIN.\n\nTHIS ENTRY WAS WRITTEN FROM THETIS\'S PUBLISHED CAT REFERENCE AND HAS NOT BEEN RUN AGAINST A RADIO. IF IT HALF-WORKS, THAT IS WORTH REPORTING.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.tciTroubleshootingTitle' => 'IF THE RADIO DOES NOT CONNECT, OR CONNECTS BUT DOES NOT FOLLOW',
 			'settings.station.thetisTciTroubleshooting' => 'THIS CONNECTS TO **THETIS**, THE PROGRAM THAT RUNS THE RADIO, OVER **TCI**, NOT TO THE RADIO ITSELF: AN ANAN HAS NO CAT OF ITS OWN. THETIS\'S **TCI SERVER** MUST BE RUNNING; IT IS SET UP IN THETIS\'S SETUP, APART FROM ITS TCP/IP CAT SERVER. THE BAND SCOPE NEEDS THETIS 2.10.3.13 OR LATER.',
 			'settings.station.expertSdrTciTroubleshooting' => 'THIS CONNECTS TO **EXPERTSDR3**, THE PROGRAM THAT RUNS THE RADIO, OVER **TCI**. EXPERTSDR3\'S **TCI SERVER** MUST BE TURNED ON IN ITS SETTINGS.',
@@ -9859,6 +9881,8 @@ extension on TranslationsQro {
 			'settings.profiles.club' => 'CLUB',
 			'settings.profiles.arrlSection' => 'ARRL SECTION',
 			'settings.profiles.racSection' => 'RAC SECTION',
+			_ => null,
+		} ?? switch (path) {
 			'settings.profiles.section' => 'SECTION',
 			'settings.search.clear' => 'CLEAR',
 			'settings.search.hint' => 'SEARCH PREFERENCES',
@@ -9870,8 +9894,6 @@ extension on TranslationsQro {
 			'settings.developer.idleMetricsAverages' => 'IDLE AVG:',
 			'settings.developer.idleMetricsWindow' => ({required Object seconds, required Object percent}) => '${seconds}S ${percent}%',
 			'settings.developer.experimentsEnabled' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} ENABLED', other: '${count} ENABLED', ), 
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.patchTrack' => 'CODE PUSH TRACK',
 			'settings.developer.patchTrackDescription' => 'WHICH OVER-THE-AIR CODE PUSH RING THIS DEVICE FOLLOWS. MORE ADVENTUROUS RINGS GET FIXES EARLIER, LESS TESTED. CODE PUSHES APPLY ON THE NEXT RESTART.',
 			'settings.developer.trackStable' => 'STABLE',
@@ -10373,6 +10395,8 @@ extension on TranslationsQro {
 			'operationLocationScreen.gpsUnavailable' => 'LOCATION UNAVAILABLE',
 			'operationLocationScreen.permissionDenied' => 'LOCATION PERMISSION DENIED',
 			'operationLocationScreen.permissionBlocked' => 'LOCATION PERMISSION BLOCKED',
+			_ => null,
+		} ?? switch (path) {
 			'operationLocationScreen.moreDetails' => 'MORE DETAILS',
 			'operationLocationScreen.stateOrProvince' => 'STATE OR PROVINCE (OPTIONAL)',
 			'operationLocationScreen.controlsUnavailableTitle' => 'ACTIVITY CONTROLS UNAVAILABLE',
@@ -10384,8 +10408,6 @@ extension on TranslationsQro {
 			'versionLabel.build' => ({required Object build}) => 'BUILD ${build}',
 			'notices.emptyHistory' => 'NO NOTICES YET',
 			'notices.webStorageInMemory' => 'THIS BROWSER COULD NOT PROVIDE PERSISTENT STORAGE — THE LOG LIVES IN MEMORY ONLY AND WILL BE LOST WHEN THIS TAB CLOSES. USE A CURRENT CHROME, FIREFOX, SAFARI OR EDGE.',
-			_ => null,
-		} ?? switch (path) {
 			'notices.webStorageUnreliable' => 'THIS BROWSER IS USING FALLBACK STORAGE THAT IS NOT SAFE WITH MULTIPLE TABS — KEEP A SINGLE TAB OPEN, AND KEEP SYNC ON.',
 			'notices.logFromNewerBuildTitle' => 'THIS LOG NEEDS A NEWER VERSION',
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'YOUR LOG WAS WRITTEN BY A NEWER VERSION OF THIS APP (STORAGE VERSION ${storage}; THIS ONE UNDERSTANDS ${understood}), SO IT CANNOT BE OPENED, AND NEW CONTACTS WILL NOT BE SAVED. INSTALL THE NEWER VERSION AGAIN — OR, IF YOU MEANT TO RUN THIS BUILD, POINT IT AT A DIFFERENT DATA FOLDER. THE LOG IS IN ${location}',

@@ -49,11 +49,36 @@ class PeerBeacon {
   /// beacon, which a missing next one corrects within that same timeout.
   final bool leaving;
 
-  /// Filled in from the datagram's sender by [PeerBeaconListener], not from
+  /// The device tag (`dev`, shared-operations.md §1) of a signed-in
+  /// device, null on one signed in to nothing.
+  final String? deviceTag;
+
+  /// An answer to another device's beacon, sent to that device alone
+  /// (peer-network.md §4.2). Never answered itself: a received datagram does
+  /// not say whether it was broadcast, so without the mark two devices would
+  /// answer each other's answers forever.
+  final bool reply;
+
+  /// Filled in from the datagram's sender by [PeerBeaconSocket], not from
   /// the payload. Null on a beacon this device composed to send.
   final String? address;
 
-  const PeerBeacon({required this.deviceId, required this.deviceName, this.operationUuid, required this.port, this.share, this.address, this.leaving = false});
+  /// The port the datagram left from, filled in as [address] is: where an
+  /// answer goes, as the return half of the sender's flow.
+  final int? sourcePort;
+
+  const PeerBeacon({
+    required this.deviceId,
+    required this.deviceName,
+    this.operationUuid,
+    required this.port,
+    this.share,
+    this.deviceTag,
+    this.reply = false,
+    this.address,
+    this.sourcePort,
+    this.leaving = false,
+  });
 
   Map<String, dynamic> toJson() => {
     'halo': 'peer',
@@ -62,17 +87,20 @@ class PeerBeacon {
     'operationUuid': ?operationUuid,
     'port': port,
     'share': ?share?.toJson(),
+    'dev': ?deviceTag,
+    if (reply) 'reply': true,
     if (leaving) 'leaving': true,
   };
 
   /// Null for anything that isn't one of ours — the discovery port is shared
   /// with whatever else the operator runs, so a datagram that doesn't parse
   /// is ordinary traffic, not an error.
-  static PeerBeacon? fromJson(Map<String, dynamic> json, {String? address}) {
+  static PeerBeacon? fromJson(Map<String, dynamic> json, {String? address, int? sourcePort}) {
     if (json['halo'] != 'peer') return null;
     final deviceId = json['deviceId'];
     final operationUuid = json['operationUuid'];
     final port = (json['port'] as num?)?.toInt();
+    final deviceTag = json['dev'];
     if (deviceId is! String || deviceId.isEmpty) return null;
     if (port == null || port <= 0 || port > 65535) return null;
     return PeerBeacon(
@@ -81,14 +109,48 @@ class PeerBeacon {
       operationUuid: operationUuid is String && operationUuid.isNotEmpty ? operationUuid : null,
       port: port,
       share: PeerShare.fromJson(json['share']),
+      deviceTag: deviceTag is String && deviceTag.isNotEmpty ? deviceTag : null,
+      reply: json['reply'] == true,
       address: address,
+      sourcePort: sourcePort,
       leaving: json['leaving'] == true,
     );
   }
 
-  PeerBeacon withAddress(String? address) =>
-      PeerBeacon(deviceId: deviceId, deviceName: deviceName, operationUuid: operationUuid, port: port, share: share, address: address, leaving: leaving);
+  PeerBeacon withAddress(String? address) => PeerBeacon(
+    deviceId: deviceId,
+    deviceName: deviceName,
+    operationUuid: operationUuid,
+    port: port,
+    share: share,
+    deviceTag: deviceTag,
+    reply: reply,
+    address: address,
+    sourcePort: sourcePort,
+    leaving: leaving,
+  );
 }
+
+/// Whether [address] is on a private network: RFC 1918, link-local or
+/// loopback. A device reaching this one from such an address is on its LAN,
+/// or one hop from it, where every beacon is on the air anyway; anything
+/// else (a public address, Tailscale's 100.64.0.0/10) is not, and is
+/// told the join code only when the operator typed it (`PeerService`).
+bool isLocalPeerAddress(String address) {
+  final parts = address.split('.');
+  if (parts.length != 4) return false;
+  final octets = parts.map(int.tryParse).toList();
+  if (octets.any((o) => o == null || o < 0 || o > 255)) return false;
+  final [a, b, ...] = octets.cast<int>();
+  return a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || (a == 169 && b == 254);
+}
+
+/// Whether [text] is something the Peers panel can reach: an IPv4 address
+/// or a hostname, with no port, scheme or path. A typed `host:7373` would
+/// otherwise be kept, never resolve, and read "Not found yet" forever.
+bool isTypeablePeerHost(String text) => _hostPattern.hasMatch(text.trim());
+
+final _hostPattern = RegExp(r'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?$');
 
 /// The default UDP port peer beacons go out on. Not registered with IANA and
 /// not configurable yet — if it ever collides with something an operator
@@ -107,9 +169,10 @@ const rebindBackoffCap = Duration(seconds: 60);
 
 /// Sends and receives [PeerBeacon]s on one shared socket.
 ///
-/// One socket for both directions on purpose: a beacon must be sent FROM the
-/// port it is received on, or a peer replying to the datagram's sender would
-/// answer an ephemeral port that nothing is listening on.
+/// One socket for broadcasts and answers on purpose: they leave FROM the
+/// port they are received on, so an answer is the return half of the
+/// sender's own flow. Beacons to a typed address leave from a second socket
+/// ([sendTo]), whose answers come back to it the same way.
 abstract class PeerBeaconSocket {
   Stream<PeerBeacon> get beacons;
 
@@ -130,6 +193,17 @@ abstract class PeerBeaconSocket {
   /// Broadcasts [beacon] to the local segment. Never throws — a send on a
   /// downed interface is normal, and discovery is retried on a timer anyway.
   void announce(PeerBeacon beacon);
+
+  /// Sends [beacon] to [host] alone, at the beacon port, from a port of its
+  /// own: a typed address (peer-network.md §4.3).
+  /// [host] may be a hostname. Completes with the IPv4 address it went to,
+  /// the one a reply arrives from, or null when the name does not resolve
+  /// or there is no socket to send on. Never throws.
+  Future<String?> sendTo(PeerBeacon beacon, String host);
+
+  /// Sends [beacon] to [address]:[port] from the beacon port: the answer to
+  /// a beacon that came from there (peer-network.md §4.2). Never throws.
+  void answer(PeerBeacon beacon, String address, int port);
 
   Future<void> close();
 }

@@ -29,6 +29,7 @@ mixin NetworkSettings on ChangeNotifier {
   static const _peerBleEnabledKey = 'peerBleEnabled';
   static const _peerScreenShareEnabledKey = 'peerScreenShareEnabled';
   static const _peerSharedScreenIdsKey = 'peerSharedScreenIds';
+  static const _peerTypedAddressesKey = 'peerTypedAddresses';
   static const _peerDeviceIdKey = 'peerDeviceId';
   static const _peerDeviceNameKey = 'peerDeviceName';
   static const _inboundAddingKey = 'inboundAdding';
@@ -85,6 +86,16 @@ mixin NetworkSettings on ChangeNotifier {
 
   Future<void> setPeerSharedScreenIds(List<String> ids) async {
     await prefs.setStringList(_peerSharedScreenIdsKey, ids);
+    notifyListeners();
+  }
+
+  /// The addresses and hostnames the operator typed on the Peers panel,
+  /// for devices no beacon reaches: one across a VPN or on another network
+  /// (docs/design/peer-network.md §4.3).
+  List<String> get peerTypedAddresses => prefs.getStringList(_peerTypedAddressesKey) ?? const [];
+
+  Future<void> setPeerTypedAddresses(List<String> hosts) async {
+    await prefs.setStringList(_peerTypedAddressesKey, hosts);
     notifyListeners();
   }
 

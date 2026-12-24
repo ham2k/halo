@@ -173,7 +173,7 @@ class _PeerBeaconSocket implements PeerBeaconSocket {
         final datagram = socket.receive();
         if (datagram == null || _controller.isClosed) return;
         if (_sendFailures > 0 || _surfacedFailure != null) _noteWorking();
-        final beacon = _parse(datagram.data, datagram.address.address);
+        final beacon = _parse(datagram.data, datagram.address.address, datagram.port);
         if (beacon != null) _controller.add(beacon);
       },
       onError: (Object e, StackTrace st) => _onSocketError(socket, e, st),
@@ -342,6 +342,87 @@ class _PeerBeaconSocket implements PeerBeaconSocket {
     }
   }
 
+  /// The socket beacons to a typed address leave from, bound on first use to
+  /// a port the OS picks. Apart from [_socket] because dart:io closes a
+  /// datagram socket on any send failure, and a typed address with no route
+  /// to it (a VPN that is down) fails every send: from [_socket] that would
+  /// deafen discovery for as long as it stays unreachable. The far end
+  /// answers back to this port.
+  RawDatagramSocket? _unicast;
+  Future<RawDatagramSocket?>? _unicastBinding;
+
+  Future<RawDatagramSocket?> _unicastSocket() {
+    final live = _unicast;
+    if (live != null) return Future.value(live);
+    return _unicastBinding ??= () async {
+      try {
+        final socket = await _bind(0);
+        if (_closed) {
+          socket.close();
+          return null;
+        }
+        // Listened to, not only sent from: a typed host answers back to the
+        // port the beacon left from (peer-network.md §4.2).
+        socket.listen(
+          (event) {
+            if (event != RawSocketEvent.read) return;
+            final datagram = socket.receive();
+            if (datagram == null || _controller.isClosed) return;
+            final beacon = _parse(datagram.data, datagram.address.address, datagram.port);
+            if (beacon != null) _controller.add(beacon);
+          },
+          onError: (Object e) {
+            debugPrint('[peer] unicast beacon failed: $e');
+            if (identical(_unicast, socket)) _unicast = null;
+          },
+          onDone: () {
+            if (identical(_unicast, socket)) _unicast = null;
+          },
+        );
+        _unicast = socket;
+        return socket;
+      } catch (e) {
+        debugPrint('[peer] unicast beacon socket bind failed: $e');
+        return null;
+      } finally {
+        _unicastBinding = null;
+      }
+    }();
+  }
+
+  @override
+  Future<String?> sendTo(PeerBeacon beacon, String host) async {
+    if (_closed) return null;
+    final address = await _resolve(host);
+    if (address == null || _closed) return null;
+    final socket = await _unicastSocket();
+    if (socket == null || _closed) return null;
+    try {
+      socket.send(utf8.encode(jsonEncode(beacon.toJson())), address, _port);
+    } catch (e) {
+      debugPrint('[peer] unicast beacon to $host failed: $e');
+      if (identical(_unicast, socket)) _unicast = null;
+      socket.close();
+      return null;
+    }
+    return address.address;
+  }
+
+  @override
+  void answer(PeerBeacon beacon, String address, int port) {
+    if (_closed) return;
+    final socket = _socket;
+    final to = InternetAddress.tryParse(address);
+    if (socket == null || to == null) return;
+    try {
+      socket.send(utf8.encode(jsonEncode(beacon.toJson())), to, port);
+    } catch (e) {
+      // The same accounting a broadcast's failure gets (see [announce]).
+      _noteSendFailure(e);
+      _release(socket);
+    }
+  }
+
   @override
   Future<void> close() async {
     if (_closed) return;
@@ -350,18 +431,34 @@ class _PeerBeaconSocket implements PeerBeaconSocket {
     _rebindTimer = null;
     _socket?.close();
     _socket = null;
+    _unicast?.close();
+    _unicast = null;
     if (!_controller.isClosed) await _controller.close();
   }
 }
 
-PeerBeacon? _parse(List<int> data, String address) {
+PeerBeacon? _parse(List<int> data, String address, int port) {
   try {
     final decoded = jsonDecode(utf8.decode(data, allowMalformed: true));
     if (decoded is! Map) return null;
-    return PeerBeacon.fromJson(decoded.cast<String, dynamic>(), address: address);
+    return PeerBeacon.fromJson(decoded.cast<String, dynamic>(), address: address, sourcePort: port);
   } catch (_) {
     // Anything else sharing this port. Silent on purpose — logging every
     // stray datagram would spam the console for as long as discovery runs.
+    return null;
+  }
+}
+
+/// [host] as an IPv4 address: as written when it is one, looked up
+/// otherwise. Null when the name does not resolve, which a typed hostname
+/// on a VPN that is down does every time, so it is not reported.
+Future<InternetAddress?> _resolve(String host) async {
+  final literal = InternetAddress.tryParse(host);
+  if (literal != null) return literal.type == InternetAddressType.IPv4 ? literal : null;
+  try {
+    final found = await InternetAddress.lookup(host, type: InternetAddressType.IPv4).timeout(const Duration(seconds: 5));
+    return found.firstOrNull;
+  } catch (_) {
     return null;
   }
 }

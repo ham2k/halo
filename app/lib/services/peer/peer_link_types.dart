@@ -48,6 +48,11 @@ class PeerMediaDialFailure implements Exception {
 /// The media PATH and ping interval are deliberately not here: they are wire
 /// details of the WebSocket implementation, and nothing outside it needs to
 /// name them.
+/// The TCP port a link server takes when it is free (peer-network.md
+/// §4.1): what lets an address be typed, and what a VPN's access rules can
+/// name. A second instance on the machine gets one the OS picks.
+const int peerLinkPort = 7373;
+
 abstract class PeerLinkServer {
   /// What to publish in the beacon, so a peer knows where to dial.
   int get port;

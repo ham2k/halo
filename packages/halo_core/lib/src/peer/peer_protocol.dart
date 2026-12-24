@@ -287,10 +287,12 @@ class PeerMessage {
     String? call,
     PeerShare? share,
     List<String> capabilities = const [],
+    int? linkPort,
   }) => PeerMessage(PeerMessageType.hello, {
     'v': peerProtocolVersion,
     'deviceId': deviceId,
     'deviceName': deviceName,
+    'port': ?linkPort,
     'operationUuid': ?operationUuid,
     'acct': ?accountTag,
     'dev': ?deviceTag,
@@ -607,6 +609,7 @@ class PeerMessage {
     final accountTag = fields['acct'];
     final deviceTag = fields['dev'];
     final call = fields['call'];
+    final port = fields['port'];
     return PeerHello(
       protocolVersion: version,
       deviceId: deviceId,
@@ -619,6 +622,7 @@ class PeerMessage {
       call: call is String && call.isNotEmpty ? call : null,
       share: share,
       capabilities: caps is List ? caps.whereType<String>().toList() : const [],
+      linkPort: port is int && port > 0 && port <= 65535 ? port : null,
     );
   }
 }
@@ -707,6 +711,12 @@ class PeerHello {
   /// still gated on trust, never on this list.
   final List<String> capabilities;
 
+  /// The port the device's link server listens on, or null when it has
+  /// none: what lets a device met over BLE, or over a link it did not dial,
+  /// dial back (peer-network.md §4.1). A build that predates the field
+  /// sends none.
+  final int? linkPort;
+
   const PeerHello({
     required this.protocolVersion,
     required this.deviceId,
@@ -717,6 +727,7 @@ class PeerHello {
     this.call,
     this.share,
     this.capabilities = const [],
+    this.linkPort,
   });
 
   /// Whether [other] is signed in to the same account as this device. False
