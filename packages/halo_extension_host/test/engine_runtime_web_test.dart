@@ -115,10 +115,16 @@ const imported = import('data:text/javascript,export default 1').then(() => 'loa
 const files = Promise.resolve().then(() => navigator.storage.getDirectory()).then(() => 'opened', () => 'refused')
 let claimed
 try { __halo.claimBridge('f'.repeat(64)); claimed = 'claimed' } catch (e) { claimed = String(e.message) }
-__halo.defineHook('report', async () => ({
-  reach, forged, claimed, overheard, hijacked, schedulers, entries: __halo.entries(),
-  sandbox: { origin: self.origin, ambient, imported: await imported, files: await files },
-}))
+// Long enough to measure: the worker's clock is coarse, and a busy span that
+// measures nothing is never reported, so the test would wait for one forever.
+__halo.defineHook('report', async () => {
+  const start = performance.now()
+  while (performance.now() - start < 2) {}
+  return {
+    reach, forged, claimed, overheard, hijacked, schedulers, entries: __halo.entries(),
+    sandbox: { origin: self.origin, ambient, imported: await imported, files: await files },
+  }
+})
 ''';
 
 /// A load message for the bootstrap run outside the host: the kernel, if it
@@ -131,6 +137,11 @@ final _standInLoad = jsonEncode({
   'declaredKeys': <String>[],
 });
 
+/// Waits for [future], naming [what] if it never comes: each wait here takes
+/// milliseconds, and the name is what a bare TimeoutException would not say.
+Future<T> _arrival<T>(Future<T> future, String what) =>
+    future.timeout(const Duration(seconds: 10), onTimeout: () => throw TimeoutException('$what never came'));
+
 /// The first message the bootstrap sends back on [port].
 Future<Map<String, dynamic>> _firstReply(web.MessagePort port) {
   final first = Completer<Map<String, dynamic>>();
@@ -138,7 +149,7 @@ Future<Map<String, dynamic>> _firstReply(web.MessagePort port) {
     if (!first.isCompleted) first.complete(jsonDecode((event.data as JSString).toDart) as Map<String, dynamic>);
   });
   port.start();
-  return first.future.timeout(const Duration(seconds: 10));
+  return _arrival(first.future, "the bootstrap's first reply");
 }
 
 void main() {
@@ -158,7 +169,7 @@ void main() {
 
     await runtime.load(_kernel, [const ExtensionBundle(key: 'probe', source: _probe)]);
     runtime.invoke(1, 'bench', null, 'report', '{}');
-    final report = await reported.future.timeout(const Duration(seconds: 10));
+    final report = await _arrival(reported.future, "the probe's report");
 
     expect(report['reach'], {
       'rawPostMessage': 'undefined',
@@ -193,7 +204,7 @@ void main() {
     // The bootstrap closes its busy spans with a MessageChannel of its own,
     // made before the name leaves the global: taken away any sooner, no span
     // would ever close, and the host would read the engine as never busy.
-    await timed.future.timeout(const Duration(seconds: 10));
+    await _arrival(timed.future, "the report's busy span");
   });
 
   test('outside its sandbox, the worker evaluates nothing and says why', () async {
@@ -271,9 +282,9 @@ __halo.defineHook('alive', () => 'alive')
       ),
     ]);
     runtime.invoke(1, 'bench', null, 'throwLater', '{}');
-    await logged.future.timeout(const Duration(seconds: 10));
+    await _arrival(logged.future, 'the log of the uncaught exception');
     runtime.invoke(2, 'bench', null, 'alive', '{}');
-    await answered.future.timeout(const Duration(seconds: 10));
+    await _arrival(answered.future, "the answer after the exception");
 
     expect(logs.single, contains('thrown later'));
     expect(fatal, isEmpty, reason: "one bundle's bug must not stop every extension");
