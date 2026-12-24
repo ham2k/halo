@@ -102,8 +102,9 @@ function unionLiterals(sf: ts.SourceFile, name: string): string[] {
   return literals
 }
 
-/// The methods of `export const <name> = { … }`, nested objects as
-/// `outer.inner`, deprecated aliases left out.
+/// The methods of `const <name> = { … }`, at the top of the file or inside a
+/// function that builds it, nested objects as `outer.inner`, deprecated
+/// aliases left out.
 function objectMethods(sf: ts.SourceFile, name: string): string[] {
   const methods: string[] = []
   const walk = (object: ts.ObjectLiteralExpression, prefix: string) => {
@@ -116,19 +117,14 @@ function objectMethods(sf: ts.SourceFile, name: string): string[] {
         methods.push(key)
     }
   }
-  sf.forEachChild((node) => {
-    if (!ts.isVariableStatement(node)) return
-    for (const declaration of node.declarationList.declarations) {
-      if (
-        ts.isIdentifier(declaration.name) &&
-        declaration.name.text === name &&
-        declaration.initializer &&
-        ts.isObjectLiteralExpression(declaration.initializer)
-      ) {
-        walk(declaration.initializer, "")
-      }
+  const visit = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name && node.initializer) {
+      if (ts.isObjectLiteralExpression(node.initializer)) walk(node.initializer, "")
+      return
     }
-  })
+    node.forEachChild(visit)
+  }
+  visit(sf)
   assert.ok(methods.length > 0, `const ${name} not found in ${sf.fileName}`)
   return methods
 }
@@ -150,7 +146,7 @@ function assertNamed(pageName: string, tokens: string[], what: string): void {
 // The surface
 
 test("every host call is on the host API page", () => {
-  const methods = objectMethods(sourceFile("index.ts"), "host")
+  const methods = objectMethods(sourceFile("instance.ts"), "host")
   assertNamed(
     "host.md",
     methods.map((m) => m.split(".").pop()!),
@@ -158,7 +154,7 @@ test("every host call is on the host API page", () => {
   )
   assertNamed(
     "host.md",
-    objectMethods(sourceFile("index.ts"), "hooks").map((m) => `hooks.${m}`),
+    objectMethods(sourceFile("instance.ts"), "hooks").map((m) => `hooks.${m}`),
     "these in-runtime calls",
   )
 })

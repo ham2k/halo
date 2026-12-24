@@ -22,6 +22,7 @@ import 'keyboard_accessory.dart';
 import 'list_contents_key.dart';
 import 'mdi_icons.g.dart';
 import 'modal_pane.dart';
+import 'origin_line.dart';
 import 'row_select_field.dart';
 import 'secret_text_field.dart';
 import 'section_header.dart';
@@ -116,6 +117,14 @@ TextStyle? optionEmphasisStyle(Map<String, dynamic> option, List<Map<String, dyn
 /// slot — one builder so the three dialogs can't drift on icon or wording.
 /// Undo, not restore: what it undoes is the operator's own change, and the
 /// two icons read as different promises when one dialog uses each.
+/// The title of a dialog a form opens over itself, under the line saying
+/// whose form it is ([FormRenderer.origin]) when that is not the app. Such a
+/// dialog covers the one that carries the line, and its title is the
+/// sender's own wording as much as the form's was.
+Widget _formDialogTitle(String? origin, String title) => origin == null
+    ? Text(title)
+    : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [OriginLine(origin), haloDialogTitleText(Text(title))]);
+
 Widget _defaultsButton({required VoidCallback? onPressed}) =>
     TextButton.icon(onPressed: onPressed, icon: const Icon(MdiIcons.undo, size: 18), label: Text(t.formChrome.defaults));
 
@@ -266,6 +275,12 @@ class FormRenderer extends StatefulWidget {
   /// fold lasts as long as the form does.
   final FormSectionFolds? sectionFolds;
 
+  /// Who the form is from, when that is not the app ([OriginLine]). The
+  /// dialog around the form draws the line; it is held here for the dialogs
+  /// the form opens itself — a `list` field's item editor — which cover that
+  /// one and show fields of the same sender's wording.
+  final String? origin;
+
   const FormRenderer({
     super.key,
     required this.formDefinition,
@@ -288,6 +303,7 @@ class FormRenderer extends StatefulWidget {
     this.sliver = false,
     this.onOpenPanel,
     this.sectionFolds,
+    this.origin,
   });
 
   @override

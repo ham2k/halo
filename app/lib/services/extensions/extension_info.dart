@@ -581,7 +581,9 @@ class ExtensionInfo with ExtensionSearchable {
     // A stale index without metadata degrades to "everything core" —
     // the fail-safe: nothing gets silently disabled.
     core: json['core'] as bool? ?? true,
-    api: (json['api'] as num?)?.toInt(),
+    // An integer or nothing, as the install check reads it: a `35.5` taken
+    // as 35 would run at a level the check never judged.
+    api: json['api'] is int ? json['api'] as int : null,
     name: json['name'] as String? ?? json['key'] as String,
     shortName: json['shortName'] as String?,
     category: json['category'] as String?,

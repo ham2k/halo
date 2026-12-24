@@ -360,6 +360,7 @@ class NoticeCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (notice.origin case final origin?) OriginLine(origin, color: onNotice),
             const SizedBox(height: Space.xs),
             HaloMarkdown(data: notice.text, style: (base) => _noticeMarkdownStyle(base, theme, onNotice), sizedImageBuilder: notice.images),
             if (notice.actions.isNotEmpty) ...[

@@ -139,8 +139,8 @@ enum ExtensionUrlRefusal {
   /// Its host is not in the extension's declared `domains`.
   undeclared,
 
-  /// Its host is on the local network, which only an exact `domains` entry
-  /// or developer mode reaches.
+  /// Its host is on the local network, which only an exact `domains` entry,
+  /// the `local` entry or developer mode reaches.
   localNetwork,
 
   /// It is not https, nor a plain-http host the Ham2K proxy fronts.
@@ -154,15 +154,18 @@ enum ExtensionUrlRefusal {
 ///
 /// Its host is in [domains], or [anyHost] admits every host the extension
 /// was granted all of; a host on the local network only when [domains] names
-/// it exactly ([allowlistNamesHost]) or in [developerMode], whatever
-/// [anyHost] says; and https, or a host [extensionFetchUri] sends through
-/// the proxy over https. Judged by spelling: where the platform resolves
-/// names, [fetchHopGuarded] says whether the connection must be judged
-/// again by what the name resolves to.
+/// it exactly or grants the local network whole ([allowlistReachesLocal]),
+/// or in [developerMode], whatever [anyHost] says; and https, or a host
+/// [extensionFetchUri] sends through the proxy over https. Judged by
+/// spelling: where the platform resolves names, [fetchHopGuarded] says
+/// whether the connection must be judged again by what the name resolves to.
 ExtensionUrlRefusal? extensionUrlRefusal(Uri url, {required List<String>? domains, required bool developerMode, bool anyHost = false}) {
   final host = url.host;
-  if (!anyHost && !allowlistAllows(domains, host)) return ExtensionUrlRefusal.undeclared;
-  if (isLocalNetworkHost(host) && !developerMode && !allowlistNamesHost(domains, host)) return ExtensionUrlRefusal.localNetwork;
+  final local = isLocalNetworkHost(host);
+  // The `local` entry declares every local host, and no public one.
+  final declared = allowlistAllows(domains, host) || (local && allowlistGrantsLocalNetwork(domains));
+  if (!anyHost && !declared) return ExtensionUrlRefusal.undeclared;
+  if (local && !developerMode && !allowlistReachesLocal(domains, host)) return ExtensionUrlRefusal.localNetwork;
   if (extensionFetchUri(url, onWeb: false).scheme != 'https') return ExtensionUrlRefusal.notHttps;
   return null;
 }
@@ -175,13 +178,27 @@ ExtensionUrlRefusal? extensionUrlRefusal(Uri url, {required List<String>? domain
 /// the allowlist match is: a `Uri.host` is lowercase, and so is an entry.
 bool allowlistNamesHost(List<String>? allowlist, String host) => allowlist?.contains(host) ?? false;
 
+/// Whether [allowlist] grants the local network as a whole
+/// ([localNetworkEntry]): the other form of consent that reaches it, for gear
+/// whose address only the operator knows. The install screen shows the entry
+/// as what it is, devices on the local network.
+bool allowlistGrantsLocalNetwork(List<String>? allowlist) => allowlist?.contains(localNetworkEntry) ?? false;
+
+/// Whether a request to [host] under [allowlist] may end on the local
+/// network: the host is named itself, or the local network is granted whole.
+bool allowlistReachesLocal(List<String>? allowlist, String host) => allowlistNamesHost(allowlist, host) || allowlistGrantsLocalNetwork(allowlist);
+
 /// Whether a hop goes out on the guarded transport, which resolves the name
 /// itself and refuses a local answer (fetch_client_io.dart). Every hop a
-/// wildcard admitted does. A host the extension named itself takes the plain
-/// transport wherever the name resolves: the name is the consent the install
-/// screen showed, and a self-hosted server behind split DNS is the case exact
-/// naming exists for. Developer mode opens everything.
-bool fetchHopGuarded({required bool developerMode, required bool namedHost}) => !developerMode && !namedHost;
+/// wildcard admitted does, unless the extension [reachesLocal]
+/// ([allowlistReachesLocal]). A host the extension named itself takes the
+/// plain transport wherever the name resolves: the name is the consent the
+/// install screen showed, and a self-hosted server behind split DNS is the
+/// case exact naming exists for. So does every hop of an extension granted
+/// the local network: the guard has nothing left to refuse it, and a public
+/// name answering with a local address is one it could have asked for
+/// outright. Developer mode opens everything.
+bool fetchHopGuarded({required bool developerMode, required bool reachesLocal}) => !developerMode && !reachesLocal;
 
 /// How long this phase of a fetch may still take: what remains of the
 /// caller's [requested] millisecond budget after [elapsed], capped at the

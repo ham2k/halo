@@ -106,12 +106,17 @@ overheard = 0
 const ambient = ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'WebTransport', 'EventSource', 'importScripts',
   'indexedDB', 'caches', 'FontFace', 'fonts', 'Worker', 'SharedWorker', 'BroadcastChannel', 'crypto']
   .filter((name) => name in self)
+// What would run a callback later with no timer of the kernel's: native
+// builds have none, and none counts against the timer budget. The engine's
+// own timers are the kernel's to remove, and this one is a stand-in.
+const schedulers = ['MessageChannel', 'requestAnimationFrame', 'cancelAnimationFrame', 'scheduler']
+  .filter((name) => name in self)
 const imported = import('data:text/javascript,export default 1').then(() => 'loaded', () => 'refused')
 const files = Promise.resolve().then(() => navigator.storage.getDirectory()).then(() => 'opened', () => 'refused')
 let claimed
 try { __halo.claimBridge('f'.repeat(64)); claimed = 'claimed' } catch (e) { claimed = String(e.message) }
 __halo.defineHook('report', async () => ({
-  reach, forged, claimed, overheard, hijacked, entries: __halo.entries(),
+  reach, forged, claimed, overheard, hijacked, schedulers, entries: __halo.entries(),
   sandbox: { origin: self.origin, ambient, imported: await imported, files: await files },
 }))
 ''';
@@ -142,6 +147,10 @@ void main() {
     addTearDown(runtime.dispose);
     final messages = <Map<String, dynamic>>[];
     final reported = Completer<Map<String, dynamic>>();
+    final timed = Completer<void>();
+    runtime.onBusySpan((_, _, label) {
+      if (label == 'bench.report' && !timed.isCompleted) timed.complete();
+    });
     runtime.onMessage((message) {
       messages.add(message);
       if (message['type'] == 'result' && message['id'] == 1) reported.complete((message['value'] as Map).cast<String, dynamic>());
@@ -180,6 +189,11 @@ void main() {
       'imported': 'refused',
       'files': 'refused',
     }, reason: "a bundle reaches the network and the app's storage only through the host");
+    expect(report['schedulers'], <String>[], reason: 'a callback runs later only through the timers the kernel budgets');
+    // The bootstrap closes its busy spans with a MessageChannel of its own,
+    // made before the name leaves the global: taken away any sooner, no span
+    // would ever close, and the host would read the engine as never busy.
+    await timed.future.timeout(const Duration(seconds: 10));
   });
 
   test('outside its sandbox, the worker evaluates nothing and says why', () async {

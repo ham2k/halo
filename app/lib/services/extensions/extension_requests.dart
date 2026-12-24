@@ -9,7 +9,7 @@
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:halo_extension_host/halo_extension_host.dart'
-    show ExtensionUrlRefusal, allowlistNamesHost, extensionFetchUri, extensionUrlRefusal, fetchHopGuarded, guardedFetchClient, kMaxFetchRedirects;
+    show ExtensionUrlRefusal, allowlistReachesLocal, extensionFetchUri, extensionUrlRefusal, fetchHopGuarded, guardedFetchClient, kMaxFetchRedirects;
 import 'package:http/http.dart' as http;
 
 /// What an extension may have the app reach for it: the hosts its manifest
@@ -39,7 +39,7 @@ class ExtensionNetworkGrant {
 
   /// Whether a request to [url] goes out on the guarded transport, which
   /// judges what the name resolves to as well as its spelling.
-  bool guarded(Uri url) => fetchHopGuarded(developerMode: developerMode, namedHost: allowlistNamesHost(domains, url.host));
+  bool guarded(Uri url) => fetchHopGuarded(developerMode: developerMode, reachesLocal: allowlistReachesLocal(domains, url.host));
 }
 
 /// What becomes of a lookup's photo (ExtensionService.lookupPhoto).

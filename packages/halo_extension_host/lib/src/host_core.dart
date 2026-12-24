@@ -967,16 +967,15 @@ class _HostCore {
         throw ExtensionHostException("fetch blocked: '$host' is not in extension '$who's declared domains");
       case ExtensionUrlRefusal.localNetwork:
         throw ExtensionHostException(
-          "fetch refused: '$host' is on the local network, which extension '$who' reaches only by naming it in its declared domains, or in developer mode",
+          "fetch refused: '$host' is on the local network, which extension '$who' reaches only by naming it or \"local\" in its declared domains, or in developer mode",
         );
       case ExtensionUrlRefusal.notHttps:
         throw ExtensionHostException("fetch refused: '$target' is not https");
       case null:
     }
-    final named = allowlistNamesHost(domains, host);
     return (
       uri: extensionFetchUri(target, onWeb: runningOnWeb),
-      client: fetchHopGuarded(developerMode: developerMode, namedHost: named) ? _httpGuarded : _http,
+      client: fetchHopGuarded(developerMode: developerMode, reachesLocal: allowlistReachesLocal(domains, host)) ? _httpGuarded : _http,
     );
   }
 

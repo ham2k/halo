@@ -199,7 +199,7 @@ mixin _RowFields on State<FormRenderer> {
     final picked = await showHaloDialog<List<dynamic>>(
       context: context,
       builder: (dialogContext) => HaloDialog(
-        title: Text(label),
+        title: _formDialogTitle(widget.origin, label),
         // Edge to edge, matching SimpleDialog's child layout.
         contentPadding: EdgeInsets.zero,
         // The body scrolls itself; two scrollables on one axis fail to lay

@@ -58,14 +58,14 @@ void clearGenerationStatus({
 /// Notice actions from extensions are declarative JSON, not callbacks back
 /// into the extension (matches the `activity` hook's "describe UI as data"
 /// convention) — `link` opens a URL, `dialog` shows a markdown dialog.
-List<StatusBarAction> noticeActionsFromJson(dynamic raw, {required OpenAccount? onOpenAccount, MarkdownSizedImageBuilder? images}) {
+List<StatusBarAction> noticeActionsFromJson(dynamic raw, {required OpenAccount? onOpenAccount, MarkdownSizedImageBuilder? images, String? origin}) {
   if (raw is! List) return const [];
   final actions = <StatusBarAction>[];
   for (final entry in raw) {
     if (entry is! Map) continue;
     final map = entry.cast<String, dynamic>();
     final label = map['label'] as String?;
-    final handler = declarativeActionHandler(map, onOpenAccount: onOpenAccount, images: images);
+    final handler = declarativeActionHandler(map, onOpenAccount: onOpenAccount, images: images, origin: origin);
     if (label == null || handler == null) continue;
     actions.add(StatusBarAction(label: label, onTap: handler));
   }
@@ -78,8 +78,9 @@ List<StatusBarAction> noticeActionsFromJson(dynamic raw, {required OpenAccount? 
 /// malformed or unknown actions, which the caller drops.
 ///
 /// [images] draws the images of a dialog's markdown: the extension's own,
-/// from `extensionImagesFor`. Null draws each as its alt text.
-VoidCallback? declarativeActionHandler(Map<String, dynamic> map, {required OpenAccount? onOpenAccount, MarkdownSizedImageBuilder? images}) {
+/// from `extensionImagesFor`. Null draws each as its alt text. [origin] is
+/// the line over a dialog it opens (`ExtensionService.originLineFor`).
+VoidCallback? declarativeActionHandler(Map<String, dynamic> map, {required OpenAccount? onOpenAccount, MarkdownSizedImageBuilder? images, String? origin}) {
   switch (map['type'] as String?) {
     case 'link':
       final url = map['url'] as String?;
@@ -88,7 +89,7 @@ VoidCallback? declarativeActionHandler(Map<String, dynamic> map, {required OpenA
     case 'dialog':
       final text = map['text'] as String? ?? '';
       final title = map['title'] as String?;
-      return () => showExtensionMarkdownDialog(title: title, text: text, onOpenAccount: onOpenAccount, images: images);
+      return () => showExtensionMarkdownDialog(title: title, text: text, onOpenAccount: onOpenAccount, images: images, origin: origin);
     case 'account':
       final key = map['key'] as String?;
       if (key == null) return null;
@@ -105,6 +106,7 @@ Future<void> showExtensionMarkdownDialog({
   List<Map<String, dynamic>> actions = const [],
   required OpenAccount? onOpenAccount,
   MarkdownSizedImageBuilder? images,
+  String? origin,
 }) async {
   final context = navigatorKey.currentContext;
   if (context == null) return;
@@ -112,7 +114,15 @@ Future<void> showExtensionMarkdownDialog({
     context: context,
     builder: (dialogContext) => HaloDialog(
       wide: true,
-      title: title != null ? Text(title) : null,
+      // With no title of its own, the line stands as the header: a dialog
+      // from an extension is never one with nothing over it to say so.
+      title: origin == null
+          ? (title != null ? Text(title) : null)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [OriginLine(origin), if (title != null) haloDialogTitleText(Text(title))],
+            ),
       // Inside the route: a MarkdownImages around the caller would not reach it.
       content: images == null
           ? HaloMarkdown(data: text)
@@ -123,11 +133,11 @@ Future<void> showExtensionMarkdownDialog({
       cancel: TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(t.common.done)),
       actions: [
         for (final action in actions)
-          if (action['label'] is String && declarativeActionHandler(action, onOpenAccount: onOpenAccount, images: images) != null)
+          if (action['label'] is String && declarativeActionHandler(action, onOpenAccount: onOpenAccount, images: images, origin: origin) != null)
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                declarativeActionHandler(action, onOpenAccount: onOpenAccount, images: images)!();
+                declarativeActionHandler(action, onOpenAccount: onOpenAccount, images: images, origin: origin)!();
               },
               child: Text(action['label'] as String),
             ),
@@ -167,10 +177,18 @@ Future<void> presentExtensionResultMessage(
   required OpenAccount? onOpenAccount,
   String ns = 'extensions',
   MarkdownSizedImageBuilder? images,
+  String? origin,
 }) async {
   final fields = readResultMessage(message);
   if (fields.dialog) {
-    await showExtensionMarkdownDialog(title: fields.title, text: fields.text, actions: fields.actions, onOpenAccount: onOpenAccount, images: images);
+    await showExtensionMarkdownDialog(
+      title: fields.title,
+      text: fields.text,
+      actions: fields.actions,
+      onOpenAccount: onOpenAccount,
+      images: images,
+      origin: origin,
+    );
   } else {
     writeStatus(ns, icon: fields.icon, title: fields.title, text: fields.text);
   }

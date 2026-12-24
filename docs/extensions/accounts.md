@@ -79,7 +79,10 @@ registerHook("account", {
   answer a sentence that says so, when the login fails; the app shows it.
 - **`host.setAccountSession(session)`** stores a session (a token, an
   expiry) beside the credentials, in the keychain. Your hooks then find both
-  on `ctx.account.credentials` and `ctx.account.session`.
+  on `ctx.account.credentials` and `ctx.account.session`. A session is at
+  most **16,384 characters** of JSON; a larger one throws, and the one
+  stored before stays. A bundle keeps a session for at most **32 accounts**,
+  and a `setAccountSession` for one more throws.
 - **`oauth2`** is `{ issuer, clientId, redirectUrl, webhookRedirectUrl?,
   scopes }` and the app runs the whole PKCE flow itself. `redirectUrl` is
   the native custom-scheme redirect, `com.ham2k.logger.<edition>.auth://…`,

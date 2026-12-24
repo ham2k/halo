@@ -241,7 +241,7 @@ class ExtensionService
   /// list may no longer hold — one just uninstalled, a generation going.
   @override
   bool Function(String ns) _ownedBy(String bundle, {Iterable<String> among = const []}) {
-    final grant = CapabilityGrant(bundles: {for (final info in availableExtensions) info.key, ...among, bundle});
+    final grant = CapabilityGrant(bundles: {...knownExtensionKeys, ...among, bundle});
     return (ns) => grant.ownerOf(ns) == bundle;
   }
 
@@ -327,6 +327,7 @@ class ExtensionService
     names: () => settings?.extensionSecretNames ?? (throw StateError('keychain values asked for before settings are loaded')),
     recordName: (name) async => settings?.recordExtensionSecretName(name),
     forgetName: (name) async => settings?.forgetExtensionSecretNames((recorded) => recorded == name),
+    bundleOf: (extensionKey) => _keyOwners.ownerOf(extensionKey) ?? extensionKey,
   );
 
   /// The private keys of the accounts' `certificate` fields, which sign for
@@ -646,10 +647,12 @@ class ExtensionService
         // The extensions not loading still own their keys: the app resolves a
         // key's owner among every available extension (owningExtensionOf,
         // networkGrantFor), and a switched-off one keeps its stored
-        // credentials, so no loaded bundle may define under one of them.
+        // credentials, so no loaded bundle may define under one of them. Nor
+        // under an install the store holds back, which is in no list and
+        // keeps its credentials the same way.
         reservedKeys: [
-          for (final info in available)
-            if (!loaded.contains(info.key)) info.key,
+          for (final key in knownExtensionKeys)
+            if (!loaded.contains(key)) key,
         ],
         // Handed to the boot itself, not pushed after it returns: `start`
         // evaluates every bundle AND runs their activations, so a clock that
@@ -1103,6 +1106,7 @@ class ExtensionService
     onOpenAccount: accountOpenerFor(accountsOf),
     ns: ns,
     images: extensionImagesFor(this, ns),
+    origin: originLineFor(accountsOf),
   );
 
   /// Set by the app shell: backs the `searchSettings` host call, resolving a

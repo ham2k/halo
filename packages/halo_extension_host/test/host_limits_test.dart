@@ -341,8 +341,8 @@ void main() {
     await host.invokeHook('bench', key: 'probe', method: 'chatter', args: {'lines': 2500}, timeout: const Duration(seconds: 20));
 
     expect(host.logLines, hasLength(2000));
-    expect(host.logLines.last, 'line 2499');
-    expect(host.logLines.first, 'line 500');
+    expect(host.logLines.last, '[?] line 2499');
+    expect(host.logLines.first, '[?] line 500');
   });
 
   group('the memory ceiling', () {

@@ -57,6 +57,19 @@ void main() {
     await expectLater(sign({'field': 'certificate2', 'data': canonical, 'hash': 'SHA-1'}), throwsA(isA<AccountKeyMissing>()));
   });
 
+  test('data past the limit is refused before it is decoded', () async {
+    // Not Base64 at all, so the answer says which check ran first: a host
+    // that decodes before it measures allocates whatever a bundle sends, and
+    // names the encoding instead of the size.
+    await expectLater(
+      sign({'field': 'certificate', 'data': '!' * (kMaxSignBytes * 2), 'hash': 'SHA-1'}),
+      throwsA(isA<ExtensionHostException>().having((e) => e.message, 'message', contains('at most $kMaxSignBytes bytes'))),
+    );
+    // The most the limit allows still signs: it is on the bytes, not on
+    // their longer encoding.
+    expect(await sign({'field': 'certificate', 'data': base64Encode(Uint8List(kMaxSignBytes)), 'hash': 'SHA-1'}), isA<String>());
+  });
+
   test('refuses a field the credentials no longer name, though its key is still there', () async {
     // A Disconnect whose key delete failed leaves the key on the device;
     // the disconnected account must not go on signing with it.

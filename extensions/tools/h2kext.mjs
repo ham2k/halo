@@ -106,13 +106,19 @@ import yazl from "yazl"
 /// `host.logQso` with its `requiresLogWrite` grant, `host.showPanel` and
 /// `host.showFullSize`, `ctx.getExchangeFields`, a scene's `richText`
 /// control, and `host.getDraft` with `set` on the draft calls; 36 a panel
-/// descriptor's `integration`, with `integrationOn` in its renders.
+/// descriptor's `integration`, with `integrationOn` in its renders, and the
+/// `local` entry under `domains`.
 export const H2KEXT_API_VERSION = 36
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`
 /// under an older one is refused: an older app would install it and fail only
 /// when it tried to connect.
 export const WEB_SOCKETS_API_VERSION = 2
+
+/// The first API whose `domains` takes the `local` entry. An older app reads
+/// it as a host named `local`, and refuses every local address the extension
+/// then asks for.
+export const LOCAL_DOMAINS_API_VERSION = 36
 
 /// The first API with `host.protocols`. A manifest declaring `protocols`
 /// under an older one is refused: an older app would install it and refuse
@@ -604,6 +610,12 @@ export function validateManifest(manifest, { source = MANIFEST_ENTRY, forceName 
     } else if (manifest.webSockets.length && Number.isInteger(manifest.api) && manifest.api < WEB_SOCKETS_API_VERSION) {
       say(`'webSockets' needs 'api' ${WEB_SOCKETS_API_VERSION} or later — an app older than that would install this and fail only when it connects`)
     }
+  }
+
+  if (Array.isArray(manifest.domains) && manifest.domains.includes("local") && Number.isInteger(manifest.api) && manifest.api < LOCAL_DOMAINS_API_VERSION) {
+    say(
+      `"local" under 'domains' needs 'api' ${LOCAL_DOMAINS_API_VERSION} or later — an app older than that reads it as a host's name and reaches nothing local`,
+    )
   }
 
   if (manifest.protocols !== undefined) {

@@ -173,7 +173,7 @@ mixin _ExtensionInstalls {
   /// everything it stored — the uninstall of one that is already gone, and
   /// like one, it leaves a shipped bundle switched off.
   Future<void> forgetMissingExtension(String key) async {
-    await settings?.forgetExtension(key);
+    await _forgetSettings(key);
     await _leaveShippedSwitchedOff(key);
     await _forgetSecrets(key);
   }
@@ -379,9 +379,24 @@ mixin _ExtensionInstalls {
     await restartRuntime(fresh: true);
   }
 
+  /// [SettingsService.forgetExtension] for [key], and for every extension its
+  /// bundle defined under it: each kept a settings group of its own, and the
+  /// bundle's key is the only handle left on them once it is gone.
+  Future<void> _forgetSettings(String key) async {
+    final settings = this.settings;
+    if (settings == null) return;
+    final owns = _ownedBy(key);
+    const prefix = 'extension_';
+    for (final group in settings.extensionSettingsGroups().keys.toList()) {
+      final defined = group.substring(prefix.length);
+      if (defined != key && owns(defined)) await settings.forgetExtension(defined);
+    }
+    await settings.forgetExtension(key);
+  }
+
   /// Everything an uninstalled [key] stored, once the list no longer has it.
   Future<void> _forgetUninstalled(String key) async {
-    await settings?.forgetExtension(key);
+    await _forgetSettings(key);
     await _leaveShippedSwitchedOff(key);
     await _forgetSecrets(key);
     statusBar?.clearNamespace(key, owns: _ownedBy(key));
@@ -673,6 +688,19 @@ mixin _ExtensionInstalls {
     return LookupPhoto.asks;
   }
 
+  /// Every extension key the app holds something for: the available ones,
+  /// and every install in the store, the ones it holds back at start among
+  /// them (an API level or a shared library this build cannot satisfy).
+  /// Such an install is in no list and loads nothing, and what it stored is
+  /// still its own. Whose a stored thing is, and which keys no loaded bundle
+  /// may define under, are asked among these: among the available alone, a
+  /// held-back `w7abc-notes` reads as a part of `w7abc`.
+  Set<String> get knownExtensionKeys => {for (final info in availableExtensions) info.key, ...?_installed?.storedKeys};
+
+  /// Whose a key is among [knownExtensionKeys], by the grants' rule
+  /// ([CapabilityGrant.ownerOf]).
+  CapabilityGrant get _keyOwners => CapabilityGrant(bundles: knownExtensionKeys);
+
   /// The extension of [availableExtensions] that [extensionKey], as the
   /// kernel stamped it, belongs to (`owningExtension`).
   ExtensionInfo? owningExtensionOf(String? extensionKey) =>
@@ -819,7 +847,12 @@ mixin _ExtensionInstalls {
     final previous = _devBundles[key];
     _devBundles[key] = (source: source, info: info);
     _devServerOf[key] = server;
-    _availableExtensions = null;
+    // Read back now, never left empty across the reload: the reloaded bundle
+    // activates inside it, and a host call it makes there is answered by who
+    // the list says it is — its own settings, its domains, the line over its
+    // dialog. With no list it is nobody. The same read places the settings
+    // panels below, which go by their owner's manifest.
+    await loadAvailableExtensions(force: true);
     final host = _host;
     if (host == null ||
         !canHotSwapDevBundle(
@@ -845,10 +878,7 @@ mixin _ExtensionInstalls {
     _noteBundle(_loadedBundles, key, info.file, 'devServer', source);
     // Panels, settings panels and the command catalog are all cached against
     // this counter; the reloaded extension may contribute a different set.
-    // The metadata is read back first: settings panels are placed by their
-    // owner's manifest, and with the memo empty every panel has no owner.
     _commandCatalog = null;
-    await loadAvailableExtensions();
     runtimeGeneration.value++;
   }
 

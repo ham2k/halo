@@ -168,7 +168,8 @@ spots board. `dist/index.d.ts` has the rest.
   the pane shows a placeholder; nothing is drawn in part.
 - **`host.fetch` reaches only the hosts your manifest's `domains` lists**,
   over https, refused at the call, not at build. A wildcard never reaches
-  the local network. Set `timeout` on anything optional: a fan-out shares one
+  the local network: name the host, or declare `"local"` (extension API 36)
+  for gear whose address only the operator knows. Set `timeout` on anything optional: a fan-out shares one
   time budget across every extension in the category.
 - **The key-value store is session memory.** A runtime restart (an extension
   installed, enabled or disabled) clears it. Preferences go through

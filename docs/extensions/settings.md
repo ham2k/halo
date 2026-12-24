@@ -82,7 +82,9 @@ registration), an account's `kvKey` and an assistant's `key`, and keeps every pa
 under its owning extension. A `dataFile` key may also continue with `-`
 (`w7abc-lakes-all`), except into the key of another extension the operator
 has installed, and holds only lowercase letters, digits, `-` and `_`. Every
-key is a string; anything else is refused at registration.
+key is a string; anything else is refused at registration. A hook in any
+other category is held to your key too, continued with `-` or `_`
+([How hooks work](hooks.md)).
 
 ## Tier 1: `SimpleSettingsPanel`
 
@@ -280,11 +282,12 @@ the extra property without a cast.
 ## Reading and writing settings
 
 - `host.getSettings()` answers the whole read view: the app's resolved core
-  values and every extension's own group under `extensions`, keyed
-  `extension_<key>`. Settings are not secrets, and reading is unrestricted;
-  credentials are absent by design.
+  values and your extension's groups under `extensions`, keyed
+  `extension_<key>`. Settings are not secrets, and the app's are every
+  extension's to read; credentials are absent by design.
 - `host.setSettings({ key: value })` writes into your own group only. Core
-  settings and other extensions' groups are read-only.
+  settings are read-only, and another extension's groups are neither read
+  nor written.
 
 A Tier 1 panel's fields show in its own group, `extension_<panelKey>`, so a
 hook reads them back through `getSettings()`. A field the operator has not

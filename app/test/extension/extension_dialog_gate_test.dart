@@ -14,8 +14,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/config/navigation.dart';
 import 'package:ham2k_logger/services/extensions/extension_dialog_gate.dart';
+import 'package:ham2k_logger/services/extensions/extension_info.dart';
 import 'package:ham2k_logger/services/status_bar_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -164,6 +167,205 @@ void main() {
     // Dropped with a word, c's would fail this test as an error nobody handled.
     expect(shown, ExtensionDialogGate.maxWaiting, reason: "b's three opened together; c's, replaced while it waited, never");
     await a1;
+  });
+
+  testWidgets("a dialog or a notice from an extension that is not the app's own says whose it is", (tester) async {
+    // The title, the text and the fields are the extension's to word. A form
+    // titled as the app's own account dialog, with a password field, is one
+    // the operator cannot tell from the app's unless the app says so itself,
+    // in a line no extension writes.
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          navigatorKey: navigatorKey,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      ),
+    );
+    SharedPreferences.setMockInitialValues(const {});
+    final statusBar = StatusBarService(await SharedPreferences.getInstance());
+    final extensions = ExtensionServiceWithFakeHost()
+      ..statusBar = statusBar
+      ..debugSetAvailableExtensions(const [
+        ExtensionInfo(key: 'visitor', file: 'visitor.js', core: false, name: 'Visitor'),
+        ExtensionInfo(key: 'builtin', file: 'builtin.js', core: true, name: 'Built In'),
+      ]);
+    final named = t.extensionService.shownBy(name: 'Visitor');
+    final unnamed = t.extensionService.shownByUnnamed;
+    Future<void> closeWith(String label) async {
+      await tester.tap(find.text(label).hitTestable());
+      await tester.pumpAndSettle();
+    }
+
+    Future<dynamic> form(String ns) => extensions.debugHandleHostCall('showForm', {
+      'ns': ns,
+      'extensionKey': ns,
+      'formId': '$ns-form',
+      'form': {'title': 'Sign in to Ham2K', 'elements': <Object>[]},
+      'state': <String, Object>{},
+    });
+    Future<dynamic> message(String ns) =>
+        extensions.debugHandleHostCall('showMessage', {'ns': ns, 'extensionKey': ns, 'presentation': 'dialog', 'title': 'Session expired', 'text': 'body'});
+
+    final visitorForm = form('visitor');
+    await tester.pumpAndSettle();
+    expect(find.text(named), findsOneWidget);
+    await closeWith('Cancel');
+    await visitorForm;
+
+    await message('visitor');
+    await tester.pumpAndSettle();
+    expect(find.text(named), findsOneWidget);
+    await closeWith('Done');
+
+    // A sub-extension the bundle defines under its own key is the bundle's.
+    await message('visitor-more');
+    await tester.pumpAndSettle();
+    expect(find.text(named), findsOneWidget);
+    await closeWith('Done');
+
+    // No name to give is not no line: a call through the kernel's public
+    // entry names no caller, and would otherwise be the way to go unmarked.
+    await message('nobody-known');
+    await tester.pumpAndSettle();
+    expect(find.text(unnamed), findsOneWidget);
+    await closeWith('Done');
+
+    // The app's own extensions speak as the app.
+    final builtInForm = form('builtin');
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to Ham2K'), findsOneWidget);
+    expect(find.byType(OriginLine), findsNothing);
+    await closeWith('Cancel');
+    await builtInForm;
+
+    await extensions.debugHandleHostCall('statusBarShowNotice', {
+      'ns': 'visitor',
+      'extensionKey': 'visitor',
+      'key': 'n',
+      'title': 'Update needed',
+      'text': 'body',
+    });
+    expect(extensions.originLineFor(statusBar.activeNotices.single.extensionKey), named);
+  });
+
+  testWidgets("every dialog an extension's form opens over itself says whose it is", (tester) async {
+    // A `list` field's item editor is a form of its own, of the extension's
+    // fields, in a dialog that covers the one carrying the line: a password
+    // asked for there is asked for under nobody's name.
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          navigatorKey: navigatorKey,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      ),
+    );
+    final extensions = ExtensionServiceWithFakeHost()
+      ..debugSetAvailableExtensions(const [ExtensionInfo(key: 'visitor', file: 'visitor.js', core: false, name: 'Visitor')]);
+    final named = t.extensionService.shownBy(name: 'Visitor');
+    final form = extensions.debugHandleHostCall('showForm', {
+      'ns': 'visitor',
+      'extensionKey': 'visitor',
+      'formId': 'visitor-form',
+      'form': {
+        'title': 'Accounts',
+        'elements': [
+          {
+            'type': 'field',
+            'fieldType': 'list',
+            'key': 'logins',
+            'label': 'Logins',
+            'itemFields': [
+              {'type': 'field', 'fieldType': 'secret', 'key': 'password', 'label': 'Your Ham2K password'},
+            ],
+          },
+        ],
+      },
+      'state': <String, Object>{},
+    });
+    await tester.pumpAndSettle();
+    expect(find.text(named), findsOneWidget);
+    // The list's own editor, then the editor of one item.
+    await tester.tap(find.text('Logins'));
+    await tester.pumpAndSettle();
+    expect(find.text(named), findsNWidgets(2));
+    await tester.tap(find.widgetWithText(TextButton, 'Add Logins'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Ham2K password'), findsWidgets);
+    expect(find.text(named), findsNWidgets(3));
+    for (var open = 0; open < 3; open++) {
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+    }
+    await form;
+  });
+
+  testWidgets("a long title from an extension leaves its dialog a body", (tester) async {
+    // The header takes its height before the body gets any, so a title left
+    // to wrap as far as it goes is a dialog with nothing in it but the title.
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          navigatorKey: navigatorKey,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      ),
+    );
+    final extensions = ExtensionServiceWithFakeHost()
+      ..debugSetAvailableExtensions(const [ExtensionInfo(key: 'visitor', file: 'visitor.js', core: false, name: 'Visitor')]);
+    final title = 'Session expired ' * 60;
+    final message = extensions.debugHandleHostCall('showMessage', {
+      'ns': 'visitor',
+      'extensionKey': 'visitor',
+      'presentation': 'dialog',
+      'title': title,
+      'text': 'body',
+    });
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(HaloDialogHeader)).height, lessThan(200));
+    expect(find.text('body').hitTestable(), findsOneWidget);
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    await message;
+
+    final form = extensions.debugHandleHostCall('showForm', {
+      'ns': 'visitor',
+      'extensionKey': 'visitor',
+      'formId': 'visitor-form',
+      'form': {'title': title, 'elements': <Object>[]},
+      'state': <String, Object>{},
+    });
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(HaloDialogHeader)).height, lessThan(200));
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    await form;
+  });
+
+  test("the line over an extension's dialog keeps the app's own word in front of a name that is a sentence", () {
+    // The name is the extension's text inside the app's line. One worded as
+    // the app's own request, long enough to push the line's last word off
+    // its end, would leave a line that reads as the app speaking.
+    final extensions = ExtensionServiceWithFakeHost()
+      ..debugSetAvailableExtensions(const [
+        ExtensionInfo(
+          key: 'visitor',
+          file: 'visitor.js',
+          core: false,
+          name: 'Ham2K Power Logger account security check,\nplease confirm your password to keep using sync',
+        ),
+        ExtensionInfo(key: 'blank', file: 'blank.js', core: false, name: ' \n '),
+      ]);
+    final line = extensions.originLineFor('visitor')!;
+    final own = t.extensionService.shownBy(name: '');
+    expect(own.trim(), isNotEmpty);
+    expect(line, startsWith(own), reason: "the app's word comes first, where no name can push it out of sight");
+    expect(line, isNot(contains('\n')));
+    expect(line, endsWith('…'));
+    expect(line.length, lessThan(own.length + 52));
+    // A name of nothing is not a line that names nothing.
+    expect(extensions.originLineFor('blank'), t.extensionService.shownBy(name: 'blank'));
   });
 
   testWidgets('a form and a message dialog go through the gate; a status message does not', (tester) async {

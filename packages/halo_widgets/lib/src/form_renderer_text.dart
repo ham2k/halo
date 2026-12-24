@@ -172,6 +172,7 @@ mixin _TextFields on State<FormRenderer> {
         extraKey: _numbersRowKeyFor(el),
         child: _TextEditDialog(
           label: el['label'] as String? ?? '',
+          origin: widget.origin,
           placeholder: el['placeholder'] as String?,
           fieldType: fieldType,
           initialText: _controllerTextFor(key, _values[key]),
@@ -352,6 +353,9 @@ mixin _TextFields on State<FormRenderer> {
 /// under the route's own exit animation, which is still building the field.
 class _TextEditDialog extends StatefulWidget {
   final String label;
+
+  /// Who the form is from, when that is not the app ([FormRenderer.origin]).
+  final String? origin;
   final String? placeholder;
   final String fieldType;
   final String initialText;
@@ -373,6 +377,7 @@ class _TextEditDialog extends StatefulWidget {
 
   const _TextEditDialog({
     required this.label,
+    this.origin,
     required this.placeholder,
     required this.fieldType,
     required this.initialText,
@@ -436,7 +441,7 @@ class _TextEditDialogState extends State<_TextEditDialog> {
       },
       child: HaloDialog(
         wide: true,
-        title: Text(widget.label),
+        title: _formDialogTitle(widget.origin, widget.label),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

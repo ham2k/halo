@@ -3,7 +3,7 @@
 //
 // Where `host.fetch` may not go on a wildcard grant: the local network, which
 // a `*` entry never means, and which an extension reaches only by naming the
-// host itself or under developer mode. Driven through the REAL kernel by a
+// host itself, by the `local` entry, or under developer mode. Driven through the REAL kernel by a
 // probe bundle, with the network stubbed below the host's own checks.
 
 import 'dart:async';
@@ -130,6 +130,40 @@ void main() {
       expect(r.sent.map((u) => u.host), ['192.168.1.10', 'radio.local']);
     });
 
+    // Gear whose address only the operator knows: the entry is what the
+    // install screen showed, so it reaches every local form — and, being
+    // about the local network, nothing past the router.
+    test('the "local" entry, for every local address and no public one', () async {
+      final r = recording();
+      final h = await hostWith(r.client, domains: ['local']);
+      for (final host in ['192.168.1.10', '10.0.0.1', '127.0.0.1', '169.254.1.1', '[::1]', '[fd00::1]', 'localhost', 'rotator.local']) {
+        expect(((await fetch(h, 'https://$host/status')) as Map)['body'], 'reached', reason: host);
+      }
+      await expectLater(fetch(h, 'https://api.example/x'), refused('is not in extension'));
+      expect(r.sent.map((u) => u.host), isNot(contains('api.example')));
+      expect(r.sent, hasLength(8));
+    });
+
+    test('"local" beside a wildcard follows a public host that redirects to a local address', () async {
+      // Refused on a wildcard alone (above). With the local network granted
+      // the extension could have asked for that address outright.
+      final sent = <Uri>[];
+      final client = MockClient((request) async {
+        sent.add(request.url);
+        return request.url.host == 'api.example' ? http.Response('', 302, headers: {'location': 'https://192.168.1.1/status'}) : http.Response('reached', 200);
+      });
+      final h = await hostWith(client, domains: ['*', 'local']);
+      expect(((await fetch(h, 'https://api.example/start')) as Map)['body'], 'reached');
+      expect(sent.map((u) => u.host), ['api.example', '192.168.1.1']);
+    });
+
+    test('the "local" entry does not open plain http', () async {
+      final r = recording();
+      final h = await hostWith(r.client, domains: ['local']);
+      await expectLater(fetch(h, 'http://192.168.1.10/status'), refused('is not https'));
+      expect(r.sent, isEmpty);
+    });
+
     test('developer mode, for as long as it is on', () async {
       final r = recording();
       final h = await hostWith(r.client, developerMode: true);
@@ -143,17 +177,23 @@ void main() {
   });
 
   group('which transport a hop takes', () {
-    test('guarded unless developer mode, or a host the extension named itself', () {
+    test('guarded unless developer mode, a host the extension named itself, or the local network granted', () {
       // The guarded transport refuses a local answer at the socket, so the
       // plain one must carry exactly what the rule consents to: a host named
       // in `domains` is consent to that name wherever it resolves — a server
       // behind split DNS is what naming it is for — and a wildcard match is
-      // consent to nothing in particular.
-      bool guarded({bool dev = false, bool named = false}) => fetchHopGuarded(developerMode: dev, namedHost: named);
-      expect(guarded(), isTrue, reason: 'a wildcard match');
-      expect(guarded(named: true), isFalse, reason: 'a host named in domains, public or local');
-      expect(guarded(dev: true), isFalse);
-      expect(guarded(dev: true, named: true), isFalse);
+      // consent to nothing in particular. The `local` entry is consent to
+      // every local answer, so under it no hop is guarded, the wildcard's
+      // included: guarded, a granted `rotator.lan` would be refused at the
+      // socket for resolving to exactly what was granted.
+      bool guarded(List<String> domains, String host, {bool dev = false}) =>
+          fetchHopGuarded(developerMode: dev, reachesLocal: allowlistReachesLocal(domains, host));
+      expect(guarded(['*'], 'api.example'), isTrue, reason: 'a wildcard match');
+      expect(guarded(['api.example'], 'api.example'), isFalse, reason: 'a host named in domains, public or local');
+      expect(guarded(['*', 'local'], '192.168.1.10'), isFalse, reason: 'a local host under the local grant');
+      expect(guarded(['*', 'local'], 'api.example'), isFalse, reason: 'a public name, which may answer locally under the local grant');
+      expect(guarded(['*.local'], 'radio.local'), isTrue, reason: 'a wildcard that matches a local name is still a wildcard');
+      expect(guarded(['*'], 'api.example', dev: true), isFalse);
     });
   });
 

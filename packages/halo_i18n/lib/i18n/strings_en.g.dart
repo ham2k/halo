@@ -377,6 +377,9 @@ class Translations$extensionsPanel$en {
 	/// en: 'Devices on your local network, over a live connection'
 	String get canHoldLocalConnection => 'Devices on your local network, over a live connection';
 
+	/// en: 'Devices on your local network'
+	String get canReachLocalNetwork => 'Devices on your local network';
+
 	/// en: '${program} on your local network, to listen for what it sends'
 	String canHearProgram({required Object program}) => '${program} on your local network, to listen for what it sends';
 
@@ -433,6 +436,21 @@ class Translations$extensionsPanel$en {
 
 	/// en: 'It asks for nothing outside the app.'
 	String get noCapabilities => 'It asks for nothing outside the app.';
+
+	/// en: 'Like every extension, it can also use'
+	String get alwaysCan => 'Like every extension, it can also use';
+
+	/// en: 'Your logs, to read every operation and every contact in them'
+	String get alwaysLogs => 'Your logs, to read every operation and every contact in them';
+
+	/// en: 'Your callsign, name, email and settings, to read them'
+	String get alwaysProfile => 'Your callsign, name, email and settings, to read them';
+
+	/// en: 'Dialogs, messages and notices of its own, each marked with its name'
+	String get alwaysDialogs => 'Dialogs, messages and notices of its own, each marked with its name';
+
+	/// en: 'This extension is not from the Ham2K catalog, and nobody at Ham2K has reviewed it. Install it only if you trust where it came from.'
+	String get notFromCatalog => 'This extension is not from the Ham2K catalog, and nobody at Ham2K has reviewed it. Install it only if you trust where it came from.';
 
 	/// en: 'Extensions run sandboxed: no access to your files, and no network beyond what is listed here.'
 	String get sandboxNote => 'Extensions run sandboxed: no access to your files, and no network beyond what is listed here.';
@@ -3160,6 +3178,12 @@ class Translations$extensionService$en {
 
 	/// en: '${describe} · ${extension}'
 	String commandDescribeBy({required Object describe, required Object extension}) => '${describe} · ${extension}';
+
+	/// en: 'Extension: ${name}'
+	String shownBy({required Object name}) => 'Extension: ${name}';
+
+	/// en: 'From an extension'
+	String get shownByUnnamed => 'From an extension';
 
 	/// en: 'Reports can't be sent right now'
 	String get reportUnavailable => 'Reports can\'t be sent right now';
@@ -14905,6 +14929,7 @@ extension on Translations {
 			'extensionsPanel.canReach' => 'This extension can contact',
 			'extensionsPanel.canHoldConnection' => ({required Object host}) => '${host}, over a live connection',
 			'extensionsPanel.canHoldLocalConnection' => 'Devices on your local network, over a live connection',
+			'extensionsPanel.canReachLocalNetwork' => 'Devices on your local network',
 			'extensionsPanel.canHearProgram' => ({required Object program}) => '${program} on your local network, to listen for what it sends',
 			'extensionsPanel.canSendProgram' => ({required Object program}) => '${program} on your local network, to send it messages',
 			'extensionsPanel.canHearAndSendProgram' => ({required Object program}) => '${program} on your local network, to listen for what it sends and send it messages',
@@ -14924,6 +14949,11 @@ extension on Translations {
 			'extensionsPanel.canLogQsos' => 'Your log, to add contacts to the operation you are in, on its own',
 			'extensionsPanel.canCapture' => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'It asks for nothing outside the app.',
+			'extensionsPanel.alwaysCan' => 'Like every extension, it can also use',
+			'extensionsPanel.alwaysLogs' => 'Your logs, to read every operation and every contact in them',
+			'extensionsPanel.alwaysProfile' => 'Your callsign, name, email and settings, to read them',
+			'extensionsPanel.alwaysDialogs' => 'Dialogs, messages and notices of its own, each marked with its name',
+			'extensionsPanel.notFromCatalog' => 'This extension is not from the Ham2K catalog, and nobody at Ham2K has reviewed it. Install it only if you trust where it came from.',
 			'extensionsPanel.sandboxNote' => 'Extensions run sandboxed: no access to your files, and no network beyond what is listed here.',
 			'extensionsPanel.installAction' => 'Install',
 			'extensionsPanel.updateAction' => 'Update',
@@ -15329,14 +15359,14 @@ extension on Translations {
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
+			_ => null,
+		} ?? switch (path) {
 			'operation.titleAt' => ({required Object value}) => 'at ${value}',
 			'operation.segmentNow' => ({required Object description}) => 'Now ${description}',
 			'operation.testOperationSuffix' => 'Testing',
 			'operation.menu.showRstFields' => 'Show RST fields',
 			'operation.menu.showStateField' => 'Show State field',
 			'operation.menu.showGridField' => 'Show Grid field',
-			_ => null,
-		} ?? switch (path) {
 			'operation.menu.showOptionalFields' => 'Show optional logging fields',
 			'operation.menu.includeOurExchange' => 'Include our exchange in logging fields',
 			'operation.menu.showDeletedQsos' => 'Show deleted QSOs',
@@ -15843,14 +15873,14 @@ extension on Translations {
 			'map.unavailable' => 'The map isn\'t available right now.',
 			'map.qthPopupTitle' => ({required Object grid}) => 'QTH: ${grid}',
 			'map.distanceKm' => ({required Object distance}) => '${distance} km',
+			_ => null,
+		} ?? switch (path) {
 			'map.distanceMiles' => ({required Object distance}) => '${distance} mi',
 			'map.flat' => 'Flat',
 			'map.globe' => 'Globe',
 			'map.zoomIn' => 'Zoom in',
 			'map.zoomOut' => 'Zoom out',
 			'map.resetNorth' => 'Reset to north up',
-			_ => null,
-		} ?? switch (path) {
 			'map.postcard.button' => 'Operation Postcard',
 			'map.postcard.title' => ({required Object title}) => 'Postcard for ${title}',
 			'map.postcard.portrait' => 'Portrait',
@@ -16357,14 +16387,14 @@ extension on Translations {
 			'settings.logging.bands' => 'Preferred Bands',
 			'settings.logging.modes' => 'Preferred Modes',
 			'settings.catServer.title' => 'CAT Server',
+			_ => null,
+		} ?? switch (path) {
 			'settings.catServer.description' => 'Allow other apps (WSJT-X, loggers, etc) to control the radio through Ham2K Power Logger.',
 			'settings.catServer.protocol' => 'Protocol',
 			'settings.catServer.protocolOpts.off' => 'Disabled',
 			'settings.catServer.protocolOpts.rigctld' => 'Hamlib rigctld',
 			'settings.catServer.protocolOpts.flrig' => 'flrig',
 			'settings.catServer.protocolOpts.hrd' => 'Ham Radio Deluxe®',
-			_ => null,
-		} ?? switch (path) {
 			'settings.catServer.protocolOpts.n3fjp' => 'N3FJP',
 			'settings.catServer.port' => 'Port',
 			'settings.catServer.openAccess' => 'Open access',
@@ -16871,14 +16901,14 @@ extension on Translations {
 			'settings.syncPanel.countsServer' => ({required Object qsos, required Object operations}) => 'Server: ${qsos} · ${operations}',
 			'settings.syncPanel.countsLocalChecking' => 'This device: checking…',
 			'settings.syncPanel.countsServerChecking' => 'Server: checking…',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.countsServerUnavailable' => 'Server: not available',
 			'settings.syncPanel.replaceDialogBody' => ({required Object operations, required Object qsos}) => 'This backs up and clears ${operations} and ${qsos} from this device, then downloads the account\'s data instead. The backup stays in this device\'s database.',
 			'settings.syncPanel.replace' => 'Replace',
 			'settings.syncPanel.pendingBannerTitle' => 'New Ham2K Log Filer account detected',
 			'settings.syncPanel.pendingBannerBody' => 'Keep this device\'s existing operations and QSOs and merge them into the account, or replace them with the account\'s data (a backup stays on this device either way).',
 			'settings.syncPanel.combine' => 'Combine',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.authIssueTitle' => 'Sync can\'t connect',
 			'settings.syncPanel.authIssueText' => 'Ham2K Log Filer keeps rejecting this device. Check your callsign in Sync settings.',
 			'settings.syncPanel.stuckTitle' => ({required Object time}) => 'Log not backed up since ${time}',
@@ -17385,14 +17415,14 @@ extension on Translations {
 			'settings.station.guohetecTroubleshooting' => 'The Q900 has two CAT protocols, and this entry uses its native one rather than the FT-817 imitation. Pick **Guohetec Q900** here, not an FT-817 — the imitation supports fewer commands, and the radio does not say which one it is using.\n\n- **The USB-C cable is the CAT link**, and it connects the sound card too. Speed does not matter on it; the port ignores whatever it is set to.\n- **Never let anything raise RTS or DTR on this port.** On a serial cable those lines are PTT and keying.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **A second-generation radio behaves differently** from a first. Long press Menu, then About: HW 2.0 is the second generation.\n\nThis driver was written from the manufacturer\'s published protocol and has not been run against one of these radios. If it half-works, that is worth reporting.',
 			'settings.station.thetisTroubleshootingTitle' => 'If the radio does not connect, or connects but does not follow',
 			'settings.station.thetisTroubleshooting' => 'This connects to **Thetis**, the program that runs the radio, not to the radio itself: an ANAN has no CAT of its own.\n\n- **Thetis\'s CAT server must be running.** In Thetis, Setup → Serial/Network/Midi CAT → Network, check **Server Running**. It is not the TCI server, which is a different thing.\n- **Port** is 13013 unless you changed it there.\n- **From another computer**, Thetis\'s server must listen on its network address rather than 127.0.0.1, and its firewall must let the port through.\n- **Rated power** is what full drive puts out: 100 W on most ANANs, 200 W on the 8000DLE, 10 W on the 10E. The app sets power as a share of it.\n- **CW messages go out through Thetis\'s CWX keyer.** If one does not, open the CWX window in Thetis and try again.\n\nThis entry was written from Thetis\'s published CAT reference and has not been run against a radio. If it half-works, that is worth reporting.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.tciTroubleshootingTitle' => 'If the radio does not connect, or connects but does not follow',
 			'settings.station.thetisTciTroubleshooting' => 'This connects to **Thetis**, the program that runs the radio, over **TCI**, not to the radio itself: an ANAN has no CAT of its own. Thetis\'s **TCI server** must be running; it is set up in Thetis\'s Setup, apart from its TCP/IP CAT server. The band scope needs Thetis 2.10.3.13 or later.',
 			'settings.station.expertSdrTciTroubleshooting' => 'This connects to **ExpertSDR3**, the program that runs the radio, over **TCI**. ExpertSDR3\'s **TCI server** must be turned on in its settings.',
 			'settings.station.tciTroubleshooting' => '- **Port** is 50001 unless you changed it there. ExpertSDR2 used 40001.\n- **From another computer**, the server must listen on its network address rather than 127.0.0.1, and its firewall must let the port through.\n- **Rated power** is what full drive puts out. The app sets power as a share of it.\n\nThis entry was written from the TCI specification and has not been run against a radio. If it half-works, that is worth reporting.',
 			'settings.station.yaesuTroubleshootingTitle' => 'If the radio connects but shows no frequency',
 			'settings.station.yaesuTroubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low. On a Digirig, SignaLink or most home-brew cables that same line is PTT, so raising it would key your transmitter. On the radio\'s own USB port, **Hold RTS high** under Advanced Settings is the alternative. Where that setting lives differs by model (menu **05-08** on an FT-891).\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n- **Modes follow the FT-891\'s table.** Most of the Yaesu line matches it, but a radio that numbers its modes differently will show and set the wrong one for those. The frequency is unaffected.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.ftdx3000Troubleshooting' => '**Menu 037 CAT SELECT must be USB** for CAT over the radio\'s USB port; set to RS232C, CAT is on the jack on the back.\n\nThis entry was written from published CAT documentation and has not been run against an FTDX3000. If it half-works, that is worth reporting.',
 			'settings.station.yaesuRs232Troubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **The CAT jack is RS-232.** It needs a USB-to-serial adapter and a straight-through DB-9 cable — a null-modem cable swaps the lines, and the radio never receives a thing.\n- **CAT RTS must be OFF at the radio.** With it on, the radio waits for a handshake line the app keeps low unless **Hold RTS high** is on under Advanced Settings.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.\n\nThis entry was written from published CAT documentation and has not been run against one of these radios. If it half-works, that is worth reporting.',
 			'settings.station.yaesuUsbTroubleshooting' => 'The radio is receiving commands but not responding. Almost always one of:\n\n- **Use the first of the radio\'s two USB ports.** CAT is normally on the first (the **Enhanced** COM port on Windows); the second (**Standard**) is for PTT and keying. The picker points at the first wherever it can tell the two apart.\n- **CAT RTS off at the radio, or Hold RTS high on.** With the radio\'s **CAT RTS** menu on, it stays silent while RTS is low — it may answer once as the port opens, then nothing. Picking the radio\'s own USB port turns on **Hold RTS high** under Advanced Settings. On a Digirig, SignaLink or most home-brew cables RTS is PTT, and holding it high keys your transmitter: turn CAT RTS off at the radio instead.\n- **Speed must match** the radio\'s CAT RATE menu. With a mismatch, the radio sends back garbage or nothing, and never an error.\n- **Another app may hold the port**: WSJT-X, fldigi and rigctld all keep it open.',
@@ -17899,14 +17929,14 @@ extension on Translations {
 			'settings.developer.idleMetricsAverages' => 'Idle avg:',
 			'settings.developer.idleMetricsWindow' => ({required Object seconds, required Object percent}) => '${seconds}s ${percent}%',
 			'settings.developer.experimentsEnabled' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} enabled', other: '${count} enabled', ), 
+			_ => null,
+		} ?? switch (path) {
 			'settings.developer.patchTrack' => 'Code Push Track',
 			'settings.developer.patchTrackDescription' => 'Which over-the-air code push ring this device follows. More adventurous rings get fixes earlier, less tested. Code pushes apply on the next restart.',
 			'settings.developer.trackStable' => 'Stable',
 			'settings.developer.trackUnstable' => 'Unstable',
 			'settings.developer.trackBleeding' => 'Bleeding',
 			'settings.developer.checkingTrack' => ({required Object track}) => 'Checking "${track}" for a code push…',
-			_ => null,
-		} ?? switch (path) {
 			'settings.developer.patchDownloaded' => 'Code push downloaded — restart the app to apply it.',
 			'settings.developer.noNewPatch' => ({required Object track}) => 'No new code push on "${track}".',
 			'settings.developer.noPatchInstalled' => 'No code push installed — running the release binary.',
@@ -18377,6 +18407,8 @@ extension on Translations {
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',
 			'extensionService.commandDescribeBy' => ({required Object describe, required Object extension}) => '${describe} · ${extension}',
+			'extensionService.shownBy' => ({required Object name}) => 'Extension: ${name}',
+			'extensionService.shownByUnnamed' => 'From an extension',
 			'extensionService.reportUnavailable' => 'Reports can\'t be sent right now',
 			'extensionService.stashUnavailable' => 'Ham2K’s File Stash can’t be reached right now',
 			'extensionService.activitySearchSourcesFailed' => ({required Object names}) => '${names} didn\'t answer the activity search, so some results may be missing.',
@@ -18411,6 +18443,8 @@ extension on Translations {
 			'versionLabel.build' => ({required Object build}) => 'build ${build}',
 			'notices.emptyHistory' => 'No notices yet',
 			'notices.webStorageInMemory' => 'This browser could not provide persistent storage — the log lives in memory only and will be LOST when this tab closes. Use a current Chrome, Firefox, Safari or Edge.',
+			_ => null,
+		} ?? switch (path) {
 			'notices.webStorageUnreliable' => 'This browser is using fallback storage that is not safe with multiple tabs — keep a single tab open, and keep sync on.',
 			'notices.logFromNewerBuildTitle' => 'This log needs a newer version',
 			'notices.logFromNewerBuild' => ({required Object storage, required Object understood, required Object location}) => 'Your log was written by a newer version of this app (storage version ${storage}; this one understands ${understood}), so it cannot be opened, and new contacts will not be saved. Install the newer version again — or, if you meant to run this build, point it at a different data folder. The log is in ${location}',
@@ -18419,8 +18453,6 @@ extension on Translations {
 			'notices.unfinishedImportTitle' => 'An import did not finish',
 			'notices.unfinishedImport' => ({required Object filename, required Object total}) => 'This app closed before it finished importing ${filename}, so some of its ${total} contacts may be missing. Import the file again to add the rest: the contacts already in the log are matched, not added twice.',
 			'notices.quitDuringImportTitle' => 'An import is still running',
-			_ => null,
-		} ?? switch (path) {
 			'notices.quitDuringImport' => ({required Object filename, required Object written, required Object total}) => '${filename} is still being imported (${written} of ${total} contacts). Quitting now stops the import there.',
 			'notices.quitDuringImportKeep' => 'Keep importing',
 			'notices.quitDuringImportQuit' => 'Quit anyway',

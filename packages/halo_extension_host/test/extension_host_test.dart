@@ -797,19 +797,14 @@ __halo.defineExtension({
     expect(operationSummary['bandsAndModes']['total'], 3);
   });
 
-  // The extension's own bound entry, and the caller-named one an SDK before
-  // 1.12.6 reaches on `__polo`.
-  for (final (label, showForm, api) in [('its own', 'api.showForm', null), ('on __polo', 'globalThis.__polo.host.showForm', 15)]) {
-    test('form hooks: getDefinition, validateField, transformField, and dynamic showForm ($label)', () async {
-      ExtensionHost? host;
-      host = await ExtensionHost.start(
-        kernelSource: bundleSource('kernel'),
-        extensions: [
-          ExtensionBundle(
-            key: 'form-test-extension',
-            api: api,
-            source:
-                '''
+  test('form hooks: getDefinition, validateField, transformField, and dynamic showForm', () async {
+    ExtensionHost? host;
+    host = await ExtensionHost.start(
+      kernelSource: bundleSource('kernel'),
+      extensions: [
+        ExtensionBundle(
+          key: 'form-test-extension',
+          source: '''
 __halo.defineExtension({
   key: 'form-test-extension',
   name: 'Form Test Extension',
@@ -851,7 +846,7 @@ __halo.defineExtension({
       key: 'trigger',
       hook: {
         runDynamicForm: async function (args) {
-          const result = await $showForm({
+          const result = await api.showForm({
             title: 'Dynamic Form',
             elements: [
               {
@@ -876,130 +871,129 @@ __halo.defineExtension({
   },
 })
 ''',
-          ),
-        ],
-        useIsolate: false,
-        onHostCall: (method, params) async {
-          if (method == 'showForm') {
-            expect(params['formId'], startsWith('dynamic:'));
-            final form = params['form'] as Map;
-            expect(form['title'], 'Dynamic Form');
-            final elements = form['elements'] as List;
-            expect(elements[0]['key'], 'call');
+        ),
+      ],
+      useIsolate: false,
+      onHostCall: (method, params) async {
+        if (method == 'showForm') {
+          expect(params['formId'], startsWith('dynamic:'));
+          final form = params['form'] as Map;
+          expect(form['title'], 'Dynamic Form');
+          final elements = form['elements'] as List;
+          expect(elements[0]['key'], 'call');
 
-            final formId = params['formId'] as String;
+          final formId = params['formId'] as String;
 
-            final validationResult = await host?.invokeHook(
-              'form',
-              key: formId,
-              method: 'validateField',
-              args: {
-                'fieldKey': 'call',
-                'value': 'ki',
-                'state': {'call': 'ki'},
-              },
-            );
-            expect(validationResult, 'Short call');
+          final validationResult = await host?.invokeHook(
+            'form',
+            key: formId,
+            method: 'validateField',
+            args: {
+              'fieldKey': 'call',
+              'value': 'ki',
+              'state': {'call': 'ki'},
+            },
+          );
+          expect(validationResult, 'Short call');
 
-            final validationResultOk = await host?.invokeHook(
-              'form',
-              key: formId,
-              method: 'validateField',
-              args: {
-                'fieldKey': 'call',
-                'value': 'ki2d',
-                'state': {'call': 'ki2d'},
-              },
-            );
-            expect(validationResultOk, isNull);
+          final validationResultOk = await host?.invokeHook(
+            'form',
+            key: formId,
+            method: 'validateField',
+            args: {
+              'fieldKey': 'call',
+              'value': 'ki2d',
+              'state': {'call': 'ki2d'},
+            },
+          );
+          expect(validationResultOk, isNull);
 
-            final transformed = await host?.invokeHook(
-              'form',
-              key: formId,
-              method: 'transformField',
-              args: {
-                'fieldKey': 'call',
-                'value': 'ki2d',
-                'state': {'call': 'ki2d'},
-              },
-            );
-            expect(transformed, 'KI2D');
+          final transformed = await host?.invokeHook(
+            'form',
+            key: formId,
+            method: 'transformField',
+            args: {
+              'fieldKey': 'call',
+              'value': 'ki2d',
+              'state': {'call': 'ki2d'},
+            },
+          );
+          expect(transformed, 'KI2D');
 
-            final onChangeResult = await host?.invokeHook(
-              'form',
-              key: formId,
-              method: 'onChangeField',
-              args: {
-                'fieldKey': 'call',
-                'value': 'update',
-                'state': {'call': 'update'},
-              },
-            );
-            expect(onChangeResult, {'otherField': 'W1AW'});
+          final onChangeResult = await host?.invokeHook(
+            'form',
+            key: formId,
+            method: 'onChangeField',
+            args: {
+              'fieldKey': 'call',
+              'value': 'update',
+              'state': {'call': 'update'},
+            },
+          );
+          expect(onChangeResult, {'otherField': 'W1AW'});
 
-            return {'call': transformed};
-          }
-          return null;
-        },
-      );
-      addTearDown(host.dispose);
+          return {'call': transformed};
+        }
+        return null;
+      },
+    );
+    addTearDown(host.dispose);
 
-      final def = await host.invokeHook('form', key: 'test-form', method: 'getDefinition', args: {});
-      expect(def['title'], 'Test Static Form');
-      expect(def['elements'][0]['key'], 'name');
+    final def = await host.invokeHook('form', key: 'test-form', method: 'getDefinition', args: {});
+    expect(def['title'], 'Test Static Form');
+    expect(def['elements'][0]['key'], 'name');
 
-      final err1 = await host.invokeHook(
-        'form',
-        key: 'test-form',
-        method: 'validateField',
-        args: {
-          'fieldKey': 'name',
-          'value': '',
-          'state': {'name': ''},
-        },
-      );
-      expect(err1, 'Name cannot be empty');
+    final err1 = await host.invokeHook(
+      'form',
+      key: 'test-form',
+      method: 'validateField',
+      args: {
+        'fieldKey': 'name',
+        'value': '',
+        'state': {'name': ''},
+      },
+    );
+    expect(err1, 'Name cannot be empty');
 
-      final err2 = await host.invokeHook(
-        'form',
-        key: 'test-form',
-        method: 'validateField',
-        args: {
-          'fieldKey': 'name',
-          'value': 'John',
-          'state': {'name': 'John'},
-        },
-      );
-      expect(err2, isNull);
+    final err2 = await host.invokeHook(
+      'form',
+      key: 'test-form',
+      method: 'validateField',
+      args: {
+        'fieldKey': 'name',
+        'value': 'John',
+        'state': {'name': 'John'},
+      },
+    );
+    expect(err2, isNull);
 
-      final trans = await host.invokeHook(
-        'form',
-        key: 'test-form',
-        method: 'transformField',
-        args: {
-          'fieldKey': 'name',
-          'value': ' john ',
-          'state': {'name': ' john '},
-        },
-      );
-      expect(trans, 'JOHN');
+    final trans = await host.invokeHook(
+      'form',
+      key: 'test-form',
+      method: 'transformField',
+      args: {
+        'fieldKey': 'name',
+        'value': ' john ',
+        'state': {'name': ' john '},
+      },
+    );
+    expect(trans, 'JOHN');
 
-      final changeRes = await host.invokeHook(
-        'form',
-        key: 'test-form',
-        method: 'onChangeField',
-        args: {
-          'fieldKey': 'name',
-          'value': 'trigger',
-          'state': {'name': 'trigger'},
-        },
-      );
-      expect(changeRes, {'otherField': 'triggered'});
+    final changeRes = await host.invokeHook(
+      'form',
+      key: 'test-form',
+      method: 'onChangeField',
+      args: {
+        'fieldKey': 'name',
+        'value': 'trigger',
+        'state': {'name': 'trigger'},
+      },
+    );
+    expect(changeRes, {'otherField': 'triggered'});
 
-      final dynamicResult = await host.invokeHook('testTrigger', key: 'trigger', method: 'runDynamicForm', args: {});
-      expect(dynamicResult, {'call': 'KI2D'});
-    });
-  }
+    final dynamicResult = await host.invokeHook('testTrigger', key: 'trigger', method: 'runDynamicForm', args: {});
+    expect(dynamicResult, {'call': 'KI2D'});
+  });
 
   test('a hook answering something JSON cannot carry fails alone in a fan-out', () async {
     final host = await ExtensionHost.start(

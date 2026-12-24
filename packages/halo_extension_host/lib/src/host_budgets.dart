@@ -35,6 +35,23 @@ const kMaxKvKeysPerBundle = 10;
 /// that the entry's bound is one the name cannot slip past.
 const kMaxKvEntryChars = 4096;
 
+/// The most a bundle's settings may encode to once a `setSettings` has been
+/// merged in, in characters of JSON: the groups of every extension it
+/// defines, together. The app keeps every group in its preferences and reads
+/// them all at start, outside the engine's memory ceiling, so this bounds
+/// what a bundle may have it carry there — and a bundle defines as many
+/// extensions as it likes, so a bound on each group alone bounds nothing.
+const kMaxExtensionSettingsChars = 128 * 1024;
+
+/// The most one account's session may encode to, in characters of JSON. It
+/// is kept in the platform keychain, beside the credentials.
+const kMaxAccountSessionChars = 16 * 1024;
+
+/// The most accounts of one bundle that may each keep a session. An account's
+/// key is any name in its extension's namespace, so without a count the
+/// bound on one session is no bound on what a bundle keeps in the keychain.
+const kMaxAccountSessionsPerBundle = 32;
+
 /// So many admissions within a sliding span, on the real clock: a rate an
 /// extension is held to, where a count would only delay the same loop.
 class RateWindow {

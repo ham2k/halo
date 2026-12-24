@@ -21,6 +21,7 @@ mixin _ExtensionAccounts {
   Future<void>? get _starting;
   ExtensionKeychainValues get keychainValues;
   AccountKeyStore get accountKeys;
+  SettingsService? get settings;
 
   final FlutterSecureStorage _secureStorage = EditionSecureStorage();
 
@@ -271,9 +272,13 @@ mixin _ExtensionAccounts {
   Future<bool> _deleteAccountItem(String key, ({MacOsOptions mOptions, IOSOptions iOptions}) o) async {
     try {
       await _secureStorage.delete(key: key, mOptions: o.mOptions, iOptions: o.iOptions);
+      await _forgetAccountItemName(key);
       return true;
     } catch (e, st) {
-      if (isKeychainItemMissing(e)) return true;
+      if (isKeychainItemMissing(e)) {
+        await _forgetAccountItemName(key);
+        return true;
+      }
       // Reported, not only logged: a disconnect shows the account gone
       // whatever this answers, and an uninstall carries on past it, so a
       // credential the keychain kept would otherwise come back on the next
@@ -282,6 +287,10 @@ mixin _ExtensionAccounts {
       return false;
     }
   }
+
+  /// A session gone no longer counts against its bundle's
+  /// ([kMaxAccountSessionsPerBundle]).
+  Future<void> _forgetAccountItemName(String key) async => settings?.forgetExtensionSecretNames((name) => name == key);
 
   /// Copies every keychain item [from] owned onto [to] — the keychain half
   /// of what `SettingsService.copyExtensionRecords` does for prefs, and what

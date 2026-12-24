@@ -36,7 +36,7 @@ String newBridgeToken() {
 }
 
 /// The most bytes one `host.randomBytes` call may ask for; the SDK checks the
-/// same bound (extensions/sdk/src/index.ts).
+/// same bound (extensions/sdk/src/instance.ts).
 const kMaxRandomBytes = 4096;
 
 /// `host.randomBytes`: [length] bytes from [source], Base64 for the bridge.

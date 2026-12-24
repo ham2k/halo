@@ -32,13 +32,8 @@ const maxWebSocketConnectsPerMinute = 12;
 /// parsed by the sandbox, so an unbounded one is an unbounded allocation in
 /// both. An oversized inbound frame closes the socket with 1009 rather than
 /// being cut down: a truncated message is a wrong one. The SDK checks the same
-/// number before sending (extensions/sdk/src/index.ts).
+/// number before sending (extensions/sdk/src/instance.ts).
 const maxWebSocketFrameSize = 1024 * 1024;
-
-/// The `webSockets` entry that admits every [isLocalNetworkHost] address, over
-/// `ws://` or `wss://`: an extension for gear in the shack cannot know the
-/// operator's addresses, and `*` would grant the whole internet to reach them.
-const localNetworkEntry = 'local';
 
 /// Every socket one runtime's extensions hold, by the kernel-allocated id
 /// `host.webSocket` registered its listener under.
@@ -226,6 +221,9 @@ class _ExtensionSocket {
     if (data is String) {
       frame = data;
     } else if (binary is String) {
+      // Measured before it is decoded: the frame limit bounds what the host
+      // allocates for a frame as well as what it sends.
+      if (binary.length > (maxWebSocketFrameSize + 2) ~/ 3 * 4) throw ExtensionHostException('webSocket: message too big');
       try {
         frame = Uint8List.fromList(base64Decode(binary));
       } on FormatException {

@@ -10,7 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:halo_extension_host/halo_extension_host.dart' show kMaxKvEntryChars, kMaxKvKeysPerBundle;
 
 import '../error_reporting_service.dart';
-import 'extension_keychain.dart' show extensionKeychainItemName, extensionKeychainPrefix, isKeychainItemMissing;
+import 'extension_keychain.dart' show extensionKeychainItemName, extensionKeychainPrefix, extensionOfKeychainValue, isKeychainItemMissing;
 
 /// An extension's keychain values, or one of them, could not be read: the
 /// hook is handed no `ctx.keychain`, or the value is left out of it.
@@ -44,7 +44,13 @@ class ExtensionKeychainUnreadable implements Exception {
 /// kernel ([copy], an uninstall's removal) must be followed by a fresh
 /// runtime, as every caller's install, adoption or uninstall is.
 class ExtensionKeychainValues {
-  ExtensionKeychainValues(this._storage, {required this.names, required this.recordName, required this.forgetName});
+  ExtensionKeychainValues(
+    this._storage, {
+    required this.names,
+    required this.recordName,
+    required this.forgetName,
+    String Function(String extensionKey)? bundleOf,
+  }) : bundleOf = bundleOf ?? ((extensionKey) => extensionKey);
 
   final FlutterSecureStorage _storage;
 
@@ -53,10 +59,20 @@ class ExtensionKeychainValues {
   final Future<void> Function(String name) recordName;
   final Future<void> Function(String name) forgetName;
 
+  /// The bundle an extension key belongs to: the one its limit is counted
+  /// for, since a bundle defines as many extensions as it likes.
+  final String Function(String extensionKey) bundleOf;
+
   Iterable<String> _namesOf(String extensionKey) {
     final prefix = extensionKeychainPrefix(extensionKey);
     return names().where((name) => name.startsWith(prefix));
   }
+
+  /// How many values the extensions of [bundle] keep between them.
+  int _heldBy(String bundle) => names().where((name) {
+    final extensionKey = extensionOfKeychainValue(name);
+    return extensionKey != null && bundleOf(extensionKey) == bundle;
+  }).length;
 
   /// [extensionKey]'s values, by key. Throws when the keychain cannot be
   /// read: the hook then sees no `ctx.keychain` rather than an empty one,
@@ -81,8 +97,9 @@ class ExtensionKeychainValues {
   }
 
   /// Stores [value] under [key] for [extensionKey], or removes it for null.
-  /// Held to the limits of `host.kvSet`: [kMaxKvKeysPerBundle] keys, each key
-  /// and its JSON at most [kMaxKvEntryChars] characters. Reads none of the
+  /// Held to the limits of `host.kvSet`: [kMaxKvKeysPerBundle] keys across
+  /// the extensions of its bundle ([bundleOf]), each key and its JSON at most
+  /// [kMaxKvEntryChars] characters. Reads none of the
   /// other values, so one that cannot be read never stops the extension
   /// replacing or removing it.
   Future<void> write(String extensionKey, Object? key, Object? value) async {
@@ -103,10 +120,9 @@ class ExtensionKeychainValues {
     if (key.length + encoded.length > kMaxKvEntryChars) {
       throw ArgumentError('keychainSet "$key": a key and its value hold at most $kMaxKvEntryChars characters of JSON');
     }
-    final recorded = _namesOf(extensionKey).toSet();
-    final isNew = !recorded.contains(name);
-    if (isNew && recorded.length >= kMaxKvKeysPerBundle) {
-      throw ArgumentError('keychainSet "$key": an extension keeps at most $kMaxKvKeysPerBundle keys in the keychain');
+    final isNew = !names().contains(name);
+    if (isNew && _heldBy(bundleOf(extensionKey)) >= kMaxKvKeysPerBundle) {
+      throw ArgumentError('keychainSet "$key": the extensions of one bundle keep at most $kMaxKvKeysPerBundle keys in the keychain between them');
     }
     // Recorded first: an item whose name was never recorded is one no read
     // or uninstall finds again. Forgotten again if the write fails, or it

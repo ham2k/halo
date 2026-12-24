@@ -135,7 +135,10 @@ class AppControlHostCalls {
     }
     if (_settingCalls.contains(method)) {
       final owner = CapabilityGrant.among(available, grant).ownerOf(extensionKey);
-      final api = available.where((info) => info.key == owner).firstOrNull?.api;
+      // An installed bundle whose manifest declares no level is the oldest,
+      // never exempt; only one built with the app is at the app's own.
+      final info = available.where((info) => info.key == owner).firstOrNull;
+      final api = info?.api ?? info?.runtimeApi;
       if (api != null && api < unaskedSettingsApi) {
         throw ExtensionHostException("$method blocked: extension '$extensionKey' declares api $api, and changing settings unasked needs $unaskedSettingsApi");
       }

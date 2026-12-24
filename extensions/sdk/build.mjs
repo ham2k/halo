@@ -38,8 +38,9 @@ await mkdir(dist, { recursive: true })
 /// the barrel. Nothing in the barrel imports either, so a bundled build would
 /// drop them silently; naming the entry points explicitly is what keeps that
 /// true when someone adds an import. `composable.ts` is the kernel's
-/// composition rule, which the two share and nothing else reaches.
-const notShipped = new Set(["kernel.ts", "testing.ts", "composable.ts"])
+/// composition rule, which the two share and nothing else reaches, and
+/// `hookLevels.ts` is the kernel's alone.
+const notShipped = new Set(["kernel.ts", "testing.ts", "composable.ts", "hookLevels.ts"])
 
 async function shippedModules() {
   const names = await readdir(src)
@@ -171,6 +172,7 @@ const shippedDocs = [
   "concepts.md",
   "manifest.md",
   "host.md",
+  "trust.md",
   "localization.md",
   "hooks.md",
   "lookups.md",

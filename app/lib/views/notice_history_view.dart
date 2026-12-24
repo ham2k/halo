@@ -40,6 +40,7 @@ class NoticeHistoryView extends StatelessWidget {
                   text: notice.text,
                   createdAt: notice.createdAt,
                   images: extensionImagesFor(services.extensions, notice.extensionKey),
+                  origin: notice.extensionKey == null ? null : services.extensions.originLineFor(notice.extensionKey),
                 ),
               );
             },

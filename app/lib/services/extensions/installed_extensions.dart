@@ -29,6 +29,7 @@ import 'app_control_host_calls.dart' show AppControlHostCalls;
 import 'bundle_storage.dart';
 import 'extension_relevance.dart';
 import 'extension_service.dart';
+import 'manifest_levels.dart';
 
 /// The extension API this build speaks. A bundle declares the one it was built
 /// against and anything newer is refused, so an old app meeting a new bundle
@@ -499,6 +500,11 @@ class InstalledExtensions {
     if (provenance != null && sha256Hex(bytes) != provenance.sha256.toLowerCase()) {
       throw BundleException(BundleRejection.hashMismatch, 'That download is not the extension the catalog described, so it was not opened.');
     }
+    // A download is capped as it arrives; a file is whatever the operator was
+    // handed, and nothing past this is a bundle the catalog would publish.
+    if (bytes.length > kMaxDownloadBytes) {
+      throw BundleException(BundleRejection.tooLarge, 'That file is far larger than an extension bundle.');
+    }
     // Sniffed, not trusted from the name: Android's file picker hands back a
     // cache copy whose extension the platform rewrote from the MIME type, so
     // the name says nothing about what this is.
@@ -569,8 +575,15 @@ class InstalledExtensions {
       throw _damaged('has an entry that does not unpack', e);
     }
     _checkKey(manifest['key'], reservedAllowed: provenance?.isReservedPrefixAllowed ?? false);
+    // Declared, at this door: a manifest with no level, or one that is not a
+    // whole number, would be held to the oldest and installed all the same.
+    if (manifest['api'] is! int) {
+      throw BundleException(BundleRejection.malformed, "That bundle's manifest does not say which extension API it was built for.");
+    }
     _checkApi(manifest['api']);
+    _checkLevels(manifest);
     _checkDisplayFields(manifest);
+    _checkReadable(manifest);
     _checkSharedDependencies(manifest['sharedDependencies']);
     // The version the listing named is the one the bundle must carry, or the
     // provenance record would vouch for a version the catalog never served.
@@ -731,6 +744,45 @@ class InstalledExtensions {
         BundleRejection.apiTooNew,
         'That extension needs a newer version of this app (it was built for extension API $api; this app speaks $kExtensionApiVersion).',
       );
+    }
+  }
+
+  /// A capability or a hook category the manifest declares under an `api`
+  /// older than the first that had it ([aboveDeclaredApi]). The level is what
+  /// the bundle says it was built for, and what it may do is read against it:
+  /// the packer refuses such a manifest, so one that arrives was never packed.
+  void _checkLevels(Map<dynamic, dynamic> manifest) {
+    final raw = manifest['api'];
+    final api = raw is int ? raw : 0;
+    final above = aboveDeclaredApi(manifest.cast<String, dynamic>(), api);
+    if (above != null) {
+      throw BundleException(
+        BundleRejection.malformed,
+        'That extension asks for ${above.what}, which needs extension API ${above.level}; its manifest declares $api.',
+      );
+    }
+  }
+
+  /// What the app reads from the manifest for as long as the extension stays
+  /// installed, checked while it can still be refused: a field of the wrong
+  /// type would otherwise install, and then fail wherever it is next read —
+  /// a `hooks` that is not a list of names, where every extension's hooks
+  /// are scanned together.
+  void _checkReadable(Map<String, dynamic> manifest) {
+    // Refusing a bundle that will not evaluate, and revoking a release, both
+    // go by version: one with none could be neither set aside nor recalled.
+    final version = manifest['version'];
+    if (version is! String || version.trim().isEmpty) {
+      throw BundleException(BundleRejection.malformed, "That bundle's manifest has no version.");
+    }
+    try {
+      final info = ExtensionInfo.fromJson({...manifest, 'file': kBundleEntry, 'core': false, 'source': 'installed'});
+      // The lists are cast as they are read, not as they are parsed.
+      for (final list in [info.hooks, info.keywords, info.experiments, info.domains, info.webSockets]) {
+        list.toList();
+      }
+    } catch (e) {
+      throw BundleException(BundleRejection.malformed, "That bundle's manifest has a field this app cannot read.", detail: '$e');
     }
   }
 
@@ -981,6 +1033,7 @@ class InstalledExtensions {
         try {
           _checkKey(key, reservedAllowed: _reservedPrefixAllowed(key));
           _checkApi(manifest['api']);
+          _checkLevels(manifest);
           _checkSharedDependencies(manifest['sharedDependencies']);
         } on BundleException catch (e) {
           _skip(key, e.message);

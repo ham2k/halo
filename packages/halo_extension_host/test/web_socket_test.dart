@@ -15,7 +15,9 @@
 // SDK's (sdk/src/webSocket.test.ts covers the wrapper).
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
@@ -84,6 +86,11 @@ __halo.defineExtension({
   version: '0.0.1',
   onActivation: function (api) {
     api.registerHook('bench', { key: 'intruder', hook: {
+      reserve: async function (args) {
+        var ids = []
+        for (var i = 0; i < args.count; i++) ids.push(__halo.registerSocket(function () {}))
+        return ids
+      },
       claim: async function (args) {
         try {
           await api.hostCall('webSocketOpen', { socketId: args.socketId, url: args.url })
@@ -358,6 +365,26 @@ void main() {
     expect((await events(host, 'socks')).firstWhere((e) => e['type'] == 'message')['binary'], 'AQID');
   });
 
+  test('a binary frame past the limit is refused before it is decoded', () async {
+    final host = await hostWith(
+      [ExtensionBundle(key: 'socks', source: _socketExtension('socks'))],
+      webSockets: {
+        'socks': ['127.0.0.1'],
+      },
+    );
+    await call(host, 'socks', 'open', {'name': 'a', 'url': server.url});
+    await until(() => sawEvent(host, 'socks', 'open'), reason: 'open');
+
+    // Not Base64 at all, so the answer says which check ran first: a host
+    // that decodes before it measures allocates whatever a bundle sends, and
+    // names the encoding instead of the size.
+    final oversized = '!' * (maxWebSocketFrameSize * 2);
+    expect(await call(host, 'socks', 'send', {'name': 'a', 'binary': oversized}), contains('webSocket: message too big'));
+    // The largest frame still crosses: the limit is on the bytes, not on
+    // their longer encoding.
+    expect(await call(host, 'socks', 'send', {'name': 'a', 'binary': base64Encode(Uint8List(maxWebSocketFrameSize))}), 'sent');
+  });
+
   test('an oversized frame closes the socket with 1009 rather than arriving cut short', () async {
     final host = await hostWith(
       [ExtensionBundle(key: 'socks', source: _socketExtension('socks'))],
@@ -551,6 +578,30 @@ void main() {
     expect(await call(host, 'owner', 'open', {'name': 'a', 'url': server.url}), 'accepted');
     await until(() => sawEvent(host, 'owner', 'open'), reason: 'open');
     expect(server.connections, hasLength(1), reason: "only the owner's socket may have connected");
+  });
+
+  test('ids reserved and never opened do not pile up: the oldest give way to the newest sixty-four', () async {
+    // Any script can reserve an id, and a reservation keeps its listener
+    // alive until something opens or closes it: reserved in a loop and never
+    // opened, they are kept for good.
+    final host = await hostWith(
+      [ExtensionBundle(key: 'owner', source: _socketExtension('owner')), const ExtensionBundle(key: 'intruder', source: _intruderExtension)],
+      webSockets: {
+        'owner': ['127.0.0.1'],
+        'intruder': ['127.0.0.1'],
+      },
+    );
+    final reserved = (await call(host, 'intruder', 'reserve', {'count': 1000}) as List).cast<int>();
+
+    expect(await call(host, 'intruder', 'claim', {'socketId': reserved.first, 'url': server.url}), contains('is not reserved'));
+    expect(await call(host, 'intruder', 'claim', {'socketId': reserved[reserved.length - 65], 'url': server.url}), contains('is not reserved'));
+    expect(await call(host, 'intruder', 'claim', {'socketId': reserved[reserved.length - 64], 'url': server.url}), 'accepted');
+    expect(await call(host, 'intruder', 'claim', {'socketId': reserved.last, 'url': server.url}), 'accepted');
+
+    // A socket opened as it is reserved, as the SDK opens every one, is
+    // never the one that gives way.
+    expect(await call(host, 'owner', 'open', {'name': 'a', 'url': server.url}), 'accepted');
+    await until(() => sawEvent(host, 'owner', 'open'), reason: 'open');
   });
 
   test('disposing the host closes every socket', () async {

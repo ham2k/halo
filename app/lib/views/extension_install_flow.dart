@@ -594,6 +594,11 @@ class _ConsentDialog extends StatelessWidget {
           // assistant acts on the operator's session unasked, which no line
           // of the capability list below conveys.
           if (bundle.registersAssistant) ...[const SizedBox(height: Space.md), _WarningBox(text: t.assistantWarning)],
+          // The catalog holds a release to its rules and can pull one; a
+          // file, or a link to anywhere else, reached this screen past both.
+          // Said here and not left to the "Downloaded from" line, which a
+          // file has none of and which names a host, not what that means.
+          if (channel == null) ...[const SizedBox(height: Space.md), _WarningBox(text: t.notFromCatalog)],
           // Named prominently, not tucked away: a bundle that arrived from a
           // link is one the operator did not choose off their own disk, and
           // where it came from is most of what tells them whether to trust
@@ -616,7 +621,7 @@ class _ConsentDialog extends StatelessWidget {
           else ...[
             Text(t.canReach, style: theme.textTheme.titleSmall),
             const SizedBox(height: Space.sm),
-            for (final domain in bundle.domains) _Capability(icon: MdiIcons.web, label: domain),
+            for (final domain in bundle.domains) _Capability(icon: MdiIcons.web, label: _domainGrantLabel(domain)),
             for (final host in bundle.webSockets) _Capability(icon: MdiIcons.accessPointNetwork, label: _socketGrantLabel(host)),
             for (final MapEntry(key: protocol, value: directions) in _spokenProtocols(bundle.protocols).entries)
               _Capability(icon: MdiIcons.lan, label: _protocolGrantLabel(protocol, directions)),
@@ -640,6 +645,16 @@ class _ConsentDialog extends StatelessWidget {
             if (bundle.requiresAnyDataFileUrl) _Capability(icon: MdiIcons.downloadNetworkOutline, label: t.canDownloadAnyUrl),
           ],
           const SizedBox(height: Space.xl),
+          // What no manifest asks for and every extension has. The list above
+          // reads as the whole of what is being agreed to, and "asks for
+          // nothing outside the app" as nothing at all, unless this says
+          // what "inside the app" already includes.
+          Text(t.alwaysCan, style: theme.textTheme.titleSmall),
+          const SizedBox(height: Space.sm),
+          _Capability(icon: MdiIcons.bookOpenVariantOutline, label: t.alwaysLogs),
+          _Capability(icon: MdiIcons.accountOutline, label: t.alwaysProfile),
+          _Capability(icon: MdiIcons.messageOutline, label: t.alwaysDialogs),
+          const SizedBox(height: Space.xl),
           Text(t.sandboxNote, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           // After what it may reach, and folded: the question this screen
           // asks is whether to grant that, and a page of the author's own
@@ -653,6 +668,10 @@ class _ConsentDialog extends StatelessWidget {
     );
   }
 }
+
+/// How one `domains` entry reads to the operator. The `local` entry names no
+/// host, so it says what it admits instead.
+String _domainGrantLabel(String entry) => entry == localNetworkEntry ? t.extensionsPanel.canReachLocalNetwork : entry;
 
 /// How one `webSockets` entry reads to the operator. The `local` entry names
 /// no host, so it says what it admits instead.
@@ -935,7 +954,7 @@ class _DetailsDialog extends StatelessWidget {
           else ...[
             Text(t.canReach, style: theme.textTheme.titleSmall),
             const SizedBox(height: Space.sm),
-            for (final domain in info.domains) _Capability(icon: MdiIcons.web, label: domain),
+            for (final domain in info.domains) _Capability(icon: MdiIcons.web, label: _domainGrantLabel(domain)),
             for (final host in info.webSockets) _Capability(icon: MdiIcons.accessPointNetwork, label: _socketGrantLabel(host)),
             for (final MapEntry(key: protocol, value: directions) in _spokenProtocols(info.protocols).entries)
               _Capability(icon: MdiIcons.lan, label: _protocolGrantLabel(protocol, directions)),

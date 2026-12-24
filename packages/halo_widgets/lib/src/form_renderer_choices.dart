@@ -344,7 +344,7 @@ mixin _ChoiceFields on State<FormRenderer> {
           ];
           return HaloDialog(
             wide: !compact,
-            title: Text(label),
+            title: _formDialogTitle(widget.origin, label),
             // The shell's own scroll view is off because this content scrolls
             // itself; its inset is HaloDialog's own either way, with the rows
             // dropping their ListTile padding below so the two don't stack.
@@ -554,6 +554,7 @@ mixin _ChoiceFields on State<FormRenderer> {
     builder: (_) => _FreeformValueDialog(
       fieldKey: el['key'] as String,
       title: t.formChrome.addItem(label: el['itemLabel'] as String? ?? el['label'] as String? ?? ''),
+      origin: widget.origin,
       pattern: _freeformPattern(el['pattern']),
       patternError: el['patternError'] as String? ?? '',
       taken: values,
@@ -577,8 +578,16 @@ class _FreeformValueDialog extends StatefulWidget {
   final String fieldKey, title, patternError;
   final RegExp? pattern;
   final List<String> taken;
+  final String? origin;
 
-  const _FreeformValueDialog({required this.fieldKey, required this.title, required this.pattern, required this.patternError, required this.taken});
+  const _FreeformValueDialog({
+    required this.fieldKey,
+    required this.title,
+    required this.pattern,
+    required this.patternError,
+    required this.taken,
+    this.origin,
+  });
 
   @override
   State<_FreeformValueDialog> createState() => _FreeformValueDialogState();
@@ -603,7 +612,7 @@ class _FreeformValueDialogState extends State<_FreeformValueDialog> {
 
   @override
   Widget build(BuildContext context) => HaloDialog(
-    title: Text(widget.title),
+    title: _formDialogTitle(widget.origin, widget.title),
     content: TextField(
       key: ValueKey('freeform-${widget.fieldKey}-input'),
       controller: _controller,

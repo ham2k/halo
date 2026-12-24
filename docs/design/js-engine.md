@@ -419,6 +419,15 @@ nothing caught, such as a bundle's callback that throws: it goes to the
 extension log and the worker carries on, as the native engine does past a
 job that throws.
 
+The bootstrap deletes the browser's schedulers as well: `MessageChannel`,
+`requestAnimationFrame` and `scheduler`, after building the one channel it
+closes its busy spans with. QuickJS has none of them, so a bundle that used
+one would run on web alone, and outside the timer budget, which only the
+kernel's timers are counted against. The list is the ones a bundle would
+reach for, not every way to run later: a promise the platform settles from
+a later task (a `Blob` read, `createImageBitmap`) still does, and nothing on
+web bounds how long one callback runs.
+
 The iframe's document also inherits whatever policy the app's page carries,
 on top of its own. A page policy added later has to allow the iframe's inline
 script (`'unsafe-inline'` or its hash), `'unsafe-eval'` and `worker-src

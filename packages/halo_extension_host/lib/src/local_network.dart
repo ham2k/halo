@@ -5,6 +5,12 @@
 // capabilities: the one place `host.webSocket` accepts plain `ws://` to, and
 // the one place `host.fetch` never reaches on a wildcard grant.
 
+/// The `domains` and `webSockets` entry that admits every [isLocalNetworkHost]
+/// address: an extension for gear in the shack cannot know the operator's
+/// addresses, and `*` would grant the whole internet to reach them. Under
+/// `webSockets` it admits `ws://` as well as `wss://`.
+const localNetworkEntry = 'local';
+
 /// Whether [host] (a `Uri.host`, so an IPv6 literal carries no brackets) is on
 /// the device itself or the local network: loopback, RFC 1918, the shared
 /// address space of carrier NAT and overlay networks (100.64/10, where a

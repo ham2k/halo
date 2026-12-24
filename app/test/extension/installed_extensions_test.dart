@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
 import 'package:ham2k_logger/services/extensions/installed_extensions.dart';
+import 'package:ham2k_logger/services/extensions/manifest_levels.dart';
 import 'package:path/path.dart' as p;
 
 import '../support/damaged_zips.dart';
@@ -572,6 +573,19 @@ void main() {
       expect(refused.why, contains('newer version of this app'));
     });
 
+    test('one whose manifest asks for more than its api had is held back, with why', () async {
+      // An install that predates the door's own check, or a manifest edited
+      // where it sits: the level is read on every start, so what a bundle may
+      // do is never what a file on disk came to say after it was agreed to.
+      final s = store();
+      await s.install(await s.inspect(fixture));
+      final path = p.join(root.path, 'ki2d-my-clock', 'manifest.json');
+      final manifest = jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+      File(path).writeAsStringSync(jsonEncode({...manifest, 'api': 20, 'requiresLogWrite': true}));
+      expect(await s.list(), isEmpty);
+      expect(s.refused.single.why, allOf(contains('requiresLogWrite'), contains('needs extension API ${kGrantApiLevels['requiresLogWrite']}')));
+    });
+
     test('one under a retired built-in\'s name is not shown as refused', () async {
       // Its Remove would forget everything stored under that name — the
       // settings and logins the catalog twin is still to take over.
@@ -812,7 +826,167 @@ void main() {
     }
   });
 
+  group('a bundle no packer would produce is refused where the packer would refuse it', () {
+    // A bundle zipped by hand never meets the packer, so each of its rules
+    // that decides what the bundle may do, or whether the app can read it at
+    // all, is the door's too.
+    Future<void> refused(Map<String, dynamic> Function(Map<String, dynamic>) edit, {required String saying}) => expectLater(
+      store().inspect(rebuilt(edit)),
+      throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.malformed).having((e) => e.message, 'message', contains(saying))),
+    );
+
+    test('no api, or one that is not a whole number', () async {
+      // Read as "the oldest" it would install; read as its whole part, a
+      // level past this app's would run as one the ceiling never judged.
+      for (final api in [null, 35.5, kExtensionApiVersion + 0.5, '35', true]) {
+        await refused((m) => {...m, 'api': api}, saying: 'which extension API');
+      }
+      await refused((m) => {...m}..remove('api'), saying: 'which extension API');
+    });
+
+    test('a capability its api is too old for', () async {
+      for (final MapEntry(key: grant, value: level) in kGrantApiLevels.entries) {
+        await refused((m) => {...m, 'api': level - 1, grant: true}, saying: 'needs extension API $level');
+        // At its own level the same manifest is one any packer writes.
+        expect((await store().inspect(rebuilt((m) => {...m, 'api': level, grant: true}))).key, 'ki2d-my-clock', reason: grant);
+      }
+    });
+
+    test('a hook category its api is too old for', () async {
+      for (final MapEntry(key: category, value: level) in kHookApiLevels.entries) {
+        await refused(
+          (m) => {
+            ...m,
+            'api': level - 1,
+            'hooks': [category],
+          },
+          saying: 'needs extension API $level',
+        );
+        expect(
+          (await store().inspect(
+            rebuilt(
+              (m) => {
+                ...m,
+                'api': level,
+                'hooks': [category],
+              },
+            ),
+          )).key,
+          'ki2d-my-clock',
+          reason: category,
+        );
+      }
+    });
+
+    test('sockets and protocols its api is too old for', () async {
+      await refused(
+        (m) => {
+          ...m,
+          'api': kWebSocketsApiLevel - 1,
+          'webSockets': ['example.org'],
+        },
+        saying: 'needs extension API $kWebSocketsApiLevel',
+      );
+      await refused(
+        (m) => {
+          ...m,
+          'api': kLocalDomainsApiLevel - 1,
+          'domains': ['local'],
+        },
+        saying: 'needs extension API $kLocalDomainsApiLevel',
+      );
+      await refused(
+        (m) => {
+          ...m,
+          'api': kProtocolsApiLevel - 1,
+          'protocols': {
+            'n1mm': ['listen'],
+          },
+        },
+        saying: 'needs extension API $kProtocolsApiLevel',
+      );
+      await refused(
+        (m) => {
+          ...m,
+          'api': kProtocolApiLevels['hdxip']! - 1,
+          'protocols': {
+            'hdxip': ['listen'],
+          },
+        },
+        saying: 'needs extension API ${kProtocolApiLevels['hdxip']}',
+      );
+    });
+
+    test('no version', () async {
+      // What sets a bundle that will not evaluate aside, and what a
+      // revocation names: with none, it could be neither.
+      await refused((m) => {...m}..remove('version'), saying: 'no version');
+      await refused((m) => {...m, 'version': '  '}, saying: 'no version');
+    });
+
+    test('a field the app would fail to read once it was installed', () async {
+      for (final bad in <Map<String, dynamic>>[
+        {'hooks': 'lookup'},
+        {
+          'hooks': ['lookup', 7],
+        },
+        {
+          'keywords': [1],
+        },
+        {'requiresRadioRaw': 'yes'},
+        {
+          'translations': {'es': 'hola'},
+        },
+      ]) {
+        await refused((m) => {...m, ...bad}, saying: 'cannot read');
+      }
+    });
+
+    test('the levels are the packer\'s and the kernel\'s', () {
+      // One table in three languages. The packer refuses a manifest, the door
+      // refuses the same one unpacked, and the kernel refuses the hook a
+      // manifest left unlisted: apart, a bundle is refused by one and run by
+      // another.
+      final packer = File('../extensions/tools/h2kext.mjs').readAsStringSync();
+      int constant(String name) => int.parse(RegExp('export const $name = (\\d+)').firstMatch(packer)!.group(1)!);
+      expect(kGrantApiLevels, {
+        'requiresClusterRead': constant('CLUSTER_API_VERSION'),
+        'requiresClusterSpot': constant('CLUSTER_API_VERSION'),
+        'requiresClusterCommand': constant('CLUSTER_API_VERSION'),
+        'requiresRadioRaw': constant('RADIO_RAW_API_VERSION'),
+        'requiresDraftWrite': constant('DRAFT_WRITE_API_VERSION'),
+        'requiresLayoutControl': constant('LAYOUT_CONTROL_API_VERSION'),
+        'requiresCapture': constant('CAPTURE_API_VERSION'),
+        'requiresThemeControl': constant('THEME_CONTROL_API_VERSION'),
+        'requiresLogWrite': constant('LOG_WRITE_API_VERSION'),
+      });
+      expect(kHookApiLevels, {
+        'chasing': constant('CHASING_API_VERSION'),
+        'cluster': constant('CLUSTER_API_VERSION'),
+        'assistant': constant('ASSISTANT_API_VERSION'),
+        'integration': constant('INTEGRATION_API_VERSION'),
+        'import': constant('IMPORT_API_VERSION'),
+        'themes': constant('THEMES_API_VERSION'),
+      });
+      expect(kWebSocketsApiLevel, constant('WEB_SOCKETS_API_VERSION'));
+      expect(kLocalDomainsApiLevel, constant('LOCAL_DOMAINS_API_VERSION'));
+      expect(kProtocolsApiLevel, constant('PROTOCOLS_API_VERSION'));
+      expect(RegExp(r'PROTOCOL_API_VERSIONS = Object\.freeze\(\{ hdxip: (\d+) \}\)').firstMatch(packer)!.group(1), '${kProtocolApiLevels['hdxip']}');
+
+      final kernel = File('../extensions/sdk/src/hookLevels.ts').readAsStringSync();
+      final table = kernel.substring(kernel.indexOf('HOOK_CATEGORY_API_LEVELS = {'), kernel.indexOf('} as const'));
+      expect({for (final m in RegExp(r'^\s+(\w+): (\d+),$', multiLine: true).allMatches(table)) m.group(1)!: int.parse(m.group(2)!)}, kHookApiLevels);
+    });
+  });
+
   group('a bundle far larger than an extension is refused', () {
+    test('a file past what any download may weigh', () async {
+      // Refused for its size before it is read as a zip: a download is capped
+      // as it arrives, and a file is whatever the operator was handed.
+      final bytes = Uint8List(kMaxDownloadBytes + 1)..setRange(0, 4, [0x50, 0x4B, 0x03, 0x04]);
+      await expectLater(store().inspect(bytes), throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.tooLarge)));
+    });
+
     test('too many entries', () async {
       final archive = ZipDecoder().decodeBytes(fixture);
       final out = Archive();

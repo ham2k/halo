@@ -52,9 +52,10 @@ import 'src/fetch_policy.dart';
 import 'src/hook_call_stats.dart';
 import 'src/host_budgets.dart';
 import 'src/js_engine.dart';
+import 'src/log_line.dart';
 
-export 'src/extension_sockets.dart' show localNetworkEntry, maxWebSocketConnectsPerMinute, maxWebSocketFrameSize, maxWebSocketsPerExtension;
-export 'src/local_network.dart' show isLocalNetworkHost;
+export 'src/extension_sockets.dart' show maxWebSocketConnectsPerMinute, maxWebSocketFrameSize, maxWebSocketsPerExtension;
+export 'src/local_network.dart' show isLocalNetworkHost, localNetworkEntry;
 export 'src/checklist_params.dart' show checklistEdition, checklistParams;
 export 'src/engine_load.dart' show EngineLoadBucket, EngineLoadFeed, EngineLoadWindow, engineLoadBucketMicros;
 export 'src/extension_timers.dart' show TimerSuspension;
@@ -64,7 +65,7 @@ export 'src/fetch_policy.dart'
     show
         ExtensionUrlRefusal,
         allowlistAllows,
-        allowlistNamesHost,
+        allowlistReachesLocal,
         extensionFetchUri,
         extensionUrlRefusal,
         fetchCanRefuseRedirects,
@@ -75,7 +76,16 @@ export 'src/fetch_policy.dart'
         fetchHopGuarded,
         kMaxFetchRedirects;
 export 'src/hook_call_stats.dart' show HookCallSample, HookLatencyStat, QueueWaitStat, batchLabel, summarizeLatencies;
-export 'src/host_budgets.dart' show RateWindow, kMaxHostCallsPending, kMaxHostCallsPendingTotal, kMaxKvEntryChars, kMaxKvKeysPerBundle;
+export 'src/host_budgets.dart'
+    show
+        RateWindow,
+        kMaxAccountSessionChars,
+        kMaxAccountSessionsPerBundle,
+        kMaxExtensionSettingsChars,
+        kMaxHostCallsPending,
+        kMaxHostCallsPendingTotal,
+        kMaxKvEntryChars,
+        kMaxKvKeysPerBundle;
 export 'src/hook_calls.dart' show HookCalls, kBackgroundLaneWait;
 // `show`n rather than exported wholesale: this library is imported unprefixed
 // across the app, and a bare `stringsIn` in its public surface turns any
@@ -885,7 +895,8 @@ class ExtensionHost {
     }
   }
 
-  void _log(String message) {
+  void _log(String text) {
+    final message = logLineText(text);
     logLines.add(message);
     if (logLines.length > _maxLogLines) logLines.removeRange(0, logLines.length - _maxLogLines);
     // A line can still arrive after dispose: a host call the core was

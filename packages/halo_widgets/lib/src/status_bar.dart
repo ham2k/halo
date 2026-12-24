@@ -21,6 +21,7 @@ import 'halo_markdown.dart';
 import 'icon_resolver.dart';
 import 'layout.dart';
 import 'mdi_icons.g.dart';
+import 'origin_line.dart';
 import 'spacing.dart';
 import 'theme.dart';
 import 'ui_scale.dart';
@@ -178,6 +179,9 @@ class StatusBarNoticeData {
   /// own (see [MarkdownImages]). Null draws each as its alt text.
   final MarkdownSizedImageBuilder? images;
 
+  /// Who the notice is from, when that is not the app ([OriginLine]).
+  final String? origin;
+
   /// The whole card, for a notice dressed as something of its own: it draws
   /// its own actions, and its dismiss button when [onDismiss] is given. Null
   /// is the standard card, which is also what the notice history shows.
@@ -191,6 +195,7 @@ class StatusBarNoticeData {
     this.actions = const [],
     required this.createdAt,
     this.images,
+    this.origin,
     this.card,
   });
 }

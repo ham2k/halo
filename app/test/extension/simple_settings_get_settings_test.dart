@@ -29,6 +29,48 @@ const lakes = r'''
   });
 ''';
 
+// Reads the same view three ways: as the SDK does, through the host call it
+// was handed at activation; through the kernel's public entry, which a bundle
+// reaches without the SDK; and through that entry claiming to be `lakes`.
+const rivers = r'''
+  globalThis.__halo.defineExtension({
+    key: 'rivers',
+    name: 'rivers',
+    version: '0.0.1',
+    onActivation({ registerHook, hostCall }) {
+      registerHook('bench', {
+        key: 'rivers',
+        hook: {
+          read: async () => ({
+            bound: (await hostCall('getSettings', {})).extensions,
+            unbound: (await globalThis.__halo.hostCall('getSettings', {})).extensions,
+            claimed: (await globalThis.__halo.hostCall('getSettings', { extensionKey: 'lakes', ns: 'lakes' })).extensions,
+            operatorCall: (await globalThis.__halo.hostCall('getSettings', {})).operatorCall,
+          }),
+        },
+      });
+    },
+  });
+''';
+
+// Reads its settings while it activates, as an extension that configures
+// itself from them does, and answers what it read then. In a block: every
+// bundle evaluates in one realm, and a reload evaluates this one again.
+const eager = r'''
+  {
+    let atActivation = null;
+    globalThis.__halo.defineExtension({
+      key: 'ponds',
+      name: 'ponds',
+      version: '0.0.1',
+      async onActivation({ registerHook, hostCall }) {
+        registerHook('bench', { key: 'ponds', hook: { read: async () => atActivation } });
+        atActivation = (await hostCall('getSettings', {})).extensions;
+      },
+    });
+  }
+''';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -82,5 +124,46 @@ void main() {
     final read = await groups();
     expect(read.keys, isNot(contains('extension_lakes')), reason: 'the secret stays in secure storage, out of the read view');
     expect(read.keys.where((group) => '$group'.contains('ext:') || '$group'.contains('rivers')), isEmpty);
+  });
+
+  test("an extension reads its own groups and no other extension's, with or without the SDK", () async {
+    await extensions.setDevBundles({
+      'lakes': (source: lakes, info: ExtensionInfo(key: 'lakes', file: 'lakes.js', source: ExtensionSource.dev, core: true, name: 'lakes')),
+      'rivers': (source: rivers, info: ExtensionInfo(key: 'rivers', file: 'rivers.js', source: ExtensionSource.dev, core: false, name: 'rivers')),
+    });
+    await extensions.settings!.updateSettingsGroup('extension_lakes', {'endpoint': 'https://lakes.example'});
+    await extensions.settings!.updateSettingsGroup('extension_rivers', {'gauge': 'upper'});
+    await commit('lakes_spots', 'minutes', 15);
+    await commit('rivers', 'units', 'feet');
+
+    expect((await groups()).keys, unorderedEquals(['extension_lakes', 'extension_lakes_spots']), reason: "a bundle's own group and its second panel's");
+
+    final read = await extensions.host!.invokeHook('bench', key: 'rivers', method: 'read', args: const {}) as Map;
+    expect(read['bound'], {
+      'extension_rivers': {'gauge': 'upper', 'units': 'feet'},
+    }, reason: "what the operator set for lakes is not rivers' to read");
+    // The public entry names no caller, so it shows nobody's groups — it is
+    // the one way to ask that needs no identity, and so the one a bundle
+    // after another's settings would use.
+    expect(read['unbound'], isEmpty);
+    expect(read['claimed'], isEmpty, reason: 'who is calling comes from the kernel, never from the params');
+    expect(read['operatorCall'], isA<String>(), reason: "the app's own values are still every extension's to read");
+  });
+
+  test("an extension reloaded from a dev server reads its own settings while it activates", () async {
+    // A reload activates the new code while the list of who is who is being
+    // re-read. Were the list empty meanwhile, the caller would be nobody's,
+    // and the extension would configure itself as if the operator had set
+    // nothing, on every save of its source.
+    const info = ExtensionInfo(key: 'ponds', file: 'ponds.js', source: ExtensionSource.dev, core: false, api: 35, name: 'ponds');
+    await extensions.settings!.updateSettingsGroup('extension_ponds', {'depth': 'shallow'});
+    // The first bundle under a key restarts the runtime; the second is the swap.
+    await extensions.applyDevBundle('ponds', source: eager, info: info);
+    final running = extensions.host;
+    await extensions.applyDevBundle('ponds', source: eager, info: info);
+    expect(extensions.host, same(running), reason: 'swapped in the running runtime, which is the case under test');
+    expect(await extensions.host!.invokeHook('bench', key: 'ponds', method: 'read', args: const {}), {
+      'extension_ponds': {'depth': 'shallow'},
+    });
   });
 }

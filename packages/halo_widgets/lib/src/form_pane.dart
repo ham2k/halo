@@ -19,6 +19,7 @@ import 'form_renderer.dart';
 import 'halo_dialog.dart';
 import 'halo_markdown.dart';
 import 'modal_pane.dart';
+import 'origin_line.dart';
 import 'spacing.dart';
 
 /// [showFormDialog]'s Modal Pane counterpart (see modal_pane.dart): the same
@@ -369,6 +370,9 @@ Future<Map<String, dynamic>?> showFormDialog(
   /// the dialog's route sits outside the caller's tree. Null draws each as
   /// its alt text.
   MarkdownSizedImageBuilder? markdownImages,
+
+  /// Who the form is from, when that is not the app ([OriginLine]).
+  String? origin,
 }) {
   final theme = Theme.of(context);
   final formKey = GlobalKey<FormRendererState>();
@@ -389,7 +393,8 @@ Future<Map<String, dynamic>?> showFormDialog(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(formDefinition['title'] as String? ?? t.formChrome.formTitle),
+          if (origin != null) OriginLine(origin),
+          haloDialogTitleText(Text(formDefinition['title'] as String? ?? t.formChrome.formTitle)),
           if (formDefinition['subtitle'] != null) ...[
             const SizedBox(height: Space.xs),
             Text(formDefinition['subtitle'] as String, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
@@ -418,6 +423,7 @@ Future<Map<String, dynamic>?> showFormDialog(
             onOpenLink: onOpenLink,
             developerMode: developerMode,
             settingsList: settingsList,
+            origin: origin,
             showActions: false,
             showTitle: false,
             submittingNotifier: submittingNotifier,

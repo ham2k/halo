@@ -24,9 +24,12 @@ defineExtension({
   reference handler. The type is `HookCategoryName`, so a misspelled
   category fails the typecheck rather than registering a hook nothing calls.
 - **`key`** defaults to your extension's key. Where you register several
-  hooks in one category, each key is your key or your key followed by `_`
-  and a suffix; the host refuses anything else, at registration and again on
-  the keys a settings hook's `getPanels` answers. The key is the hook's
+  hooks in one category, each key is your key followed by `-` or `_` and a
+  suffix: `w7abc-lakes-hunter`, `w7abc-lakes_spots`. A hook under any other
+  key is not registered, in any category, and neither is one whose key runs
+  into the key of another extension the operator has installed. A settings
+  panel, an account, an assistant and an integration continue with `_`
+  only ([Key namespacing](settings.md#key-namespacing)). The key is the hook's
   identity: it namespaces what the hook stores, it is what the app names
   when it reports an error, and for some categories it is how the app
   addresses the hook (a `cluster` hook is delivered lines under its key, a

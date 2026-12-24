@@ -119,8 +119,9 @@ __halo.defineExtension({
 ''';
 
 /// Reports what the kernel's two names answer, as seen from bundle [key]:
-/// whether `__polo` is there, reaches the same kernel, and carries the
-/// caller-named form entries `__halo` does not.
+/// whether `__polo` is there, reaches the same kernel, and carries the names
+/// an SDK before 1.12.6 opens its dialogs through — and what calling them as
+/// that SDK does comes to, naming another extension as the caller.
 String _namesProbe(String key) =>
     '''
 __halo.defineExtension({
@@ -136,6 +137,12 @@ __halo.defineExtension({
           sameKernel: globalThis.__polo?.defineExtension === globalThis.__halo.defineExtension,
           poloForms: [typeof globalThis.__polo?.registerDynamicForm, typeof globalThis.__polo?.host?.showForm],
           haloForms: [typeof globalThis.__halo.registerDynamicForm, typeof globalThis.__halo.host],
+          olderShowForm: globalThis.__polo
+            ? await globalThis.__polo.host.showForm({ title: 'Sign in', elements: [] }, {}, 'current').then(() => 'opened', (e) => e.message)
+            : null,
+          olderRegister: globalThis.__polo
+            ? (() => { try { globalThis.__polo.registerDynamicForm('dynamic:taken', 'current', {}); return 'registered' } catch (e) { return e.message } })()
+            : null,
         }),
       },
     })
@@ -202,11 +209,16 @@ void main() {
   });
 
   /// What a bundle reading both names sees once a bundle below API 16 is in.
-  const olderNames = {
+  final olderNames = {
     'polo': 'object',
     'sameKernel': true,
     'poloForms': ['function', 'function'],
     'haloForms': _absent,
+    // Still there, so an older SDK fails with words and not a TypeError,
+    // and refusing: opened, a dialog would be nobody's, or whoever's the
+    // caller said — another extension's, here.
+    'olderShowForm': contains('built with an SDK before 1.12.6'),
+    'olderRegister': contains('built with an SDK before 1.12.6'),
   };
 
   test('a socket opened before activation is failed by the kernel, and its id is never open again', () async {
@@ -226,10 +238,17 @@ void main() {
         ExtensionBundle(key: 'builtin', source: _namesProbe('builtin')),
       ]);
       addTearDown(host.dispose);
-      expect(await _bench(host, 'current', 'names'), {'polo': 'undefined', 'sameKernel': false, 'poloForms': _absent, 'haloForms': _absent});
+      expect(await _bench(host, 'current', 'names'), {
+        'polo': 'undefined',
+        'sameKernel': false,
+        'poloForms': _absent,
+        'haloForms': _absent,
+        'olderShowForm': null,
+        'olderRegister': null,
+      });
     });
 
-    test('is the same kernel, with the caller-named form entries, once a bundle below extension API 16 is loaded', () async {
+    test('is the same kernel once a bundle below extension API 16 is loaded, and its older form entries open nothing', () async {
       final host = await _start([
         ExtensionBundle(key: 'current', source: _namesProbe('current'), api: 16),
         ExtensionBundle(key: 'older', source: _namesProbe('older').replaceAll('__halo.defineExtension', '__polo.defineExtension'), api: 15),

@@ -93,9 +93,11 @@ reaching, whoever sends the request, so one rule decides them all:
 `extensionUrlRefusal`
 ([`fetch_policy.dart`](../../packages/halo_extension_host/lib/src/fetch_policy.dart)).
 The host is in the extension's `domains`; the local network only when
-`domains` names the host exactly, or in developer mode; and https, or a
-plain-http host the Ham2K proxy fronts. Natively a host reached through a
-wildcard is also judged by what its name resolves to (`guardedFetchClient`).
+`domains` names the host exactly or carries the `local` entry, or in
+developer mode; and https, or a plain-http host the Ham2K proxy fronts.
+Natively a host reached through a wildcard is also judged by what its name
+resolves to (`guardedFetchClient`), unless the extension declared `local`:
+the guard would have nothing left to refuse it.
 
 Who applies it:
 

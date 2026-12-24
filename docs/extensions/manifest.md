@@ -187,7 +187,7 @@ packer can check it without running the bundle: a manifest listing
 
 | Field | |
 | --- | --- |
-| `domains` | The hosts `host.fetch` may call: exact names (`api.pota.app`), a wildcard (`*.example.com`), or `*`. |
+| `domains` | The hosts `host.fetch` may call: exact names (`api.pota.app`), a wildcard (`*.example.com`), or `*`. `"local"` (extension API 36) is every address on the operator's local network, and the consent screen says so. |
 | `webSockets` | The hosts `host.webSocket` may connect to. Same shapes, plus `"local"`. A host listed only under `domains` gets no socket: consenting to requests is not consenting to a standing connection. |
 | `protocols` | The network protocols `host.protocols` may use, each with `"listen"`, `"transmit"` or both: `{ "n1mm": ["listen", "transmit"], "wsjtx": ["listen"] }`. The app speaks `n1mm`, `wsjtx` and `pstrotator` (extension API 31), and `hdxip` (extension API 35). |
 | `allowUserAgentOverride` | Lets your `host.fetch` headers set `User-Agent`. Otherwise the app stamps its own canonical one on every request and ignores yours. |
@@ -207,9 +207,12 @@ The rules the host enforces:
   on a host you did not declare waits for the operator to tap it.
 - **A wildcard never reaches the local network**: loopback, the private
   ranges, link-local, IPv6 unique-local, `localhost` and `.local` names.
-  Gear in the shack is reachable only by naming its host under `domains`, or
-  while the app is in developer mode. Natively the host also resolves each
-  name and refuses one that answers with a local address.
+  Gear in the shack is reachable by naming its host under `domains`, by the
+  `"local"` entry when only the operator knows its address, or while the app
+  is in developer mode. Natively the host also resolves each name and
+  refuses one that answers with a local address, unless `"local"` is
+  declared. `"local"` admits no public host and does not open plain
+  `http://`.
 - **Sockets:** `wss://` to any listed host; plain `ws://` only to a
   local-network address, since gear in the shack rarely has a certificate
   and anything past the router has no such excuse. `"local"` admits every
@@ -362,6 +365,15 @@ catalog served under that prefix); that `api` is one this build speaks; that
 every `sharedDependencies` range is satisfied by what this build carries;
 that `relevance` passes the same rules again; and that no entry name in the
 zip escapes its directory. Each has its own message.
+
+It also checks again what decides whether it can run the bundle and what the
+bundle may do, for the bundle no packer wrote: that `api` is there and an
+integer; that no grant, hook category, `webSockets` or protocol is declared
+under an `api` older than the level that added it; that `version` is there;
+that each field it reads has the type these pages give it; and that the file
+is under 16 MB. A hook category is held to its level when the bundle
+registers it too, listed in `hooks` or not: under an older `api` the hook is
+not registered, and the log says which.
 
 **The catalog** re-validates everything the packer does, and holds for
 review the settings placements above.

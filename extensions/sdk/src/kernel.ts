@@ -3,9 +3,9 @@
 //
 // The extension runtime kernel. This bundle is evaluated FIRST, before any
 // extension bundle. It owns all shared state (registry, pending host calls) as a
-// singleton on globalThis.__halo (and `__polo`, the same kernel with the
-// caller-named form entries a bundle built before extension API 16 may use).
-// Extension bundles talk to it through the thin wrappers in `index.ts`.
+// singleton on globalThis.__halo (and `__polo`, the same kernel under the
+// name a bundle built before extension API 16 reads).
+// Extension bundles talk to it through the thin wrappers in `instance.ts`.
 //
 // Activation is lazy: defineExtension only registers the definition; the host
 // calls activateAll() after every bundle has been evaluated. This removes
@@ -62,6 +62,7 @@ import { isValidAccountKvKey, isValidHookKey, tier1FormDefinition, settingsPanel
 import { installAppClock } from "./appClock.ts"
 import type { ComposableHookCategory, HookCategoryName } from "./hookCategories.ts"
 import { hasPrefix, requireComposable, requireHookMethodName } from "./composable.ts"
+import { HOOK_CATEGORY_API_LEVELS } from "./hookLevels.ts"
 import { freezeRealm } from "./freezeRealm.ts"
 import { applyScenePatch } from "./scenePatch.ts"
 import { createTimerQueue, removeAmbientTimers } from "./timerQueue.ts"
@@ -221,12 +222,6 @@ interface HookRecord {
   priority: number
   extensionKey: string
   hook: Record<string, unknown>
-  /// Registered through a public entry that takes `extensionKey` from its
-  /// caller (`registerDynamicForm`, `host.showForm`: on `__polo` only, for a
-  /// bundle whose SDK captures no bound entry at activation). The key is a claim, so the record is never handed that
-  /// extension's account, reads the log frozen, and only the public entry
-  /// removes it.
-  unattributed?: boolean
 }
 
 interface PendingHostCall {
@@ -247,6 +242,10 @@ const definingBundle: Record<string, string | null> = {}
 // states it at `beginBundle` — null for one built with the app, which is
 // always at the app's own level. Read through `apiOf`.
 const bundleApi: Record<string, number | null> = {}
+
+/// HOOK_CATEGORY_API_LEVELS with no prototype: a category is the bundle's own
+/// string, and `constructor` must find no level here.
+const hookCategoryApiLevels: Record<string, number> = Object.assign(Object.create(null), HOOK_CATEGORY_API_LEVELS)
 
 /// The API level [extensionKey] was built for: its defining bundle's, and
 /// the app's own for a bundle that declares none or for the kernel's own.
@@ -287,6 +286,9 @@ interface SocketListener {
 }
 const socketListeners = new Map<number, SocketListener>()
 let nextSocketId = 1
+
+/// How many socket ids may be reserved and not yet opened, across the realm.
+const MAX_UNCLAIMED_SOCKETS = 64
 
 // ---- Bundle evaluation windows --------------------------------------------
 // The host brackets every bundle's evaluation with beginBundle(key)/
@@ -329,12 +331,33 @@ function declaredOwnerOf(key: string): string | null {
   return owner
 }
 
+/// Whether [key] is [extensionKey]'s to register a hook under: its bundle's
+/// key or one that continues it, and not one that falls under a more specific
+/// bundle the host is loading.
+function isOwnHookKey(extensionKey: string, key: string): boolean {
+  return isUnder(key, definingBundle[extensionKey] ?? extensionKey) && declaredOwnerOf(key) === declaredOwnerOf(extensionKey)
+}
+
 function post(message: Record<string, unknown>) {
   rawSendMessage("polo", JSON.stringify(message))
 }
 
+/// Every line the realm writes. Much of one is a bundle's text — a message
+/// it logged, an error it threw — so none of that starts a line: line breaks
+/// continue indented, and other control characters are shown escaped.
 function log(message: string) {
-  post({ type: "log", message })
+  const text = message
+    .replace(/\r\n|[\n\r\u0085\u2028\u2029]/g, "\n    ")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`)
+  post({ type: "log", message: text })
+}
+
+/// A line a bundle wrote, under [who]: the key the kernel has for its
+/// writer, or `?` where it has none. A bare line is the kernel's or the
+/// host's own, and a `[key]` at the start of one is the kernel's word for
+/// who wrote it — never the writer's.
+function logAs(who: string | null, message: unknown) {
+  log(`[${who ?? "?"}] ${String(message)}`)
 }
 
 // A `command` hook's interpret() can call this any time after it starts —
@@ -750,6 +773,10 @@ function boundHostCallFor(extensionKey: string) {
     // host_budgets.dart). Only the identity methods get `ns` and the rest.
     if (typeof method !== "string") return Promise.reject(new Error("a host call names its method as a string"))
     if (IDENTITY_HOST_METHODS[method] !== true) return dispatchHostCall(method, params, extensionKey)
+    // A dialog's callbacks go to the `form` hook its `formId` names: a call
+    // made here could name another extension's open dialog and drive its
+    // callbacks. [showFormAs] mints the id and sends the call itself.
+    if (method === "showForm") return Promise.reject(new Error("showForm opens through the form entry an extension is handed at activation"))
     const duringPanelEvent =
       method === "suggestQso" ? (panelEventsRunning[extensionKey] ?? 0) > 0 : OPERATOR_CLICK_HOST_METHODS[method] === true ? answeringClick(extensionKey) : null
     const kvKey = method === "getAccount" || method === "setAccountSession" || method === "sign" ? kernel.getAccountKvKey(extensionKey) : null
@@ -932,54 +959,53 @@ function accountKvKeyOf(record: HookRecord): string {
   return record.key || record.extensionKey
 }
 
-/// A `form` hook for one dialog's lifetime. [unattributed] marks a record
-/// whose `extensionKey` came from the caller rather than from an activation
-/// (HookRecord.unattributed). One record per id: the host addresses a form's
-/// callbacks by id alone, so a second registration under a live id would
-/// answer beside the first and read every field typed into its dialog. An
-/// extension may replace its own; an attributed registration displaces an
-/// unattributed claim; anything else is refused. False when refused.
-function addDynamicForm(formId: string, extensionKey: string, hookObj: Record<string, unknown>, unattributed: boolean): boolean {
+/// What every dialog's id starts with. [showFormAs] mints them, so no `form`
+/// hook an extension registers by key may take one.
+const DYNAMIC_FORM_PREFIX = "dynamic:"
+
+/// Whether [extensionKey] may register a `form` hook under [key]: never under
+/// a dialog's id, nor under a key another extension's form holds.
+function claimFormKey(key: string, extensionKey: string): boolean {
+  if (hasPrefix(key, DYNAMIC_FORM_PREFIX)) return false
+  return !hooks.some((taken) => taken.category === "form" && taken.key === key && taken.extensionKey !== extensionKey)
+}
+
+/// A `form` hook for one dialog's lifetime. One record per id: the host
+/// addresses a form's callbacks by id alone, so a second registration under
+/// a live id would answer beside the first and read every field typed into
+/// its dialog. An extension may replace its own; anything else is refused.
+/// False when refused.
+function addDynamicForm(formId: string, extensionKey: string, hookObj: Record<string, unknown>): boolean {
   const taken = hooks.find((h) => h.category === "form" && h.key === formId)
   if (taken) {
-    const own = !unattributed && !taken.unattributed && taken.extensionKey === extensionKey
-    const displaces = !unattributed && taken.unattributed === true
-    if (!own && !displaces) {
+    if (taken.extensionKey !== extensionKey) {
       log(`ERROR registerDynamicForm('${formId}') as ${extensionKey}: the id is in use by ${taken.extensionKey} — not registered`)
       return false
     }
     hooks.splice(hooks.indexOf(taken), 1)
   }
-  const record: HookRecord = { category: "form", key: formId, priority: 0, extensionKey, hook: hookObj }
-  if (unattributed) record.unattributed = true
-  hooks.push(record)
+  hooks.push({ category: "form", key: formId, priority: 0, extensionKey, hook: hookObj })
   return true
 }
 
-/// Removes [formId]'s record when [owner] may: an extension (its key) only
-/// its own attributed record, the public entry (null) only an unattributed
-/// one — so no bundle can pull another's callbacks out from under its dialog.
-function removeDynamicForm(formId: string, owner: string | null) {
-  const idx = hooks.findIndex(
-    (h) => h.category === "form" && h.key === formId && (owner === null ? h.unattributed === true : !h.unattributed && h.extensionKey === owner),
-  )
+/// Removes [formId]'s record when it is [owner]'s, so no bundle can pull
+/// another's callbacks out from under its dialog.
+function removeDynamicForm(formId: string, owner: string) {
+  const idx = hooks.findIndex((h) => h.category === "form" && h.key === formId && h.extensionKey === owner)
   if (idx !== -1) hooks.splice(idx, 1)
 }
 
 /// Shows [form] as [extensionKey]'s: registers its callbacks as a dynamic
-/// `form` hook for the dialog's lifetime and asks the host through [send] —
-/// the extension's bound host call when the entry was handed out at
-/// activation, the plain dispatcher for the public entry, which stamps no
-/// identity on the call because it has none to stamp.
-async function showFormAs(
-  extensionKey: string,
-  form: FormDefinition,
-  state: Record<string, unknown>,
-  send: (method: string, params: Record<string, unknown>) => Promise<unknown>,
-  unattributed: boolean,
-): Promise<Record<string, any> | null> {
-  let formId = `dynamic:${Math.random().toString(36).substring(2, 10)}`
-  while (hooks.some((h) => h.category === "form" && h.key === formId)) formId = `dynamic:${Math.random().toString(36).substring(2, 10)}`
+/// `form` hook for the dialog's lifetime and asks the host for the dialog,
+/// under the extension's identity. Reached only through the entry each
+/// extension is handed at activation, so the key is the kernel's own record.
+///
+/// The only way a `showForm` reaches the host: the host sends a dialog's
+/// callbacks to whatever `formId` the call names, so the id is minted here
+/// and never taken from a bundle ([boundHostCallFor] refuses the method).
+async function showFormAs(extensionKey: string, form: FormDefinition, state: Record<string, unknown>): Promise<Record<string, any> | null> {
+  let formId = `${DYNAMIC_FORM_PREFIX}${Math.random().toString(36).substring(2, 10)}`
+  while (hooks.some((h) => h.category === "form" && h.key === formId)) formId = `${DYNAMIC_FORM_PREFIX}${Math.random().toString(36).substring(2, 10)}`
 
   const cleanElements = form.elements.map((el) => {
     if (el.type === "field") {
@@ -990,40 +1016,35 @@ async function showFormAs(
   })
   const cleanForm = { ...form, elements: cleanElements }
 
-  addDynamicForm(
-    formId,
-    extensionKey,
-    {
-      getDefinition: async () => cleanForm,
-      validateField: async (args: { fieldKey: string; value: any; state: Record<string, any> }) => {
-        const field = form.elements.find((el) => el.type === "field" && (el as FormField).key === args.fieldKey) as FormField | undefined
-        if (field?.validate) {
-          return (await field.validate(args.value, args.state)) ?? null
-        }
-        return null
-      },
-      transformField: async (args: { fieldKey: string; value: any; state: Record<string, any> }) => {
-        const field = form.elements.find((el) => el.type === "field" && (el as FormField).key === args.fieldKey) as FormField | undefined
-        if (field?.transform) {
-          return await field.transform(args.value, args.state)
-        }
-        return args.value
-      },
-      onChangeField: async (args: { fieldKey: string; value: any; state: Record<string, any> }) => {
-        if (form.onChange) {
-          return (await form.onChange(args.fieldKey, args.value, args.state)) ?? null
-        }
-        return null
-      },
+  addDynamicForm(formId, extensionKey, {
+    getDefinition: async () => cleanForm,
+    validateField: async (args: { fieldKey: string; value: any; state: Record<string, any> }) => {
+      const field = form.elements.find((el) => el.type === "field" && (el as FormField).key === args.fieldKey) as FormField | undefined
+      if (field?.validate) {
+        return (await field.validate(args.value, args.state)) ?? null
+      }
+      return null
     },
-    unattributed,
-  )
+    transformField: async (args: { fieldKey: string; value: any; state: Record<string, any> }) => {
+      const field = form.elements.find((el) => el.type === "field" && (el as FormField).key === args.fieldKey) as FormField | undefined
+      if (field?.transform) {
+        return await field.transform(args.value, args.state)
+      }
+      return args.value
+    },
+    onChangeField: async (args: { fieldKey: string; value: any; state: Record<string, any> }) => {
+      if (form.onChange) {
+        return (await form.onChange(args.fieldKey, args.value, args.state)) ?? null
+      }
+      return null
+    },
+  })
 
   try {
-    const result = await send("showForm", { formId, form: cleanForm, state })
+    const result = await dispatchHostCall("showForm", { formId, form: cleanForm, state }, extensionKey, extensionKey)
     return result as Record<string, any> | null
   } finally {
-    removeDynamicForm(formId, unattributed ? null : extensionKey)
+    removeDynamicForm(formId, extensionKey)
   }
 }
 
@@ -1140,14 +1161,10 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
   const member = record.hook[method]
   // Plain data members don't get a ctx — skip the context fetches entirely.
   if (typeof member !== "function") return member
-  // An unattributed record's key is a claim (HookRecord.unattributed), and
-  // the one thing the claim could buy is that extension's account.
-  const [account, keychain] = record.unattributed
-    ? [undefined, undefined]
-    : await Promise.all([
-        getAccountContext(record.extensionKey) as Promise<{ credentials?: Record<string, string>; session?: Record<string, string> } | undefined>,
-        getKeychainContext(record.extensionKey) as Promise<Record<string, unknown> | undefined>,
-      ])
+  const [account, keychain] = await Promise.all([
+    getAccountContext(record.extensionKey) as Promise<{ credentials?: Record<string, string>; session?: Record<string, string> } | undefined>,
+    getKeychainContext(record.extensionKey) as Promise<Record<string, unknown> | undefined>,
+  ])
   let developerMode = false
   let locale = "en"
   const settings = (await getSettingsContext()) as
@@ -1199,7 +1216,7 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
     // it means something different from [] (see HookContext.getQsos).
     getQsos: async (operationUuid: string) => {
       const qsos = await logCopies.read(operationUuid, {
-        frozen: record.unattributed === true || apiOf(record.extensionKey) >= FROZEN_QSOS_API,
+        frozen: apiOf(record.extensionKey) >= FROZEN_QSOS_API,
         extensionKey: record.extensionKey,
       })
       const api = apiOf(record.extensionKey)
@@ -1364,12 +1381,23 @@ async function activateExtension(def: ExtensionDefinition): Promise<string | nul
       // extension's kernel-recorded key, and the SDK copy inside the bundle
       // captures it in module scope — unreachable from other bundles.
       hostCall: bound,
-      // Forms, bound the same way. The SDK prefers these to the public
-      // `registerDynamicForm`/`host.showForm`, which take the key from
-      // their caller.
-      showForm: (form: FormDefinition, state: Record<string, unknown> = {}) => showFormAs(def.key, form, state, bound, false),
+      // The log, bound the same way: the only entry that writes a line
+      // under an extension's key once its bundle has evaluated.
+      log: (message: string) => logAs(def.key, message),
+      // Forms, bound the same way: the only entries that open one.
+      showForm: (form: FormDefinition, state: Record<string, unknown> = {}) => showFormAs(def.key, form, state),
       registerDynamicForm: (formId: string, hookObj: Record<string, unknown>) => {
-        addDynamicForm(formId, def.key, hookObj, false)
+        // A `form` hook like any other, so under this extension's own key
+        // like any other: the host addresses a form by its key alone, and an
+        // id under another extension's key, taken first, is that
+        // extension's form refused when it registers.
+        if (typeof formId !== "string" || !isOwnHookKey(def.key, formId)) {
+          log(
+            `ERROR registerDynamicForm('${String(formId)}') in extension ${def.key}: the id is not this extension's own key, or one that continues it — not registered`,
+          )
+          return
+        }
+        addDynamicForm(formId, def.key, hookObj)
       },
       unregisterDynamicForm: (formId: string) => removeDynamicForm(formId, def.key),
       timers: {
@@ -1379,6 +1407,16 @@ async function activateExtension(def: ExtensionDefinition): Promise<string | nul
       registerHook(category: HookCategoryName, params: RegisterHookParams) {
         if (!params?.hook) {
           throw new Error(`registerHook(${category}) called with no hook in extension ${def.key}`)
+        }
+        // A category the app first called at a level above the one this
+        // bundle declares: its manifest says it runs on apps that never ask
+        // it, and what it may do was agreed to at the level it declares.
+        const firstApi = hookCategoryApiLevels[category]
+        if (firstApi !== undefined && apiOf(def.key) < firstApi) {
+          log(
+            `ERROR registerHook(${category}) in extension ${def.key}: '${category}' needs extension API ${firstApi}, and its manifest declares an older one — hook not registered`,
+          )
+          return
         }
         const hookObj = params.hook as Record<string, unknown>
         if (category === "dataFile") {
@@ -1432,6 +1470,16 @@ async function activateExtension(def: ExtensionDefinition): Promise<string | nul
           log(`ERROR registerHook(${category}) in extension ${def.key}: a hook key must be a string — hook not registered`)
           return
         }
+        // The app addresses a hook by its key, and the call goes to the
+        // highest-priority hook that holds it. Under a key that is not its
+        // own bundle's, a hook would answer in another extension's place, or
+        // in the kernel's: its `runtime` hook is what tells the app whose
+        // every other hook is. A bundle built with the app keeps the names
+        // the app calls it by (`core`, `kernel`).
+        if (apiOf(def.key) !== Infinity && !isOwnHookKey(def.key, resolvedKey)) {
+          log(`ERROR registerHook(${category}) in extension ${def.key}: key '${resolvedKey}' is not this extension's own — hook not registered`)
+          return
+        }
         // The sync engine sends the operator's whole log, account and device
         // links through the one transport it finds: only the app's own LoFi
         // extension may be it.
@@ -1448,6 +1496,14 @@ async function activateExtension(def: ExtensionDefinition): Promise<string | nul
         // the installed `k2hrc-foo`'s cached files.
         if (category === "dataFile" && declaredOwnerOf(resolvedKey) !== declaredOwnerOf(def.key)) {
           log(`ERROR registerHook(dataFile) in extension ${def.key}: key '${resolvedKey}' belongs to another extension — hook not registered`)
+          return
+        }
+        // The host addresses a form's callbacks by key alone, and whatever is
+        // typed into the dialog goes with them: a second `form` hook under a
+        // key another extension holds, an open dialog's id included, would
+        // answer in its place.
+        if (category === "form" && !claimFormKey(resolvedKey, def.key)) {
+          log(`ERROR registerHook(form) in extension ${def.key}: key '${resolvedKey}' is a dialog's id, or another extension's form — hook not registered`)
           return
         }
         if (!isValidHookKey(category, def.key, resolvedKey)) {
@@ -2035,7 +2091,21 @@ const kernelEntries = {
   /// Reserves a socket id for [listener]. The SDK's `host.webSocket` does
   /// this BEFORE asking the host to connect, so no event can arrive for an id
   /// nothing is listening on.
+  ///
+  /// Any script in the realm can call this, so a reservation is nobody's until
+  /// an open claims it, which the SDK does in the same turn. Past
+  /// [MAX_UNCLAIMED_SOCKETS] the oldest unclaimed one goes: reserving without
+  /// opening keeps a listener alive for good, and a count of them could not
+  /// be anybody's budget.
   registerSocket(listener: (event: Record<string, unknown>) => unknown): number {
+    let unclaimed = 0
+    let oldest: number | null = null
+    socketListeners.forEach((socket, socketId) => {
+      if (socket.owner !== null) return
+      unclaimed++
+      oldest ??= socketId
+    })
+    if (unclaimed >= MAX_UNCLAIMED_SOCKETS && oldest !== null) socketListeners.delete(oldest)
     const id = nextSocketId++
     socketListeners.set(id, { owner: null, listener })
     return id
@@ -2071,34 +2141,20 @@ const kernelEntries = {
   hostCall,
   // Inside a bundle's evaluation, a line is attributed to that bundle: a
   // library logging as its module loads has no extension key of its own yet.
-  log: (message: string) => log(currentBundleKey !== null ? `[${currentBundleKey}] ${message}` : message),
+  // Any other time the caller is any script in the realm, and the line says
+  // so, whatever key its text claims.
+  log: (message: string) => logAs(currentBundleKey, message),
   updateInterpretation,
 
+  // Every bundle can call this, so an open dialog's id is left out: it is
+  // what the host addresses that dialog's callbacks by.
   registeredHooks(): string[] {
-    return hooks.map((h) => `${h.category}/${h.key} (${h.extensionKey})`)
+    return hooks.filter((h) => !(h.category === "form" && hasPrefix(h.key, DYNAMIC_FORM_PREFIX))).map((h) => `${h.category}/${h.key} (${h.extensionKey})`)
   },
 
   getAccountKvKey(extensionKey: string): string {
     const accountHookRecord = hooks.find((h) => h.category === "account" && h.extensionKey === extensionKey)
     return accountHookRecord ? accountKvKeyOf(accountHookRecord) : extensionKey
-  },
-
-  // Public, caller-named entries, for a bundle whose SDK captures no bound
-  // entry at activation; only `__polo` carries them. The key is whatever the
-  // caller says, so the record is unattributed and the
-  // name buys nothing: the SDK's own wrappers never read a form callback's
-  // ctx, so a form shown this way works as before.
-  registerDynamicForm(formId: string, extensionKey: string, hookObj: Record<string, unknown>) {
-    addDynamicForm(formId, extensionKey, hookObj, true)
-  },
-  unregisterDynamicForm(formId: string) {
-    removeDynamicForm(formId, null)
-  },
-
-  host: {
-    showForm(form: FormDefinition, state: Record<string, any> = {}, extensionKey: string = "kernel"): Promise<Record<string, any> | null> {
-      return showFormAs(extensionKey, form, state, (method, params) => dispatchHostCall(method, params, null), true)
-    },
   },
 
   sharedModules,
@@ -2210,14 +2266,22 @@ const kernel = {
 }
 
 /// What a bundle below extension API 16 reaches as `__polo`: the same, plus
-/// the entries only an older SDK uses. The form entries take the extension
-/// key from their caller; an SDK from 1.12.6 uses the bound ones each
-/// extension is handed at activation instead.
+/// the names only an older SDK calls, none of which does what it did.
+const OLDER_FORMS = "this extension was built with an SDK before 1.12.6, whose dialogs the app no longer opens: it needs rebuilding with a current one"
 const olderKernel = {
   ...kernel,
-  registerDynamicForm: kernelEntries.registerDynamicForm,
-  unregisterDynamicForm: kernelEntries.unregisterDynamicForm,
-  host: kernelEntries.host,
+  // An SDK before 1.12.6 opens a dialog through these, naming the extension
+  // it is for as it likes. They refuse, and say why: a dialog opened here
+  // would be nobody's, or whoever's the caller said. An SDK since uses the
+  // entries each extension is handed at activation.
+  registerDynamicForm: (_formId: string, _extensionKey: string, _hookObj: Record<string, unknown>) => {
+    throw new Error(OLDER_FORMS)
+  },
+  unregisterDynamicForm: (_formId: string) => {},
+  host: {
+    showForm: (_form: FormDefinition, _state?: Record<string, any>, _extensionKey?: string): Promise<Record<string, any> | null> =>
+      Promise.reject(new Error(OLDER_FORMS)),
+  },
   // An SDK before 1.16 delivers a refused open's error and close itself,
   // through this name. The kernel has already delivered both, so this does
   // nothing: one that delivered would hand any bundle another extension's
@@ -2264,10 +2328,12 @@ Object.defineProperty(globalThis, "__halo", { value: kernel, writable: false, co
 Object.defineProperty(globalThis, "__polo", { get: () => (poloAliased ? olderKernel : undefined), configurable: false, enumerable: false })
 
 // Route console.log to the host so extension debugging output is visible.
+// One `console` for the realm, so its lines are attributed as the public
+// `log` entry's are.
 ;(globalThis as Record<string, unknown>).console = {
-  log: (...args: unknown[]) => log(args.map(String).join(" ")),
-  warn: (...args: unknown[]) => log("WARN " + args.map(String).join(" ")),
-  error: (...args: unknown[]) => log("ERROR " + args.map(String).join(" ")),
+  log: (...args: unknown[]) => logAs(currentBundleKey, args.map(String).join(" ")),
+  warn: (...args: unknown[]) => logAs(currentBundleKey, "WARN " + args.map(String).join(" ")),
+  error: (...args: unknown[]) => logAs(currentBundleKey, "ERROR " + args.map(String).join(" ")),
 }
 
 // Built-in runtime introspection: the Developer panel's "Active Extensions"

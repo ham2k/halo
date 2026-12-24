@@ -24,6 +24,7 @@ export 'src/form_pane.dart';
 export 'src/halo_snack_bar.dart';
 export 'src/icon_resolver.dart';
 export 'src/halo_dialog.dart';
+export 'src/origin_line.dart';
 export 'src/halo_markdown.dart';
 export 'src/hover_label.dart';
 export 'src/inline_markdown.dart';

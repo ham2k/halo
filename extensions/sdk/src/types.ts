@@ -3517,6 +3517,12 @@ export interface ActivationApi {
   /// it directly and just uses the `host` API.
   hostCall(method: string, params: Record<string, unknown>): Promise<unknown>
 
+  /// Writes a line to the app's debug output under THIS extension's key,
+  /// bound by the kernel like [hostCall]. The SDK captures it at activation
+  /// and uses it for `host.log`; absent on an app before extension API 36,
+  /// where a line carries the key its writer gives it.
+  log?(message: string): void
+
   /// This extension's timers, bound by the kernel like [hostCall]. The SDK
   /// captures them at activation; extension code uses `host.setTimeout` and
   /// friends, or plain `setTimeout`, which the build points at those.
@@ -3531,6 +3537,8 @@ export interface ActivationApi {
   /// activation and uses them for `host.showForm`; absent on an app whose
   /// kernel hands none out, where the SDK falls back to the kernel's public
   /// entries, which take the key from their caller and are on `__polo` only.
+  /// An id handed to `registerDynamicForm` is a `form` hook's key, and held
+  /// to the same rule: the extension's own key, or one that continues it.
   showForm?(form: FormDefinition, state?: Record<string, unknown>): Promise<Record<string, any> | null>
   registerDynamicForm?(formId: string, hookObj: Record<string, unknown>): void
   unregisterDynamicForm?(formId: string): void
@@ -3658,7 +3666,9 @@ export interface ExtensionManifest {
   /// `ref:` type or this; the packer refuses one with neither. Read by the
   /// kernel from the definition, so the manifest has to be spread into it.
   adifFieldsScope?: "always"
-  /// host.fetch allowlist for this extension's bundle.
+  /// host.fetch allowlist for this extension's bundle: exact hosts, a
+  /// wildcard, `*`, or (extension API 36) `"local"` for any local-network
+  /// address, which a wildcard never reaches. Https all the same.
   domains?: string[]
   /// host.webSocket allowlist — a separate grant from `domains`, same entry
   /// shape, plus `"local"` for any local-network address (loopback, private

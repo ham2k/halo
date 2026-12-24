@@ -32,6 +32,15 @@ String extensionKeychainPrefix(String extensionKey) => 'extensionKeychain_${exte
 
 String extensionKeychainItemName(String extensionKey, String key) => '${extensionKeychainPrefix(extensionKey)}$key';
 
+/// The extension whose `host.keychainSet` value the item [name] is, or null
+/// for any other item.
+String? extensionOfKeychainValue(String name) {
+  const prefix = 'extensionKeychain_';
+  if (!name.startsWith(prefix)) return null;
+  final end = name.indexOf('_', prefix.length);
+  return end > prefix.length ? name.substring(prefix.length, end) : null;
+}
+
 /// The two that are the bare key rather than a prefix of one.
 List<String> _exactFor(String key) => ['account_creds_$key', 'account_session_$key', 'account_keys_$key'];
 

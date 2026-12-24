@@ -20,6 +20,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
 import 'package:ham2k_logger/services/extensions/catalog_service.dart' show CatalogScreenshot;
 import 'package:ham2k_logger/services/extensions/installed_extensions.dart';
+import 'package:ham2k_logger/services/extensions/manifest_levels.dart' show kLocalDomainsApiLevel;
 import 'package:ham2k_logger/views/extension_install_flow.dart';
 
 import '../support/memory_bundle_storage.dart';
@@ -102,6 +103,7 @@ void main() {
         (m) => {
           ...m,
           'domains': <String>[],
+          'api': 2,
           'webSockets': ['stream.example.org'],
         },
       ),
@@ -123,6 +125,7 @@ void main() {
           (m) => {
             ...m,
             'domains': <String>[],
+            'api': 2,
             'webSockets': <String>['local'],
           },
         ),
@@ -131,6 +134,27 @@ void main() {
 
     expect(find.text(t.extensionsPanel.canHoldLocalConnection), findsOneWidget);
     expect(find.text(t.extensionsPanel.canHoldConnection(host: 'local')), findsNothing);
+  });
+
+  testWidgets('the local entry under domains reads as the local network too', (tester) async {
+    // Shown as a host, the operator would agree to "local" beside
+    // "api.example.org" with nothing to say it is every device on their LAN.
+    await show(
+      tester,
+      await inspect(
+        withManifest(
+          (m) => {
+            ...m,
+            'api': kLocalDomainsApiLevel,
+            'domains': <String>['api.example.org', 'local'],
+          },
+        ),
+      ),
+    );
+
+    expect(find.text(t.extensionsPanel.canReachLocalNetwork), findsOneWidget);
+    expect(find.text('api.example.org'), findsOneWidget);
+    expect(find.text('local'), findsNothing);
   });
 
   testWidgets('location and user-agent claims are named too', (tester) async {
@@ -299,6 +323,67 @@ void main() {
     expect(find.text(t.extensionsPanel.installedFrom(source: 'example.org')), findsOneWidget);
   });
 
+  testWidgets('a file or a link is said to be unchecked; a catalog release is not', (tester) async {
+    // The catalog holds a release to its rules and can pull one. A file, or
+    // a link to anywhere else, reaches this screen past both, and nothing
+    // else on it says so: a file has no "Downloaded from" line at all.
+    // Said over a catalog release too, it would teach the operator to read
+    // past it.
+    final bundle = await inspect(fixture);
+    String? from;
+    CatalogChannel? channel;
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          locale: const Locale('en'),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => showConsentDialog(context, bundle: bundle, replacing: false, from: from, channel: channel),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> open({String? source, CatalogChannel? release}) async {
+      from = source;
+      channel = release;
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> close() async {
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text(t.extensionsPanel.notFromCatalog), findsOneWidget, reason: 'a file');
+    await close();
+    await open(source: 'example.org');
+    expect(find.text(t.extensionsPanel.notFromCatalog), findsOneWidget, reason: 'a link');
+    await close();
+    for (final release in CatalogChannel.values) {
+      await open(source: kCatalogHost, release: release);
+      expect(find.text(t.extensionsPanel.notFromCatalog), findsNothing, reason: release.name);
+      await close();
+    }
+  });
+
+  testWidgets('what every extension can use is listed, for one that asks for nothing too', (tester) async {
+    // "It asks for nothing outside the app" is true and reads as "it can do
+    // nothing": the whole log, the operator's name and email and every
+    // setting are inside the app, and no manifest asks for them.
+    await show(tester, await inspect(withManifest((m) => {...m, 'domains': <String>[]})));
+
+    expect(find.text(t.extensionsPanel.noCapabilities), findsOneWidget);
+    for (final line in [t.extensionsPanel.alwaysLogs, t.extensionsPanel.alwaysProfile, t.extensionsPanel.alwaysDialogs]) {
+      expect(find.text(line), findsOneWidget, reason: line);
+    }
+  });
+
   testWidgets('a release that is not stable is warned about, by how rough it is; a stable one is not', (tester) async {
     // Every other line on this screen reads the same for a finished release
     // and an unfinished one, so the warning is the only thing telling the
@@ -392,7 +477,12 @@ void main() {
     final capabilities = find.text(t.extensionsPanel.noCapabilities).evaluate().isNotEmpty ? t.extensionsPanel.noCapabilities : t.extensionsPanel.canReach;
     expect(tester.getTopLeft(header).dy, greaterThan(tester.getTopLeft(find.text(capabilities)).dy));
 
+    // Below the fold on a short window: the screen scrolls to it.
+    await tester.ensureVisible(header);
+    await tester.pumpAndSettle();
     await tester.tap(header);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('in UTC', findRichText: true));
     await tester.pumpAndSettle();
     expect(story, findsOneWidget);
   });

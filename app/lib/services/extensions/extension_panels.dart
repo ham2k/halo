@@ -44,6 +44,7 @@ mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelP
   FlutterSecureStorage get _secureStorage;
   Future<Map<String, String>?> getAccountCredentials(String kvKey);
   List<ExtensionInfo> get availableExtensions;
+  CapabilityGrant get _keyOwners;
 
   /// Every panel across every extension's `settingsPanel` registration, one
   /// entry per PANEL (not per registration — a Tier 2 hook's `getPanels()`
@@ -574,28 +575,46 @@ mixin _ExtensionPanels implements PanelExtensionSource, PanelEventSource, PanelP
     };
   }
 
-  /// Every extension's settings group as `host.getSettings()` shows it: what
-  /// `host.setSettings` wrote, with each Tier 1 settings panel's stored
+  /// The settings groups `host.getSettings()` shows [callerKey] — the caller
+  /// as the kernel stamped it: its bundle's own, and no other extension's.
+  /// What `host.setSettings` wrote, with each Tier 1 settings panel's stored
   /// fields laid over it. A panel keyed `<key>` or `<key>_<suffix>` reads as
   /// group `extension_<panelKey>`, and its field wins over a `setSettings`
   /// value of the same name, since it is what the operator sees in Settings.
   /// A docked panel's values, stored the same way under its `ext:` panel id,
   /// are a placement's, not a setting, and stay out, as do secrets.
-  Map<String, Map<String, dynamic>> extensionSettingsView() {
-    final groups = {...?settings?.extensionSettingsGroups()};
+  ///
+  /// A group belongs to the bundle its key belongs to, by the grants' rule
+  /// ([CapabilityGrant.ownerOf]), so a sub-extension reads its bundle's
+  /// groups and the bundle reads its sub-extensions'. Asked among every key
+  /// the app holds something for ([knownExtensionKeys]): an install held
+  /// back at start keeps its settings, and they are not a shorter key's to
+  /// read for its absence from the list. Empty for a caller no bundle owns:
+  /// the kernel reading for a hook's context, or a call through the kernel's
+  /// public entry, which names nobody — and would otherwise be how one
+  /// extension reads what the operator typed into another's settings.
+  Map<String, Map<String, dynamic>> extensionSettingsView(String? callerKey) {
+    final grant = _keyOwners;
+    final bundle = grant.ownerOf(callerKey);
+    if (bundle == null) return const {};
+    const groupPrefix = 'extension_';
+    bool own(String group) => group.startsWith(groupPrefix) && grant.ownerOf(group.substring(groupPrefix.length)) == bundle;
+    final groups = {
+      for (final MapEntry(key: group, value: values) in {...?settings?.extensionSettingsGroups()}.entries)
+        if (own(group)) group: values,
+    };
     final prefs = settings?.prefs;
     if (prefs == null) return groups;
-    final keys = {for (final info in availableExtensions) info.key};
     final panels = <String, Map<String, dynamic>>{};
     const prefix = 'settingsPanel.';
     for (final prefsKey in prefs.getKeys()) {
       if (!prefsKey.startsWith(prefix)) continue;
       final dot = prefsKey.indexOf('.', prefix.length);
       if (dot < 0) continue;
-      final panelKey = prefsKey.substring(prefix.length, dot);
-      if (!keys.any((key) => panelKey == key || panelKey.startsWith('${key}_'))) continue;
+      final group = '$groupPrefix${prefsKey.substring(prefix.length, dot)}';
+      if (!own(group)) continue;
       if (prefs.get(prefsKey) case final String raw) {
-        (panels['extension_$panelKey'] ??= {})[prefsKey.substring(dot + 1)] = _decodeSettingsValue(raw);
+        (panels[group] ??= {})[prefsKey.substring(dot + 1)] = _decodeSettingsValue(raw);
       }
     }
     // Copied, never written into: an empty stored group is a const map.

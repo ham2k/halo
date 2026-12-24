@@ -66,6 +66,14 @@ const _titleMaxLines = 2;
 /// somebody can read.
 const _titleMinScale = 0.9;
 
+/// [title] as the header draws a plain one: shrunk a little to fit, wrapped
+/// at most to [_titleMaxLines], and cut there. For a title that shares the
+/// header with something else — an [OriginLine] over it, a subtitle under
+/// it — and so reaches the header inside a widget it lays out as it stands.
+/// Words the app did not write need the bound most: without it a long title
+/// takes the dialog's height from its content.
+Widget haloDialogTitleText(Text title) => shrinkToFitText(title, maxLines: _titleMaxLines, minScale: _titleMinScale);
+
 class HaloDialogHeader extends StatelessWidget {
   final Widget? leading;
   final Widget? title;
@@ -104,7 +112,7 @@ class HaloDialogHeader extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.sm),
                   child: switch (title) {
-                    final Text text => shrinkToFitText(text, maxLines: _titleMaxLines, minScale: _titleMinScale),
+                    final Text text => haloDialogTitleText(text),
                     final Widget widget? => widget,
                     null => const SizedBox.shrink(),
                   },

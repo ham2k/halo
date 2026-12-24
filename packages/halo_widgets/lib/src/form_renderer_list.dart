@@ -200,8 +200,10 @@ mixin _ListFields on State<FormRenderer> {
       var deleted = false;
       final result = await showFormDialog(
         context,
-        // The item's editor is a route of its own: the form's images go along.
+        // The item's editor is a route of its own: the form's images go
+        // along, and so does the line saying whose form it is.
         markdownImages: MarkdownImages.maybeOf(context),
+        origin: widget.origin,
         formDefinition: {
           'title': index != null ? t.formChrome.editItem(label: itemLabel) : t.formChrome.addItem(label: itemLabel),
           'elements': itemFields,
@@ -225,7 +227,7 @@ mixin _ListFields on State<FormRenderer> {
         final confirmed = await showHaloDialog<bool>(
           context: context,
           builder: (context) => HaloDialog(
-            title: Text(t.formChrome.deleteItemTitle(name: title.isEmpty ? itemLabel : title)),
+            title: _formDialogTitle(widget.origin, t.formChrome.deleteItemTitle(name: title.isEmpty ? itemLabel : title)),
             cancel: TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(t.common.cancel)),
             actions: [FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(t.formChrome.removeItem))],
           ),
@@ -322,7 +324,7 @@ mixin _ListFields on State<FormRenderer> {
 
           return HaloDialog(
             wide: true,
-            title: Text(label),
+            title: _formDialogTitle(widget.origin, label),
             // Rows run edge to edge; the shell's own scroll view is off because
             // this content scrolls itself, and its width comes from the shared
             // sizing.

@@ -141,6 +141,7 @@ anything.
 | [How extensions run](concepts.md) | Sandbox, bundles, activation, hooks, host calls, storage, budgets, API levels |
 | [The manifest](manifest.md) | Every manifest field; grants; relevance; settings placement; the packer's rules |
 | [The host API](host.md) | Every `host.*` call, the hook context, the in-runtime `hooks.*` calls, the budgets |
+| [Trust and isolation](trust.md) | What the app assumes about an extension by where it came from, who a call is from, what one extension is kept from |
 | [Text and locale](localization.md) | Translating your strings, numbers and dates, what the engine lacks |
 | [How hooks work](hooks.md) | Registration, keys and priority, invocation shapes, isolation, the category list |
 | [Lookups](lookups.md) | `lookup`, `recentContextLookup`, and how answers merge |

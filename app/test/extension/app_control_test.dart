@@ -105,11 +105,11 @@ class _Layouts implements LayoutControl {
   }
 }
 
-ExtensionInfo _info(String key, {bool settings = false, bool layouts = false, int? api, List<String> hooks = const []}) => ExtensionInfo(
+ExtensionInfo _info(String key, {bool settings = false, bool layouts = false, int? api, bool core = true, List<String> hooks = const []}) => ExtensionInfo(
   key: key,
   file: '$key.js',
   source: ExtensionSource.dev,
-  core: true,
+  core: core,
   name: 'Coach $key',
   requiresSettingsWrite: settings,
   requiresLayoutControl: layouts,
@@ -178,6 +178,7 @@ void main() {
       _info('settingsOnly', settings: true),
       _info('layoutsOnly', layouts: true),
       _info('older', settings: true, api: 22),
+      _info('undeclared', settings: true, core: false),
     ];
     String nameOf(String? key) => 'Coach $key';
 
@@ -229,6 +230,17 @@ void main() {
       // update that kept an older `api` was never asked about the rest.
       await expectLater(
         calls.handle('updateSetting', {'extensionKey': 'older', 'key': 'theme', 'value': 'dark'}, available, nameOf: nameOf),
+        throwsA(isA<ExtensionHostException>()),
+      );
+      expect(writes, isEmpty);
+    });
+
+    test('an installed bundle declaring no API is the oldest, not exempt', () async {
+      // Only a bundle built with the app goes without a level. Read as "no
+      // level, no limit", leaving `api` out of a manifest would be the way
+      // past the line above.
+      await expectLater(
+        calls.handle('updateSetting', {'extensionKey': 'undeclared', 'key': 'theme', 'value': 'dark'}, available, nameOf: nameOf),
         throwsA(isA<ExtensionHostException>()),
       );
       expect(writes, isEmpty);

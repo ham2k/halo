@@ -150,6 +150,32 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     return (info, info?.nameFor(LocaleSettings.currentLocale.languageCode) ?? extensionKey ?? '?');
   }
 
+  /// The line the app writes over a dialog or a notice of [extensionKey]'s,
+  /// for the caller of a host call or the poster of a notice: never for a
+  /// surface of the app's own, which names no extension at all.
+  ///
+  /// Null for an extension the app ships, whose words are the app's. One the
+  /// app cannot name is still said to be an extension: a key no loaded bundle
+  /// owns, or no key at all, and a silence there would be the way to put up a
+  /// dialog that reads as the app's.
+  ///
+  /// The name in it is the extension's own text inside the app's line, so it
+  /// is held to one line and [_originNameMaxChars]: a name that is a sentence
+  /// would otherwise be the line.
+  String? originLineFor(String? extensionKey) {
+    final (info, name) = _commandSource(extensionKey);
+    if (info == null) return t.extensionService.shownByUnnamed;
+    if (info.core) return null;
+    final words = name.replaceAll(_whitespace, ' ').trim();
+    if (words.isEmpty) return t.extensionService.shownBy(name: info.key);
+    return t.extensionService.shownBy(
+      name: words.runes.length > _originNameMaxChars ? '${String.fromCharCodes(words.runes.take(_originNameMaxChars))}…' : words,
+    );
+  }
+
+  static const _originNameMaxChars = 48;
+  static final _whitespace = RegExp(r'\s+');
+
   String _describedBy(String describe, ExtensionInfo? info, String name) =>
       info != null && !info.core ? t.extensionService.commandDescribeBy(describe: describe, extension: name) : describe;
 }

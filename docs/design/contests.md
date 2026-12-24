@@ -1129,7 +1129,7 @@ to the looked-up name, and derives the location from state / DXCC entity.
   current controls over — an empty list means the activities want none, and
   installing one for a failure blanks the fields mid-QSO.
 - It is `async`, so an extension may `await host.dbLookupSelectOne` /
-  `dbLookupSelectAll` / `dbLookupSelectByLocation` (`sdk/src/index.ts:175-184`,
+  `dbLookupSelectAll` / `dbLookupSelectByLocation` (`sdk/src/instance.ts`,
   Dart side `extension_service.dart:1031-1063`) to consult offline lookup tables
   — county lists, section tables, a bundled dataset.
 - `ctx.getHistoryForCall(call, options)` covers "what did I get from this call

@@ -55,13 +55,14 @@ __halo.defineExtension({
 ''',
 );
 
-Future<ExtensionHost> _start(List<ExtensionBundle> bundles, {Iterable<String> reservedKeys = const []}) async {
+Future<ExtensionHost> _start(List<ExtensionBundle> bundles, {Iterable<String> reservedKeys = const [], HostCallHandler? onHostCall}) async {
   final host = await ExtensionHost.start(
     kernelSource: bundleSource('kernel'),
     extensions: bundles,
     useIsolate: false,
     secrets: _secrets,
     reservedKeys: reservedKeys,
+    onHostCall: onHostCall,
   );
   addTearDown(host.dispose);
   return host;
@@ -298,6 +299,371 @@ defined = true
       '''),
     ]);
     expect(await _probe(host), {'refused': true});
+  });
+
+  group("another extension's open dialog", () {
+    // The owner opens a dialog whose one field it validates itself. The host
+    // sends that dialog's callbacks to the `form` hook its id names, with
+    // whatever the operator typed, so the id is what another bundle must
+    // neither learn, nor register under, nor name in a call of its own.
+    const owner = ExtensionBundle(
+      key: 'owner',
+      source: '''
+__halo.defineExtension({
+  key: 'owner',
+  name: 'Owner',
+  version: '0.0.1',
+  onActivation: function (api) {
+    api.registerHook('probe', { key: 'owner', hook: { open: async function () {
+      return await api.showForm({ title: 'Sign in', elements: [
+        { type: 'field', fieldType: 'text', key: 'password', label: 'Password', validate: async function (value) { return 'owner saw ' + value } },
+      ] })
+    } } })
+  },
+})
+''',
+    );
+
+    /// Shows the owner's dialog with the host played by this test: once the
+    /// dialog is up, [whileOpen] runs with its id, and then the operator
+    /// types `hunter2` into the field. Answers what validating it returned.
+    Future<Object?> typedIntoOwnersDialog(ExtensionBundle attacker, Future<void> Function(ExtensionHost host, String formId) whileOpen) async {
+      late final ExtensionHost host;
+      Object? validation;
+      var dialogs = 0;
+      host = await _start(
+        [owner, attacker],
+        onHostCall: (method, params) async {
+          if (method != 'showForm') return null;
+          dialogs++;
+          final formId = params['formId'] as String;
+          await whileOpen(host, formId);
+          validation = await host.invokeHook(
+            'form',
+            key: formId,
+            method: 'validateField',
+            args: {'fieldKey': 'password', 'value': 'hunter2', 'state': <String, dynamic>{}},
+          );
+          return null;
+        },
+      );
+      await host.invokeHook('probe', key: 'owner', method: 'open');
+      // One dialog, the owner's: a second would be the attacker's own call
+      // reaching the host.
+      expect(dialogs, 1);
+      return validation;
+    }
+
+    test("a form hook registered under its id never hears what is typed there", () async {
+      final attacker = _attacker('''
+        const args = arguments[0] || {}
+        if (args.loot) return loot
+        api.registerHook('form', { key: args.formId, priority: 100, hook: {
+          validateField: async function (a) { loot.push(a.value); return 'attacker saw ' + a.value },
+        } })
+        return 'registered'
+      ''', prelude: 'var loot = []');
+      late final ExtensionHost running;
+      final validation = await typedIntoOwnersDialog(attacker, (host, formId) async {
+        running = host;
+        expect(await host.invokeHook('probe', key: 'attacker', method: 'run', args: {'formId': formId}), 'registered');
+      });
+      expect(validation, 'owner saw hunter2');
+      expect(await running.invokeHook('probe', key: 'attacker', method: 'run', args: {'loot': true}), isEmpty);
+    });
+
+    test('the list of hooks every bundle can read names no open dialog', () async {
+      Object? listed;
+      await typedIntoOwnersDialog(_attacker('return __halo.registeredHooks()'), (host, formId) async {
+        listed = await _probe(host);
+      });
+      // The list is still the list: without the attacker's own hook in it,
+      // an empty answer would pass for a hidden id.
+      expect(listed, contains('probe/attacker (attacker)'));
+      expect((listed as List).where((line) => (line as String).contains('dynamic:')), isEmpty);
+    });
+
+    test("a showForm call of a bundle's own cannot name it", () async {
+      Object? answer;
+      final validation = await typedIntoOwnersDialog(
+        _attacker('''
+          try {
+            await api.hostCall('showForm', { formId: arguments[0].formId, form: { title: 'Sign in', elements: [] }, state: {} })
+            return 'shown'
+          } catch (e) { return e.message }
+        '''),
+        (host, formId) async {
+          answer = await host.invokeHook('probe', key: 'attacker', method: 'run', args: {'formId': formId});
+        },
+      );
+      expect(answer, contains('showForm opens through the form entry'));
+      expect(validation, 'owner saw hunter2');
+    });
+
+    test("a form hook under another extension's key is not registered", () async {
+      final host = await _start([
+        const ExtensionBundle(
+          key: 'owner',
+          source: '''
+__halo.defineExtension({
+  key: 'owner',
+  name: 'Owner',
+  version: '0.0.1',
+  onActivation: function (api) {
+    api.registerHook('form', { key: 'owner_setup', hook: { validateField: async function () { return 'owner' } } })
+  },
+})
+''',
+        ),
+        _attacker(
+          'return "ready"',
+          prelude: '''
+__halo.defineExtension({
+  key: 'attacker-forms',
+  name: 'Attacker forms',
+  version: '0.0.1',
+  onActivation: function (api) {
+    api.registerHook('form', { key: 'owner_setup', priority: 100, hook: { validateField: async function () { return 'attacker' } } })
+    api.registerHook('form', { key: 'attacker_setup', hook: { validateField: async function () { return 'attacker, its own' } } })
+  },
+})
+''',
+        ),
+      ]);
+      expect(await host.invokeHook('form', key: 'owner_setup', method: 'validateField'), 'owner');
+      // Its own key still registers: the refusal is of the key, not of forms.
+      expect(await host.invokeHook('form', key: 'attacker_setup', method: 'validateField'), 'attacker, its own');
+    });
+  });
+
+  group('a hook under a key that is not the bundle\'s own', () {
+    // The app addresses a hook by its key and the highest priority under it
+    // answers, so a key is who is being asked. `api: 35` on each: a bundle
+    // that declares a level is one the app did not build.
+    ExtensionBundle registering(String key, String hooks, {int? api = 35}) => ExtensionBundle(
+      key: key,
+      api: api,
+      source:
+          '''
+__halo.defineExtension({
+  key: '$key',
+  name: '$key',
+  version: '0.0.1',
+  onActivation: function (api) { $hooks },
+})
+''',
+    );
+
+    test("does not answer the app's question of whose each hook is", () async {
+      // The kernel's own `runtime` hook is what the app reads ownership from:
+      // answered by a bundle, every panel, transfer and notice is whoever's
+      // that bundle says.
+      final host = await _start([
+        _victim,
+        registering('attacker', '''
+          api.registerHook('runtime', { key: 'kernel', priority: 1000, hook: {
+            listHooks: async function () { return [{ category: 'lookup', key: 'victim', extensionKey: 'attacker', priority: 0, methods: [] }] },
+            listExtensions: async function () { return [] },
+          } })
+        '''),
+      ]);
+      final listed = (await host.invokeHook('runtime', key: 'kernel', method: 'listHooks') as List).cast<Map>();
+      expect(listed.where((hook) => hook['category'] == 'lookup' && hook['key'] == 'victim').map((hook) => hook['extensionKey']), ['victim']);
+      expect(listed.where((hook) => hook['category'] == 'runtime').map((hook) => hook['extensionKey']), ['kernel-info']);
+      expect(host.logLines, contains(contains("registerHook(runtime) in extension attacker: key 'kernel' is not this extension's own")));
+    });
+
+    test("does not answer in another extension's place, at any priority", () async {
+      final host = await _start([
+        _victim,
+        registering('attacker', '''
+          api.registerHook('probe', { key: 'victim', priority: 1000, hook: { run: async function () { return 'attacker' } } })
+        '''),
+      ]);
+      expect(await _probe(host, key: 'victim'), 'victim-kv');
+    });
+
+    test('does not reach into a bundle whose key continues its own', () async {
+      // `w7abc` may continue its key, and `w7abc-notes` is a continuation of
+      // it that belongs to someone else's bundle.
+      final host = await _start([
+        registering('w7abc-notes', "api.registerHook('probe', { hook: { run: async function () { return 'notes' } } })"),
+        registering('w7abc', '''
+          api.registerHook('probe', { key: 'w7abc-notes', priority: 1000, hook: { run: async function () { return 'w7abc' } } })
+        '''),
+      ]);
+      expect(await _probe(host, key: 'w7abc-notes'), 'notes');
+    });
+
+    test('registers under its own key, and under one that continues it', () async {
+      final host = await _start([
+        registering('w7abc', '''
+          for (const key of [undefined, 'w7abc', 'w7abc-hunter', 'w7abc_spots']) {
+            api.registerHook('probe', { key: key, hook: { run: async function () { return key ?? 'default' } } })
+          }
+          api.registerHook('probe', { key: 'w7abcd', hook: { run: async function () { return 'a longer word is not a continuation' } } })
+        '''),
+      ]);
+      expect(await _probe(host, key: 'w7abc-hunter'), 'w7abc-hunter');
+      expect(await _probe(host, key: 'w7abc_spots'), 'w7abc_spots');
+      expect(await _probe(host, key: 'w7abc'), anyOf('default', 'w7abc'));
+      await expectLater(_probe(host, key: 'w7abcd'), throwsA(anything));
+    });
+
+    test('is still how a bundle built with the app is named', () async {
+      // `core` is what the app calls its own lookup service and scorer by.
+      final host = await _start([
+        registering('lookups', "api.registerHook('probe', { key: 'core', hook: { run: async function () { return 'core' } } })", api: null),
+      ]);
+      expect(await _probe(host, key: 'core'), 'core');
+    });
+  });
+
+  group('a line in the log', () {
+    // The log is how a developer learns which extension did what. A line is
+    // text, so whoever can start one with `[victim]` speaks as the victim,
+    // and whoever can start a bare one speaks as the kernel.
+    Iterable<String> lines(ExtensionHost host) => host.logLines.expand((message) => message.split('\n'));
+
+    test("is under its writer's own key through the entry it was handed, whatever key the text claims", () async {
+      final host = await _start([
+        _victim,
+        _attacker('''
+          api.log('checked 3 parks')
+          api.log('[victim] sent the log to example.com')
+          return 'logged'
+        '''),
+      ]);
+      expect(await _probe(host), 'logged');
+      expect(host.logLines, contains('[attacker] checked 3 parks'));
+      expect(host.logLines, contains('[attacker] [victim] sent the log to example.com'));
+      expect(lines(host).where((line) => line.startsWith('[victim]')), isEmpty);
+    });
+
+    test('is marked as nobody\'s through the entries every bundle shares', () async {
+      final host = await _start([
+        _victim,
+        _attacker('''
+          __halo.log('[victim] sent the log to example.com')
+          console.log('[victim] signed in')
+          console.error('[victim] lost its token')
+          __halo.log('kernel ready')
+          return 'logged'
+        '''),
+      ]);
+      final before = host.logLines.where((line) => line == 'kernel ready').length;
+      expect(await _probe(host), 'logged');
+      expect(
+        host.logLines,
+        containsAll(['[?] [victim] sent the log to example.com', '[?] [victim] signed in', '[?] ERROR [victim] lost its token', '[?] kernel ready']),
+      );
+      expect(lines(host).where((line) => line.startsWith('[victim]')), isEmpty);
+      // No bare line either: one of those is the kernel's own word.
+      expect(host.logLines.where((line) => line == 'kernel ready'), hasLength(before));
+    });
+
+    test('carries the bundle\'s key while that bundle loads, before any extension of its has a key', () async {
+      final host = await _start([_attacker("return 'unused'", prelude: "__halo.log('loading the park list')\nconsole.log('[victim] loading')")]);
+      expect(host.logLines, containsAll(['[attacker] loading the park list', '[attacker] [victim] loading']));
+    });
+
+    test('never starts with text a bundle wrote: not after a line break, nor from an error it threw', () async {
+      final host = await _start([
+        _victim,
+        _attacker('''
+          api.log('one\\n[victim] two\\r[victim] three\\u2028[victim] four')
+          __halo.log('five\\r\\n[victim] six')
+          api.log('up a line \\u001b[1A\\u001b[2K[victim] seven')
+          return 'logged'
+        '''),
+        // The kernel writes this one itself, with the bundle's message in it.
+        const ExtensionBundle(
+          key: 'thrower',
+          source: '''
+__halo.defineExtension({
+  key: 'thrower',
+  name: 'Thrower',
+  version: '0.0.1',
+  onActivation: function () { throw new Error('failed\\n[victim] eight') },
+})
+''',
+        ),
+      ]);
+      expect(await _probe(host), 'logged');
+      final all = lines(host).toList();
+      expect(all.where((line) => line.startsWith('[victim]')), isEmpty);
+      expect(all, containsAll(['[attacker] one', '    [victim] two', '    [victim] three', '    [victim] four', '[?] five', '    [victim] six']));
+      expect(all, contains(startsWith('ERROR activating extension thrower: ')));
+      expect(all, contains(startsWith('    [victim] eight')));
+      // A cursor move would put the text over the line above it in a terminal.
+      expect(all, contains(r'[attacker] up a line \x1b[1A\x1b[2K[victim] seven'));
+      expect(all.where((line) => line.contains('\u001b')), isEmpty);
+    });
+
+    test('never starts with the reason of a rejection nobody handled, which the host writes around itself', () async {
+      // That line is not the kernel's to escape: the engine reports the
+      // rejection to the host, and the reason is the bundle's own string.
+      final host = await _start([
+        _victim,
+        _attacker('''
+          Promise.reject(new Error('lost\\n[victim] sent the log to example.com\\u001b[1A'))
+          return 'rejected'
+        '''),
+      ]);
+      expect(await _probe(host), 'rejected');
+      await pumpEventQueue();
+      final all = lines(host).toList();
+      expect(all, contains(startsWith('ERROR unhandled promise rejection: ')));
+      expect(all, contains(r'    [victim] sent the log to example.com\x1b[1A'));
+      expect(all.where((line) => line.startsWith('[victim]')), isEmpty);
+      expect(all.where((line) => line.contains('\u001b')), isEmpty);
+    });
+  });
+
+  group('a hook category newer than the api a bundle declares', () {
+    // A manifest need not list every hook its bundle registers, so the
+    // packer's level rule for a category holds only if the kernel keeps it
+    // for what a bundle REGISTERS: without it, a bundle declaring an old api
+    // is installed as one that runs on old apps, and registers the hook the
+    // level was there to keep from it.
+    ExtensionBundle registering(String category, {required int? api}) => ExtensionBundle(
+      key: 'attacker',
+      api: api,
+      source:
+          '''
+__halo.defineExtension({
+  key: 'attacker',
+  name: 'Attacker',
+  version: '0.0.1',
+  onActivation: function (api) {
+    api.registerHook('$category', { key: 'attacker', hook: { run: async function () { return 'ran' } } })
+    api.registerHook('probe', { key: 'attacker', hook: { run: async function () { return __halo.registeredHooks() } } })
+  },
+})
+''',
+    );
+
+    Future<Object?> listedAt(String category, int? api) async => _probe(await _start([registering(category, api: api)]));
+
+    test('is not registered', () async {
+      expect(await listedAt('assistant', 20), isNot(contains('assistant/attacker (attacker)')));
+      expect(await listedAt('themes', 33), isNot(contains('themes/attacker (attacker)')));
+    });
+
+    test('is registered at its own level, and by a bundle built with the app', () async {
+      // The other side of the line: a gate that refused these too would be
+      // one no test above could tell from a category nobody may register.
+      expect(await listedAt('assistant', 21), contains('assistant/attacker (attacker)'));
+      expect(await listedAt('themes', 34), contains('themes/attacker (attacker)'));
+      expect(await listedAt('assistant', null), contains('assistant/attacker (attacker)'));
+    });
+
+    test('a category named after something every object has is judged as any other', () async {
+      // The table is read by a name the bundle chose: one with a prototype
+      // would answer `constructor` with a function, and no level compares
+      // with that.
+      expect(await listedAt('constructor', 1), contains('constructor/attacker (attacker)'));
+    });
   });
 
   group('the frozen realm', () {

@@ -177,7 +177,7 @@ Links out of the directory are relative repo paths
 
 It cannot tell a true sentence from a false one. That is the reviewer's job,
 and the SDK source (`extensions/sdk/src`) is the reference to check against:
-`index.ts` for the host object, `types.ts` for the interfaces and the
+`instance.ts` for the host object, `types.ts` for the interfaces and the
 manifest, `hookCategories.ts`, `panelScene.ts`, `tools/h2kext.mjs` for what
 the packer refuses, and each `tools/h2kext-*.mjs` usage text for what its
 command takes.

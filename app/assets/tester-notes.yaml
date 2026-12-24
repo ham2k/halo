@@ -7,6 +7,7 @@
 upcoming:
   changes:
     - "New: every equipment picker ends in Add New…"
+    - "New: an extension's dialogs and notices say which extension they are from"
 
 "203":
   changes:

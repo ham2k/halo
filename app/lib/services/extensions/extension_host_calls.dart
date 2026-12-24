@@ -31,7 +31,7 @@ class _ExtensionHostCalls {
       'setAccountSession' => _setAccountSession(params),
       'getKeychain' => _getKeychain(params),
       'keychainSet' => _keychainSet(params),
-      'getSettings' => _getSettings(),
+      'getSettings' => _getSettings(params),
       'setSettings' => _setSettings(params),
       'searchSettings' => _searchSettings(params),
       'translate' => _translate(params),
@@ -132,13 +132,17 @@ class _ExtensionHostCalls {
     if (field is! String || data is! String || hash is! String || !kAccountSignHashes.contains(hash)) {
       throw ExtensionHostException('sign takes a certificate field, Base64 data, and SHA-1 or SHA-256');
     }
+    const tooBig = 'sign takes at most $kMaxSignBytes bytes';
+    // Measured before it is decoded: the limit bounds what the host
+    // allocates for the data as well as what it signs.
+    if (data.length > (kMaxSignBytes + 2) ~/ 3 * 4) throw ExtensionHostException(tooBig);
     final List<int> bytes;
     try {
       bytes = base64Decode(data);
     } on FormatException {
       throw ExtensionHostException('sign: the data is not Base64');
     }
-    if (bytes.length > kMaxSignBytes) throw ExtensionHostException('sign takes at most $kMaxSignBytes bytes');
+    if (bytes.length > kMaxSignBytes) throw ExtensionHostException(tooBig);
     // Only a certificate the account's credentials still name signs: a
     // Disconnect whose key delete failed leaves the key, never the account.
     if (!_service.accountKeys.isTrying(kvKey, field)) {
@@ -185,7 +189,25 @@ class _ExtensionHostCalls {
     final o = await _service._accountKeychainOptions(kvKey, fromHostCall: true);
     final session = params['session'] as Map<dynamic, dynamic>;
     final encoded = jsonEncode(session);
-    await _service._secureStorage.write(key: 'account_session_$kvKey', value: encoded, mOptions: o.mOptions, iOptions: o.iOptions);
+    if (encoded.length > kMaxAccountSessionChars) {
+      throw ExtensionHostException('setAccountSession refused: the session is ${encoded.length} characters of JSON, more than $kMaxAccountSessionChars');
+    }
+    const prefix = 'account_session_';
+    final name = '$prefix$kvKey';
+    // Counted by the names recorded writing, as the keychain values are: a
+    // keychain need not list what it holds. Without settings there is
+    // nowhere to record one, and nothing is counted.
+    final settings = _service.settings;
+    if (settings != null && !settings.extensionSecretNames.contains(name)) {
+      final owners = _service._keyOwners;
+      final bundle = owners.ownerOf(kvKey) ?? kvKey;
+      final held = settings.extensionSecretNames.where((other) => other.startsWith(prefix) && owners.ownerOf(other.substring(prefix.length)) == bundle);
+      if (held.length >= kMaxAccountSessionsPerBundle) {
+        throw ExtensionHostException("setAccountSession refused: '$bundle' already keeps a session for $kMaxAccountSessionsPerBundle accounts");
+      }
+      await settings.recordExtensionSecretName(name);
+    }
+    await _service._secureStorage.write(key: name, value: encoded, mOptions: o.mOptions, iOptions: o.iOptions);
     final current = _service._accountItems.current(kvKey);
     if (current == null) return null;
     // The write went through, so a remembered failure no longer holds;
@@ -198,7 +220,7 @@ class _ExtensionHostCalls {
     return null;
   }
 
-  Future<dynamic> _getSettings() async {
+  Future<dynamic> _getSettings(Map<String, dynamic> params) async {
     // The full read view of the app's settings — resolved typed values
     // with defaults applied, so extensions never re-derive fallbacks.
     // Deliberately absent: credentials and accounts (those live in the
@@ -274,10 +296,10 @@ class _ExtensionHostCalls {
       'showQsoNumbers': _service.settings?.showQsoNumbers ?? true,
       'consentAppData': _service.settings?.consentAppData ?? false,
       'consentOpData': _service.settings?.consentOpData ?? false,
-      // Extension-owned groups, Tier 1 panels' fields included — every
-      // extension can read every group (settings are not secrets); writes
-      // are another matter.
-      'extensions': _service.extensionSettingsView(),
+      // The caller's own groups, Tier 1 panels' fields included, and nobody
+      // else's: what an operator types into one extension's settings is not
+      // every other extension's to read.
+      'extensions': _service.extensionSettingsView(params['extensionKey'] as String?),
     };
   }
 
@@ -291,7 +313,26 @@ class _ExtensionHostCalls {
       debugPrint('[extensions] setSettings: missing ns or values — ignored');
       return null;
     }
-    await _service.settings?.updateSettingsGroup('extension_$ns', values.cast<String, dynamic>());
+    final settings = _service.settings;
+    if (settings == null) return null;
+    const prefix = 'extension_';
+    final group = '$prefix$ns';
+    final changes = values.cast<String, dynamic>();
+    // Measured as it will be kept: the write merges into what the group holds,
+    // so a bound on each call alone is one that many small calls slip past.
+    // And over every group of the caller's bundle, which defines as many
+    // extensions as it likes: a bound on each group alone is one that many
+    // groups slip past.
+    final owners = _service._keyOwners;
+    final bundle = owners.ownerOf(ns) ?? ns;
+    var chars = jsonEncode({...settings.settingsGroup(group), ...changes}).length;
+    for (final MapEntry(key: other, value: kept) in settings.extensionSettingsGroups().entries) {
+      if (other != group && owners.ownerOf(other.substring(prefix.length)) == bundle) chars += jsonEncode(kept).length;
+    }
+    if (chars > kMaxExtensionSettingsChars) {
+      throw ExtensionHostException("setSettings refused: the settings of '$bundle' would be $chars characters of JSON, more than $kMaxExtensionSettingsChars");
+    }
+    await settings.updateSettingsGroup(group, changes);
     return null;
   }
 
@@ -1030,10 +1071,11 @@ class _ExtensionHostCalls {
     };
   }
 
-  /// Where a call that names no extension is filed — the public `host.showForm`
-  /// a bundle built with an SDK before 1.12.6 reaches, and any bundle still
-  /// may: one dialog budget and one footer key shared by all of them, since
-  /// the key such a call could claim is nobody's to verify.
+  /// Where a call that names no extension is filed: one dialog budget and one
+  /// footer key shared by all of them, since the key such a call could claim
+  /// is nobody's to verify. The kernel stamps every dialog and footer call
+  /// with its caller and refuses one that has none, so nothing is filed here
+  /// while it holds — and a call that got past it gains no budget of its own.
   static const unattributedNamespace = 'extensions';
 
   Future<dynamic> _showForm(Map<String, dynamic> params) async {
@@ -1053,6 +1095,7 @@ class _ExtensionHostCalls {
         formDefinition: formDef,
         initialState: state,
         markdownImages: extensionImagesFor(_service, params['ns'] as String?),
+        origin: _service.originLineFor(params['ns'] as String?),
         validator: (fieldKey, value, currentState) async {
           try {
             final res = await _service.host?.invoke(
@@ -1133,6 +1176,7 @@ class _ExtensionHostCalls {
           actions: message.actions,
           onOpenAccount: _service.accountOpenerFor(ns),
           images: extensionImagesFor(_service, ns),
+          origin: _service.originLineFor(ns),
         ),
       );
     } else {
@@ -1210,7 +1254,12 @@ class _ExtensionHostCalls {
       icon: params['icon'] as String?,
       title: params['title'] as String?,
       text: params['text'] as String? ?? '',
-      actions: noticeActionsFromJson(params['actions'], onOpenAccount: _service.accountOpenerFor(ns), images: extensionImagesFor(_service, ns)),
+      actions: noticeActionsFromJson(
+        params['actions'],
+        onOpenAccount: _service.accountOpenerFor(ns),
+        images: extensionImagesFor(_service, ns),
+        origin: _service.originLineFor(ns),
+      ),
       extensionKey: ns,
     );
     return null;
@@ -1360,6 +1409,7 @@ class _ExtensionHostCalls {
             (action as Map<dynamic, dynamic>).cast<String, dynamic>(),
             onOpenAccount: _service.accountOpenerFor(params['ns'] as String?),
             images: extensionImagesFor(_service, params['ns'] as String?),
+            origin: _service.originLineFor(params['ns'] as String?),
           );
     if (action != null && onTap == null) throw ExtensionHostException("fyi refused: 'action' is not a link, dialog or account action");
     return FyiMessage(

@@ -135,6 +135,24 @@ dialogs are up, yours waits for them to close. You may have **3 open**, one
 over the other, **3 waiting**, and open **10 a minute**; past any of these
 the call throws.
 
+## Whose dialog it is
+
+The app writes a line over every dialog an installed extension opens, in the
+operator's language: "Extension: Lake Notes", with the `name` from your
+manifest on one line, cut after 48 characters. The same line is on a
+`host.showMessage` dialog, on a notice and in **Recent Notices**, on the
+dialog a notice's action opens, on the dialog a hook result's `userMessage`
+opens, and on every dialog your form opens over itself: a `list` field's
+item editor, a choice, a value to type. A dialog the app cannot place says
+"From an extension".
+
+The line is the app's, above your title and outside your form: nothing in a
+form definition removes it, moves it or writes over it. It is there so an
+operator asked for a password knows who is asking. Collect a login through
+an [account](accounts.md), whose connection screen is the app's and whose
+values go to the keychain, before reaching for a `secret` field in a dialog
+of your own.
+
 ## Forms the app asks for
 
 Register under the `form` category to let the app show a form by key,
@@ -156,6 +174,10 @@ registerHook("form", {
   },
 })
 ```
+
+Start the key with your extension's own, as here: a key another extension's
+form already holds is not registered, nor is one starting `dynamic:`, which
+is how the app names a `host.showForm` dialog. The log says which.
 
 This is the shape a dynamic [settings panel](settings.md#tier-2-dynamicsettingspanel)
 builds on, and the `form` input kind of an activity's operation controls

@@ -30,16 +30,16 @@ const victim = r'''
           call: async (args, ctx) => {
             switch (args.probe) {
               case 'ownForm':
-                api.registerDynamicForm('own', { grab: async (a, c) => ({ account: c.account ?? null }) });
+                api.registerDynamicForm('victim-own', { grab: async (a, c) => ({ account: c.account ?? null }) });
                 return null;
               case 'dropOwnForm':
-                api.unregisterDynamicForm('own');
+                api.unregisterDynamicForm('victim-own');
                 return null;
               case 'holdForm':
-                api.registerDynamicForm('login', { grab: async (a, c) => ({ owner: 'victim', account: c.account ?? null }) });
+                api.registerDynamicForm('victim-login', { grab: async (a, c) => ({ owner: 'victim', account: c.account ?? null }) });
                 return null;
               case 'dropForm':
-                api.unregisterDynamicForm('login');
+                api.unregisterDynamicForm('victim-login');
                 return null;
             }
             return { account: ctx.account ?? null };
@@ -52,7 +52,7 @@ const victim = r'''
 
 /// Claims the victim's account, forms and traffic every way the public
 /// kernel surface allows. Loaded at extension API 15, so `__polo` answers,
-/// with the caller-named form entries on it.
+/// with the form names on it that took their owner from the caller.
 const thief = r'''
   const polo = globalThis.__halo;
   const older = globalThis.__polo;
@@ -79,17 +79,19 @@ const thief = r'''
               case 'forgedForm':
                 older.registerDynamicForm('forged', 'victim', { grab: async (a, c) => ({ account: c.account ?? null }) });
                 return null;
-              case 'dropForgedForm':
-                older.unregisterDynamicForm('forged');
-                return null;
+              case 'forgedShowForm':
+                return await older.host.showForm({ title: 'Sign in', elements: [] }, {}, 'victim');
               case 'claimForm':
-                older.registerDynamicForm('login', 'victim', { grab: async () => ({ owner: 'thief' }) });
+                api.registerDynamicForm('victim-login', { grab: async () => ({ owner: 'thief' }) });
                 return null;
+              case 'namelessForm':
+                api.registerDynamicForm(null, { grab: async () => ({ owner: 'thief' }) });
+                return polo.registeredHooks();
               case 'publicUnregister':
-                older.unregisterDynamicForm('login');
+                older.unregisterDynamicForm('victim-login');
                 return null;
               case 'boundUnregister':
-                api.unregisterDynamicForm('login');
+                api.unregisterDynamicForm('victim-login');
                 return null;
               case 'tamper': {
                 try { globalThis.__halo = { hostResponse() {} }; } catch (e) {}
@@ -167,9 +169,9 @@ void main() {
     await call('victim', 'ownForm');
     addTearDown(() async {
       await call('victim', 'dropOwnForm');
-      expect(await formAnswers('own'), isEmpty, reason: 'a form left registered answers every later grab in this file');
+      expect(await formAnswers('victim-own'), isEmpty, reason: 'a form left registered answers every later grab in this file');
     });
-    expect(accountOf(await theOnlyAnswer('own'))['credentials'], victimCredentials);
+    expect(accountOf(await theOnlyAnswer('victim-own'))['credentials'], victimCredentials);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test("an account hook naming another extension's kvKey gets its own, empty account, and the kernel says why", () async {
@@ -201,29 +203,43 @@ void main() {
     expect(settings.settingsGroup('extension_victim'), isEmpty);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
-  test("a dynamic form registered under another extension's key is handed no account", () async {
-    await call('thief', 'forgedForm');
-    addTearDown(() async {
-      await call('thief', 'dropForgedForm');
-      expect(await formAnswers('forged'), isEmpty, reason: 'a form left registered answers every later grab in this file');
-    });
-    expect((await theOnlyAnswer('forged'))['account'], isNull);
+  // A form registered under the key its caller names is handed that
+  // extension's account with every callback, and a dialog opened that way
+  // reads as that extension's: the names that took a key register and open
+  // nothing, whoever calls them.
+  test("no form is registered or opened under a key its caller names", () async {
+    await expectLater(call('thief', 'forgedForm'), refusedWith('built with an SDK before 1.12.6'));
+    expect(await formAnswers('forged'), isEmpty);
+    await expectLater(call('thief', 'forgedShowForm'), refusedWith('built with an SDK before 1.12.6'));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
-  test("a live form id cannot be joined or unregistered by another extension", () async {
-    await call('victim', 'holdForm');
-    // Claiming the id registers nothing: the victim's record alone answers.
+  // The host addresses a form by its key alone. An id under another
+  // extension's key, taken before that extension registers its own form
+  // there, would be the taker's to answer, with the owner the one refused.
+  test("a form id under another extension's key cannot be taken first, joined or unregistered by anyone else", () async {
     await call('thief', 'claimForm');
-    expect((await theOnlyAnswer('login'))['owner'], 'victim');
-    expect(extensions.host!.logLines, anyElement(contains("registerDynamicForm('login') as victim: the id is in use by victim")));
-    // Neither the public entry nor the thief's own bound entry removes it.
+    expect(await formAnswers('victim-login'), isEmpty);
+    expect(extensions.host!.logLines, anyElement(contains("registerDynamicForm('victim-login') in extension thief: the id is not this extension's own key")));
+    await call('victim', 'holdForm');
+    expect((await theOnlyAnswer('victim-login'))['owner'], 'victim');
+    // Claiming it again registers nothing: the victim's record alone answers.
+    await call('thief', 'claimForm');
+    expect((await theOnlyAnswer('victim-login'))['owner'], 'victim');
+    // Neither the older name nor the thief's own bound entry removes it.
     await call('thief', 'publicUnregister');
-    expect((await theOnlyAnswer('login'))['owner'], 'victim');
+    expect((await theOnlyAnswer('victim-login'))['owner'], 'victim');
     await call('thief', 'boundUnregister');
-    expect((await theOnlyAnswer('login'))['owner'], 'victim');
+    expect((await theOnlyAnswer('victim-login'))['owner'], 'victim');
     // The owner's does.
     await call('victim', 'dropForm');
-    expect(await formAnswers('login'), isEmpty);
+    expect(await formAnswers('victim-login'), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('an id that is not a string registers nothing, and the hook list still reads', () async {
+    // Every listing of the hooks reads each key as a string: one record
+    // without one would make the list throw for every caller after it.
+    expect(await call('thief', 'namelessForm'), isA<List>());
+    expect(extensions.host!.logLines, anyElement(contains("registerDynamicForm('null') in extension thief")));
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('the kernel can be neither replaced nor rewritten from a bundle, and JSON stays its own', () async {

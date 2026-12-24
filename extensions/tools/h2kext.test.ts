@@ -226,6 +226,15 @@ test("a bundle declaring webSockets must declare the api that has them", () => {
   assert.match(validateManifest({ ...validManifest, webSockets: "stream.example.com" }).join(), /must be a list of hosts/)
 })
 
+test('a bundle declaring "local" under domains must declare the api that has it', () => {
+  // An older app reads the entry as a host named "local": it installs, shows
+  // the operator a host of that name, and refuses every address in the shack.
+  const local = { ...validManifest, domains: ["api.example.com", "local"] }
+  assert.match(validateManifest({ ...local, api: 35 }).join(), /"local" under 'domains' needs 'api' 36/)
+  assert.equal(validateManifest({ ...local, api: 36 }).length, 0)
+  assert.equal(validateManifest({ ...validManifest, domains: ["radio.local"], api: 1 }).length, 0, "a host named in full needs no level")
+})
+
 test("a bundle declaring protocols names ones the app speaks, in directions it has, at the api that has them", () => {
   // The install screen tells the operator which program an extension talks
   // to; a name the app does not speak, or a direction it cannot, would be

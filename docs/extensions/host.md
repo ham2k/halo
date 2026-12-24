@@ -37,7 +37,8 @@ build yourself.
 - **A wildcard entry never reaches the local network**: loopback, the
   private ranges, link-local, IPv6 unique-local, an IPv4 address written as
   IPv6, the unspecified addresses, and `localhost` or `.local` names. Name
-  the host, or run the app in developer mode.
+  the host, declare `"local"` under `domains` (extension API 36) for gear
+  whose address only the operator knows, or run the app in developer mode.
 - **At most 8 in flight per bundle.** A ninth is refused rather than queued,
   so a `Promise.all` over a long list fails past the eighth; run them in
   batches.
@@ -388,15 +389,21 @@ here ([Settings panels](settings.md#the-secret-field-type)).
 locale, font scale, distance units, logging toggles, bands and modes,
 privacy consents, the active profile's `operatorCall`, `operatorName`,
 `operatorEmail`, `operatorClub` and `operatorSection`, `syncEnabled`,
-`developerMode`, `appName`, `enabledExperiments`, `opStyle`) plus every extension's own
-group under `extensions`, keyed `extension_<key>`. Reading is unrestricted;
-settings are not secrets. Credentials and accounts are absent by design:
-they live in the keychain, through the `account` hook. The `operator*`
-fields beyond the callsign are free-form and may be `''`.
+`developerMode`, `appName`, `enabledExperiments`, `opStyle`) plus your
+extension's groups under `extensions`, keyed `extension_<key>`: the one
+`setSettings` writes, and one for each sub-extension and settings panel
+keyed under yours. The app's values are every extension's to read, and
+settings are not secrets. Another extension's groups are not in the view.
+Credentials and accounts are absent by design: they live in the keychain,
+through the `account` hook. The `operator*` fields beyond the callsign are
+free-form and may be `''`.
 
 `setSettings` writes into **your** group only; the namespace is added for
 you. Persisted by the app, and the storage behind a Tier 1 settings panel's
-fields. [Settings panels](settings.md#reading-and-writing-settings) has the
+fields. Your bundle's groups hold at most **131,072 characters** of JSON
+between them with the write merged in, counting the group of every
+extension the bundle defines; a `setSettings` past that throws and keeps
+nothing. [Settings panels](settings.md#reading-and-writing-settings) has the
 field-level view.
 
 ### `host.searchSettings({ args, kind? })`
@@ -459,8 +466,8 @@ one extension's at a time: while another extension's dialogs are up, yours
 waits for them to close. You may have **3 open**, one over the other, **3
 waiting**, and open **10 a minute**; past any of these the call throws, as
 it does before your extension has activated. (A
-bundle built with an SDK before 1.12.6 opens its forms without naming
-itself, and every such form shares one budget, as one extension's.)
+bundle built with an SDK before 1.12.6 opens no dialog: its `host.showForm`
+throws, and says to rebuild with a current SDK.)
 
 ### `host.showMessage({ presentation, title?, text, icon?, actions? })`
 
@@ -469,6 +476,9 @@ dialog surface and budget above, opening when the surface is free, and the
 call answers at once, so a hook may await it. For a result a hook cannot
 carry in its return value, such as a lookup hitting an authentication error.
 Where a hook's result can carry a `userMessage` (spot posting), prefer that.
+
+The app marks every dialog and notice of yours with your extension's name
+([Forms](forms.md#whose-dialog-it-is)).
 
 ### `host.statusBar`
 

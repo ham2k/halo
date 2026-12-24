@@ -143,6 +143,13 @@ const realDateNow = Date.now.bind(Date);
 const monotonicNow = performance.now.bind(performance);
 const spanCloser = new MessageChannel();
 const closeSpan = spanCloser.port2.postMessage.bind(spanCloser.port2, null);
+// What schedules work without the kernel's timers: native builds have none
+// of these, so a bundle that used one would run on web alone, and outside
+// its timer budget. Taken away here, after the span closer above was built
+// from one of them.
+for (const name of ['MessageChannel', 'requestAnimationFrame', 'cancelAnimationFrame', 'scheduler']) {
+  for (let o = self; o !== null; o = Object.getPrototypeOf(o)) Reflect.deleteProperty(o, name);
+}
 let spanStart = null;
 let spanStartMono = 0;
 let spanLabel = 'message';
