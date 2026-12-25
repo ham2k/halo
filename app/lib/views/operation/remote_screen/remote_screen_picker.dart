@@ -19,12 +19,16 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../../services/halo_services.dart';
+import '../../../services/kiosk/kiosk_mode.dart' show refusedInKiosk;
 import '../../../services/peer/peer_screen_views.dart';
 import '../../screen_source_tile.dart';
 import 'remote_screen_panel.dart';
 
 /// Returns the chosen target, or null if the operator dismissed the dialog.
+/// Refused in kiosk mode: which of the owner's other screens shows is theirs
+/// to choose.
 Future<PeerScreenTarget?> showRemoteScreenPicker(BuildContext context, {required PeerScreenViews views}) {
+  if (refusedInKiosk()) return Future.value();
   return showHaloDialog<PeerScreenTarget>(
     context: context,
     builder: (dialogContext) => _RemoteScreenPicker(views: views),

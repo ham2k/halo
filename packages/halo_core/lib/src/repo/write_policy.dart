@@ -11,6 +11,7 @@
 import '../app_clock.dart';
 import '../models/models.dart';
 import '../models/operation_lifecycle.dart' show OperationStatus;
+import '../models/operation_operator.dart' show contactIsByOperatorOf;
 
 /// Why a write was refused.
 enum WriteRefusalKind {
@@ -42,6 +43,30 @@ enum WriteRefusalKind {
   /// A write only the owner makes: end events, the `completed`, `processed`
   /// and `archived` statuses, and deleting the operation.
   needsOwner,
+
+  /// The device is in kiosk mode, which does not allow this write.
+  kiosk,
+
+  /// The device is in a kiosk that may only be looked at.
+  kioskViewOnly,
+
+  /// In kiosk mode, a contact another operator made.
+  notOwnCall,
+}
+
+/// This device in kiosk mode (docs/design/kiosk.md): locked to one operation
+/// for whoever walks up to it, who may log there ([canLog]) or only look.
+class KioskLock {
+  const KioskLock({required this.operationUuid, required this.canLog});
+
+  final String operationUuid;
+  final bool canLog;
+
+  @override
+  bool operator ==(Object other) => other is KioskLock && other.operationUuid == operationUuid && other.canLog == canLog;
+
+  @override
+  int get hashCode => Object.hash(operationUuid, canLog);
 }
 
 /// Thrown when a write is refused.
@@ -118,6 +143,9 @@ const _managedEvents = {'start', 'pause', 'restart', 'break'};
 /// The event kinds only the owner writes: the end of the log. `stop` is the
 /// name app-polo's rows, and so this app's, carry.
 const _ownedEvents = {'stop', 'end'};
+
+/// The event kinds anyone adding to a log writes for themselves.
+const _noteEvents = {'note', 'todo'};
 
 /// Whether an event row of [kind] is the owner's alone to write.
 bool eventKindIsOwners(String? kind) => _ownedEvents.contains(kind);
@@ -226,6 +254,35 @@ class WritePolicy {
     if (owner || _ownedStatuses.contains(status) || (status != null && _ownedStatuses.contains(from))) return _shared(WriteRefusalKind.needsOwner);
     return member.atLeast('manage') ? null : _shared(WriteRefusalKind.needsManage);
   }
+
+  /// Refusal for the operator's own write to a contact or event row of
+  /// [operation] under [lock], or null when it may proceed. [stored] is the
+  /// contact as it stands, null for a new one; [eventKind] is what the write
+  /// makes of the row, null for a contact.
+  ///
+  /// Beside a membership's rules, never instead of them: a kiosk only ever
+  /// narrows what the device may do. And only for a write the operator asked
+  /// for: a lookup filling in a contact, a listener or a sync is the device
+  /// owner's own setup at work, and goes on as it would unlocked.
+  static WriteRefused? forKioskContact(KioskLock? lock, {required Operation? operation, String? eventKind, Qso? stored}) {
+    if (lock == null) return null;
+    if (!lock.canLog) return _kiosk(WriteRefusalKind.kioskViewOnly);
+    if (operation == null || operation.uuid != lock.operationUuid) return _kiosk(WriteRefusalKind.kiosk);
+    for (final kind in {eventKind, stored?.eventKind}) {
+      if (_ownedEvents.contains(kind) || _managedEvents.contains(kind)) return _kiosk(WriteRefusalKind.kiosk);
+    }
+    // A note names nobody, so whose it is cannot be judged: held to the operator
+    // call, a visitor could not tick off the to-do they just added.
+    if (stored == null || _noteEvents.contains(stored.eventKind)) return null;
+    return contactIsByOperatorOf(stored, operation) ? null : _kiosk(WriteRefusalKind.notOwnCall);
+  }
+
+  /// Refusal for the operator's own change to an operation's record under
+  /// [lock]: none is allowed. The operator call is not one of them, a kiosk
+  /// keeping it on the device (`OperationsRepository.setOperatorCall`).
+  static WriteRefused? forKioskOperation(KioskLock? lock) => lock == null ? null : _kiosk(WriteRefusalKind.kiosk);
+
+  static WriteRefused _kiosk(WriteRefusalKind kind) => WriteRefused('Refused in kiosk mode: ${kind.name}', kind: kind);
 
   static WriteRefused _shared(WriteRefusalKind kind) => WriteRefused('Refused in a shared operation: ${kind.name}', kind: kind);
 

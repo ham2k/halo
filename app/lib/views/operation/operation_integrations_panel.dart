@@ -244,6 +244,11 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
     }
   }
 
+  /// In kiosk mode only the contacts that came in are the visitor's to work:
+  /// which integrations run, how they are set, and what files come in are the
+  /// owner's (docs/design/kiosk.md § Integrations).
+  bool get _kiosk => widget.services.kiosk.active;
+
   /// Where a sender switched on here adds its contacts: this operation, or
   /// for Chasing's stand-in, the Chasing log.
   String get _target => widget.standIn != null ? InboundCaptureRepository.chasing : widget.operation.uuid;
@@ -335,14 +340,16 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
           context,
           // The tools slot is Expanded: unaligned, a lone button sits in
           // the middle of it.
-          tools: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(MdiIcons.puzzle),
-              label: Text(context.t.operation.import.manageIntegrationExtensions),
-              onPressed: () => unawaited(_manageIntegrationExtensions()),
-            ),
-          ),
+          tools: _kiosk
+              ? null
+              : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    icon: const Icon(MdiIcons.puzzle),
+                    label: Text(context.t.operation.import.manageIntegrationExtensions),
+                    onPressed: () => unawaited(_manageIntegrationExtensions()),
+                  ),
+                ),
           cancel: TextButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(context.t.common.done)),
         ),
       ],
@@ -409,8 +416,8 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
       title: context.t.operation.import.listenFor(program: listener.title),
       described: null,
       on: on,
-      onChanged: (value) => unawaited(integrations.setListenerOn(listener, value)),
-      onSettings: listener.formFields.isEmpty ? null : () => unawaited(_showListenerSettings(listener)),
+      onChanged: _kiosk ? null : (value) => unawaited(integrations.setListenerOn(listener, value)),
+      onSettings: listener.formFields.isEmpty || _kiosk ? null : () => unawaited(_showListenerSettings(listener)),
       // The port-in-use message is the app's own, worded to stand alone; any
       // other is the extension's or the socket's, and says only what failed.
       error: error == null || error == context.t.operation.import.protocolPortShared ? error : context.t.operation.import.protocolBindError(error: error),
@@ -418,6 +425,12 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
   }
 
   List<Widget> _rows(BuildContext context) {
+    final rows = _rowsHere(context);
+    // Every row a kiosk leaves out may be every row there is.
+    return rows.isEmpty && _kiosk ? [ListTile(title: Text(context.t.kiosk.nothingWaiting))] : rows;
+  }
+
+  List<Widget> _rowsHere(BuildContext context) {
     final t = context.t.operation.import;
 
     final importAdifRow = ListTile(
@@ -451,17 +464,17 @@ class _OperationIntegrationsPanelState extends State<OperationIntegrationsPanel>
                 integration: integration,
                 described: _described[integration.id],
                 on: IntegrationService.isOnIn(integration, _operation),
-                onChanged: (on) => unawaited(widget.setOn?.call(integration, on) ?? integrations.setOn(integration, _operation.uuid, on)),
-                onSettings: integration.formFields.isEmpty ? null : () => unawaited(_showIntegrationSettings(integration)),
+                onChanged: _kiosk ? null : (on) => unawaited(widget.setOn?.call(integration, on) ?? integrations.setOn(integration, _operation.uuid, on)),
+                onSettings: integration.formFields.isEmpty || _kiosk ? null : () => unawaited(_showIntegrationSettings(integration)),
               ),
       // N1MM and WSJT-X, whose extensions the app no longer listens without.
-      if (withListeners)
+      if (withListeners && !_kiosk)
         for (final (:extension, integration: _, :name) in kRetiredListeners.values)
           if (!present.contains(extension)) _OfferTile(services: widget.services, extensionKey: extension, program: name),
     ];
 
     // Chasing imports through its own sheet.
-    final importRows = [if (widget.standIn == null) importAdifRow];
+    final importRows = [if (widget.standIn == null && !_kiosk) importAdifRow];
 
     // UDP sockets don't exist on web — there is nothing this feature could
     // ever do there, so it doesn't offer to.
@@ -581,7 +594,9 @@ class _IntegrationTile extends StatelessWidget {
   /// What it said of itself in this operation; null shows its `description`.
   final String? described;
   final bool on;
-  final ValueChanged<bool> onChanged;
+
+  /// Null shows the switch without letting it be moved.
+  final ValueChanged<bool>? onChanged;
   final VoidCallback? onSettings;
 
   /// Why it cannot do what it is on for, in place of what it says.
@@ -617,7 +632,10 @@ class _IntegrationTile extends StatelessWidget {
           : description == null
           ? null
           : Text(description),
-      onTap: () => onChanged(!on),
+      onTap: switch (onChanged) {
+        final change? => () => change(!on),
+        null => null,
+      },
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

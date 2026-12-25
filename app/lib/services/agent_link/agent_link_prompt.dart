@@ -10,6 +10,7 @@ import 'dart:async';
 import '../../config/navigation.dart';
 import '../../views/agent_link_dialog.dart';
 import '../error_reporting_service.dart';
+import '../kiosk/kiosk_mode.dart';
 import 'agent_link_model.dart';
 import 'agent_link_service.dart';
 
@@ -26,6 +27,11 @@ AgentLinkRequest? _showing;
 void _prompt(AgentLinkService link) {
   final request = link.pendingRequest;
   if (request == null || _showing != null) return;
+  // Its owner's to answer: the question waits out the kiosk.
+  if (inKioskMode) {
+    Timer(const Duration(seconds: 2), () => _prompt(link));
+    return;
+  }
   final context = navigatorKey.currentContext;
   if (context == null) {
     // The first frame may still be building when an app connects at launch.

@@ -308,13 +308,8 @@ void main() {
       // a clock that disagrees with the operator's wristwatch must not be
       // something anyone finds by browsing.
       //
-      // Belt and braces on purpose. A `catalog` gated on developer mode would
-      // ALSO be invisible today — but only because every catalog hook is
-      // currently handed `args` where it declares `ctx` (the kernel's generic
-      // member call is `member(args, ctx)`), so `ctx.developerMode` is
-      // undefined for all of them. Having no catalog at all is what keeps this
-      // command out of the palette on purpose rather than by accident, and keeps
-      // it out once that is fixed.
+      // A `catalog` gated on developer mode would not do: it lists its command
+      // here, where developer mode is on.
       await boot(developerMode: true);
       final entries = await extensions.host!.invokeHookAll('command', method: 'catalog', args: const {});
       final commands = <String>[];

@@ -101,6 +101,12 @@ class StatusBarNotice {
   /// Never persisted, so only on a notice that isn't.
   final Widget Function(BuildContext context, VoidCallback? onDismiss)? card;
 
+  /// Shown in kiosk mode too. One with actions otherwise waits until the
+  /// kiosk ends: what it offers to do is for the device's owner
+  /// (docs/design/kiosk.md § Notices). Stored, since the actions that say so
+  /// are not.
+  final bool inKiosk;
+
   const StatusBarNotice({
     required this.key,
     this.icon,
@@ -112,7 +118,9 @@ class StatusBarNotice {
     this.extensionKey,
     this.persist = true,
     this.card,
-  }) : assert(card == null || !persist, 'a card cannot survive a restart');
+    bool? inKiosk,
+  }) : inKiosk = inKiosk ?? actions.length == 0,
+       assert(card == null || !persist, 'a card cannot survive a restart');
 
   StatusBarNotice copyWith({DateTime? dismissedAt}) => StatusBarNotice(
     key: key,
@@ -125,6 +133,7 @@ class StatusBarNotice {
     extensionKey: extensionKey,
     persist: persist,
     card: card,
+    inKiosk: inKiosk,
   );
 
   Map<String, dynamic> _toJson() => {
@@ -135,6 +144,7 @@ class StatusBarNotice {
     'createdAt': createdAt.toIso8601String(),
     'dismissedAt': dismissedAt?.toIso8601String(),
     if (extensionKey != null) 'extensionKey': extensionKey,
+    if (inKiosk) 'inKiosk': true,
   };
 
   static StatusBarNotice _fromJson(Map<String, dynamic> json) => StatusBarNotice(
@@ -145,6 +155,7 @@ class StatusBarNotice {
     createdAt: DateTime.parse(json['createdAt'] as String),
     dismissedAt: json['dismissedAt'] != null ? DateTime.parse(json['dismissedAt'] as String) : null,
     extensionKey: json['extensionKey'] as String?,
+    inKiosk: json['inKiosk'] == true,
   );
 }
 
@@ -299,6 +310,7 @@ class StatusBarService extends ChangeNotifier {
     String? extensionKey,
     bool front = false,
     Widget Function(BuildContext context, VoidCallback? onDismiss)? card,
+    bool? inKiosk,
   }) {
     final notice = StatusBarNotice(
       key: key,
@@ -310,6 +322,7 @@ class StatusBarService extends ChangeNotifier {
       persist: persist,
       extensionKey: extensionKey,
       card: card,
+      inKiosk: inKiosk,
     );
     // A notice still on screen is updated where it stands: the stack shows the
     // OLDEST first, and a re-post that went to the back of the queue would

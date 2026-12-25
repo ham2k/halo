@@ -194,10 +194,10 @@ const ClusterCommand = {
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
-    registerHook("command", { key: "spot-commands-self", hook: SelfSpotCommand, priority: 100 })
-    registerHook("command", { key: "spot-commands-last", hook: LastSpotCommand, priority: 100 })
-    registerHook("command", { key: "spot-commands-call", hook: CallSpotCommand, priority: 100 })
-    registerHook("command", { key: "spot-commands-respot", hook: RespotCommand, priority: 100 })
+    registerHook("command", { key: "spot-commands-self", hook: SelfSpotCommand, priority: 100, kiosk: true })
+    registerHook("command", { key: "spot-commands-last", hook: LastSpotCommand, priority: 100, kiosk: true })
+    registerHook("command", { key: "spot-commands-call", hook: CallSpotCommand, priority: 100, kiosk: true })
+    registerHook("command", { key: "spot-commands-respot", hook: RespotCommand, priority: 100, kiosk: true })
     registerHook("command", { key: "spot-commands-cluster", hook: ClusterCommand, priority: 100 })
   },
 })

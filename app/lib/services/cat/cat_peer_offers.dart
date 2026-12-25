@@ -93,11 +93,11 @@ mixin _PeerOffers on ChangeNotifier implements PeerStationRadios {
     // Tuning one directly would move the rig with the operator's own app
     // still showing where it was.
     if (radioId == _localRadio1) {
-      _radio?.setVfo('vfoA', freq: freqKHz, mode: mode);
+      _radio?.setVfo('vfoA', freq: freqKHz, mode: mode, elsewhere: true);
       return;
     }
     if (radioId == radio2) {
-      _radio?.setVfo('vfoB', freq: freqKHz, mode: mode);
+      _radio?.setVfo('vfoB', freq: freqKHz, mode: mode, elsewhere: true);
       return;
     }
     tuneNode(radioId, VfoReading(freqKHz: freqKHz, mode: resolveSideband(mode, freqKHz)));

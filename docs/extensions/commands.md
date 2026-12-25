@@ -118,6 +118,24 @@ its own form comes back `simple: false`; both are for `openSettings` rather
 than `updateSetting`. [The host API](host.md#hostsearchsettings-args-kind-)
 has every field.
 
+### In kiosk mode
+
+An operator can lock the app to one operation and leave the device out for
+the public. Only the commands their extension vouches for work there:
+
+```ts
+registerHook("command", { hook: LakeCommand, kiosk: true })
+```
+
+`kiosk` (API 36) covers every command the hook answers, so opt in a hook
+whose commands are all safe in a stranger's hands, and register the others as
+a second hook. The app neither lists nor runs a command that has not opted
+in, and never calls its hook with `execute`. It also refuses an action that
+leaves the operation or changes the app, whichever hook carries it:
+`navigate`, `openSettings`, `toggleExperiment`, `markSegment`, `syncAll` and
+the app's own upkeep. When the operator lets visitors look but not log, no
+extension's commands run except the app's own `FIND` and `THEME`.
+
 ### `catalog`
 
 `interpret` answers "what does this text mean"; the ⌘K palette needs "what

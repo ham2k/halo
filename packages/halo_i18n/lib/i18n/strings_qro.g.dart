@@ -85,6 +85,7 @@ class TranslationsQro extends Translations with BaseTranslations<AppLocale, Tran
 	@override late final _Translations$templateEditor$qro templateEditor = _Translations$templateEditor$qro._(_root);
 	@override late final _Translations$fileOpen$qro fileOpen = _Translations$fileOpen$qro._(_root);
 	@override late final _Translations$sharedOperations$qro sharedOperations = _Translations$sharedOperations$qro._(_root);
+	@override late final _Translations$kiosk$qro kiosk = _Translations$kiosk$qro._(_root);
 	@override late final _Translations$diagInfo$qro diagInfo = _Translations$diagInfo$qro._(_root);
 	@override late final _Translations$wrapped$qro wrapped = _Translations$wrapped$qro._(_root);
 }
@@ -1862,6 +1863,53 @@ class _Translations$sharedOperations$qro extends Translations$sharedOperations$e
 	@override late final _Translations$sharedOperations$ended$qro ended = _Translations$sharedOperations$ended$qro._(_root);
 	@override String get noAnswer => 'THE DEVICE NEARBY WITH THAT JOIN CODE DIDN\'T RESPOND. TRY AGAIN';
 	@override late final _Translations$sharedOperations$refused$qro refused = _Translations$sharedOperations$refused$qro._(_root);
+}
+
+// Path: kiosk
+class _Translations$kiosk$qro extends Translations$kiosk$en {
+	_Translations$kiosk$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'KIOSK MODE';
+	@override String get intro => 'THIS DEVICE STAYS ON ONE OPERATION. SETTINGS, EXPORTS, SHARING AND EVERY OTHER VIEW ARE OUT OF REACH UNTIL YOU ENTER THE PIN. LAYOUTS AND DISPLAY SETTINGS CAN STILL BE CHANGED, AND GO BACK TO HOW THEY ARE NOW WHEN YOU LEAVE.';
+	@override String get operation => 'OPERATION';
+	@override String get noOperation => 'THERE IS NO OPERATION TO OPEN YET. CREATE ONE FIRST.';
+	@override String get access => 'ACCESS';
+	@override String get viewer => 'VIEWER';
+	@override String get viewerDescription => 'CAN LOOK AT THE OPERATION, NOT LOG INTO IT';
+	@override String get logger => 'LOGGER';
+	@override String get loggerDescription => 'CAN LOG CONTACTS, AND CHANGE THOSE MADE UNDER THE OPERATOR CALLSIGN NOW SET';
+	@override String get viewerOnly => 'THIS DEVICE CAN ONLY VIEW THIS SHARED OPERATION';
+	@override String get keepOnScreen => 'PIN APP ON FULL-SCREEN';
+	@override String get keepOnScreenMacos => 'THE APP FILLS THE SCREEN AND CANNOT BE QUIT, AND NO OTHER APP CAN BE OPENED';
+	@override String get keepOnScreenDesktop => 'THE APP FILLS THE SCREEN AND CANNOT BE CLOSED. THE SYSTEM\'S OWN SHORTCUTS CAN STILL OPEN OTHER APPS';
+	@override String get keepOnScreenAndroid => 'ANDROID ASKS YOU TO CONFIRM. VISITORS CAN STILL UNPIN THE APP WITH A GESTURE, SO SET A SCREEN LOCK: UNPINNING THEN LOCKS THIS DEVICE';
+	@override String get keepOnScreenIos => 'USE GUIDED ACCESS: TURN IT ON IN THE ACCESSIBILITY SETTINGS, THEN TRIPLE-CLICK THE SIDE OR HOME BUTTON ONCE KIOSK MODE HAS STARTED';
+	@override String get notKeptOnScreen => 'THIS APP COULD NOT BE KEPT ON SCREEN: VISITORS CAN LEAVE IT';
+	@override String get pin => 'PIN';
+	@override String get pinHelp => 'AT LEAST 4 DIGITS';
+	@override String get pinAgain => 'REPEAT THE PIN';
+	@override String get pinMismatch => 'THE TWO PINS ARE NOT THE SAME';
+	@override String get closingEnds => 'CLOSING THIS APP ALSO ENDS KIOSK MODE. THE NEXT TIME IT OPENS, NO PIN IS ASKED FOR.';
+	@override String get start => 'START KIOSK MODE';
+	@override String get startFailed => 'KIOSK MODE DID NOT START';
+	@override String get leave => 'LEAVE KIOSK MODE';
+	@override String get leaveBody => 'ENTER THE PIN KIOSK MODE WAS STARTED WITH.';
+	@override String get leaveAction => 'UNLOCK';
+	@override String get wrongPin => 'THAT IS NOT THE PIN';
+	@override String waitSeconds({required Object seconds}) => 'TOO MANY TRIES. TRY AGAIN IN ${seconds} S';
+	@override String get reset => 'RESET SETTINGS';
+	@override String get resetBody => 'THE LAYOUTS AND SETTINGS GO BACK TO HOW THEY WERE WHEN KIOSK MODE STARTED. THE LOG STAYS AS IT IS.';
+	@override String get resetAction => 'RESET';
+	@override String get notRestored => 'SOME SETTINGS COULD NOT BE PUT BACK AS THEY WERE BEFORE KIOSK MODE';
+	@override String get operationDeleted => 'THIS OPERATION HAS BEEN DELETED';
+	@override String get notAvailable => 'NOT AVAILABLE IN KIOSK MODE';
+	@override String get viewOnly => 'YOU CAN VIEW THIS OPERATION, BUT NOT LOG INTO IT';
+	@override String get nothingWaiting => 'NO CONTACTS FROM OTHER PROGRAMS ARE WAITING';
+	@override String get commandNotAvailable => 'THIS COMMAND IS NOT AVAILABLE IN KIOSK MODE';
+	@override String get notOwnCall => 'IN KIOSK MODE, YOU CAN CHANGE ONLY CONTACTS MADE UNDER THE OPERATOR CALLSIGN NOW SET';
 }
 
 // Path: diagInfo
@@ -10754,6 +10802,44 @@ extension on TranslationsQro {
 			'sharedOperations.refused.notOwnContact' => 'IN THIS SHARED OPERATION, YOU CAN CHANGE ONLY THE CONTACTS THIS DEVICE LOGGED',
 			'sharedOperations.refused.needsManage' => 'ONLY THE OWNER OR A MANAGER OF THIS SHARED OPERATION CAN CHANGE THAT',
 			'sharedOperations.refused.needsOwner' => 'ONLY THE OWNER OF THIS SHARED OPERATION CAN CHANGE THAT',
+			'kiosk.title' => 'KIOSK MODE',
+			'kiosk.intro' => 'THIS DEVICE STAYS ON ONE OPERATION. SETTINGS, EXPORTS, SHARING AND EVERY OTHER VIEW ARE OUT OF REACH UNTIL YOU ENTER THE PIN. LAYOUTS AND DISPLAY SETTINGS CAN STILL BE CHANGED, AND GO BACK TO HOW THEY ARE NOW WHEN YOU LEAVE.',
+			'kiosk.operation' => 'OPERATION',
+			'kiosk.noOperation' => 'THERE IS NO OPERATION TO OPEN YET. CREATE ONE FIRST.',
+			'kiosk.access' => 'ACCESS',
+			'kiosk.viewer' => 'VIEWER',
+			'kiosk.viewerDescription' => 'CAN LOOK AT THE OPERATION, NOT LOG INTO IT',
+			'kiosk.logger' => 'LOGGER',
+			'kiosk.loggerDescription' => 'CAN LOG CONTACTS, AND CHANGE THOSE MADE UNDER THE OPERATOR CALLSIGN NOW SET',
+			'kiosk.viewerOnly' => 'THIS DEVICE CAN ONLY VIEW THIS SHARED OPERATION',
+			'kiosk.keepOnScreen' => 'PIN APP ON FULL-SCREEN',
+			'kiosk.keepOnScreenMacos' => 'THE APP FILLS THE SCREEN AND CANNOT BE QUIT, AND NO OTHER APP CAN BE OPENED',
+			'kiosk.keepOnScreenDesktop' => 'THE APP FILLS THE SCREEN AND CANNOT BE CLOSED. THE SYSTEM\'S OWN SHORTCUTS CAN STILL OPEN OTHER APPS',
+			'kiosk.keepOnScreenAndroid' => 'ANDROID ASKS YOU TO CONFIRM. VISITORS CAN STILL UNPIN THE APP WITH A GESTURE, SO SET A SCREEN LOCK: UNPINNING THEN LOCKS THIS DEVICE',
+			'kiosk.keepOnScreenIos' => 'USE GUIDED ACCESS: TURN IT ON IN THE ACCESSIBILITY SETTINGS, THEN TRIPLE-CLICK THE SIDE OR HOME BUTTON ONCE KIOSK MODE HAS STARTED',
+			'kiosk.notKeptOnScreen' => 'THIS APP COULD NOT BE KEPT ON SCREEN: VISITORS CAN LEAVE IT',
+			'kiosk.pin' => 'PIN',
+			'kiosk.pinHelp' => 'AT LEAST 4 DIGITS',
+			'kiosk.pinAgain' => 'REPEAT THE PIN',
+			'kiosk.pinMismatch' => 'THE TWO PINS ARE NOT THE SAME',
+			'kiosk.closingEnds' => 'CLOSING THIS APP ALSO ENDS KIOSK MODE. THE NEXT TIME IT OPENS, NO PIN IS ASKED FOR.',
+			'kiosk.start' => 'START KIOSK MODE',
+			'kiosk.startFailed' => 'KIOSK MODE DID NOT START',
+			'kiosk.leave' => 'LEAVE KIOSK MODE',
+			'kiosk.leaveBody' => 'ENTER THE PIN KIOSK MODE WAS STARTED WITH.',
+			'kiosk.leaveAction' => 'UNLOCK',
+			'kiosk.wrongPin' => 'THAT IS NOT THE PIN',
+			'kiosk.waitSeconds' => ({required Object seconds}) => 'TOO MANY TRIES. TRY AGAIN IN ${seconds} S',
+			'kiosk.reset' => 'RESET SETTINGS',
+			'kiosk.resetBody' => 'THE LAYOUTS AND SETTINGS GO BACK TO HOW THEY WERE WHEN KIOSK MODE STARTED. THE LOG STAYS AS IT IS.',
+			'kiosk.resetAction' => 'RESET',
+			'kiosk.notRestored' => 'SOME SETTINGS COULD NOT BE PUT BACK AS THEY WERE BEFORE KIOSK MODE',
+			'kiosk.operationDeleted' => 'THIS OPERATION HAS BEEN DELETED',
+			'kiosk.notAvailable' => 'NOT AVAILABLE IN KIOSK MODE',
+			'kiosk.viewOnly' => 'YOU CAN VIEW THIS OPERATION, BUT NOT LOG INTO IT',
+			'kiosk.nothingWaiting' => 'NO CONTACTS FROM OTHER PROGRAMS ARE WAITING',
+			'kiosk.commandNotAvailable' => 'THIS COMMAND IS NOT AVAILABLE IN KIOSK MODE',
+			'kiosk.notOwnCall' => 'IN KIOSK MODE, YOU CAN CHANGE ONLY CONTACTS MADE UNDER THE OPERATOR CALLSIGN NOW SET',
 			'diagInfo.title' => 'DIAGNOSTIC INFORMATION',
 			'diagInfo.gathering' => 'GATHERING DIAGNOSTIC INFORMATION…',
 			'diagInfo.copy' => 'COPY',

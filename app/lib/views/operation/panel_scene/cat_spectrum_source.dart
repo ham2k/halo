@@ -135,7 +135,7 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
   @override
   bool tuneBeside(String uuid, String key, double hz) {
     final radio = _radioOf(uuid);
-    return canCommand && radio != null && cat.tuneBeside(radio, key, hz / 1000);
+    return _mayTune && radio != null && cat.tuneBeside(radio, key, hz / 1000);
   }
 
   @override
@@ -298,12 +298,16 @@ class CatSpectrumSource implements SceneSpectrumSource, SceneSpectrumHardwareSpa
   }
 
   @override
-  bool canTune(String uuid) => canCommand && radios != null && _radioOf(uuid) != null;
+  bool canTune(String uuid) => _mayTune && _radioOf(uuid) != null;
+
+  /// [canCommand] is about the panel; whoever is at the device may still be
+  /// there only to look, which leaves the panel its scope and not the dial.
+  bool get _mayTune => canCommand && radios != null && !radios!.viewOnly;
 
   @override
   bool tune(String uuid, double hz, {bool dial = false, void Function()? refused}) {
     final radio = _radioOf(uuid), radios = this.radios;
-    if (!canCommand || radio == null || radios == null) return false;
+    if (!_mayTune || radio == null || radios == null) return false;
     // A refusal is an answer, not an error: `set` throws only for what ErrorPolicy should see.
     unawaited(
       radios.set({'selection': radio, 'id': radio, 'frequencyHz': hz.round(), if (dial) 'dial': true}, listen: true).then((result) {

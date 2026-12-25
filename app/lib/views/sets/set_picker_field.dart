@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../../services/halo_services.dart';
+import '../../services/kiosk/kiosk_mode.dart' show inKioskMode;
 import '../../services/sets/set_category.dart';
 import '../../services/sets/set_tree.dart';
 import 'set_manager_pane.dart';
@@ -338,20 +339,23 @@ class _SetPickerMenu extends StatelessWidget {
             ),
           ),
         ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: row(
-            onTap: () => Navigator.of(context).pop(_ManageSets()),
-            child: Row(
-              children: [
-                const Icon(MdiIcons.folderCogOutline, size: 18),
-                const SizedBox(width: Space.md),
-                Expanded(child: Text(category.manageLabel, overflow: TextOverflow.ellipsis)),
-              ],
+        // A set is picked in kiosk mode, and its files are the owner's.
+        if (!inKioskMode) ...[
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.sm),
+            child: row(
+              onTap: () => Navigator.of(context).pop(_ManageSets()),
+              child: Row(
+                children: [
+                  const Icon(MdiIcons.folderCogOutline, size: 18),
+                  const SizedBox(width: Space.md),
+                  Expanded(child: Text(category.manageLabel, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

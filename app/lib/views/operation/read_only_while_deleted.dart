@@ -6,6 +6,8 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import '../../services/kiosk/kiosk_mode.dart' show inKioskMode;
+
 /// Holds [child] inert, under a notice offering Undelete, for as long as
 /// [operation] is deleted.
 ///
@@ -18,7 +20,9 @@ import 'package:halo_widgets/halo_widgets.dart';
 /// does not reparent — and so rebuild from scratch — the panel underneath.
 class ReadOnlyWhileDeleted extends StatelessWidget {
   final Operation operation;
-  final VoidCallback onUndelete;
+
+  /// Null where whoever is at the device may not bring it back.
+  final VoidCallback? onUndelete;
   final Widget child;
 
   const ReadOnlyWhileDeleted({super.key, required this.operation, required this.onUndelete, required this.child});
@@ -46,9 +50,15 @@ class ReadOnlyWhileDeleted extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(context.t.operation.deletedReadOnly, textAlign: TextAlign.center),
-                    const SizedBox(height: Space.md),
-                    FilledButton.icon(icon: const Icon(MdiIcons.deleteRestore), label: Text(context.t.activitiesView.undeleteOperation), onPressed: onUndelete),
+                    Text(inKioskMode ? context.t.kiosk.operationDeleted : context.t.operation.deletedReadOnly, textAlign: TextAlign.center),
+                    if (onUndelete != null) ...[
+                      const SizedBox(height: Space.md),
+                      FilledButton.icon(
+                        icon: const Icon(MdiIcons.deleteRestore),
+                        label: Text(context.t.activitiesView.undeleteOperation),
+                        onPressed: onUndelete,
+                      ),
+                    ],
                   ],
                 ),
               ),

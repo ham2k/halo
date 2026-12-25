@@ -17,6 +17,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
 import '../services/error_reporting_service.dart';
 import '../services/extensions/extension_info.dart';
+import '../services/kiosk/kiosk_mode.dart';
 import '../tools/operation_title.dart';
 
 const _monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -351,6 +352,7 @@ Future<bool> confirmLookupDespiteAssistance(BuildContext context, HaLoServices s
 /// status bar, which is the only place the operator would ever learn that the
 /// callsign changed and the log did not.
 Future<Operation?> editOperationDetails(BuildContext context, HaLoServices services, Operation operation, {bool save = true}) async {
+  if (refusedInKiosk()) return null;
   final operations = services.operations;
   final qsos = services.qsos;
   final settings = services.settings;

@@ -5,10 +5,13 @@
 // and chasing, or a Settings panel (see `PLACES` for every word). The hook
 // only parses; the app decides how to get there and whether this build has
 // the place turned on (`runCommandAction`'s `navigate`, command_actions.dart).
+//
+// KIOSK, or LOCK — opens the dialog that locks the device to one operation for
+// public use (docs/design/kiosk.md).
 
 import { defineExtension } from "@ham2k/extension-sdk"
 import type { CommandCatalogEntry, CommandInterpretation, HookContext } from "@ham2k/extension-sdk"
-import { availablePlaces, keywordsOf, parseGoCommand } from "./navigationCommandParsing.ts"
+import { availablePlaces, isKioskCommand, keywordsOf, KIOSK_EXPERIMENT, parseGoCommand } from "./navigationCommandParsing.ts"
 import { tFor } from "./i18n.ts"
 
 import manifest from "../manifest.json" with { type: "json" }
@@ -61,9 +64,23 @@ const GoCommand = {
   },
 }
 
+const KioskCommand = {
+  async interpret({ input }: { input: string }, ctx: HookContext): Promise<CommandInterpretation | null> {
+    if (!isKioskCommand(input) || !ctx.enabledExperiments?.includes(KIOSK_EXPERIMENT)) return null
+    return { describe: tFor(ctx)("kiosk"), commands: [{ navigate: { to: "kiosk" } }] }
+  },
+
+  async catalog(ctx: HookContext): Promise<CommandCatalogEntry[]> {
+    if (!ctx.enabledExperiments?.includes(KIOSK_EXPERIMENT)) return []
+    const t = tFor(ctx)
+    return [{ command: "KIOSK", keywords: ["LOCK", "PUBLIC", "PIN"], describe: t("kiosk"), category: t("catalogCategory") }]
+  },
+}
+
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
     registerHook("command", { key: "navigation-commands-go", hook: GoCommand, priority: 100 })
+    registerHook("command", { key: "navigation-commands-kiosk", hook: KioskCommand, priority: 100 })
   },
 })

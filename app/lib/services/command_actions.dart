@@ -18,7 +18,9 @@ import '../config/experiments.dart';
 import '../config/navigation.dart';
 import '../settings/cluster_console.dart';
 import '../views/app_shell/home_rail_state.dart';
+import '../views/app_shell/kiosk_home.dart' show KioskRouteGuard;
 import '../views/diag_info_dialog.dart' show showDiagInfoDialog;
+import '../views/kiosk_start_dialog.dart' show showKioskStart;
 import '../views/loop_latency_dialog.dart' show showLoopLatencyDialog;
 import '../views/operation_dialogs.dart';
 import '../views/review_set_request.dart';
@@ -447,6 +449,15 @@ Future<CommandActionOutcome?> _runNavigate(HaLoServices services, String to) asy
     final context = navigatorKey.currentContext;
     if (cluster == null || context == null) return unavailable(t.settings.cluster.consoleTitle);
     unawaited(showClusterConsole(context, cluster));
+    return null;
+  }
+  if (to == 'kiosk') {
+    // KIOSK (`navigation-commands`): the dialog opens over what is on screen.
+    final context = navigatorKey.currentContext;
+    if (!settings.experimentEnabled(kKioskExperiment) || context == null) return unavailable(t.kiosk.title);
+    final guards = navigatorKey.currentState?.widget.observers.whereType<KioskRouteGuard>() ?? const [];
+    if (guards.any((guard) => guard.held)) return (text: t.commands.goBlocked, failed: true);
+    unawaited(showKioskStart(context, services));
     return null;
   }
   if (!_goPanels.contains(to)) return (text: t.commands.goUnknown(to: to), failed: true);

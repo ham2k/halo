@@ -22,6 +22,7 @@ import '../../services/error_reporting_service.dart';
 import '../../services/file_pick.dart';
 import '../../services/halo_services.dart';
 import '../../services/integration_service.dart';
+import '../../services/kiosk/kiosk_mode.dart' show inKioskMode;
 import '../../services/panel_menu.dart';
 import '../../services/panel_service.dart';
 import '../../services/watcher_service.dart' show WatcherDefinition;
@@ -31,6 +32,7 @@ import '../dock_layouts/layout_menu.dart' show saveTextFile;
 import '../station_panel.dart' show addEquipmentFromPicker;
 import 'remote_screen/remote_screen_panel.dart';
 import 'remote_screen/remote_screen_picker.dart';
+import 'website/website_panel.dart' show websitePanelId, websiteUrlKey;
 
 /// The `method` a panel's `type: 'action'` element names to reload whatever
 /// its pane is showing, without closing the sheet or saving anything.
@@ -112,11 +114,27 @@ bool sameConfigValue(Object? formValue, Object? stored, Object? declaredDefault)
 /// [panel]'s own form as the operator sees it, its system lists (`$core.radioChoices`) resolved:
 /// unresolved, a select holds a list's name where its options go and the form fails to build.
 /// [embedded] leaves out action buttons, which only a dialog of its own can run
-/// ([EmbeddedPanelSettingsForm]).
+/// ([EmbeddedPanelSettingsForm]). Kiosk mode leaves out what is the owner's
+/// (docs/design/kiosk.md § Panes): where a Website pane goes ([_ownersInKiosk]), and a list's
+/// options that do something other than pick, as "Add New…" does.
 Future<List<Map<String, dynamic>>> panelFormElements(SystemLists lists, PanelDefinition panel, {bool embedded = false}) => lists.resolveInElements([
   for (final field in panel.formFields)
-    if (!embedded || field['type'] != 'action') field,
+    if ((!embedded || field['type'] != 'action') && !_ownersInKiosk(panel, field['key']))
+      switch (field['options']) {
+        final List<dynamic> options when inKioskMode => {
+          ...field,
+          'options': [
+            for (final option in options)
+              if (option is! Map || option['isAction'] != true) option,
+          ],
+        },
+        _ => field,
+      },
 ]);
+
+/// Whether kiosk mode keeps [panel]'s field keyed [key] as the owner left it: a visitor who can
+/// type a Website pane's address can open any page there is.
+bool _ownersInKiosk(PanelDefinition panel, Object? key) => inKioskMode && key == websiteUrlKey && PanelDefinition.descriptorIdOf(panel.id) == websitePanelId;
 
 /// The part of a pane's settings that is the integration its panel names
 /// ([PanelDefinition.integration]), after the panel's own fields: a switch
@@ -234,7 +252,8 @@ Future<void> showPanelSettings(
     // rather than with whichever extension happens to own it today.
     for (final field in panel.formValueFields) {
       final key = field['key'] as String?;
-      if (key == null) continue;
+      // One the form left out has no value in the result, which would read as cleared.
+      if (key == null || _ownersInKiosk(panel, key)) continue;
       if (sameConfigValue(result[key], current[key], field['value'])) continue;
       await services.extensions.commitSettingsFieldValue(
         kind: 'simple',

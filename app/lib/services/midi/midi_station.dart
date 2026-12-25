@@ -134,6 +134,7 @@ class CatMidiStation implements MidiStation {
 
   @override
   void setPower(String r, num watts) {
+    if (radio.viewOnly()) return;
     // Radio A through its VFO, so the power a knob sets is the power the
     // next QSO logs; nothing sends `vfoB`'s own power to Radio B.
     if (r == 'A') {

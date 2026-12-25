@@ -10,6 +10,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:collection/collection.dart' show IterableExtension;
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart' show uuidGenerator;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -184,6 +185,21 @@ mixin NetworkSettings on ChangeNotifier {
   Future<void> stopInboundAdding({String? operation, String? except}) => _writeInboundAdding([
     for (final adding in inboundAdding)
       if (operation != null ? adding.operation != operation : adding.operation == except) adding,
+  ]);
+
+  /// Moves each switch forward to the time [since] has for it, after they
+  /// went back to an earlier copy (a kiosk's). At the copy's own time, one
+  /// whose contacts came in all along would read as idle and lapse.
+  Future<void> catchUpInboundAdding(List<InboundAdding> since) => _writeInboundAdding([
+    for (final adding in inboundAdding)
+      since.firstWhereOrNull(
+            (later) =>
+                later.listener == adding.listener &&
+                later.sender == adding.sender &&
+                later.operation == adding.operation &&
+                later.lastMillis > adding.lastMillis,
+          ) ??
+          adding,
   ]);
 
   Future<void> _writeInboundAdding(List<InboundAdding> adding) async {

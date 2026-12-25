@@ -51,6 +51,7 @@ import '../services/error_reporting_service.dart' show ErrorNotice, ErrorReporti
 import '../services/audio/radio_audio.dart' show radioAudioAvailable;
 import '../services/cat/station_positions.dart'
     show OperatorAudio, kSlotReceiveAntenna, kSlotSecondReceiver, kSlotSecondReceiverFollows, kFollowsNone, kFollowsRx, kFollowsTx;
+import '../services/kiosk/kiosk_mode.dart' show refusedInKiosk;
 import '../services/peer/peer_remote_radios.dart';
 import '../services/peer/peer_station_radios.dart';
 import '../services/settings_service.dart';

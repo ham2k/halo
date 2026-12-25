@@ -24,6 +24,8 @@ import 'error_reporting_service.dart';
 import 'extensions/engine_load_settings.dart';
 import 'extensions/extension_keychain.dart' show isKeychainItemMissing;
 import 'extensions/extension_store_settings.dart';
+import 'kiosk/stored_kiosk.dart';
+import 'layout_settings.dart';
 import 'network_settings.dart';
 import 'cw_message_set.dart';
 import 'edition_keychain.dart';
@@ -56,7 +58,7 @@ enum PttKeyMode { off, toggle, hold }
 /// operation in front, or always (logging-fields.md § Operating style).
 enum OpStyleTracking { never, keyer, always }
 
-class SettingsService extends ChangeNotifier with ExtensionStoreSettings, EngineLoadSettings, NetworkSettings implements SyncSettings {
+class SettingsService extends ChangeNotifier with ExtensionStoreSettings, EngineLoadSettings, LayoutSettings, NetworkSettings implements SyncSettings {
   static const _themeModeKey = 'themeMode';
   static const _profilesKey = 'profiles';
   static const _activeProfileKey = 'activeProfile';
@@ -96,7 +98,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   static const _stationEquipmentKey = 'stationEquipment';
   static const _experimentsKey = 'experiments';
   static const _onboardingKey = 'onboarding';
-  static const layoutPrefsKey = 'layout';
+  static const layoutPrefsKey = LayoutSettings.layoutPrefsKey;
   static const _lastSeenReleaseVersionKey = 'lastSeenReleaseVersion';
   static const _lastSeenTesterBuildKey = 'lastSeenTesterBuild';
   static const _shorebirdTrackKey = 'shorebirdTrack';
@@ -170,6 +172,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
 
   static Future<SettingsService> load({Set<String> experimentsOnByDefault = const {}}) async {
     final settings = SettingsService(await SharedPreferences.getInstance(), experimentsOnByDefault: experimentsOnByDefault);
+    await StoredKiosk.restoreSettings(settings);
     await settings.settingsGroupsReady;
     // The very first frame formats locators correctly, rather than repainting
     // once something happens to change a setting.
@@ -808,57 +811,12 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
     notifyListeners();
   }
 
-  /// User-dragged pane widths (docs/design/layouts.md), keyed by
-  /// [LayoutKeys] — one JSON map under a single prefs key, like
-  /// [spottingFilters]. Callers own the defaults; a missing key returns
-  /// null. Cached because layouts read this from build methods that rerun
-  /// on every window-resize frame; only [setLayoutDimension] changes it.
-  double? layoutDimension(String key) {
-    final value = (_layoutCache ??= jsonMapPref(layoutPrefsKey))[key];
-    return value is num ? value.toDouble() : null;
-  }
-
-  Future<void> setLayoutDimension(String key, double value) => setLayoutValues({key: value});
-
-  /// A structured layout value (the dock-layout prototype's arrangement
-  /// tree) riding in the same per-key layout map as the scalar dimensions.
-  Map<String, dynamic>? layoutData(String key) {
-    final value = (_layoutCache ??= jsonMapPref(layoutPrefsKey))[key];
-    return value is Map<String, dynamic> ? value : null;
-  }
-
-  Future<void> setLayoutData(String key, Map<String, dynamic> value) => setLayoutValues({key: value});
-
-  /// The one writer of the layout map, any number of keys per write: cache
-  /// first (builds read it synchronously), then persist the map, then notify.
-  Future<void> setLayoutValues(Map<String, Object> values) async {
-    final updated = {...(_layoutCache ??= jsonMapPref(layoutPrefsKey)), ...values};
-    _layoutCache = updated;
-    await _prefs.setString(layoutPrefsKey, jsonEncode(updated));
+  /// Reads everything again after the preferences were written from outside
+  /// this service, as leaving kiosk mode does (docs/design/kiosk.md).
+  Future<void> reload() async {
+    forgetLayoutCache();
+    await (_groups = _openGroups()).ready;
     notifyListeners();
-  }
-
-  Map<String, dynamic>? _layoutCache;
-
-  /// Points every dock arrangement that names one of [from]'s panels at
-  /// [to]'s, keys and values alike — so an extension replacing another
-  /// (catalog SPEC §8.3 `redirects`) takes its place on screen rather than
-  /// leaving a "missing panel" there. A move, not a copy: by now [from] is
-  /// gone.
-  Future<void> moveExtensionPanels({required String from, required String to}) async {
-    Object? rename(Object? value) => switch (value) {
-      String() => renamedExtensionPanelId(value, from: from, to: to) ?? value,
-      // Typed as a decoded map is, which is what [layoutData] reads back.
-      Map() => <String, dynamic>{for (final e in value.entries) '${rename(e.key)}': rename(e.value)},
-      List() => <dynamic>[for (final item in value) rename(item)],
-      _ => value,
-    };
-    final layout = _layoutCache ??= jsonMapPref(layoutPrefsKey);
-    final moved = {
-      for (final e in layout.entries)
-        if (rename(e.value) case final Object value when jsonEncode(value) != jsonEncode(e.value)) e.key: value,
-    };
-    if (moved.isNotEmpty) await setLayoutValues(moved);
   }
 
   @override

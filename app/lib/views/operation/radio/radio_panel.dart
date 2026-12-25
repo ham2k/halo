@@ -240,6 +240,7 @@ class _RadioPanelState extends State<RadioPanel> {
         // a confident lit display over a dead stream is exactly the failure
         // cat.md records having shipped once already.
         final live = state.status == EquipmentStatus.connected && !state.stale;
+        final viewOnly = widget.services.radio.viewOnly();
 
         final content = Padding(
           padding: EdgeInsets.all(Space.md).add(PaneSafeArea.paddingOf(context)),
@@ -272,7 +273,7 @@ class _RadioPanelState extends State<RadioPanel> {
             // when this pane is showing that radio. On a second-rig pane it
             // would silently open settings for a different radio.
             onTune: node != null && _cat.isRadio1(node.uuid) ? () => _openTuneDialog(context) : null,
-            onRitXit: node == null ? null : (change) => _cat.changeNodeRitXit(node.uuid, change),
+            onRitXit: node == null || viewOnly ? null : (change) => _cat.changeNodeRitXit(node.uuid, change),
             powerButton: node == null
                 ? null
                 : RadioPowerButton(
@@ -281,13 +282,15 @@ class _RadioPanelState extends State<RadioPanel> {
                     palette: palette,
                     style: _style,
                     height: _annunciatorHeight,
-                    onConnect: () => unawaited(_cat.connect(node.uuid)),
+                    onConnect: viewOnly ? null : () => unawaited(_cat.connect(node.uuid)),
                     // A stop goes to every entry of the device: a K4's Sub is
                     // brought back with its Main, and left alone it keeps the
                     // shared open dialling the rig the operator just stopped.
-                    onDisconnect: () => state.status == EquipmentStatus.connecting
-                        ? _cat.entriesOf(_cat.deviceEntryFor(node.uuid)).forEach(_cat.disconnect)
-                        : unawaited(_cat.disconnect(node.uuid)),
+                    onDisconnect: viewOnly
+                        ? null
+                        : () => state.status == EquipmentStatus.connecting
+                              ? _cat.entriesOf(_cat.deviceEntryFor(node.uuid)).forEach(_cat.disconnect)
+                              : unawaited(_cat.disconnect(node.uuid)),
                   ),
           ),
         );
@@ -812,9 +815,10 @@ class RadioPowerButton extends StatelessWidget {
   /// against a rig that is not there — and [CatService.disconnect] both
   /// cancels it and holds the radio off until the operator connects it
   /// again. Everything else comes up. Chosen here, beside the label, so the
-  /// button can never be named one thing and do the other.
-  final VoidCallback onConnect;
-  final VoidCallback onDisconnect;
+  /// button can never be named one thing and do the other. Null for a lamp
+  /// alone, for someone who may only look.
+  final VoidCallback? onConnect;
+  final VoidCallback? onDisconnect;
 
   const RadioPowerButton({
     super.key,

@@ -535,14 +535,22 @@ class RadioKeyer {
 
   String? get _uuid => radio == 'B' ? _cat.radio2 : _cat.localRadio1;
 
-  bool get canKeyCw => _k.canKeyCw;
+  /// Whether whoever is at this device keys nothing ([RadioService.viewOnly]).
+  /// Here and not in [CatKeying], which another device's request to key this
+  /// radio goes to.
+  bool get _viewOnly => _cat._radio?.viewOnly() ?? false;
 
-  /// Why this radio says a key would go out somewhere else — its Flex slice
-  /// not open on the radio ([TransmitGatedSession]) — or null.
-  String? get cannotTransmit => switch (_uuid) {
-    final uuid? => cannotTransmitOn(_cat.connectedSession(uuid)),
-    null => null,
-  };
+  bool get canKeyCw => !_viewOnly && _k.canKeyCw;
+
+  /// Why a key pressed here would not go out on this radio, or null: the
+  /// device is only to look at, or the radio says it would go out somewhere
+  /// else — its Flex slice not open on the radio ([TransmitGatedSession]).
+  String? get cannotTransmit => _viewOnly
+      ? t.kiosk.notAvailable
+      : switch (_uuid) {
+          final uuid? => cannotTransmitOn(_cat.connectedSession(uuid)),
+          null => null,
+        };
 
   /// Why CW keyed for this radio would sound only in its sidetone
   /// ([CwSidetoneSession]) — or null. The radio is asked, whichever key
@@ -565,7 +573,7 @@ class RadioKeyer {
   EquipmentNode? get designatedKeyerNode => _k.designatedKeyerNode;
   int? get keyerSpeed => _k.keyerSpeed;
   ({int min, int max})? get keyerSpeedRange => _k.keyerSpeedRange;
-  bool setKeyerSpeed(int wpm) => _k.setKeyerSpeed(wpm);
+  bool setKeyerSpeed(int wpm) => !_viewOnly && _k.setKeyerSpeed(wpm);
   void refreshKeyerSpeed() => _k.refreshKeyerSpeed();
 
   bool get cwSending => _k.cwSending;
@@ -574,11 +582,11 @@ class RadioKeyer {
 
   /// [repeat] is a repeat chain's own send, which waits its turn under SO2R
   /// ([KeyingStation.clearToSend]).
-  bool sendCw(String text, {bool hasMessageOne = false, bool repeat = false}) => _k.sendCw(text, hasMessageOne: hasMessageOne, repeat: repeat);
+  bool sendCw(String text, {bool hasMessageOne = false, bool repeat = false}) => !_viewOnly && _k.sendCw(text, hasMessageOne: hasMessageOne, repeat: repeat);
   void stopCw() => _k.stopCw();
   void dropQueuedCw(int id) => _k.dropQueuedCw(id);
 
-  bool get canPlayVoice => _k.canPlayVoice;
+  bool get canPlayVoice => !_viewOnly && _k.canPlayVoice;
   bool get radio1HasVoiceMemories => _k.radio1HasVoiceMemories;
 
   /// Whether this radio's entry holds voice memories of its own, whichever
@@ -650,15 +658,23 @@ class RadioKeyer {
 
   /// A memory asked for and not yet heard starting — on the air for the app.
   ValueListenable<bool> get voiceStarting => _k.voiceStarting;
-  void playVoiceMemory(int n, {bool repeat = true}) => _k.playVoiceMemory(n, repeat: repeat);
-  void queueVoiceMemory(int n) => _k.queueVoiceMemory(n);
+  void playVoiceMemory(int n, {bool repeat = true}) {
+    if (!_viewOnly) _k.playVoiceMemory(n, repeat: repeat);
+  }
+
+  void queueVoiceMemory(int n) {
+    if (!_viewOnly) _k.queueVoiceMemory(n);
+  }
 
   /// What waits behind the memory playing, in order.
   ValueListenable<List<int>> get voiceQueue => _k.voiceQueue;
   void dropQueuedVoice(int index) => _k.dropQueuedVoice(index);
   void recordVoiceMemory(int n) => _k.recordVoiceMemory(n);
   void stopVoice() => _k.stopVoice();
-  void playVoiceSequence(List<int> memories) => _k.playVoiceSequence(memories);
+  void playVoiceSequence(List<int> memories) {
+    if (!_viewOnly) _k.playVoiceSequence(memories);
+  }
+
   void cancelVoiceSequence() => _k.cancelVoiceSequence();
   void stopMessageOne() => _k.stopMessageOne();
 

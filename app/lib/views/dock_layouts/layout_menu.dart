@@ -183,16 +183,19 @@ class _LayoutsSheetState extends State<_LayoutsSheet> {
         haloDialogFooterBand(
           context,
           actions: [
-            TextButton.icon(
-              icon: const Icon(MdiIcons.import),
-              label: Text(t.menuImport),
-              onPressed: () => _closeThen((viewContext) => runLayoutImport(viewContext, _host)),
-            ),
-            TextButton.icon(
-              icon: const Icon(MdiIcons.export),
-              label: Text(t.menuExport),
-              onPressed: () => _closeThen((viewContext) => runLayoutExport(viewContext, _host)),
-            ),
+            // No files in kiosk mode.
+            if (!_host.dockServices.kiosk.active) ...[
+              TextButton.icon(
+                icon: const Icon(MdiIcons.import),
+                label: Text(t.menuImport),
+                onPressed: () => _closeThen((viewContext) => runLayoutImport(viewContext, _host)),
+              ),
+              TextButton.icon(
+                icon: const Icon(MdiIcons.export),
+                label: Text(t.menuExport),
+                onPressed: () => _closeThen((viewContext) => runLayoutExport(viewContext, _host)),
+              ),
+            ],
             FilledButton.icon(icon: const Icon(MdiIcons.plus), label: Text(t.menuNew), onPressed: () => unawaited(_new())),
           ],
         ),

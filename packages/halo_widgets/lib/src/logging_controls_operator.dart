@@ -224,7 +224,7 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
     ];
     if (next.isEmpty) return;
     // Nowhere to write: the tap would show a change nothing stores.
-    if (!_editing && config().operations == null) return;
+    if (!_editing && !canEditList) return;
     if (_editing) {
       config().ourExtra
         ..[ourStationCallsKey] = next
@@ -296,7 +296,7 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
   }
 
   /// Whether Edit list can store what it edits — offered only then.
-  bool get canEditList => config().operations != null;
+  bool get canEditList => config().operations?.inKiosk == false;
 
   /// Edit list: the operation's calls, changed from the next contact on.
   /// Stored even if the panel went away while the dialog was open: the
@@ -336,6 +336,7 @@ class OperatorControlModel extends ChangeNotifier with PanelModel {
     if (operations == null) return Future.value();
     final uuid = config.operation.uuid;
     return _enqueue(config, () async {
+      operations.refuseInKiosk();
       final operation = await operations.get(uuid);
       // Gone — purged, or deleted on another device: nothing to write, and
       // nothing pending will ever be handed back to settle.

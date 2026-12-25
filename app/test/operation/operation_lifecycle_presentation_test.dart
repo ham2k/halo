@@ -68,6 +68,19 @@ void main() {
     expect(logged!.quietAt(nowMillis()), isFalse);
   });
 
+  // Quiet for half an hour is what a kiosk is most of the day, and Continue
+  // is refused there: the row it replaces is the only way to log.
+  testWidgets('in kiosk mode the entry row stays, however quiet or finished the operation', (tester) async {
+    final created = await services.operations.create(stationCall: 'N0DEV');
+    for (final status in [OperationStatus.active, OperationStatus.paused, OperationStatus.completed]) {
+      await services.operations.setStatus(created.uuid, status, atMillis: nowMillis() - 5 * _hour);
+      final operation = (await services.operations.get(created.uuid))!;
+      expect(await _specIn(tester, services, operation), isNotNull, reason: status);
+    }
+    await services.kiosk.start(pin: '2468', operationUuid: created.uuid, canLog: true);
+    expect(await _specIn(tester, services, (await services.operations.get(created.uuid))!), isNull);
+  });
+
   testWidgets('the last export is dated in the operator\'s language', (tester) async {
     // A month name is locale text and so is its order with the day: a fixed
     // English pattern reads "julio 21, 2026" in Spanish.

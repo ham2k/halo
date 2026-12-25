@@ -1330,12 +1330,7 @@ mixin DockHost<T extends StatefulWidget> on State<T> {
       tabActions: {
         ...tabActions,
         for (final id in inLayout)
-          if (!tabActions.containsKey(id) &&
-              ((dockServices.panels[id]?.formFields.isNotEmpty ?? false) ||
-                  dockServices.panels[id]?.file != null ||
-                  dockServices.panels.menuOf(id) != null ||
-                  // A panel that names an integration has its switch there, in an operation.
-                  (dockServices.panels[id] != null && paneIntegrationOf(dockServices.panels[id]!) != null)))
+          if (dockServices.panels[id] case final panel? when !tabActions.containsKey(id) && paneHasSettings(panel))
             id: (context) => buildPanelSettingsButton(dockServices.panels[id]!, context: context),
       },
       editing: layoutEditing,

@@ -20,6 +20,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../services/android_file_save.dart';
 import '../services/error_reporting_service.dart';
+import '../services/kiosk/kiosk_mode.dart';
 import '../services/web_download.dart';
 
 /// An action the platform turned down — a full disk, a browser that would
@@ -79,6 +80,7 @@ Future<bool> photosSaveOffered() async {
 /// [told] says whether the caller is still there to show the operator what
 /// went wrong.
 Future<String?> saveImages(List<Uint8List> pngs, List<String> names, {bool toPhotos = false, required String reportAs, required bool Function() told}) async {
+  if (refusedInKiosk()) return null;
   final words = t.map.postcard;
   // What already landed goes into a failure's words: an error naming only
   // the image that failed sends the operator looking for the others.
@@ -217,6 +219,7 @@ Future<String?> saveImages(List<Uint8List> pngs, List<String> names, {bool toPho
 /// [ImageExportRefused], saying [failed] (the postcard's words by default),
 /// for what the platform turned down.
 Future<bool> shareImages(List<Uint8List> pngs, List<String> names, {Rect? origin, String? text, String? failed}) async {
+  if (refusedInKiosk()) return false;
   failed ??= t.map.postcard.shareFailed;
   final files = <XFile>[];
   if (kIsWeb) {

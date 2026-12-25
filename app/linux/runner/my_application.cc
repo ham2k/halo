@@ -16,6 +16,9 @@ struct _MyApplication {
   gint window_x;
   gint window_y;
   gboolean window_maximized;
+  // Kiosk mode holds the window on screen (keepOnScreen below): its size is
+  // then the screen's, not one to remember.
+  gboolean window_kept;
   // The window-chrome method channel (see window_chrome_method_call_cb and
   // ham2k/window_chrome.dart-side WindowChromeService) — kept on the
   // instance so my_application_on_window_state can push maximize
@@ -45,15 +48,16 @@ static gchar* my_application_window_state_path() {
 }
 
 // Track the window's NORMAL (non-maximized) size/position, so it can be both
-// restored and returned to after un-maximizing. Skipped while maximized, where
-// the reported geometry is the full-screen size, not the restore size.
+// restored and returned to after un-maximizing. Skipped while maximized or kept
+// on screen, where the reported geometry is the full-screen size, not the
+// restore size.
 static gboolean my_application_on_configure(GtkWidget* widget,
                                             GdkEventConfigure* event,
                                             gpointer user_data) {
   (void)event;
   MyApplication* self = MY_APPLICATION(user_data);
   GtkWindow* window = GTK_WINDOW(widget);
-  if (!gtk_window_is_maximized(window)) {
+  if (!gtk_window_is_maximized(window) && !self->window_kept) {
     gtk_window_get_size(window, &self->window_width, &self->window_height);
     gtk_window_get_position(window, &self->window_x, &self->window_y);
   }
@@ -178,8 +182,8 @@ static void image_clipboard_method_call_cb(FlMethodChannel* channel,
 // Handles the same "ham2k/window_chrome" method calls the Windows runner's
 // SetUpWindowChromeChannel (flutter_window.cpp) does, for the Flutter-drawn
 // header controls (WindowsCaptionButtons / windowHeaderGestureArea in
-// platform_chrome.dart). user_data is the GtkWindow directly — this handler
-// has no other use for the MyApplication instance.
+// platform_chrome.dart). user_data is the GtkWindow, whose application is the
+// MyApplication instance.
 static void window_chrome_method_call_cb(FlMethodChannel* channel,
                                          FlMethodCall* method_call,
                                          gpointer user_data) {
@@ -223,6 +227,21 @@ static void window_chrome_method_call_cb(FlMethodChannel* channel,
     // otherwise assume "not maximized" forever.
     g_autoptr(FlValue) result = fl_value_new_bool(gtk_window_is_maximized(window));
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+  } else if (g_strcmp0(method, "keepOnScreen") == 0) {
+    // Kiosk mode (docs/design/kiosk.md § Keeping the app on screen): full
+    // screen and over other windows. Refusing to close is the app's own part,
+    // since the engine asks it before the window goes. A window manager's own
+    // keys are out of an application's reach.
+    FlValue* args = fl_method_call_get_args(method_call);
+    const gboolean keep = args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_BOOL && fl_value_get_bool(args);
+    MY_APPLICATION(gtk_window_get_application(window))->window_kept = keep;
+    gtk_window_set_keep_above(window, keep);
+    if (keep) {
+      gtk_window_fullscreen(window);
+    } else {
+      gtk_window_unfullscreen(window);
+    }
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (g_strcmp0(method, "setMinimumSize") == 0) {
     // The resize floor (layouts.md's minWindowSize), already multiplied by
     // the UI scale on the Flutter side — same contract as the macOS/Windows

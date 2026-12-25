@@ -11,22 +11,26 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/halo_services.dart';
+import '../../services/kiosk/kiosk_mode.dart';
 import '../../services/shared_operations_service.dart';
 import 'join_code_dialog.dart' show LeaveSharedOperationTile, SharingDeviceNameTile, sharingDeviceTile, sharingLevelName;
 
-Future<void> showMemberSharingDialog(BuildContext context, HaLoServices services, String operationUuid) => showModalPane<void>(
-  context,
-  title: context.t.activitiesView.sharedOperation,
-  closeLabel: context.t.common.close,
-  // Edge to edge, as the Sharing pane is: the bands run to the pane's sides.
-  scrollable: false,
-  builder: (_) => SettingsList(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: Space.xl),
-      child: MemberSharingDialog(services: services, operationUuid: operationUuid),
+Future<void> showMemberSharingDialog(BuildContext context, HaLoServices services, String operationUuid) async {
+  if (refusedInKiosk()) return;
+  await showModalPane<void>(
+    context,
+    title: context.t.activitiesView.sharedOperation,
+    closeLabel: context.t.common.close,
+    // Edge to edge, as the Sharing pane is: the bands run to the pane's sides.
+    scrollable: false,
+    builder: (_) => SettingsList(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: Space.xl),
+        child: MemberSharingDialog(services: services, operationUuid: operationUuid),
+      ),
     ),
-  ),
-);
+  );
+}
 
 class MemberSharingDialog extends StatefulWidget {
   const MemberSharingDialog({super.key, required this.services, required this.operationUuid});

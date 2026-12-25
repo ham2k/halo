@@ -123,6 +123,68 @@ Future<Operation> _openWith(WidgetTester tester, HaLoHarness h, List<String> on)
 }
 
 void main() {
+  // Every row a kiosk leaves out may be every row there is, and an empty
+  // sheet reads as a broken one.
+  testWidgets('in kiosk mode, with nothing heard and nothing installed, it says so', (tester) async {
+    _tall(tester);
+    final h = await makeHaLoServices();
+    final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
+    await tester.runAsync(() => h.services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true));
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: operation),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+    expect(find.text(t.kiosk.nothingWaiting), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  // A kiosk's visitor claims the contacts that came in, and changes nothing
+  // about what runs or how it is set (docs/design/kiosk.md).
+  testWidgets('in kiosk mode only the QSOs heard can be worked, no switch, setting, file or extension', (tester) async {
+    _tall(tester);
+    final h = await makeHaLoServices(extensions: _ClubIntegrations((_) => null, withListener: true));
+    final operation = (await tester.runAsync(() => h.services.operations.create(stationCall: 'KI2D')))!;
+    await tester.runAsync(
+      () => h.services.inboundCaptures.capture(
+        source: wsjtxSource,
+        dedupeKey: 'W1AW',
+        qsoData: {
+          'their': {'call': 'W1AW'},
+          'band': '20m',
+          'mode': 'FT8',
+        },
+      ),
+    );
+    await tester.runAsync(() => h.services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true));
+    await pumpHaLo(
+      tester,
+      (services) => Scaffold(
+        body: OperationIntegrationsPanel(services: services, operation: operation),
+      ),
+      harness: h,
+    );
+    await _settle(tester);
+
+    expect(find.text(t.operation.import.importAdifAction), findsNothing);
+    expect(find.text(t.operation.import.manageIntegrationExtensions), findsNothing);
+    expect(find.byIcon(MdiIcons.tune), findsNothing);
+    final switches = tester.widgetList<Switch>(find.byType(Switch));
+    expect(switches, isNotEmpty);
+    expect(switches.map((row) => row.onChanged), everyElement(isNull));
+
+    await tester.tap(find.text(t.operation.import.senderAddToOperation));
+    await _settle(tester);
+    expect(h.services.inboundQsos.addingTo(wsjtxSource, null), operation.uuid);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await _unmount(tester);
+  });
+
   // Contacts the app's own WSJT-X listener held, with no WSJT-X extension to
   // list them under, are still the operator's to add or discard.
   testWidgets("a listener no longer listed has its QSOs under the Listening for QSOs band, pinned over them", (tester) async {

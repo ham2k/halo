@@ -61,6 +61,11 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     'wrapped',
   };
 
+  /// What no command does in kiosk mode, whoever's it is (docs/design/
+  /// kiosk.md): leave the operation, run it, or change the app. An opted-in
+  /// hook vouches for its commands; this is for one that vouched too freely.
+  static const _kioskRefusedActions = {'navigate', 'openSettings', 'toggleExperiment', 'markSegment', 'syncAll', 'purgeTests', ..._developerActions};
+
   /// [interpretation] as the app runs it: stamped with the extension the
   /// kernel says answered, refused outright when it carries an action that
   /// extension may not run (an error in place of the hook's own preview and
@@ -79,7 +84,9 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
           if (command is Map) ...command.keys.whereType<String>(),
     };
     String? refusal;
-    if (actions.any(_settingsActions.contains) && !settingsGrant.allows(extensionKey)) {
+    if (inKioskMode && (actions.any(_kioskRefusedActions.contains) || _leavesKiosk(interpretation['commands']))) {
+      refusal = t.kiosk.commandNotAvailable;
+    } else if (actions.any(_settingsActions.contains) && !settingsGrant.allows(extensionKey)) {
       refusal = t.extensionService.commandMayNotChangeSettings(name: name);
     } else if (actions.any(_radioActions.contains) && !radioCalls.canWrite(extensionKey)) {
       refusal = t.extensionService.commandMayNotControlRadio(name: name);
@@ -99,6 +106,16 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
       if (commands is List) 'commands': _stampedActions(commands, extensionKey),
     };
   }
+
+  /// Whether [commands] move this device to another position of the
+  /// operation, or turn developer mode on: fields of actions a kiosk allows.
+  static bool _leavesKiosk(Object? commands) =>
+      commands is List &&
+      commands.whereType<Map<dynamic, dynamic>>().any((command) {
+        final operation = command['updateOperation'];
+        final settings = command['updateSettings'];
+        return (operation is Map && operation.keys.any((key) => key != 'operatorCall')) || (settings is Map && settings.containsKey('developerMode'));
+      });
 
   /// [commands] with each contact an `addQso` adds naming [extensionKey] as
   /// its origin (docs/design/data-model.md § A contact's history), in place

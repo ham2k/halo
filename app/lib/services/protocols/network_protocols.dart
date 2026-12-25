@@ -36,6 +36,12 @@ abstract class NetworkProtocol {
   /// The datagram for [message]. Throws [FormatException] saying what is
   /// wrong with it.
   Uint8List encode(Map<String, Object?> message);
+
+  /// Whether [message] makes the program it is sent to tune, transmit, turn
+  /// or change how it is set up, which nothing sent for someone who may only
+  /// look does (docs/design/kiosk.md § What a viewer cannot move). A stop, a
+  /// question and news of a contact do not.
+  bool commands(Map<Object?, Object?> message) => false;
 }
 
 /// Every protocol, by the name a manifest and `host.protocols` use.
@@ -104,6 +110,9 @@ class N1mmProtocol extends NetworkProtocol {
     final contact = n1mmFieldsForQso(type, (qso ?? const {}).cast<String, dynamic>(), overrides: overrides);
     return utf8.encode(encodeN1mmMessage(type, contact));
   }
+
+  @override
+  bool commands(Map<Object?, Object?> message) => message['type'] == 'radio_setfrequency';
 }
 
 /// WSJT-X's binary protocol. Every message arrives with its type, the
@@ -144,6 +153,9 @@ class WsjtxProtocol extends NetworkProtocol {
         ..remove('id'),
     );
   }
+
+  @override
+  bool commands(Map<Object?, Object?> message) => !const {'haltTx', 'replay', 'highlightCallsign'}.contains(message['type']);
 }
 
 /// PstRotator's UDP Control: `command` (where to turn, whether to stop,
@@ -210,4 +222,7 @@ class PstRotatorProtocol extends NetworkProtocol {
         throw const FormatException('pstrotator transmits command and position');
     }
   }
+
+  @override
+  bool commands(Map<Object?, Object?> message) => message['type'] == 'command' && (message['azimuth'] != null || message['elevation'] != null);
 }

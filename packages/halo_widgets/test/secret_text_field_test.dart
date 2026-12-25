@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
@@ -48,5 +49,64 @@ void main() {
     expect(e.obscureText, isFalse);
     expect(e.autocorrect, isFalse);
     expect(e.enableSuggestions, isFalse);
+  });
+
+  // A PIN and its repeat, typed blind: a Tab that stopped at the eye would
+  // send the second one's digits nowhere.
+  testWidgets('Tab goes from one secret to the next, and back, past the eye, where asked', (tester) async {
+    final (first, second) = (FocusNode(), FocusNode());
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    await tester.pumpWidget(
+      host(
+        Column(
+          children: [
+            SecretTextField(
+              focusNode: first,
+              autofocus: true,
+              tabToEye: false,
+              decoration: const InputDecoration(labelText: 'PIN'),
+            ),
+            SecretTextField(
+              focusNode: second,
+              tabToEye: false,
+              decoration: const InputDecoration(labelText: 'Repeat'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(first.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(second.hasPrimaryFocus, isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(first.hasPrimaryFocus, isTrue);
+  });
+
+  // Skipped everywhere, a password could not be looked at without a pointer.
+  testWidgets('Tab reaches the eye of any other secret, and Space shows it', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      host(
+        SecretTextField(
+          focusNode: focus,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Password'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(editable(tester).obscureText, isFalse);
   });
 }

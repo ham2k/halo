@@ -257,6 +257,12 @@ experiments:
   - key: themes
     name: Themes
     description: Pick a color theme in Settings, and import or export one as a file.
+  # Kiosk mode (docs/design/kiosk.md): the device locked to one operation for
+  # public use. Gated, and private, while it is tried out.
+  - key: kiosk
+    name: Kiosk Mode
+    description: Lock this device to one operation for public use, until a PIN is given.
+    private: true
   # HDXIP (extensions/core/hdxip): contacts exchanged with EpicLog,
   # GridTracker and other logging programs on the local network, through the
   # built-in HDXIP extension. Gates that extension only; the protocol itself

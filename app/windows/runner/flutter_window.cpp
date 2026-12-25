@@ -111,6 +111,10 @@ void FlutterWindow::SetUpWindowChromeChannel() {
           PostMessage(hwnd, WM_SYSCOMMAND, command, 0);
         }
       }
+    } else if (method == "keepOnScreen") {
+      const bool* keep = std::get_if<bool>(call.arguments());
+      KeepOnScreen(keep && *keep);
+      result->Success();
     } else if (method == "setMinimumSize") {
       // The resize floor (layouts.md's minWindowSize), already multiplied by
       // the UI scale on the Flutter side — same contract as the macOS
@@ -365,6 +369,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
 
   switch (message) {
     case WM_CLOSE:
+      // A kiosk's window stays (docs/design/kiosk.md). Said here as well as
+      // by the app, which the engine may not have asked.
+      if (kept_on_screen()) {
+        return 0;
+      }
       // Two closes reach here: the one the engine re-dispatches after the app
       // agreed to exit, and one it let through without asking at all. It
       // asks only when it counts this as the process's last top-level

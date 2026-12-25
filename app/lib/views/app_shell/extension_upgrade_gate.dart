@@ -44,7 +44,8 @@ class _ExtensionUpgradeGateState extends State<ExtensionUpgradeGate> {
   Future<void> _offerRestore() async {
     final extensions = widget.services.extensions;
     await extensions.firstCatchUp;
-    if (!mounted) return;
+    // In kiosk mode it waits for a launch the device's owner is at.
+    if (!mounted || widget.services.kiosk.active) return;
     var missing = extensions.missingExtensions();
     if (missing.isEmpty) return;
     final navigator = navigatorKey.currentContext;

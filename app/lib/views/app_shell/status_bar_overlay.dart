@@ -549,6 +549,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
         widget.services.statusBar,
         widget.services.keyboardAccessory,
         homeRail,
+        widget.services.kiosk,
         // The open list's scrim stands down while a dialog is up — see it.
         modalBarrierIsVisible,
         // NOT the CAT or peer services. The two statuses that read them
@@ -573,17 +574,22 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
         ];
         final notices = [
           for (final notice in statusBar.activeNotices)
-            StatusBarNoticeData(
-              key: notice.key,
-              icon: notice.icon,
-              title: notice.title,
-              text: notice.text,
-              actions: [for (final action in notice.actions) StatusBarActionData(label: action.label, onTap: action.onTap, primary: action.primary)],
-              createdAt: notice.createdAt,
-              images: extensionImagesFor(widget.services.extensions, notice.extensionKey),
-              origin: notice.extensionKey == null ? null : widget.services.extensions.originLineFor(notice.extensionKey),
-              card: notice.card,
-            ),
+            if (notice.inKiosk || !widget.services.kiosk.active)
+              StatusBarNoticeData(
+                key: notice.key,
+                icon: notice.icon,
+                title: notice.title,
+                text: notice.text,
+                actions: [
+                  // None for someone who may only look.
+                  if (widget.services.kiosk.lock?.canLog ?? true)
+                    for (final action in notice.actions) StatusBarActionData(label: action.label, onTap: action.onTap, primary: action.primary),
+                ],
+                createdAt: notice.createdAt,
+                images: extensionImagesFor(widget.services.extensions, notice.extensionKey),
+                origin: notice.extensionKey == null ? null : widget.services.extensions.originLineFor(notice.extensionKey),
+                card: notice.card,
+              ),
         ];
 
         // This widget owns the bottom of the window while the on-screen
@@ -705,7 +711,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
           // whenever there IS a strip to hold (see [footerHoldsBottomInset] —
           // it is the keyboard that takes the strip otherwise, and then the
           // safe area is zero anyway).
-          homeChromeHeight: homeRail.homeChromeShowing ? HomeQuickLookup.heightOf(context) : 0,
+          homeChromeHeight: homeRail.homeChromeShowing && !widget.services.kiosk.active ? HomeQuickLookup.heightOf(context) : 0,
           // One readable notice, floored the way the footer floors its own
           // expanded cap: the notice is the surface ErrorPolicy raises to, and
           // a share-of-what-is-left that works out to a few points renders the

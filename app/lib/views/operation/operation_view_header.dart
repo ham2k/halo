@@ -43,8 +43,21 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   /// non-macOS case — AppBar's own default — so both callers agree on an
   /// actual number instead of one of them silently trusting a framework
   /// default the other can't see.
-  double _leadingWidthFor(bool isTwoPane, BuildContext context) =>
-      isTwoPane ? (macOSAwareLeadingWidth(context) ?? 56.0) : (isMacOSChromelessWindow ? 40 + macOSTrafficLightClearance(context) : 40);
+  ///
+  /// A kiosk's has no back control in it, only what the window's own buttons
+  /// need.
+  double _leadingWidthFor(bool isTwoPane, BuildContext context) => _inKiosk
+      ? (isMacOSChromelessWindow ? macOSTrafficLightClearance(context) : Space.md)
+      : isTwoPane
+      ? (macOSAwareLeadingWidth(context) ?? 56.0)
+      : (isMacOSChromelessWindow ? 40 + macOSTrafficLightClearance(context) : 40);
+
+  /// Whether this is the operation the device is locked to (docs/design/
+  /// kiosk.md § The header).
+  bool get _inKiosk => widget.services.kiosk.active;
+
+  /// Whether that kiosk is one to look at, whose visitor sets nothing here.
+  bool get _inViewingKiosk => widget.services.kiosk.lock?.canLog == false;
 
   /// The header's dots-and-title control — measured (not computed from
   /// theme constants) to left-align the operation sheet with it, since
@@ -280,7 +293,11 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     // identity in this header — nothing about the operation is what's
     // being arranged then. Which buttons show beside Tools is
     // [_headerGroup]'s call; each one it leaves out keeps its row in Tools.
-    if (!editingHeader)
+    //
+    // A kiosk's header has its own group, whose Tools holds the layout too.
+    if (!editingHeader && _inKiosk)
+      _kioskHeaderActions(context, isTwoPane: isTwoPane, lines: lines, onOptions: onOptions)
+    else if (!editingHeader)
       _operationHeaderActions(
         context,
         isTwoPane: isTwoPane,
@@ -296,7 +313,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     // and one button, and the operation's own title has the better claim.
     // Once editing, the controls come back here at every width: a menu is
     // not somewhere to hide the only way out of a mode.
-    if (isTwoPane || layoutEditing) ...[
+    if ((isTwoPane && !_inKiosk) || layoutEditing) ...[
       // The LAYOUT sheet draws its own copy of these while IT is up; two
       // would be one too many, and the one down here would be the
       // unreachable one.
@@ -413,7 +430,9 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     // would drop the labels partway through the opening animation and put
     // them back partway through the close, and [_sheetOkButtonWidth] reads
     // null between opens besides.
-    final acceptButtonReserve = kMinInteractiveDimension + _acceptButtonChrome + textWidth(context, context.t.common.ok, labelStyle);
+    //
+    // A kiosk opens no setup sheet, and its layout controls are in Tools.
+    final acceptButtonReserve = _inKiosk ? 0.0 : kMinInteractiveDimension + _acceptButtonChrome + textWidth(context, context.t.common.ok, labelStyle);
 
     final titleWanted = math.max(textWidth(context, title, titleStyle), subtitle.isEmpty ? 0.0 : textWidth(context, subtitle, subtitleStyle));
 
@@ -430,7 +449,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     // would be measuring the placeholder font's glyph advance more than the
     // arithmetic, and would break on any padding change. It is here because
     // the budget must describe the row it is measuring.
-    final layoutControlsWidth = !layoutSheetOpen && (isTwoPane || layoutEditing) ? Space.md + kMinInteractiveDimension : 0.0;
+    final layoutControlsWidth = !_inKiosk && !layoutSheetOpen && (isTwoPane || layoutEditing) ? Space.md + kMinInteractiveDimension : 0.0;
 
     final slack =
         MediaQuery.sizeOf(context).width -
@@ -562,6 +581,35 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     );
   }
 
+  /// A kiosk's header group: Tools, with whatever a visitor may reach of the
+  /// rest of the header in it; the settings back to how the kiosk opened;
+  /// and last, against the edge, the way out for whoever has the PIN.
+  Widget _kioskHeaderActions(
+    BuildContext context, {
+    required bool isTwoPane,
+    required ({String title, String subtitle}) lines,
+    required VoidCallback onOptions,
+  }) {
+    final t = context.t;
+    final (tools, reset, leave) = (t.activitiesView.tools, t.kiosk.reset, t.kiosk.leave);
+    final slack = _headerActionsSlack(context, isTwoPane: isTwoPane, title: lines.title, subtitle: lines.subtitle, labels: [tools, reset, leave]);
+    final labeled = isTwoPane && slack >= _headerLabelsCost(context, [tools, reset]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        headerActionButton(context, icon: MdiIcons.tools, label: tools, labeled: labeled, onPressed: onOptions),
+        headerActionButton(
+          context,
+          icon: MdiIcons.restore,
+          label: reset,
+          labeled: labeled,
+          onPressed: () => unawaited(confirmKioskReset(context, widget.services.kiosk)),
+        ),
+        kioskLockButton(context, widget.services.kiosk),
+      ],
+    );
+  }
+
   /// The operation-level actions that don't belong in the activities list
   /// itself. Share and Archive are declared but inert — the rows are here so
   /// the menu's shape is settled, and they stay disabled until each has an
@@ -587,6 +635,9 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
   /// controls the edit ITSELF needs — the plus, Discard, Save — stay in the
   /// header at every width, because a menu is not somewhere an operator can
   /// be expected to find the way out of a mode.
+  ///
+  /// In a kiosk those are all it holds: every other row is about the
+  /// operation as a whole, and so its owner's.
   Future<void> _showOperationOptions(
     Operation operation, {
     bool includeExport = false,
@@ -598,12 +649,15 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     final services = widget.services;
     final sharing = await services.sharedOperations.get(operation.uuid);
     if (!mounted) return;
-    final shareEntry = shareMenuEntryFor(
-      operation,
-      sharing,
-      experiment: services.settings.experimentEnabled(kSharedOperationsExperiment),
-      accountTag: services.db.recordMaker?.call()?.accountTag,
-    );
+    final kiosk = _inKiosk;
+    final shareEntry = kiosk
+        ? ShareMenuEntry.none
+        : shareMenuEntryFor(
+            operation,
+            sharing,
+            experiment: services.settings.experimentEnabled(kSharedOperationsExperiment),
+            accountTag: services.db.recordMaker?.call()?.accountTag,
+          );
     await showHaloDialog<void>(
       context: context,
       builder: (dialogContext) => HaloDialog(
@@ -619,7 +673,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
         content: SectionedListView(
           shrinkWrap: true,
           children: [
-            if (includeExport)
+            if (includeExport && !kiosk)
               ListTile(
                 enabled: _member.exports,
                 leading: const Icon(MdiIcons.export),
@@ -629,7 +683,8 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                   unawaited(_export(operation));
                 },
               ),
-            if (includeIntegrations && !operation.deleted)
+            // All a kiosk's holds is contacts to add, which a viewer cannot.
+            if (includeIntegrations && !operation.deleted && !_inViewingKiosk)
               ListTile(
                 leading: const Icon(MdiIcons.connection),
                 title: Text(t.integrations),
@@ -658,7 +713,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                   unawaited(showLayoutsSheet(context, this));
                 },
               ),
-            if (!operation.deleted)
+            if (!operation.deleted && !kiosk)
               ListTile(
                 leading: const Icon(MdiIcons.noteEditOutline),
                 title: Text(t.operationDetails),
@@ -669,7 +724,8 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
               ),
             if (shareEntry != ShareMenuEntry.none) _shareRow(dialogContext, shareEntry, operation, sharing),
             // A manager's Sharing… pane carries the same options.
-            if (shareEntry != ShareMenuEntry.sharing &&
+            if (!kiosk &&
+                shareEntry != ShareMenuEntry.sharing &&
                 canLeaveSharedOperation(sharing, experiment: services.settings.experimentEnabled(kSharedOperationsExperiment)))
               ListTile(
                 leading: const Icon(MdiIcons.accountGroup),
@@ -679,8 +735,8 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                   unawaited(showMemberSharingDialog(context, widget.services, operation.uuid));
                 },
               ),
-            ListTile(enabled: false, leading: Icon(MdiIcons.archiveOutline), title: Text(t.archive)),
-            if (operation.deleted)
+            if (!kiosk) ListTile(enabled: false, leading: Icon(MdiIcons.archiveOutline), title: Text(t.archive)),
+            if (operation.deleted && !kiosk)
               ListTile(
                 leading: Icon(MdiIcons.deleteRestore, color: theme.colorScheme.error),
                 title: Text(t.undeleteOperation, style: TextStyle(color: theme.colorScheme.error)),
@@ -689,7 +745,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                   _undelete(operation);
                 },
               )
-            else
+            else if (!kiosk)
               ListTile(
                 leading: Icon(MdiIcons.delete, color: theme.colorScheme.error),
                 title: Text(t.deleteOperation, style: TextStyle(color: theme.colorScheme.error)),
@@ -713,7 +769,9 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
             // Both gate terms, not just the experiment: with peer sync off
             // every row would read "Not connected", and unlike the Settings
             // panel this dialog carries no switch to say that is the reason.
-            if (widget.services.settings.peerSyncEnabled && widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */ ) ...[
+            if (!kiosk &&
+                widget.services.settings.peerSyncEnabled &&
+                widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */ ) ...[
               SectionHeader(dialogContext.t.settings.peers.pairedDevices),
               LinkedDevicesList(services: widget.services),
             ],
@@ -757,10 +815,14 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
       // hand off to (headerLeading in _openOperationSheet) already
       // cover dismissal from that corner, so this one steps aside
       // rather than sitting duplicated beside them.
-      leading: IgnorePointer(
-        ignoring: _headerIconsInert,
-        child: Opacity(opacity: _headerIconsFadeOpacity, child: macOSAwareBackButton(context, close: true, boxSize: 40)),
-      ),
+      //
+      // None in a kiosk: there is nothing behind the operation to go to.
+      leading: _inKiosk
+          ? const SizedBox.shrink()
+          : IgnorePointer(
+              ignoring: _headerIconsInert,
+              child: Opacity(opacity: _headerIconsFadeOpacity, child: macOSAwareBackButton(context, close: true, boxSize: 40)),
+            ),
       // Tight against it — the dots-and-title control
       // supplies its own (small) inset instead of relying on the
       // theme's default gap here.
@@ -795,8 +857,9 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                 _showOperationOptions(
                   _draftOperation ?? operation,
                   includeExport: !_headerGroup(context, isTwoPane: isTwoPane, title: headerLines.title, subtitle: headerLines.subtitle).exports,
-                  includeIntegrations: !_headerGroup(context, isTwoPane: isTwoPane, title: headerLines.title, subtitle: headerLines.subtitle).integrations,
-                  includeEditLayout: !isTwoPane && !layoutEditing,
+                  includeIntegrations:
+                      _inKiosk || !_headerGroup(context, isTwoPane: isTwoPane, title: headerLines.title, subtitle: headerLines.subtitle).integrations,
+                  includeEditLayout: (!isTwoPane || _inKiosk) && !layoutEditing,
                 ),
               ),
               onSharing: () => unawaited(_openSharing(operation.uuid)),
@@ -832,15 +895,17 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
     return windowHeaderDragArea(
       child: InkWell(
         key: _headerTitleKey,
-        onTap: () {
-          final progress = _sheetAnimation?.value ?? 0.0;
-          if (progress > 0.5) {
-            _activeSheetKey?.currentState?.saveAndClose();
-          } else {
-            _editActivities(operation);
-          }
-        },
-        mouseCursor: SystemMouseCursors.click,
+        onTap: _inViewingKiosk
+            ? null
+            : () {
+                final progress = _sheetAnimation?.value ?? 0.0;
+                if (progress > 0.5) {
+                  _activeSheetKey?.currentState?.saveAndClose();
+                } else {
+                  _editActivities(operation);
+                }
+              },
+        mouseCursor: _inViewingKiosk ? SystemMouseCursors.basic : SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(8),
         // Default M3 hover/pressed overlays are tuned for a surface-
         // colored widget and barely show up on this teal AppBar —
@@ -883,14 +948,16 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
                 // the instant between the route unmounting at the
                 // end of a close and their own progress catching up
                 // to 0.
-                SizedBox(
-                  width: _leadingGapWidth(context, isTwoPane: isTwoPane),
-                  height: 32,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: SheetHeaderDots(progress: _sheetAnimation?.value ?? 0.0),
+                // Gone where the title opens nothing.
+                if (!_inViewingKiosk)
+                  SizedBox(
+                    width: _leadingGapWidth(context, isTwoPane: isTwoPane),
+                    height: 32,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: SheetHeaderDots(progress: _sheetAnimation?.value ?? 0.0),
+                    ),
                   ),
-                ),
                 // Separates the title from whichever control
                 // precedes it — the dots, or the accept button that
                 // grows out of them. Constant, not animated with the

@@ -106,8 +106,9 @@ import yazl from "yazl"
 /// `host.logQso` with its `requiresLogWrite` grant, `host.showPanel` and
 /// `host.showFullSize`, `ctx.getExchangeFields`, a scene's `richText`
 /// control, and `host.getDraft` with `set` on the draft calls; 36 a panel
-/// descriptor's `integration`, with `integrationOn` in its renders, and the
-/// `local` entry under `domains`.
+/// descriptor's `integration`, with `integrationOn` in its renders, the
+/// `local` entry under `domains`, and `kiosk` when registering a `command`
+/// hook.
 export const H2KEXT_API_VERSION = 36
 
 /// The first API with `host.webSocket`. A manifest declaring `webSockets`

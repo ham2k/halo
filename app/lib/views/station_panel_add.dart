@@ -38,8 +38,9 @@ extension _AddFromList on StationPanel {
   /// picking with the answer.
   ///
   /// [accepts] narrows the models to the pairings it allows, and leaves out what announces itself,
-  /// which it cannot judge before it is added.
+  /// which it cannot judge before it is added. Refused in kiosk mode, whichever list asks.
   Future<String?> _addFromList(BuildContext context, Set<String> categories, {bool Function(EquipmentType type)? accepts}) async {
+    if (refusedInKiosk()) return null;
     final offered = _addDialog(categories: categories, showDiscovery: false, accepts: accepts).offeredModels;
     final canDiscover = accepts == null && categories.contains(kCategoryTransceiver) && _canDiscover;
     final EquipmentModel model;

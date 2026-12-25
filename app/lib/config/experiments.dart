@@ -40,6 +40,10 @@ const kSharedOperationsExperiment = 'shared';
 /// files. Off, the app draws the built-in theme whatever is selected.
 const kThemesExperiment = 'themes';
 
+/// Kiosk mode (docs/design/kiosk.md): off, `KIOSK` starts nothing. A device
+/// already in it stays in it.
+const kKioskExperiment = 'kiosk';
+
 class ExperimentDefinition {
   final String key;
   final String name;

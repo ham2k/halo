@@ -180,11 +180,22 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
   }
 
   /// The integration [panel] names, as its pane's settings show it: in an
-  /// operation's view only, the one it is switched on in.
+  /// operation's view only, the one it is switched on in, and not in kiosk
+  /// mode, where which integrations are on is the owner's.
   PanelIntegrationSettings? paneIntegrationOf(PanelDefinition panel) => switch ((panelIntegrationOf(panel), panelRenderContext.operation)) {
+    _ when dockServices.kiosk.active => null,
     (final integration?, final operation?) when operation.uuid.isNotEmpty => PanelIntegrationSettings(integration, operation),
     _ => null,
   };
+
+  /// Whether [panel]'s settings button ([buildPanelSettingsButton]) has
+  /// anything to open. A file is the owner's to import and export in kiosk
+  /// mode, and a panel may offer nothing else.
+  bool paneHasSettings(PanelDefinition panel) =>
+      panel.formFields.isNotEmpty ||
+      (panel.file != null && !dockServices.kiosk.active) ||
+      dockServices.panels.menuOf(panel.id) != null ||
+      paneIntegrationOf(panel) != null;
 
   /// An extension panel's own configuration, on its tab — the counterpart of
   /// the logging pane's tune button, and the only route to a form whose fields
@@ -253,7 +264,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
                   'sequence': 0,
                 }, failed: _t.panelMenuFailed(panel: panel.title, entry: entry.label)),
         ),
-      if (panel.file != null) ...[
+      if (panel.file != null && !dockServices.kiosk.active) ...[
         (_t.panelImportFile, () => importPanelFile(buttonContext, services: dockServices, panel: panel)),
         (_t.panelExportFile, () => exportPanelFile(buttonContext, services: dockServices, panel: panel, title: dockTitles()[panel.id] ?? panel.title)),
       ],

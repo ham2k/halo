@@ -17,12 +17,16 @@ import 'package:ham2k_logger/views/operation/panel_scene/scene_model.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/scene_rotator.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/scene_rotator_frame.dart';
 import 'package:ham2k_logger/views/operation/panel_scene/scene_view.dart';
+import 'package:ham2k_logger/views/station_rows.dart' show StationConnectionToggle;
 
 const _uuid = 'rot-1';
 
-class _Source extends ChangeNotifier implements SceneRotatorSource {
+class _Source extends SceneRotatorSource with ChangeNotifier {
   @override
   bool canTurn = false;
+  bool? stopOnly;
+  @override
+  bool get canStop => stopOnly ?? canTurn;
   SceneRotatorReading reading = const SceneRotatorReading(name: 'Beam', status: EquipmentStatus.connected, live: true, azimuth: 45);
   final turns = <double>[];
 
@@ -43,8 +47,9 @@ class _Source extends ChangeNotifier implements SceneRotatorSource {
     return canTurn;
   }
 
+  int stops = 0;
   @override
-  void stop(String uuid) {}
+  void stop(String uuid) => stops++;
   @override
   void connect(String uuid, {required bool on}) {}
   @override
@@ -352,6 +357,26 @@ void main() {
       expect(events.single['action'], 'turn');
       expect(events.single['phase'], 'commit');
       expect(events.single['value'] as double, closeTo(90, 0.5));
+    });
+
+    // Whoever may only look still has a moving antenna to stop.
+    testWidgets('a panel that may stop the rotator and not turn it shows the stop alone', (tester) async {
+      final source = _Source()
+        ..stopOnly = true
+        ..reading = const SceneRotatorReading(name: 'Beam', status: EquipmentStatus.connected, live: true, azimuth: 45, target: 90);
+      await _show(tester, source, map: const {'actions': true}, onEvent: (_) async => {});
+      await tester.tapAt(tester.getRect(find.byType(SceneRotatorView)).center + const Offset(60, 0));
+      await tester.pump();
+      expect(source.turns, isEmpty);
+      expect(find.byType(StationConnectionToggle), findsNothing);
+      await tester.tap(find.byIcon(MdiIcons.stopCircleOutline));
+      expect(source.stops, 1);
+
+      source.canTurn = true;
+      await _show(tester, source, map: const {'actions': true}, onEvent: (_) async => {});
+      source.set(source.reading);
+      await tester.pump();
+      expect(find.byType(StationConnectionToggle), findsOneWidget);
     });
 
     testWidgets('where it may, the app turns the rotator itself, to the nearest of the scene\'s stops', (tester) async {

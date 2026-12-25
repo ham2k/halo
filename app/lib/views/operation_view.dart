@@ -37,6 +37,7 @@ import '../settings/settings_registry.dart' show SettingsGroup;
 import '../settings/settings_target_dialog.dart';
 import 'dock_host.dart';
 import 'header_action_button.dart';
+import 'kiosk_dialogs.dart';
 import 'operation/everyware_steering.dart';
 import 'operation/gps_follower.dart';
 import 'operation/panel_feed_triggers.dart';
@@ -1001,7 +1002,11 @@ class _OperationViewState extends State<OperationView>
   Widget _buildView(BuildContext context) {
     final current = _draftOperation ?? _operation;
     if (current == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        // A kiosk whose operation is gone still needs its way out.
+        appBar: widget.services.kiosk.active ? AppBar(automaticallyImplyLeading: false, actions: [kioskLockButton(context, widget.services.kiosk)]) : null,
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
     Operation operation = current;
     // While the sheet buffers ref edits, the row's cached titleSuggestion
@@ -1058,7 +1063,7 @@ class _OperationViewState extends State<OperationView>
             onPointerDown: (_) => _panels.used('logging'),
             child: ReadOnlyWhileDeleted(
               operation: operation,
-              onUndelete: () => _undelete(operation),
+              onUndelete: widget.services.kiosk.active ? null : () => _undelete(operation),
               child: LoggingPanel(
                 key: _loggingPanelKey,
                 operation: operation,
@@ -1134,7 +1139,7 @@ class _OperationViewState extends State<OperationView>
                     _lookupAnsweredFor = answeredFor;
                   }
                   if (resolved) _flushDraft = true;
-                  if (resolved) steerEverywareTowardCall(widget.services.cat, _operation?.location, info);
+                  if (resolved && !widget.services.radio.viewOnly()) steerEverywareTowardCall(widget.services.cat, _operation?.location, info);
                   setState(() {
                     _callInfo = info;
                     if (resolved) _lookupRevision++;

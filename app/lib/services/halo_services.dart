@@ -93,6 +93,7 @@ import 'peer/peer_remote_radios.dart';
 import 'peer/peer_screens.dart';
 import 'peer/peer_service.dart';
 import 'inbound_qso_listener_service.dart';
+import 'kiosk/kiosk_mode.dart';
 import 'cat_server/cat_server_rig.dart';
 import 'cat_server/cat_server_service.dart';
 import 'location_service.dart';
@@ -122,6 +123,7 @@ import 'theme_service.dart';
 import 'fyi_service.dart';
 import 'status_bar_service.dart';
 import 'web_popup.dart';
+import 'window_chrome_service.dart';
 import '../settings/core_settings_groups.dart';
 import '../settings/extension_sections_group.dart';
 import '../settings/settings_command.dart';
@@ -458,7 +460,9 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// where it is rather than deleted — nothing writes it any more, and it is
   /// the only record of the value for an operator who hasn't set one since.
   RadioService _buildRadioService() {
-    final service = RadioService(settings.prefs)..splitRunning = () => settings.splitRunning;
+    final service = RadioService(settings.prefs)
+      ..splitRunning = (() => settings.splitRunning)
+      ..viewOnly = () => kiosk.lock?.canLog == false;
     final legacy = settings.currentPower;
     if (service.vfoA.power == null && legacy != null) service.setVfo('vfoA', power: legacy);
     return service;
@@ -581,6 +585,25 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   final ValueNotifier<int> dataRevision = ValueNotifier<int>(0);
   @override
   late final StatusBarService statusBar = StatusBarService(settings.prefs);
+
+  /// This device locked to one operation for public use, when it is
+  /// (docs/design/kiosk.md).
+  late final KioskMode kiosk = KioskMode(
+    settings: settings,
+    operations: operations,
+    statusBar: statusBar,
+    onSettingsRestored: _afterKioskRestore,
+    keepOnScreen: WindowChromeService.keepOnScreen,
+  );
+
+  /// What a change of these settings does where the operator makes one, for
+  /// settings that went back without anyone changing them.
+  Future<void> _afterKioskRestore() async {
+    await applyLocaleSetting(settings.locale);
+    cat.reloadEnterSends();
+    extensions.invalidateHookContext();
+    extensions.refreshOffered();
+  }
 
   /// Touched first by HaLoApp, which is what puts the operator's shortcuts in
   /// force; until then every key is the legacy one.
@@ -1025,44 +1048,16 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// Opens Settings at [panel] — how a notice's button reaches the screen that
   /// can act on what it reported.
   @override
-  void openSettingsPanel(String panel) => navigatorKey.currentState?.push(
-    MaterialPageRoute<void>(
-      builder: (_) => SettingsView(services: this, initialPanel: panel),
-    ),
-  );
-
-  /// The server has rejected this device's registration for several rounds
-  /// running (SyncEngine's [SyncEngine.authErrorNotifyThreshold]) — not a
-  /// transient blip, so it's worth surfacing. The likely fix is on the
-  /// user's end (e.g. the callsign on file no longer matches the server's
-  /// expected format), so the action opens Sync settings directly rather
-  /// than just naming the problem.
-  void _showSyncAuthNotice(String message, {int? status}) {
-    statusBar.showNotice(
-      key: syncAuthNoticeKey,
-      icon: 'cloud-off',
-      title: t.settings.syncPanel.authIssueTitle,
-      text: t.settings.syncPanel.authIssueText,
-      actions: [StatusBarAction(label: t.settings.syncPanel.openSettings, onTap: () => openSettingsPanel('sync'))],
+  void openSettingsPanel(String panel) {
+    if (refusedInKiosk()) return;
+    navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsView(services: this, initialPanel: panel),
+      ),
     );
   }
 
   static const syncStuckNoticeKey = 'sync:stuck';
-
-  /// [SyncEngine.onStuck]. Not kept across a restart, whose new engine has
-  /// no stretch to take it down with. The time is real (time.md §1).
-  void _showSyncStuckNotice(DateTime? failingSince) {
-    if (failingSince == null) return statusBar.dismissNotice(syncStuckNoticeKey);
-    final format = DateFormat(DateUtils.isSameDay(failingSince, realNowUtc()) ? 'HH:mm' : 'MMM d, HH:mm');
-    statusBar.showNotice(
-      key: syncStuckNoticeKey,
-      icon: 'cloud-off',
-      title: t.settings.syncPanel.stuckTitle(time: '${format.format(failingSince)}z'),
-      text: t.settings.syncPanel.stuckText,
-      actions: [StatusBarAction(label: t.settings.syncPanel.openSettings, onTap: () => openSettingsPanel('sync'))],
-      persist: false,
-    );
-  }
 
   /// DEVHAMMER's status-bar churn (see StatusBarHammer).
   late final StatusBarHammer statusBarHammer = StatusBarHammer(statusBar);
@@ -1128,6 +1123,10 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     // after it goes off would strand a non-developer app on a fake clock with
     // no visible way back.
     settings.addListener(_enforceTimeTravelGate);
+    // Built here, not at first use: it finishes what a kiosk the app was
+    // closed in left, and `inKioskMode` answers for the services last built.
+    final kiosk = this.kiosk;
+    db.kioskLock = () => kiosk.lock;
     // At construction, so the very first frame formats numbers correctly.
     _applyNumberFormatting();
   }

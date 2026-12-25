@@ -3,6 +3,7 @@
   "goTo": "Go to {{place}}",
   "choose": "Go to {{places}}",
   "unknown": "Can't go to {{text}}: try {{places}}",
+  "kiosk": "Kiosk Mode: restrict features to allow for safe public use",
   "place": {
     "HOME": "the operations list",
     "MAPS": "Maps",

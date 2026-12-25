@@ -38,6 +38,15 @@ class SecretTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
+  /// As [TextField.onEditingComplete]: an empty one keeps the focus here on
+  /// Enter, for a field whose Enter may be refused.
+  final VoidCallback? onEditingComplete;
+
+  /// Whether Tab stops at the eye on its way to the next field. Off for a
+  /// secret typed and then repeated, where the second one's digits would go
+  /// nowhere.
+  final bool tabToEye;
+
   const SecretTextField({
     super.key,
     required this.decoration,
@@ -51,6 +60,8 @@ class SecretTextField extends StatefulWidget {
     this.autofillHints = const [AutofillHints.password],
     this.onChanged,
     this.onSubmitted,
+    this.onEditingComplete,
+    this.tabToEye = true,
   });
 
   @override
@@ -60,12 +71,21 @@ class SecretTextField extends StatefulWidget {
 class _SecretTextFieldState extends State<SecretTextField> {
   bool _obscured = true;
 
+  late final _toggleFocus = FocusNode(debugLabel: 'SecretTextField toggle', skipTraversal: !widget.tabToEye);
+
+  @override
+  void dispose() {
+    _toggleFocus.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Kept compact (small icon, tight constraints) so it fits an `isDense`
     // field and the icon-row layout's narrow secondary-control width without
     // forcing the row taller — a default IconButton's 48px target would.
     final toggle = IconButton(
+      focusNode: _toggleFocus,
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: Space.xs),
       constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
@@ -98,6 +118,7 @@ class _SecretTextFieldState extends State<SecretTextField> {
       autofillHints: widget.autofillHints,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
+      onEditingComplete: widget.onEditingComplete,
       decoration: widget.decoration.copyWith(suffixIcon: toggle),
     );
   }

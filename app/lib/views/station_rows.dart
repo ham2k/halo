@@ -678,7 +678,9 @@ class DesignationDropdown extends StatefulWidget {
   final String? selected;
   final String Function(EquipmentNode node) displayName;
   final String noneLabel;
-  final void Function(String? uuid) onChanged;
+
+  /// Null where the pick is shown and not offered.
+  final void Function(String? uuid)? onChanged;
 
   /// Picks that are not nodes of this station — the peer whose radio keys
   /// (HALO-585). Listed like the rest so an operator who pointed this radio
@@ -734,7 +736,7 @@ class _DesignationDropdownState extends State<DesignationDropdown> {
   Future<void> _add(Future<String?> Function() onAdd) async {
     final onChanged = widget.onChanged;
     setState(() => _generation++);
-    if (await onAdd() case final added?) onChanged(added);
+    if (await onAdd() case final added?) onChanged?.call(added);
   }
 
   /// The name, and the tag at the row's end, in grey: it says something about the row, and
@@ -785,7 +787,10 @@ class _DesignationDropdownState extends State<DesignationDropdown> {
               for (final extra in extras) Text(extra.label, overflow: TextOverflow.ellipsis),
               if (onAdd != null) Text(st.addNewEquipment),
             ],
-      onChanged: (value) => value == _addNewValue && onAdd != null ? unawaited(_add(onAdd)) : widget.onChanged(value),
+      onChanged: switch (widget.onChanged) {
+        null => null,
+        final onChanged => (value) => value == _addNewValue && onAdd != null ? unawaited(_add(onAdd)) : onChanged(value),
+      },
     );
   }
 }

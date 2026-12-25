@@ -14,6 +14,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart' show ColorMode, ThemeLiteral, ham2kThemeTokens, resolveTheme;
@@ -317,6 +318,61 @@ void main() {
       expect(find.byIcon(MdiIcons.windowMaximize), findsNothing);
     } finally {
       windowsWindowIsMaximized.value = false;
+      debugDefaultTargetPlatformOverride = null;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  testWidgets('a window a kiosk holds has no caption buttons, no room for them, and a header that does not move it', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      late double clearance;
+      Widget held(bool isHeld) => MacOSFullScreenScope(
+        isFullScreen: isHeld,
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(flexibleSpace: windowHeaderGestureArea()),
+            body: Builder(
+              builder: (context) {
+                clearance = windowsCaptionClearance(context);
+                return const Align(alignment: Alignment.topRight, child: WindowsCaptionButtons());
+              },
+            ),
+          ),
+        ),
+      );
+      Future<void> dragAndDoubleTap() async {
+        final header = tester.getCenter(find.byType(AppBar));
+        await tester.dragFrom(header, const Offset(40, 0));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tapAt(header);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tapAt(header);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tapAt(header, buttons: kSecondaryButton);
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await tester.pumpWidget(held(false));
+      expect(find.byIcon(MdiIcons.windowClose), findsOneWidget);
+      expect(clearance, greaterThan(0));
+      await dragAndDoubleTap();
+      expect(calls.map((c) => c.method), ['startWindowDrag', 'performHeaderDoubleClickAction', 'showSystemMenu']);
+
+      calls.clear();
+      macOSWindowIsFullScreen.value = true;
+      await tester.pumpWidget(held(true));
+      expect(find.byIcon(MdiIcons.windowClose), findsNothing);
+      expect(clearance, 0);
+      await dragAndDoubleTap();
+      expect(calls, isEmpty);
+    } finally {
+      macOSWindowIsFullScreen.value = false;
       debugDefaultTargetPlatformOverride = null;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
     }

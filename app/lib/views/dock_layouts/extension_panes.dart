@@ -47,7 +47,13 @@ extension ExtensionPanes on DockHost {
             )
           : null,
       rotator: radio.canRead(panel.hookKey)
-          ? CatRotatorSource(dockServices.cat, canTurn: radio.canWrite(panel.hookKey), home: operationLocation, call: callLocation)
+          ? CatRotatorSource(
+              dockServices.cat,
+              canCommand: radio.canWrite(panel.hookKey),
+              viewOnly: dockServices.radio.viewOnly(),
+              home: operationLocation,
+              call: callLocation,
+            )
           : null,
       home: operationLocation,
       miles: dockServices.settings.distanceUnits == DistanceUnits.miles,

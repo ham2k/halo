@@ -245,6 +245,6 @@ defineExtension({
     registerHook("command", { key: "settings-commands-set", hook: SetCommand, priority: 100 })
     registerHook("command", { key: "settings-commands-show", hook: ShowCommand, priority: 100 })
     registerHook("command", { key: "settings-commands-hide", hook: HideCommand, priority: 100 })
-    registerHook("command", { key: "settings-commands-theme", hook: ThemeCommand, priority: 100 })
+    registerHook("command", { key: "settings-commands-theme", hook: ThemeCommand, priority: 100, kiosk: true })
   },
 })

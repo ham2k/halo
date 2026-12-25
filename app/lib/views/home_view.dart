@@ -534,9 +534,9 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver, RouteA
   /// Replaced per visit, not per State — see [_startHomeVisit].
   late PanelUseTracker _panels;
 
-  /// This State is never disposed (HomeView is `MaterialApp.home`), so a
-  /// visit is marked here rather than in [initState] alone: on first build
-  /// and again each time a pushed screen pops back to it.
+  /// This State outlives every visit but one that kiosk mode ends (HomeView is
+  /// the first route), so a visit is marked here rather than in [initState]
+  /// alone: on first build and again each time a pushed screen pops back to it.
   void _startHomeVisit() {
     widget.services.track('screen_viewed', {'screen': 'home'});
     _panels = PanelUseTracker(track: widget.services.track, screen: 'home');

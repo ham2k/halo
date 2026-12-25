@@ -44,6 +44,18 @@ class MainFlutterWindow: NSWindow {
   // user's own resizes are then respected (and autosaved).
   private var restoredFrame: NSRect?
 
+  // Kiosk mode's hold on the screen (`keepOnScreen`). The header drops the
+  // clearance it keeps for the traffic lights, as in full screen.
+  private lazy var kioskScreen = KioskScreen(window: self) { [weak self] covering in
+    self?.windowChromeChannel?.invokeMethod("fullScreenChanged", arguments: covering)
+  }
+
+  // AppKit keeps a titled window's top below the menu bar's strip, also while
+  // that is hidden.
+  override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+    kioskScreen.frame != nil ? frameRect : super.constrainFrameRect(frameRect, to: screen)
+  }
+
   override func awakeFromNib() {
     // Before the view controller: creating it starts the engine, which reads
     // the renderer choice exactly once.
@@ -271,6 +283,17 @@ class MainFlutterWindow: NSWindow {
             NSSize(width: max(current.width, width), height: max(current.height, height)))
         }
         result(nil)
+      } else if call.method == "keepOnScreen" {
+        if call.arguments as? Bool == true {
+          // The frame to come back to is the restored one, whatever Flutter
+          // made of it meanwhile.
+          if let target = self.restoredFrame { self.setFrame(target, display: true) }
+          self.restoredFrame = nil
+          self.kioskScreen.hold()
+        } else {
+          self.kioskScreen.release()
+        }
+        result(nil)
       } else if call.method == "performHeaderDoubleClickAction" {
         // Flutter reports double-clicks on the header's empty background
         // (platform_chrome.dart's windowHeaderGestureArea) — the
@@ -313,7 +336,7 @@ class MainFlutterWindow: NSWindow {
     NotificationCenter.default.addObserver(
       forName: NSWindow.didResizeNotification, object: self, queue: nil
     ) { [weak self] _ in
-      guard let self = self, let target = self.restoredFrame else { return }
+      guard let self = self, let target = self.kioskScreen.frame ?? self.restoredFrame else { return }
       if !NSEqualRects(self.frame, target) {
         self.setFrame(target, display: true)
       }
@@ -364,7 +387,8 @@ class MainFlutterWindow: NSWindow {
     // coordinates (frame.height is the whole screen there) throws them far
     // outside the ~28pt overlay — they'd flash into view and vanish on the
     // next didUpdate. AppKit owns their layout until full screen exits.
-    if styleMask.contains(.fullScreen) { return }
+    // A kiosk hides them.
+    if styleMask.contains(.fullScreen) || kioskScreen.frame != nil { return }
 
     guard let close = standardWindowButton(.closeButton),
       let miniaturize = standardWindowButton(.miniaturizeButton),

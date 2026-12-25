@@ -33,6 +33,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/integration_service.dart';
+import '../../services/kiosk/kiosk_mode.dart' show refusedInKiosk;
 import '../../services/link_opener.dart';
 import '../../services/panel_content_budgets.dart';
 import '../../services/panel_service.dart';
@@ -884,8 +885,8 @@ class _ExtensionPanelState extends State<ExtensionPanel> with WidgetsBindingObse
       if (strings.keys.any(values.containsKey)) throw const FormatException('A panel event result names a value as both a number and a string');
       // Awaited before anything of the answer is kept: a click that opens nothing would otherwise
       // look taken. Nothing on the device to open it fails the answer, as a platform's refusal does,
-      // and a failed answer changes nothing.
-      if (openUrl is String && !await launchExternalUrl(openUrl)) throw StateError('Nothing opened the page a panel event answer named');
+      // and a failed answer changes nothing. In kiosk mode the page alone is refused, and said to be.
+      if (openUrl is String && !refusedInKiosk() && !await launchExternalUrl(openUrl)) throw StateError('Nothing opened the page a panel event answer named');
       // Kept before the patch is applied, so a control the answer moves is not drawn as kept when
       // what it stands for was not.
       if (answered is Map) await widget.panels.writeConfig(panel, answered.cast<String, dynamic>());

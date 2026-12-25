@@ -257,6 +257,22 @@ void main() {
       services.extensions.invalidateHookContext();
     }
 
+    Future<Map<String, dynamic>?> listed() async => (await services.extensions.getCommandCatalog()).where((entry) => entry['command'] == 'THEME').firstOrNull;
+
+    // Listed by what its `catalog` reads from the context, so one handed
+    // anything else leaves the command to those who already know its name.
+    test('joins the ⌘K palette as themes come on, in the operator\'s language', () async {
+      expect(await listed(), isNull);
+      // Nothing but the switch: the list is kept, and would be the old one.
+      await settings.setExperimentEnabled(kThemesExperiment, true);
+      expect((await listed())?['describe'], 'Change the color theme');
+      await settings.setLocale('es');
+      services.extensions.invalidateHookContext();
+      expect((await listed())?['describe'], 'Cambiar el tema de colores');
+      await settings.setExperimentEnabled(kThemesExperiment, false);
+      expect(await listed(), isNull);
+    });
+
     test('is no command while themes are off', () async {
       expect(await interpret('THEME'), isNull);
       expect(await interpret('THEME NIGHT'), isNull);

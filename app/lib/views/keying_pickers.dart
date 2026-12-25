@@ -33,7 +33,9 @@ List<EquipmentNode> loggedKeyNodes(HaLoServices services) => [
     if (services.cat.typeFor(node)?.category == kCategoryKey) node,
 ];
 
-/// The key in use. [filled] for a picker on a dialog's band.
+/// The key in use. [filled] for a picker on a dialog's band. Shown and not
+/// offered in kiosk mode, as [phoneKeyingParts] is: the station's equipment is
+/// the owner's, and no reset puts it back (docs/design/kiosk.md § The keyers).
 Widget cwKeyPicker(BuildContext context, HaLoServices services, {required List<EquipmentNode> keys, required String label, bool filled = false}) {
   final st = context.t.settings.station;
   final cat = services.cat;
@@ -59,8 +61,8 @@ Widget cwKeyPicker(BuildContext context, HaLoServices services, {required List<E
       if (peer != null && cat.peerOffersCwKeying)
         (value: peerRadioValue(peer), label: st.keyOnDevice(device: peer.deviceName.isEmpty ? peer.deviceId : peer.deviceName)),
     ],
-    onChanged: (uuid) => unawaited(cat.setDesignated(kCategoryKey, uuid)),
-    onAdd: () => addKeyFromPicker(context, services),
+    onChanged: services.kiosk.active ? null : (uuid) => unawaited(cat.setDesignated(kCategoryKey, uuid)),
+    onAdd: services.kiosk.active ? null : () => addKeyFromPicker(context, services),
   );
 }
 
@@ -88,6 +90,7 @@ Widget cwKeyingOptionsButton(BuildContext context) =>
   final keyer = cat.keyer(radio);
   final node = keyer.voiceKeyingNode;
   final local = keyer.voiceMessagesAreLocal;
+  final kiosk = services.kiosk.active;
   final offersRadio = local && keyer.offersVoiceMemories;
   final offersComputer = local && cat.computerVoiceAudio != null;
   final offersWords = offersComputer && services.settings.experimentEnabled('words') /* stored key, see experiments.yaml */;
@@ -120,10 +123,10 @@ Widget cwKeyingOptionsButton(BuildContext context) =>
         if (offersComputer) DropdownMenuItem(value: VoiceKeyingSource.computer, child: Text(st.phoneKeyingComputer)),
         if (offersWords) DropdownMenuItem(value: VoiceKeyingSource.words, child: Text(st.phoneKeyingComputerWords)),
       ],
-      onChanged: !local ? null : (source) => source == null ? null : unawaited(keyer.selectVoiceKeyingSource(source)),
+      onChanged: !local || kiosk ? null : (source) => source == null ? null : unawaited(keyer.selectVoiceKeyingSource(source)),
     ),
     controls: [
-      if (shown.fromComputer)
+      if (shown.fromComputer && !kiosk)
         IconButton(
           icon: Icon(MdiIcons.tune, semanticLabel: st.computerVoiceSettings),
           onPressed: node == null ? null : () => showComputerVoiceSettingsDialog(context, services, radio: radio),

@@ -24,26 +24,30 @@ import 'package:halo_widgets/halo_widgets.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/file_pick.dart';
 import '../../services/halo_services.dart';
+import '../../services/kiosk/kiosk_mode.dart' show refusedInKiosk;
 import '../../services/sets/set_category.dart';
 import '../../services/sets/set_tree.dart';
 import 'set_picker_field.dart' show setTreeIndent;
 
-Future<void> showSetManagerPane(BuildContext context, HaLoServices services, SetCategory category) => showModalPane<void>(
-  context,
-  title: category.title,
-  closeLabel: context.t.common.close,
-  scrollable: false,
-  closeButton: false,
-  // Brings a set in from outside — the pane's, not any one row's.
-  headerActions: [
-    if (category.fileType != null)
-      Builder(
-        builder: (context) =>
-            TextButton.icon(icon: const Icon(MdiIcons.fileImportOutline), label: Text(context.t.sets.import), onPressed: () => _import(context, category)),
-      ),
-  ],
-  builder: (_) => _SetManagerPane(services: services, category: category),
-);
+Future<void> showSetManagerPane(BuildContext context, HaLoServices services, SetCategory category) async {
+  if (refusedInKiosk()) return;
+  await showModalPane<void>(
+    context,
+    title: category.title,
+    closeLabel: context.t.common.close,
+    scrollable: false,
+    closeButton: false,
+    // Brings a set in from outside — the pane's, not any one row's.
+    headerActions: [
+      if (category.fileType != null)
+        Builder(
+          builder: (context) =>
+              TextButton.icon(icon: const Icon(MdiIcons.fileImportOutline), label: Text(context.t.sets.import), onPressed: () => _import(context, category)),
+        ),
+    ],
+    builder: (_) => _SetManagerPane(services: services, category: category),
+  );
+}
 
 Future<void> _import(BuildContext context, SetCategory category) async {
   final m = context.t.sets;

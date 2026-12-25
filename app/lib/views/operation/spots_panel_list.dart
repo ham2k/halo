@@ -408,8 +408,10 @@ mixin _SpotsList on State<SpotsPanel> {
   }
 
   /// The tap for a row that is ours alone, or null when the spot carries
-  /// nothing restorable at all — a row must not accept a tap it cannot honor.
+  /// nothing restorable at all, or whoever is here may only look — a row must
+  /// not accept a tap it cannot honor.
   VoidCallback? _retuneActionFor(Map<String, dynamic> spot) {
+    if (widget.services.radio.viewOnly()) return null;
     if (_freqOf(spot) == null && _bandOf(spot) == null && _modeOf(spot) == null) return null;
     return () => _retuneToSelfSpot(spot);
   }

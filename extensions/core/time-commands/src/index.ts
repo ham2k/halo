@@ -105,6 +105,6 @@ const TimeCommand = {
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
-    registerHook("command", { key: "time-commands", hook: TimeCommand, priority: 100 })
+    registerHook("command", { key: "time-commands", hook: TimeCommand, priority: 100, kiosk: true })
   },
 })

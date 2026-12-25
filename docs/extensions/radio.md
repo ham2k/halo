@@ -206,6 +206,12 @@ the state the radio reports afterwards confirms it, as `reportedFrequencyHz`
 (API 19) does for a tune. Drivers keep their own
 protocol and echo handling.
 
+**A device only to look at.** An operator can leave the app out for visitors
+who may look but not log ([kiosk mode](commands.md#in-kiosk-mode)). A radio
+then reads `canTune: false` and `keying: null`, and every command on this
+page answers `disconnected`, except changing the scope and the ones that
+stop something. A modem's `transmit()` answers `refused`.
+
 **Pacing.** Accepted requests are spaced at least 250 ms apart, since a
 dragged control would otherwise flood the CAT link, and wait their turn in
 one queue for every extension. At most **four** of yours may be in the queue

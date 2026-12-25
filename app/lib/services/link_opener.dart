@@ -10,6 +10,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'kiosk/kiosk_mode.dart';
+
 /// Schemes we are willing to hand to the platform.
 ///
 /// An allowlist rather than a denylist: these URLs are authored by extensions
@@ -53,5 +55,7 @@ Future<bool> launchExternalUrl(String url) async {
     debugPrint('[links] refusing to open "$url"');
     return false;
   }
+  // The browser is outside the kiosk, and holds its owner's sessions.
+  if (refusedInKiosk()) return false;
   return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 }

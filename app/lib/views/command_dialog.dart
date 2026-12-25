@@ -633,7 +633,7 @@ class _CommandDialogState extends State<CommandDialog> {
       if (_matches(nav.label, query)) results.add(nav);
     }
 
-    for (final operation in operations) {
+    for (final operation in widget.services.kiosk.active ? const <Operation>[] : operations) {
       final title = displayTitleFor(context, operation);
       final subtitle = displaySubtitleFor(operation);
       if (_matches(title, query) || _matches(subtitle, query)) {
@@ -680,7 +680,11 @@ class _CommandDialogState extends State<CommandDialog> {
   /// Navigation is done through [navigatorKey], not this dialog's own
   /// `context`: by the time these run the dialog route has been popped, so
   /// its context is defunct.
-  List<_NavResult> _navResults(Translations t) => [
+  ///
+  /// None in kiosk mode, which stays on its one operation.
+  List<_NavResult> _navResults(Translations t) => [if (!widget.services.kiosk.active) ..._navResultsOutsideKiosk(t)];
+
+  List<_NavResult> _navResultsOutsideKiosk(Translations t) => [
     _NavResult(label: t.commandDialog.goNewOperation, icon: MdiIcons.plus, go: _createOperation),
     _NavResult(label: t.commandDialog.goHome, icon: MdiIcons.homeOutline, go: () async => navigatorKey.currentState?.popUntil((route) => route.isFirst)),
     _NavResult(

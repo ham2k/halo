@@ -110,10 +110,15 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
   /// The setup sheet, on a device that may write the operation's setup: its
   /// owner's, or a manager's. A member that logs or edits contacts changes
   /// only who is at its own key, in a dialog of its own; a viewer, which
-  /// changes nothing, gets neither (shared-operations.md §2, §6.2).
+  /// changes nothing, gets neither (shared-operations.md §2, §6.2). A kiosk's
+  /// visitor is a member of the same two kinds, whoever's operation it is.
   @override
   Future<void> _editActivities(Operation operation) async {
     if (operation.deleted) return;
+    if (widget.services.kiosk.lock case final lock?) {
+      if (lock.canLog) await _editOwnOperator(operation);
+      return;
+    }
     // Read as held, with no await before a sheet opens: a second tap
     // landing while a read is out would open a second one.
     switch (_member.value?.level) {
@@ -149,9 +154,10 @@ mixin _OperationSheetHost on State<OperationView>, DockHost<OperationView>, _Ope
   /// Neither opens on a shared operation, the first ever opened included:
   /// its setup is the owner's, and a member below edit could not save it.
   /// The onboarding then waits for the first operation of the operator's own.
+  /// Nor in a kiosk, which was asked for neither.
   Future<void> _openActivitiesOrPromptForCallsign(Operation operation, {required bool markOnboardingSeen}) async {
     // Both branches write to the operation, and a deleted one is read-only.
-    if (operation.deleted) return;
+    if (operation.deleted || widget.services.kiosk.active) return;
     if (await widget.services.sharedOperations.get(operation.uuid) != null || !mounted) return;
     // The screen we were pushed over can still hold focus while its
     // subtree goes away; leaving it focused lets the engine move DOM

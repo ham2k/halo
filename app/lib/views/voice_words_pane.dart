@@ -23,12 +23,14 @@ import '../services/cat/computer_voice_keyer.dart' show VoicedMessageRefused;
 import '../services/cat/voice_words.dart';
 import '../services/cat/voiced_words.dart';
 import '../services/halo_services.dart';
+import '../services/kiosk/kiosk_mode.dart' show refusedInKiosk;
 import '../services/voice_message_set.dart';
 import 'cw_messages_dialog.dart' show KeyerUnsupportedNotice, SetNameDialog;
 import 'voice_messages_dialog.dart' show computerVoiceProblemText;
 import 'voice_words_record_all.dart';
 
 Future<void> showVoiceWordsPane(BuildContext context, HaLoServices services) {
+  if (refusedInKiosk()) return Future.value();
   final words = services.cat.keyer('A').voicedWords;
   if (words == null) return Future.value();
   return showModalPane<void>(

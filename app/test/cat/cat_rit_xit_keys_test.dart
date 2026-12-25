@@ -98,6 +98,7 @@ class _Transport extends EquipmentTransport {
 
 void main() {
   late CatService cat;
+  late RadioService radio;
   late StatusBarService statusBar;
   late EquipmentNode node;
 
@@ -105,9 +106,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     statusBar = StatusBarService(prefs);
+    radio = RadioService(prefs);
     final transport = _Transport();
     cat = CatService(
       SettingsService(prefs),
+      radio: radio,
       registry: EquipmentRegistry(
         models: [
           EquipmentModel(
@@ -194,6 +197,24 @@ void main() {
     station.setRitXit('A', held.nudged(50));
     expect(cat.stateFor(node.uuid).ritXit, const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true));
   });
+
+  // A Viewer's kiosk (docs/design/kiosk.md § What a viewer cannot move): the clarifiers move the
+  // radio without going through the VFO, which is where a viewer's tuning is refused.
+  for (final viewOnly in const [false, true]) {
+    test(
+      '${viewOnly ? 'a viewer moves' : 'a logger moves'} the clarifiers ${viewOnly ? 'from neither the panel nor' : 'from the panel and'} a MIDI knob',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        radio.viewOnly = () => viewOnly;
+        _Session.last!.report(const RitXit(shared: true));
+        cat.changeNodeRitXit(node.uuid, (now) => now.copyWith(rit: true));
+        expect(_Session.last!.sets, hasLength(viewOnly ? 0 : 1));
+        final station = CatMidiStation(cat: cat, radio: radio, settings: SettingsService(prefs));
+        station.setRitXit('A', station.ritXit('A')!.nudged(50));
+        expect(_Session.last!.sets, hasLength(viewOnly ? 0 : 2));
+      },
+    );
+  }
 
   // Unclaimed, ⌥C would type into the logging field under it; claimed and silent, the operator
   // would never learn why their radio did not move.

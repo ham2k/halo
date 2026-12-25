@@ -22,7 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
-import '../support/shipped_extensions.dart';
+import '../support/halo_test_support.dart';
 
 /// Two buttons: one answering with a web page and a count of the clicks kept, one with a `file:` address
 /// and a config of its own; and a slider answering a drag's every step with a page.
@@ -165,7 +165,27 @@ void main() {
     expect(find.text('That panel action failed. Try again.'), findsOneWidget);
     expect(launcher.launched, ['http://127.0.0.1:8833/', 'http://127.0.0.1:8833/'], reason: 'a drag opens no page');
 
+    // In kiosk mode the page is refused and the rest of the answer kept: failed for the page, a
+    // click that also moves something would do nothing at all.
+    await tester.tap(find.text('Dismiss'));
+    await tester.pump();
+    final harness = (await tester.runAsync(makeHaLoServices))!;
+    final operation = (await tester.runAsync(() => harness.services.operations.create(stationCall: 'N0DEV')))!;
+    await tester.runAsync(() => harness.services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true));
+    await tester.tap(find.bySemanticsLabel('Web'));
+    for (var i = 0; i < 100 && await clicks() != 2; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(await clicks(), 2);
+    expect(launcher.launched, hasLength(2));
+    expect(find.text('That panel action failed. Try again.'), findsNothing);
+    expect(harness.services.statusBar.items.map((item) => item.text), contains(t.kiosk.notAvailable));
+
     await tester.pumpWidget(const SizedBox());
+    // With the pane gone nothing new is asked of the runtime: what is left to run out is the
+    // refusal's place on the status bar, and the wait on a render the kept answer started.
+    await tester.pump(const Duration(seconds: 10));
     panels.dispose();
   });
 }

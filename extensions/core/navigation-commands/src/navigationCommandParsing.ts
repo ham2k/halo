@@ -46,6 +46,13 @@ export function keywordsOf(place: Place, places: readonly Place[]): string[] {
   return [...(place.keywords ?? []), ...places.filter((p) => p.alias && p.to === place.to).map((p) => p.word)]
 }
 
+/// The experiment KIOSK waits for: a command that opened nothing would be
+/// worse than none.
+export const KIOSK_EXPERIMENT = "kiosk"
+
+/// KIOSK, or LOCK for what it does to the device: the whole word alone.
+export const isKioskCommand = (input: string): boolean => /^(?:KIOSK|LOCK)$/i.test(input.trim())
+
 /// The whole word GO, then a place after a space or a slash — the separator
 /// every call-field command accepts.
 const GO_MATCH = /^GO(?:[ /](.*))?$/i

@@ -9,6 +9,7 @@ import 'package:halo_widgets/halo_widgets.dart' show HaloDialog;
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/cw_messages_dialog.dart';
+import 'package:ham2k_logger/views/sets/set_picker_field.dart';
 import 'package:ham2k_logger/views/settings/keyboard_shortcuts_panel.dart' show KeyerMessageKeys;
 
 import '../support/halo_test_support.dart';
@@ -79,6 +80,40 @@ void main() {
     await tester.tap(caps());
     await tester.pumpAndSettle();
     expect(find.text('Send message 1'), findsOneWidget, reason: "the editor, titled by the message's command");
+  });
+
+  // The key in use is the station's, and no reset puts it back; the messages
+  // are settings, and one does.
+  testWidgets('in kiosk mode the messages are a visitor\'s to change, the key and the sets are not', (tester) async {
+    DropdownButton<String?> key() => tester.widget(
+      find.descendant(of: find.widgetWithText(DropdownButtonFormField<String?>, 'CW Keying').first, matching: find.byType(DropdownButton<String?>)),
+    );
+    await tester.pumpWidget(host());
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(key().onChanged, isNotNull, reason: 'sanity');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    final operation = await services.operations.create(stationCall: 'N0DEV');
+    await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(key().onChanged, isNull);
+    await tester.tap(find.byType(SetPickerField));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Manage'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byType(ListTile).at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile).at(2));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'M3'), 'TU');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(services.settings.cwMessage(3), 'TU');
   });
 
   testWidgets('one row per key, labelled where a label exists, the message underneath', (tester) async {

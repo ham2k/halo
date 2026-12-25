@@ -9,9 +9,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
-/// Lets HomeView notice when it is on top again. It is `MaterialApp.home`, so
-/// its State is created once and never disposed — `initState` alone would
-/// report one home visit per LAUNCH while the operation and settings screens,
+/// Lets HomeView notice when it is on top again. It is the first route, so
+/// only kiosk mode disposes its State — `initState` alone would report one
+/// home visit per LAUNCH while the operation and settings screens,
 /// which are pushed, report per visit. The three counts have to be comparable
 /// or `screen_viewed` cannot be read as navigation at all.
 final homeRouteObserver = RouteObserver<PageRoute<dynamic>>();

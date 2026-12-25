@@ -47,7 +47,9 @@ import 'operation_export_panel.dart';
 /// log is still `active` (§7.5). Below `edit` Exports is left out too: a file
 /// of everyone's contacts is not a logger's or a viewer's to send.
 OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoServices services, Operation operation, {int? loggedAtMillis, MemberAccess? member}) {
-  if (!services.settings.experimentEnabled('cycle') /* stored key, see experiments.yaml */ ) return null;
+  // Nor in kiosk mode, where every move it offers is refused: a quiet spell
+  // would put a Continue nobody there can press in the entry row's place.
+  if (services.kiosk.active || !services.settings.experimentEnabled('cycle') /* stored key, see experiments.yaml */ ) return null;
   final t = context.t.operation.lifecycle;
 
   // The SAME rule the sweep measures its own silence with, at a much
@@ -85,7 +87,7 @@ OperationLifecycleSpec? operationLifecycleSpec(BuildContext context, HaLoService
     // here because it is the only thing left to do with a finished log,
     // and the slot it sits in is otherwise spent on a wipe button for an
     // entry row that is not there.
-    onExports: member.exports ? () => unawaited(showOperationExportPanel(context, services: services, operation: operation)) : null,
+    onExports: member.exports && !services.kiosk.active ? () => unawaited(showOperationExportPanel(context, services: services, operation: operation)) : null,
   );
 }
 

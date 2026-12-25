@@ -32,6 +32,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import '../../config/navigation.dart' show navigatorKey;
 import '../../services/error_reporting_service.dart';
 import 'file_kind.dart';
+import '../../services/kiosk/kiosk_mode.dart';
 
 /// Somewhere a file can go.
 class FileDestination {
@@ -92,6 +93,7 @@ class FileRouter {
   /// each other is the shape people click through, and two ADIF imports
   /// planned against the same snapshot of the log overwrite each other.
   void open(XFile file) {
+    if (refusedInKiosk()) return;
     _queue.add(file);
     if (!_draining) unawaited(_drain());
   }

@@ -22,6 +22,7 @@ import 'package:halo_widgets/halo_widgets.dart' show ham2kMachineName;
 import '../../config/version.dart';
 
 import '../error_reporting_service.dart';
+import '../kiosk/kiosk_mode.dart' show inViewingKiosk;
 import '../protocols/hdxip_mdns.dart';
 import '../protocols/hdxip_protocol.dart';
 import '../protocols/hdxip_transport.dart';
@@ -326,6 +327,9 @@ class ProtocolHostCalls {
     }
     final message = params['message'];
     if (message is! Map) throw ExtensionHostException('protocolTransmit: message must be an object');
+    if (inViewingKiosk && protocol.commands(message)) {
+      throw ExtensionHostException('protocolTransmit blocked: in kiosk mode this device is only to look at, and a ${message['type']} commands another program');
+    }
     final Uint8List datagram;
     try {
       datagram = protocol.encode(message.cast<String, Object?>());

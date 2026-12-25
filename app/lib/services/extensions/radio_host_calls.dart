@@ -51,6 +51,12 @@ class RadioHostCalls {
 
   static const _raw = 'sendRadioRaw';
 
+  /// The commands that still go where whoever is at this device may only look
+  /// (`RadioService.viewOnly`): the scope, which is how a pane is looked at,
+  /// and every stop. `setRadioPtt` is among them for its release;
+  /// [PanelRadioService] refuses the key.
+  static const _viewerMay = {'setRadioSpectrum', 'setRadioPtt', 'stopRadioTransmit', 'modemStop', 'stopRotator'};
+
   static bool handles(String method) => _reads.contains(method) || _writes.contains(method) || method == _raw || ModemHostCalls.handles(method);
 
   /// `host.modems`, under [canRead]'s grant.
@@ -121,8 +127,12 @@ class RadioHostCalls {
     if (!grant.allows(extensionKey)) {
       throw ExtensionHostException("$method blocked: extension '${extensionKey ?? 'unknown'}' does not declare $name");
     }
-    if (ModemHostCalls.handles(method)) return modems.handle(method, method == 'modemOpen' || method == 'modemKindFor' ? _modemRadio(method, params) : params);
     const unavailable = {'accepted': false, 'reason': 'disconnected', 'state': null};
+    if ((method == _raw || _writes.contains(method)) && !_viewerMay.contains(method) && (radio?.viewOnly ?? false)) {
+      // A modem's `transmit` answers in a shape of its own: read as one, the other says the message went out.
+      return method == 'modemTransmit' ? const {'sent': false, 'problem': 'refused'} : unavailable;
+    }
+    if (ModemHostCalls.handles(method)) return modems.handle(method, method == 'modemOpen' || method == 'modemKindFor' ? _modemRadio(method, params) : params);
     final args = _physical(method, params);
     return switch (method) {
       'listRadios' => [for (final answer in radio?.list() ?? const <Map<String, dynamic>>[]) _forApi(extensionKey, answer)],

@@ -45,6 +45,10 @@ class PanelRadioService {
 
   static bool _never() => false;
 
+  /// Whether a panel's commands are refused, its scope and its stops aside
+  /// ([RadioService.viewOnly]).
+  bool get viewOnly => radio.viewOnly();
+
   List<Map<String, dynamic>> list() => [
     for (final node in cat.nodes)
       if (cat.typeFor(node)?.category == kCategoryTransceiver) read(node.uuid),
@@ -94,6 +98,9 @@ class PanelRadioService {
     final type = node == null ? null : cat.typeFor(node);
     final config = type?.driverConfig(node!.config);
     final set = node == null ? null : _keyedRadio(node.uuid);
+    // What a panel offers follows these two, and so do the refusals in
+    // [_perform] and [_keyingTarget].
+    final commandable = live && !viewOnly;
     return {
       'id': node?.uuid,
       'name': node == null ? null : cat.displayNameFor(node),
@@ -115,7 +122,7 @@ class PanelRadioService {
       'mode': state.vfo.mode,
       'powerWatts': live ? state.power : null,
       'tuner': live ? state.tuner?.name : null,
-      'canStartTune': live && cat.canStartTuneFor(node.uuid),
+      'canStartTune': commandable && cat.canStartTuneFor(node.uuid),
       'passband': switch (live ? state.passband : null) {
         final p? => {'lowHz': p.lowHz, 'highHz': p.highHz},
         null => null,
@@ -134,12 +141,12 @@ class PanelRadioService {
         (:final swrAverage, :final endedAtMillis) => {'swrAverage': swrAverage, 'endedAtMillis': endedAtMillis},
         null => null,
       },
-      'canTune': live && state.vfo.freqKHz != null,
+      'canTune': commandable && state.vfo.freqKHz != null,
       // The model's rated ceiling where its entry states one; null leaves the
       // range to the extension rather than inventing one.
       'maxWatts': config?['maxWatts'] as num?,
       'modes': type == null ? const <String>[] : _settableModes(type, config!),
-      'keying': live ? _keying(node.uuid) : null,
+      'keying': commandable ? _keying(node.uuid) : null,
       'spectrum': node == null || !live ? null : _spectrumThrough(node.uuid, scope),
     };
   }

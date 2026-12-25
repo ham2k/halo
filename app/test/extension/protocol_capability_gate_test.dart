@@ -14,12 +14,14 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_core/halo_core.dart' show n1mmContactMessageTypes, n1mmFieldMessageTypes, wsjtxCommandTypes;
 import 'package:halo_extension_host/halo_extension_host.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
+import 'package:ham2k_logger/services/protocols/network_protocols.dart';
 import 'package:ham2k_logger/services/protocols/protocol_sockets.dart';
 import 'package:ham2k_logger/services/udp_datagram.dart';
 
-import '../support/shipped_extensions.dart';
+import '../support/halo_test_support.dart';
 
 String probe(String key) =>
     '''
@@ -240,6 +242,56 @@ void main() {
     );
     expect(network.sent, hasLength(1));
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  // The other way to the station's equipment: a visitor who may only look would otherwise turn the
+  // antenna, or tune the radio, from an extension's button.
+  test('in a kiosk to look at, a transmit commands no other program, and still tells one of a contact', () async {
+    final services = (await makeHaLoServices()).services;
+    final operation = await services.operations.create(stationCall: 'KI2D');
+    Future<dynamic> tune() => call('logger', 'protocolTransmit', {
+      'protocol': 'n1mm',
+      'message': const {'type': 'radio_setfrequency', 'frequency': 14050.0},
+      ...n1mmTo,
+    });
+    await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true);
+    await tune();
+    expect(network.sent, hasLength(1));
+    await services.kiosk.end();
+    await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: false);
+    await expectLater(tune(), blocked('only to look at'));
+    await call('logger', 'protocolTransmit', {'protocol': 'n1mm', 'message': contact, ...n1mmTo});
+    expect(network.sent, hasLength(2));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('which messages command the program they go to', () {
+    bool commands(String protocol, Map<String, Object?> message) => networkProtocols[protocol]!.commands(message);
+    expect(commands('pstrotator', {'type': 'command', 'azimuth': 90}), isTrue);
+    expect(commands('pstrotator', {'type': 'command', 'stop': true, 'elevation': 10}), isTrue, reason: 'a turn, whatever else it carries');
+    expect(commands('pstrotator', {'type': 'command', 'stop': true}), isFalse);
+    expect(
+      commands('pstrotator', {
+        'type': 'command',
+        'query': ['azimuth'],
+      }),
+      isFalse,
+    );
+    expect(commands('pstrotator', {'type': 'position', 'azimuth': 90}), isFalse);
+    expect(
+      {
+        for (final type in wsjtxCommandTypes)
+          if (!commands('wsjtx', {'type': type, 'id': 'WSJT-X'})) type,
+      },
+      {'haltTx', 'replay', 'highlightCallsign'},
+    );
+    expect(
+      {
+        for (final type in {...n1mmContactMessageTypes, ...n1mmFieldMessageTypes})
+          if (commands('n1mm', {'type': type})) type,
+      },
+      {'radio_setfrequency'},
+    );
+    expect(commands('hdxip', {'type': 'records', 'adif': ''}), isFalse);
+  });
 
   test('a listener joins only a multicast or local group', () async {
     await expectLater(bench('logger', 'listen', {'protocol': 'wsjtx', 'port': 2237, 'group': '8.8.8.8'}), blocked('group must be'));

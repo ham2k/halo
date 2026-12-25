@@ -860,7 +860,7 @@ class _HomeRailShellState extends State<HomeRailShell> {
       // `showChase` below read their experiments straight off it, and this is
       // the rail's only path back to the screen when a Developer Settings
       // toggle flips one — nothing else here reads settings on every build.
-      listenable: Listenable.merge([homeRail, widget.services.settings]),
+      listenable: Listenable.merge([homeRail, widget.services.settings, widget.services.kiosk]),
       builder: (context, child) {
         final showLogs = widget.services.settings.experimentEnabled('logs') /* stored key, see experiments.yaml */;
         final showChase = widget.services.settings.experimentEnabled('chase') /* stored key, see experiments.yaml */;
@@ -958,7 +958,9 @@ class _HomeRailShellState extends State<HomeRailShell> {
             );
             // The mark belongs to the rail and travels with it — a view that
             // covers the rail covers the mark too, and neither needs telling.
-            final navigation = [rail, logo];
+            // A kiosk's window is the operation's alone: there is no home
+            // layer under it for the rail to stand beside.
+            final navigation = widget.services.kiosk.active ? const <Widget>[] : [rail, logo];
             return Column(
               children: [
                 // The routes and the rail beside them, and NOTHING else: the

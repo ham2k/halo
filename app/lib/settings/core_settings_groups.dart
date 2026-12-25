@@ -19,6 +19,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../services/cat_server/cat_server_service.dart';
 import '../services/extensions/extension_service.dart';
+import '../services/kiosk/kiosk_mode.dart' show inKioskMode, refusedInKiosk;
 import '../services/logging_scope.dart';
 import '../services/sets/set_tree.dart' show isOfferedSetId;
 import '../services/settings/default_reports.dart';
@@ -811,7 +812,7 @@ class RadioSettingsGroup extends SettingsGroup {
     switch (actionKey) {
       case _catServerAction:
         final server = _catServer;
-        if (server == null) return;
+        if (server == null || refusedInKiosk()) return;
         await showHaloDialog<void>(
           context: context,
           builder: (_) => CatServerDialog(service: server),
@@ -1001,7 +1002,9 @@ class RadioSettingsGroup extends SettingsGroup {
             value: settings.so2rQueueMessages,
           ),
         for (final el in _keyerElements()) {...el, 'listed': false},
-        if (_catServer case final server?) ...[
+        // Not in kiosk mode, whose visitor reaches this row from the Radio pane: what the
+        // station lets other programs do is its owner's.
+        if (_catServer case final server? when !inKioskMode) ...[
           {'type': 'header', 'style': 'section', 'key': 'services', 'title': s.servicesSection},
           {
             'type': 'action',

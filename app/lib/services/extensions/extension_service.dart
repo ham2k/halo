@@ -46,6 +46,7 @@ import 'extension_scoring.dart';
 import 'installed_extensions.dart';
 import 'preloaded_extensions.dart';
 import 'retired_listeners.dart';
+import '../kiosk/kiosk_mode.dart' show inKioskMode, inViewingKiosk;
 import '../local_spots.dart' show localSpotSource, ownRadioSpotSources;
 import '../location_service.dart';
 import '../assistant_service.dart';

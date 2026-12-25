@@ -351,8 +351,8 @@ const WeatherCommand = {
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
-    registerHook("command", { key: "annotation-commands-note", hook: NoteCommand, priority: 100 })
-    registerHook("command", { key: "annotation-commands-todo", hook: TodoCommand, priority: 100 })
+    registerHook("command", { key: "annotation-commands-note", hook: NoteCommand, priority: 100, kiosk: true })
+    registerHook("command", { key: "annotation-commands-todo", hook: TodoCommand, priority: 100, kiosk: true })
     registerHook("command", { key: "annotation-commands-solar", hook: SolarCommand, priority: 100 })
     registerHook("command", { key: "annotation-commands-weather", hook: WeatherCommand, priority: 100 })
   },

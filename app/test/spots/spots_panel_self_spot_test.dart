@@ -173,6 +173,22 @@ void main() {
     await services.radio.flushPendingWrites();
   });
 
+  // Dead, not refused: a row takes no tap it cannot honour.
+  testWidgets('our own spot takes no tap from someone who may only look', (tester) async {
+    final services = await servicesWith([_spot('N0CALL', freq: 14285.0)]);
+    services.radio
+      ..setVfo('vfoA', freq: 7025.0, mode: 'CW')
+      ..viewOnly = () => true;
+    await pumpPanel(tester, services: services);
+    final row = find.ancestor(of: find.text('N0CALL').first, matching: find.byWidgetPredicate((w) => w is InkWell && w.onTap != null));
+    expect(row, findsNothing);
+    services.radio.viewOnly = () => false;
+    await pumpPanel(tester, services: services);
+    await tester.pump(const Duration(seconds: 1));
+    expect(row, findsWidgets, reason: 'the same row takes one from anyone else');
+    await services.radio.flushPendingWrites();
+  });
+
   // Each under a color nothing else in the theme has. In the built-in theme
   // the bar is the logging area's ground and our own spot is the same orange
   // as its accent, so the right color there says nothing about which token

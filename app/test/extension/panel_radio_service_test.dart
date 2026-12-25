@@ -308,9 +308,13 @@ class TestRadio extends Fake implements RadioService {
     VfoOrigin origin = VfoOrigin.user,
     bool? listensOnB,
     bool simplexOnly = false,
+    bool elsewhere = false,
   }) {
     calls.add((key: key, freq: freq, mode: mode, power: power, time: realNowMillis()));
   }
+
+  @override
+  bool Function() viewOnly = () => false;
 
   /// The last frequency asked of [key], as RadioService shows a tune ahead of the radio's report.
   @override

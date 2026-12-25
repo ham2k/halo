@@ -24,6 +24,7 @@ import '../services/extensions/catalog_service.dart' show CatalogEntry, CatalogR
 import '../services/error_reporting_service.dart';
 import '../services/file_pick.dart';
 import '../services/halo_services.dart';
+import '../services/kiosk/kiosk_mode.dart';
 import '../services/link_opener.dart' show openExternalUrl;
 import '../services/extensions/installed_extensions.dart';
 import '../services/protocols/network_protocols.dart' show networkProtocols;
@@ -122,6 +123,7 @@ Future<String?> installExtensionFromBytes(
   /// posted is not left standing behind a sentence saying it failed.
   VoidCallback? beforeRefusal,
 }) async {
+  if (refusedInKiosk()) return null;
   final InspectedBundle bundle;
   try {
     bundle = await store.inspect(await read(), provenance: provenance, linkPublisher: link == null ? null : linkPublisherOf(link));
@@ -269,6 +271,7 @@ Future<String?> installFromCatalog(
   /// what the consent screen shows of it beside what it can reach.
   List<CatalogScreenshot> screenshots = const [],
 }) async {
+  if (refusedInKiosk()) return null;
   final store = services.extensions.installed;
   // A press that did nothing at all, with no message and no log, is the one
   // outcome nobody could report.

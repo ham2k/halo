@@ -87,6 +87,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$templateEditor$en templateEditor = Translations$templateEditor$en.internal(_root);
 	late final Translations$fileOpen$en fileOpen = Translations$fileOpen$en.internal(_root);
 	late final Translations$sharedOperations$en sharedOperations = Translations$sharedOperations$en.internal(_root);
+	late final Translations$kiosk$en kiosk = Translations$kiosk$en.internal(_root);
 	late final Translations$diagInfo$en diagInfo = Translations$diagInfo$en.internal(_root);
 	late final Translations$wrapped$en wrapped = Translations$wrapped$en.internal(_root);
 }
@@ -4241,6 +4242,129 @@ class Translations$sharedOperations$en {
 	String get noAnswer => 'The device nearby with that join code didn\'t respond. Try again';
 
 	late final Translations$sharedOperations$refused$en refused = Translations$sharedOperations$refused$en.internal(_root);
+}
+
+// Path: kiosk
+class Translations$kiosk$en {
+	Translations$kiosk$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Kiosk Mode'
+	String get title => 'Kiosk Mode';
+
+	/// en: 'This device stays on one operation. Settings, exports, sharing and every other view are out of reach until you enter the PIN. Layouts and display settings can still be changed, and go back to how they are now when you leave.'
+	String get intro => 'This device stays on one operation. Settings, exports, sharing and every other view are out of reach until you enter the PIN. Layouts and display settings can still be changed, and go back to how they are now when you leave.';
+
+	/// en: 'Operation'
+	String get operation => 'Operation';
+
+	/// en: 'There is no operation to open yet. Create one first.'
+	String get noOperation => 'There is no operation to open yet. Create one first.';
+
+	/// en: 'Access'
+	String get access => 'Access';
+
+	/// en: 'Viewer'
+	String get viewer => 'Viewer';
+
+	/// en: 'Can look at the operation, not log into it'
+	String get viewerDescription => 'Can look at the operation, not log into it';
+
+	/// en: 'Logger'
+	String get logger => 'Logger';
+
+	/// en: 'Can log contacts, and change those made under the operator callsign now set'
+	String get loggerDescription => 'Can log contacts, and change those made under the operator callsign now set';
+
+	/// en: 'This device can only view this shared operation'
+	String get viewerOnly => 'This device can only view this shared operation';
+
+	/// en: 'Pin app on full-screen'
+	String get keepOnScreen => 'Pin app on full-screen';
+
+	/// en: 'The app fills the screen and cannot be quit, and no other app can be opened'
+	String get keepOnScreenMacos => 'The app fills the screen and cannot be quit, and no other app can be opened';
+
+	/// en: 'The app fills the screen and cannot be closed. The system's own shortcuts can still open other apps'
+	String get keepOnScreenDesktop => 'The app fills the screen and cannot be closed. The system\'s own shortcuts can still open other apps';
+
+	/// en: 'Android asks you to confirm. Visitors can still unpin the app with a gesture, so set a screen lock: unpinning then locks this device'
+	String get keepOnScreenAndroid => 'Android asks you to confirm. Visitors can still unpin the app with a gesture, so set a screen lock: unpinning then locks this device';
+
+	/// en: 'Use Guided Access: turn it on in the Accessibility settings, then triple-click the side or Home button once kiosk mode has started'
+	String get keepOnScreenIos => 'Use Guided Access: turn it on in the Accessibility settings, then triple-click the side or Home button once kiosk mode has started';
+
+	/// en: 'This app could not be kept on screen: visitors can leave it'
+	String get notKeptOnScreen => 'This app could not be kept on screen: visitors can leave it';
+
+	/// en: 'PIN'
+	String get pin => 'PIN';
+
+	/// en: 'At least 4 digits'
+	String get pinHelp => 'At least 4 digits';
+
+	/// en: 'Repeat the PIN'
+	String get pinAgain => 'Repeat the PIN';
+
+	/// en: 'The two PINs are not the same'
+	String get pinMismatch => 'The two PINs are not the same';
+
+	/// en: 'Closing this app also ends kiosk mode. The next time it opens, no PIN is asked for.'
+	String get closingEnds => 'Closing this app also ends kiosk mode. The next time it opens, no PIN is asked for.';
+
+	/// en: 'Start Kiosk Mode'
+	String get start => 'Start Kiosk Mode';
+
+	/// en: 'Kiosk mode did not start'
+	String get startFailed => 'Kiosk mode did not start';
+
+	/// en: 'Leave Kiosk Mode'
+	String get leave => 'Leave Kiosk Mode';
+
+	/// en: 'Enter the PIN kiosk mode was started with.'
+	String get leaveBody => 'Enter the PIN kiosk mode was started with.';
+
+	/// en: 'Unlock'
+	String get leaveAction => 'Unlock';
+
+	/// en: 'That is not the PIN'
+	String get wrongPin => 'That is not the PIN';
+
+	/// en: 'Too many tries. Try again in ${seconds} s'
+	String waitSeconds({required Object seconds}) => 'Too many tries. Try again in ${seconds} s';
+
+	/// en: 'Reset Settings'
+	String get reset => 'Reset Settings';
+
+	/// en: 'The layouts and settings go back to how they were when kiosk mode started. The log stays as it is.'
+	String get resetBody => 'The layouts and settings go back to how they were when kiosk mode started. The log stays as it is.';
+
+	/// en: 'Reset'
+	String get resetAction => 'Reset';
+
+	/// en: 'Some settings could not be put back as they were before kiosk mode'
+	String get notRestored => 'Some settings could not be put back as they were before kiosk mode';
+
+	/// en: 'This operation has been deleted'
+	String get operationDeleted => 'This operation has been deleted';
+
+	/// en: 'Not available in kiosk mode'
+	String get notAvailable => 'Not available in kiosk mode';
+
+	/// en: 'You can view this operation, but not log into it'
+	String get viewOnly => 'You can view this operation, but not log into it';
+
+	/// en: 'No contacts from other programs are waiting'
+	String get nothingWaiting => 'No contacts from other programs are waiting';
+
+	/// en: 'This command is not available in kiosk mode'
+	String get commandNotAvailable => 'This command is not available in kiosk mode';
+
+	/// en: 'In kiosk mode, you can change only contacts made under the operator callsign now set'
+	String get notOwnCall => 'In kiosk mode, you can change only contacts made under the operator callsign now set';
 }
 
 // Path: diagInfo
@@ -18893,6 +19017,44 @@ extension on Translations {
 			'sharedOperations.refused.notOwnContact' => 'In this shared operation, you can change only the contacts this device logged',
 			'sharedOperations.refused.needsManage' => 'Only the owner or a manager of this shared operation can change that',
 			'sharedOperations.refused.needsOwner' => 'Only the owner of this shared operation can change that',
+			'kiosk.title' => 'Kiosk Mode',
+			'kiosk.intro' => 'This device stays on one operation. Settings, exports, sharing and every other view are out of reach until you enter the PIN. Layouts and display settings can still be changed, and go back to how they are now when you leave.',
+			'kiosk.operation' => 'Operation',
+			'kiosk.noOperation' => 'There is no operation to open yet. Create one first.',
+			'kiosk.access' => 'Access',
+			'kiosk.viewer' => 'Viewer',
+			'kiosk.viewerDescription' => 'Can look at the operation, not log into it',
+			'kiosk.logger' => 'Logger',
+			'kiosk.loggerDescription' => 'Can log contacts, and change those made under the operator callsign now set',
+			'kiosk.viewerOnly' => 'This device can only view this shared operation',
+			'kiosk.keepOnScreen' => 'Pin app on full-screen',
+			'kiosk.keepOnScreenMacos' => 'The app fills the screen and cannot be quit, and no other app can be opened',
+			'kiosk.keepOnScreenDesktop' => 'The app fills the screen and cannot be closed. The system\'s own shortcuts can still open other apps',
+			'kiosk.keepOnScreenAndroid' => 'Android asks you to confirm. Visitors can still unpin the app with a gesture, so set a screen lock: unpinning then locks this device',
+			'kiosk.keepOnScreenIos' => 'Use Guided Access: turn it on in the Accessibility settings, then triple-click the side or Home button once kiosk mode has started',
+			'kiosk.notKeptOnScreen' => 'This app could not be kept on screen: visitors can leave it',
+			'kiosk.pin' => 'PIN',
+			'kiosk.pinHelp' => 'At least 4 digits',
+			'kiosk.pinAgain' => 'Repeat the PIN',
+			'kiosk.pinMismatch' => 'The two PINs are not the same',
+			'kiosk.closingEnds' => 'Closing this app also ends kiosk mode. The next time it opens, no PIN is asked for.',
+			'kiosk.start' => 'Start Kiosk Mode',
+			'kiosk.startFailed' => 'Kiosk mode did not start',
+			'kiosk.leave' => 'Leave Kiosk Mode',
+			'kiosk.leaveBody' => 'Enter the PIN kiosk mode was started with.',
+			'kiosk.leaveAction' => 'Unlock',
+			'kiosk.wrongPin' => 'That is not the PIN',
+			'kiosk.waitSeconds' => ({required Object seconds}) => 'Too many tries. Try again in ${seconds} s',
+			'kiosk.reset' => 'Reset Settings',
+			'kiosk.resetBody' => 'The layouts and settings go back to how they were when kiosk mode started. The log stays as it is.',
+			'kiosk.resetAction' => 'Reset',
+			'kiosk.notRestored' => 'Some settings could not be put back as they were before kiosk mode',
+			'kiosk.operationDeleted' => 'This operation has been deleted',
+			'kiosk.notAvailable' => 'Not available in kiosk mode',
+			'kiosk.viewOnly' => 'You can view this operation, but not log into it',
+			'kiosk.nothingWaiting' => 'No contacts from other programs are waiting',
+			'kiosk.commandNotAvailable' => 'This command is not available in kiosk mode',
+			'kiosk.notOwnCall' => 'In kiosk mode, you can change only contacts made under the operator callsign now set',
 			'diagInfo.title' => 'Diagnostic Information',
 			'diagInfo.gathering' => 'Gathering diagnostic information…',
 			'diagInfo.copy' => 'Copy',

@@ -213,6 +213,11 @@ await host.protocols.transmit("n1mm", { type: "contactinfo", qso, fields: { cont
   matches. Every filter must match. An answer may hold a whole log, up to
   500,000 contacts. The transmit rejects when the program goes quiet for
   30 seconds, or stops before sending every contact it said it would.
+- **Where the device is only to look at**, in [kiosk mode](commands.md#in-kiosk-mode)
+  for a visitor who may not log, a message that commands the other program
+  rejects: `radio_setfrequency`, a PstRotator turn, and every WSJT-X command
+  but `haltTx`, `replay` and `highlightCallsign`. A stop, a question and a
+  contact go out.
 - **At most 600 datagrams a minute per bundle**, an HDXIP transmit counting
   as one. The web build rejects every transmit but an HDXIP one to a `url`.
 

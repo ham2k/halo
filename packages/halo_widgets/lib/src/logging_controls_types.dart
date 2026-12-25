@@ -248,10 +248,12 @@ class LogHooks {
   /// Why the panel may not write right now, with [editing] loaded or a new
   /// contact composed, or null when it may: a travelled clock over a
   /// non-test operation, or a shared operation this device may not log into,
-  /// or whose contact in hand it may not change. The repositories judge the
+  /// or whose contact in hand it may not change, or a kiosk, held to its own
+  /// rules the same way (docs/design/kiosk.md). The repositories judge the
   /// write again; this is what locks the panel before the operator types.
   WriteRefused? writeRefusal(Qso? editing) =>
       WritePolicy.forOperation(operation) ??
+      WritePolicy.forKioskContact(operationsRepository?.db.kioskLock?.call(), operation: operation, eventKind: editing?.eventKind, stored: editing) ??
       (editing == null
           ? WritePolicy.forMember(member)
           : WritePolicy.forMemberContact(member, eventKind: editing.eventKind, createdBy: createdByOf(editing.data), isNew: false));

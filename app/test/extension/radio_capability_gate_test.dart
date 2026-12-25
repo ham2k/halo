@@ -38,6 +38,8 @@ class FakeRadio extends Fake implements PanelRadioService {
   final commands = <String>[];
   final connected = <Object?>[];
   @override
+  bool get viewOnly => false;
+  @override
   List<Map<String, dynamic>> list() => [
     {'id': 'a'},
     {'id': 'split', 'opStyle': 'split'},

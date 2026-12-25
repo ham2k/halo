@@ -51,6 +51,9 @@ class MainActivity : FlutterActivity() {
   // The postcard's Save to Gallery (PhotosChannel).
   private var photosChannel: PhotosChannel? = null
 
+  // The app pinned to the screen in kiosk mode (KeepOnScreenChannel).
+  private var keepOnScreenChannel: KeepOnScreenChannel? = null
+
   // Extension bundles opened from Files, a browser download, or a share
   // (HALO-422). The intent carries a content:// URI, which Dart cannot read —
   // only a ContentResolver can — so the bytes are copied into our cache and
@@ -88,6 +91,7 @@ class MainActivity : FlutterActivity() {
     bonjourChannel = BonjourChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     imageClipboardChannel = ImageClipboardChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     photosChannel = PhotosChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+    keepOnScreenChannel = KeepOnScreenChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     openFileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ham2k/open_file")
     flushPendingOpenFiles()
     linkSenderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ham2k/link_sender")
@@ -131,6 +135,8 @@ class MainActivity : FlutterActivity() {
     imageClipboardChannel = null
     photosChannel?.dispose()
     photosChannel = null
+    keepOnScreenChannel?.dispose()
+    keepOnScreenChannel = null
     openFileChannel = null
     linkSenderChannel?.setMethodCallHandler(null)
     linkSenderChannel = null
@@ -150,6 +156,11 @@ class MainActivity : FlutterActivity() {
       sweepOldCopies()
       handleOpenIntent(intent)
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    keepOnScreenChannel?.onResume()
   }
 
   // The activity is singleTop-ish in practice: opening a second document while

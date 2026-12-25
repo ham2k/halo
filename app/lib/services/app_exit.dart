@@ -17,6 +17,7 @@ import 'cat/transports/serial_transport.dart' show SerialTransport;
 import 'error_policy.dart';
 import 'hang_watchdog.dart';
 import 'import_in_flight.dart';
+import 'kiosk/kiosk_mode.dart' show refusedInKiosk;
 import 'restart_service.dart' show quitTeardown;
 
 import 'error_reporting_service.dart';
@@ -87,8 +88,12 @@ void shutdownOnExit(HaLoServices services) {
     // The one quit that can still say no, so the one that asks about an
     // import in flight. The others — a Windows window close, an update's
     // relaunch, Android — cut it short unasked, and the next start says so.
+    // A kiosk held on screen refuses before anything is torn down.
     onExitRequested: () async {
-      if (_exitTeardown == null && !await confirmQuitDuringImport()) return AppExitResponse.cancel;
+      if (_exitTeardown == null) {
+        if (services.kiosk.keptOnScreen && refusedInKiosk()) return AppExitResponse.cancel;
+        if (!await confirmQuitDuringImport()) return AppExitResponse.cancel;
+      }
       return tearDownOnce();
     },
     onStateChange: (state) {
@@ -343,9 +348,10 @@ void _reportQuietly(Object error, StackTrace stackTrace) {
 /// The framework asks EVERY observer whether it may exit and takes a `cancel`
 /// from any one of them, so our own `exit` answer does not decide the outcome:
 /// a refusal anywhere leaves this app alive on a database drift cannot reopen.
-/// Nothing here cancels one today — we are the only `onExitRequested` in the
-/// app, and no plugin in the tree implements `didRequestAppExit` — which makes
-/// this a guard against a future observer, not a live path.
+/// Nothing cancels one once the teardown has begun — ours is the only
+/// `onExitRequested` in the app and says its no before that, and no plugin in
+/// the tree implements `didRequestAppExit` — which makes this a guard against
+/// a future observer, not a live path.
 ///
 /// Volume is the entire point. Every write from here on fails, and
 /// `ErrorPolicy.appIsExiting` is what tells the policy those failures are

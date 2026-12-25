@@ -12,13 +12,22 @@ import 'scene_rotator.dart';
 
 /// A scene's rotator maps, fed by the station's CAT connections.
 @immutable
-class CatRotatorSource implements SceneRotatorSource {
+class CatRotatorSource extends SceneRotatorSource {
   final CatService cat;
 
   /// Whether the panel may command the station — `requiresRadioWrite` — and
   /// so have its map turn a rotator on a click or a drag, and connect it.
+  final bool canCommand;
+
+  /// Whether whoever is here may only look (`RadioService.viewOnly`), and so
+  /// turn nothing; a stop is still theirs.
+  final bool viewOnly;
+
   @override
-  final bool canTurn;
+  bool get canTurn => canCommand && !viewOnly;
+
+  @override
+  bool get canStop => canCommand;
 
   @override
   final GridLocation? home;
@@ -26,7 +35,7 @@ class CatRotatorSource implements SceneRotatorSource {
   @override
   final GridLocation? call;
 
-  const CatRotatorSource(this.cat, {this.canTurn = false, this.home, this.call});
+  CatRotatorSource(this.cat, {this.canCommand = false, this.viewOnly = false, this.home, this.call});
 
   @override
   String? resolve(String? rotator) {
@@ -74,7 +83,7 @@ class CatRotatorSource implements SceneRotatorSource {
 
   @override
   void stop(String uuid) {
-    if (canTurn) cat.stopRotator(uuid);
+    if (canStop) cat.stopRotator(uuid);
   }
 
   @override
@@ -85,8 +94,13 @@ class CatRotatorSource implements SceneRotatorSource {
 
   @override
   bool operator ==(Object other) =>
-      other is CatRotatorSource && identical(other.cat, cat) && other.canTurn == canTurn && other.home == home && other.call == call;
+      other is CatRotatorSource &&
+      identical(other.cat, cat) &&
+      other.canCommand == canCommand &&
+      other.viewOnly == viewOnly &&
+      other.home == home &&
+      other.call == call;
 
   @override
-  int get hashCode => Object.hash(identityHashCode(cat), canTurn, home, call);
+  int get hashCode => Object.hash(identityHashCode(cat), canCommand, viewOnly, home, call);
 }

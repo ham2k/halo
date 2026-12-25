@@ -84,6 +84,9 @@ abstract class SceneRotatorSource {
   /// Whether the panel may turn rotators — and connect them — itself.
   bool get canTurn;
 
+  /// Whether it may stop one, as it still may where turning is held back.
+  bool get canStop => canTurn;
+
   /// Turns [uuid] to [azimuth]; false when nothing was sent.
   bool turn(String uuid, double azimuth);
   void stop(String uuid);
@@ -896,7 +899,7 @@ class _SceneRotatorViewState extends State<SceneRotatorView> with SingleTickerPr
                   top: Space.sm,
                   child: _Hud(reading: r.reading, target: r.target),
                 ),
-              if (_spec.actions && source.canTurn)
+              if (_spec.actions && source.canStop)
                 Positioned(
                   right: 0,
                   top: 0,
@@ -914,12 +917,13 @@ class _SceneRotatorViewState extends State<SceneRotatorView> with SingleTickerPr
                                   source.stop(r.uuid);
                                 },
                         ),
-                      StationConnectionToggle(
-                        busy: r.reading.busy,
-                        connected: r.reading.connected,
-                        onConnect: widget.disabled ? null : () => source.connect(r.uuid, on: true),
-                        onDisconnect: () => source.connect(r.uuid, on: false),
-                      ),
+                      if (source.canTurn)
+                        StationConnectionToggle(
+                          busy: r.reading.busy,
+                          connected: r.reading.connected,
+                          onConnect: widget.disabled ? null : () => source.connect(r.uuid, on: true),
+                          onDisconnect: () => source.connect(r.uuid, on: false),
+                        ),
                     ],
                   ),
                 ),

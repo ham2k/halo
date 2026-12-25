@@ -386,7 +386,9 @@ newest of a control's queued changes, ignores an answer to an event a newer
 one has superseded, and requests a render after each. A text field's typing
 is sent before any action, and an action queued behind a value the extension
 refused is not sent. A control shows its pending value until the outcome is
-known. An `onEvent` that cannot read its panel's config is refused rather
+known. In [kiosk mode](commands.md#in-kiosk-mode) no page opens: the rest of
+the answer still counts, and the app tells the visitor. An `onEvent` that
+cannot read its panel's config is refused rather
 than run with an empty one, since a config is where a panel keeps which
 radio it commands; the app allows an event about ten seconds in all, config
 and hook together.

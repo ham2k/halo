@@ -43,6 +43,7 @@ import 'extensions/extension_gone_since.dart' show updateExtensionGoneSince;
 import 'extensions/extension_service.dart';
 import 'flags_service.dart' show fetchFlagsDefaultsBeforeStart;
 import 'import_in_flight.dart';
+import 'kiosk/kiosk_mode.dart';
 import 'unclean_quit.dart';
 import 'metrics_service.dart';
 import 'peer/peer_account_tag.dart' show followRecordMaker;
@@ -368,9 +369,15 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
 
   // macOS app-menu actions (see WindowChromeService and macos/Runner): "About"
   // shows the release overlay, "Preferences…" (⌘,) opens the Settings view.
-  WindowChromeService.onShowReleaseOverlay = services.devSplashTrigger.trigger;
-  WindowChromeService.onOpenSettings = () => navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => SettingsView(services: services)));
-  WindowChromeService.onCheckForUpdates = () => unawaited(const AutoUpdateService().checkForUpdatesInteractively());
+  WindowChromeService.onShowReleaseOverlay = () {
+    if (!refusedInKiosk()) services.devSplashTrigger.trigger();
+  };
+  WindowChromeService.onOpenSettings = () {
+    if (!refusedInKiosk()) navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => SettingsView(services: services)));
+  };
+  WindowChromeService.onCheckForUpdates = () {
+    if (!refusedInKiosk()) unawaited(const AutoUpdateService().checkForUpdatesInteractively());
+  };
 
   // The panel catalog is read HERE, before bootstrap returns and the first
   // view builds, rather than by whichever view happens to want it: a saved

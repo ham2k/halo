@@ -61,6 +61,14 @@ class Win32Window {
   // (see flutter_window.cpp), mirroring the macOS contentMinSize floor.
   void SetMinimumContentSize(double width, double height);
 
+  // Fills the monitor the window is on, over the taskbar and every other
+  // window, with no frame to move, resize or minimize it by — or puts it back
+  // where it was. For kiosk mode (docs/design/kiosk.md § Keeping the app on
+  // screen).
+  void KeepOnScreen(bool keep);
+
+  bool kept_on_screen() const { return kept_on_screen_; }
+
  protected:
   // Processes and route salient window messages for mouse handling,
   // size change and DPI. Delegates handling of these to member overloads that
@@ -130,6 +138,14 @@ class Win32Window {
   // Set from a restored placement so Show() re-maximizes the window instead of
   // revealing it at the smaller restore-rect size.
   bool restore_maximized_ = false;
+
+  // Sizes the kept window to its monitor.
+  void FillMonitor();
+
+  bool kept_on_screen_ = false;
+
+  // Where KeepOnScreen(false) puts the window back.
+  WINDOWPLACEMENT placement_before_{};
 
   // window handle for top level window.
   HWND window_handle_ = nullptr;

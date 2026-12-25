@@ -31,6 +31,7 @@ import 'package:halo_core/halo_core.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../../services/halo_services.dart';
+import '../../services/kiosk/kiosk_mode.dart';
 import '../../services/settings_service.dart';
 import '../../settings/settings_target_dialog.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -164,6 +165,7 @@ Future<void> showOperationExportPanel(
   bool fullAdifOnly = false,
   PushScope? pushScope,
 }) async {
+  if (refusedInKiosk()) return;
   final t = context.t;
   // With EXP PUSH the count leads an operation's pane, in its title: the
   // files and the pushes below are two sections of one operation, and

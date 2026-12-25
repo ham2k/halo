@@ -55,10 +55,12 @@ const double macOSTrafficLightGap = 16;
 
 /// True while the macOS window is in native full screen — pushed from
 /// MainFlutterWindow.swift over the window-chrome channel (the app's
-/// WindowChromeService registers the receiving handler). The app root feeds
-/// it into a [MacOSFullScreenScope]; header code reads the scope, not this
-/// notifier, so the views that reserved traffic-light clearance rebuild on
-/// the transition.
+/// WindowChromeService registers the receiving handler) — and while a kiosk
+/// holds the window on screen, on Windows and Linux too: either way the
+/// header has no window controls in it. The app root feeds it into a
+/// [MacOSFullScreenScope]; header code reads the scope, not this notifier, so
+/// the views that reserved clearance for the controls rebuild on the
+/// transition.
 final ValueNotifier<bool> macOSWindowIsFullScreen = ValueNotifier<bool>(false);
 
 /// Scope distributing the full-screen state to header builders. An
@@ -445,6 +447,12 @@ class MacOSTrafficLightMask extends StatelessWidget {
 // WindowChromeService height reports; this end only ever sends.
 const _windowChromeChannel = MethodChannel('ham2k/window_chrome');
 
+// A window that fills the screen is not moved, resized or minimized from its
+// header, and one a kiosk holds must not be.
+void _askWindow(String method) {
+  if (!macOSWindowIsFullScreen.value) _windowChromeChannel.invokeMethod<void>(method);
+}
+
 /// `AppBar.flexibleSpace` for headers that sit at the top of the window:
 /// the chromeless window has no real title bar, so the header's empty
 /// background stands in for it. Double-clicking performs the native
@@ -460,7 +468,7 @@ Widget? windowHeaderGestureArea() {
   if (!isMacOSChromelessWindow && !isWindowsChromelessWindow && !isLinuxChromelessWindow) return null;
   return GestureDetector(
     behavior: HitTestBehavior.opaque,
-    onDoubleTap: () => _windowChromeChannel.invokeMethod('performHeaderDoubleClickAction'),
+    onDoubleTap: () => _askWindow('performHeaderDoubleClickAction'),
     onPanStart: _windowDragStart,
     onSecondaryTap: _windowSystemMenu,
     child: const SizedBox.expand(),
@@ -481,13 +489,12 @@ Widget windowHeaderDragArea({required Widget child}) {
 // The native side takes over the pointer (WM_NCLBUTTONDOWN / gtk_window_
 // begin_move_drag enters the system move loop), so the pan's start is the
 // whole gesture.
-GestureDragStartCallback? get _windowDragStart =>
-    (isWindowsChromelessWindow || isLinuxChromelessWindow) ? (_) => _windowChromeChannel.invokeMethod('startWindowDrag') : null;
+GestureDragStartCallback? get _windowDragStart => (isWindowsChromelessWindow || isLinuxChromelessWindow) ? (_) => _askWindow('startWindowDrag') : null;
 
 // Right-clicking a real Windows title bar opens the window system menu
 // (Restore/Move/Size/…); the native side shows it at the cursor. No Linux
 // equivalent wired up yet.
-VoidCallback? get _windowSystemMenu => isWindowsChromelessWindow ? () => _windowChromeChannel.invokeMethod('showSystemMenu') : null;
+VoidCallback? get _windowSystemMenu => isWindowsChromelessWindow ? () => _askWindow('showSystemMenu') : null;
 
 /// True while the Windows or Linux window is maximized — pushed from the
 /// native runner (flutter_window.cpp / my_application.cc) over the
@@ -511,7 +518,7 @@ const double windowsCaptionButtonWidth = 46;
 /// ([statusBandHeaderOf]); zero elsewhere, so it can be applied
 /// unconditionally as a trailing SizedBox.
 double windowsCaptionClearance(BuildContext context) {
-  if (isWindowsChromelessWindow || isLinuxChromelessWindow) return 3 * windowsCaptionButtonWidth + 8;
+  if (isWindowsChromelessWindow || isLinuxChromelessWindow) return MacOSFullScreenScope.of(context) ? 0 : 3 * windowsCaptionButtonWidth + 8;
   return statusBandHeaderOf(context)?.trailing ?? 0;
 }
 
@@ -698,12 +705,14 @@ Size desktopMinimumWindowSize(double uiScale) {
 /// (main.dart) so they float over every route's header — the same "window
 /// chrome above app content" role the native traffic lights play on macOS.
 /// Actions go over the window-chrome channel to the native runner
-/// (flutter_window.cpp / my_application.cc).
+/// (flutter_window.cpp / my_application.cc). Gone while a kiosk holds the
+/// window on screen.
 class WindowsCaptionButtons extends StatelessWidget {
   const WindowsCaptionButtons({super.key});
 
   @override
   Widget build(BuildContext context) {
+    if (MacOSFullScreenScope.of(context)) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final height = theme.appBarTheme.toolbarHeight ?? kToolbarHeight;
     // Header foreground color, so the glyphs read on the AppBar background

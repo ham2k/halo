@@ -172,9 +172,9 @@ const FindCommand = {
 defineExtension({
   ...manifest,
   onActivation({ registerHook }) {
-    registerHook("command", { key: "operation-commands-operator", hook: OperatorCommand, priority: 100 })
+    registerHook("command", { key: "operation-commands-operator", hook: OperatorCommand, priority: 100, kiosk: true })
     registerHook("command", { key: "operation-commands-position", hook: PositionCommand, priority: 100 })
     registerHook("command", { key: "operation-commands-segment", hook: SegmentCommand, priority: 100 })
-    registerHook("command", { key: "operation-commands-find", hook: FindCommand, priority: 100 })
+    registerHook("command", { key: "operation-commands-find", hook: FindCommand, priority: 100, kiosk: true })
   },
 })

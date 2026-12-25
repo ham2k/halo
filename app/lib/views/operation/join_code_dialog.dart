@@ -17,25 +17,29 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../services/error_reporting_service.dart';
 import '../../services/halo_services.dart';
+import '../../services/kiosk/kiosk_mode.dart';
 import '../../services/shared_operations_service.dart';
 import '../operation_dialogs.dart' show confirmSharingStep, editOneFieldDialog;
 
-Future<void> showJoinCodeDialog(BuildContext context, HaLoServices services, String operationUuid) => showModalPane<void>(
-  context,
-  title: context.t.activitiesView.sharedOperation,
-  closeLabel: context.t.common.close,
-  // Edge to edge, as a list dialog is: the bands run to the pane's sides,
-  // and the code, the switch and the member rows take the settings row
-  // inset from the SettingsList instead. The pane's own scroll view would
-  // pad them all into a gutter.
-  scrollable: false,
-  builder: (_) => SettingsList(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: Space.xl),
-      child: JoinCodeDialog(services: services, operationUuid: operationUuid),
+Future<void> showJoinCodeDialog(BuildContext context, HaLoServices services, String operationUuid) async {
+  if (refusedInKiosk()) return;
+  await showModalPane<void>(
+    context,
+    title: context.t.activitiesView.sharedOperation,
+    closeLabel: context.t.common.close,
+    // Edge to edge, as a list dialog is: the bands run to the pane's sides,
+    // and the code, the switch and the member rows take the settings row
+    // inset from the SettingsList instead. The pane's own scroll view would
+    // pad them all into a gutter.
+    scrollable: false,
+    builder: (_) => SettingsList(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: Space.xl),
+        child: JoinCodeDialog(services: services, operationUuid: operationUuid),
+      ),
     ),
-  ),
-);
+  );
+}
 
 /// The operation whose sharing dialog is open, if any: a request it shows
 /// needs no notice as well.

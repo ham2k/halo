@@ -16,6 +16,7 @@ import 'package:ham2k_logger/settings/core_settings_groups.dart';
 import 'package:ham2k_logger/settings/settings_registry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/halo_test_support.dart';
 import 'fake_cat_server_rig.dart';
 
 class _Listener implements CatServerListener {
@@ -84,6 +85,21 @@ void main() {
       final elements = await RadioSettingsGroup(settings, catServer: () => service).buildElements();
       final row = elements.singleWhere((e) => e['key'] == 'catServer');
       expect(elementMatchesTarget(row, 'current-radio'), isTrue);
+    });
+
+    // The Radio pane's settings open this section, and a visitor has those: the row would let
+    // them put the station's radio on the network.
+    test('the row is the owner\'s, and gone in kiosk mode', () async {
+      final services = (await makeHaLoServices()).services;
+      await setUpWith(radio: {CatServerSettings.protocolKey: 'rigctld'});
+      final group = RadioSettingsGroup(settings, catServer: () => service);
+      Future<bool> offered() async => (await group.buildElements()).any((e) => e['key'] == 'catServer');
+      expect(await offered(), isTrue);
+      final operation = await services.operations.create(stationCall: 'N0DEV');
+      await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true);
+      expect(await offered(), isFalse);
+      await services.kiosk.end();
+      expect(await offered(), isTrue);
     });
 
     test('stays subscribed to the server across the experiment coming on while Settings is open', () async {

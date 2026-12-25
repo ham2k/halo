@@ -23,6 +23,7 @@ mixin _RadioControls {
   EquipmentState stateFor(String uuid);
   void _setState(String uuid, EquipmentState state);
   Map<String, CatKeying> get _keyers;
+  RadioService? get _radio;
 
   /// Writes an extension's raw commands (`host.sendRadioRaw`) to [uuid]'s
   /// radio. Nothing about them is checked — they may key the transmitter or
@@ -105,8 +106,11 @@ mixin _RadioControls {
 
   /// Changes [uuid]'s RIT and XIT from what its radio last reported — switches one, nudges an
   /// offset, clears both — see [RitXitSession]. A no-op for a radio whose driver cannot, or has not
-  /// read them yet: a change made from nothing would switch off what the radio has on.
+  /// read them yet: a change made from nothing would switch off what the radio has on. A no-op too
+  /// for whoever may only look ([RadioService.viewOnly]): the keys, the Radio panel and a MIDI
+  /// knob all come through here.
   void changeNodeRitXit(String uuid, RitXit Function(RitXit now) change) {
+    if (_radio?.viewOnly() ?? false) return;
     final session = connectedSession(uuid);
     final now = stateFor(uuid).ritXit;
     if (session is! RitXitSession || now == null) return;

@@ -1156,24 +1156,38 @@ mixin _ExtensionHookApi {
   /// actually running a complete interpretation — see CommandHook.interpret's
   /// `execute` doc (extensions/sdk/src/types.ts). Every other call (the
   /// typing-debounce describe preview) should leave it false.
+  ///
+  /// In kiosk mode only a hook registered for it answers ([_runsInKiosk]):
+  /// what the others recognize comes back refused, rather than as text that is
+  /// no command and so a callsign.
   Future<Map<String, dynamic>?> interpretCommand(String input, [Map<String, dynamic>? operation, Map<String, dynamic>? qso, bool execute = false]) async {
     final host = this.host;
     if (host == null || input.isEmpty) return null;
+    final kiosk = inKioskMode;
     try {
       final entries = await host.invokeAll(
         Hooks.commandInterpret,
-        args: {'input': input, 'operation': ?operation, 'qso': ?qso, if (execute) 'execute': true},
+        // Never `execute` in a viewing kiosk: a hook that opted in does its
+        // work there, before its answer is turned away, and the ones a viewer
+        // may run do none.
+        args: {'input': input, 'operation': ?operation, 'qso': ?qso, if (execute && !inViewingKiosk) 'execute': true, if (kiosk) 'kiosk': true},
         // The describe preview must stay snappy (it reruns on every
         // keystroke pause), but the one execute call is where hooks do
         // real work — SEED's log read + lookups, SOLAR/WEATHER's network
         // fetch — so it gets room to breathe instead of dying at 2s.
         timeout: execute ? const Duration(seconds: 30) : const Duration(seconds: 2),
       );
+      var refused = false;
       for (final entry in entries) {
         if (entry['ok'] == true && entry['value'] is Map) {
+          if (kiosk && !_runsInKiosk(entry)) {
+            refused = true;
+            continue;
+          }
           return _attributedCommand(await _withSpotSources((entry['value'] as Map).cast<String, dynamic>()), entry['extensionKey'] as String?);
         }
       }
+      if (refused) return {'error': t.kiosk.commandNotAvailable};
     } on ExtensionHostException catch (e) {
       debugPrint('[extensions] interpretCommand failed: $e');
       // At execute time the user pressed Enter on a recognized command —
@@ -1185,6 +1199,17 @@ mixin _ExtensionHookApi {
     }
     return null;
   }
+
+  /// The commands a kiosk to look at only runs, by hook and the extension it
+  /// is of: those that look, or change how this screen looks. Kept here and
+  /// not asked of the extension, whose `kiosk: true` says a stranger may run
+  /// it, not that it leaves the log and the radio alone.
+  static const _viewerCommands = {'operation-commands-find': 'operation-commands', 'settings-commands-theme': 'settings-commands'};
+
+  /// Whether the kiosk that is on runs the commands of the hook that answered
+  /// [entry] (docs/design/kiosk.md § Commands).
+  static bool _runsInKiosk(Map<dynamic, dynamic> entry) =>
+      entry['kiosk'] == true && (!inViewingKiosk || _viewerCommands[entry['key']] == entry['extensionKey']);
 
   /// [interpretation] previewed as the app runs it when it names a spot
   /// source ([describeSpotSources]): the hook has only the word typed. The
@@ -1227,11 +1252,15 @@ mixin _ExtensionHookApi {
   /// Entries keep hook priority order, so a higher-priority extension's
   /// commands list first, matching which one would actually win `interpret`.
   Future<List<Map<String, dynamic>>> getCommandCatalog() async {
-    // Developer mode decides which entries exist (the DEV commands, GO DEV),
-    // and nothing that flips it drops this cache — so a list kept from the
-    // other mode is stale, and so is the hook context it was built from.
-    final developerMode = settings?.developerMode ?? false;
-    if (_commandCatalog != null && _commandCatalogDeveloperMode != developerMode) invalidateHookContext();
+    // Developer mode and the experiments decide which entries exist (GO DEV,
+    // THEME), and nothing that flips them drops this cache — so a list kept
+    // from before is stale, and so is the hook context it was built from.
+    final gates = (developerMode: settings?.developerMode ?? false, experiments: (settings?.enabledExperiments ?? const []).join(' '));
+    if (_commandCatalog != null && _commandCatalogGates != gates) invalidateHookContext();
+    // Kiosk mode decides the same way, and asks nothing new of the hooks.
+    final kiosk = inKioskMode;
+    final kioskAccess = (kiosk, viewing: inViewingKiosk);
+    if (_commandCatalogKiosk != kioskAccess) _commandCatalog = null;
     final cached = _commandCatalog;
     if (cached != null) return cached;
 
@@ -1268,6 +1297,7 @@ mixin _ExtensionHookApi {
           continue;
         }
         if (entry['value'] is! List) continue;
+        if (kiosk && !_runsInKiosk(entry)) continue;
         for (final item in entry['value'] as List) {
           if (item is! Map) continue;
           final map = {...item.cast<String, dynamic>()};
@@ -1294,7 +1324,8 @@ mixin _ExtensionHookApi {
       // replaced during the read — so the next open asks again.
       if (whole && identical(host, this.host)) {
         _commandCatalog = answer;
-        _commandCatalogDeveloperMode = developerMode;
+        _commandCatalogGates = gates;
+        _commandCatalogKiosk = kioskAccess;
       }
       return answer;
     } catch (e) {
@@ -1309,8 +1340,11 @@ mixin _ExtensionHookApi {
   /// a real answer (no hook advertises anything).
   List<Map<String, dynamic>>? _commandCatalog;
 
-  /// The developer mode [_commandCatalog] was read under.
-  bool? _commandCatalogDeveloperMode;
+  /// The developer mode and experiments [_commandCatalog] was read under.
+  ({bool developerMode, String experiments})? _commandCatalogGates;
+
+  /// Whether [_commandCatalog] is a kiosk's, and a viewing one's.
+  (bool, {bool viewing}) _commandCatalogKiosk = (false, viewing: false);
 
   /// Decorates a ref (park name, location…) via its `ref:<type>` handler.
   /// Returns the input unchanged if no handler answers.

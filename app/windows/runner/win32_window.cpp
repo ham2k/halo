@@ -73,7 +73,9 @@ int TopResizeBandThickness(HWND hwnd) {
 // grips — if these tests ever disagreed, top-edge resizing would silently
 // break.
 bool InTopResizeBand(HWND top_level, POINT screen_point) {
-  if (IsZoomed(top_level)) {
+  // Nor on a window kept on screen, which has no frame to resize it by.
+  if (IsZoomed(top_level) ||
+      (GetWindowLongPtr(top_level, GWL_STYLE) & WS_THICKFRAME) == 0) {
     return false;
   }
   RECT window_rect;
@@ -368,7 +370,28 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_DISPLAYCHANGE:
+      if (kept_on_screen_) {
+        FillMonitor();
+      }
+      break;
+
+    case WM_SYSCOMMAND: {
+      // A kept window has none of these on a menu or a frame, but another
+      // program, or a shortcut of the system's, can still send them.
+      const WPARAM command = wparam & 0xFFF0;
+      if (kept_on_screen_ && (command == SC_MINIMIZE || command == SC_MAXIMIZE ||
+                              command == SC_MOVE || command == SC_SIZE)) {
+        return 0;
+      }
+      break;
+    }
+
     case WM_DPICHANGED: {
+      if (kept_on_screen_) {
+        FillMonitor();
+        return 0;
+      }
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;
       LONG newHeight = newRectSize->bottom - newRectSize->top;
@@ -542,7 +565,7 @@ void Win32Window::SetMinimumContentSize(double width, double height) {
   // on bounds that no longer match (stale restore rect, wrong caption
   // glyph). The floor re-applies through WM_GETMINMAXINFO on the next
   // user-driven track anyway.
-  if (IsZoomed(window_handle_)) {
+  if (IsZoomed(window_handle_) || kept_on_screen_) {
     return;
   }
   // WM_GETMINMAXINFO only constrains FUTURE resizes; a floor that grew must
@@ -565,6 +588,53 @@ void Win32Window::SetMinimumContentSize(double width, double height) {
                  (current_h < min_h ? min_h : current_h) + frame_h,
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
   }
+}
+
+void Win32Window::KeepOnScreen(bool keep) {
+  if (!window_handle_ || keep == kept_on_screen_) {
+    return;
+  }
+  if (keep) {
+    placement_before_.length = sizeof(placement_before_);
+    GetWindowPlacement(window_handle_, &placement_before_);
+    if (!IsWindowVisible(window_handle_)) {
+      // Not shown yet, at launch: Show() is to reveal it as it is kept, and
+      // the state it would have opened in is the one to go back to.
+      placement_before_.showCmd =
+          restore_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+      restore_maximized_ = false;
+    } else if (IsZoomed(window_handle_) || IsIconic(window_handle_)) {
+      // A maximized window keeps its state under a new size, and is laid out
+      // for that (WM_NCCALCSIZE).
+      ShowWindow(window_handle_, SW_SHOWNORMAL);
+    }
+    kept_on_screen_ = true;
+    // Read after the show above, which changes it.
+    SetWindowLongPtr(window_handle_, GWL_STYLE,
+                     GetWindowLongPtr(window_handle_, GWL_STYLE) &
+                         ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+    FillMonitor();
+  } else {
+    kept_on_screen_ = false;
+    SetWindowLongPtr(
+        window_handle_, GWL_STYLE,
+        GetWindowLongPtr(window_handle_, GWL_STYLE) | WS_OVERLAPPEDWINDOW);
+    SetWindowPlacement(window_handle_, &placement_before_);
+    SetWindowPos(window_handle_, HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+  }
+}
+
+void Win32Window::FillMonitor() {
+  MONITORINFO monitor = {sizeof(MONITORINFO)};
+  if (!GetMonitorInfo(MonitorFromWindow(window_handle_, MONITOR_DEFAULTTONEAREST),
+                      &monitor)) {
+    return;
+  }
+  const RECT& area = monitor.rcMonitor;
+  SetWindowPos(window_handle_, HWND_TOPMOST, area.left, area.top,
+               area.right - area.left, area.bottom - area.top,
+               SWP_FRAMECHANGED);
 }
 
 RECT Win32Window::GetClientArea() {
@@ -606,7 +676,8 @@ void Win32Window::UpdateTheme(HWND const window) {
 }
 
 void Win32Window::SaveWindowPlacement() {
-  if (!window_handle_) {
+  // The size a kiosk gave the window is not one to come back to.
+  if (!window_handle_ || kept_on_screen_) {
     return;
   }
   WINDOWPLACEMENT placement{};

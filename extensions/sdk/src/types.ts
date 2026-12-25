@@ -3505,6 +3505,12 @@ export interface RegisterHookParams {
   hook: Hook
   key?: string
   priority?: number
+  /// `true` on a `command` hook lets whoever is at the device run its
+  /// commands in kiosk mode, where the device is left out for public use. Left
+  /// out, the app neither lists nor runs them there. Opt in a hook only when
+  /// every command it answers is safe in a stranger's hands: nothing that
+  /// leaves the operation, deletes, or reaches an account. Extension API 36.
+  kiosk?: boolean
 }
 
 export interface ActivationApi {

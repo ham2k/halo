@@ -59,6 +59,14 @@ void main() {
     await tester.pump(commandOutcomeShownFor);
   });
 
+  testWidgets('kiosk mode is refused while its experiment is off', (tester) async {
+    final services = (await makeHaLoServices()).services;
+    expect(await runCommandAction(services, 'navigate', {'to': 'kiosk'}), isTrue);
+    expect(said(services), t.commands.goUnavailable(place: t.kiosk.title));
+    // The answer clears itself after a while: waited out, so no timer outlives the test.
+    await tester.pump(commandOutcomeShownFor);
+  });
+
   testWidgets('a place the app does not know is an error, not silence', (tester) async {
     final services = (await makeHaLoServices()).services;
     expect(await runCommandAction(services, 'navigate', {'to': 'nowhere'}), isTrue);

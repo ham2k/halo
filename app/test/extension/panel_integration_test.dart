@@ -14,10 +14,13 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/extensions/extension_info.dart';
 import 'package:ham2k_logger/services/integration_service.dart';
 import 'package:ham2k_logger/services/panel_service.dart';
+import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/watcher_service.dart';
 import 'package:ham2k_logger/settings/watcher_settings_rows.dart';
+import 'package:ham2k_logger/views/dock_host.dart';
 import 'package:ham2k_logger/views/operation/extension_panel.dart';
 import 'package:ham2k_logger/views/operation/panel_settings.dart';
+import 'package:ham2k_logger/views/operation_view.dart';
 
 import '../support/halo_test_support.dart';
 
@@ -137,6 +140,36 @@ void main() {
       final (_, values) = await section.load(services);
       expect(values[interval], 5);
     });
+  });
+
+  // A visitor arranges panes and changes their settings; which integrations are on, and how they
+  // are set, is the owner's (docs/design/kiosk.md § Integrations).
+  testWidgets("in kiosk mode, the pane's settings leave the integration out", (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final h = await makeHaLoServices(extensions: _Board());
+    final services = h.services;
+    await h.settings.setProfileOperatorCall(SettingsService.defaultProfileId, 'KI2D');
+    await h.settings.recordOnboardingShown(OnboardingFlows.operationSheet);
+    await services.integrations.refresh();
+    final here = await services.operations.create(stationCall: 'KI2D');
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: OperationView(services: services, operationUuid: here.uuid),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final panel = PanelDefinition.fromExtensionEntry(const {'hookKey': 'board', 'key': 'scoreboard', 'title': 'Scoreboard', 'integration': 'poster'})!;
+    final view = tester.state<State<OperationView>>(find.byType(OperationView)) as DockHost;
+    expect(view.paneIntegrationOf(panel), isNotNull);
+    await services.kiosk.start(pin: '2468', operationUuid: here.uuid, canLog: true);
+    expect(view.paneIntegrationOf(panel), isNull);
+    expect(view.panelIntegrationOf(panel), isNotNull, reason: 'the pane still shows whether it is on');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   group('each render', () {

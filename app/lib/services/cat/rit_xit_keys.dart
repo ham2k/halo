@@ -9,6 +9,7 @@ import 'package:halo_core/halo_core.dart' show superModeForMode;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import '../kiosk/kiosk_mode.dart' show inViewingKiosk, refusedInKiosk;
 import '../status_bar_service.dart';
 import 'cat_service.dart';
 import 'equipment.dart';
@@ -40,6 +41,10 @@ bool onRitXitKey(KeyEvent event, {required CatService cat, required StatusBarSer
   // acts on nothing: acted on, it would move the clarifier a second time per press.
   final repeats = command == ritXitUpCommandId || command == ritXitDownCommandId;
   if (event is KeyUpEvent || (event is KeyRepeatEvent && !repeats)) return true;
+  if (inViewingKiosk) {
+    if (event is KeyDownEvent) refusedInKiosk();
+    return true;
+  }
   final readable = radioUuid != null && cat.stateFor(radioUuid).ritXit != null;
   if (!readable) {
     // Said once a press: a held key's repeats would restate it each time.

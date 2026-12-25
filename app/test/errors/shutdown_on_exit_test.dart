@@ -56,6 +56,7 @@ import 'package:ham2k_logger/services/error_policy.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/restart_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/status_bar_service.dart';
 import 'package:ham2k_logger/services/unclean_quit.dart';
 import 'package:ham2k_logger/services/window_chrome_service.dart';
 
@@ -120,6 +121,18 @@ void main() {
 
       shutdownOnExit(services);
 
+      // A kiosk that holds the screen is not quit by whoever is at it. Refused
+      // after the teardown had begun, it would go on with its database closed.
+      final operation = await services.operations.create(stationCall: 'N0DEV');
+      await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true, keepOnScreen: true);
+      expect(await WidgetsBinding.instance.handleRequestAppExit(), AppExitResponse.cancel);
+      expect(closes, 0);
+      expect(ErrorPolicy.appIsExiting, isFalse);
+      await tester.pump(StatusBarService.completedDismissDelay);
+      await services.kiosk.end();
+
+      // One that does not is, as the switch in its dialog says.
+      await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true);
       expect(await WidgetsBinding.instance.handleRequestAppExit(), AppExitResponse.exit);
       expect(closes, 1);
 

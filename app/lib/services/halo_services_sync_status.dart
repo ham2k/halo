@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // What the sync engine says about itself, as the operator and the
-// maintainers see it: backfill progress in the footer, and the report of a
+// maintainers see it: backfill progress in the footer, the notices of a
+// refused registration and of a sync that keeps failing, and the report of a
 // stalled loop.
 
 part of 'halo_services.dart';
@@ -10,6 +11,7 @@ part of 'halo_services.dart';
 mixin _SyncStatus {
   StatusBarService get statusBar;
   WakeLockService get wakeLock;
+  void openSettingsPanel(String panel);
 
   /// Surfaces backfill progress in the footer. Backfill can take a while on
   /// a large account (the server cooldown-gates fetch rounds), so without
@@ -39,6 +41,37 @@ mixin _SyncStatus {
       title: 'Syncing in progress…',
       text: qsoTotal > 0 ? '${formatNumber(qsoDone)} of ${formatNumber(qsoTotal)} QSOs' : '${formatNumber(done)} of ${formatNumber(total)} records',
       value: done / total,
+    );
+  }
+
+  /// The server has rejected this device's registration for several rounds
+  /// running (SyncEngine's [SyncEngine.authErrorNotifyThreshold]) — not a
+  /// transient blip, so it's worth surfacing. The likely fix is on the
+  /// user's end (e.g. the callsign on file no longer matches the server's
+  /// expected format), so the action opens Sync settings directly rather
+  /// than just naming the problem.
+  void _showSyncAuthNotice(String message, {int? status}) {
+    statusBar.showNotice(
+      key: HaLoServices.syncAuthNoticeKey,
+      icon: 'cloud-off',
+      title: t.settings.syncPanel.authIssueTitle,
+      text: t.settings.syncPanel.authIssueText,
+      actions: [StatusBarAction(label: t.settings.syncPanel.openSettings, onTap: () => openSettingsPanel('sync'))],
+    );
+  }
+
+  /// [SyncEngine.onStuck]. Not kept across a restart, whose new engine has
+  /// no stretch to take it down with. The time is real (time.md §1).
+  void _showSyncStuckNotice(DateTime? failingSince) {
+    if (failingSince == null) return statusBar.dismissNotice(HaLoServices.syncStuckNoticeKey);
+    final format = DateFormat(DateUtils.isSameDay(failingSince, realNowUtc()) ? 'HH:mm' : 'MMM d, HH:mm');
+    statusBar.showNotice(
+      key: HaLoServices.syncStuckNoticeKey,
+      icon: 'cloud-off',
+      title: t.settings.syncPanel.stuckTitle(time: '${format.format(failingSince)}z'),
+      text: t.settings.syncPanel.stuckText,
+      actions: [StatusBarAction(label: t.settings.syncPanel.openSettings, onTap: () => openSettingsPanel('sync'))],
+      persist: false,
     );
   }
 

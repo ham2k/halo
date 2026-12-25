@@ -688,6 +688,17 @@ class OperationsRepository {
     await saveData(Operation(uuid: uuid, data: {...operation.data, qsoTransferKey: transfers}), followRefs: false, lifecycleOnly: true);
   });
 
+  /// Whether this device is in kiosk mode (docs/design/kiosk.md).
+  bool get inKiosk => db.kioskLock?.call() != null;
+
+  /// Throws [WriteRefused] in kiosk mode, ahead of a change the operator asked
+  /// to make to an operation's record. Not in [saveData], which the app's own
+  /// writes go through as well: following the GPS, a restamped segment and a
+  /// sync go on in a kiosk as they do outside one.
+  void refuseInKiosk() {
+    if (WritePolicy.forKioskOperation(db.kioskLock?.call()) case final refusal?) throw refusal;
+  }
+
   Future<void> softDelete(String uuid) => _writeDeleted(uuid, purged: false);
 
   /// Restores a soft-deleted operation, re-stamped for the same reason
@@ -696,6 +707,7 @@ class OperationsRepository {
   /// never is: its QSOs are purged too, and other devices may already have
   /// hard-deleted it.
   Future<bool> undelete(String uuid) async {
+    refuseInKiosk();
     // One transaction from the read to the write: the stamp is past the row
     // read, and a write between the two could take that stamp first.
     final restored = await db.transaction(() async {
@@ -741,6 +753,7 @@ class OperationsRepository {
   /// the record it tombstones, or other devices' merge comparison would
   /// discard it as stale.
   Future<void> _writeDeleted(String uuid, {required bool purged}) async {
+    refuseInKiosk();
     // One transaction from the read to the write, as in [undelete].
     final operation = await db.transaction(() async {
       final operation = await get(uuid);
@@ -1406,11 +1419,13 @@ class OperationsRepository {
   /// The record's seat slot holds it wherever this device may write the
   /// record. A shared operation's member below `manage` may not, and LoFi
   /// would refuse the change at the next sync, so there it stays on this
-  /// device ([ownOperatorCallKey]) (shared-operations.md §6.2).
+  /// device ([ownOperatorCallKey]) (shared-operations.md §6.2). So does a
+  /// kiosk's, whoever's operation it is: a visitor's call is not the
+  /// operation's, and leaving kiosk mode puts back the one it covered.
   Future<bool> setOperatorCall(String uuid, String operatorCall, {String? position}) async {
     final operation = await get(uuid);
     if (operation == null) return false;
-    if (WritePolicy.forMemberOperation(await memberAccessFor(db, uuid)) != null) {
+    if (inKiosk || WritePolicy.forMemberOperation(await memberAccessFor(db, uuid)) != null) {
       if (asQsonString(operation.localData[ownOperatorCallKey]) != operatorCall) await updateLocalData(uuid, {ownOperatorCallKey: operatorCall});
       return false;
     }

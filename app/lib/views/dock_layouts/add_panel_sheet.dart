@@ -35,6 +35,9 @@ extension AddPanelSheet<T extends StatefulWidget> on DockHost<T> {
     // Per sheet, so a sheet fetches the catalog at most once however much is
     // typed into it.
     final catalogTier = CatalogTier();
+    // A kiosk's visitor arranges the panes there are: no extension is
+    // switched on or installed from here (docs/design/kiosk.md § Panes).
+    final kiosk = dockServices.kiosk.active;
     final t = _t;
     _rebuild(() => layoutSheetOpen = true);
     try {
@@ -108,23 +111,30 @@ extension AddPanelSheet<T extends StatefulWidget> on DockHost<T> {
                 // another view's: an Operation List pane has no meaning inside
                 // an operation, and offering one is offering a broken pane.
                 for (final panel in dockServices.panels.catalogFor(dockView))
-                  // A panel that may be placed more than once stays offered
-                  // however many are already in the layout — that row IS the
-                  // "add another" control, and there is no other.
-                  if (panel.multiple || !inLayout.contains(panel.id))
-                    LayoutPanelEntry(
-                      id: panel.id,
-                      title: panel.title,
-                      description: panel.description,
-                      preview: panel.preview,
-                      extensionName: panel.source == PanelSource.extension ? extensionName(panel.hookKey) : null,
-                    ),
+                  // Nor one that opens onto somewhere else: any page of the
+                  // web, or another computer's screen.
+                  if (!kiosk || (panel.id != websitePanelId && panel.id != remoteScreenPanelId))
+                    // A panel that may be placed more than once stays offered
+                    // however many are already in the layout — that row IS the
+                    // "add another" control, and there is no other.
+                    if (panel.multiple || !inLayout.contains(panel.id))
+                      LayoutPanelEntry(
+                        id: panel.id,
+                        title: panel.title,
+                        description: panel.description,
+                        preview: panel.preview,
+                        extensionName: panel.source == PanelSource.extension ? extensionName(panel.hookKey) : null,
+                      ),
               ],
               // Not a core one (always on), not one an experiment gates (enabling
               // it could not load it) — the same rule [LayoutControls._hasPanelExtensions] uses.
               enableable: [
                 for (final info in extensions.availableExtensions)
-                  if (!info.core && info.hooks.contains(HookCategories.panel) && extensions.isExtensionAvailable(info) && !extensions.isExtensionEnabled(info))
+                  if (!kiosk &&
+                      !info.core &&
+                      info.hooks.contains(HookCategories.panel) &&
+                      extensions.isExtensionAvailable(info) &&
+                      !extensions.isExtensionEnabled(info))
                     info,
               ],
               installable: switch (catalogTier.entries) {
@@ -135,7 +145,7 @@ extension AddPanelSheet<T extends StatefulWidget> on DockHost<T> {
                 null => const [],
               },
               operatorGeo: dockServices.flags.operatorGeo,
-              onSearch: () => catalogTier.ensureFetched(dockServices, bumpSheet),
+              onSearch: kiosk ? null : () => catalogTier.ensureFetched(dockServices, bumpSheet),
               onEnableExtension: (info) => _gainPanelExtension(() async {
                 await extensions.setExtensionEnabled(info.key, true);
                 return true;
@@ -175,7 +185,7 @@ extension AddPanelSheet<T extends StatefulWidget> on DockHost<T> {
               // panel extension installed at all, a button whose whole
               // purpose is "find the panel you want" opening an empty list is
               // worse than no button.
-              onManageExtensions: _hasPanelExtensions
+              onManageExtensions: _hasPanelExtensions && !kiosk
                   ? () => unawaited(() async {
                       await showModalPane<void>(
                         context,

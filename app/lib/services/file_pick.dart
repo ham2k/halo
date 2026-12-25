@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, Tar
 import 'package:flutter/services.dart';
 
 import 'file_pick_discard.dart';
+import 'kiosk/kiosk_mode.dart';
 
 const _androidChannel = MethodChannel('ham2k/file_pick');
 
@@ -43,6 +44,8 @@ class FilePickException implements Exception {
 /// [PickedFileTooLarge] instead; elsewhere the pick hands back the operator's
 /// own file, and [readPickedFile] is what holds the line.
 Future<XFile?> pickFile({List<XTypeGroup> acceptedTypeGroups = const [], int? maxBytes}) async {
+  // A picker shows a kiosk's visitor the device's files.
+  if (refusedInKiosk()) return null;
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     final String? path;
     try {

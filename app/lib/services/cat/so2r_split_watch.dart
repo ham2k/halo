@@ -58,6 +58,7 @@ class So2rSplitWatch {
         // Its action is the point of it, and the split it names may be over
         // by the next launch.
         persist: false,
+        inKiosk: true,
         text: t.notices.so2rSplit(radio: set),
         actions: [StatusBarAction(label: t.notices.so2rSplitEnd, primary: true, onTap: () => radio.setVfo(vfoKey, clearTxFreq: true))],
       );

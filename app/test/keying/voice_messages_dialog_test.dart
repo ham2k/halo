@@ -437,6 +437,44 @@ void main() {
       expect(find.text('Not recorded'), findsNWidgets(SettingsService.voiceMessageCount - 1));
     });
 
+    // Leaving a kiosk puts settings back, and audio is not one: recorded over
+    // or deleted, the owner's voice is gone. Nor is the sound card.
+    testWidgets('in kiosk mode a set can be picked and listened to, and nothing recorded, deleted or rewired', (tester) async {
+      await services.settings.setExperimentEnabled('words', true);
+      audio.lengths['/v/s1/2.wav'] = const Duration(seconds: 2);
+      await fromComputer(tester, words: true);
+      final operation = await services.operations.create(stationCall: 'N0DEV');
+      Finder source() => find.byWidgetPredicate((widget) => widget is DropdownButton<VoiceKeyingSource>);
+      Future<void> look({required bool kiosk}) async {
+        await open(tester);
+        expect(tester.widget<DropdownButton<VoiceKeyingSource>>(source()).onChanged, kiosk ? isNull : isNotNull);
+        expect(find.byIcon(MdiIcons.tune), kiosk ? findsNothing : findsOneWidget, reason: 'the sound devices');
+        expect(find.text('Word Recordings'), kiosk ? findsNothing : findsOneWidget);
+        await openMemory(tester, 2);
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Record')).onPressed, kiosk ? isNull : isNotNull);
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Listen')).onPressed, isNotNull);
+        expect(find.text('Open File'), kiosk ? findsNothing : findsOneWidget, reason: 'a folder of the owner\'s, in another program');
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.runAsync(() => services.cat.selectVoiceMessageSet(cq.id));
+      await tester.runAsync(pumpEventQueue);
+      await look(kiosk: false);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true);
+      await look(kiosk: true);
+      await tester.tap(find.byType(SetPickerField));
+      await tester.pumpAndSettle();
+      expect(find.text('Manage Voice Sets…'), findsNothing);
+      await tester.tap(find.text('Sound files on this computer'));
+      await tester.pumpAndSettle();
+      expect(services.settings.voiceMessageSetId, VoiceMessageSet.defaultId);
+      expect(audio.recordings, isEmpty);
+    });
+
     // Deleting a set takes its recordings, and the manager has no Cancel
     // that could bring them back.
     testWidgets('deleting a set asks first', (tester) async {

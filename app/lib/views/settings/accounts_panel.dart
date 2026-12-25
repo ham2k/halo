@@ -31,6 +31,7 @@ import '../../services/file_pick.dart';
 import '../../services/extensions/pkcs12.dart';
 import '../../services/extensions/oauth_clients.dart';
 import '../../services/extensions/extension_service.dart';
+import '../../services/kiosk/kiosk_mode.dart';
 import '../../services/push_service.dart';
 import '../extensions_panel.dart';
 import '../oauth_browser_login.dart';
@@ -207,6 +208,7 @@ class _AccountsPanelState extends State<AccountsPanel> {
 /// (declarative `account` actions — e.g. an extension's "reconnect your
 /// account" dialog button). `accountKey` matches the account's kvKey.
 Future<void> showAccountDialogByKey(HaLoServices services, String accountKey, {String? subkey}) async {
+  if (refusedInKiosk()) return;
   // Same as the settings panel's own account field: this is a button press
   // with a dialog expected, so a failed lookup has to say so rather than
   // leave the press looking ignored. Nothing is cached here, so the next

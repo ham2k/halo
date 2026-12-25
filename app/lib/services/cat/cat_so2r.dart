@@ -225,6 +225,14 @@ mixin _So2r on _KeyingSurface {
     unawaited(_settings.setEnterSendsRunningB(running));
   }
 
+  /// Reads Enter Sends Messages and each radio's Run or S&P from the settings
+  /// again, for settings that went back under them (a kiosk's): what Enter
+  /// keys follows these copies, and the next change of either writes both.
+  void reloadEnterSends() {
+    enterSends.value = (on: _settings.enterSendsMessages, running: _settings.enterSendsRunning);
+    runningB.value = _settings.enterSendsRunningB;
+  }
+
   /// [radio]'s operating style (`A` or `B`) — the same Run or S&P Enter
   /// Sends Messages plays, kept whether or not ESM is on
   /// (docs/design/logging-fields.md § Operating style).

@@ -40,6 +40,9 @@ void listenForPeerPairingRequests(HaLoServices services) {
       final pending = services.peerService.pendingPairing;
       final still = pending?.session?.peer;
       if (still == null || still.deviceId != peer.deviceId) return;
+      // Not a kiosk's visitor's to answer. The device keeps asking, and the
+      // next word of it after the kiosk opens the prompt.
+      if (services.kiosk.active) return;
       _openPeerPairingPrompt(services, still.deviceId, still.deviceName, viaBluetooth: pending?.session?.link is PeerBleLink);
     });
   });

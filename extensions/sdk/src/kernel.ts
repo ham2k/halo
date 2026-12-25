@@ -222,6 +222,8 @@ interface HookRecord {
   priority: number
   extensionKey: string
   hook: Record<string, unknown>
+  /// The extension lets this `command` hook run in kiosk mode.
+  kiosk?: boolean
 }
 
 interface PendingHostCall {
@@ -393,8 +395,18 @@ function describeError(e: unknown): string {
 // synthesises for a timeout, name nobody. `refTypes` rides on a
 // `processQsoBeforeSave` patch alone: the ref types its extension owns
 // ([refTypesOwnedBy]), which are the refs it may write (`mergeQsoPatch` in
-// the app).
-type SettledEntry = { key: string; extensionKey?: string; ok: boolean; value?: unknown; error?: string; noHandler?: boolean; refTypes?: string[] }
+// the app). `kiosk` is true on a `command` hook's entry when its extension
+// opted it in to kiosk mode.
+type SettledEntry = {
+  key: string
+  extensionKey?: string
+  ok: boolean
+  value?: unknown
+  error?: string
+  noHandler?: boolean
+  refTypes?: string[]
+  kiosk?: boolean
+}
 
 /// [entry], or — when JSON cannot carry what its hook answered (a circular
 /// object, a BigInt) — that hook's own failure in its place.
@@ -452,6 +464,17 @@ function hooksFor(category: HookCategoryName, key: string | null): HookRecord[] 
 function hooksForRef(category: HookCategoryName, key: string | null, args: unknown): HookRecord[] {
   if (!category.startsWith("ref:") || category.includes("/")) return hooksFor(category, key)
   return claimsOn(category as `ref:${string}`, key, args).map((entry) => entry.record)
+}
+
+/// [args] as a `command` hook gets them. In kiosk mode the host asks every
+/// hook, to tell a command that is refused there from text that is none, but
+/// one that has not opted in is only ever asked what it would do: `execute` is
+/// where a hook does its work, before the host has seen whose answer it is.
+function commandArgs(record: HookRecord, args: unknown): unknown {
+  const { kiosk, ...rest } = (args ?? {}) as { kiosk?: unknown; execute?: unknown }
+  if (kiosk !== true || record.kiosk) return rest
+  delete rest.execute
+  return rest
 }
 
 /// Every record claiming the reference in [args] for a `ref:<type>` [category],
@@ -1282,6 +1305,9 @@ async function callHookMethod(record: HookRecord, method: string, args: unknown,
         ExchangeField[] | null) ?? null,
   }
   args = hookArgsForApi(args, apiOf(record.extensionKey))
+  // A command's `catalog(ctx)` is the one member that takes its context first.
+  // Second as well, for a bundle written to the order of all the others.
+  if (record.category === "command" && method === "catalog") return await member.call(record.hook, ctx, ctx)
   if (record.category !== "panel" || method !== "onEvent") return await member.call(record.hook, args, ctx)
   panelEventsRunning[record.extensionKey] = (panelEventsRunning[record.extensionKey] ?? 0) + 1
   const event = (args as { event?: { gesture?: unknown; phase?: unknown } } | null)?.event
@@ -1525,6 +1551,7 @@ async function activateExtension(def: ExtensionDefinition): Promise<string | nul
           priority: params.priority ?? 0,
           extensionKey: def.key,
           hook: hookObj,
+          ...(category === "command" && params.kiosk === true ? { kiosk: true } : {}),
         })
         if (category.startsWith("ref:")) refOwnersChanged()
       },
@@ -1956,7 +1983,13 @@ const kernelEntries = {
             try {
               // The extension is the kernel's own record of who answered,
               // for a host that must know (a command's settings actions).
-              entry = { key: record.key, extensionKey: record.extensionKey, ok: true, value: (await callHookMethod(record, method, args, online)) ?? null }
+              entry = {
+                key: record.key,
+                extensionKey: record.extensionKey,
+                ok: true,
+                value: (await callHookMethod(record, method, category === "command" ? commandArgs(record, args) : args, online)) ?? null,
+                ...(record.kiosk ? { kiosk: true } : {}),
+              }
               // Only on a patch: most hooks answer a save with null.
               if (entry.value !== null && category === "activity" && method === "processQsoBeforeSave") entry.refTypes = refTypesOwnedBy(record.extensionKey)
             } catch (e) {

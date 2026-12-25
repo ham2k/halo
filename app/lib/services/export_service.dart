@@ -31,6 +31,7 @@ import 'error_reporting_service.dart';
 import 'export_preferences.dart';
 import 'extensions/extension_service.dart';
 import 'hook_payloads.dart';
+import 'kiosk/kiosk_mode.dart';
 import 'settings_service.dart';
 import 'web_download.dart';
 
@@ -983,7 +984,7 @@ class ExportService {
   /// and a caller phrasing that as a destination says the files went to their
   /// own names. Everywhere else it is a path or a directory.
   Future<({String location, int count, bool namesFiles})?> saveToDisk(List<Map<String, dynamic>> files) async {
-    if (files.isEmpty) return null;
+    if (files.isEmpty || refusedInKiosk()) return null;
 
     // Android has no `file_selector` save at all — `getSaveLocation` throws
     // `UnimplementedError` there, and the raw path its directory picker
@@ -1088,7 +1089,7 @@ class ExportService {
   /// second and subsequent downloads from a page, which is a prompt the
   /// operator can answer, whereas an archive is a step they'd have to undo.
   Future<void> downloadFiles(List<Map<String, dynamic>> files) async {
-    if (files.isEmpty) return;
+    if (files.isEmpty || refusedInKiosk()) return;
     final filenames = uniqueExportFilenames(files);
     for (var i = 0; i < files.length; i++) {
       final mimeType = files[i]['mimeType'] as String?;
@@ -1168,7 +1169,7 @@ class ExportService {
   /// popover: without an anchor rect, share_plus throws a PlatformException
   /// there instead of presenting anything. Other platforms ignore it.
   Future<bool> shareFiles(List<Map<String, dynamic>> files, {Rect? sharePositionOrigin}) async {
-    if (files.isEmpty) return false;
+    if (files.isEmpty || refusedInKiosk()) return false;
     final tempDir = await getTemporaryDirectory();
     final filenames = uniqueExportFilenames(files);
     final paths = <XFile>[];

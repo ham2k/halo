@@ -11,7 +11,7 @@ import 'dart:io' show File;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_core/halo_core.dart';
-import 'package:halo_widgets/halo_widgets.dart' show haloSnackBar;
+import 'package:halo_widgets/halo_widgets.dart' show haloSnackBar, isWebPlatform;
 
 import '../views/confirm_device_dialog.dart';
 import '../views/deep_link_approval.dart';
@@ -25,6 +25,7 @@ import 'deep_link_service.dart';
 
 import 'error_reporting_service.dart';
 import 'extensions/installed_extensions.dart';
+import 'kiosk/kiosk_mode.dart';
 import 'status_bar_service.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
@@ -48,6 +49,9 @@ import 'shared_operations_service.dart';
 /// arrives.
 void listenForDeepLinks(HaLoServices services) {
   services.deepLinks.links.listen((uri) {
+    // Another app's links are its owner's way in, whichever they are. In a
+    // browser this is the page's own address, which nobody followed.
+    if (isWebPlatform ? inKioskMode : refusedInKiosk()) return;
     final install = DeepLinkService.installExtensionRequest(uri);
     if (install != null) {
       openInstallExtension(services, install);
@@ -441,6 +445,7 @@ Future<({List<Map<String, dynamic>> refs, List<String> dropped, bool loadFailed}
 /// arrives before the first frame, and dropping it silently leaves whoever
 /// clicked it with nothing at all.
 void openInstallExtension(HaLoServices services, Uri source, {int attemptsLeft = 20}) {
+  if (refusedInKiosk()) return;
   final context = navigatorKey.currentContext;
   final store = services.extensions.installed;
   if (context == null || store == null) {

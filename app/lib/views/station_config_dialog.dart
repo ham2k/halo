@@ -21,11 +21,13 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
+import '../services/kiosk/kiosk_mode.dart';
 import 'settings_view.dart';
 import 'station_panel.dart';
 
-Future<void> showStationConfigDialog(BuildContext context, HaLoServices services) {
-  return showModalPane<void>(
+Future<void> showStationConfigDialog(BuildContext context, HaLoServices services) async {
+  if (refusedInKiosk()) return;
+  await showModalPane<void>(
     context,
     title: context.t.settings.station.title,
     closeLabel: context.t.common.close,

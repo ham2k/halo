@@ -300,6 +300,9 @@ implements directly.
   contract between LoFi and HaLo for it.
   [docs/design/peer-network.md](docs/design/peer-network.md) is how devices
   find each other and which links they keep.
+- **Kiosk mode** locks this device to one operation for public use, until a
+  PIN is given. [docs/design/kiosk.md](docs/design/kiosk.md) says what a
+  visitor may do and what holds the lock.
 
 ---
 

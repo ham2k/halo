@@ -18,7 +18,7 @@
 // the native side (received in [WindowChromeService.init]). The Windows
 // (windows/runner/flutter_window.cpp) and Linux (linux/runner/
 // my_application.cc) runners serve the same channel for their chromeless
-// windows.
+// windows. Android's answers `keepOnScreen` alone (KeepOnScreenChannel.kt).
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
@@ -57,11 +57,35 @@ class WindowChromeService {
   static double? _lastReported;
   static Size? _lastMinimumSize;
 
+  /// Whether this platform can hold the app on screen at all. iOS leaves that
+  /// to Guided Access, which only a person can start, and a browser to
+  /// nobody.
+  static bool get canKeepOnScreen => !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
+
+  /// Holds the app on this device's screen, or lets it go: for kiosk mode
+  /// (docs/design/kiosk.md § Keeping the app on screen, which says how far
+  /// each platform goes).
+  ///
+  /// Refusing to quit is the app's own part of it (services/app_exit.dart);
+  /// this is the window's. Throws where the platform would not, for
+  /// [KioskMode] to tell the owner.
+  static Future<void> keepOnScreen(bool keep) async {
+    if (!canKeepOnScreen) return;
+    try {
+      await _channel.invokeMethod<void>('keepOnScreen', keep);
+      // macOS pushes this itself, since a window in full screen has to leave
+      // it first.
+      if (defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.linux) macOSWindowIsFullScreen.value = keep;
+    } on MissingPluginException {
+      // Tests/embeddings without the native handler.
+    }
+  }
+
   /// Registers the receiving end of the channel. Call once at startup.
-  /// Native pushes: macOS full-screen transitions (feed halo_widgets'
-  /// [macOSWindowIsFullScreen] so the header drops the traffic-light
-  /// clearance while the buttons live in the system's auto-hiding titlebar
-  /// overlay) and Windows/Linux maximize state (feeds
+  /// Native pushes: macOS full-screen transitions, a kiosk's hold on the
+  /// screen among them (feed halo_widgets' [macOSWindowIsFullScreen] so the
+  /// header drops the traffic-light clearance while the buttons live in the
+  /// system's auto-hiding titlebar overlay, or nowhere) and Windows/Linux maximize state (feeds
   /// [windowsWindowIsMaximized] for the caption buttons' maximize/restore
   /// glyph).
   static void init() {

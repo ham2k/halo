@@ -29,6 +29,10 @@
 // the recording. Every pick and edit applies as it is made, and deleting a
 // set — its recordings with it — asks first.
 //
+// In kiosk mode the pick of a set, the labels and the words stay, since a reset
+// puts those back; recording, the words' own recordings, a name kept on the
+// radio and the folder of files do not (docs/design/kiosk.md § The keyers).
+//
 // With no radio that can play, the rows stay editable and the buttons are
 // gone: a label is worth setting before the rig is on the desk.
 
@@ -195,7 +199,7 @@ class _VoiceMessagesPane extends StatelessWidget {
                             // The recordings messages are said with, first: saying
                             // words, they are what every message here is made of.
                             // One set for every radio, as the computer's recordings are.
-                            if (fromComputer && keyer.saysWords)
+                            if (fromComputer && keyer.saysWords && !services.kiosk.active)
                               ListTile(
                                 leading: const Icon(MdiIcons.alphabetical),
                                 title: Text(context.t.settings.radio.voiceWords.title),
@@ -290,6 +294,8 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
   /// Whether the message is one of an extension's set — shown, played,
   /// never changed: not its label, its words, nor a recording.
   bool get _offered => widget.services.cat.keyer(widget.radio).voiceMessagesFromComputer && isOfferedSetId(widget.services.settings.voiceMessageSetId);
+
+  bool get _kiosk => widget.services.kiosk.active;
 
   /// Whether this message can be said from the operator's words: this
   /// radio's recordings on this computer, said with words too.
@@ -501,6 +507,11 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
         // Said with the operator's words, the message plays no recording of
         // its own: one recorded now would never be heard.
         final saidWithWords = _voiceable && _template.text.trim().isNotEmpty;
+        // Not the operator's to name while the audio is a peer's: the label
+        // describes THAT radio's recording, and one typed here would be saved
+        // against this station's own memories, which are not what the row above
+        // is showing. Nor a kiosk visitor's while the radio keeps the name.
+        final namesIt = keyer.voiceMessagesAreLocal && !_offered && !(_kiosk && keyer.voiceMessagesNamedOnRadio);
         return HaloDialog(
           title: Text(m.messageTitle(n: widget.n)),
           contentPadding: EdgeInsets.zero,
@@ -512,12 +523,8 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
                 padding: rowInset.copyWith(top: Space.xl, bottom: Space.xl),
                 child: TextField(
                   controller: _label,
-                  // Not the operator's to name while the audio is a peer's:
-                  // the label describes THAT radio's recording, and one
-                  // typed here would be saved against this station's own
-                  // memories, which are not what the row above is showing.
-                  readOnly: !keyer.voiceMessagesAreLocal || _offered,
-                  autofocus: keyer.voiceMessagesAreLocal && !_offered,
+                  readOnly: !namesIt,
+                  autofocus: namesIt,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: poloFieldDecoration(context, m.labelField),
                   onSubmitted: (_) => _save(),
@@ -537,7 +544,7 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
                 )
               // A name typed here reaches every other client of that radio,
               // which is worth knowing before typing one.
-              else if (keyer.voiceMessagesNamedOnRadio)
+              else if (keyer.voiceMessagesNamedOnRadio && !_kiosk)
                 Padding(
                   padding: rowInset.copyWith(bottom: Space.md),
                   child: Text(m.namedOnRadio, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.8))),
@@ -564,7 +571,7 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
                       )
                     else
                       FilledButton.tonalIcon(
-                        onPressed: busy || !keyer.canRecordVoice || saidWithWords || _offered
+                        onPressed: busy || !keyer.canRecordVoice || saidWithWords || _offered || _kiosk
                             ? null
                             : () async {
                                 if (!keyerOrSay(context, widget.services, keyer, () => keyer.canRecordVoice)) return;
@@ -626,7 +633,7 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
               // know that first.
               // An extension's set takes no recordings anywhere, which the
               // read-only fields above already say.
-              if (!keyer.canRecordVoice && !_offered)
+              if (!keyer.canRecordVoice && !_offered && !_kiosk)
                 Padding(
                   padding: rowInset.copyWith(bottom: Space.xl),
                   child: Text(m.recordOnRadio, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.8))),
@@ -635,7 +642,7 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
               // — after pressing Record, or in its place on a radio whose
               // CAT records nothing — not what Record is
               // (EquipmentModel.recordingHelp).
-              if (keyer.voiceRecordingHelp != null)
+              if (keyer.voiceRecordingHelp != null && !_kiosk)
                 Padding(
                   padding: rowInset.copyWith(bottom: Space.xl),
                   child: Text.rich(
@@ -658,7 +665,7 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
           // The folder rather than the file: opening the file would play it
           // on whatever the system plays sound files with, and the folder is
           // where a sound file is put in or taken out.
-          secondary: keyer.voiceMessagesFromComputer && !_offered
+          secondary: keyer.voiceMessagesFromComputer && !_offered && !_kiosk
               ? TextButton(onPressed: () => keyer.revealVoiceMessage(widget.n), child: Text(m.openFileButton))
               : null,
           help: _voiceable

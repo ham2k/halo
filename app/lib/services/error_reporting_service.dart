@@ -450,6 +450,8 @@ class ErrorReportingService {
           ),
         ],
         persist: persist,
+        // What went wrong is news to whoever it went wrong for.
+        inKiosk: true,
       );
     }
 

@@ -84,6 +84,11 @@ class RadioService extends ChangeNotifier implements VfoStore {
   /// the operator listens, as when hunting a pileup's caller; true, Running, to where it listens,
   /// the transmitter left alone. Read at each write (the operator's `splitRunning` setting).
   bool Function() splitRunning = () => false;
+
+  /// Whether whoever is at this device may only look (docs/design/kiosk.md § What a viewer cannot
+  /// move): [setVfo] then does nothing for them, and the keyers and panes ask it too. What the
+  /// radio reports, and what another program or device asks for, goes on.
+  bool Function() viewOnly = () => false;
   final Map<String, _Tune> _tunes = {};
 
   /// Where a held report waits out its tune's hold: only a radio contradicting the tune starts
@@ -176,6 +181,8 @@ class RadioService extends ChangeNotifier implements VfoStore {
   ///
   /// A `radio` write is a report: it becomes [realVfo], and reaches [vfo]
   /// only where it does not contradict a tune still in its hold.
+  /// [elsewhere] is a tune asked for by another program or device, or settling the radio's own
+  /// knob: nobody at this screen, so [viewOnly] does not refuse it.
   /// [simplexOnly] is a report from a radio with no split: it transmits where it listens, so the
   /// report ends a split at once, with no hold to wait out.
   @override
@@ -192,7 +199,9 @@ class RadioService extends ChangeNotifier implements VfoStore {
     VfoOrigin origin = VfoOrigin.user,
     bool? listensOnB,
     bool simplexOnly = false,
+    bool elsewhere = false,
   }) {
+    if (origin != VfoOrigin.radio && !elsewhere && viewOnly()) return;
     if (simplexOnly) (txFreq, clearTxFreq) = (null, true);
     final now = realNowMillis();
     // While split, a frequency the operator, a command or a spot asks for is where to transmit

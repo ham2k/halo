@@ -63,7 +63,10 @@ class MissingPanelPane extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
-            if (key != null) ...[const SizedBox(height: Space.md), MissingExtensionAction(services: services, extensionKey: key, gainWith: gainWith)],
+            if (key != null && !services.kiosk.active) ...[
+              const SizedBox(height: Space.md),
+              MissingExtensionAction(services: services, extensionKey: key, gainWith: gainWith),
+            ],
           ],
         ),
       ),

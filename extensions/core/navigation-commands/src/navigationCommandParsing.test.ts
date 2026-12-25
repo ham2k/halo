@@ -11,7 +11,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { PLACES, availablePlaces, keywordsOf, parseGoCommand } from "./navigationCommandParsing.ts"
+import { PLACES, availablePlaces, isKioskCommand, keywordsOf, parseGoCommand } from "./navigationCommandParsing.ts"
 
 const everything = availablePlaces(["logs", "chase", "p2p"], true)
 const plain = availablePlaces([], false)
@@ -76,4 +76,10 @@ test("keywordsOf: a hidden alias is not offered", () => {
   const chase = PLACES.find((p) => p.word === "CHASE")!
   assert.ok(keywordsOf(chase, everything).includes("HUNT"))
   assert.ok(!keywordsOf(chase, plain).includes("HUNT"))
+})
+
+test("isKioskCommand: KIOSK and LOCK, and only on their own", () => {
+  // Typed in the call field, where anything it takes is not logged.
+  for (const input of ["KIOSK", "lock", " LOCK "]) assert.equal(isKioskCommand(input), true, input)
+  for (const input of ["KIOSKS", "LOCKED", "LOCK 1234", "K10SK", "UNLOCK"]) assert.equal(isKioskCommand(input), false, input)
 })

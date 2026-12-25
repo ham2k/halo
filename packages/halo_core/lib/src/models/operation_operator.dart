@@ -56,6 +56,20 @@ String operatorCallFor(Operation operation) {
   return (asQsonString(operation.localData[operatorCallKey]) ?? '').trim();
 }
 
+/// Whether [qso] was made by who is at this device's key in [operation] now.
+///
+/// A contact that names no operator was made by the station's own call, and
+/// an operation that names none is being run by it: ADIF reads a missing
+/// `OPERATOR` the same way.
+bool contactIsByOperatorOf(Qso qso, Operation operation) {
+  final now = operatorCallFor(operation).toUpperCase();
+  final then = qso.ourOperatorCall.trim().toUpperCase();
+  if (now == then) return true;
+  if (now.isNotEmpty && then.isNotEmpty) return false;
+  final station = {for (final call in operation.stationCalls) call.toUpperCase(), qso.ourCall.trim().toUpperCase()};
+  return station.contains(now.isEmpty ? then : now);
+}
+
 /// The `localData` key holding this device's position in a multi-station
 /// operation.
 const multiIdentifierKey = 'multiIdentifier';

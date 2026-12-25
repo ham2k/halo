@@ -40,9 +40,11 @@ class MemberAccessWatch extends ValueNotifier<MemberAccess?> {
   /// another account's held without a grant nothing does, as nothing of it
   /// is kept (shared-operations.md §6.3); anywhere else, the device's level
   /// on its own account, as the account data names it now.
-  bool get imports => value != null ? value.imports : _otherAccounts || accountImportsFiles(services);
+  ///
+  /// Neither for a kiosk's visitor, whatever the device may do.
+  bool get imports => !services.kiosk.active && (value != null ? value.imports : _otherAccounts || accountImportsFiles(services));
 
-  bool get exports => value.exports;
+  bool get exports => !services.kiosk.active && value.exports;
 
   /// This device's row in the operation's sharing, null when it holds none.
   SharedOperationRow? get membership => _membership;

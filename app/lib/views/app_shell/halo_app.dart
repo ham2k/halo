@@ -17,7 +17,6 @@ import '../command_dialog.dart';
 import '../command_engine.dart' show CommandTextOutcome, runCommandText;
 import '../dock_host.dart' show saveLayoutEditOnScreen;
 import '../file_open/file_router.dart' show FileDropRoot;
-import '../home_view.dart';
 import '../tester_overlay.dart';
 import '../../config/dev_bridge.dart';
 
@@ -32,6 +31,7 @@ import '../../config/navigation.dart';
 import '../../config/version.dart' show kEdition;
 import '../../services/halo_services.dart';
 import 'home_rail_state.dart';
+import 'kiosk_home.dart';
 import 'onboarding_gate.dart';
 import 'extension_upgrade_gate.dart';
 import 'release_overlay_gate.dart';
@@ -53,6 +53,7 @@ class _HaLoAppState extends State<HaLoApp> {
   // survives MaterialApp rebuilds; drives `modalBarrierIsVisible` for the
   // window-chrome mask and the bottom chrome. See navigatorObservers below.
   final _modalBarrierObserver = ModalBarrierRouteObserver();
+  final _kioskRouteGuard = KioskRouteGuard();
 
   /// Whether the ⌘K command dialog is currently up, so a second ⌘K closes it
   /// instead of opening another one over it.
@@ -376,7 +377,7 @@ class _HaLoAppState extends State<HaLoApp> {
         // runner instead.
         title: kEdition.label == null ? ham2kProductName : '$ham2kProductName (${kEdition.label})',
         navigatorKey: navigatorKey,
-        navigatorObservers: [_modalBarrierObserver, homeRouteObserver, homeRailRouteObserver],
+        navigatorObservers: [_modalBarrierObserver, homeRouteObserver, homeRailRouteObserver, _kioskRouteGuard],
         onNavigationNotification: systemBack.onNavigationNotification,
         locale: TranslationProvider.of(context).locale.formattingLocale,
         supportedLocales: formattingLocales,
@@ -386,7 +387,7 @@ class _HaLoAppState extends State<HaLoApp> {
         themeMode: widget.services.themes.themeMode,
         debugShowCheckedModeBanner: false,
         actions: haloAppActions,
-        home: HomeView(services: widget.services),
+        home: KioskHome(services: widget.services),
         builder: (context, child) {
           if (child == null) return const SizedBox.shrink();
           child = TemplateEditorScope(preview: _previewTemplate, child: child);

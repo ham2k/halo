@@ -223,7 +223,8 @@ against this operation.
   file the operator picks, up to 1 MB, and sends its text to `onEvent` as
   `{ controlId: "file", action: "file", text }`. Nothing is kept until the
   answer's `config` keeps it, so a file that is not yours is refused there,
-  in your words.
+  in your words. In [kiosk mode](commands.md#in-kiosk-mode) neither is
+  offered.
 - **`integration`** (API 36) names the `key` of an [integration](integrations.md)
   your extension registers under the same hook key, for a panel that is that
   integration's face: a scoreboard beside the poster that feeds it. In an
@@ -232,7 +233,8 @@ against this operation.
   render carries `integrationOn`, whether it is on. Switching it renders the
   panel again with `reason: "integration"`, and so does the app reading your
   integrations after a first render that went without it. Outside an
-  operation, and in Chasing, neither appears. A key that names no integration of yours, or
+  operation, and in Chasing, neither appears; in [kiosk mode](commands.md#in-kiosk-mode)
+  the section is left out and `integrationOn` still sent. A key that names no integration of yours, or
   a listener, which is the whole app's, is ignored.
 
 ### The render result's other fields

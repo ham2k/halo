@@ -10,6 +10,7 @@ import 'package:halo_core/halo_core.dart' show superModeForMode;
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
+import '../kiosk/kiosk_mode.dart' show refusedInKiosk;
 import '../midi/midi_codec.dart' show midiStepFrequency;
 import '../radio_service.dart';
 import '../status_bar_service.dart';
@@ -43,6 +44,10 @@ bool onVfoKey(KeyEvent event, {required RadioService radio, required StatusBarSe
     if (qsoLoaded) return false;
     if (_arrows.contains(event.logicalKey) && (focusInFreeText() || ArrowKeysOwner.hasFocus())) return false;
     takeKeyEvent(event);
+    if (radio.viewOnly()) {
+      if (event is KeyDownEvent) refusedInKiosk();
+      return true;
+    }
     // Said once a press: a held key's repeats would restate it each time.
     if (!stepVfoByKey(radio, vfo, up: command.up, coarse: command.coarse) && event is KeyDownEvent) {
       statusBar.setMessage(

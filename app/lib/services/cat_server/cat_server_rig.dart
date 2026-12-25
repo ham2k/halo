@@ -106,7 +106,7 @@ class StationCatServerRig implements CatServerRig {
     if (!available) return;
     if (freqKHz != null && !isTunableFrequencyKHz(freqKHz)) return;
     if (freqKHz == null && mode == null) return;
-    radio.setVfo('vfoA', freq: freqKHz, mode: mode);
+    radio.setVfo('vfoA', freq: freqKHz, mode: mode, elsewhere: true);
   }
 
   @override

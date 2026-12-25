@@ -17,6 +17,7 @@ import '../../../config/version.dart' show Edition, kEdition, kVersionName;
 import '../../../views/extension_dev_link_dialog.dart';
 import '../../error_reporting_service.dart';
 import '../../halo_services.dart';
+import '../../kiosk/kiosk_mode.dart';
 import '../extension_dev_client.dart';
 import 'extension_dev_link.dart';
 
@@ -57,6 +58,11 @@ ExtensionDevLinkRequest? _showing;
 void _prompt(ExtensionDevLink link) {
   final request = link.pendingRequest;
   if (request == null || _showing != null) return;
+  // Its owner's to answer: the question waits out the kiosk.
+  if (inKioskMode) {
+    Timer(const Duration(seconds: 2), () => _prompt(link));
+    return;
+  }
   final context = navigatorKey.currentContext;
   if (context == null) {
     // The first frame may still be building when a tool asks at launch.
