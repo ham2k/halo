@@ -4390,6 +4390,19 @@ class _Translations$settings$developer$qro extends Translations$settings$develop
 	@override String get extDevLinkWarning => 'IT RUNS UNTIL THE APP QUITS, WITH EVERYTHING AN INSTALLED EXTENSION MAY DO. ALLOW IT ONLY IF YOU STARTED IT YOURSELF.';
 	@override String get extDevLinkAllow => 'ALLOW';
 	@override String get extDevLinkDeny => 'DON\'T ALLOW';
+	@override String get extDevFolders => 'EXTENSION FOLDERS';
+	@override String get extDevFolderLink => 'LINK A FOLDER…';
+	@override String get extDevFolderLinkDescription => 'RUN AN EXTENSION FROM A FOLDER ON THIS COMPUTER, AND RELOAD IT AS YOU SAVE.';
+	@override String get extDevFolderLinkTitle => 'RUN THE EXTENSION IN THIS FOLDER?';
+	@override String extDevFolderLinkBody({required Object path}) => '${path} IS LOADED EVERY TIME THE APP STARTS WHILE DEVELOPER MODE IS ON, AND RELOADED WHEN ITS FILES CHANGE.';
+	@override String get extDevFolderLinkWarning => 'IT RUNS WITH EVERYTHING ITS MANIFEST ASKS FOR, AND NOBODY IS ASKED WHEN THAT CHANGES. LINK ONLY A FOLDER WHOSE CODE IS YOURS.';
+	@override String get extDevFolderLinkConfirm => 'LINK';
+	@override String extDevFolderLoaded({required Object name, required Object version, required Object time}) => '${name} ${version}, LOADED AT ${time}';
+	@override String get extDevFolderNotLoaded => 'NOT LOADED';
+	@override String get extDevFolderReload => 'RELOAD';
+	@override String get extDevFolderExport => 'EXPORT .H2KEXT…';
+	@override String extDevFolderExported({required Object location}) => 'SAVED TO ${location}';
+	@override String get extDevFolderUnlink => 'UNLINK';
 	@override String get catalog => 'EXTENSION CATALOG';
 	@override String get catalogSearchTracks => 'CATALOG SEARCH TRACKS';
 	@override String get catalogSearchStable => 'ONLY STABLE';
@@ -9970,6 +9983,19 @@ extension on TranslationsQro {
 			'settings.developer.extDevLinkWarning' => 'IT RUNS UNTIL THE APP QUITS, WITH EVERYTHING AN INSTALLED EXTENSION MAY DO. ALLOW IT ONLY IF YOU STARTED IT YOURSELF.',
 			'settings.developer.extDevLinkAllow' => 'ALLOW',
 			'settings.developer.extDevLinkDeny' => 'DON\'T ALLOW',
+			'settings.developer.extDevFolders' => 'EXTENSION FOLDERS',
+			'settings.developer.extDevFolderLink' => 'LINK A FOLDER…',
+			'settings.developer.extDevFolderLinkDescription' => 'RUN AN EXTENSION FROM A FOLDER ON THIS COMPUTER, AND RELOAD IT AS YOU SAVE.',
+			'settings.developer.extDevFolderLinkTitle' => 'RUN THE EXTENSION IN THIS FOLDER?',
+			'settings.developer.extDevFolderLinkBody' => ({required Object path}) => '${path} IS LOADED EVERY TIME THE APP STARTS WHILE DEVELOPER MODE IS ON, AND RELOADED WHEN ITS FILES CHANGE.',
+			'settings.developer.extDevFolderLinkWarning' => 'IT RUNS WITH EVERYTHING ITS MANIFEST ASKS FOR, AND NOBODY IS ASKED WHEN THAT CHANGES. LINK ONLY A FOLDER WHOSE CODE IS YOURS.',
+			'settings.developer.extDevFolderLinkConfirm' => 'LINK',
+			'settings.developer.extDevFolderLoaded' => ({required Object name, required Object version, required Object time}) => '${name} ${version}, LOADED AT ${time}',
+			'settings.developer.extDevFolderNotLoaded' => 'NOT LOADED',
+			'settings.developer.extDevFolderReload' => 'RELOAD',
+			'settings.developer.extDevFolderExport' => 'EXPORT .H2KEXT…',
+			'settings.developer.extDevFolderExported' => ({required Object location}) => 'SAVED TO ${location}',
+			'settings.developer.extDevFolderUnlink' => 'UNLINK',
 			'settings.developer.catalog' => 'EXTENSION CATALOG',
 			'settings.developer.catalogSearchTracks' => 'CATALOG SEARCH TRACKS',
 			'settings.developer.catalogSearchStable' => 'ONLY STABLE',
@@ -10398,6 +10424,8 @@ extension on TranslationsQro {
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} REMOVED THE ${layout} LAYOUT',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} CHANGED THE COLORS',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} PUT YOUR COLORS BACK',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE A SETTING',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE THE LAYOUTS',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE THE COLORS',
@@ -10411,8 +10439,6 @@ extension on TranslationsQro {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} SPENT TOO MUCH TIME IN ITS TIMERS. THEY\'RE STOPPED UNTIL THE EXTENSIONS RESTART.',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name}\'S TIMERS KEPT FAILING. THEY\'RE STOPPED UNTIL THE EXTENSIONS RESTART.',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} GOT STUCK IN A TIMER. ITS TIMERS ARE STOPPED UNTIL THE EXTENSIONS RESTART.',
-			_ => null,
-		} ?? switch (path) {
 			'gpsFollower.noPermissionTitle' => 'LIVE GPS LOCATION IS PAUSED',
 			'gpsFollower.noPermission' => 'THIS DEVICE LOCATION CANNOT BE DETERMINED. ALLOW LOCATION ACCESS TO KEEP THE OPERATION\'S LOCATION LIVE.',
 			'operationLocationScreen.title' => 'OPERATION LOCATION',

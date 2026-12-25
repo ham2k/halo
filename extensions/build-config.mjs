@@ -118,6 +118,10 @@ export const builtInSharedDependencies = Object.fromEntries(sharedPackages.map((
 // core: always enabled, never listed in the panel.
 export const bundles = [
   { key: "kernel", entry: "sdk/src/kernel.ts", kind: "kernel" },
+  // The SDK the app puts into a bundle whose index.js imports it by name
+  // (docs/extensions/plain-scripts.md). Built as every extension is, so it
+  // reaches the shared libraries and the timers the same way.
+  { key: "sdk", entry: "sdk/src/appSdk.ts", kind: "sdk" },
   { key: "adif", entry: "core/adif/src/index.ts", kind: "extension" },
   { key: "scoring", entry: "core/scoring/src/index.ts", kind: "extension" },
   { key: "lookups", entry: "core/lookups/src/index.ts", kind: "extension" },
@@ -277,6 +281,8 @@ export function buildOptionsFor(bundle, { hostSharedVersions, outfile }) {
       camelcase: join(root, "shims/camelcase.ts"),
     },
     ...(isKernel ? { define: { __SHARED_VERSIONS__: JSON.stringify(hostSharedVersions) } } : {}),
+    // The name the app's loader reads the copy's exports from.
+    ...(bundle.kind === "sdk" ? { globalName: "__h2kSdk" } : {}),
     metafile: true,
   })
 }

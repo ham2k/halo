@@ -533,6 +533,9 @@ async function fakePackage(root: string, name: string, source: string, extra: Re
 /// checkout's imports in the checkout.
 async function projectBesideInstalledSdk() {
   const dir = await project("ONE", manifestFor({ api: H2KEXT_API_VERSION + 1 }))
+  // What says the SDK in node_modules is this project's choice: without it
+  // the tools build with the one they bring.
+  await writeFile(join(dir, "package.json"), JSON.stringify({ dependencies: { "@ham2k/extension-sdk": "^1.0.0" } }))
   await fakePackage(
     dir,
     "@ham2k/extension-sdk",

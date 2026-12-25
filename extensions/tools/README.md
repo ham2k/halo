@@ -115,7 +115,10 @@ npx h2kext-pack build -o my-extension.h2kext
 ```
 
 Packages a directory holding a built `index.js`, a `manifest.json` and an
-optional `assets/`. It packages; it does not compile.
+optional `assets/`. It packages; it does not compile. The one `index.js` it
+builds first is one written by hand, in a folder of two files with nothing
+installed: `npx @ham2k/extension-tools pack .` there writes the bundle, and
+`npx @ham2k/extension-tools dev` serves it.
 
 It reports every problem at once, and refuses what would install cleanly and
 then misbehave where you cannot see it. Extension keys are `<callsign>-<name>`

@@ -10072,6 +10072,45 @@ class Translations$settings$developer$en {
 	/// en: 'Don't Allow'
 	String get extDevLinkDeny => 'Don\'t Allow';
 
+	/// en: 'Extension Folders'
+	String get extDevFolders => 'Extension Folders';
+
+	/// en: 'Link a Folder…'
+	String get extDevFolderLink => 'Link a Folder…';
+
+	/// en: 'Run an extension from a folder on this computer, and reload it as you save.'
+	String get extDevFolderLinkDescription => 'Run an extension from a folder on this computer, and reload it as you save.';
+
+	/// en: 'Run the extension in this folder?'
+	String get extDevFolderLinkTitle => 'Run the extension in this folder?';
+
+	/// en: '${path} is loaded every time the app starts while Developer Mode is on, and reloaded when its files change.'
+	String extDevFolderLinkBody({required Object path}) => '${path} is loaded every time the app starts while Developer Mode is on, and reloaded when its files change.';
+
+	/// en: 'It runs with everything its manifest asks for, and nobody is asked when that changes. Link only a folder whose code is yours.'
+	String get extDevFolderLinkWarning => 'It runs with everything its manifest asks for, and nobody is asked when that changes. Link only a folder whose code is yours.';
+
+	/// en: 'Link'
+	String get extDevFolderLinkConfirm => 'Link';
+
+	/// en: '${name} ${version}, loaded at ${time}'
+	String extDevFolderLoaded({required Object name, required Object version, required Object time}) => '${name} ${version}, loaded at ${time}';
+
+	/// en: 'Not loaded'
+	String get extDevFolderNotLoaded => 'Not loaded';
+
+	/// en: 'Reload'
+	String get extDevFolderReload => 'Reload';
+
+	/// en: 'Export .h2kext…'
+	String get extDevFolderExport => 'Export .h2kext…';
+
+	/// en: 'Saved to ${location}'
+	String extDevFolderExported({required Object location}) => 'Saved to ${location}';
+
+	/// en: 'Unlink'
+	String get extDevFolderUnlink => 'Unlink';
+
 	/// en: 'Extension Catalog'
 	String get catalog => 'Extension Catalog';
 
@@ -18083,6 +18122,19 @@ extension on Translations {
 			'settings.developer.extDevLinkWarning' => 'It runs until the app quits, with everything an installed extension may do. Allow it only if you started it yourself.',
 			'settings.developer.extDevLinkAllow' => 'Allow',
 			'settings.developer.extDevLinkDeny' => 'Don\'t Allow',
+			'settings.developer.extDevFolders' => 'Extension Folders',
+			'settings.developer.extDevFolderLink' => 'Link a Folder…',
+			'settings.developer.extDevFolderLinkDescription' => 'Run an extension from a folder on this computer, and reload it as you save.',
+			'settings.developer.extDevFolderLinkTitle' => 'Run the extension in this folder?',
+			'settings.developer.extDevFolderLinkBody' => ({required Object path}) => '${path} is loaded every time the app starts while Developer Mode is on, and reloaded when its files change.',
+			'settings.developer.extDevFolderLinkWarning' => 'It runs with everything its manifest asks for, and nobody is asked when that changes. Link only a folder whose code is yours.',
+			'settings.developer.extDevFolderLinkConfirm' => 'Link',
+			'settings.developer.extDevFolderLoaded' => ({required Object name, required Object version, required Object time}) => '${name} ${version}, loaded at ${time}',
+			'settings.developer.extDevFolderNotLoaded' => 'Not loaded',
+			'settings.developer.extDevFolderReload' => 'Reload',
+			'settings.developer.extDevFolderExport' => 'Export .h2kext…',
+			'settings.developer.extDevFolderExported' => ({required Object location}) => 'Saved to ${location}',
+			'settings.developer.extDevFolderUnlink' => 'Unlink',
 			'settings.developer.catalog' => 'Extension Catalog',
 			'settings.developer.catalogSearchTracks' => 'Catalog Search Tracks',
 			'settings.developer.catalogSearchStable' => 'Only Stable',
@@ -18511,6 +18563,8 @@ extension on Translations {
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',
@@ -18524,8 +18578,6 @@ extension on Translations {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} spent too much time in its timers. They\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name}\'s timers kept failing. They\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} got stuck in a timer. Its timers are stopped until the extensions restart.',
-			_ => null,
-		} ?? switch (path) {
 			'gpsFollower.noPermissionTitle' => 'Live GPS location is paused',
 			'gpsFollower.noPermission' => 'This device location cannot be determined. Allow location access to keep the operation\'s location live.',
 			'operationLocationScreen.title' => 'Operation Location',

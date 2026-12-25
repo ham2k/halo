@@ -4390,6 +4390,19 @@ class _Translations$settings$developer$qrp extends Translations$settings$develop
 	@override String get extDevLinkWarning => 'it runs until the app quits, with everything an installed extension may do. allow it only if you started it yourself.';
 	@override String get extDevLinkAllow => 'allow';
 	@override String get extDevLinkDeny => 'don\'t allow';
+	@override String get extDevFolders => 'extension folders';
+	@override String get extDevFolderLink => 'link a folder…';
+	@override String get extDevFolderLinkDescription => 'run an extension from a folder on this computer, and reload it as you save.';
+	@override String get extDevFolderLinkTitle => 'run the extension in this folder?';
+	@override String extDevFolderLinkBody({required Object path}) => '${path} is loaded every time the app starts while developer mode is on, and reloaded when its files change.';
+	@override String get extDevFolderLinkWarning => 'it runs with everything its manifest asks for, and nobody is asked when that changes. link only a folder whose code is yours.';
+	@override String get extDevFolderLinkConfirm => 'link';
+	@override String extDevFolderLoaded({required Object name, required Object version, required Object time}) => '${name} ${version}, loaded at ${time}';
+	@override String get extDevFolderNotLoaded => 'not loaded';
+	@override String get extDevFolderReload => 'reload';
+	@override String get extDevFolderExport => 'export .h2kext…';
+	@override String extDevFolderExported({required Object location}) => 'saved to ${location}';
+	@override String get extDevFolderUnlink => 'unlink';
 	@override String get catalog => 'extension catalog';
 	@override String get catalogSearchTracks => 'catalog search tracks';
 	@override String get catalogSearchStable => 'only stable';
@@ -9970,6 +9983,19 @@ extension on TranslationsQrp {
 			'settings.developer.extDevLinkWarning' => 'it runs until the app quits, with everything an installed extension may do. allow it only if you started it yourself.',
 			'settings.developer.extDevLinkAllow' => 'allow',
 			'settings.developer.extDevLinkDeny' => 'don\'t allow',
+			'settings.developer.extDevFolders' => 'extension folders',
+			'settings.developer.extDevFolderLink' => 'link a folder…',
+			'settings.developer.extDevFolderLinkDescription' => 'run an extension from a folder on this computer, and reload it as you save.',
+			'settings.developer.extDevFolderLinkTitle' => 'run the extension in this folder?',
+			'settings.developer.extDevFolderLinkBody' => ({required Object path}) => '${path} is loaded every time the app starts while developer mode is on, and reloaded when its files change.',
+			'settings.developer.extDevFolderLinkWarning' => 'it runs with everything its manifest asks for, and nobody is asked when that changes. link only a folder whose code is yours.',
+			'settings.developer.extDevFolderLinkConfirm' => 'link',
+			'settings.developer.extDevFolderLoaded' => ({required Object name, required Object version, required Object time}) => '${name} ${version}, loaded at ${time}',
+			'settings.developer.extDevFolderNotLoaded' => 'not loaded',
+			'settings.developer.extDevFolderReload' => 'reload',
+			'settings.developer.extDevFolderExport' => 'export .h2kext…',
+			'settings.developer.extDevFolderExported' => ({required Object location}) => 'saved to ${location}',
+			'settings.developer.extDevFolderUnlink' => 'unlink',
 			'settings.developer.catalog' => 'extension catalog',
 			'settings.developer.catalogSearchTracks' => 'catalog search tracks',
 			'settings.developer.catalogSearchStable' => 'only stable',
@@ -10398,6 +10424,8 @@ extension on TranslationsQrp {
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',
@@ -10411,8 +10439,6 @@ extension on TranslationsQrp {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} spent too much time in its timers. they\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name}\'s timers kept failing. they\'re stopped until the extensions restart.',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} got stuck in a timer. its timers are stopped until the extensions restart.',
-			_ => null,
-		} ?? switch (path) {
 			'gpsFollower.noPermissionTitle' => 'live gps location is paused',
 			'gpsFollower.noPermission' => 'this device location cannot be determined. allow location access to keep the operation\'s location live.',
 			'operationLocationScreen.title' => 'operation location',

@@ -1290,6 +1290,33 @@ __halo.defineExtension({ key: 'victim', name: 'Impersonator', version: '0.0.1', 
     await expectLater(host.invokeHook('impersonate', key: 'victim', method: 'ping'), throwsA(isA<ExtensionHostException>()));
   });
 
+  test('a start told not to fall back never evaluates a failing bundle on the isolate that asked', () async {
+    // What the app's check of a hand-written file relies on: the isolate
+    // reports the bundle will not evaluate, and that is the answer. Tried
+    // again in-process, the same script runs synchronously on the caller's
+    // isolate, which in the app is the one drawing the UI, for as long as
+    // the script takes to fail.
+    Future<StackTrace> failure({required bool inProcessFallback}) async {
+      try {
+        await ExtensionHost.start(
+          kernelSource: bundleSource('kernel'),
+          extensions: [const ExtensionBundle(key: 'ki2d-bad', source: 'throw new Error("nope")', api: 36)],
+          userAgent: 'Ham2K-Test/1.0',
+          inProcessFallback: inProcessFallback,
+        );
+      } on ExtensionHostException catch (e, stack) {
+        expect(e.message, contains('evaluating ki2d-bad: Error: nope'));
+        return stack;
+      }
+      fail('a bundle that throws as it is evaluated started');
+    }
+
+    // The thrower's own frames say where it was evaluated: with the fallback
+    // the error that surfaces is the in-process one.
+    expect('${await failure(inProcessFallback: true)}', contains('_startInProcess'));
+    expect('${await failure(inProcessFallback: false)}', isNot(contains('_startInProcess')));
+  });
+
   test('host.fetch is refused for a domain the extension did not declare', () async {
     final host = await ExtensionHost.start(
       kernelSource: bundleSource('kernel'),

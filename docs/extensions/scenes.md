@@ -463,8 +463,9 @@ for again a minute later while the scene still shows it; any other failure
 stands. The app keeps the pictures it has shown a while, so give a picture
 that changes a new address: the one before stays in its place until the new
 one has arrived, and nothing shows there if the new one cannot be had (a
-map's image is matched by its `id`). Extensions the app has built in, and bundles
-served by `h2kext-dev`, have no `assets/` at runtime.
+map's image is matched by its `id`). Extensions the app has built in, bundles
+served by `h2kext-dev` and extensions running from a linked folder have no
+`assets/` at runtime.
 
 ## Changing a scene in place
 

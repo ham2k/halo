@@ -121,9 +121,9 @@ PNG, JPEG, GIF, WebP and SVG draw, up to 4 MB each, sized by a `#WxH`
 fragment when there is one. Anything else, an
 `https://` image above all, shows its alt text and is never requested: an
 image tag would otherwise be a request made just by the operator looking,
-outside the `domains` you declared. Extensions the app has built in, and
-bundles served by `h2kext-dev`, have no `assets/` at runtime, so only their
-`data:` images draw.
+outside the `domains` you declared. Extensions the app has built in, bundles
+served by `h2kext-dev` and extensions running from a linked folder have no
+`assets/` at runtime, so only their `data:` images draw.
 
 One-line markdown, a command's reply among it, draws no images at all:
 each shows its alt text.

@@ -129,6 +129,9 @@ Read in this order the first time:
    do, and the checklist to build against.
 7. [Packaging](packaging.md) and [Publishing](publishing.md).
 
+No Node on the machine, or an extension small enough not to want a build?
+[An extension without a build](plain-scripts.md) is two files written by hand.
+
 Writing with a coding agent? Put [AGENTS.md](agents.md) in your project. It
 is the same material, condensed for an agent that reads it before touching
 anything.
@@ -138,6 +141,7 @@ anything.
 | Page | What it covers |
 | --- | --- |
 | [Getting started](getting-started.md) | Setup, the project layout, build, pack, install, the dev server |
+| [An extension without a build](plain-scripts.md) | Two hand-written files and no Node: linking the folder in Developer settings, what a plain `index.js` can import, how the app runs it, exporting the `.h2kext` |
 | [How extensions run](concepts.md) | Sandbox, bundles, activation, hooks, host calls, storage, budgets, API levels |
 | [The manifest](manifest.md) | Every manifest field; grants; relevance; settings placement; the packer's rules |
 | [The host API](host.md) | Every `host.*` call, the hook context, the in-runtime `hooks.*` calls, the budgets |

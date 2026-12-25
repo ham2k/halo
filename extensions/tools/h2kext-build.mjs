@@ -13,19 +13,36 @@
 //
 // Ships beside the packer, in `@ham2k/extension-tools`, because both read the
 // FORMAT — the API version, the manifest's entry names, the list of libraries
-// the host carries. Neither depends on the SDK an extension imports, so the
-// runtime package stays free of any build-time surface.
+// the host carries. Neither imports the SDK, so the runtime package stays free
+// of any build-time surface; this package depends on it only to have one to
+// build into a folder that installed none ([carriedSdkFor]).
 //
 // The repo's own build uses it too, on the same terms, which is what keeps the
 // path a third party takes from being the untested one.
 
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync, realpathSync } from "node:fs"
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { dirname, join, resolve } from "node:path"
+import { dirname, isAbsolute, join, resolve, sep } from "node:path"
 import vm from "node:vm"
 
-import { H2KEXT_API_VERSION, HALO_GLOBAL_API_VERSION, MANIFEST_ENTRY, TIMERS_API_VERSION, aboutProblem, sharedModulesFor } from "./h2kext.mjs"
+import {
+  BUNDLE_ENTRY,
+  H2KEXT_API_VERSION,
+  HALO_GLOBAL_API_VERSION,
+  MANIFEST_ENTRY,
+  SCAFFOLD_SHARED_DEPENDENCIES,
+  TIMERS_API_VERSION,
+  aboutProblem,
+  findSharedModuleReferences,
+  sharedModulesFor,
+} from "./h2kext.mjs"
+
+/// The name an extension imports the SDK by.
+const SDK_PACKAGE = "@ham2k/extension-sdk"
+
+/// The scaffold's entry point, and what a build starts from when none is named.
+const SCAFFOLD_ENTRY = "src/index.ts"
 
 /// What an extension's own `build.mjs` says, for everything that has to write
 /// one: `h2kext-init`'s scaffold, and the samples the SDK ships.
@@ -100,7 +117,10 @@ function installedVersionOf(pkg, fromDir) {
   }
 }
 
-export function sharedModulesPlugin({ sharedDependencies = {}, api = H2KEXT_API_VERSION, inline = [] } = {}) {
+/// [sdkDir] is where the SDK a build brought keeps its files ([carriedSdkFor]).
+/// What those files import is taken from the host without the manifest saying
+/// so, because the build declares it in the manifest it writes.
+export function sharedModulesPlugin({ sharedDependencies = {}, api = H2KEXT_API_VERSION, inline = [], sdkDir = null } = {}) {
   const offered = sharedModulesFor(api)
   const declared = Object.keys(sharedDependencies)
 
@@ -141,22 +161,25 @@ export function sharedModulesPlugin({ sharedDependencies = {}, api = H2KEXT_API_
       // to return null would hand it back to the very resolution this exists
       // to intercept.
       if (undeclared.length) {
-        build.onResolve({ filter: matcherFor(undeclared) }, (args) => ({
-          // The fix goes in `text`, not in a `notes` entry: a note reaches
-          // esbuild's pretty printer and nothing else, so a build script that
-          // catches the error — or runs at logLevel 'silent' — shows the
-          // author the complaint with the answer stripped off.
-          errors: [
-            {
-              text:
-                `'${args.path}' is provided by the Ham2K extension host, but this bundle does not declare it. ` +
-                `Add it to "sharedDependencies" in ${MANIFEST_ENTRY} with the version range you work with ` +
-                `(e.g. {${JSON.stringify(args.path)}: "^${installedVersionOf(args.path, args.resolveDir) ?? "1.0.0"}"}), ` +
-                `or pass inline: [${JSON.stringify(args.path)}] ` +
-                "to ship your own copy — which is how you use a version the host does not provide.",
-            },
-          ],
-        }))
+        build.onResolve({ filter: matcherFor(undeclared) }, (args) => {
+          if (sdkDir && args.importer.startsWith(sdkDir)) return { path: args.path, namespace: "ham2k-shared-module" }
+          return {
+            // The fix goes in `text`, not in a `notes` entry: a note reaches
+            // esbuild's pretty printer and nothing else, so a build script that
+            // catches the error — or runs at logLevel 'silent' — shows the
+            // author the complaint with the answer stripped off.
+            errors: [
+              {
+                text:
+                  `'${args.path}' is provided by the Ham2K extension host, but this bundle does not declare it. ` +
+                  `Add it to "sharedDependencies" in ${MANIFEST_ENTRY} with the version range you work with ` +
+                  `(e.g. {${JSON.stringify(args.path)}: "^${installedVersionOf(args.path, args.resolveDir) ?? "1.0.0"}"}), ` +
+                  `or pass inline: [${JSON.stringify(args.path)}] ` +
+                  "to ship your own copy — which is how you use a version the host does not provide.",
+              },
+            ],
+          }
+        })
       }
 
       build.onLoad({ filter: /.*/, namespace: "ham2k-shared-module" }, (args) => ({
@@ -276,6 +299,88 @@ function sdkTimersFile(fromDir) {
   }
 }
 
+/// What a build of [dir] starts from when no entry is named: the scaffold's
+/// `src/index.ts`, or the `index.js` of a folder written by hand, which has
+/// no `src` (docs/extensions/plain-scripts.md).
+export function defaultEntryFor(dir) {
+  return !existsSync(join(dir, SCAFFOLD_ENTRY)) && existsSync(join(dir, BUNDLE_ENTRY)) ? BUNDLE_ENTRY : SCAFFOLD_ENTRY
+}
+
+/// The SDK this package brings for a folder that asked for none: a
+/// `manifest.json` and an `index.js` with no `package.json` beside them, or
+/// one that does not name the SDK. Null when the folder's own `package.json`
+/// names it, which is then the one to build with.
+///
+/// Asked of what the project says it depends on, not of what is installed:
+/// this package depends on the SDK, so installing the tools beside two
+/// hand-written files puts an SDK in their `node_modules` that their author
+/// never chose.
+///
+/// Its `sharedDependencies` are the libraries that SDK takes from the app, at
+/// the ranges a scaffolded project declares them. Whoever chose the SDK
+/// declares them: the author of a project that named one, and here the
+/// build, in the manifest it writes ([withCarriedSdk]).
+export function carriedSdkFor(dir) {
+  if (projectNamesSdk(dir)) return null
+  const own = createRequire(import.meta.url)
+  try {
+    const entry = own.resolve(SDK_PACKAGE)
+    return {
+      version: own(`${SDK_PACKAGE}/package.json`).version,
+      alias: { [SDK_PACKAGE]: entry },
+      timers: own.resolve(`${SDK_PACKAGE}/timers`),
+      // esbuild names an importer by its real path.
+      dir: dirname(realpathSync(entry)) + sep,
+      sharedDependencies: SCAFFOLD_SHARED_DEPENDENCIES,
+    }
+  } catch (e) {
+    // None to bring is not this function's failure to report: a bundle that
+    // imports the SDK then fails at that import, and one that imports none
+    // builds as it always did.
+    if (e.code === "MODULE_NOT_FOUND") return null
+    throw e
+  }
+}
+
+/// Whether the `package.json` nearest [dir], its own or a parent's, names the
+/// SDK among its dependencies.
+function projectNamesSdk(dir) {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    let pkg
+    try {
+      pkg = JSON.parse(readFileSync(join(at, "package.json"), "utf8"))
+    } catch (e) {
+      // A file that is there and cannot be read is the project's to fix, and
+      // not a reason to build it with another SDK than the one it may name.
+      if (e.code !== "ENOENT" && e.code !== "ENOTDIR") throw new BuildError(`could not read ${join(at, "package.json")}: ${e.message}`)
+      if (dirname(at) === at) return false
+      continue
+    }
+    return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some((field) => pkg?.[field]?.[SDK_PACKAGE] !== undefined)
+  }
+}
+
+/// [manifest] as the bundle [bundleSource], built with the [carried] SDK,
+/// ships it: declaring each library the bundle takes from the app that the
+/// author did not declare, which are that SDK's. [manifest] itself, the same
+/// object, when there is nothing to add.
+export function withCarriedSdk(manifest, carried, bundleSource) {
+  const declared = manifest.sharedDependencies ?? {}
+  // Anything but a list of ranges is the packer's to refuse.
+  if (typeof declared !== "object" || Array.isArray(declared)) return manifest
+  const taken = findSharedModuleReferences(bundleSource)
+    .filter((pkg) => !(pkg in declared))
+    .sort()
+  if (!taken.length) return manifest
+  const unknown = taken.filter((pkg) => !(pkg in carried.sharedDependencies))
+  if (unknown.length) {
+    throw new BuildError(
+      `${SDK_PACKAGE} ${carried.version} takes ${unknown.join(", ")} from the app, which these tools have no range to declare for. Update @ham2k/extension-tools.`,
+    )
+  }
+  return { ...manifest, sharedDependencies: { ...declared, ...Object.fromEntries(taken.map((pkg) => [pkg, carried.sharedDependencies[pkg]])) } }
+}
+
 /// The esbuild options a Ham2K extension bundle is built with.
 ///
 /// Everything here is a requirement of the runtime rather than a preference:
@@ -289,9 +394,14 @@ function sdkTimersFile(fromDir) {
 /// own timers. [timers] names the file to inject when the SDK is not the
 /// package the caller's directory resolves, and `false` injects nothing — the
 /// kernel, which IS the implementation.
-export function buildOptionsFor({ entry, outfile, manifest = {}, dir = process.cwd(), alias = {}, inline = [], timers, ...rest } = {}) {
+///
+/// [carriedSdk] is the SDK to build with when [dir] installed none
+/// ([carriedSdkFor]): the bundle's import of the SDK resolves to it, and its
+/// timers are the ones injected.
+export function buildOptionsFor({ entry, outfile, manifest = {}, dir = process.cwd(), alias = {}, inline = [], timers, carriedSdk = null, ...rest } = {}) {
   const liquid = liquidBrowserBuild(dir)
-  const timersFile = timers !== false && (manifest.api ?? H2KEXT_API_VERSION) >= TIMERS_API_VERSION ? (timers ?? sdkTimersFile(dir)) : null
+  const timersFile =
+    timers !== false && (manifest.api ?? H2KEXT_API_VERSION) >= TIMERS_API_VERSION ? (timers ?? carriedSdk?.timers ?? sdkTimersFile(dir)) : null
   return {
     entryPoints: [entry],
     ...(outfile ? { outfile } : { write: false }),
@@ -304,10 +414,11 @@ export function buildOptionsFor({ entry, outfile, manifest = {}, dir = process.c
     ...rest,
     alias: {
       ...(liquid ? { liquidjs: liquid } : {}),
+      ...carriedSdk?.alias,
       ...alias,
     },
     plugins: [
-      sharedModulesPlugin({ sharedDependencies: manifest.sharedDependencies, api: manifest.api, inline }),
+      sharedModulesPlugin({ sharedDependencies: manifest.sharedDependencies, api: manifest.api, inline, sdkDir: carriedSdk?.dir }),
       liquidRealClockPlugin(),
       ...(rest.plugins ?? []),
     ],
@@ -324,7 +435,11 @@ export function buildOptionsFor({ entry, outfile, manifest = {}, dir = process.c
 ///
 /// [esbuild] is the caller's `build` function, passed in rather than imported
 /// so this module needs no copy of its own.
-export async function buildExtension(esbuild, { dir, entry = "src/index.ts", outDir = "build", ...rest } = {}) {
+///
+/// A folder that installed no SDK is built with the one this package brings
+/// ([carriedSdkFor]), and its manifest ships declaring that SDK's libraries.
+/// Answers the `sdk` version built in that way, or null.
+export async function buildExtension(esbuild, { dir, entry, outDir = "build", ...rest } = {}) {
   if (!dir) throw new BuildError("buildExtension needs `dir`: the extension directory holding manifest.json")
 
   let manifest
@@ -333,16 +448,18 @@ export async function buildExtension(esbuild, { dir, entry = "src/index.ts", out
   } catch (e) {
     throw new BuildError(`could not read ${join(dir, MANIFEST_ENTRY)}: ${e.message}`)
   }
+  const carriedSdk = rest.alias?.[SDK_PACKAGE] ? null : carriedSdkFor(dir)
 
-  const out = join(dir, outDir)
+  const out = isAbsolute(outDir) ? outDir : join(dir, outDir)
   await mkdir(out, { recursive: true })
 
   await esbuild(
     buildOptionsFor({
-      entry: join(dir, entry),
+      entry: join(dir, entry ?? defaultEntryFor(dir)),
       outfile: join(out, "index.js"),
       manifest,
       dir,
+      carriedSdk,
       ...rest,
     }),
   )
@@ -354,12 +471,14 @@ export async function buildExtension(esbuild, { dir, entry = "src/index.ts", out
   // built against is the manifest that ships with it. Copied rather than left
   // for the author to remember: a stale manifest beside a fresh bundle is a
   // declared dependency list that no longer describes the code. With ABOUT
-  // files it is written instead, carrying their text.
-  const shipped = await withAboutFiles(manifest, dir)
+  // files or a carried SDK it is written instead, carrying their text and
+  // its libraries.
+  const declaring = carriedSdk ? withCarriedSdk(manifest, carriedSdk, await readFile(join(out, "index.js"), "utf8")) : manifest
+  const shipped = await withAboutFiles(declaring, dir)
   if (shipped === manifest) await copyFile(join(dir, MANIFEST_ENTRY), join(out, MANIFEST_ENTRY))
   else await writeFile(join(out, MANIFEST_ENTRY), `${JSON.stringify(shipped, null, 2)}\n`)
 
-  return { outDir: out, manifest: shipped }
+  return { outDir: out, manifest: shipped, sdk: declaring === manifest ? null : carriedSdk.version }
 }
 
 /// `ABOUT.md`, and `ABOUT.<locale>.md` for a translation (`ABOUT.es.md`,

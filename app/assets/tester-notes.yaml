@@ -9,6 +9,7 @@ upcoming:
     - "New: every equipment picker ends in Add New…"
     - "New: an extension's dialogs and notices say which extension they are from"
     - "New RIT and XIT controls on the Radio panel, keys and MIDI (tell us how your radio behaves)"
+    - "New: Settings › Developer runs a hand-written extension from a linked folder"
 
 "203":
   changes:

@@ -39,6 +39,7 @@ const CARRIERS = [
   { file: "extensions/sdk/src/kernel.ts", pattern: /^const KERNEL_API_VERSION = (?<level>\d+)$/dm },
   { file: "extensions/sdk/package.json", pattern: /^ {2}"version": "1\.(?<level>\d+)\.(?<patch>\d+)",$/dm },
   { file: "extensions/tools/package.json", pattern: /^ {2}"version": "1\.(?<level>\d+)\.(?<patch>\d+)",$/dm },
+  { file: "extensions/tools/package.json", pattern: /^ {4}"@ham2k\/extension-sdk": "~1\.(?<level>\d+)\.0",$/dm },
   { file: "extensions/package-lock.json", pattern: /"name": "@ham2k\/extension-sdk",\n\s+"version": "1\.(?<level>\d+)\.(?<patch>\d+)"/d },
   { file: "extensions/sdk/README.md", pattern: /SDK 1\.(?<level>\d+) describes API (?<level2>\d+)/d },
   { file: "docs/extensions/README.md", pattern: /SDK 1\.(?<level>\d+) describes API (?<level2>\d+)/d },

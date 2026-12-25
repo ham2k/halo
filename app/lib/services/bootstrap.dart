@@ -35,6 +35,7 @@ import 'edition_keychain.dart';
 import 'hang_watchdog.dart';
 
 import 'error_reporting_service.dart';
+import 'extensions/dev_folders/extension_dev_folders_wiring.dart';
 import 'extensions/dev_link/extension_dev_link_wiring.dart';
 import 'extensions/extension_dev_client.dart' show DevServerState, devServerAtLaunch;
 import 'extensions/extension_force_disable.dart' show forceDisabledBeforeStart, keepForceDisabledFromBoot;
@@ -305,6 +306,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   listenForSharedOperationEndings(services);
   startAgentLinkWhenWanted(services);
   startExtensionDevLink(services);
+  startExtensionDevFolders(services);
   // Reads the flag rather than this branch: a null device key means storage
   // threw, but saying so out loud keeps the notice tied to the fact it reports
   // instead of to one caller's control flow.
@@ -425,6 +427,9 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
               debugPrint('[boot] HALO_EXT_DEV_SERVER $devServer: ${services.extensionDev.state.name} ${services.extensionDev.lastError ?? ''}');
             }
           }
+          // The linked folders, here for the dev server's reason: each one
+          // loaded swaps the runtime.
+          await services.extensionDevFolders?.start();
           await services.dataFiles.loadRawDataFiles();
           // Unattended (no user action prompted this): a persistent failure notice
           // here would repeat on every single offline boot.

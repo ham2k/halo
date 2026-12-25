@@ -38,9 +38,10 @@ await mkdir(dist, { recursive: true })
 /// the barrel. Nothing in the barrel imports either, so a bundled build would
 /// drop them silently; naming the entry points explicitly is what keeps that
 /// true when someone adds an import. `composable.ts` is the kernel's
-/// composition rule, which the two share and nothing else reaches, and
-/// `hookLevels.ts` is the kernel's alone.
-const notShipped = new Set(["kernel.ts", "testing.ts", "composable.ts", "hookLevels.ts"])
+/// composition rule, which the two share and nothing else reaches,
+/// `hookLevels.ts` is the kernel's alone, and `appSdk.ts` is the entry of the
+/// copy the app carries, which no author imports.
+const notShipped = new Set(["kernel.ts", "testing.ts", "composable.ts", "hookLevels.ts", "appSdk.ts"])
 
 async function shippedModules() {
   const names = await readdir(src)
@@ -169,6 +170,7 @@ await writeFile(dts, `// @ham2k/extension-sdk ${version}\n${declared}`)
 const shippedDocs = [
   "README.md",
   "getting-started.md",
+  "plain-scripts.md",
   "concepts.md",
   "manifest.md",
   "host.md",

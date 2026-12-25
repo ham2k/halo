@@ -91,6 +91,7 @@ export 'src/hook_calls.dart' show HookCalls, kBackgroundLaneWait;
 // across the app, and a bare `stringsIn` in its public surface turns any
 // same-named helper written later into an ambiguous-import error reported at
 // the use site, nowhere near the cause.
+export 'src/plain_script.dart' show PlainScriptException, assemblePlainScript, isPlainScript, kSdkPackage, plainScriptManifest;
 export 'src/retired_built_ins.dart' show kRetiredBuiltIns;
 export 'src/scoring_priority.dart'
     show Scorer, judgedVerdicts, judgesCandidate, judgesWorkedBefore, kWorkedBeforeAlerts, kWorkedBeforeNotices, refTypesOf, scorersFor, withoutWorkedBefore;
@@ -255,6 +256,13 @@ class ExtensionHost {
     required String kernelSource,
     required List<ExtensionBundle> extensions,
     bool useIsolate = true,
+
+    /// Whether a start that fails in an isolate is tried again on the
+    /// caller's. It is, for the app's runtime, which has to come up somehow.
+    /// A caller that starts an engine to find out whether a bundle evaluates
+    /// passes false: the second try evaluates the same bundle, synchronously,
+    /// on the isolate that asked, which for the app is the one drawing.
+    bool inProcessFallback = true,
     HostCallHandler? onHostCall,
     Map<String, Map<String, String>> secrets = const {},
     http.Client? httpClient,
@@ -301,6 +309,7 @@ class ExtensionHost {
           developerMode,
         );
       } catch (e) {
+        if (!inProcessFallback) rethrow;
         // Fall through to in-process mode; the spike wants to know when this
         // happens, so surface it loudly on the first log line.
         final host = await _startInProcess(

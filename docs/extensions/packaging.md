@@ -42,6 +42,9 @@ await buildExtension(build, { dir: import.meta.dirname })
 
 `buildExtension` reads `manifest.json`, compiles `src/index.ts` into
 `build/index.js`, and copies the manifest alongside, ready for the packer.
+A folder with no `@ham2k/extension-sdk` installed is built with the one the
+tools depend on, and the manifest written alongside then declares the
+libraries that SDK takes from the app.
 Its esbuild settings are requirements of the sandbox: one IIFE, because the
 sandbox evaluates a script and has no module loader; `neutral`, because
 there is no Node and no DOM; `es2020`, because that is what the engine
@@ -109,7 +112,9 @@ npx h2kext-pack build -o my-extension.h2kext
 ```
 
 The directory holds your built `index.js`, your `manifest.json` and
-optionally `assets/`. The packer packages; it does not compile. It reports
+optionally `assets/`. The packer packages; it does not compile. The one
+`index.js` it builds first is one written by hand, which has no build of its
+own: [An extension without a build](plain-scripts.md#with-node). It reports
 every problem at once rather than one per run:
 
 ```

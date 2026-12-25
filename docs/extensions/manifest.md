@@ -370,8 +370,10 @@ It also checks again what decides whether it can run the bundle and what the
 bundle may do, for the bundle no packer wrote: that `api` is there and an
 integer; that no grant, hook category, `webSockets` or protocol is declared
 under an `api` older than the level that added it; that `version` is there;
-that each field it reads has the type these pages give it; and that the file
-is under 16 MB. A hook category is held to its level when the bundle
+that each field it reads has the type these pages give it; that the file
+is under 16 MB; and that `index.js` does not start with an `import`, which
+is a hand-written file nobody exported
+([An extension without a build](plain-scripts.md)). A hook category is held to its level when the bundle
 registers it too, listed in `hooks` or not: under an older `api` the hook is
 not registered, and the log says which.
 

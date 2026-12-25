@@ -19,7 +19,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:halo_core/halo_core.dart' show HookCategories;
-import 'package:halo_extension_host/halo_extension_host.dart' show kRetiredBuiltIns;
+import 'package:halo_extension_host/halo_extension_host.dart' show isPlainScript, kRetiredBuiltIns;
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 
@@ -585,6 +585,7 @@ class InstalledExtensions {
     _checkDisplayFields(manifest);
     _checkReadable(manifest);
     _checkSharedDependencies(manifest['sharedDependencies']);
+    _checkPlainScript(archive);
     // The version the listing named is the one the bundle must carry, or the
     // provenance record would vouch for a version the catalog never served.
     if (provenance != null && manifest['version'] != provenance.version) {
@@ -761,6 +762,20 @@ class InstalledExtensions {
         'That extension asks for ${above.what}, which needs extension API ${above.level}; its manifest declares $api.',
       );
     }
+  }
+
+  /// A bundle's `index.js` is a script the engine evaluates as it is. One
+  /// that still starts with `import` declarations was never made into that:
+  /// the app does it for a folder linked in Developer settings, and writes
+  /// the result when that folder is exported (docs/extensions/plain-scripts.md).
+  void _checkPlainScript(Archive archive) {
+    final entry = archive.files.firstWhere((f) => f.isFile && f.name == kBundleEntry);
+    if (!isPlainScript(utf8.decode(entry.content as List<int>, allowMalformed: true))) return;
+    throw BundleException(
+      BundleRejection.malformed,
+      "That extension's index.js is written by hand and still has its import lines, so it is not packaged yet. "
+      'Link its folder under Settings › Developer on a computer, and export it from there.',
+    );
   }
 
   /// What the app reads from the manifest for as long as the extension stays

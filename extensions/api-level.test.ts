@@ -61,6 +61,9 @@ test("opening a level moves every place that states it, chains the shared module
   assert.match(readIn(root, "app/lib/services/extensions/installed_extensions.dart"), new RegExp(`^const kExtensionApiVersion = ${next};$`, "m"))
   assert.equal(JSON.parse(readIn(root, "extensions/sdk/package.json")).version, `1.${next}.0`)
   assert.equal(JSON.parse(readIn(root, "extensions/tools/package.json")).version, `1.${next}.0`)
+  // The tools build a folder with no SDK of its own with the one they depend
+  // on, so that dependency moves with the level or they bring the last one.
+  assert.equal(JSON.parse(readIn(root, "extensions/tools/package.json")).dependencies["@ham2k/extension-sdk"], `~1.${next}.0`)
   assert.match(readIn(root, "docs/extensions/README.md"), new RegExp(`SDK 1\\.${next} describes API ${next}`))
   assert.match(readIn(root, "extensions/tools/h2kext.mjs"), new RegExp(`^SHARED_MODULES_BY_API\\[${next}\\] = SHARED_MODULES_BY_API\\[${level}\\]$`, "m"))
   // The new row starts empty, and the check holds the level open-but-undescribed

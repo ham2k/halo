@@ -32,6 +32,10 @@ class MainFlutterWindow: NSWindow {
   private var imageClipboardChannel: FlutterMethodChannel?
 
   private var keychainChannel: FlutterMethodChannel?
+  private var folderAccessChannel: FlutterMethodChannel?
+  /// The folders a security-scoped bookmark reopened, by path, each held
+  /// until Flutter lets go of it.
+  private var openFolders: [String: URL] = [:]
 
   // The frame restored from the saved geometry, held only through the initial
   // layout. Flutter resizes the window once shortly after its first frame
@@ -175,6 +179,58 @@ class MainFlutterWindow: NSWindow {
       }
     }
     keychainChannel = keychain
+
+    // A folder the operator picked, kept across launches
+    // (folder_access.dart). The sandbox forgets a pick when the app quits;
+    // a security-scoped bookmark made while the pick is good brings the
+    // folder back, and holds it only from `open` to `close`.
+    let folderAccess = FlutterMethodChannel(
+      name: "ham2k/folder_access",
+      binaryMessenger: flutterViewController.engine.binaryMessenger)
+    folderAccess.setMethodCallHandler { [weak self] call, result in
+      let args = call.arguments as? [String: Any]
+      switch call.method {
+      case "bookmark":
+        guard let path = args?["path"] as? String else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        do {
+          let data = try URL(fileURLWithPath: path, isDirectory: true)
+            .bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+          result(data.base64EncodedString())
+        } catch {
+          result(FlutterError(code: "bookmark_failed", message: error.localizedDescription, details: nil))
+        }
+      case "open":
+        guard let encoded = args?["bookmark"] as? String, let data = Data(base64Encoded: encoded) else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        do {
+          var stale = false
+          let url = try URL(
+            resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale)
+          guard url.startAccessingSecurityScopedResource() else {
+            result(FlutterError(code: "open_failed", message: "macOS no longer lets this app into that folder", details: nil))
+            return
+          }
+          self?.openFolders.removeValue(forKey: url.path)?.stopAccessingSecurityScopedResource()
+          self?.openFolders[url.path] = url
+          result(url.path)
+        } catch {
+          result(FlutterError(code: "open_failed", message: error.localizedDescription, details: nil))
+        }
+      case "close":
+        if let path = args?["path"] as? String {
+          self?.openFolders.removeValue(forKey: path)?.stopAccessingSecurityScopedResource()
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    folderAccessChannel = folderAccess
 
     // Documents opened through Finder reach the app delegate; this is how they
     // reach Flutter. Assigning the channel also flushes anything the OS handed

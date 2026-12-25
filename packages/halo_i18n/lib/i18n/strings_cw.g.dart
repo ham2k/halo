@@ -4390,6 +4390,19 @@ class _Translations$settings$developer$cw extends Translations$settings$develope
 	@override String get extDevLinkWarning => '·· — / ·—· ··— —· ··· / ··— —· — ·· ·—·· / — ···· · / ·— ·——· ·——· / ——·— ··— ·· — ··· ——··—— / ·—— ·· — ···· / · ···— · ·—· —·—— — ···· ·· —· ——· / ·— —· / ·· —· ··· — ·— ·—·· ·—·· · —·· / · —··— — · —· ··· ·· ——— —· / —— ·— —·—— / —·· ——— ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·· — / ——— —· ·—·· —·—— / ·· ··—· / —·—— ——— ··— / ··· — ·— ·—· — · —·· / ·· — / —·—— ——— ··— ·—· ··· · ·—·· ··—· ·—·—·—';
 	@override String get extDevLinkAllow => '·— ·—·· ·—·· ——— ·——';
 	@override String get extDevLinkDeny => '—·· ——— —· ·————· — / ·— ·—·· ·—·· ——— ·——';
+	@override String get extDevFolders => '· —··— — · —· ··· ·· ——— —· / ··—· ——— ·—·· —·· · ·—· ···';
+	@override String get extDevFolderLink => '·—·· ·· —· —·— / ·— / ··—· ——— ·—·· —·· · ·—· …';
+	@override String get extDevFolderLinkDescription => '·—· ··— —· / ·— —· / · —··— — · —· ··· ·· ——— —· / ··—· ·—· ——— —— / ·— / ··—· ——— ·—·· —·· · ·—· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ·— —· —·· / ·—· · ·—·· ——— ·— —·· / ·· — / ·— ··· / —·—— ——— ··— / ··· ·— ···— · ·—·—·—';
+	@override String get extDevFolderLinkTitle => '·—· ··— —· / — ···· · / · —··— — · —· ··· ·· ——— —· / ·· —· / — ···· ·· ··· / ··—· ——— ·—·· —·· · ·—· ··——··';
+	@override String extDevFolderLinkBody({required Object path}) => '${path} / ·· ··· / ·—·· ——— ·— —·· · —·· / · ···— · ·—· —·—— / — ·· —— · / — ···· · / ·— ·——· ·——· / ··· — ·— ·—· — ··· / ·—— ···· ·· ·—·· · / —·· · ···— · ·—·· ——— ·——· · ·—· / —— ——— —·· · / ·· ··· / ——— —· ——··—— / ·— —· —·· / ·—· · ·—·· ——— ·— —·· · —·· / ·—— ···· · —· / ·· — ··· / ··—· ·· ·—·· · ··· / —·—· ···· ·— —· ——· · ·—·—·—';
+	@override String get extDevFolderLinkWarning => '·· — / ·—· ··— —· ··· / ·—— ·· — ···· / · ···— · ·—· —·—— — ···· ·· —· ——· / ·· — ··· / —— ·— —· ·· ··—· · ··· — / ·— ··· —·— ··· / ··—· ——— ·—· ——··—— / ·— —· —·· / —· ——— —··· ——— —·· —·—— / ·· ··· / ·— ··· —·— · —·· / ·—— ···· · —· / — ···· ·— — / —·—· ···· ·— —· ——· · ··· ·—·—·— / ·—·· ·· —· —·— / ——— —· ·—·· —·—— / ·— / ··—· ——— ·—·· —·· · ·—· / ·—— ···· ——— ··· · / —·—· ——— —·· · / ·· ··· / —·—— ——— ··— ·—· ··· ·—·—·—';
+	@override String get extDevFolderLinkConfirm => '·—·· ·· —· —·—';
+	@override String extDevFolderLoaded({required Object name, required Object version, required Object time}) => '${name} / ${version} ——··—— / ·—·· ——— ·— —·· · —·· / ·— — / ${time}';
+	@override String get extDevFolderNotLoaded => '—· ——— — / ·—·· ——— ·— —·· · —··';
+	@override String get extDevFolderReload => '·—· · ·—·· ——— ·— —··';
+	@override String get extDevFolderExport => '· —··— ·——· ——— ·—· — / ·—·—·— ···· ··——— —·— · —··— — …';
+	@override String extDevFolderExported({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}';
+	@override String get extDevFolderUnlink => '··— —· ·—·· ·· —· —·—';
 	@override String get catalog => '· —··— — · —· ··· ·· ——— —· / —·—· ·— — ·— ·—·· ——— ——·';
 	@override String get catalogSearchTracks => '—·—· ·— — ·— ·—·· ——— ——· / ··· · ·— ·—· —·—· ···· / — ·—· ·— —·—· —·— ···';
 	@override String get catalogSearchStable => '——— —· ·—·· —·—— / ··· — ·— —··· ·—·· ·';
@@ -9970,6 +9983,19 @@ extension on TranslationsCw {
 			'settings.developer.extDevLinkWarning' => '·· — / ·—· ··— —· ··· / ··— —· — ·· ·—·· / — ···· · / ·— ·——· ·——· / ——·— ··— ·· — ··· ——··—— / ·—— ·· — ···· / · ···— · ·—· —·—— — ···· ·· —· ——· / ·— —· / ·· —· ··· — ·— ·—·· ·—·· · —·· / · —··— — · —· ··· ·· ——— —· / —— ·— —·—— / —·· ——— ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·· — / ——— —· ·—·· —·—— / ·· ··—· / —·—— ——— ··— / ··· — ·— ·—· — · —·· / ·· — / —·—— ——— ··— ·—· ··· · ·—·· ··—· ·—·—·—',
 			'settings.developer.extDevLinkAllow' => '·— ·—·· ·—·· ——— ·——',
 			'settings.developer.extDevLinkDeny' => '—·· ——— —· ·————· — / ·— ·—·· ·—·· ——— ·——',
+			'settings.developer.extDevFolders' => '· —··— — · —· ··· ·· ——— —· / ··—· ——— ·—·· —·· · ·—· ···',
+			'settings.developer.extDevFolderLink' => '·—·· ·· —· —·— / ·— / ··—· ——— ·—·· —·· · ·—· …',
+			'settings.developer.extDevFolderLinkDescription' => '·—· ··— —· / ·— —· / · —··— — · —· ··· ·· ——— —· / ··—· ·—· ——— —— / ·— / ··—· ——— ·—·· —·· · ·—· / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ·— —· —·· / ·—· · ·—·· ——— ·— —·· / ·· — / ·— ··· / —·—— ——— ··— / ··· ·— ···— · ·—·—·—',
+			'settings.developer.extDevFolderLinkTitle' => '·—· ··— —· / — ···· · / · —··— — · —· ··· ·· ——— —· / ·· —· / — ···· ·· ··· / ··—· ——— ·—·· —·· · ·—· ··——··',
+			'settings.developer.extDevFolderLinkBody' => ({required Object path}) => '${path} / ·· ··· / ·—·· ——— ·— —·· · —·· / · ···— · ·—· —·—— / — ·· —— · / — ···· · / ·— ·——· ·——· / ··· — ·— ·—· — ··· / ·—— ···· ·· ·—·· · / —·· · ···— · ·—·· ——— ·——· · ·—· / —— ——— —·· · / ·· ··· / ——— —· ——··—— / ·— —· —·· / ·—· · ·—·· ——— ·— —·· · —·· / ·—— ···· · —· / ·· — ··· / ··—· ·· ·—·· · ··· / —·—· ···· ·— —· ——· · ·—·—·—',
+			'settings.developer.extDevFolderLinkWarning' => '·· — / ·—· ··— —· ··· / ·—— ·· — ···· / · ···— · ·—· —·—— — ···· ·· —· ——· / ·· — ··· / —— ·— —· ·· ··—· · ··· — / ·— ··· —·— ··· / ··—· ——— ·—· ——··—— / ·— —· —·· / —· ——— —··· ——— —·· —·—— / ·· ··· / ·— ··· —·— · —·· / ·—— ···· · —· / — ···· ·— — / —·—· ···· ·— —· ——· · ··· ·—·—·— / ·—·· ·· —· —·— / ——— —· ·—·· —·—— / ·— / ··—· ——— ·—·· —·· · ·—· / ·—— ···· ——— ··· · / —·—· ——— —·· · / ·· ··· / —·—— ——— ··— ·—· ··· ·—·—·—',
+			'settings.developer.extDevFolderLinkConfirm' => '·—·· ·· —· —·—',
+			'settings.developer.extDevFolderLoaded' => ({required Object name, required Object version, required Object time}) => '${name} / ${version} ——··—— / ·—·· ——— ·— —·· · —·· / ·— — / ${time}',
+			'settings.developer.extDevFolderNotLoaded' => '—· ——— — / ·—·· ——— ·— —·· · —··',
+			'settings.developer.extDevFolderReload' => '·—· · ·—·· ——— ·— —··',
+			'settings.developer.extDevFolderExport' => '· —··— ·——· ——— ·—· — / ·—·—·— ···· ··——— —·— · —··— — …',
+			'settings.developer.extDevFolderExported' => ({required Object location}) => '··· ·— ···— · —·· / — ——— / ${location}',
+			'settings.developer.extDevFolderUnlink' => '··— —· ·—·· ·· —· —·—',
 			'settings.developer.catalog' => '· —··— — · —· ··· ·· ——— —· / —·—· ·— — ·— ·—·· ——— ——·',
 			'settings.developer.catalogSearchTracks' => '—·—· ·— — ·— ·—·· ——— ——· / ··· · ·— ·—· —·—· ···· / — ·—· ·— —·—· —·— ···',
 			'settings.developer.catalogSearchStable' => '——— —· ·—·· —·—— / ··· — ·— —··· ·—·· ·',
@@ -10398,6 +10424,8 @@ extension on TranslationsCw {
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} / ·—· · —— ——— ···— · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / —·—· ——— ·—·· ——— ·—· ···',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} / ·——· ··— — / —·—— ——— ··— ·—· / —·—· ——— ·—·· ——— ·—· ··· / —··· ·— —·—· —·—',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ·— / ··· · — — ·· —· ——·',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / — ···· · / ·—·· ·— —·—— ——— ··— — ···',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— ·—·· ——— ·—· ···',
@@ -10411,8 +10439,6 @@ extension on TranslationsCw {
 			'extensionService.timersSuspendedBudget' => ({required Object name}) => '${name} / ··· ·——· · —· — / — ——— ——— / —— ··— —·—· ···· / — ·· —— · / ·· —· / ·· — ··· / — ·· —— · ·—· ··· ·—·—·— / — ···· · —·—— ·————· ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
 			'extensionService.timersSuspendedFailures' => ({required Object name}) => '${name} ·————· ··· / — ·· —— · ·—· ··· / —·— · ·——· — / ··—· ·— ·· ·—·· ·· —· ——· ·—·—·— / — ···· · —·—— ·————· ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
 			'extensionService.timersSuspendedInterrupted' => ({required Object name}) => '${name} / ——· ——— — / ··· — ··— —·—· —·— / ·· —· / ·— / — ·· —— · ·—· ·—·—·— / ·· — ··· / — ·· —— · ·—· ··· / ·— ·—· · / ··· — ——— ·——· ·——· · —·· / ··— —· — ·· ·—·· / — ···· · / · —··— — · —· ··· ·· ——— —· ··· / ·—· · ··· — ·— ·—· — ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'gpsFollower.noPermissionTitle' => '·—·· ·· ···— · / ——· ·——· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·· ··· / ·——· ·— ··— ··· · —··',
 			'gpsFollower.noPermission' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—·· ——— —·—· ·— — ·· ——— —· / —·—· ·— —· —· ——— — / —··· · / —·· · — · ·—· —— ·· —· · —·· ·—·—·— / ·— ·—·· ·—·· ——— ·—— / ·—·· ——— —·—· ·— — ·· ——— —· / ·— —·—· —·—· · ··· ··· / — ——— / —·— · · ·——· / — ···· · / ——— ·——· · ·—· ·— — ·· ——— —· ·————· ··· / ·—·· ——— —·—· ·— — ·· ——— —· / ·—·· ·· ···— · ·—·—·—',
 			'operationLocationScreen.title' => '——— ·——· · ·—· ·— — ·· ——— —· / ·—·· ——— —·—· ·— — ·· ——— —·',

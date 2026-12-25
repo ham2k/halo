@@ -8,9 +8,11 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' show min;
 
+import 'package:file_selector/file_selector.dart' show getDirectoryPath;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_widgets/halo_widgets.dart';
+import 'package:path/path.dart' as p;
 
 import '../../config/dev_bridge.dart';
 import '../../config/experiments.dart';
@@ -21,12 +23,17 @@ import '../../services/app_storage.dart';
 import '../../services/windows_url_schemes.dart';
 import '../experiments_pane.dart';
 import '../qson_import_flow.dart';
+import '../../services/export_service.dart' show ExportException;
+import '../../services/extensions/dev_folders/extension_dev_folders.dart';
+import '../../services/extensions/dev_folders/extension_dev_folders_wiring.dart';
 import '../../services/extensions/dev_link/extension_dev_link.dart';
 import '../../services/extensions/dev_link/extension_dev_link_wiring.dart';
 import '../../services/extensions/extension_dev_client.dart';
 import '../../services/extensions/installed_extensions.dart' show CatalogChannel;
 import '../../settings/settings_target_dialog.dart' show settingsSliverForTarget;
 import '../version_label.dart';
+
+part 'developer_extension_folders.dart';
 
 class DeveloperPanel extends StatelessWidget {
   final HaLoServices services;
@@ -130,6 +137,13 @@ class DeveloperPanel extends StatelessWidget {
               _ExtensionDevServerRow(services: services),
               if (services.extensionDevLink case final link?) _ExtensionDevLinkRows(link: link),
             ],
+            // Beside the other two ways an author's code gets in, and under
+            // the same switch: a linked folder runs only in Developer Mode.
+            if (settings.developerMode)
+              if (services.extensionDevFolders case final folders?) ...[
+                SectionHeader(context.t.settings.developer.extDevFolders),
+                _ExtensionDevFolderRows(services: services, folders: folders),
+              ],
             // What the Extensions panel's listing asks the catalog for. Every
             // install keeps the track it arrived on whatever this says.
             if (settings.developerMode) ...[

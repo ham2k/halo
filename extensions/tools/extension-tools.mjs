@@ -26,7 +26,7 @@ Runs h2kext-<command> with the arguments after it:
 
   init     start an extension in the current directory
   dev      serve it to a running app, rebuilding as you save
-  pack     package a built extension as a .h2kext
+  pack     package a built extension, or one written by hand, as a .h2kext
   publish  upload one to the Ham2K extension catalog`
 
 /// Runs the command [argv] names. Each command runs as its own bin does: its

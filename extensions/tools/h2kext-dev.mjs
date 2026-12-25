@@ -45,7 +45,7 @@ import { join, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import { loopbackServerUrl, parseAppChoice, startDevLink } from "./dev-link.mjs"
-import { ABOUT_FILE, buildOptionsFor, withAboutFiles } from "./h2kext-build.mjs"
+import { ABOUT_FILE, buildOptionsFor, carriedSdkFor, defaultEntryFor, withAboutFiles } from "./h2kext-build.mjs"
 import { H2KEXT_API_VERSION, indexEntryFor, MANIFEST_ENTRY, validateManifest } from "./h2kext.mjs"
 
 /// The protocol the app's dev client speaks. Bumped when the shape below
@@ -85,7 +85,7 @@ export function parseArgs(argv) {
     host: "0.0.0.0",
     port: DEFAULT_PORT,
     portGiven: false,
-    entry: "src/index.ts",
+    entry: null,
     inline: [],
     allowOrigins: [],
     app: null,
@@ -180,7 +180,7 @@ Mode on is asked to run it; point any other at one of the addresses it prints
 
   --port    the port to listen on (default ${DEFAULT_PORT}, or the next free one)
   --host    the address to bind (default 0.0.0.0, so a phone on the LAN can connect)
-  --entry   the entry point (default src/index.ts); pass what build.mjs passes
+  --entry   the entry point (default src/index.ts, or the index.js of a folder with no src); pass what build.mjs passes
   --inline  shared libraries to bundle rather than take from the app; pass what build.mjs passes
   --dir     the extension directory (default the current directory)
   --force-name  Ham2K's own extensions: waives the key convention, as h2kext-pack's does
@@ -330,7 +330,9 @@ function buildShape(manifest) {
 /// Serves one extension directory to the app. [esbuild] is the author's
 /// module (its `context` is what is used); [log] and [warn] receive every line
 /// this would print, so a caller may route them. [sdk], when given, is an SDK
-/// checkout the build uses instead of the installed one ([sdkSourceFor]).
+/// checkout the build uses instead of the installed one ([sdkSourceFor]); a
+/// folder that installed none is built with the one these tools bring
+/// ([carriedSdkFor]).
 ///
 /// Resolves once the first build has settled, built or failed, with the
 /// listening `port` (the first free one of [portFallback] more past [port]), a `url` on localhost, the LAN `addresses` to print, and
@@ -341,7 +343,7 @@ export async function createDevServer({
   host = "0.0.0.0",
   port = DEFAULT_PORT,
   portFallback = 0,
-  entry = "src/index.ts",
+  entry = null,
   inline = [],
   forceName = false,
   allowOrigins = [],
@@ -351,6 +353,8 @@ export async function createDevServer({
 }) {
   const sdkSource = sdk ? await sdkSourceFor(sdk) : null
   if (sdkSource) log(`Building against the SDK at ${sdk} (${sdkSource.version})`)
+  const carriedSdk = sdkSource ? null : carriedSdkFor(dir)
+  if (carriedSdk) log(`This folder has no @ham2k/extension-sdk installed: building with the one these tools bring (${carriedSdk.version})`)
   const manifestPath = join(dir, MANIFEST_ENTRY)
   let startManifestText
   try {
@@ -487,10 +491,11 @@ export async function createDevServer({
 
   async function startContext(manifest) {
     const options = buildOptionsFor({
-      entry: join(dir, entry),
+      entry: join(dir, entry ?? defaultEntryFor(dir)),
       manifest,
       dir,
       inline,
+      carriedSdk,
       ...(sdkSource ? { alias: sdkSource.alias, timers: sdkSource.timers } : {}),
       absWorkingDir: dir,
       // Errors must not abort the loop: an author saves broken code constantly,

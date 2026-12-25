@@ -193,7 +193,7 @@ server, and `npx @ham2k/extension-tools --help` lists the commands.
 | `--host <address>` | The address to bind; default `0.0.0.0`, every interface, so a phone on the same network can reach it. `127.0.0.1` keeps it to this machine |
 | `--app <which>` | The app to ask: `regular`, `next`, `dev`, or the port it listens on |
 | `--no-app` | Ask no app; connect from Settings instead |
-| `--entry <file>` | The entry point; default `src/index.ts` |
+| `--entry <file>` | The entry point; default `src/index.ts`, or `index.js` in a folder that has no `src/index.ts` |
 | `--inline <pkg,…>` | Shared libraries to bundle rather than take from the app, comma-separated |
 | `--dir <path>` | The extension directory; default the current one |
 | `--force-name` | Ham2K's own extensions; waives the key convention, as `h2kext-pack`'s does |

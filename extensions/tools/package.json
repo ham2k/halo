@@ -45,6 +45,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@ham2k/extension-sdk": "~1.36.0",
     "@ham2k/lib-callsigns": "^1.0.2",
     "esbuild": "^0.25.5",
     "yazl": "^3.3.1"

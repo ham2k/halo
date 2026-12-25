@@ -771,6 +771,36 @@ export function findSharedModuleReferences(source) {
   return [...new Set(hits)]
 }
 
+/// Whether [source] is an `index.js` as its author wrote it, not a build of
+/// it: its first statement is an `import` declaration, which a built bundle
+/// never starts with and the app's engine stops at. The app asks the same of
+/// a bundle it is handed, and refuses one that is.
+export function isPlainScript(source) {
+  const at = afterTrivia(source, 0)
+  if (!source.startsWith("import", at) || /[\w$]/.test(source.charAt(at + 6))) return false
+  // `import(…)` and `import.meta` are expressions, not declarations.
+  const next = source.charAt(afterTrivia(source, at + 6))
+  return next !== "(" && next !== "."
+}
+
+/// Where [source] continues at or after [from], past white space and
+/// comments. A scan, not one pattern over the whole run: a bundle ends in a
+/// long row of license comments, and a pattern that may split that row many
+/// ways takes time exponential in its length to find that none of them fits.
+function afterTrivia(source, from) {
+  let at = from
+  for (;;) {
+    if (/\s/.test(source.charAt(at))) at += 1
+    else if (source.startsWith("//", at)) {
+      const end = source.indexOf("\n", at)
+      at = end < 0 ? source.length : end
+    } else if (source.startsWith("/*", at)) {
+      const end = source.indexOf("*/", at + 2)
+      at = end < 0 ? source.length : end + 2
+    } else return at
+  }
+}
+
 /// Reads a bundle directory and returns `{manifest, files}` ready to write, or
 /// throws a [PackError] naming everything wrong with it.
 export async function readBundleDirectory(dir, { forceName = false } = {}) {
@@ -797,6 +827,11 @@ export async function readBundleDirectory(dir, { forceName = false } = {}) {
     throw new PackError(`no ${BUNDLE_ENTRY} in ${dir} — build your extension first; this packages, it does not compile`)
   }
   if (bundleSource.trim() === "") problems.push(`${BUNDLE_ENTRY}: is empty`)
+  if (isPlainScript(bundleSource)) {
+    problems.push(
+      `${BUNDLE_ENTRY}: still has its import lines, so it is not built yet, and the app refuses it as it is. Run h2kext-pack on its folder, which builds it first`,
+    )
+  }
 
   // Using the host's shared libraries is allowed, and is much the better
   // option — inlining them costs about ten times the bundle size. What is NOT

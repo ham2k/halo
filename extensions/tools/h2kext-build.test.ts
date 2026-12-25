@@ -339,7 +339,9 @@ test("an SDK too old for timers builds, but says so, rather than leaving setTime
   await mkdir(join(dir, "src"), { recursive: true })
   await writeFile(join(dir, "src/index.ts"), "globalThis.x = 1")
   await writeFile(join(dir, "manifest.json"), JSON.stringify({ key: "w7abc-t", api: 3 }))
-  // The shape of 0.6.0 on npm: a package whose `exports` has no `./timers`.
+  // The shape of 0.6.0 on npm: a package whose `exports` has no `./timers`,
+  // which the project's package.json names as its SDK.
+  await writeFile(join(dir, "package.json"), JSON.stringify({ dependencies: { "@ham2k/extension-sdk": "^0.6.0" } }))
   await mkdir(join(dir, "node_modules/@ham2k/extension-sdk"), { recursive: true })
   await writeFile(
     join(dir, "node_modules/@ham2k/extension-sdk/package.json"),
