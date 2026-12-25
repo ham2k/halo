@@ -667,8 +667,8 @@ void main() {
       await operationsB.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
-      outboxA.activeOperationUuid = op.uuid;
-      outboxB.activeOperationUuid = op.uuid;
+      outboxA.carried = {op.uuid};
+      outboxB.carried = {op.uuid};
 
       await qsosA.add(op.uuid, {
         'their': {'call': 'W1AW'},

@@ -59,6 +59,14 @@ class SharedOperationsRepository {
   /// Every shared operation this device holds a role in.
   Future<List<SharedOperationRow>> all() => db.select(db.sharedOperations).get();
 
+  /// The shared operations this device carries, open or not
+  /// (peer-network.md §5): those it owns, and those whose own row is active,
+  /// while their sharing stands.
+  Future<Set<String>> carried() async => {
+    for (final row in await all())
+      if (row.state == 'shared' && (row.role == 'owner' || (row.status == 'active' && !row.removed))) row.uuid,
+  };
+
   /// Every member row of operation [operationUuid], as the wire carries it.
   Future<List<Map<String, dynamic>>> members(String operationUuid) async {
     final rows = await (db.select(db.sharedMembers)..where((m) => m.operation.equals(operationUuid))).get();

@@ -31,7 +31,7 @@ class PeerOperationAccess {
   final PeerIntake? intake;
 
   /// The intake comes only from a recovery (§6.6), which takes from no peer
-  /// but the one that has the operation open ([PeerSession]).
+  /// but one that carries the operation ([PeerSession]).
   final bool recovery;
 }
 
@@ -59,8 +59,8 @@ class PeerAdmission {
   /// recover X, and that holds no row of X yet, any peer is taken from for
   /// records this device has never held (§6.6): that is how a replacement
   /// for a lost owner's device gets the log back from the room. It admits
-  /// nobody by itself: the session carries X only from a peer that has X
-  /// open. Once the device holds X, peers count for it by membership alone,
+  /// nobody by itself: the session carries X only from a peer that carries
+  /// X. Once the device holds X, peers count for it by membership alone,
   /// or every stranger nearby would be let in without pairing.
   Future<PeerOperationAccess> access(PeerHello peer, String operationUuid, {required String? localAccountTag, required bool confirmed}) async {
     final shared = SharedOperationsRepository(db);

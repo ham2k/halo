@@ -66,7 +66,14 @@ import 'peer_screen.dart';
 /// shared operation's join code on the air ([PeerShare]), carries its
 /// member rows ([PeerMessageType.members]), and takes a join over the link
 /// ([PeerMessageType.join]).
-const int peerProtocolVersion = 4;
+///
+/// v5: a device carries every shared operation it holds, open or not, and
+/// passes on what it merged from its peers (peer-network.md §5, §5.1).
+/// [sharing] lists what it carries, as much as the peer is served; a
+/// session serves and takes each. A v4 device holds a change to the level of the peer that sent it,
+/// not of its maker, so it would drop an editor's change a logger passed
+/// on: narrower, but the room would stay split, which no fallback may do.
+const int peerProtocolVersion = 5;
 
 /// Message types. `t` on every envelope.
 abstract final class PeerMessageType {
@@ -313,9 +320,12 @@ class PeerMessage {
     'devices': [for (final entry in entries) entry.toJson()],
   });
 
-  /// Null means "sharing nothing now" — a real state, not an error.
-  static PeerMessage sharing(String? operationUuid, {PeerShare? share}) =>
-      PeerMessage(PeerMessageType.sharing, {'operationUuid': ?operationUuid, 'share': ?share?.toJson()});
+  /// [operationUuid] is the operation open now, null for none — a real
+  /// state, not an error. [carries] is every operation the device carries
+  /// that it serves this peer (peer-network.md §5). Never in the `hello`,
+  /// which crosses before anything says what the peer may be told.
+  static PeerMessage sharing(String? operationUuid, {PeerShare? share, Set<String> carries = const {}}) =>
+      PeerMessage(PeerMessageType.sharing, {'operationUuid': ?operationUuid, if (carries.isNotEmpty) 'carries': carries.toList(), 'share': ?share?.toJson()});
 
   /// The member rows of operation [operationUuid], with the account it is
   /// shared from and its title: how a replacement for the owner's lost
@@ -601,6 +611,18 @@ class PeerMessage {
     final value = fields['operationUuid'];
     return value is String && value.isNotEmpty ? value : null;
   }
+
+  /// The operations a `sharing` names as carried, blanks and
+  /// anything not a string dropped, cut at [maxCarried].
+  Set<String> get carries {
+    final raw = fields['carries'];
+    if (raw is! List) return const {};
+    return raw.whereType<String>().where((uuid) => uuid.isNotEmpty).take(maxCarried).toSet();
+  }
+
+  /// More operations than one device carries in the field, by far: what
+  /// bounds the work a peer's declaration costs.
+  static const maxCarried = 256;
 
   /// The `events` payload, with anything malformed dropped rather than
   /// throwing — a peer that sends one unreadable entry should cost that

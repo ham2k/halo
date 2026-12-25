@@ -660,7 +660,7 @@ device and an owner's or manager's device share a peer link, LAN or BLE.
    request perhaps, does not replace it there (§6.6). A decision made later,
    on whichever device, reaches the joining device in the room's member
    rows (§6.6) the next time it meets one of the owner's devices or a
-   manager's holding it, as long as that device has the operation open;
+   manager's carrying it (peer-network.md §5);
    a removal too, which counts on its own, since a removed row takes no
    request after it. A refusal before any
    decision (code no longer current, own operation, removed) says so
@@ -995,7 +995,7 @@ a meeting, and the peer that raised it is not asked to pair, since pairing
 would hand it the radios: a pairing prompt waits a moment after a hello
 for that reason. Recover is kept for the operation, so the meeting under
 way brings the log and the member rows, each row judged by its writer, and
-any later peer that has the operation open is taken from with no question,
+any later peer that carries the operation is taken from with no question,
 for records this device has never held. A recovery takes records and
 member rows from no other peer, since any peer can claim the owner as a
 row's writer. Not now keeps nothing: the next meeting asks again.
@@ -1107,11 +1107,12 @@ stop, and an older peer's fallback being wider than the new behavior is what
 
 Holding a change to its maker's level is only sound where every device does
 it, so v4 does it on today's full mesh, where every change still comes
-straight from its maker or from a device that holds it to the same rule. The
-ring and its relaying ([peer-network.md](peer-network.md) §5) bump the
-protocol again, to v5: a ring device counts on its neighbours to pass changes
-on, which a v4 device does not. A device refuses a peer on any other
-version, as today, so devices of two versions never link.
+straight from its maker or from a device that holds it to the same rule.
+Carrying every shared operation a device holds, and relaying what it merged
+([peer-network.md](peer-network.md) §5, §5.1), is protocol v5: a device
+counts on its neighbours to pass changes on, which a v4 device does not, and
+the ring is built on it. A device refuses a peer on any other version, as
+today, so devices of two versions never link.
 
 ### 6.7 Ending, removal and the copy
 
@@ -1434,14 +1435,6 @@ until it is dismissed.
   contacts: its edits carry its old level and count on every peer, and reach
   LoFi through the owner's devices even where LoFi refused them from the
   editor's own.
-- **A decision on a join waits for the operation to be open.** Until the
-  ring carries every shared operation a device holds (peer-network.md §5),
-  a joining device hears a decision in the room only from a device that
-  has the operation open, or from LoFi.
-- **A recovery waits for the operation to be open** on the device holding
-  it, for the same reason: until the ring, a replacement for the owner's
-  lost device hears of an operation, and takes it, only from a device that
-  has it open.
 - **Changes made apart meet late.** Until two devices have exchanged rows,
   directly or through LoFi, they can show a device differently. After that,
   last write wins field by field, except that a removal sticks (§4.3), and
@@ -1519,9 +1512,9 @@ LoFi first, since HaLo has nothing to call until it exists.
    the beacon, the `hello` and the `sharing` message; `join`/`joined`; member
    rows and `sharing` before confirmation; the session state that admits a
    peer by membership; taking every new record, and holding changes to the
-   maker's level; clean merges on a member's device; and, in the same
-   version, the ring, relaying through the outbox and carrying every shared
-   operation a device holds; groups in place of per-pair pairing; and
+   maker's level; clean merges on a member's device; then, in v5, carrying
+   every shared operation a device holds and relaying through the outbox,
+   and the ring; groups in place of per-pair pairing; and
    resource rows (§6.9); the same tie rule as LoFi (§6.4)
    ([peer-network.md](peer-network.md) §5).**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**

@@ -12,9 +12,11 @@
 //     any time the session is established, latest-value-wins, never
 //     persisted, delivered through [onEphemeral].
 //   - The durable QSO/operation sync, whose two directions are INDEPENDENT
-//     (HALO-365): what this device receives follows the operation the PEER
-//     declares it is sharing, and what it sends follows its own
-//     ([setSharing] / the `sharing` message).
+//     (HALO-365): what this device receives follows the operations the PEER
+//     declares it carries, and what it sends follows its own ([setSharing] /
+//     the `sharing` message). A device carries every shared operation it
+//     holds, open or not, and the one its operator has open
+//     (peer-network.md §5); one link carries every one of them.
 //
 // What may be received or served is decided one operation at a time, by
 // [PeerAdmission] (docs/design/shared-operations.md §6.6). A shared operation
@@ -37,9 +39,11 @@
 // requiring the two declarations to match — as this once did — left a brand
 // new operation unreachable: the far side had nothing to name. Following the
 // peer's declaration instead, it pulls the operation and its log, and the
-// operator finds it in their list. It stays receive-only there until they
-// open it: the outbox only ever holds the operation this device has open, so
-// nothing is served for an operation the operator is not in.
+// operator finds it in their list. An unshared operation stays receive-only
+// there until they open it: the outbox holds it only while it is open, so
+// nothing is served for an unshared operation the operator is not in. A
+// shared one is carried whether open or not, so what this device merges of
+// it is passed on to its other peers (peer-network.md §5.1).
 //
 // The shape of a session, in order:
 //   1. Both sides send `hello`, unprompted, on connect, and each its
@@ -53,11 +57,11 @@
 //   4. Nothing flows until BOTH have — see [_maybeEstablish]. Trust is
 //      per-device and one-directional in the store, so a peer this operator
 //      welcomed must still wait to be welcomed back.
-//   5. Established. Whenever the peer names an operation it is sharing, this
-//      side asks for that operation's outbox after its own durable cursor,
+//   5. Established. For each operation the peer names as carried, this side
+//      asks for that operation's outbox after its own durable cursor,
 //      applies what comes back, and acks; the acked side sends the next
 //      batch, until there is nothing left and the session reads as caught
-//      up. A `sharing` change re-runs this against the new operation.
+//      up. A `sharing` change re-runs this against the new list.
 //   6. A side going away on purpose (quitting, or switching peer sync off)
 //      says `bye` before it closes ([leave]). The other side then knows it
 //      left rather than that the link failed, and neither reports it lost
@@ -196,6 +200,12 @@ class PeerSession {
   /// offered, and the peer is asked to pair as any other.
   final void Function(PeerSession session, String operationUuid, String? title)? onRecoveryOffered;
 
+  /// A batch from the peer was merged and acked: what this device took of it
+  /// is in its own tables now, for its outbox to pass on to its other peers
+  /// at once rather than after the debounce a local write waits for
+  /// (peer-network.md §5.1).
+  final void Function(PeerSession session)? onMerged;
+
   /// Records of a batch that kept failing, skipped so the rest of the
   /// operation could arrive (see [applyFailures]). Each is the operator's
   /// to hear of and the backend's to report.
@@ -217,6 +227,7 @@ class PeerSession {
     required this.operations,
     required this.qsos,
     String? sharedOperationUuid,
+    Set<String> carriedOperations = const {},
     PeerShare? share,
     this.localAccountTag,
     this.localDeviceTag,
@@ -232,10 +243,12 @@ class PeerSession {
     this.onEstablished,
     this.onRecoveryOffered,
     this.onRecordsSkipped,
+    this.onMerged,
     PeerApplyFailures? applyFailures,
     this.log,
   }) : applyFailures = applyFailures ?? PeerApplyFailures(),
        _localSharing = sharedOperationUuid,
+       _localCarries = carriedOperations,
        _localShare = share,
        admission = admission ?? PeerAdmission(operations.db),
        joinLimit = joinLimit ?? PeerJoinLimit();
@@ -252,12 +265,19 @@ class PeerSession {
   /// pairing prompt reads this.
   PeerHello? get peer => _peer;
 
-  /// What each side has open. [_localSharing] is the only operation this
-  /// device SERVES; [_peerSharing] is the only one it RECEIVES, whether or
-  /// not it is the same one — an operation this device has never seen can
-  /// only ever arrive under the name its owner gives it.
+  /// What each side has open, and what else it carries (peer-network.md
+  /// §5). This device SERVES what it carries ([_served]) and RECEIVES what
+  /// the peer carries ([_offered]), whether or not they are the same — an
+  /// operation this device has never seen can only ever arrive under the
+  /// name its owner gives it.
   String? _localSharing;
   String? _peerSharing;
+  Set<String> _localCarries;
+  Set<String> _peerCarries = const {};
+
+  /// The open operation counts as carried whatever the list says.
+  Set<String> get _served => {..._localCarries, ?_localSharing};
+  Set<String> get _offered => {..._peerCarries, ?_peerSharing};
 
   /// The join code this side puts on the air for [_localSharing], and the
   /// one the peer last put on the air for its own (shared-operations.md
@@ -290,26 +310,33 @@ class PeerSession {
   /// operation is then asked of [admission] on its own.
   bool get _carriesLogs => _established || _admitted;
 
-  /// Which operation this side has asked the peer for — a mirror of the
-  /// peer's declaration that outlives the catch-up itself, since the same
-  /// operation keeps arriving as live pushes afterwards. Two jobs: it
-  /// suppresses a duplicate request when nothing moved, and it is the
-  /// admission gate in [_onEvents]. Null only while the peer names nothing.
-  String? _catchUpOperation;
+  /// The operations this side has asked the peer for, each with whether a
+  /// batch of it is in train — a mirror of the peer's declaration that
+  /// outlives the catch-up itself, since the same operation keeps arriving
+  /// as live pushes afterwards. Two jobs: it suppresses a duplicate request
+  /// when nothing moved, and it is the admission gate in [_onEvents].
+  final Map<String, bool> _receiving = {};
 
-  /// The operation the PEER last asked this side for, or null. Only ever set
-  /// to something [_onCatchUp] accepted, so it names an operation this
-  /// device has open — the send direction's counterpart to
-  /// [_catchUpOperation], and what tells [_pushLocal] there is somebody
-  /// listening. A peer that never asked is not owed a live push.
-  String? _servingOperation;
+  /// The operations of [_receiving] still to be asked for, oldest first, and
+  /// the one whose catch-up is in train. One at a time: each catch-up's
+  /// first batch is a full one, and a link meeting a peer that carries many
+  /// operations would otherwise queue one per operation back to back, with
+  /// a GPS fix or a radio command behind all of them — on BLE, where a
+  /// batch is held small for exactly that, half a minute of them.
+  final List<String> _toCatchUp = [];
+  String? _catchingUp;
 
-  /// Whether each direction has a batch in train — what [_refreshSyncState]
-  /// reads. Both must be quiet for the session to read as caught up, or the
-  /// device doing the SENDING would report itself idle while it feeds the
-  /// other one a whole log.
-  bool _receiveBusy = false;
-  bool _serveBusy = false;
+  /// The operations the PEER has asked this side for, each with whether a
+  /// batch of it is in train. Only ever holds what [_onCatchUp] accepted, so
+  /// each is one this device carries — the send direction's counterpart to
+  /// [_receiving], and what tells [_pushLocal] there is somebody listening.
+  /// A peer that never asked is not owed a live push.
+  ///
+  /// Both maps' flags are what [_refreshSyncState] reads. Both directions
+  /// must be quiet for the session to read as caught up, or the device
+  /// doing the SENDING would report itself idle while it feeds the other one
+  /// a whole log.
+  final Map<String, bool> _serving = {};
 
   /// The highest outbox `seq` this side has put on the wire, per operation.
   /// An optimization only: it saves resending, but the peer's own cursor is
@@ -396,26 +423,28 @@ class PeerSession {
     await _finish(PeerSessionState.refused);
   }
 
-  /// This side's shared operation changed — to another one, or to none — or
-  /// the join code it puts on the air for it did. Announces it and
-  /// re-evaluates the sync, all without touching the link: the session
-  /// belongs to the DEVICE, and surviving an operation switch is the point
-  /// of it.
-  Future<void> setSharing(String? operationUuid, {PeerShare? share}) async {
-    if (_closed || (_localSharing == operationUuid && _localShare == share)) return;
+  /// This side's open operation changed — to another one, or to none — or
+  /// what else it carries did ([carries]; null keeps the list), or the join
+  /// code it puts on the air did. Announces it and re-evaluates the sync,
+  /// all without touching the link: the session belongs to the DEVICE, and
+  /// surviving an operation switch is the point of it.
+  Future<void> setSharing(String? operationUuid, {PeerShare? share, Set<String>? carries}) async {
+    final carried = carries ?? _localCarries;
+    final sameCarries = carried.length == _localCarries.length && carried.containsAll(_localCarries);
+    if (_closed || (_localSharing == operationUuid && sameCarries && _localShare == share)) return;
     _localShare = share;
-    if (_localSharing == operationUuid) {
-      _send(PeerMessage.sharing(operationUuid, share: share));
+    if (_localSharing == operationUuid && sameCarries) {
+      _send(PeerMessage.sharing(operationUuid, share: share, carries: _carriesSent ?? const {}));
       return;
     }
     _localSharing = operationUuid;
-    // Whatever was being served is over: the peer re-requests on hearing the
-    // change below, and until it does, a stale [_serveBusy] left over from an
-    // abandoned batch would read as a batch in train the moment this device
-    // returns to the same operation.
-    _servingOperation = null;
-    _serveBusy = false;
-    _send(PeerMessage.sharing(operationUuid, share: share));
+    _localCarries = carried;
+    // What is no longer carried is no longer served: the peer re-requests
+    // whatever it hears carried again, and until it does, a stale flag left
+    // over from an abandoned batch would read as a batch in train the moment
+    // this device carries the same operation again.
+    _serving.removeWhere((uuid, _) => !_served.contains(uuid));
+    await _enqueue(() => _sendCarries(always: true));
     await _enqueue(_syncStateChanged);
     await _enqueue(_sendMembers);
   }
@@ -538,8 +567,9 @@ class PeerSession {
         await _finish(PeerSessionState.refused);
       case PeerMessageType.sharing:
         _peerSharing = message.operationUuid;
+        _peerCarries = message.carries;
         _setPeerShare(message.share);
-        // A peer that opens an operation this device recovers carries it.
+        // A peer that carries an operation this device recovers carries it.
         if (!_admitted && !_established && await _admits()) _admitted = true;
         await _syncStateChanged();
       case PeerMessageType.members:
@@ -588,6 +618,7 @@ class PeerSession {
     // A member is not asked about: the approval that admitted it was the
     // room's decision, and pairing would hand it the radios too.
     if (_admitted) await _syncStateChanged();
+    await _sendCarries();
     await _sendMembers();
     if (_closed) return;
     final db = admission.db;
@@ -609,6 +640,7 @@ class PeerSession {
     // As at hello: a peer no longer admitted, and not paired, waits on its
     // operator. One admitted again reads as what it carries, below.
     if (!admitted && !_established) _setState(PeerSessionState.needsPairing);
+    await _sendCarries();
     await _sendMembers();
     // The rows offered with a recovery, merged once its operator said yes,
     // and let go only once merged.
@@ -617,27 +649,55 @@ class PeerSession {
       await _onMembers(offer, offered: true);
       _recoveryOffers.remove(operationUuid);
     }
-    final pending = _catchUpOperation;
-    if (pending != null && (!_carriesLogs || (await _access(pending)).intake == null)) {
-      _catchUpOperation = null;
-      _receiveBusy = false;
+    for (final pending in _receiving.keys.toList()) {
+      if (!_carriesLogs || (await _access(pending)).intake == null) _stopReceiving(pending);
     }
     await _syncStateChanged();
   }
 
-  /// What [_sendMembers] last sent, so a table change that left the rows as
-  /// they were sends nothing.
-  String? _membersSent;
+  /// What [_sendCarries] last said this side carries, or null before it said
+  /// anything.
+  Set<String>? _carriesSent;
 
-  /// The member rows of the operation this side has open, to a peer with a
-  /// part in it: a member at any status, or one of the owner's devices
-  /// (§6.6), confirmed or not, so a removal reaches a device no longer
-  /// admitted to the log. `call`, `deviceName` and `note` of rows that are
-  /// not active go only to a peer that decides on them.
+  /// Says what this side has open, and which of the operations it carries it
+  /// serves this peer: no more, since the list names shared operations, and
+  /// a stranger is told none of them, as the address book tells it none
+  /// (peer-network.md §4.5). Before the peer's hello is in, nothing is
+  /// known to be served, so the list is empty. Sent when the list changes,
+  /// or [always].
+  Future<void> _sendCarries({bool always = false}) async {
+    if (_closed) return;
+    final served = <String>{};
+    if (_peer != null) {
+      for (final operationUuid in _localCarries) {
+        if ((await _access(operationUuid)).serve) served.add(operationUuid);
+      }
+    }
+    final sent = _carriesSent;
+    if (!always && sent != null && sent.length == served.length && sent.containsAll(served)) return;
+    _carriesSent = served;
+    _send(PeerMessage.sharing(_localSharing, share: _localShare, carries: served));
+  }
+
+  /// What [_sendMembers] last sent of each operation, so a table change that
+  /// left the rows as they were sends nothing.
+  final Map<String, String> _membersSent = {};
+
+  /// The member rows of each operation this side carries.
   Future<void> _sendMembers() async {
+    for (final operationUuid in _served) {
+      await _sendMembersOf(operationUuid);
+    }
+  }
+
+  /// The member rows of operation [operationUuid], to a peer with a part in
+  /// it: a member at any status, or one of the owner's devices (§6.6),
+  /// confirmed or not, so a removal reaches a device no longer admitted to
+  /// the log. `call`, `deviceName` and `note` of rows that are not active go
+  /// only to a peer that decides on them.
+  Future<void> _sendMembersOf(String operationUuid) async {
     final peer = _peer;
-    final operationUuid = _localSharing;
-    if (peer == null || operationUuid == null || _closed) return;
+    if (peer == null || _closed) return;
     final shared = SharedOperationsRepository(admission.db);
     if (await shared.get(operationUuid) == null) return;
     final access = await _access(operationUuid);
@@ -653,8 +713,8 @@ class PeerSession {
       title: record == null ? null : shareTitleOf(record),
     );
     final encoded = jsonEncode(message.fields);
-    if (encoded == _membersSent) return;
-    _membersSent = encoded;
+    if (encoded == _membersSent[operationUuid]) return;
+    _membersSent[operationUuid] = encoded;
     _send(message);
   }
 
@@ -672,12 +732,15 @@ class PeerSession {
   }
 
   /// Whether the session carries logs with no pairing: the peer has a part
-  /// in some shared operation this device holds, or has open one this device
+  /// in some shared operation this device holds, or carries one this device
   /// recovers (§6.6), which admits only the peer holding it.
   Future<bool> _admits() async {
     if (await admission.admitsWithoutPairing(_peer!, localAccountTag: localAccountTag)) return true;
-    final open = _peerSharing;
-    return open != null && !_established && (await _access(open)).intake != null;
+    if (_established) return false;
+    for (final operationUuid in _offered) {
+      if ((await _access(operationUuid)).intake != null) return true;
+    }
+    return false;
   }
 
   /// The `members` message each recovery was offered with, held until this
@@ -826,41 +889,58 @@ class PeerSession {
     await _syncStateChanged();
   }
 
-  /// Re-derives what the RECEIVE direction should be doing from the peer's
-  /// sharing declaration. Runs on establish and on either side's `sharing`
-  /// change — this side's own change matters here only because it can turn
-  /// the session from carrying nothing into carrying something.
+  /// Re-derives what the RECEIVE direction should be doing from what the
+  /// peer carries. Runs on establish and on either side's `sharing` change —
+  /// this side's own change matters here only because it can turn the
+  /// session from carrying nothing into carrying something.
   Future<void> _syncStateChanged() async {
     if (!_carriesLogs || _closed) return;
-    final incoming = _peerSharing;
-    if (incoming == null) {
-      // Any catch-up in train is for an operation the peer has since left.
-      // Batches still in flight name their operation, so the guards in
-      // _onEvents / _onCatchUp make them harmless; the request state resets.
-      _catchUpOperation = null;
-      _receiveBusy = false;
-      _refreshSyncState();
-      return;
+    final offered = _offered;
+    // A catch-up in train for an operation the peer no longer carries ends
+    // here. Batches still in flight name their operation, so the guard in
+    // _onEvents makes them harmless.
+    for (final uuid in _receiving.keys.where((uuid) => !offered.contains(uuid)).toList()) {
+      _stopReceiving(uuid);
     }
-    if (_catchUpOperation == incoming) {
-      _refreshSyncState();
-      return;
+    for (final incoming in offered) {
+      if (_receiving.containsKey(incoming) || _closed) continue;
+      // One not admitted is skipped silently, without refusing the session:
+      // the pair stays up for ephemeral traffic and for the operations they
+      // DO share. Nothing is requested, so the guard in _onEvents drops an
+      // unsolicited batch.
+      if ((await _access(incoming)).intake == null) continue;
+      _receiving[incoming] = true;
+      _toCatchUp.add(incoming);
     }
-    if ((await _access(incoming)).intake == null) {
-      // Silently, and without refusing the session: the pair stays up for
-      // ephemeral traffic and for any operation they DO share. Nothing is
-      // requested, so the guard in _onEvents drops an unsolicited batch.
-      _catchUpOperation = null;
-      _receiveBusy = false;
-      _refreshSyncState();
-      return;
-    }
-    _catchUpOperation = incoming;
-    _receiveBusy = true;
     _refreshSyncState();
-    final peerDeviceId = _peer!.deviceId;
-    final since = await cursors.lastAppliedSeq(peerDeviceId, incoming);
-    _send(PeerMessage.catchUp(incoming, since));
+    await _nextCatchUp();
+  }
+
+  /// Asks for the next operation waiting in [_toCatchUp], unless a catch-up
+  /// is in train.
+  Future<void> _nextCatchUp() async {
+    while (_catchingUp == null && _toCatchUp.isNotEmpty && !_closed) {
+      final operationUuid = _toCatchUp.removeAt(0);
+      if (!_receiving.containsKey(operationUuid)) continue;
+      _catchingUp = operationUuid;
+      final since = await cursors.lastAppliedSeq(_peer!.deviceId, operationUuid);
+      _send(PeerMessage.catchUp(operationUuid, since));
+    }
+  }
+
+  void _stopReceiving(String operationUuid) {
+    _receiving.remove(operationUuid);
+    _toCatchUp.remove(operationUuid);
+    if (_catchingUp == operationUuid) _catchingUp = null;
+  }
+
+  /// [operationUuid]'s receive flag, set to [busy] as [_setBusy] does; a
+  /// catch-up that is done lets the next one go.
+  Future<void> _received(String operationUuid, bool busy) async {
+    _setBusy(_receiving, operationUuid, busy);
+    if (busy || _catchingUp != operationUuid) return;
+    _catchingUp = null;
+    await _nextCatchUp();
   }
 
   /// What [admission] allows for [operationUuid] with this peer — see this
@@ -868,32 +948,30 @@ class PeerSession {
   /// and on every batch, never cached for longer: a membership changes
   /// under a live session.
   ///
-  /// A recovery takes only from the peer that has the operation open, or
-  /// the rows it [offered] with the question (§6.6): without this, any
-  /// stranger nearby could write member rows into a recovered operation.
+  /// A recovery takes only from a peer that carries the operation, or the
+  /// rows it [offered] with the question (§6.6): without this, any stranger
+  /// nearby could write member rows into a recovered operation.
   Future<PeerOperationAccess> _access(String operationUuid, {bool offered = false}) async {
     final access = await admission.access(_peer!, operationUuid, localAccountTag: localAccountTag, confirmed: _established);
-    return access.recovery && !offered && _peerSharing != operationUuid ? PeerOperationAccess.none : access;
+    return access.recovery && !offered && !_offered.contains(operationUuid) ? PeerOperationAccess.none : access;
   }
 
   /// Both directions in one label. `connected` only when there is nothing to
   /// carry either way; anything in train is `syncing`; quiet with something
   /// shared is `live`.
   ///
-  /// Each busy flag counts only while its own direction is still running.
-  /// A serve interrupted mid-backlog — the operator closes the operation
-  /// between a full batch and its ack — leaves [_serveBusy] set with no ack
-  /// coming to clear it, and reading it unconditionally would pin a healthy
-  /// session at `syncing` for as long as it lives.
+  /// A flag counts only while its operation is still carried. A serve
+  /// interrupted mid-backlog — the operator closes the operation between a
+  /// full batch and its ack — would leave its flag set with no ack coming to
+  /// clear it, and reading it would pin a healthy session at `syncing` for
+  /// as long as it lives; [setSharing] drops it instead.
   void _refreshSyncState() {
     if (!_carriesLogs || _closed) return;
-    final receiving = _catchUpOperation != null;
-    final serving = _servingOperation != null && _servingOperation == _localSharing;
-    if (!receiving && !serving) {
+    if (_receiving.isEmpty && _serving.isEmpty) {
       _setState(PeerSessionState.connected);
       return;
     }
-    final busy = (receiving && _receiveBusy) || (serving && _serveBusy);
+    final busy = _receiving.containsValue(true) || _serving.containsValue(true);
     _setState(busy ? PeerSessionState.syncing : PeerSessionState.live);
   }
 
@@ -904,16 +982,21 @@ class PeerSession {
     // would show the log being read.
     if (!_carriesLogs) return;
     final operationUuid = message.operationUuid;
-    // Only the operation this side currently has open is served. A peer
-    // asking for anything else — stale, confused, or probing — gets silence,
-    // and its own _syncStateChanged re-requests when this side next opens it.
-    if (operationUuid == null || operationUuid != _localSharing) return;
+    if (operationUuid == null) return;
+    // Only what this side carries is served. A peer asking for anything else
+    // — stale, confused, or probing — is answered with nothing, a last empty
+    // batch: it asks for one operation at a time, and silence would hold up
+    // every one after this. Its own _syncStateChanged asks again when this
+    // side next says it carries it.
+    if (!_served.contains(operationUuid)) {
+      _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
+      return;
+    }
     final sinceSeq = message.intSinceSeq ?? 0;
     _lastSentSeq[operationUuid] = sinceSeq;
     // Somebody is listening: from here on, local writes push live to them,
     // whether or not they share anything back.
-    _servingOperation = operationUuid;
-    _serveBusy = true;
+    _serving[operationUuid] = true;
     _refreshSyncState();
     await _sendBatchAfter(operationUuid, sinceSeq);
   }
@@ -923,8 +1006,7 @@ class PeerSession {
     // with an empty last batch, or its request would read as one in train
     // for as long as the link lives.
     if (!(await _access(operationUuid)).serve) {
-      _servingOperation = null;
-      _serveBusy = false;
+      _serving.remove(operationUuid);
       _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
       _refreshSyncState();
       return;
@@ -932,8 +1014,7 @@ class PeerSession {
     final rows = await outbox.eventsSince(operationUuid, sinceSeq, limit: batchLimit);
     if (rows.isEmpty) {
       _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
-      _serveBusy = false;
-      _refreshSyncState();
+      _setBusy(_serving, operationUuid, false);
       return;
     }
     final decoded = [for (final row in rows) (row, _decodeRow(row.data))];
@@ -955,7 +1036,14 @@ class PeerSession {
     // again, and the peer does exactly that on ack.
     final hasMore = rows.length >= batchLimit;
     _send(PeerMessage.eventsBatch(operationUuid, payload, hasMore: hasMore));
-    _serveBusy = hasMore;
+    _setBusy(_serving, operationUuid, hasMore);
+  }
+
+  /// Sets [operationUuid]'s flag in [direction] while it is still there: a
+  /// batch that finishes after its operation was dropped must not bring it
+  /// back.
+  void _setBusy(Map<String, bool> direction, String operationUuid, bool busy) {
+    if (direction.containsKey(operationUuid)) direction[operationUuid] = busy;
     _refreshSyncState();
   }
 
@@ -976,21 +1064,19 @@ class PeerSession {
     // the same device can already tune this station's radio, and nothing
     // here authenticates anyone (see peer_protocol.dart's header). The
     // gate is against a misdirected batch, not against a hostile peer.
-    if (operationUuid == null || operationUuid != _catchUpOperation) return;
+    if (operationUuid == null || !_receiving.containsKey(operationUuid)) return;
     // Asked again for each batch, as for serving: a membership ended since
     // the request takes nothing more. Without advancing the cursor, so what
     // is dropped is asked for again from it if the peer is admitted again
     // (_membershipChanged).
     final intake = (await _access(operationUuid)).intake;
     if (intake == null) {
-      _receiveBusy = false;
-      _refreshSyncState();
+      await _received(operationUuid, false);
       return;
     }
     final events = message.events;
     if (events.isEmpty) {
-      _receiveBusy = message.hasMore;
-      _refreshSyncState();
+      await _received(operationUuid, message.hasMore);
       return;
     }
 
@@ -1057,16 +1143,16 @@ class PeerSession {
         onRecordsSkipped?.call(this, skipped);
       }
       _send(PeerMessage.ack(operationUuid, highestSeq));
-      _receiveBusy = message.hasMore;
-      _refreshSyncState();
+      await _received(operationUuid, message.hasMore);
+      onMerged?.call(this);
       return;
     }
     applyFailures.cleared(_peer!.deviceId, operationUuid);
 
     await cursors.advanceTo(_peer!.deviceId, operationUuid, highestSeq);
     _send(PeerMessage.ack(operationUuid, highestSeq));
-    _receiveBusy = message.hasMore;
-    _refreshSyncState();
+    await _received(operationUuid, message.hasMore);
+    onMerged?.call(this);
   }
 
   /// A batch that kept failing, one record at a time and in the batch's
@@ -1092,7 +1178,7 @@ class PeerSession {
   Future<void> _onAck(PeerMessage message) async {
     if (!_carriesLogs) return;
     final operationUuid = message.operationUuid;
-    if (operationUuid == null || operationUuid != _localSharing) return;
+    if (operationUuid == null || !_serving.containsKey(operationUuid)) return;
     final seq = message.intSeq ?? 0;
     if (seq > (_lastSentSeq[operationUuid] ?? 0)) _lastSentSeq[operationUuid] = seq;
     // Whatever the peer just acked may not have been everything — either the
@@ -1102,13 +1188,14 @@ class PeerSession {
 
   Future<void> _pushLocal() async {
     if (!_carriesLogs || _closed) return;
-    final operationUuid = _localSharing;
-    // Gated on the PEER having asked for this operation, not on what it
-    // shares back: the device a peer is pulling FROM sees that peer sharing
-    // nothing, and gating on a shared operation would hand it the backlog
-    // once and then never another QSO until the link dropped.
-    if (operationUuid == null || operationUuid != _servingOperation) return;
-    await _sendBatchAfter(operationUuid, _lastSentSeq[operationUuid] ?? 0);
+    // Gated on the PEER having asked for each operation, not on what it
+    // carries back: the device a peer is pulling FROM sees that peer
+    // carrying nothing, and gating on that would hand it the backlog once
+    // and then never another QSO until the link dropped.
+    for (final operationUuid in _serving.keys.toList()) {
+      if (_closed) return;
+      await _sendBatchAfter(operationUuid, _lastSentSeq[operationUuid] ?? 0);
+    }
   }
 
   Future<void> _refuse(String reason) async {

@@ -335,9 +335,9 @@ void main() {
       // catches a bump made for some other reason without one being weighed:
       // 3 is remote CAT's `radioId`, which had to bump it; 4 is shared
       // operations crossing accounts with each change held to its maker's
-      // level (shared-operations.md §6.6). Screen sharing still contributes
-      // nothing.
-      expect(peerProtocolVersion, 4);
+      // level (shared-operations.md §6.6); 5 is relaying what a device merged
+      // (peer-network.md §5.1). Screen sharing still contributes nothing.
+      expect(peerProtocolVersion, 5);
     });
   });
 

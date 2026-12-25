@@ -461,6 +461,9 @@ class PeerService extends ChangeNotifier {
   /// and `sharing` messages (`shareOnAir`), or null.
   PeerShare? _openShare;
 
+  /// What this device carries ([PeerOutbox.carried]), as its sessions say.
+  Set<String> _carried = const {};
+
   /// [_openShare] only while it is still the open operation's: between an
   /// operation switch and the apply that follows it, a beacon or hello would
   /// otherwise name one operation beside the other's code.
@@ -556,7 +559,7 @@ class PeerService extends ChangeNotifier {
   /// Serializes [_apply]. `updatePeerSharing` fires setEnabled and
   /// setOpenOperation back to back without awaiting either, and _apply has
   /// awaits (a teardown, a scan, two socket binds) between reading
-  /// `_activeOperationUuid` and assigning it — so two overlapping calls can
+  /// what is carried and assigning it — so two overlapping calls can
   /// both pass the early-return, both reach `_start`, bind a second pair of
   /// sockets over the first, and settle on whichever finishes last rather
   /// than on the latest intent.
@@ -586,23 +589,28 @@ class PeerService extends ChangeNotifier {
     final shared = _enabled ? _openOperationUuid : null;
     _openShare = shared == null ? null : await shareOnAir(db, shared);
     _follow(_openShare == null ? null : shared);
-    if (outbox.activeOperationUuid != shared) {
-      outbox.activeOperationUuid = shared;
-      if (shared != null) {
-        // Capture what the operation ALREADY holds before any peer asks.
-        // The outbox only records what a scan finds, and setting the active
-        // operation resets its watermark — so without this first scan an
+    // Every shared operation this device holds, open or not, and the open
+    // one (peer-network.md §5).
+    _carried = _enabled ? {...await SharedOperationsRepository(db).carried(), ?shared} : const {};
+    final before = outbox.carried;
+    if (!before.containsAll(_carried) || !_carried.containsAll(before)) {
+      outbox.carried = _carried;
+      if (!before.containsAll(_carried)) {
+        // Capture what a joining operation ALREADY holds before any peer
+        // asks. The outbox only records what a scan finds, and one joins
+        // with its watermark at 0 — so without this first scan an
         // operation with an existing log has nothing for a peer to catch up
         // on, and only QSOs logged from here on would ever cross.
         try {
           await outbox.scanNow();
         } catch (e, st) {
-          // Reset, so the next apply retries the capture instead of seeing
-          // "already assigned" and skipping it forever. Left assigned, a
-          // peer joining specifically to READ this log would catch up
-          // against an empty outbox with every panel reading live — and if
-          // nothing is ever logged again, that stays permanent.
-          outbox.activeOperationUuid = null;
+          // Back to what it carried, so the next apply retries the capture
+          // instead of seeing it already carried and skipping it forever.
+          // Left carried, a peer joining specifically to READ this log
+          // would catch up against an empty outbox with every panel reading
+          // live — and if nothing is ever logged again, that stays
+          // permanent.
+          outbox.carried = before;
           error = 'Could not prepare the operation for sharing: $e';
           ErrorReportingService.report(e, st, context: 'PeerService:initialScan');
         }
@@ -692,10 +700,10 @@ class PeerService extends ChangeNotifier {
     // durable sync engages or idles inside the session accordingly.
     for (final runtime in _peers.values.toList()) {
       final session = runtime.session;
-      await session?.setSharing(shared, share: _shareFor(session.link.remoteAddress, _openShare));
+      await session?.setSharing(shared, share: _shareFor(session.link.remoteAddress, _openShare), carries: _carried);
     }
     for (final session in _unidentifiedSessions.toList()) {
-      await session.setSharing(shared, share: _shareFor(session.link.remoteAddress, _openShare));
+      await session.setSharing(shared, share: _shareFor(session.link.remoteAddress, _openShare), carries: _carried);
     }
     _announce();
     notifyListeners();
@@ -1249,6 +1257,7 @@ class PeerService extends ChangeNotifier {
       localCall: localCall?.call(),
       localLinkPort: _linkServer?.port,
       sharedOperationUuid: _openOperationUuid,
+      carriedOperations: _carried,
       share: _shareFor(link.remoteAddress, _currentShare),
       outbox: outbox,
       cursors: cursors,
@@ -1259,6 +1268,7 @@ class PeerService extends ChangeNotifier {
       joinLimit: _joinLimit,
       applyFailures: _applyFailures,
       onRecordsSkipped: _onRecordsSkipped,
+      onMerged: (_) => unawaited(outbox.scanNow()),
       onChanged: _onSessionChanged,
       onPeers: (session, entries) => _onPeers(session, entries),
       onEphemeral: (session, message) {

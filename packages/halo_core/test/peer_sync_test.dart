@@ -65,7 +65,7 @@ void main() {
     test('scanNow only picks up the active operation, not others', () async {
       final shared = await operations.create(stationCall: 'KI2D', userTitle: 'Shared');
       final other = await operations.create(stationCall: 'KI2D', userTitle: 'Not shared');
-      outbox.activeOperationUuid = shared.uuid;
+      outbox.carried = {shared.uuid};
 
       await qsos.add(shared.uuid, {
         'their': {'call': 'W1AW'},
@@ -85,7 +85,7 @@ void main() {
         'their': {'call': 'W1AW'},
       });
       // Sharing turns on AFTER these were already logged.
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await outbox.scanNow();
 
       final events = await outbox.eventsSince(op.uuid, 0);
@@ -94,7 +94,7 @@ void main() {
 
     test('separate scans each pick up only what changed since the last one', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await outbox.scanNow(); // the freshly-created (empty) operation
 
       final qso = await qsos.add(op.uuid, {
@@ -112,7 +112,7 @@ void main() {
 
     test('rapid edits scanned together coalesce into one event carrying the final state', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
 
       final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
@@ -128,7 +128,7 @@ void main() {
 
     test('purging a shared Test Operation records purged:true for the operation and every QSO', () async {
       final op = await operations.create(stationCall: 'KI2D/T');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -148,7 +148,7 @@ void main() {
 
     test('a batch import into a shared operation reaches the outbox (inserts and updates)', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final existing = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
         'notes': 'before import',
@@ -183,7 +183,7 @@ void main() {
 
     test('an operation title change appends a fresh "operation" event', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await outbox.scanNow();
 
       await nextMillisecond();
@@ -198,7 +198,7 @@ void main() {
 
     test('eventsSince only returns events strictly newer than the given seq', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await outbox.scanNow(); // the operation's own baseline snapshot
 
       await qsos.add(op.uuid, {
@@ -224,15 +224,15 @@ void main() {
       // on the seqs, not just the count: new rows carrying the same records
       // would satisfy a count and still hand the peer its whole log again.
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
       await outbox.scanNow();
       final before = await outbox.eventsSince(op.uuid, 0);
 
-      outbox.activeOperationUuid = null; // stop sharing
-      outbox.activeOperationUuid = op.uuid; // and start again, nothing else changed
+      outbox.carried = {}; // stop sharing
+      outbox.carried = {op.uuid}; // and start again, nothing else changed
       await outbox.scanNow();
 
       final after = await outbox.eventsSince(op.uuid, 0);
@@ -244,7 +244,7 @@ void main() {
       'notifyChanged debounces into one scan',
       () => runOnFakeClock((_) async {
         final op = await operations.create(stationCall: 'KI2D');
-        outbox.activeOperationUuid = op.uuid;
+        outbox.carried = {op.uuid};
         await qsos.add(op.uuid, {
           'their': {'call': 'W1AW'},
         });
@@ -263,7 +263,7 @@ void main() {
     test('a change announced inside a transaction is still scanned once it closes', () async {
       final wired = OperationsRepository(db, onChange: outbox.notifyChanged);
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await outbox.scanNow();
       final before = await outbox.latestSeq(op.uuid);
 
@@ -275,7 +275,7 @@ void main() {
 
     test('two concurrent scans for the same operation do not duplicate events', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -292,7 +292,7 @@ void main() {
     test('switching the active operation mid-scan does not corrupt the new operation\'s watermark', () async {
       final opA = await operations.create(stationCall: 'KI2D', userTitle: 'A');
       final opB = await operations.create(stationCall: 'KI2D', userTitle: 'B');
-      outbox.activeOperationUuid = opA.uuid;
+      outbox.carried = {opA.uuid};
       await qsos.add(opA.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -302,7 +302,7 @@ void main() {
       final scanA = outbox.scanNow();
       // Switch to B before A's scan resumes: bumps the generation and
       // resets the watermark to 0 for B.
-      outbox.activeOperationUuid = opB.uuid;
+      outbox.carried = {opB.uuid};
       await scanA;
 
       // If A's completion had clobbered the watermark it just reset, this
@@ -340,7 +340,7 @@ void main() {
 
     test('editing one QSO many times leaves one row, not one per edit', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -365,7 +365,7 @@ void main() {
 
     test('a re-share sends nothing to a peer that was already caught up', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       for (var i = 0; i < 5; i++) {
         await qsos.add(op.uuid, {
           'their': {'call': 'W${i}AW'},
@@ -378,8 +378,8 @@ void main() {
       // Closing and re-opening must not re-snapshot: a peer already at
       // `caughtUpAt` has every record, and a fresh row per record would hand
       // it the whole log a second time.
-      outbox.activeOperationUuid = null;
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {};
+      outbox.carried = {op.uuid};
       await outbox.scanNow();
 
       expect(await outbox.eventsSince(op.uuid, caughtUpAt), isEmpty, reason: 're-sharing an unchanged operation must transfer nothing');
@@ -387,7 +387,7 @@ void main() {
 
     test('a brand-new peer still receives the whole operation after pruning', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final first = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -417,7 +417,7 @@ void main() {
       // millisecond depends on how fast the machine is — and a test that only
       // catches this on a fast machine is worse than none.
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final first = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -437,7 +437,7 @@ void main() {
 
     test('an existing cursor stays valid across a prune — seq is never reused', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -465,7 +465,7 @@ void main() {
       });
       await db.customStatement('UPDATE qsos SET updated_at_millis = NULL WHERE uuid = ?', [qso.uuid]);
 
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await outbox.scanNow();
 
       expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(qso.uuid));
@@ -476,7 +476,7 @@ void main() {
     // device relaying through its outbox loses it (peer-network.md §2).
     test('a record merged from a peer with a stamp below the last scan reaches the outbox', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final local = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -510,7 +510,7 @@ void main() {
       addTearDown(AppClock.instance.reset);
       // A test operation: a travelled clock refuses writes to any other.
       final op = await operations.create(stationCall: 'KI2D/T');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -529,7 +529,7 @@ void main() {
     // newest row's stamp to the next write, at a mark the scan already passed.
     test('a stamp freed by a hard delete is never given out again', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final newest = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -549,7 +549,7 @@ void main() {
     // it, and round again, for ever.
     test('a record stored again as it stands is not emitted twice', () async {
       final op = await operations.create(stationCall: 'KI2D');
-      outbox.activeOperationUuid = op.uuid;
+      outbox.carried = {op.uuid};
       final qso = await qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -579,14 +579,14 @@ void main() {
     test('pruning is scoped to the scanned operation, never a neighbour', () async {
       final shared = await operations.create(stationCall: 'KI2D', userTitle: 'Shared');
       final other = await operations.create(stationCall: 'KI2D', userTitle: 'Other');
-      outbox.activeOperationUuid = other.uuid;
+      outbox.carried = {other.uuid};
       await qsos.add(other.uuid, {
         'their': {'call': 'K1ABC'},
       });
       await outbox.scanNow();
       final otherRows = (await outbox.eventsSince(other.uuid, 0)).length;
 
-      outbox.activeOperationUuid = shared.uuid;
+      outbox.carried = {shared.uuid};
       await qsos.add(shared.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -733,7 +733,7 @@ void main() {
       await operationsB.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'userTitle': 'Shared activation', 'updatedAtMillis': op.updatedAtMillis},
       ]);
-      outboxA.activeOperationUuid = op.uuid;
+      outboxA.carried = {op.uuid};
 
       await qsosA.add(op.uuid, {
         'their': {'call': 'W1AW'},

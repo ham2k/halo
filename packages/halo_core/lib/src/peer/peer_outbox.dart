@@ -8,8 +8,8 @@
 // Scan-based, mirroring `SyncEngine.notifyChanged`/`unsyncedBatch`, not a
 // call-site hook: [notifyChanged] (wired to the SAME `onChange` callback
 // repositories already fire for LoFi sync) debounces a scan of whatever
-// changed in [activeOperationUuid] since the last one, rather than requiring
-// every write path to remember to call something. A write path added later
+// changed in the [PeerOutbox.carried] operations since the last one, rather
+// than requiring every write path to remember to call something. A write path added later
 // that forgets to call a call-site hook silently never reaches a peer, with
 // no signal anything is missing; a scan can't be forgotten the same way, and
 // it only ever reads fully-committed rows, so there's no "insert raced the
@@ -24,6 +24,9 @@ import 'package:drift/drift.dart';
 import '../app_clock.dart';
 import '../db/database.dart';
 
+/// One version of a record as the outbox recorded it.
+typedef _Version = ({int? stamp, bool deleted, bool purged, String? maker});
+
 class PeerOutbox {
   final HaLoDatabase db;
 
@@ -32,27 +35,26 @@ class PeerOutbox {
   static const debounceDelay = Duration(milliseconds: 500);
   static const debounceMaxWait = Duration(seconds: 3);
 
-  String? _activeOperationUuid;
+  /// The highest `localSeq` already scanned for each operation in [carried]
+  /// (the stamp this device gives every store, peer-network.md §2). One that
+  /// joins starts at 0 — see [carried]'s setter.
+  final Map<String, int> _watermarks = {};
 
-  /// The highest `localSeq` already scanned for [activeOperationUuid] (the
-  /// stamp this device gives every store, peer-network.md §2). Reset whenever
-  /// sharing (re)starts — see [activeOperationUuid]'s setter.
-  int _watermark = 0;
-
-  /// Bumped on every [activeOperationUuid] switch, checked by [scanNow]
-  /// after its transaction commits — a scan started against operation A
-  /// that is still in flight when sharing switches to B must not overwrite
-  /// B's freshly-reset `_watermark` with A's stale one. The rows A's
-  /// scan already wrote to `PeerEvents` are harmless to keep either way.
+  /// The [_generation] each operation in [carried] joined at, checked by
+  /// [scanNow] after its transaction commits: a scan still in flight when an
+  /// operation leaves and joins again must not overwrite the fresh 0 with
+  /// the mark it read before. The rows that scan already wrote to
+  /// `PeerEvents` are harmless to keep either way.
+  final Map<String, int> _joinedAt = {};
   int _generation = 0;
 
-  /// True while a scan's transaction is in flight — [scanNow] no-ops if
-  /// called again before this clears, rather than reading the same
-  /// watermark twice and writing duplicate `PeerEvents` rows for the same
-  /// rows. Whatever triggered the re-entrant call is not lost: every local
-  /// write fires [notifyChanged] again regardless, so the next debounced
-  /// scan (or [notifyChanged]'s own maxWait fallback) picks it up.
+  /// True while a scan's transaction is in flight. A call that arrives
+  /// meanwhile sets [_again] rather than reading the same watermarks twice
+  /// and writing duplicate `PeerEvents` rows for the same records; the scan
+  /// in flight runs once more when it is done, so a version merged from a
+  /// peer meanwhile is passed on without waiting for the next write.
   bool _scanning = false;
+  bool _again = false;
 
   Timer? _debounceTimer;
   DateTime? _debounceStartedAt;
@@ -73,23 +75,29 @@ class PeerOutbox {
 
   PeerOutbox(this.db);
 
-  /// The one operation currently shared with any peer, or null if none is:
-  /// HALO-310 v1 scopes peer sync to whichever operation the operator has
-  /// open, not the whole log.
-  String? get activeOperationUuid => _activeOperationUuid;
+  /// Every operation this device carries (peer-network.md §5): each shared
+  /// operation it holds, open or not, and the one the operator has open.
+  Set<String> get carried => Set.unmodifiable(_watermarks.keys);
 
-  set activeOperationUuid(String? operationUuid) {
-    if (_activeOperationUuid == operationUuid) return;
-    _activeOperationUuid = operationUuid;
-    // Reset, so the next scan re-reads the whole operation: the stamps are one
-    // counter for every operation, and the newly shared one's records were
-    // stored below a mark another operation's scans raised. Paid once per
-    // share, not per scan, and nothing is re-sent for it: [_alreadyRecorded]
-    // filters out everything the outbox already holds.
-    _watermark = 0;
-    _generation++;
-    _debounceTimer?.cancel();
-    _debounceStartedAt = null;
+  set carried(Set<String> operationUuids) {
+    for (final gone in _watermarks.keys.where((uuid) => !operationUuids.contains(uuid)).toList()) {
+      _watermarks.remove(gone);
+      _joinedAt.remove(gone);
+    }
+    for (final uuid in operationUuids) {
+      if (_watermarks.containsKey(uuid)) continue;
+      // From 0, so the first scan reads the whole operation: the stamps are
+      // one counter for every operation, and the joining one's records were
+      // stored below marks the others' scans raised. Paid once per join, not
+      // per scan, and nothing is re-sent for it: [_alreadyRecorded] filters
+      // out everything the outbox already holds.
+      _watermarks[uuid] = 0;
+      _joinedAt[uuid] = ++_generation;
+    }
+    if (_watermarks.isEmpty) {
+      _debounceTimer?.cancel();
+      _debounceStartedAt = null;
+    }
   }
 
   void dispose() => _debounceTimer?.cancel();
@@ -99,7 +107,7 @@ class PeerOutbox {
   /// a burst of edits (e.g. typing) coalesces into one, but never waits more
   /// than [debounceMaxWait] if edits keep arriving back-to-back.
   void notifyChanged() {
-    if (_activeOperationUuid == null) return;
+    if (_watermarks.isEmpty) return;
     final now = realNowUtc();
     _debounceStartedAt ??= now;
     _debounceTimer?.cancel();
@@ -116,30 +124,64 @@ class PeerOutbox {
   }
 
   /// Runs the scan immediately, bypassing the debounce. [notifyChanged] is
-  /// the real trigger; callers (and tests) that need the outbox caught up
-  /// deterministically call this directly instead of waiting on a timer.
+  /// the real trigger for a local write; a batch merged from a peer is
+  /// scanned at once (peer-network.md §5.1), and tests that need the outbox
+  /// caught up deterministically call this directly too.
   ///
   /// Records are found by `localSeq`, never by the `updatedAtMillis` they
   /// carry: a record merged from a peer or from LoFi keeps the stamp its
   /// writer gave it, which can sit below anything this device wrote since,
   /// and a relay that skipped it would lose it (peer-network.md §2).
   ///
-  /// Known gap: one record edited TWICE inside a single millisecond. The
-  /// second edit is found, but its `updatedAtMillis` equals the one already
-  /// recorded, so it reads as already out and its content waits for the next
-  /// edit or re-share. A receiver holding the first would refuse it as not
-  /// newer anyway.
+  /// Known gap: one record edited TWICE inside a single millisecond by the
+  /// same device. The second edit is found, but it carries the stamp, maker
+  /// and deletion already recorded, so it reads as already out and its
+  /// content waits for the next edit or re-share. A receiver holding the
+  /// first would refuse it as not newer anyway.
   Future<void> scanNow() async {
-    if (_scanning) return;
-    final operationUuid = _activeOperationUuid;
-    if (operationUuid == null) return;
-    final generation = _generation;
+    if (_scanning) {
+      _again = true;
+      return;
+    }
+    if (_watermarks.isEmpty) return;
 
     // Set BEFORE the first await, or two calls in one turn both pass the
     // check above and the guard protects nothing.
     _scanning = true;
     try {
-      final since = _watermark;
+      do {
+        _again = false;
+        await _scanOnce();
+        // After each pass, not once at the end: a catch-up whose batches
+        // keep merging while a scan runs keeps this loop going, and this
+        // operator's own contacts would wait for it to pause.
+        _announce();
+      } while (_again && _watermarks.isNotEmpty);
+    } finally {
+      _scanning = false;
+      // Also when a later operation's write throws: an earlier one's rows
+      // are recorded and its mark is past them, so no later scan would
+      // announce them.
+      _announce();
+    }
+  }
+
+  /// Rows recorded and not yet announced through [onScanned].
+  bool _unannounced = false;
+
+  void _announce() {
+    if (!_unannounced) return;
+    _unannounced = false;
+    onScanned?.call();
+  }
+
+  /// One pass over every carried operation, each in a transaction of its
+  /// own, so what a scan holds in memory and how long it holds the database
+  /// are one operation's, however many a device carries.
+  Future<void> _scanOnce() async {
+    for (final MapEntry(key: operationUuid, value: since) in Map.of(_watermarks).entries) {
+      final joined = _joinedAt[operationUuid];
+      if (joined == null) continue;
       // One read transaction, so the counter and both queries see the same
       // moment. The new mark is the counter as read there, not the highest
       // stamp the rows carry: every row of the operation stored up to it has
@@ -147,99 +189,116 @@ class PeerOutbox {
       // a mark taken from them would stay at 0 and every scan would re-read
       // the whole operation. `notifyChanged` fires on every write anywhere in
       // the app, cloud sync of other operations included.
-      final (opRows, qsoRows, newWatermark) = await db.transaction(() async {
+      final (opRows, qsoRows, counter) = await db.transaction(() async {
         final counter = await (db.select(db.localStamps)..where((c) => c.id.equals(1))).getSingleOrNull();
         final opQuery = db.select(db.operations)..where((o) => o.uuid.equals(operationUuid));
         if (since > 0) opQuery.where((o) => o.localSeq.isBiggerThanValue(since));
         final qsoQuery = db.select(db.qsos)..where((q) => q.operation.equals(operationUuid));
         if (since > 0) qsoQuery.where((q) => q.localSeq.isBiggerThanValue(since));
-        return (await opQuery.get(), await qsoQuery.get(), math.max(since, counter?.value ?? 0));
+        return (await opQuery.get(), await qsoQuery.get(), counter?.value ?? 0);
       });
-
-      if (opRows.isEmpty && qsoRows.isEmpty) {
-        if (_generation == generation) _watermark = newWatermark;
-        return;
-      }
-
-      // The outbox is its own record of what has been emitted, so a record
-      // whose current stamp is already on a row needs no second one.
-      //
-      // A null stamp NEVER counts as a match. `recorded[uuid]` is null both
-      // for "no row exists" and for "a row exists with no stamp", so a record
-      // whose own stamp is also null compares equal to both — silently
-      // dropping every pre-stamp record (the ones the v6 backfill migration
-      // exists for) on every scan, including a first share. Re-emitting one
-      // is merely noisy: the prune collapses it and the receiver's staleness
-      // gate absorbs it.
-      final recorded = await _alreadyRecorded(operationUuid, since > 0 ? {...opRows.map((r) => r.uuid), ...qsoRows.map((r) => r.uuid)} : null);
-      bool alreadyOut(String uuid, int? stamp) => stamp != null && recorded[uuid] == stamp;
-
-      opRows.removeWhere((r) => alreadyOut(r.uuid, r.updatedAtMillis));
-      qsoRows.removeWhere((r) => alreadyOut(r.uuid, r.updatedAtMillis));
-      if (opRows.isEmpty && qsoRows.isEmpty) {
-        if (_generation == generation) _watermark = newWatermark;
-        return;
-      }
-
-      await db.batch((batch) {
-        for (final row in opRows) {
-          batch.insert(
-            db.peerEvents,
-            PeerEventsCompanion.insert(
-              operationUuid: operationUuid,
-              kind: 'operation',
-              recordUuid: row.uuid,
-              updatedAtMillis: Value(row.updatedAtMillis),
-              data: jsonEncode({
-                ...jsonDecode(row.data) as Map<String, dynamic>,
-                'uuid': row.uuid,
-                if (row.deleted) 'deleted': true,
-                if (row.purged) 'purged': true,
-              }),
-            ),
-          );
-        }
-        for (final row in qsoRows) {
-          batch.insert(
-            db.peerEvents,
-            PeerEventsCompanion.insert(
-              operationUuid: operationUuid,
-              kind: 'qso',
-              recordUuid: row.uuid,
-              updatedAtMillis: Value(row.updatedAtMillis),
-              data: jsonEncode({
-                ...jsonDecode(row.data) as Map<String, dynamic>,
-                'uuid': row.uuid,
-                'operation': row.operation,
-                if (row.deleted) 'deleted': true,
-                if (row.purged) 'purged': true,
-              }),
-            ),
-          );
-        }
-      });
-      // Only if sharing is still on the same operation it was when this scan
-      // started — see [_generation]'s doc.
-      if (_generation == generation) _watermark = newWatermark;
-      // AFTER the insert commits, never inside its transaction: the prune is
-      // housekeeping, and a DELETE that throws (a concurrent writer holding
-      // the table, a full disk) would otherwise roll back the snapshots it
-      // was only meant to tidy up behind — losing a just-logged contact from
-      // the outbox while `latestSeq` reports success. Failing to prune costs
-      // unbounded growth, which is recoverable; failing to insert costs a QSO
-      // that never reaches the other device.
-      try {
-        await _pruneSuperseded(operationUuid, {...opRows.map((r) => r.uuid), ...qsoRows.map((r) => r.uuid)});
-      } catch (e) {
-        log?.call('outbox prune failed for $operationUuid (rows will accumulate): $e');
-      }
-      onScanned?.call();
-    } finally {
-      _scanning = false;
+      await _record(operationUuid, opRows, qsoRows, firstScan: since == 0);
+      // Only if the operation is still carried since the same join — see
+      // [_joinedAt]'s doc.
+      if (_joinedAt[operationUuid] == joined) _watermarks[operationUuid] = math.max(since, counter);
     }
   }
 
-  /// The stamp already on record for each of [recordUuids], or for every
+  /// Writes the versions of [opRows] and [qsoRows] the outbox does not hold
+  /// yet for [operationUuid].
+  Future<void> _record(String operationUuid, List<OperationRow> opRows, List<QsoRow> qsoRows, {required bool firstScan}) async {
+    if (opRows.isEmpty && qsoRows.isEmpty) return;
+
+    // The outbox is its own record of what has been emitted, so a record
+    // whose current version is already on a row needs no second one. A
+    // version is its stamp, its deletion and its maker, not the stamp alone:
+    // a version that wins a tie (`winsTie`) and a tombstone LoFi repairs
+    // over the live copy are both stored at the stamp already recorded, and
+    // matched on it alone neither would ever be passed on (§5.1).
+    //
+    // A null stamp NEVER counts as a match. `recorded[uuid]` is null both
+    // for "no row exists" and for "a row exists with no stamp", so a record
+    // whose own stamp is also null compares equal to both — silently
+    // dropping every pre-stamp record (the ones the v6 backfill migration
+    // exists for) on every scan, including a first share. Re-emitting one
+    // is merely noisy: the prune collapses it and the receiver's staleness
+    // gate absorbs it.
+    final recorded = await _alreadyRecorded(operationUuid, firstScan ? null : {...opRows.map((r) => r.uuid), ...qsoRows.map((r) => r.uuid)});
+    bool alreadyOut(String uuid, int? stamp, bool deleted, bool purged, String data) {
+      final held = recorded[uuid];
+      if (stamp == null || held == null || held.stamp != stamp || held.deleted != deleted || held.purged != purged) return false;
+      return held.maker == _makerOf(data);
+    }
+
+    opRows = [...opRows.where((r) => !alreadyOut(r.uuid, r.updatedAtMillis, r.deleted, r.purged, r.data))];
+    qsoRows = [...qsoRows.where((r) => !alreadyOut(r.uuid, r.updatedAtMillis, r.deleted, r.purged, r.data))];
+    if (opRows.isEmpty && qsoRows.isEmpty) return;
+
+    await db.batch((batch) {
+      for (final row in opRows) {
+        batch.insert(
+          db.peerEvents,
+          PeerEventsCompanion.insert(
+            operationUuid: operationUuid,
+            kind: 'operation',
+            recordUuid: row.uuid,
+            updatedAtMillis: Value(row.updatedAtMillis),
+            data: jsonEncode({
+              ...jsonDecode(row.data) as Map<String, dynamic>,
+              'uuid': row.uuid,
+              if (row.deleted) 'deleted': true,
+              if (row.purged) 'purged': true,
+            }),
+          ),
+        );
+      }
+      for (final row in qsoRows) {
+        batch.insert(
+          db.peerEvents,
+          PeerEventsCompanion.insert(
+            operationUuid: operationUuid,
+            kind: 'qso',
+            recordUuid: row.uuid,
+            updatedAtMillis: Value(row.updatedAtMillis),
+            data: jsonEncode({
+              ...jsonDecode(row.data) as Map<String, dynamic>,
+              'uuid': row.uuid,
+              'operation': row.operation,
+              if (row.deleted) 'deleted': true,
+              if (row.purged) 'purged': true,
+            }),
+          ),
+        );
+      }
+    });
+    _unannounced = true;
+    // AFTER the insert commits, never inside its transaction: the prune is
+    // housekeeping, and a DELETE that throws (a concurrent writer holding
+    // the table, a full disk) would otherwise roll back the snapshots it
+    // was only meant to tidy up behind — losing a just-logged contact from
+    // the outbox while `latestSeq` reports success. Failing to prune costs
+    // unbounded growth, which is recoverable; failing to insert costs a QSO
+    // that never reaches the other device.
+    try {
+      await _pruneSuperseded(operationUuid, {...opRows.map((r) => r.uuid), ...qsoRows.map((r) => r.uuid)});
+    } catch (e) {
+      log?.call('outbox prune failed for $operationUuid (rows will accumulate): $e');
+    }
+  }
+
+  /// The device that made version [data] (`changedBy.dev`), or null.
+  static String? _makerOf(String data) {
+    try {
+      final decoded = jsonDecode(data);
+      final by = decoded is Map ? decoded['changedBy'] : null;
+      final dev = by is Map ? by['dev'] : null;
+      return dev is String ? dev : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The version already on record for each of [recordUuids], or for every
   /// record of the operation when null (a first scan): what keeps a record
   /// the outbox already holds, as it stands, from being emitted again. A
   /// record merged back from a peer with the content this device sent is
@@ -248,15 +307,19 @@ class PeerOutbox {
   ///
   /// Bounded by [_pruneSuperseded]: at most one row per record survives, so
   /// this is one small map, not the whole history.
-  Future<Map<String, int?>> _alreadyRecorded(String operationUuid, Set<String>? recordUuids) async {
-    // selectOnly, not select: a full row drags its whole JSON snapshot into
-    // memory, and for a first scan that is every snapshot in the operation —
-    // to read two small columns.
+  Future<Map<String, _Version>> _alreadyRecorded(String operationUuid, Set<String>? recordUuids) async {
+    // selectOnly, not select, and the snapshot's fields read by SQLite: a
+    // full row drags its whole JSON snapshot into memory, and for a first
+    // scan that is every snapshot in the operation — to read a few small
+    // values.
     final recordUuid = db.peerEvents.recordUuid;
     final stamp = db.peerEvents.updatedAtMillis;
+    const deleted = CustomExpression<bool>("json_extract(peer_events.data, '\$.deleted') IS 1");
+    const purged = CustomExpression<bool>("json_extract(peer_events.data, '\$.purged') IS 1");
+    const maker = CustomExpression<String>("json_extract(peer_events.data, '\$.changedBy.dev')");
     Future<List<TypedResult>> read(List<String>? slice) {
       final query = db.selectOnly(db.peerEvents)
-        ..addColumns([recordUuid, stamp])
+        ..addColumns([recordUuid, stamp, deleted, purged, maker])
         ..where(db.peerEvents.operationUuid.equals(operationUuid))
         // Ordered so that where two rows exist for one record (an earlier
         // prune that failed), the NEWEST stamp is the one that survives into
@@ -276,7 +339,10 @@ class PeerOutbox {
         rows.addAll(await read(ids.sublist(i, math.min(i + 300, ids.length))));
       }
     }
-    return {for (final row in rows) row.read(recordUuid)!: row.read(stamp)};
+    return {
+      for (final row in rows)
+        row.read(recordUuid)!: (stamp: row.read(stamp), deleted: row.read(deleted) ?? false, purged: row.read(purged) ?? false, maker: row.read(maker)),
+    };
   }
 
   /// Drops every row for [operationUuid] that a later row has superseded,

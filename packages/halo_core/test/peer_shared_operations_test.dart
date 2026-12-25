@@ -49,6 +49,7 @@ class _Device {
   PeerSession session(
     PeerLink link,
     String? sharing, {
+    Set<String> carries = const {},
     PeerShare? share,
     PeerJoinLimit? joinLimit,
     void Function(PeerSession session, String operationUuid, String? title)? onRecoveryOffered,
@@ -59,6 +60,7 @@ class _Device {
     localAccountTag: accountTag,
     localDeviceTag: db.recordMaker!()!.deviceTag,
     sharedOperationUuid: sharing,
+    carriedOperations: carries,
     share: share,
     joinLimit: joinLimit,
     outbox: outbox,
@@ -249,7 +251,7 @@ void main() {
       // one that gets online (§6.7): a removed logger offline in a park
       // still hands its contacts to the owner's laptop.
       await member.qsos.mergeFromPeer([_contact('mine', op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
-      member.outbox.activeOperationUuid = op;
+      member.outbox.carried = {op};
       await member.outbox.scanNow();
       await member.holds(op, role: 'member', removed: true);
       final (session, links) = await handDriven(member, deviceTag: _ownerDevice, accountTag: _ownerAccount);
@@ -481,7 +483,7 @@ void main() {
 
     /// The owner's device putting [share] on the air, linked to the joiner's.
     Future<PeerSession> room() async {
-      owner.outbox.activeOperationUuid = op;
+      owner.outbox.carried = {op};
       await owner.outbox.scanNow();
       final links = MemoryLinkPair();
       await owner.session(links.a, op, share: share).start();
@@ -550,7 +552,7 @@ void main() {
         'at': {'status': 100, 'level': 100},
         'by': {'status': byOwner, 'level': byOwner},
       }, synced: true);
-      member.outbox.activeOperationUuid = op;
+      member.outbox.carried = {op};
       await member.outbox.scanNow();
       final links = MemoryLinkPair();
       await member.session(links.a, op, share: share).start();
@@ -584,7 +586,7 @@ void main() {
       /// Asks [by], which puts the code on the air, to join, and drops the
       /// link while the request waits.
       Future<void> askAndLeave(_Device by) async {
-        by.outbox.activeOperationUuid = op;
+        by.outbox.carried = {op};
         await by.outbox.scanNow();
         final links = MemoryLinkPair();
         await by.session(links.a, op, share: share).start();
@@ -600,7 +602,7 @@ void main() {
 
       /// The joiner meeting [by] again, with no code on the air.
       Future<PeerSession> meet(_Device by) async {
-        by.outbox.activeOperationUuid = op;
+        by.outbox.carried = {op};
         await by.outbox.scanNow();
         final links = MemoryLinkPair();
         await by.session(links.a, op).start();
@@ -882,7 +884,7 @@ void main() {
       );
       await member.shared.putMember(op, (await owner.shared.member(op, _memberDevice))!, synced: true);
       await member.qsos.mergeFromPeer([_contact('logged-here', op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
-      member.outbox.activeOperationUuid = op;
+      member.outbox.carried = {op};
       await member.outbox.scanNow();
     });
     tearDown(() => replacement.dispose());
@@ -951,6 +953,27 @@ void main() {
       expect(session.asksToPair, isFalse);
     });
 
+    test('a peer that carries the operation with another one open brings the log, once its operator says to recover', () async {
+      // Members' devices carry the owner's operation whatever they have open
+      // (peer-network.md §5). Taken only from a peer with it open, the
+      // replacement is asked, says yes, and waits for an operator who may
+      // never open it again.
+      final own = await member.operations.create(stationCall: 'K2AA');
+      final links = MemoryLinkPair();
+      final theirs = member.session(links.a, own.uuid, carries: {op});
+      await theirs.start();
+      final session = replacement.session(links.b, null, onRecoveryOffered: (_, uuid, title) => offers.add(uuid));
+      meetings.addAll([theirs, session]);
+      await session.start();
+      await settle();
+      expect(offers, [op]);
+
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      await settle();
+      expect((await contact(replacement, 'logged-here'))?.theirCall, 'W1AW');
+      expect(session.asksToPair, isFalse);
+    });
+
     test('unanswered, it is asked again the next time they meet; once answered, never', () async {
       await meet();
       await meet();
@@ -999,7 +1022,7 @@ void main() {
       expect(offers, hasLength(1));
     });
 
-    test('a recovery admits only a peer that has the operation open, never every stranger nearby', () async {
+    test('a recovery admits only a peer that carries the operation, never every stranger nearby', () async {
       await replacement.shared.confirmRecovery(op, _ownerAccount);
       final links = MemoryLinkPair();
       links.b.inbound.listen((_) {});
@@ -1270,7 +1293,7 @@ void main() {
     test('a record goes out saying whether LoFi holds it', () async {
       await owner.qsos.mergeFromSync([_contact('synced', op, call: 'K1ABC', at: 100)]);
       await owner.qsos.mergeFromPeer([_contact('local', op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
-      owner.outbox.activeOperationUuid = op;
+      owner.outbox.carried = {op};
       await owner.outbox.scanNow();
       final (_, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
       links.b.send(PeerMessage.catchUp(op, 0).encode());

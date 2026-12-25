@@ -277,8 +277,8 @@ class InboundCaptures extends Table {
 
 /// The device-local outbox for peer device sync (HALO-310) — NOT LoFi cloud
 /// sync, which `synced` alone drives. One append-only row per local write to
-/// an `Operations`/`Qsos` record made while that record's operation is
-/// actively shared with a peer (`PeerOutbox.activeOperationUuid`); `seq`
+/// an `Operations`/`Qsos` record, written here or merged from a peer, while
+/// that record's operation is carried (`PeerOutbox.carried`); `seq`
 /// (SQLite's native rowid) is the per-device monotonic cursor a reconnecting
 /// peer catches up from. `data` is a full record snapshot shaped exactly like
 /// one entry of `mergeFromSync`'s input list (i.e. it round-trips straight

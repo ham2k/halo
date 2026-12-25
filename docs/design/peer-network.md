@@ -1,8 +1,9 @@
 # Peer network
 
 > Status: **proposal.** §1–§4 describe what is built, except §4.5's group
-> row, which comes with groups (§5.2). §5–§6 are the next stages, in build
-> order. §7–§9 are deferred until those land.
+> row, which comes with groups (§5.2), and so do §5's first point and
+> §5.1's relaying of the log. The rest of §5, and §6, are the next stages,
+> in build order. §7–§9 are deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -36,7 +37,9 @@ app.
   pair left with two links keeps the one the lower id opened, at both ends
   (§4.6).
 - **The log travels** from each device's outbox (`PeerOutbox`), pulled by
-  each peer from its own cursor.
+  each peer from its own cursor. A device carries every shared operation it
+  holds, open or not, and the one open on it, and passes on what it merged
+  from its peers at once (§5, §5.1; peer protocol v5).
 - **A batch that will not apply** drops the session, and the reconnect
   retries it from the same cursor, which gets a locked database past it.
   After three failed attempts the batch goes in a record at a time: a
@@ -360,7 +363,7 @@ device.
   (shared-operations.md §8). Two versions with the same stamp are settled
   the same way on every device and on LoFi (shared-operations.md §6.4), or
   each device would keep whichever reached it first and the room would stay
-  split. Those rules come first, in peer protocol v4; relaying lands in v5
+  split. Those rules are peer protocol v4; relaying is v5
   (shared-operations.md §6.6).
 - **Ephemeral messages split in two.** Information (a GPS fix, where each
   radio is, a draft, a serial-number claim) is relayed within the group it

@@ -160,8 +160,8 @@ void main() {
     await deviceB.operations.mergeFromPeer([
       {'uuid': op.uuid, 'stationCall': 'KI2D', 'userTitle': 'Shared', 'updatedAtMillis': op.updatedAtMillis},
     ]);
-    deviceA.outbox.activeOperationUuid = op.uuid;
-    deviceB.outbox.activeOperationUuid = op.uuid;
+    deviceA.outbox.carried = {op.uuid};
+    deviceB.outbox.carried = {op.uuid};
     await deviceA.trust.trust('device-b', name: 'Phone');
     await deviceB.trust.trust('device-a', name: 'Laptop');
 
@@ -185,8 +185,8 @@ void main() {
 
     test('an unknown peer parks at needsPairing and sends nothing until the operator says yes', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
-      deviceB.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
+      deviceB.outbox.carried = {op.uuid};
       final qso = await deviceA.qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -236,8 +236,8 @@ void main() {
 
     test('accepting pairing records trust, so the next session never asks again', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
-      deviceB.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
+      deviceB.outbox.carried = {op.uuid};
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
@@ -265,8 +265,8 @@ void main() {
 
     test('a declined pairing refuses the far side rather than leaving it hanging', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
-      deviceB.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
+      deviceB.outbox.carried = {op.uuid};
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
@@ -293,7 +293,7 @@ void main() {
       // The operator's own two devices, on one account (the harness default)
       // — the only pair an operation neither has shared before crosses.
       final opA = await deviceA.operations.create(stationCall: 'KI2D', userTitle: 'Field day');
-      deviceA.outbox.activeOperationUuid = opA.uuid;
+      deviceA.outbox.carried = {opA.uuid};
       await deviceA.qsos.add(opA.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -322,7 +322,7 @@ void main() {
       // on a matching operation would hand it the backlog once and then go
       // quiet until the link dropped.
       final opA = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = opA.uuid;
+      deviceA.outbox.carried = {opA.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
       await deviceB.trust.trust('device-a', name: 'Laptop');
 
@@ -365,7 +365,7 @@ void main() {
       expect(sessionB.state, PeerSessionState.connected);
 
       // The laptop opens its operation.
-      deviceA.outbox.activeOperationUuid = opA.uuid;
+      deviceA.outbox.carried = {opA.uuid};
       await deviceA.outbox.scanNow();
       await sessionA.setSharing(opA.uuid);
       await settle();
@@ -431,7 +431,7 @@ void main() {
       // nowhere yet for them to give it.
       deviceB.accountTag = 'account-2';
       final opA = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = opA.uuid;
+      deviceA.outbox.carried = {opA.uuid};
       await deviceA.qsos.add(opA.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -476,7 +476,7 @@ void main() {
       deviceA.accountTag = null;
       deviceB.accountTag = null;
       final opA = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = opA.uuid;
+      deviceA.outbox.carried = {opA.uuid};
       await deviceA.qsos.add(opA.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -496,7 +496,7 @@ void main() {
 
     test('a device hearing its own announcement refuses itself instead of syncing with itself', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
 
       final links = _LinkPair();
       // Same deviceId on both ends — a broadcast reflected back to its sender.
@@ -512,7 +512,7 @@ void main() {
 
     test('a protocol-version mismatch is refused with a reason the far side can show', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
 
       final links = _LinkPair();
@@ -536,8 +536,8 @@ void main() {
       await deviceB.operations.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
-      deviceA.outbox.activeOperationUuid = op.uuid;
-      deviceB.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
+      deviceB.outbox.carried = {op.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
       await deviceB.trust.trust('device-a', name: 'Laptop');
 
@@ -600,8 +600,8 @@ void main() {
       await deviceB.operations.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
-      deviceA.outbox.activeOperationUuid = op.uuid;
-      deviceB.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
+      deviceB.outbox.carried = {op.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
       await deviceB.trust.trust('device-a', name: 'Laptop');
 
@@ -645,7 +645,7 @@ void main() {
       // stalled with no ack coming — and a session that reads "Syncing…"
       // forever afterwards is a healthy link the operator sees as broken.
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
       for (var i = 0; i < 6; i++) {
         await deviceA.qsos.add(op.uuid, {
@@ -773,7 +773,7 @@ void main() {
       await deviceB.operations.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
       await deviceB.trust.trust('device-a', name: 'Laptop');
       await deviceA.qsos.add(op.uuid, {
@@ -844,7 +844,7 @@ void main() {
       await deviceB.operations.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
       await deviceA.trust.trust('device-b', name: 'Phone');
       await deviceB.trust.trust('device-a', name: 'Laptop');
       for (final call in ['W1AW', 'BAD', 'K2ABC']) {
@@ -917,7 +917,7 @@ void main() {
   group('the trust gate holds under a hostile peer', () {
     test('a catchUp arriving before the handshake completes extracts nothing', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
       await deviceA.qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -946,7 +946,7 @@ void main() {
     /// sends next is up to the test.
     Future<(PeerSession, _MemoryLink, List<PeerMessage>, String)> helloFromTrustedId() async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
       await deviceA.qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -1003,12 +1003,12 @@ void main() {
       // this, closing an operation would not end its exposure.
       final opShared = await deviceA.operations.create(stationCall: 'KI2D');
       final opClosed = await deviceA.operations.create(stationCall: 'KI2D/P');
-      deviceA.outbox.activeOperationUuid = opClosed.uuid;
+      deviceA.outbox.carried = {opClosed.uuid};
       await deviceA.qsos.add(opClosed.uuid, {
         'their': {'call': 'SECRET1'},
       });
       await deviceA.outbox.scanNow();
-      deviceA.outbox.activeOperationUuid = opShared.uuid;
+      deviceA.outbox.carried = {opShared.uuid};
       await deviceA.outbox.scanNow();
       await deviceA.trust.trust('device-b', name: 'Phone');
       await deviceB.trust.trust('device-a', name: 'Laptop');
@@ -1083,7 +1083,7 @@ void main() {
 
     test('events arriving from a peer this side has not trusted are not applied', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.activeOperationUuid = op.uuid;
+      deviceA.outbox.carried = {op.uuid};
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
