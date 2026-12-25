@@ -155,25 +155,28 @@ mixin _OperationDock on State<OperationView>, DockHost<OperationView> {
             _openFind();
           },
         ),
-        (
-          icon: 'refresh',
-          label: effectiveContext.t.operation.menu.lookupAllQsos,
-          // Refreshes lookup data (QRZ, HamDB…) for the whole log via the
-          // background queue — rows repaint as results land, and anything
-          // but a handful of QSOs also shows progress in the status bar.
-          // The queue itself filters out event markers etc. Not itself a
-          // persisted setting, so it's an Actions-section item rather than
-          // a target element.
-          onTap: () async {
-            Navigator.of(effectiveContext).pop();
-            // An operation without assistance makes no online lookups, so a
-            // refresh here asks first, and the confirmed pass alone goes online.
-            final operation = _operation;
-            final despiteAssistance = operation != null && !operation.assistance;
-            if (despiteAssistance && !await confirmLookupDespiteAssistance(this.context, widget.services, operation)) return;
-            widget.services.lookupQueue.enqueueAll(qsos, despiteAssistance: despiteAssistance);
-          },
-        ),
+        // It rewrites every contact in the log, the other operators' too, which a
+        // kiosk's visitor may not do one at a time.
+        if (!widget.services.kiosk.active)
+          (
+            icon: 'refresh',
+            label: effectiveContext.t.operation.menu.lookupAllQsos,
+            // Refreshes lookup data (QRZ, HamDB…) for the whole log via the
+            // background queue — rows repaint as results land, and anything
+            // but a handful of QSOs also shows progress in the status bar.
+            // The queue itself filters out event markers etc. Not itself a
+            // persisted setting, so it's an Actions-section item rather than
+            // a target element.
+            onTap: () async {
+              Navigator.of(effectiveContext).pop();
+              // An operation without assistance makes no online lookups, so a
+              // refresh here asks first, and the confirmed pass alone goes online.
+              final operation = _operation;
+              final despiteAssistance = operation != null && !operation.assistance;
+              if (despiteAssistance && !await confirmLookupDespiteAssistance(this.context, widget.services, operation)) return;
+              widget.services.lookupQueue.enqueueAll(qsos, despiteAssistance: despiteAssistance);
+            },
+          ),
       ],
     );
   }

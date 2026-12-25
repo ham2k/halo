@@ -384,6 +384,29 @@ void main() {
     );
   });
 
+  // Kept in memory once read, a level that went back in the settings alone
+  // would go on deafening the owner's decoders until the next launch.
+  test('a least SNR put back in the settings reaches the decoders already open', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsService(await SharedPreferences.getInstance(), secureStorage: FakeSecureStorage());
+    final modems = ModemService(cat: _Cat(), receiveAudio: (_) => null, settings: settings);
+    final watch = modems.watch('a', DecoderKind.cw);
+    addTearDown(watch.release);
+    modems.setMinSnr('cw', 12);
+    await pumpEventQueue();
+    final before = settings.prefs.getString('settings.radio')!;
+    modems.setMinSnr('cw', 40);
+    await pumpEventQueue();
+
+    var told = 0;
+    watch.addListener(() => told++);
+    await settings.prefs.setString('settings.radio', before);
+    await settings.reload();
+    modems.reloadMinSnrs();
+    expect(watch.minSnr, 12);
+    expect(told, 1, reason: 'the pane goes on showing the old one');
+  });
+
   group('a watch on a radio', () {
     late AudioEngine engine;
     late _Cat cat;

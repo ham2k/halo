@@ -4685,7 +4685,6 @@
     "pinHelp": "at least 4 digits",
     "pinAgain": "repeat the pin",
     "pinMismatch": "the two pins are not the same",
-    "closingEnds": "closing this app also ends kiosk mode. the next time it opens, no pin is asked for.",
     "start": "start kiosk mode",
     "startFailed": "kiosk mode did not start",
     "leave": "leave kiosk mode",

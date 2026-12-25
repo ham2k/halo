@@ -1892,7 +1892,6 @@ class _Translations$kiosk$qrp extends Translations$kiosk$en {
 	@override String get pinHelp => 'at least 4 digits';
 	@override String get pinAgain => 'repeat the pin';
 	@override String get pinMismatch => 'the two pins are not the same';
-	@override String get closingEnds => 'closing this app also ends kiosk mode. the next time it opens, no pin is asked for.';
 	@override String get start => 'start kiosk mode';
 	@override String get startFailed => 'kiosk mode did not start';
 	@override String get leave => 'leave kiosk mode';
@@ -10822,7 +10821,6 @@ extension on TranslationsQrp {
 			'kiosk.pinHelp' => 'at least 4 digits',
 			'kiosk.pinAgain' => 'repeat the pin',
 			'kiosk.pinMismatch' => 'the two pins are not the same',
-			'kiosk.closingEnds' => 'closing this app also ends kiosk mode. the next time it opens, no pin is asked for.',
 			'kiosk.start' => 'start kiosk mode',
 			'kiosk.startFailed' => 'kiosk mode did not start',
 			'kiosk.leave' => 'leave kiosk mode',

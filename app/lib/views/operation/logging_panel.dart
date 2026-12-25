@@ -322,7 +322,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
   /// `widget.operation.localData`, which lags a write until the operation
   /// re-emits: a wipe and its quick undo would otherwise skip the second
   /// write and reopen the operation in the wrong mode.
-  late int? _storedManualTime = widget.operation.localData[_manualTimeKey] as int?;
+  late int? _storedManualTime = widget.operation.localData[manualTimeKey] as int?;
 
   // Whether the QSO list's empty state should warn to check the radio
   // — mirrors LoggingControls' own `_vfoIsUnset`: no band *and* no
@@ -1330,7 +1330,7 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
           // Compared first: every write rebuilds the Operation View.
           if (_storedManualTime == millis) return;
           _storedManualTime = millis;
-          unawaited(widget.services.operations.updateLocalData(widget.operation.uuid, {_manualTimeKey: millis}));
+          unawaited(widget.services.operations.updateLocalData(widget.operation.uuid, {manualTimeKey: millis}));
         },
         increment: _manualTimeIncrement,
         onIncrementChanged: (increment) => unawaited(widget.services.settings.setManualTimeIncrement(increment)),
@@ -1482,8 +1482,3 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
 
   Map<String, Object?> _qsoTrackProps(Qso qso) => {'their_prefix': qso.theirEntityPrefix, 'refs': qso.refs.map((r) => r['type']).join(',')};
 }
-
-/// Where the operation keeps manual time entry's clock — device-local, like
-/// the rest of `localData`: it describes this operator's session at the
-/// keyboard, not the log.
-const _manualTimeKey = 'manualTimeMillis';

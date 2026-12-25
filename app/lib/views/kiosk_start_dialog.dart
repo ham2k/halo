@@ -177,13 +177,6 @@ class _KioskStartDialogState extends State<KioskStartDialog> {
                   error: _pin.text.startsWith(_pinAgain.text) ? null : t.pinMismatch,
                   onSubmitted: _start,
                 ),
-                Row(
-                  spacing: Space.md,
-                  children: [
-                    Icon(MdiIcons.alertCircleOutline, color: theme.colorScheme.error),
-                    Expanded(child: Text(t.closingEnds)),
-                  ],
-                ),
                 if (_failed) Text(t.startFailed, style: TextStyle(color: theme.colorScheme.error)),
               ],
             ),

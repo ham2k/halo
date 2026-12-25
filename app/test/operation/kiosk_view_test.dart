@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/services.dart' show SystemChannels;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
@@ -34,6 +35,7 @@ import 'package:ham2k_logger/views/dock_host.dart';
 import 'package:ham2k_logger/views/home_view.dart';
 import 'package:ham2k_logger/views/kiosk_start_dialog.dart';
 import 'package:ham2k_logger/views/operation/activities_view.dart';
+import 'package:ham2k_logger/views/operation/log_find_bar.dart' show findMenuItemLabel;
 import 'package:ham2k_logger/views/operation/panel_settings.dart';
 import 'package:ham2k_logger/views/operation/remote_screen/remote_screen_picker.dart';
 import 'package:ham2k_logger/views/operation/website/website_panel.dart';
@@ -202,8 +204,65 @@ void main() {
       await unmount(tester);
     });
 
+    // Kept in the keychain, which no reset puts back: a visitor who could type
+    // over one would leave the owner's extension signed out for good.
+    testWidgets('a password or key is neither shown nor lost', (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      await open(tester);
+      final panel = PanelDefinition.fromExtensionEntry(const {
+        'hookKey': 'board',
+        'key': 'sample',
+        'title': 'Sample',
+        'form': [
+          {'type': 'field', 'fieldType': 'text', 'key': 'city', 'label': 'City'},
+          {
+            'type': 'row',
+            'elements': [
+              {'type': 'field', 'fieldType': 'secret', 'key': 'token', 'label': 'Token'},
+              {'type': 'field', 'fieldType': 'text', 'key': 'unit', 'label': 'Unit'},
+            ],
+          },
+          {
+            'type': 'row',
+            'elements': [
+              {'type': 'field', 'fieldType': 'secret', 'key': 'other', 'label': 'Other'},
+            ],
+          },
+        ],
+      })!;
+      Future<List<Object?>> labels() async => [
+        for (final element in await panelFormElements(services.systemLists, panel))
+          for (final field in (element['elements'] as List?) ?? [element]) (field as Map)['label'],
+      ];
+      expect(await labels(), ['City', 'Token', 'Unit', 'Other']);
+      await services.extensions.commitSettingsFieldValue(
+        kind: 'simple',
+        hookKey: 'board',
+        panelKey: panel.id,
+        fieldKey: 'token',
+        value: 'sesame',
+        state: const {},
+        isSecret: true,
+      );
+      await lock(tester);
+      expect(await labels(), ['City', 'Unit']);
+
+      unawaited(showPanelSettings(tester.element(find.byType(OperationView)), services: services, panel: panel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('City'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, 'Ithaca');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.common.save).last);
+      await tester.pumpAndSettle();
+      final config = await services.panels.configFor(panel);
+      expect((config['city'], config['token']), ('Ithaca', 'sesame'));
+      await unmount(tester);
+    });
+
     // Its menu would be empty, which the menu refuses to open.
-    testWidgets('a pane whose settings are only a file has no button for them', (tester) async {
+    testWidgets('a pane whose settings are only a file, or a password, has no button for them', (tester) async {
       await open(tester);
       final panel = PanelDefinition.fromExtensionEntry(const {
         'hookKey': 'board',
@@ -219,9 +278,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(view().paneHasSettings(panel), isTrue);
+      final secret = PanelDefinition.fromExtensionEntry(const {
+        'hookKey': 'board',
+        'key': 'signedIn',
+        'title': 'Signed In',
+        'form': [
+          {'type': 'field', 'fieldType': 'secret', 'key': 'token', 'label': 'Token'},
+        ],
+      })!;
+      expect([view().paneHasSettings(panel), view().paneHasSettings(secret)], [true, true]);
       await lock(tester);
-      expect(view().paneHasSettings(panel), isFalse);
+      expect([view().paneHasSettings(panel), view().paneHasSettings(secret)], [false, false]);
       await unmount(tester);
     });
 
@@ -326,6 +393,30 @@ void main() {
     expect(services.settings.prefs.containsKey('hiddenSecondaryControls'), isFalse);
     expect(find.byType(HaloDialog), findsNothing);
     expect(find.byType(OperationView), findsOneWidget);
+    await unmount(tester);
+  });
+
+  // It writes to every contact in the log, the other operators' among them.
+  testWidgets('the logging settings look nothing up for the whole log', (tester) async {
+    await open(tester);
+    Future<void> menu() async {
+      final label = MaterialLocalizations.of(tester.element(find.byType(OperationView))).showMenuTooltip;
+      await tester.tap(find.byWidgetPredicate((w) => w is Icon && w.icon == MdiIcons.tune && w.semanticLabel == label));
+      await tester.pumpAndSettle();
+    }
+
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => OperationView(services: services, operationUuid: operation.uuid),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await menu();
+    expect(find.text(t.operation.menu.lookupAllQsos), findsOneWidget);
+    await lock(tester);
+    await menu();
+    expect(find.text(findMenuItemLabel(t)), findsOneWidget);
+    expect(find.text(t.operation.menu.lookupAllQsos), findsNothing);
     await unmount(tester);
   });
 

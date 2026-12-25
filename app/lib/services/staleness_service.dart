@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/version.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../views/staleness_dialog.dart';
+import 'kiosk/kiosk_mode.dart' show inKioskMode;
 import 'staleness.dart';
 import 'status_bar_service.dart';
 import 'update_service.dart';
@@ -133,6 +134,10 @@ class StalenessService with WidgetsBindingObserver {
       'expired=${_buildExpired()} latest=$_latestRelease → ${signal?.name ?? 'none'}',
     );
     if (signal == null) return;
+
+    // The nag's button closes the app, and closing the app ends the kiosk. It
+    // is the owner's to act on, so it waits for the first look after that.
+    if (signal.tier == StalenessTier.nag && inKioskMode) return;
 
     if (!mayPresentAgain(dismissedAt: _dismissedAt[signal], now: _now())) return;
 

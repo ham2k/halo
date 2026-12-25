@@ -601,6 +601,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   Future<void> _afterKioskRestore() async {
     await applyLocaleSetting(settings.locale);
     cat.reloadEnterSends();
+    modems.reloadMinSnrs();
     extensions.invalidateHookContext();
     extensions.refreshOffered();
   }

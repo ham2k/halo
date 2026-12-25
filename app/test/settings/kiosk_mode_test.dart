@@ -22,6 +22,7 @@ import 'package:ham2k_logger/services/halo_services.dart';
 import 'package:ham2k_logger/services/kiosk/kiosk_mode.dart';
 import 'package:ham2k_logger/services/kiosk/kiosk_settings_snapshot.dart';
 import 'package:ham2k_logger/services/kiosk/stored_kiosk.dart';
+import 'package:ham2k_logger/services/manual_time_settings.dart' show manualTimeKey;
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/status_bar_service.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -54,8 +55,12 @@ class _Disk extends SharedPreferencesStorePlatform {
 
   @override
   Future<bool> clear() => inner.clear();
+
+  /// A list as a device hands it back, of anything.
   @override
-  Future<Map<String, Object>> getAll() => inner.getAll();
+  Future<Map<String, Object>> getAll() async => {
+    for (final MapEntry(:key, :value) in (await inner.getAll()).entries) key: value is List ? List<Object?>.of(value) : value,
+  };
   @override
   Future<bool> remove(String key) => refuses(key) ? fails() : inner.remove(key);
   @override
@@ -330,6 +335,88 @@ void main() {
     expect(services.cat.runningB.value, isFalse);
   });
 
+  test("a decoder's sensitivity goes back where it is used, not only where it is stored", () async {
+    services.modems.setMinSnr('cw', 12);
+    await pumpEventQueue();
+    await start();
+    services.modems.setMinSnr('cw', 40);
+    await pumpEventQueue();
+    await kiosk().resetSettings();
+    expect(services.modems.minSnr('cw'), 12);
+  });
+
+  // The device hands a list back as one of anything. Skipped on the way back,
+  // it would stay the visitor's with nobody told.
+  test('a setting that is a list goes back too', () async {
+    await settings.prefs.setStringList('settings.order', ['a', 'b']);
+    // Read from the device, as at a launch, not from what was just written.
+    final disk = _Disk.refusing((_) => false, () async => false);
+    await settings.prefs.reload();
+    disk.restore();
+    expect(settings.prefs.get('settings.order'), isNot(isA<List<String>>()), reason: 'the case under test');
+    await start();
+    await settings.prefs.setStringList('settings.order', ['b']);
+    await kiosk().resetSettings();
+    expect(settings.prefs.getStringList('settings.order'), ['a', 'b']);
+    expect(told(t.kiosk.notRestored), isFalse);
+
+    await settings.prefs.setStringList('settings.order', ['b']);
+    await reopened();
+    expect(settings.prefs.getStringList('settings.order'), ['a', 'b']);
+  });
+
+  test('a setting of a type the device does not store is told, not passed over', () async {
+    await expectLater(
+      const KioskSettingsSnapshot({
+        'layout': {'a': 1},
+      }).restore(settings.prefs),
+      throwsStateError,
+    );
+  });
+
+  // Left as the visitor set it, the owner's next contacts are logged at a time
+  // that is not now.
+  group('a time set by hand', () {
+    Future<Object?> time() async => (await services.operations.get(operation.uuid))!.localData[manualTimeKey];
+    Future<void> set(int? millis) => services.operations.updateLocalData(operation.uuid, {manualTimeKey: millis});
+
+    for (final (name, own) in [('none', null), ('their own', 1700000000000)]) {
+      test('gives way to the owner\'s, $name, at a reset, on leaving, and after the app was closed', () async {
+        await set(own);
+        await start();
+        await set(1600000000000);
+        await services.operations.setOperatorCall(operation.uuid, 'W1AW');
+        await kiosk().resetSettings();
+        expect(await time(), own, reason: 'reset');
+        expect(operatorCallFor((await services.operations.get(operation.uuid))!), 'W1AW');
+
+        await set(1600000000000);
+        await kiosk().unlock('2468');
+        expect(await time(), own, reason: 'left');
+
+        await start();
+        await set(1600000000000);
+        await relaunched();
+        expect(await time(), own, reason: 'closed');
+      });
+    }
+
+    // The logging fields read it once, as they are built: put back any later,
+    // they go on with the visitor's.
+    test('is back before the view is built again', () async {
+      await start();
+      await set(1600000000000);
+      final epoch = kiosk().epoch;
+      Future<Object?>? read;
+      kiosk().addListener(() {
+        if (kiosk().epoch != epoch) read ??= time();
+      });
+      await kiosk().resetSettings();
+      expect(read, isNotNull);
+      expect(await read, isNull);
+    });
+  });
+
   group('a sender whose contacts are added as they arrive', () {
     final listener = listenerIdOf('wsjtx');
     const sender = '192.168.1.20';
@@ -355,6 +442,24 @@ void main() {
       expect(addingTo(), isNull);
       await kiosk().resetSettings();
       expect(addingTo(), operation.uuid);
+    });
+
+    // As idle as it was when the kiosk started, whatever the hour: its
+    // contacts may have come all day until it was stopped, but one the owner
+    // had let lapse was not on.
+    test('is added again after a reset, stopped late in a long day, unless it was off to begin with', () async {
+      AppClock.followZoneClock = true;
+      addTearDown(() => AppClock.followZoneClock = false);
+      for (final (idleHours, again) in [(1, true), (7, false)]) {
+        await switchedOn(hoursAgo: idleHours);
+        await start();
+        await withClock(Clock.fixed(clock.now().add(const Duration(hours: 8))), () async {
+          await services.inboundQsos.stopAdding(listener, sender);
+          await kiosk().resetSettings();
+          expect(addingTo(), again ? operation.uuid : isNull, reason: 'idle for $idleHours h as it started');
+        });
+        await kiosk().end();
+      }
     });
 
     test('goes on being added after the app was closed, however long ago the kiosk started', () async {

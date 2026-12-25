@@ -5,6 +5,11 @@ import 'package:halo_widgets/halo_widgets.dart' show ManualTimeHooks;
 
 import 'settings_service.dart';
 
+/// Where an operation keeps manual time entry's clock — device-local, like
+/// the rest of `localData`: it describes this operator's session at the
+/// keyboard, not the log.
+const manualTimeKey = 'manualTimeMillis';
+
 /// Manual time entry's one setting (docs/design/logging-fields.md § Manual
 /// time entry), in the Logging group.
 extension ManualTimeSettings on SettingsService {

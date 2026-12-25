@@ -51,7 +51,9 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     // [EmbeddedPanelSettingsForm]; a pane the VIEW answers for natively is
     // reached through a target instead and builds its own form above.
     final integration = panel == null ? null : paneIntegrationOf(panel);
-    final embeddablePanel = _panelSettingsOverride(context, id) == null && panel != null && (panel.formFields.isNotEmpty || integration != null) ? panel : null;
+    final embeddablePanel = _panelSettingsOverride(context, id) == null && panel != null && (shownFormFields(panel).isNotEmpty || integration != null)
+        ? panel
+        : null;
     return IconButton(
       icon: Icon(
         MdiIcons.viewDashboardEdit,
@@ -189,10 +191,10 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
   };
 
   /// Whether [panel]'s settings button ([buildPanelSettingsButton]) has
-  /// anything to open. A file is the owner's to import and export in kiosk
-  /// mode, and a panel may offer nothing else.
+  /// anything to open. In kiosk mode a file is the owner's to import and
+  /// export, and so are some fields, and a panel may offer nothing else.
   bool paneHasSettings(PanelDefinition panel) =>
-      panel.formFields.isNotEmpty ||
+      shownFormFields(panel).isNotEmpty ||
       (panel.file != null && !dockServices.kiosk.active) ||
       dockServices.panels.menuOf(panel.id) != null ||
       paneIntegrationOf(panel) != null;
@@ -249,7 +251,7 @@ extension LayoutControls<T extends StatefulWidget> on DockHost<T> {
     );
     final actions = <(String, Future<void> Function())>[
       // Before its first render has said what it offers, the panel's own form is the way in.
-      if (menu == null && (panel.formFields.isNotEmpty || paneIntegrationOf(panel) != null))
+      if (menu == null && (shownFormFields(panel).isNotEmpty || paneIntegrationOf(panel) != null))
         (_t.panelSettingsAction, () => showPanelSettings(buttonContext, services: dockServices, panel: panel, integration: paneIntegrationOf(panel))),
       if (menu?.form case final form?) (form.title, () => showPlacementSettings(buttonContext, services: dockServices, panel: panel, form: form)),
       for (final entry in menu?.entries ?? const <PanelMenuEntry>[])

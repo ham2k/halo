@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show ServicesBinding;
 
 import 'error_reporting_service.dart';
+import 'kiosk/kiosk_mode.dart' show refusedInKiosk;
 
 class RestartService {
   const RestartService();
@@ -42,8 +43,10 @@ class RestartService {
   /// app, then we exit — so the two never overlap. Best-effort: on any failure
   /// we just return and leave the app running (the patch still applies on the
   /// user's own next launch).
+  ///
+  /// Refused in a kiosk, which ends with the app.
   Future<void> restart() async {
-    if (!isSupported) return;
+    if (!isSupported || refusedInKiosk()) return;
     final me = pid;
     try {
       switch (defaultTargetPlatform) {

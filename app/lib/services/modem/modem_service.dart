@@ -426,6 +426,18 @@ class ModemService {
     }
   }
 
+  /// Reads the kept levels again, for settings that changed without
+  /// [setMinSnr].
+  void reloadMinSnrs() {
+    _minSnrs = null;
+    for (final watch in [..._watches.values]) {
+      watch._minSnrChanged();
+    }
+    for (final skimmer in [..._skimmers]) {
+      skimmer._minSnrChanged();
+    }
+  }
+
   /// Whether [radio]'s Data answer is None (audio.md § 11.3): no modem reads it and none sends
   /// on it. Never answered reads it while it is heard, as before the question was asked.
   bool _dataOff(String radio) => cat.dataAnswer(radio) == false;

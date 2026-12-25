@@ -188,18 +188,16 @@ mixin NetworkSettings on ChangeNotifier {
   ]);
 
   /// Moves each switch forward to the time [since] has for it, after they
-  /// went back to an earlier copy (a kiosk's). At the copy's own time, one
-  /// whose contacts came in all along would read as idle and lapse.
-  Future<void> catchUpInboundAdding(List<InboundAdding> since) => _writeInboundAdding([
+  /// went back to a copy taken [ago] (a kiosk's). At the copy's own time, one
+  /// whose contacts came in all along would read as idle and lapse. One that
+  /// was stopped meanwhile is as idle as it was in the copy: nothing says
+  /// whether its contacts went on coming.
+  Future<void> catchUpInboundAdding(List<InboundAdding> since, {required Duration ago}) => _writeInboundAdding([
     for (final adding in inboundAdding)
-      since.firstWhereOrNull(
-            (later) =>
-                later.listener == adding.listener &&
-                later.sender == adding.sender &&
-                later.operation == adding.operation &&
-                later.lastMillis > adding.lastMillis,
-          ) ??
-          adding,
+      switch (since.firstWhereOrNull((later) => later.listener == adding.listener && later.sender == adding.sender && later.operation == adding.operation)) {
+        final later? => later.lastMillis > adding.lastMillis ? later : adding,
+        null => (listener: adding.listener, sender: adding.sender, operation: adding.operation, lastMillis: adding.lastMillis + ago.inMilliseconds),
+      },
   ]);
 
   Future<void> _writeInboundAdding(List<InboundAdding> adding) async {

@@ -43,7 +43,7 @@ class KioskMode extends ChangeNotifier {
 
   Future<void> _endClosed(ClosedKiosk closed) async {
     if (!closed.settingsBack) statusBar.showNotice(key: _restoreKey, text: t.kiosk.notRestored);
-    if (closed.operationUuid case final operationUuid?) await _putOperatorCallBack(operationUuid, closed.ownOperatorCall);
+    if (closed.operationUuid case final operationUuid?) await _putOperationBack(operationUuid, closed.own);
     await _forget();
   }
 
@@ -111,12 +111,13 @@ class KioskMode extends ChangeNotifier {
       lock: KioskLock(operationUuid: operationUuid, canLog: canLog),
       pin: pin,
       snapshot: KioskSettingsSnapshot.of(settings.prefs),
-      ownOperatorCall: asQsonString(operation.localData[ownOperatorCallKey]),
+      own: OwnLocalData.of(operation),
+      startedMillis: realNowMillis(),
       keepOnScreen: keepOnScreen,
     );
     // Stored before it takes effect: closed without it, the app would come
     // back with whatever a visitor made of the settings.
-    await StoredKiosk.write(settings.prefs, operationUuid: operationUuid, ownOperatorCall: session.ownOperatorCall, snapshot: session.snapshot);
+    await StoredKiosk.write(settings.prefs, operationUuid: operationUuid, own: session.own, snapshot: session.snapshot);
     _failures = 0;
     _session = session;
     if (keepOnScreen) unawaited(_hold(true));
@@ -145,15 +146,15 @@ class KioskMode extends ChangeNotifier {
     final session = _session;
     if (session == null) return;
     await _orTell(() => _restore(session));
-    await _putOperatorCallBack(session.lock.operationUuid, session.ownOperatorCall);
+    await _putOperationBack(session.lock.operationUuid, session.own);
     await _forget();
     _session = null;
     if (session.keepOnScreen) unawaited(_hold(false));
     notifyListeners();
   }
 
-  Future<void> _putOperatorCallBack(String operationUuid, String? ownOperatorCall) =>
-      _orTell(() => operations.updateLocalData(operationUuid, {ownOperatorCallKey: ownOperatorCall}));
+  Future<void> _putOperationBack(String operationUuid, OwnLocalData own) =>
+      _orTell(() => operations.updateLocalData(operationUuid, {...own.time, ...own.operatorCall}));
 
   /// Nothing for the owner to act on: at worst the next launch goes back to
   /// this kiosk's copy of the settings.
@@ -180,18 +181,20 @@ class KioskMode extends ChangeNotifier {
   }
 
   /// Puts the settings back as they were when the kiosk started, and stays
-  /// in it.
+  /// in it. The time set by hand is one of them to whoever is looking; the
+  /// operator call is who they are.
   Future<void> resetSettings() async {
     final session = _session;
     if (session == null) return;
     await _orTell(() => _restore(session));
+    await _orTell(() => operations.updateLocalData(session.lock.operationUuid, session.own.time));
     _epoch++;
     notifyListeners();
   }
 
   Future<void> _restore(_KioskSession session) async {
     try {
-      await StoredKiosk.restore(settings, session.snapshot);
+      await StoredKiosk.restore(settings, session.snapshot, ago: Duration(milliseconds: realNowMillis() - session.startedMillis));
     } finally {
       await onSettingsRestored?.call();
     }
@@ -241,7 +244,14 @@ bool refusedInKiosk() {
 }
 
 class _KioskSession {
-  const _KioskSession({required this.lock, required this.pin, required this.snapshot, required this.ownOperatorCall, required this.keepOnScreen});
+  const _KioskSession({
+    required this.lock,
+    required this.pin,
+    required this.snapshot,
+    required this.own,
+    required this.startedMillis,
+    required this.keepOnScreen,
+  });
 
   final KioskLock lock;
 
@@ -250,8 +260,10 @@ class _KioskSession {
   final String pin;
   final KioskSettingsSnapshot snapshot;
 
-  /// This device's own word on who is at its key, from before the kiosk.
-  final String? ownOperatorCall;
+  final OwnLocalData own;
+
+  /// By the real clock, as the times it is compared with are.
+  final int startedMillis;
 
   final bool keepOnScreen;
 }

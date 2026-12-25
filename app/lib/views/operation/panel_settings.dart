@@ -114,27 +114,46 @@ bool sameConfigValue(Object? formValue, Object? stored, Object? declaredDefault)
 /// [panel]'s own form as the operator sees it, its system lists (`$core.radioChoices`) resolved:
 /// unresolved, a select holds a list's name where its options go and the form fails to build.
 /// [embedded] leaves out action buttons, which only a dialog of its own can run
-/// ([EmbeddedPanelSettingsForm]). Kiosk mode leaves out what is the owner's
-/// (docs/design/kiosk.md § Panes): where a Website pane goes ([_ownersInKiosk]), and a list's
-/// options that do something other than pick, as "Add New…" does.
+/// ([EmbeddedPanelSettingsForm]).
 Future<List<Map<String, dynamic>>> panelFormElements(SystemLists lists, PanelDefinition panel, {bool embedded = false}) => lists.resolveInElements([
-  for (final field in panel.formFields)
-    if ((!embedded || field['type'] != 'action') && !_ownersInKiosk(panel, field['key']))
-      switch (field['options']) {
-        final List<dynamic> options when inKioskMode => {
-          ...field,
-          'options': [
-            for (final option in options)
-              if (option is! Map || option['isAction'] != true) option,
-          ],
-        },
-        _ => field,
-      },
+  for (final field in shownFormFields(panel))
+    if (!embedded || field['type'] != 'action') field,
 ]);
 
-/// Whether kiosk mode keeps [panel]'s field keyed [key] as the owner left it: a visitor who can
-/// type a Website pane's address can open any page there is.
-bool _ownersInKiosk(PanelDefinition panel, Object? key) => inKioskMode && key == websiteUrlKey && PanelDefinition.descriptorIdOf(panel.id) == websitePanelId;
+/// The elements of [panel]'s own form that whoever is at the app may see: all of them, but for what
+/// kiosk mode leaves out as the owner's ([_visitorsPart]).
+List<Map<String, dynamic>> shownFormFields(PanelDefinition panel) =>
+    inKioskMode ? [for (final field in panel.formFields) ?_visitorsPart(panel, field)] : panel.formFields;
+
+/// What a kiosk's visitor is shown of [panel]'s form element [element], null for nothing
+/// (docs/design/kiosk.md § Panes): no field that stays the owner's ([_ownersInKiosk]), in a row or
+/// out of one, and in a list no option that does something other than pick, as "Add New…" does.
+Map<String, dynamic>? _visitorsPart(PanelDefinition panel, Map<String, dynamic> element) {
+  if (_ownersInKiosk(panel, element)) return null;
+  if (element case {'type': 'row', 'elements': final List<dynamic> elements}) {
+    final left = [
+      for (final field in elements)
+        if (field is Map) ?_visitorsPart(panel, field.cast<String, dynamic>()),
+    ];
+    return left.isEmpty ? null : {...element, 'elements': left};
+  }
+  if (element['options'] case final List<dynamic> options) {
+    return {
+      ...element,
+      'options': [
+        for (final option in options)
+          if (option is! Map || option['isAction'] != true) option,
+      ],
+    };
+  }
+  return element;
+}
+
+/// Whether kiosk mode keeps [panel]'s [field] as the owner left it: a visitor who can type a
+/// Website pane's address can open any page there is, and a secret is in the keychain, which no
+/// reset puts back.
+bool _ownersInKiosk(PanelDefinition panel, Map<String, dynamic> field) =>
+    inKioskMode && (field['fieldType'] == 'secret' || (field['key'] == websiteUrlKey && PanelDefinition.descriptorIdOf(panel.id) == websitePanelId));
 
 /// The part of a pane's settings that is the integration its panel names
 /// ([PanelDefinition.integration]), after the panel's own fields: a switch
@@ -253,7 +272,7 @@ Future<void> showPanelSettings(
     for (final field in panel.formValueFields) {
       final key = field['key'] as String?;
       // One the form left out has no value in the result, which would read as cleared.
-      if (key == null || _ownersInKiosk(panel, key)) continue;
+      if (key == null || _ownersInKiosk(panel, field)) continue;
       if (sameConfigValue(result[key], current[key], field['value'])) continue;
       await services.extensions.commitSettingsFieldValue(
         kind: 'simple',

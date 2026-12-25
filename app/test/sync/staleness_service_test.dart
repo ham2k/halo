@@ -6,11 +6,16 @@
 // set one layer away quietly reintroduces the collapse it exists to prevent.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/config/version.dart';
 import 'package:ham2k_logger/services/staleness_service.dart';
 import 'package:ham2k_logger/services/status_bar_service.dart';
 import 'package:ham2k_logger/services/update_service.dart';
+import 'package:ham2k_logger/views/staleness_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/halo_test_support.dart';
 
 /// An updater whose availability and read result are both dictated, so the
 /// "could not read it" case can be reached — which no real build here can.
@@ -30,6 +35,27 @@ class _FakeUpdates implements UpdateService {
 }
 
 void main() {
+  // The dialog's button closes and reopens the app, or opens a browser: a
+  // kiosk ends with the app.
+  testWidgets('the dialog that offers a restart waits for a kiosk to end', (tester) async {
+    final services = (await makeHaLoServices()).services;
+    final operation = await services.operations.create(stationCall: 'N0DEV');
+    await services.kiosk.start(pin: '2468', operationUuid: operation.uuid, canLog: true);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(navigatorKey: navigator, home: const SizedBox()),
+      ),
+    );
+    final service = StalenessService(statusBar: services.statusBar, navigatorKey: navigator, buildExpired: () => true, onNoticeAction: null)..evaluate();
+    await tester.pumpAndSettle();
+    expect(find.byType(StalenessNagDialog), findsNothing);
+    await tester.runAsync(services.kiosk.end);
+    service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byType(StalenessNagDialog), findsOneWidget);
+  });
+
   late StatusBarService statusBar;
   late SharedPreferences prefs;
 

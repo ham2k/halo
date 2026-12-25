@@ -49,14 +49,18 @@ class KioskSettingsSnapshot {
 
   factory KioskSettingsSnapshot.of(SharedPreferences prefs) => KioskSettingsSnapshot({
     for (final key in prefs.getKeys())
-      if (covers(key)) key: ?prefs.get(key),
+      if (covers(key)) key: ?_kept(prefs.get(key)),
   });
 
   factory KioskSettingsSnapshot.fromJson(Object? json) => KioskSettingsSnapshot({
     if (json is Map)
       for (final MapEntry(:key, :value) in json.entries)
-        if (key is String && value != null) key: value is List ? value.whereType<String>().toList() : value as Object,
+        if (key is String) key: ?_kept(value),
   });
+
+  /// A list comes from the device, and from JSON, as one of anything:
+  /// [restore] writes back only what it can tell the type of.
+  static Object? _kept(Object? value) => value is List ? value.whereType<String>().toList() : value;
 
   Map<String, dynamic> toJson() => values;
 
@@ -86,7 +90,7 @@ class KioskSettingsSnapshot {
           final int value => prefs.setInt(key, value),
           final double value => prefs.setDouble(key, value),
           final List<String> value => prefs.setStringList(key, value),
-          _ => Future.value(true),
+          _ => throw StateError('a setting of a type the device does not store'),
         },
       );
     }

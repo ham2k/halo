@@ -93,6 +93,14 @@ bool sameWebsitePage(Uri a, Uri b) {
   return a.origin == b.origin && path(a) == path(b);
 }
 
+/// Whether [target] is on the site of any of [pages]: the same host, `www.`
+/// or not, or one under it. What a kiosk holds the pane to.
+bool onWebsiteOf(Uri target, Iterable<Uri> pages) {
+  if (!websitePaneMayShow(target)) return false;
+  String site(Uri u) => u.host.startsWith('www.') ? u.host.substring(4) : u.host;
+  return pages.any((page) => site(page).isNotEmpty && (site(target) == site(page) || site(target).endsWith('.${site(page)}')));
+}
+
 /// What the tab calls this pane when the operator has not named it: the host,
 /// less a leading `www.`. Two panes pointed at different sites have to be
 /// tellable apart, and the full URL does not fit on a tab.

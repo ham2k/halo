@@ -47,18 +47,22 @@ for no PIN, and has the owner's settings and operator call back.
 So whoever can close the app is out of the kiosk, and so is an owner who lost
 the PIN. Keeping the app on screen is what holds a visitor, as far as the
 table [below](#keeping-the-app-on-screen) says. With that off, closing the app
-is anyone's. Only Android's Back is refused either way (`KioskHome`): it
-closes an app from its first screen, and a visitor presses it without meaning
-to leave.
+is anyone's. Two ways are refused either way. Android's Back closes an app from
+its first screen, and a visitor presses it without meaning to leave
+(`KioskHome`). And the app does not close itself: the dialog that says this
+version is out of date, whose button restarts the app, waits until the kiosk
+ends (`StalenessService`), and `RestartService` refuses.
 
-`StoredKiosk` keeps the settings snapshot, the operation and the operator call
-from before the kiosk, and nothing about the PIN. Two steps use them:
+`StoredKiosk` keeps the settings snapshot, the operation, and what this device
+alone keeps of it that a visitor can change (`OwnLocalData`: the operator call
+and the time set by hand), all from before the kiosk, and nothing about the
+PIN. Two steps use them:
 
 1. `SettingsService.load` puts the settings back before anything of the launch
    reads one.
-2. `KioskMode`, once there is a log to write to, puts the operator call back,
-   says so on the status bar if the settings did not go back, and forgets the
-   kiosk.
+2. `KioskMode`, once there is a log to write to, puts the operator call and
+   the time back, says so on the status bar if the settings did not go back,
+   and forgets the kiosk.
 
 ## What holds the lock
 
@@ -157,6 +161,9 @@ visitor says it is. Someone who sets another person's callsign can change
 that person's contacts. The rule is there against accidents; the contacts'
 history ([data-model.md](data-model.md)) is there for the rest.
 
+Lookup All QSOs is left out of the logging settings: it writes to every
+contact in the log, whoever's it is.
+
 ## The header
 
 The view's own buttons and the way back give way to three:
@@ -164,7 +171,8 @@ The view's own buttons and the way back give way to three:
 - **Tools**, which holds what is left of the others: Integrations and Edit
   Layout, and Layouts where named layouts are offered. Exports are left out.
 - **Reset Settings**, which asks first, then puts the settings back as they
-  were when the kiosk started. The operator call and the contacts stay.
+  were when the kiosk started, a time set by hand among them. The operator
+  call and the contacts stay.
 - **The lock**, always the rightmost, which asks for the PIN.
 
 While the layout is being edited, the header holds the editing controls
@@ -241,9 +249,21 @@ owner chose: its settings offer no other address and no other screen.
 
 A pane that picks a piece of equipment, as Radio does, picks from what the
 station has. "Add New…" is left out of its list, and so is the CAT server
-from the Radio pane's settings.
+from the Radio pane's settings. A password or a key in a pane's settings is
+left out too: it is kept in the keychain, which no reset puts back.
 
-Links out of the app, sharing, saving and opening files are refused.
+Links out of the app, sharing, saving and opening files are refused. The panes
+that hold a web page are held to it, since one link off it is a browser signed
+in to the owner's accounts:
+
+- **Website** stays on the site the owner chose: the host of its address, the
+  one that address leads to, and any host under them. That is judged from when
+  the first page comes up, before it has finished loading, because on Windows a
+  press cannot be told from a redirect. So a page that sends itself to another
+  site by script stays where it is. A frame within a page loads what the page
+  asks. On the web the pane is a frame the app cannot hold.
+- **Map** loads its own page and nothing else, in a kiosk or out of one. The
+  links in its credits open in the browser, so in a kiosk they are refused.
 
 ## The keyers
 
@@ -276,8 +296,9 @@ Integrations panel, since claiming a contact adds it to the log.
 ## The settings
 
 As the kiosk starts, `KioskSettingsSnapshot` copies every setting a visitor
-can reach. Resetting and leaving both put them back; leaving also puts back
-the operator call. Something that will not go back is told on the status bar
+can reach. Resetting and leaving both put them back, and with them the time
+set by hand, which the operation keeps; leaving also puts back the operator
+call. Something that will not go back is told on the status bar
 and keeps nobody in: the right PIN always unlocks.
 
 The snapshot is an **allowlist** of preference keys. What it does not name is
@@ -290,16 +311,23 @@ does not.
 An extension changing a setting in a kiosk (a pane's option, `THEME`) writes
 one of these, so it is undone with the rest.
 
-Two settings need more than their preference put back:
+Three settings need more than their preference put back:
 
 - **Which senders' contacts are added as they arrive.** The device moves each
   one's time forward with every contact, and a sender with none for six hours
-  is switched off. The switches go back; the times stay
+  is switched off. The switches go back; the times stay. One a visitor stopped
+  has no time to keep, and comes back as idle as it was when the kiosk started,
+  so a long day does not leave it off. After the app was closed nothing says
+  how long the kiosk ran, and it comes back at the time it had
   (`catchUpInboundAdding`).
 - **Enter Sends Messages, and Run or S&P.** The logging panel follows a copy
   `CatService` makes once, so that copy is read again (`reloadEnterSends`).
-  Anything else that keeps its own copy of a setting has to be refreshed in
-  the same place, `_afterKioskRestore`.
+- **How weak a signal the decoders read.** `ModemService` reads each level once
+  and sets it on the decoders that are open, so both are done again
+  (`reloadMinSnrs`).
+
+Anything else that keeps its own copy of a setting has to be refreshed in
+the same place, `_afterKioskRestore`.
 
 ## The PIN
 

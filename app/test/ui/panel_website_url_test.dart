@@ -146,6 +146,19 @@ void main() {
     });
   });
 
+  // What a kiosk's visitor may follow: a site that only looks like the owner's
+  // is another one.
+  test('a site is its host, with www or without, and the ones under it', () {
+    bool on(String target, String page) => onWebsiteOf(Uri.parse(target), [Uri.parse(page)]);
+    expect(on('https://www.ham2k.com/news', 'https://ham2k.com/'), isTrue);
+    expect(on('https://ham2k.com/news', 'https://www.ham2k.com/'), isTrue);
+    expect(on('https://docs.ham2k.com/', 'https://www.ham2k.com/'), isTrue);
+    expect(on('https://ham2k.com/', 'https://docs.ham2k.com/'), isFalse);
+    expect(on('https://notham2k.com/', 'https://ham2k.com/'), isFalse);
+    expect(on('https://ham2k.com.evil.example/', 'https://ham2k.com/'), isFalse);
+    expect(on('http://ham2k.com/', 'https://ham2k.com/'), isFalse);
+  });
+
   group('what counts as the pane\'s own page', () {
     // The pane offers the way back whenever it is NOT on its page, so a false
     // "different" puts the strip over the very page the operator configured.

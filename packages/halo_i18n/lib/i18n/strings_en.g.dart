@@ -4312,9 +4312,6 @@ class Translations$kiosk$en {
 	/// en: 'The two PINs are not the same'
 	String get pinMismatch => 'The two PINs are not the same';
 
-	/// en: 'Closing this app also ends kiosk mode. The next time it opens, no PIN is asked for.'
-	String get closingEnds => 'Closing this app also ends kiosk mode. The next time it opens, no PIN is asked for.';
-
 	/// en: 'Start Kiosk Mode'
 	String get start => 'Start Kiosk Mode';
 
@@ -19037,7 +19034,6 @@ extension on Translations {
 			'kiosk.pinHelp' => 'At least 4 digits',
 			'kiosk.pinAgain' => 'Repeat the PIN',
 			'kiosk.pinMismatch' => 'The two PINs are not the same',
-			'kiosk.closingEnds' => 'Closing this app also ends kiosk mode. The next time it opens, no PIN is asked for.',
 			'kiosk.start' => 'Start Kiosk Mode',
 			'kiosk.startFailed' => 'Kiosk mode did not start',
 			'kiosk.leave' => 'Leave Kiosk Mode',

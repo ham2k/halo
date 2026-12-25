@@ -38,6 +38,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../../services/error_reporting_service.dart';
+import '../../../services/kiosk/kiosk_mode.dart' show inKioskMode, refusedInKiosk;
 import '../../../services/website_panel_error.dart';
 import '../../../services/link_opener.dart';
 import '../../../services/panel_service.dart';
@@ -128,6 +129,10 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
 
   /// Where the pane's own last load settled.
   Uri? _landedAt;
+
+  /// The first page the pane's address put up, after its redirects. Kept
+  /// until the address changes: a page a link led to is never this one.
+  Uri? _openedAt;
 
   /// The page shown when it is not the pane's own, or null.
   Uri? _awayAt;
@@ -276,6 +281,7 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
       if (uri != null) {
         _loadInFlight = true;
         _landedAt = null;
+        _openedAt = null;
         setState(() => _awayAt = null);
         unawaited(_controller?.loadUrl(urlRequest: URLRequest(url: WebUri.uri(uri))));
       }
@@ -447,12 +453,13 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
                     shouldOverrideUrlLoading: (controller, action) async {
                       // A subframe is part of the page, and loads what the page asks.
                       if (action.isForMainFrame == false) return NavigationActionPolicy.ALLOW;
+                      final target = action.request.url;
+                      if (_leavesSiteInKiosk(target)) return NavigationActionPolicy.CANCEL;
                       // A click while the pane's own load is settling ends that
                       // load: where the click leads is not the pane's page.
                       if (_loadInFlight && (action.hasGesture == true || action.navigationType == NavigationType.LINK_ACTIVATED)) {
                         _loadInFlight = false;
                       }
-                      final target = action.request.url;
                       if (target != null && websitePaneMayShow(target)) return NavigationActionPolicy.ALLOW;
                       debugPrint('[panels] ${widget.panelId}: refused a navigation to $target');
                       // The pane's own page redirected somewhere it cannot follow,
@@ -463,6 +470,10 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
                       }
                       return NavigationActionPolicy.CANCEL;
                     },
+                    // One or the other by platform: Windows has no page commit to
+                    // report, and the rest have no content loading.
+                    onPageCommitVisible: (controller, url) => _opened(url),
+                    onContentLoading: (controller, url) => _opened(url),
                     onUpdateVisitedHistory: (controller, url, isReload) => _showing(url),
                     // Denied outright. The app holds a location entitlement, so an
                     // unwired handler defaults to PROMPT and a page could raise a
@@ -489,6 +500,9 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
                       // files a report for it. Nor does a load the page itself
                       // replaced end the pane's own: where it settles is the page.
                       if (error.type == WebResourceErrorType.CANCELLED) return;
+                      // What came up is the browser's own page about the failure, so
+                      // the address has yet to say where it leads.
+                      if (_loadInFlight) _openedAt = null;
                       _loadInFlight = false;
                       _reportLoadFailure('${error.description} (${error.type})');
                     },
@@ -569,6 +583,20 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
   bool _isConfiguredPage(Uri target) {
     final configured = _validUri;
     return configured != null && sameWebsitePage(target, configured);
+  }
+
+  void _opened(WebUri? url) {
+    if (url != null && websitePaneMayShow(url)) _openedAt ??= url.uriValue;
+  }
+
+  /// Whether a kiosk refuses to take the pane to [target], having said so: a
+  /// visitor reads the owner's site here, and a link off it opens the whole
+  /// web to them. Until the site is up there is nothing to press, and its
+  /// redirects may lead anywhere.
+  bool _leavesSiteInKiosk(Uri? target) {
+    final opened = _openedAt;
+    if (target == null || opened == null || !inKioskMode) return false;
+    return !onWebsiteOf(target, [opened, ?_validUri]) && refusedInKiosk();
   }
 
   /// Failures already reported this session, keyed with the offline stamp.

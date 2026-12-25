@@ -33,6 +33,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import '../../config/user_agent.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/error_reporting_service.dart';
+import '../../services/link_opener.dart';
 import '../../services/windows_webview.dart';
 import '../../services/map_error_reporter.dart';
 import 'map_gl_script.dart';
@@ -42,6 +43,19 @@ import 'map_marker_data.dart';
 import 'map_grayline.dart';
 import 'map_overlays.dart';
 import 'map_zoom_controller.dart';
+
+/// The address the map's own page says it is at. Nothing is requested from it.
+const _mapPageUrl = 'https://ham2k.com/';
+
+/// Answers a navigation to [target] in the map's web view: the map's own page
+/// loads, and any other is a link in the credits, which opens in the browser.
+/// Allowed, it would take the map's place, in a pane with no way back.
+@visibleForTesting
+NavigationActionPolicy mapPageNavigation(Uri? target) {
+  if (target == null || target.toString() == _mapPageUrl || const {'about', 'data'}.contains(target.scheme)) return NavigationActionPolicy.ALLOW;
+  openExternalUrl(target.toString());
+  return NavigationActionPolicy.CANCEL;
+}
 
 class MapboxWebviewMapView extends StatefulWidget {
   final List<MapMarkerData> markers;
@@ -656,9 +670,10 @@ class _MapboxWebviewMapViewState extends State<MapboxWebviewMapView> with Widget
           glCss: mapGlLibraryCss,
           frame: widget.frame,
         ),
-        baseUrl: WebUri('https://ham2k.com/'),
+        baseUrl: WebUri(_mapPageUrl),
       ),
-      initialSettings: InAppWebViewSettings(transparentBackground: true),
+      initialSettings: InAppWebViewSettings(transparentBackground: true, useShouldOverrideUrlLoading: true),
+      shouldOverrideUrlLoading: (controller, action) async => mapPageNavigation(action.request.url),
       onConsoleMessage: (controller, message) => debugPrint('[map-webview] ${message.message}'),
       onWebViewCreated: (controller) {
         ErrorReportingService.breadcrumb('map webview created', category: 'webview');
