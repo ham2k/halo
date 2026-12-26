@@ -18,6 +18,7 @@ import '../home_quick_lookup.dart';
 
 import '../../services/connectivity_service.dart';
 import '../offline_indicator.dart';
+import '../../services/peer/peer_service.dart';
 import '../peers_dialog.dart';
 import '../station_config_dialog.dart';
 import '../station_panel.dart' show equipmentStatusLabel;
@@ -325,7 +326,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
         changes: _peerChanges,
         resolve: (context) {
           if (!widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */ ) return null;
-          final linked = widget.services.peerService.linkedDeviceIds;
+          final linked = widget.services.peerService.groupDeviceIds;
           if (linked.isEmpty) return null;
           final connected = linked.where(widget.services.peerService.hasSession).length;
           return StatusBarPermaData(

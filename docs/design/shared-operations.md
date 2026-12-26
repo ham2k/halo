@@ -1113,7 +1113,9 @@ Carrying every shared operation a device holds, and relaying what it merged
 counts on its neighbours to pass changes on, which a v4 device does not, and
 the ring is built on it. The ring itself is v6: a device closes a link it
 dialled that the ring no longer wants with a `bye` that says so, which a v5
-device takes for the device leaving. A device refuses a peer on any other
+device takes for the device leaving. An account's devices trusting each
+other with no pairing is v7 (peer-network.md §5.2), where a v6 device would
+still ask its operator. A device refuses a peer on any other
 version, as today, so devices of two versions never link.
 
 ### 6.7 Ending, removal and the copy
@@ -1463,7 +1465,8 @@ until it is dismissed.
   sticks.
 - **A device's account tag admits it to the account's group** with no
   prompt. The tag is in every `hello`, before any trust, so a modified app
-  could replay it and gain that trust. The stock app shows only its own.
+  could replay it and gain that trust, the account's radios and unshared
+  logs included. The stock app shows only its own.
 - **Last write wins**, as between any two devices today. On the operation
   record that is between the owner and managers; on a contact, between its
   author, editors, managers and the owner.
@@ -1516,7 +1519,8 @@ LoFi first, since HaLo has nothing to call until it exists.
    peer by membership; taking every new record, and holding changes to the
    maker's level; clean merges on a member's device; then, in v5, carrying
    every shared operation a device holds and relaying through the outbox;
-   in v6, the ring; groups in place of per-pair pairing; and
+   in v6, the ring; in v7, an account's group; guests and groups of devices
+   with no account in place of per-pair pairing; and
    resource rows (§6.9); the same tie rule as LoFi (§6.4)
    ([peer-network.md](peer-network.md) §5).**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**

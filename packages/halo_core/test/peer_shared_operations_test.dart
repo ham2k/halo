@@ -1107,13 +1107,18 @@ void main() {
       expect(await contact(replacement, 'logged-here'), isNull);
     });
 
-    test("one of the account's own devices is asked to pair as ever, and so is any peer while recovery is off", () async {
+    test("one of the account's own devices offers no recovery: it is in this device's group already", () async {
+      // Offered, the operator would be asked to recover from a device that
+      // gets the log anyway, as the account's own (peer-network.md §5.2).
       final (sameAccount, links) = await stranger(accountTag: _ownerAccount);
       links.b.send(PeerMessage.members(op, const [], ownerTag: _ownerAccount).encode());
       await settle();
       expect(offers, isEmpty);
-      expect(sameAccount.asksToPair, isTrue);
+      expect(sameAccount.asksToPair, isFalse);
+      expect(sameAccount.localTrusts, isTrue);
+    });
 
+    test('any peer is asked to pair as ever while recovery is off', () async {
       final off = await meet(asks: false);
       expect(off.asksToPair, isTrue);
     });

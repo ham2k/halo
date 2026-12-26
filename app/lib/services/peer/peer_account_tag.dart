@@ -12,6 +12,20 @@ import 'package:halo_core/halo_core.dart' show RecordMaker, accountTagOf, device
 
 import '../error_reporting_service.dart';
 import '../settings_service.dart';
+import 'peer_service.dart';
+
+/// Tells [peers] whenever this device signs in, out, or to another account.
+/// Sessions trust a device on this account by the tag in its hello
+/// (peer-network.md §5.2), so each is redone under the new one.
+void followPeerAccount(SettingsService settings, PeerService peers) {
+  var account = peerAccountTag(settings);
+  settings.addListener(() {
+    final now = peerAccountTag(settings);
+    if (now == account) return;
+    account = now;
+    unawaited(peers.accountChanged());
+  });
+}
 
 /// A stable, opaque tag for the account this device is signed in to, or null
 /// when it is signed in to none.
@@ -24,7 +38,12 @@ import '../settings_service.dart';
 /// Comparing tags is the ONLY use. Nothing may resolve one back to an
 /// account, and a null must never compare equal to another null — see
 /// `PeerHello.accountTag`.
+///
+/// Null as well while that account data is not the sync account's
+/// ([accountDataBehind]): devices on the account it names would trust this
+/// one by it, and offline nothing corrects it.
 String? peerAccountTag(SettingsService settings) {
+  if (accountDataBehind(settings)) return null;
   final accountData = settings.syncState['accountData'];
   final current = accountData is Map ? accountData['current_account'] : null;
   final uuid = current is Map ? current['uuid'] : null;

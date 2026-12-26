@@ -80,7 +80,12 @@ import 'peer_screen.dart';
 /// device takes that for the device going away, and then redials it as soon
 /// as it is heard again, since it dials every device: the link would never
 /// stay closed.
-const int peerProtocolVersion = 6;
+///
+/// v7: devices signed in to the same account trust each other with no
+/// pairing (peer-network.md §5.2). A v6 device would still ask its operator
+/// to pair with one that already trusts it, and hold back its radios and
+/// unshared logs until they did.
+const int peerProtocolVersion = 7;
 
 /// Message types. `t` on every envelope.
 abstract final class PeerMessageType {

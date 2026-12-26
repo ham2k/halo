@@ -65,6 +65,9 @@ void main() {
     });
     await Future<void>.delayed(Duration.zero);
     expect(maker(), isNull, reason: 'not account-1\'s tags while sync is on account-2');
+    // Claimed in a hello, account-1's devices would trust this one by it
+    // (peer-network.md §5.2), and offline nothing corrects the copy.
+    expect(peerAccountTag(settings), isNull);
     expect(asked, 1);
 
     await settings.setSyncState({

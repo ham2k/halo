@@ -394,6 +394,10 @@ class PeerSession {
   /// already answered, once per notification, until the far side confirms.
   bool get localTrusts => _localTrusts;
 
+  /// The peer is signed in to this device's account, so the two trust each
+  /// other with no pairing (peer-network.md §5.2). False until its hello.
+  bool get sameAccount => _peer?.sameAccountAs(localAccountTag) ?? false;
+
   /// This side may still declare trust: the peer said hello and the two
   /// are not paired, whether it waits in `needsPairing` or carries logs
   /// by membership. On an [admitted] session that declaration is the Link
@@ -640,8 +644,12 @@ class PeerSession {
     }
 
     _admitted = await _admits();
-    if (await trust.isTrusted(hello.deviceId)) {
-      await trust.markSeen(hello.deviceId);
+    final paired = await trust.isTrusted(hello.deviceId);
+    if (paired) await trust.markSeen(hello.deviceId);
+    // A device signed in to this device's account is in its group, with no
+    // prompt and nothing stored (peer-network.md §5.2): signing either out
+    // ends it, at the next hello.
+    if (paired || sameAccount) {
       await _declareTrust();
     } else if (!_admitted) {
       _setState(PeerSessionState.needsPairing);

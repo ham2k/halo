@@ -184,7 +184,14 @@ void main() {
     });
 
     test('an unknown peer parks at needsPairing and sends nothing until the operator says yes', () async {
+      // Pairing is for a device not on this account: one on it trusts with
+      // no prompt (peer-network.md §5.2). Signed in to nothing, and holding
+      // the operation already, so pairing is what lets the log cross.
+      deviceB.accountTag = null;
       final op = await deviceA.operations.create(stationCall: 'KI2D');
+      await deviceB.operations.mergeFromPeer([
+        {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
+      ]);
       deviceA.outbox.carried = {op.uuid};
       deviceB.outbox.carried = {op.uuid};
       final qso = await deviceA.qsos.add(op.uuid, {
@@ -215,6 +222,9 @@ void main() {
     });
 
     test('a side that has confirmed reports it, while the state waits for the other', () async {
+      // Pairing is for a device on another account: one on this account
+      // trusts with no prompt (peer-network.md §5.2).
+      deviceB.accountTag = 'account-2';
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
@@ -235,6 +245,7 @@ void main() {
     });
 
     test('accepting pairing records trust, so the next session never asks again', () async {
+      deviceB.accountTag = 'account-2';
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       deviceA.outbox.carried = {op.uuid};
       deviceB.outbox.carried = {op.uuid};
@@ -259,11 +270,13 @@ void main() {
       await sessionA2.start();
       await sessionB2.start();
       await settle();
-      expect(sessionA2.state, PeerSessionState.live);
-      expect(sessionB2.state, PeerSessionState.live);
+      expect(sessionA2.established, isTrue);
+      expect(sessionB2.established, isTrue);
+      expect(sessionA2.asksToPair, isFalse);
     });
 
     test('a declined pairing refuses the far side rather than leaving it hanging', () async {
+      deviceB.accountTag = 'account-2';
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       deviceA.outbox.carried = {op.uuid};
       deviceB.outbox.carried = {op.uuid};
@@ -282,6 +295,45 @@ void main() {
       expect(sessionA.state, PeerSessionState.refused);
       expect(sessionA.refusedReason, PeerRefusal.notTrusted);
       expect(await deviceA.trust.isTrusted('device-b'), isFalse);
+    });
+
+    test("two devices on one account reach live with no prompt, and store no pairing", () async {
+      // The account is the group (peer-network.md §5.2). Stored, a pairing
+      // would outlive signing out, and keep trusting a device that left
+      // the account.
+      final op = await deviceA.operations.create(stationCall: 'KI2D');
+      final links = _LinkPair();
+      final sessionA = deviceA.session(links.a, op.uuid);
+      final sessionB = deviceB.session(links.b, op.uuid);
+      await sessionA.start();
+      await sessionB.start();
+      await settle();
+
+      expect(sessionA.state, PeerSessionState.live);
+      expect(sessionB.state, PeerSessionState.live);
+      expect(sessionA.asksToPair, isFalse);
+      expect(sessionA.sameAccount, isTrue);
+      expect(await deviceA.trust.isTrusted('device-b'), isFalse);
+      expect(await deviceB.trust.isTrusted('device-a'), isFalse);
+    });
+
+    test('a device that signs in to another account is a stranger at its next hello', () async {
+      final op = await deviceA.operations.create(stationCall: 'KI2D');
+      final first = _LinkPair();
+      await deviceA.session(first.a, op.uuid).start();
+      await deviceB.session(first.b, op.uuid).start();
+      await settle();
+
+      deviceB.accountTag = 'account-2';
+      final links = _LinkPair();
+      final sessionA = deviceA.session(links.a, op.uuid);
+      final sessionB = deviceB.session(links.b, op.uuid);
+      await sessionA.start();
+      await sessionB.start();
+      await settle();
+
+      expect(sessionA.state, PeerSessionState.needsPairing);
+      expect(sessionA.asksToPair, isTrue);
     });
 
     test('an operation open on the peer reaches a device that has never seen it', () async {

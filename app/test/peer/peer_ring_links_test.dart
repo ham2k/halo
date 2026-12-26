@@ -23,11 +23,11 @@ const _owner = 'owner-account';
 String _tag(int i) => '$i' * 32;
 
 class _Device {
-  _Device(this.index, this.host) {
+  _Device(this.index, this.host, {String? sharedAccount}) {
     db = HaLoDatabase(NativeDatabase.memory());
     outbox = PeerOutbox(db);
     operations = OperationsRepository(db, onChange: outbox.notifyChanged);
-    final account = index == 0 ? _owner : 'member-$index';
+    final account = sharedAccount ?? (index == 0 ? _owner : 'member-$index');
     db.recordMaker = () => (deviceTag: _tag(index), accountTag: account);
     service = PeerService(
       db: db,
@@ -87,9 +87,11 @@ void main() {
   ///
   /// [offLink]: a device no other can open a link to, nor it to them,
   /// though all hear its beacons.
-  Future<void> startRoom(int count, {int? offLink, Set<int> managers = const {}, bool paired = false}) async {
+  ///
+  /// [oneAccount]: members signed in to one account together.
+  Future<void> startRoom(int count, {int? offLink, Set<int> managers = const {}, bool paired = false, Set<int> oneAccount = const {}}) async {
     lan = FakeLan();
-    devices = [for (var i = 0; i < count; i++) _Device(i, lan.host())];
+    devices = [for (var i = 0; i < count; i++) _Device(i, lan.host(), sharedAccount: oneAccount.contains(i) ? 'member-shared' : null)];
     if (offLink != null) {
       for (final device in devices) {
         if (device.index != offLink) device.host.unreachable.add(devices[offLink].host.address);
@@ -191,6 +193,36 @@ void main() {
       expect(device.linked, hasLength(6), reason: 'device ${device.index}');
     }
     expect([for (final device in devices) ...device.lost], isEmpty);
+  });
+
+  test("two members on one account stay linked to each other, though the ring puts them apart", () async {
+    // They are in one group (peer-network.md §5.2), so their radios and
+    // serial claims cross with no pairing, and only over a direct link
+    // until they are relayed.
+    await startRoom(7, oneAccount: {1, 4});
+    final expected = {
+      1: ids([6, 0, 2, 3, 4]),
+      4: ids([2, 3, 5, 6, 1]),
+    };
+    await waitFor('the two settled', () => expected.entries.every((e) => setEquals(devices[e.key].linked, e.value)));
+    await Future<void>.delayed(const Duration(seconds: 4));
+    for (final MapEntry(key: i, value: links) in expected.entries) {
+      expect(devices[i].linked, links, reason: 'device $i');
+    }
+  });
+
+  test('two members on one account that met no hello yet find each other through the book', () async {
+    // Each knows the other is on its account only from the book: seated
+    // apart and not yet wanted, neither would dial, and no hello would come
+    // to say so.
+    await startRoom(7, oneAccount: {1, 4});
+    await waitFor('the two linked', () => devices[1].linked.contains('device-4'));
+    await devices[1].service.accountChanged();
+    await devices[4].service.accountChanged();
+    expect(devices[1].service.accountDeviceIds, isEmpty, reason: 'precondition: neither remembers the other');
+    await devices[1].service.peers['device-4']!.session!.link.close();
+    await waitFor('the link to drop', () => !devices[1].linked.contains('device-4'));
+    await waitFor('the two linked again', () => devices[1].linked.contains('device-4'), timeout: const Duration(seconds: 20));
   });
 
   test('a neighbour that cannot be reached is skipped for the next device in the ring', () async {

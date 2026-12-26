@@ -32,6 +32,7 @@ import 'peer_network.dart';
 
 part 'peer_address_book.dart';
 part 'peer_discovery.dart';
+part 'peer_groups.dart';
 part 'peer_ring_links.dart';
 
 /// How often this device says it is here. Frequent enough that opening the
@@ -244,6 +245,9 @@ class PeerService extends ChangeNotifier {
   /// first).
   Set<String> get linkedDeviceIds => _linkedDeviceIds;
   Set<String> _linkedDeviceIds = const {};
+
+  /// This account's devices met so far, by id, with their names ([PeerGroups]).
+  final Map<String, String> _accountDevices = {};
 
   /// Re-reads the trust store into [linkedDeviceIds], notifying only when the
   /// set actually changed: this is called from paths that notify anyway, and
@@ -1277,7 +1281,9 @@ class PeerService extends ChangeNotifier {
         // Linked: a Link's answer is recorded now that both sides have
         // given one. Only for the device the hello names, the one the Link
         // answered for.
-        if (_peers[peer.deviceId]?.linkRequested == true) unawaited(_recordLink(peer.deviceId, peer.deviceName));
+        // Not one on this account, which is trusted by its hello alone.
+        if (_peers[peer.deviceId]?.linkRequested == true && !session.sameAccount) unawaited(_recordLink(peer.deviceId, peer.deviceName));
+        _accountEstablished(session);
         // Every runtime holding the session, not only the one its hello
         // names: a Link on a row whose address answered as another device
         // is done too, or it would redial that address after every drop.

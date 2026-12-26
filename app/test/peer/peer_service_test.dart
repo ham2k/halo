@@ -92,15 +92,23 @@ void main() {
 
   /// Creates one operation on A and hands B a copy, the way LoFi sync or an
   /// earlier peer session would have.
+  /// Pairing is for devices not on one account: on one, they trust each
+  /// other with no prompt (peer-network.md §5.2). B signed in to nothing
+  /// still syncs what both hold once paired.
+  void strangers() => deviceB.accountTag = null;
+
   Future<String> sharedOperation() async {
     final op = await deviceA.operations.create(stationCall: 'KI2D', userTitle: 'Park');
+    // The same record on both: two copies with one stamp settle the same
+    // way on each, and a copy missing a field could win.
     await deviceB.operations.mergeFromPeer([
-      {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
+      {'uuid': op.uuid, 'stationCall': 'KI2D', 'userTitle': 'Park', 'updatedAtMillis': op.updatedAtMillis},
     ]);
     return op.uuid;
   }
 
   test('two devices discover each other, pair once, and sync both ways', () async {
+    strangers();
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {
       'their': {'call': 'W1AW'},
@@ -136,6 +144,111 @@ void main() {
     expect(onA.map((q) => q.theirCall).toSet(), {'W1AW', 'K1ABC'});
   });
 
+  group('an account\'s group (peer-network.md §5.2)', () {
+    test('two devices on one account link and sync with no prompt, and count as linked', () async {
+      final op = await sharedOperation();
+      await deviceA.qsos.add(op, {
+        'their': {'call': 'W1AW'},
+      });
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+
+      await waitFor('A\'s QSO to reach B', () async => (await deviceB.qsos.watchForOperation(op).first).isNotEmpty);
+      expect(deviceA.service.pendingPairing, isNull);
+      expect(deviceB.service.pendingPairing, isNull);
+      expect(deviceA.service.groupDeviceIds, {'device-b'}, reason: 'the status bar counts it, as it counts a paired device');
+      expect(await deviceA.service.trust.isTrusted('device-b'), isFalse, reason: 'nothing stored: signing out must end it');
+    });
+
+    test('a device on this account stays listed when it goes, by the name it gave', () async {
+      // Dropped with its runtime, the operator's other device switched off
+      // would vanish from the panel and the status bar instead of reading
+      // "Not connected", as a paired one does.
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('the link to go live', () => deviceA.service.peers['device-b']?.session?.state == PeerSessionState.live);
+
+      await deviceB.service.setEnabled(false);
+      await waitFor('A to forget B', () => !deviceA.service.peers.containsKey('device-b'));
+      expect(deviceA.service.accountDeviceIds, {'device-b'});
+      expect(deviceA.service.accountDeviceName('device-b'), 'Phone');
+    });
+
+    test('forgetting a paired device on this account leaves it linked by the account', () async {
+      // The pairing goes, the account stays: the panel offers no Forget for
+      // it, which would promise an end to syncing that its next hello undoes.
+      final op = await sharedOperation();
+      await deviceA.service.trust.trust('device-b', name: 'Phone');
+      await deviceB.service.trust.trust('device-a', name: 'Laptop');
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('the link to go live', () => deviceA.service.peers['device-b']?.session?.state == PeerSessionState.live);
+
+      await deviceA.service.revokeTrust('device-b');
+      expect(await deviceA.service.trust.isTrusted('device-b'), isFalse);
+      expect(deviceA.service.groupDeviceIds, {'device-b'});
+    });
+
+    test('Link on a device on this account stores no pairing', () async {
+      // Stored, the pairing would outlive signing out, and keep trusting it.
+      final op = await sharedOperation();
+      deviceA.host.deaf = true;
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to hear A', () => deviceB.service.peers.containsKey('device-a'));
+      deviceB.service.requestLink('device-a');
+      await waitFor('the link to go live', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(await deviceB.service.trust.isTrusted('device-a'), isFalse);
+      expect(deviceB.service.peers['device-a']!.linkRequested, isFalse);
+    });
+
+    test('a device refused as a stranger links once it signs in to this account', () async {
+      // B, the higher id, declined, so A, the one that dials, holds the
+      // refusal. It was about B under no account: left latched, nothing would
+      // dial either way once B signs in.
+      strangers();
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('B to be asked', () => deviceB.service.pendingPairing != null);
+      await deviceB.service.rejectPairing('device-a');
+      await waitFor('the refusal to reach A', () => deviceB.service.peers['device-a']?.session == null && deviceA.service.peers['device-b']?.session == null);
+      expect(deviceA.service.peers['device-b']!.refused, isTrue, reason: 'precondition: A holds the refusal');
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(deviceA.service.peers['device-b']!.session, isNull, reason: 'precondition: latched, nothing redials');
+      expect(deviceA.service.peers['device-b']!.retryTimer?.isActive ?? false, isFalse, reason: 'precondition: no retry pending');
+
+      deviceB.accountTag = 'account-1';
+      deviceB.db.recordMaker = () => (deviceTag: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', accountTag: 'account-1');
+      await deviceB.service.accountChanged();
+
+      await waitFor(
+        'the two to link by the account',
+        () => deviceA.service.peers['device-b']?.session?.established == true,
+        timeout: const Duration(seconds: 20),
+      );
+      expect(deviceA.service.pendingPairing, isNull);
+    });
+
+    test('signing in to another account closes the link, and the device comes back a stranger', () async {
+      // Left up, the link would keep trusting a device under an account it
+      // no longer shares, until it happened to drop.
+      final op = await sharedOperation();
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(op);
+      await waitFor('the link to go live', () => deviceA.service.peers['device-b']?.session?.state == PeerSessionState.live);
+
+      deviceB.accountTag = 'account-2';
+      await deviceB.service.accountChanged();
+
+      await waitFor('A to be asked to pair', () => deviceA.service.pendingPairing != null, timeout: const Duration(seconds: 20));
+      expect(deviceA.service.accountDeviceIds, isEmpty);
+      expect(deviceB.service.accountDeviceIds, isEmpty);
+    });
+  });
+
   test('a QSO logged while live reaches the peer with NOTHING driving it by hand', () async {
     final op = await sharedOperation();
     await deviceA.service.trust.trust('device-b', name: 'Phone');
@@ -155,6 +268,7 @@ void main() {
   });
 
   test('a QSO logged after both are live streams across without a prompt', () async {
+    strangers();
     final op = await sharedOperation();
     await deviceA.service.setOpenOperation(op);
     await deviceB.service.setOpenOperation(op);
@@ -189,6 +303,7 @@ void main() {
   });
 
   test('accepting a pairing puts the device in the linked set, and forgetting takes it out', () async {
+    strangers();
     // The status bar counts [linkedDeviceIds], a cache this service keeps
     // rather than a live query — so what it shows is only ever as true as the
     // refreshes on the two paths that write trust. Drop either refresh and the
@@ -297,6 +412,7 @@ void main() {
   });
 
   test('accepting stops asking, even while the other side has not answered', () async {
+    strangers();
     final op = await sharedOperation();
     await deviceA.service.setOpenOperation(op);
     await deviceB.service.setOpenOperation(op);
@@ -473,6 +589,7 @@ void main() {
   });
 
   test('declining leaves the peer un-trusted and stops asking', () async {
+    strangers();
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {
       'their': {'call': 'W1AW'},
@@ -507,6 +624,7 @@ void main() {
     }
 
     test('dials from the higher id, which the lower one cannot hear', () async {
+      strangers();
       await bHearsAOnly();
 
       deviceB.service.requestLink('device-a');
@@ -521,6 +639,7 @@ void main() {
     });
 
     test('is this side\'s answer: its operator is not asked as well', () async {
+      strangers();
       await bHearsAOnly();
       var askedB = false;
       // Every notification, not just the end state: the prompt is raised by
@@ -544,6 +663,7 @@ void main() {
     });
 
     test('keeps dialling until it reaches the peer', () async {
+      strangers();
       await bHearsAOnly();
       deviceB.host.dialFailure = const SocketException('Connection refused');
 
@@ -557,6 +677,7 @@ void main() {
     });
 
     test('accepts a request already waiting, without a prompt of its own', () async {
+      strangers();
       final op = await sharedOperation();
       await deviceA.service.setOpenOperation(op);
       await deviceB.service.setOpenOperation(op);
@@ -571,6 +692,7 @@ void main() {
     });
 
     test('accepts only the device the row names', () async {
+      strangers();
       // A beacon naming device-x at A's address: B dials it, and A answers.
       // The session is filed under both rows, and device-x's shows A's
       // request; Link there must not trust A.
@@ -594,6 +716,7 @@ void main() {
     });
 
     test('turned down, leaves no trust behind', () async {
+      strangers();
       await bHearsAOnly();
 
       deviceB.service.requestLink('device-a');
@@ -609,6 +732,7 @@ void main() {
     });
 
     test('on a row whose address another device answers, does not trust that one', () async {
+      strangers();
       // A beacon naming device-0, below B, at A's address: B dials it only on
       // Link, and A answers. The tap answers for device-0, not for A.
       final op = await sharedOperation();
@@ -635,6 +759,7 @@ void main() {
     test('a pair it joined reconnects after a drop, from the side that hears', () async {
       await deviceB.dispose();
       deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 500));
+      strangers();
       await bHearsAOnly();
       deviceB.service.requestLink('device-a');
       await waitFor('A to be asked', () => deviceA.service.pendingPairing != null);
@@ -654,6 +779,7 @@ void main() {
     });
 
     test('pairs again with a device this side declined', () async {
+      strangers();
       final op = await sharedOperation();
       await deviceA.service.setOpenOperation(op);
       await deviceB.service.setOpenOperation(op);
@@ -694,6 +820,7 @@ void main() {
     // on every retry.
     await deviceB.dispose();
     deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: Duration.zero);
+    strangers();
     final op = await sharedOperation();
     await deviceB.service.trust.trust('device-a', name: 'Laptop');
     await deviceB.service.refreshLinkedDevices();
@@ -849,6 +976,7 @@ void main() {
 
   group('discovery beyond the broadcast (peer-network.md §4)', () {
     test('a device that cannot hear broadcasts finds a peer by the answer to its own beacon', () async {
+      strangers();
       // A is the lower id, the side that dials, and hears no broadcast: an
       // access point filtering it, or a phone in power-save. Without B's
       // answer A never learns B is there, and B, the higher id, has no
@@ -952,6 +1080,7 @@ void main() {
     });
 
     test('a typed address is dialled at once, by the higher id too', () async {
+      strangers();
       // A hears nothing, so it never dials. B hears A, but B is the higher
       // id and does not trust A, so without the typed address B waits
       // forever ("the higher id's fallback dials only a device it trusts").
@@ -966,6 +1095,7 @@ void main() {
     });
 
     test('a typed address that answers no beacon is dialled at the fixed link port', () async {
+      strangers();
       // No datagram crosses either way: a network that passes TCP and not
       // UDP. Only the direct dial reaches A.
       deviceA.host.deaf = true;
@@ -980,6 +1110,7 @@ void main() {
     });
 
     test('a peer known only by the link it opened can be dialled back, at the port its hello says', () async {
+      strangers();
       // B hears nothing: it knows A only from A's link, which says nothing
       // of where A listens. Without the port in A's hello, B could never
       // redial A after a drop.
@@ -1120,11 +1251,28 @@ void main() {
       expect(toldOfB(deviceC)!.operations, isEmpty);
     });
 
+    test("a device on this one's account is told every address, a stranger only the LAN ones", () async {
+      // The account is a group (§5.2): how one operator's devices find each
+      // other across a VPN, which carries no beacon (§6).
+      deviceB.accountTag = 'stranger-account';
+      deviceA.host.vpnAddress = '100.100.0.1';
+      await enableAll();
+
+      PeerBookEntry? toldOfA(_Device device) => device.service.listings['device-a']?.where((entry) => entry.deviceId == 'device-a').firstOrNull;
+      await waitFor(
+        "A's own entry at B and at C",
+        () => toldOfA(deviceC)?.addresses.any((address) => address.kind == PeerAddressKind.vpn) == true && toldOfA(deviceB)?.addresses.isNotEmpty == true,
+      );
+      expect(toldOfA(deviceC)!.accountTag, 'account-1');
+      expect(toldOfA(deviceB)!.addresses, [PeerAddress(deviceA.host.address, peerLinkPort, PeerAddressKind.lan)]);
+      expect(toldOfA(deviceB)!.accountTag, isNull);
+    });
+
     test('a stranger reaching this device from off its network is told nothing of the devices on it', () async {
       // The LAN's device list, names and private addresses, is what a
       // beacon puts on the air to the segment; a host anywhere else that can
       // reach the link port has no claim to it.
-      final outsider = _Device('device-x', 'Outsider', lan.host(address: '203.0.113.5'));
+      final outsider = _Device('device-x', 'Outsider', lan.host(address: '203.0.113.5'))..accountTag = 'stranger-account';
       addTearDown(outsider.dispose);
       await enableAll();
       await outsider.service.setEnabled(true);
@@ -1139,6 +1287,7 @@ void main() {
     });
 
     test('a book that arrives before its session is filed is kept', () async {
+      strangers();
       // A trusts B from an earlier pairing, and B's operator has not
       // decided on A. B dials A at an address its operator typed; A, trusting
       // it, files the session only once B's operator says yes and it

@@ -1,11 +1,11 @@
 # Peer network
 
-> Status: **proposal.** §1–§5 describe what is built, except §4.5's group
-> row and §5's ring of a device's group, which come with groups (§5.2)
-> (paired devices stay linked to each other until then),
-> §5's hand-off of what LoFi lacks, and §5.1's relaying of ephemeral
-> messages. Those, and §6, are the next stages, in build order. §7–§9 are
-> deferred until those land.
+> Status: **proposal.** §1–§5 describe what is built, except §5.2's guests
+> and groups of devices with no account (an account's group is built, and
+> pairing stands in for the rest), §5's ring of a group's devices (they
+> stay linked to each other until then), §5's hand-off of what LoFi lacks,
+> and §5.1's relaying of ephemeral messages. Those, and §6, are the next
+> stages, in build order. §7–§9 are deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -32,7 +32,7 @@ app.
   (`peer_link_io.dart`). BLE is a second transport with its own discovery
   (`peer_ble_transport.dart`).
 - **Each device links to its neighbours** in the ring of each operation it
-  carries, two each way, and to every device it is paired with (§5); a
+  carries, two each way, and to every device in a group with it (§5); a
   device no ring speaks for yet is linked as before, which is how a
   pairing or a join starts. Of a pair, the lower device id dials. The
   higher id dials too: at once a device its operator taps Link on (that
@@ -279,7 +279,7 @@ they go only where the device would be dialled anyway:
 
 | The peer is | It is sent |
 |---|---|
-| in a group with this device (§5.2, not built) | every entry, every address |
+| in a group with this device (§5.2; for now, its account's) | every entry, every address |
 | otherwise, an active member or one of the owner's devices, of a shared operation both carry | the entries of that operation's devices, every address |
 | on this network, over BLE, or at an address this device's operator typed | `lan` addresses only, and no account tags |
 | anything else | nothing: a host elsewhere that reaches the link port has no claim to what a beacon puts on the LAN (§4.2) |
@@ -355,8 +355,8 @@ device (`peer_ring.dart`, `peer_ring_links.dart`).
   from another account, since an unshared operation does not cross
   accounts (shared-operations.md §6.6). A device with no account has no
   device tag, so this ring is sorted by device id.
-- **The devices paired with this one** stay linked to it, every one,
-  until groups (§5.2) and §5.1's relay of ephemeral messages: a
+- **The devices in a group with this one,** paired or on its account,
+  stay linked to it, every one, until §5.1's relay of ephemeral messages: a
   serial-number claim, a draft or a remote radio travels only over a
   direct link, and two contest positions the ring kept apart could hand
   out the same serial.
@@ -429,8 +429,16 @@ once:
 
 - **An account's group** is every device signed in to the account, with no
   prompt. A stock app shows an account's tag only once signed in to it, and
-  a device signed in already gets the whole log from LoFi. Signing a device
-  out takes it out.
+  a device signed in already gets the whole log from LoFi. Nothing is
+  stored: each `hello` says the account, so signing a device out, or in to
+  another, takes it out, and its links are closed and redialled under the
+  new one. The Peers panel lists the account's devices with the linked ones,
+  gone or not, with no Forget. The tag is in every `hello`, before any
+  trust, so a modified app that replays it gets all an account's devices
+  share, radios and unshared logs included: out of scope, as a crafted
+  client is (shared-operations.md §8). An account data copy that is not
+  the sync account's claims no account at all, so a device whose sync
+  moved trusts by neither.
 - **Guests.** Any other device, signed in to another account or to none,
   joins an account's group when one of the account's own devices approves
   it and its own operator agrees to join. Either side may start: the

@@ -892,6 +892,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
     // back OFF still reaches the service to tear everything down, while an
     // install that never turned it on never constructs it at all.
     if (!wanted && !_peerSyncTouched) return;
+    if (!_peerSyncTouched) followPeerAccount(settings, peerService);
     _peerSyncTouched = true;
     final front = openOperationUuids.lastOrNull;
     // Re-read every time: the name is editable and callsign-derived, so a

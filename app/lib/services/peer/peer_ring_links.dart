@@ -219,11 +219,19 @@ extension _PeerRingLinks on PeerService {
           if (device.open == open && device.account == ownAccount && device.tag != null) (key: device.tag!, deviceId: id),
       ]);
     }
-    // Every device paired with this one stays linked to it: serial-number
-    // claims, drafts and remote radios travel only over a direct link until
-    // they are relayed (§5.1), and a contest position cut off from another
-    // would hand out the serial that one holds.
-    wanted.addAll(_linkedDeviceIds);
+    // Every device in a group with this one, paired or on its account,
+    // stays linked to it: serial-number claims, drafts and remote radios
+    // travel only over a direct link until they are relayed (§5.1), and a
+    // contest position cut off from another would hand out the serial that
+    // one holds. One on this account that no link has confirmed yet is
+    // known so from a book entry: wanted, it is dialled, and its hello
+    // confirms it.
+    wanted.addAll(groupDeviceIds);
+    if (ownAccount != null) {
+      for (final MapEntry(key: id, value: device) in known.entries) {
+        if (device.account == ownAccount) wanted.add(id);
+      }
+    }
     return (placed: placed, wanted: wanted);
   }
 

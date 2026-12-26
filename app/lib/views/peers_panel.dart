@@ -282,6 +282,25 @@ String peerDisplayName(PeerTrustRow? row, PeerRuntime? runtime, String deviceId)
 /// carries its live status — listing it here as well would show one box as
 /// two, which is what having a Nearby section beside an Allowed Devices one
 /// did.
+/// The devices linked by being signed in to this device's account
+/// (peer-network.md §5.2), less any also paired, which list once, as paired.
+/// They have no Forget: signing out is what unlinks them.
+List<String> _accountOnly(PeerService peers, Iterable<String> paired) {
+  final pairedIds = paired.toSet();
+  return [
+    for (final id in peers.accountDeviceIds)
+      if (!pairedIds.contains(id)) id,
+  ];
+}
+
+/// Its beacon's name while it is heard, and the name its last hello gave
+/// once it is gone.
+String _accountDeviceName(PeerService peers, String deviceId) {
+  final heard = peers.peers[deviceId]?.beacon.deviceName ?? '';
+  if (heard.isNotEmpty) return heard;
+  return peers.accountDeviceName(deviceId) ?? shortPeerDeviceId(deviceId);
+}
+
 List<String> unlinkedPeerDeviceIds(Set<String> linked, Iterable<String> present) => [
   for (final id in present)
     if (!linked.contains(id)) id,
@@ -395,7 +414,8 @@ class _DeviceListState extends State<_DeviceList> {
       builder: (context, snapshot) {
         final trusted = {for (final row in snapshot.data ?? const <PeerTrustRow>[]) row.peerDeviceId: row};
         final peers = widget.services.peerService.peers;
-        final nearby = unlinkedPeerDeviceIds(trusted.keys.toSet(), peers.keys);
+        final account = _accountOnly(widget.services.peerService, trusted.keys);
+        final nearby = unlinkedPeerDeviceIds({...trusted.keys, ...account}, peers.keys);
         // Its own sections, cut here rather than by the list above: the
         // Nearby band names rows this widget builds, and a band the host
         // cannot see would leave them under the band before it.
@@ -410,7 +430,7 @@ class _DeviceListState extends State<_DeviceList> {
             // not evidence that this operator has linked anything, and
             // hiding the guidance because one appeared leaves them with no
             // way to find out how.
-            if (trusted.isEmpty)
+            if (trusted.isEmpty && account.isEmpty)
               // Not while the first query is still in flight: "no devices
               // linked yet" is a positive claim, and devices that ARE linked
               // would carry it for the first frames.
@@ -421,9 +441,12 @@ class _DeviceListState extends State<_DeviceList> {
                 name: peerDisplayName(row, peers[row.peerDeviceId], row.peerDeviceId),
                 runtime: peers[row.peerDeviceId],
                 linked: true,
-                onForget: widget.onForget,
+                // Forgotten, one on this account is linked again by its
+                // hello: only signing out unlinks it.
+                onForget: widget.services.peerService.accountDeviceIds.contains(row.peerDeviceId) ? null : widget.onForget,
                 onAllow: widget.onAllow,
               ),
+            for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(widget.services.peerService, id), runtime: peers[id], linked: true),
             if (nearby.isNotEmpty) ...[
               SectionHeader(t.nearby),
               for (final id in nearby)
@@ -577,11 +600,12 @@ class _LinkedDevicesListState extends State<LinkedDevicesList> {
       builder: (context, snapshot) {
         final rows = snapshot.data ?? const <PeerTrustRow>[];
         final peers = _peers.peers;
+        final account = _accountOnly(_peers, [for (final row in rows) row.peerDeviceId]);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (snapshot.error case final problem?) _listProblem(context, problem),
-            if (rows.isEmpty && snapshot.connectionState != ConnectionState.waiting) ListTile(title: Text(t.noPairedDevices)),
+            if (rows.isEmpty && account.isEmpty && snapshot.connectionState != ConnectionState.waiting) ListTile(title: Text(t.noPairedDevices)),
             for (final row in rows)
               _DeviceRow(
                 deviceId: row.peerDeviceId,
@@ -589,6 +613,7 @@ class _LinkedDevicesListState extends State<LinkedDevicesList> {
                 runtime: peers[row.peerDeviceId],
                 linked: true,
               ),
+            for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(_peers, id), runtime: peers[id], linked: true),
           ],
         );
       },

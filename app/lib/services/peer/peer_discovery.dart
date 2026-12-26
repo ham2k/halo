@@ -175,13 +175,16 @@ extension _PeerDiscovery on PeerService {
     // A peer that restarted is listening on a NEW ephemeral port, so a stale
     // address/port must not be dialled forever.
     final moved = existing.beacon.port != beacon.port || existing.beacon.address != beacon.address;
+    // A new device tag is a device signed in anew, perhaps to this one's
+    // account, which a refusal under its old one says nothing of.
+    final retagged = existing.beacon.deviceTag != beacon.deviceTag;
     final shareChanged = existing.beacon.share != beacon.share;
     existing.beacon = beacon;
-    if (moved) existing.refused = false;
+    if (moved || retagged) existing.refused = false;
     // [nearbyShares] reads the beacon: a share put on or taken off the air
     // must reach the operation list without waiting for a link.
     if (shareChanged) _changed();
-    if ((moved || newlyTyped) && !existing.isConnected) unawaited(_maybeDial(existing));
+    if ((moved || retagged || newlyTyped) && !existing.isConnected) unawaited(_maybeDial(existing));
   }
 
   /// [to]: the one address the beacon goes to, whose join code and device
