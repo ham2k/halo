@@ -1227,7 +1227,7 @@ void main() {
         session.feed('ChkVFO: 0\nRIT: 0\nXIT: 0\nget_func: RIT\n0\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
         sink.sent.clear();
         session.setRitXit(const RitXit(xit: true, xitHz: 200));
-        expect(sink.sent, ['Z 200\n', 'U XIT 1\n', ..._firstPollRitXit]);
+        expect(sink.sent, ['+Z 200\n', '+U XIT 1\n', ..._firstPollRitXit]);
         expect(sink.ritXits.last, const RitXit(xit: true, xitHz: 200), reason: 'reported as set, before the read-back');
         session.teardown();
       });
@@ -1245,14 +1245,14 @@ void main() {
         expect(sink.ritXits, [const RitXit(rit: true, ritHz: 120, xitSwitches: false)]);
         sink.sent.clear();
         session.setRitXit(const RitXit(ritHz: 120));
-        expect(sink.sent.first, 'J 0\n');
-        expect(sink.sent, isNot(contains(startsWith('U '))));
+        expect(sink.sent.first, '+J 0\n');
+        expect(sink.sent, isNot(contains(startsWith('+U '))));
         expect(sink.ritXits.last, const RitXit(ritSwitches: false, xitSwitches: false));
         // From 0, a nudge is how such a backend's clarifier comes on: dropped, the offset could
         // never be moved from where it starts.
         sink.sent.clear();
         session.setRitXit(const RitXit(ritHz: 10, ritSwitches: false, xitSwitches: false));
-        expect(sink.sent.first, 'J 10\n');
+        expect(sink.sent.first, '+J 10\n');
         expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 10, xitSwitches: false));
         session.teardown();
       });
@@ -1300,6 +1300,70 @@ void main() {
       });
     });
 
+    test('a set the backend refuses is said, once; one it takes is not', () {
+      // Refused, the next read puts the control back: without a word, the key or knob seems to
+      // do nothing. Said on an RPRT 0 too, the operator hears of a refusal on every change.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nRIT: 0\nXIT: 0\nget_func: RIT\n0\nRPRT 0\nget_func: XIT\n0\nRPRT 0\n');
+        var refusals = 0;
+        session.setRitXit(const RitXit(rit: true, ritHz: 50), refused: () => refusals++);
+        session.feed('set_rit: 50\nRPRT 0\nset_func: RIT 1\nRPRT 0\n');
+        expect(refusals, 0);
+        session.setRitXit(const RitXit(rit: true, ritHz: 60), refused: () => refusals++);
+        session.feed('set_rit: 60\nRPRT -9\n');
+        expect(refusals, 1);
+        session.feed('set_func: RIT 1\nRPRT -9\n');
+        expect(refusals, 1, reason: "one set's refusal is said once, however many of its commands the backend refuses");
+        session.teardown();
+      });
+    });
+
+    test('an offset read that fails is said, and retired after a second failure; a timeout never retires it', () {
+      // Neither would retire it, a backend that fails get_rit every time is asked every poll for
+      // the rest of the connection, with nothing said. A timeout or a radio powered off is a radio
+      // switched off, and retiring on it would lose the clarifiers for having been off a while.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nget_rit:\nRPRT -5\nget_rit:\nRPRT -20\nget_rit:\nRPRT -5\n');
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 60));
+        expect(sink.sent, contains('+j\n'), reason: 'timeouts and a radio off never retire the read');
+        session.feed('send_morse: CQ\nRPRT -4\n');
+        session.feed('get_rit:\nRPRT -8\n');
+        expect(
+          sink.diagnostics.last,
+          allOf(contains('failed get_rit -8'), contains('refused send_morse -4')),
+          reason: 'one failure is not yet a retirement, and hides no CW refusal',
+        );
+        session.feed('get_rit:\nRPRT -8\n');
+        expect(sink.diagnostics.last, allOf(contains('refused get_rit -8'), isNot(contains('failed get_rit'))));
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 60));
+        expect(sink.sent, isNot(contains('+j\n')));
+        session.teardown();
+      });
+    });
+
+    test('an offset read that fails on the air is not counted against it', () {
+      // A radio may refuse reads while it transmits; counted, one long over would retire its
+      // clarifiers for the rest of the connection.
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = _stateOnlySession(sink);
+        session.startUpdates();
+        session.feed('ChkVFO: 0\nPTT: 1\nget_rit:\nRPRT -9\nget_rit:\nRPRT -9\nget_rit:\nRPRT -9\nPTT: 0\n');
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 60));
+        expect(sink.sent, contains('+j\n'));
+        session.teardown();
+      });
+    });
+
     test('a backend that refuses either offset is offered neither, and not asked again', () {
       fakeAsync((async) {
         final sink = _FakeSink();
@@ -1311,7 +1375,7 @@ void main() {
         async.elapse(const Duration(seconds: 60));
         expect(sink.sent, isNot(contains('+j\n')));
         session.setRitXit(const RitXit(rit: true));
-        expect(sink.sent, isNot(contains(startsWith('J'))));
+        expect(sink.sent, isNot(contains(startsWith('+J'))));
         session.teardown();
       });
     });

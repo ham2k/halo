@@ -988,6 +988,9 @@ class Translations$operation$en {
 	/// en: 'This radio doesn't let the app switch ${clarifier}'
 	String ritXitKeysFixedSwitch({required Object clarifier}) => 'This radio doesn\'t let the app switch ${clarifier}';
 
+	/// en: 'The radio didn't take that RIT/XIT change'
+	String get ritXitRefused => 'The radio didn\'t take that RIT/XIT change';
+
 	/// en: 'No more spots up the band'
 	String get spotKeysNoneUp => 'No more spots up the band';
 
@@ -15577,6 +15580,7 @@ extension on Translations {
 			'operation.vfoKeysNoFrequency' => 'No frequency to tune from — type one, or connect a radio',
 			'operation.ritXitKeysNoRadio' => 'RIT and XIT need a connected radio that reports them',
 			'operation.ritXitKeysFixedSwitch' => ({required Object clarifier}) => 'This radio doesn\'t let the app switch ${clarifier}',
+			'operation.ritXitRefused' => 'The radio didn\'t take that RIT/XIT change',
 			'operation.spotKeysNoneUp' => 'No more spots up the band',
 			'operation.spotKeysNoneDown' => 'No more spots down the band',
 			'operation.spotKeysNoMultUp' => 'No more new multipliers up the band',
@@ -15602,9 +15606,9 @@ extension on Translations {
 			'operation.lifecycle.lastExportAgo' => ({required Object time}) => 'Last export\n${time}',
 			'operation.lifecycle.lastExportOn' => ({required Object date}) => 'Last export on\n${date}',
 			'operation.lifecycle.justNow' => 'just now',
-			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
 			'operation.titleAt' => ({required Object value}) => 'at ${value}',
@@ -16116,9 +16120,9 @@ extension on Translations {
 			'map.outlineIssue.notCopied' => 'Couldn\'t copy the report',
 			'map.outlinesDisclaimer' => 'Outlines are for reference only. Do your own research!',
 			'map.outlinesCredit' => ({required Object sources}) => 'Outlines: ${sources}',
-			'map.boundariesCredit' => ({required Object sources}) => 'Boundaries: ${sources}',
 			_ => null,
 		} ?? switch (path) {
+			'map.boundariesCredit' => ({required Object sources}) => 'Boundaries: ${sources}',
 			'map.facilitiesCredit' => ({required Object sources}) => 'Facilities: ${sources}',
 			'map.fullCredits' => 'Full dataset credits',
 			'map.fewerCredits' => 'Fewer credits',
@@ -16630,9 +16634,9 @@ extension on Translations {
 			'settings.logging.defaultReportFT8.title' => 'Default report — FT8 and weak-signal modes',
 			'settings.logging.defaultReportFT8.description' => 'Used when Sent or Rcvd is left empty on FT8, FT4, JS8, Q65 and the JT modes',
 			'settings.logging.numbersRow.title' => 'Numbers Row',
-			'settings.logging.numbersRow.description' => 'Show a row of number keys above the keyboard while logging',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.numbersRow.description' => 'Show a row of number keys above the keyboard while logging',
 			'settings.logging.numbersRowExtra.title' => 'Slash and period key',
 			'settings.logging.numbersRowExtra.description' => 'Adds a contextual key: “/” for callsigns, “.” for numbers',
 			'settings.logging.numbersRowVibrate.title' => 'Vibrate on key press',
@@ -17144,9 +17148,9 @@ extension on Translations {
 			'settings.syncPanel.account' => 'Account',
 			'settings.syncPanel.refresh' => 'Refresh',
 			'settings.syncPanel.switchAccounts' => 'Switch Accounts',
-			'settings.syncPanel.switchAccountsDescription' => 'Link this device to another account with a QR code or email',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccountsDescription' => 'Link this device to another account with a QR code or email',
 			'settings.syncPanel.connectionRequests' => 'Connection Requests',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'A device is waiting to join this account', other: '${n} devices are waiting to join this account', ), 
 			'settings.syncPanel.accountEmailTitle' => 'Account email',
@@ -17658,9 +17662,9 @@ extension on Translations {
 			'settings.station.transports.network' => 'Network/WiFi',
 			'settings.station.transports.networkListen' => 'Network/WiFi (Incoming)',
 			'settings.station.transports.tci' => 'TCI',
-			'settings.station.transports.secureNetwork' => 'Secure Network/WiFi',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.secureNetwork' => 'Secure Network/WiFi',
 			'settings.station.transports.usbSerial' => 'USB Serial',
 			'settings.station.transports.wifi' => 'Network/WiFi',
 			'settings.station.transports.bluetoothSerial' => 'Bluetooth Serial',
@@ -18172,9 +18176,9 @@ extension on Translations {
 			'settings.offlineData.updatedJustNow' => 'Updated just now',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'Updated ${days}d ago',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'Updated ${days}d ${hours}h ago',
-			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'Updated ${hours}h ago',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'Updated ${hours}h ago',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'Updated ${hours}h ${minutes}m ago',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'Updated ${minutes}m ago',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => 'The last download had only ${imported} of ${existing} records and was not used. Refresh to accept it.',
@@ -18686,9 +18690,9 @@ extension on Translations {
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
-			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',

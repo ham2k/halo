@@ -332,6 +332,51 @@ void main() {
         });
       });
 
+      // A `?;` names no command, and the poll's other reads draw them too; a read-back that differs
+      // is also the operator turning the knob. Either alone would tell the operator of a refusal
+      // that never happened; neither said, a refused set snaps back as if the key did nothing.
+      test('a set is refused when a ?; comes after it and the read-back disagrees, and only then', () {
+        final ftdx10 = pinned('rtxt');
+        ftdx10.feed(off);
+        var refusals = 0;
+        void set() => ftdx10.setRitXit(const RitXit(rit: true, ritHz: 120, xitHz: 120, shared: true), refused: () => refusals++);
+        set();
+        ftdx10.feed('?;');
+        ftdx10.feed(ritUp120);
+        expect(refusals, 0, reason: 'a ?; with a read-back that agrees was some other read refused');
+        ftdx10.feed(off);
+        set();
+        ftdx10.feed(off);
+        expect(refusals, 0, reason: 'a read-back that disagrees with no ?; is the knob turned');
+        set();
+        ftdx10.feed('?;');
+        ftdx10.feed(off);
+        expect(refusals, 1);
+        ftdx10.feed(off);
+        expect(refusals, 1, reason: 'said once');
+      });
+
+      // Laid out other than the line's, an IF would be asked every poll for the connection with
+      // nothing said; and read anyway, its clarifier would come from the wrong characters.
+      test('an IF with no clarifier the app can read is said once, and retired on the second', () {
+        fakeAsync((async) {
+          session.startUpdates();
+          session.feed('IF0010142;');
+          session.feed('IF0010142;');
+          expect(sink.diagnostics.first, contains('no clarifier the app can read: IF0010142'));
+          expect(
+            sink.diagnostics.last,
+            allOf(contains('no clarifier the app can read; RIT and XIT not asked again'), contains('IF0010142')),
+            reason: 'the radio answered IF: what is left on the radio says why it was given up, not that IF was refused',
+          );
+          sink.sent.clear();
+          async.elapse(const Duration(seconds: 10));
+          expect(sink.sent, isNot(contains('IF;')));
+          expect(sink.ritXits.nonNulls, isEmpty, reason: 'nothing read from the wrong characters');
+          session.teardown();
+        });
+      });
+
       test("the FT-710's switches go in one CF", () {
         final ft710 = pinned('cf');
         ft710.feed(off);

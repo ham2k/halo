@@ -600,7 +600,11 @@ abstract class RitXitSink {
 /// It reports the result as soon as it knows the radio took it: on the radio's acknowledgement
 /// where its protocol gives one, at once where it does not, its next read correcting a refusal.
 abstract class RitXitSession implements EquipmentSession {
-  void setRitXit(RitXit ritXit);
+  /// [refused] is called, once, when the radio says it will not take it — a CI-V NG, a `?;`, an
+  /// error reply: the next read puts the control back where the radio is, and without a word
+  /// that would read as a click that did nothing. A radio whose protocol says nothing of a
+  /// refusal never calls it.
+  void setRitXit(RitXit ritXit, {void Function()? refused});
 }
 
 /// A transceiver whose CAT can set its receive passband.

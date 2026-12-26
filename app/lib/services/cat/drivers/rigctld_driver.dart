@@ -25,6 +25,8 @@
 // Writes are plain commands (`F`, `M`); their `RPRT n` acknowledgements are
 // deliberately ignored. A rejected set needs no handling of its own — the
 // next poll reports the unchanged state, which is the truth on the dial.
+// RIT and XIT's sets are the exception: extended, so a refusal can be told to
+// the operator, whose key or knob would otherwise seem to do nothing.
 //
 // Commands address whatever VFO the rig currently has selected. What that
 // takes depends on how the daemon was started: plainly, commands carry no
@@ -48,6 +50,7 @@ import '../driver.dart';
 import '../equipment.dart';
 import 'cw_send_queue.dart';
 import 'keyer_config.dart';
+import 'optional_read.dart' show optionalReadRefusals;
 import 'poll_config.dart';
 import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
@@ -316,8 +319,8 @@ class RigctldSession
 
   /// One line for everything this session learned that no surface shows:
   /// the probe's outcome, the levels refused, the last refused CW command,
-  /// the voice ceiling. One because the sink keeps a single diagnostic, and
-  /// a second call would hide the first.
+  /// the last offset read that failed, the voice ceiling. One because the
+  /// sink keeps a single diagnostic, and a second call would hide the first.
   void _reportDiagnostic() {
     final refused = _refusedLevels.entries.map((e) => '${e.key} ${e.value}').join(', ');
     _sink.reportDiagnostic(
@@ -325,6 +328,7 @@ class RigctldSession
         if (_probeOutcome != null) _probeOutcome,
         if (refused.isNotEmpty) 'refused $refused',
         if (_refusedCommand != null) 'refused $_refusedCommand',
+        if (_ritXitReadError != null) 'failed $_ritXitReadError',
         if (_ceilingNote != null) _ceilingNote,
       ].join(' · '),
     );
@@ -458,11 +462,9 @@ class RigctldSession
       if (command == 'get_split_vfo') {
         if (code != null && _retiringLevelErrors.contains(code) && !_rawGrace.active) _splitRefused = true;
       } else if (command == 'get_rit' || command == 'get_xit') {
-        if (code != null && _retiringLevelErrors.contains(code) && !_rawGrace.active) {
-          _refusedLevels[command] = code;
-          _reportDiagnostic();
-          _reportRitXit();
-        }
+        if (code != null && code != 0 && !_rawGrace.active) _ritXitReadFailed(command, code);
+      } else if (command == 'set_rit' || command == 'set_xit' || command == 'set_func') {
+        if (code != null && code != 0 && !_rawGrace.active) _ritXitSetFailed();
       } else if (code != null && code != 0 && !_rawGrace.active) {
         _commandRefused(command, code);
       }
@@ -506,7 +508,12 @@ class RigctldSession
       return;
     }
 
-    if (line.startsWith('get_rit:') || line.startsWith('get_xit:')) {
+    // The RIT and XIT sets alone go out extended: every `set_func:` header is one of theirs.
+    if (line.startsWith('get_rit:') ||
+        line.startsWith('get_xit:') ||
+        line.startsWith('set_rit:') ||
+        line.startsWith('set_xit:') ||
+        line.startsWith('set_func:')) {
       _pendingCommand = line.substring(0, line.indexOf(':'));
       return;
     }
@@ -582,6 +589,7 @@ class RigctldSession
         } else {
           _xitHz = hz;
         }
+        _ritXitReadErrors.remove(line.startsWith('RIT') ? 'get_rit' : 'get_xit');
         _reportRitXit();
       }
     } else if (line.startsWith('PTT: ')) {
@@ -894,6 +902,45 @@ class RigctldSession
     return true;
   }
 
+  /// Errors on each offset read since its last answer, other than the ones that retire it at once
+  /// ([_retiringLevelErrors]). Each first one is said in the diagnostic; [optionalReadRefusals] of
+  /// them retire it as those do, so a backend that fails it every time is not asked every poll for
+  /// the rest of the connection. Not counted: a timeout, a bus or an I/O error, or a radio powered
+  /// off ([_transientErrors]) — a radio switched off fails every read that way, and must not lose
+  /// its clarifiers for being off a while — nor anything on the air, where a radio may refuse
+  /// reads it answers once back on receive.
+  final _ritXitReadErrors = <String, int>{};
+  static const _transientErrors = {-5, -6, -13, -14, -20};
+
+  /// The last offset read that failed without being retired, as `get_rit -9`. Its own, apart from
+  /// [_refusedCommand], so neither hides the other in the diagnostic.
+  String? _ritXitReadError;
+
+  void _ritXitReadFailed(String command, int code) {
+    if (!_retiringLevelErrors.contains(code)) {
+      if (_transientErrors.contains(code) || _telemetry.transmitting) return;
+      final errors = _ritXitReadErrors[command] = (_ritXitReadErrors[command] ?? 0) + 1;
+      if (errors < optionalReadRefusals) {
+        _ritXitReadError = '$command $code';
+        _reportDiagnostic();
+        return;
+      }
+    }
+    _refusedLevels[command] = code;
+    if (_ritXitReadError?.startsWith('$command ') ?? false) _ritXitReadError = null;
+    _reportDiagnostic();
+    _reportRitXit();
+  }
+
+  /// The last set's `refused`, until the backend refuses one of its commands.
+  void Function()? _ritXitSetRefused;
+
+  void _ritXitSetFailed() {
+    final refused = _ritXitSetRefused;
+    _ritXitSetRefused = null;
+    refused?.call();
+  }
+
   void _readRitXit() {
     if (_ritXitRefused) return;
     _send('+j$_vfo');
@@ -910,19 +957,21 @@ class RigctldSession
     }
   }
 
-  /// Sets what differs, then reads all four back, as [setMonitorLevel] reads its gain.
+  /// Sets what differs, extended so each answers under a header that names it, then reads all four
+  /// back, as [setMonitorLevel] reads its gain.
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXit;
     if (now == null) return;
+    _ritXitSetRefused = refused;
     _ritXitAnswersToSkip.addAll(_ritXitReadsOut);
     void clarifier(String func, String setOffset, {required bool on, required bool wasOn, required int hz, required int wasHz}) {
       final switched = !_refusedLevels.containsKey(func);
       // Without the function, the offset is the switch: switched off is 0, and a nudge from 0 is
       // what switches it on.
       final offset = switched || !(wasOn && !on) ? hz : 0;
-      if (offset != wasHz) _send('$setOffset$_vfo $offset');
-      if (switched && on != wasOn) _send('U$_vfo $func ${on ? 1 : 0}');
+      if (offset != wasHz) _send('+$setOffset$_vfo $offset');
+      if (switched && on != wasOn) _send('+U$_vfo $func ${on ? 1 : 0}');
     }
 
     clarifier(_ritFunc, 'J', on: ritXit.rit, wasOn: now.rit, hz: ritXit.ritHz, wasHz: now.ritHz);
@@ -1042,6 +1091,9 @@ class RigctldSession
     _ritXitReported = null;
     _ritXitReadsOut.clear();
     _ritXitAnswersToSkip.clear();
+    _ritXitReadErrors.clear();
+    _ritXitReadError = null;
+    _ritXitSetRefused = null;
     _probeOutcome = null;
     _refusedCommand = null;
     _ceilingNote = null;

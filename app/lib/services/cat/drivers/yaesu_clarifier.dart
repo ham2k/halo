@@ -35,6 +35,22 @@ mixin _YaesuClarifier implements RitXitSession {
   /// there. Counted from each poll: a read never answered is not carried past it.
   int _clarifierReadsOut = 0, _clarifierAnswersToSkip = 0;
 
+  /// The last set, as it was reported, and its `refused`, until the next read-back; and whether a
+  /// `?;` has been heard since it went out. A `?;` names no command, so only the two together say
+  /// the set was refused: the `?;` alone may answer any read of the poll, and a read-back alone
+  /// differs too when the operator turns the knob.
+  ({RitXit wanted, void Function() refused})? _clarifierSetOut;
+  bool _refusalSinceClarifierSet = false;
+
+  /// Whether this connection has said an `IF` carried no clarifier the app could read.
+  bool _clarifierUnreadableSaid = false;
+
+  /// A `?;` on the line.
+  void _clarifierHeardRefusal() {
+    _clarifierRead.heardRefusal();
+    if (_clarifierSetOut != null) _refusalSinceClarifierSet = true;
+  }
+
   void _readClarifier() {
     if (!_clarifierRead.judge()) return;
     _clarifierRead.sent();
@@ -56,9 +72,25 @@ mixin _YaesuClarifier implements RitXitSession {
       _clarifierAnswersToSkip--;
       return;
     }
-    if (clarifier == null || !_clarifierRead.available) return;
+    if (!_clarifierRead.available) return;
+    if (clarifier == null) {
+      // Said once, then counted as a refusal: an `IF` laid out other than the line's would be
+      // asked every poll for the rest of the connection. Said again when it gives the read up,
+      // over the read's own diagnostic: the radio answered `IF`, and did not refuse it.
+      final gaveUp = _clarifierRead.refused();
+      if (gaveUp || !_clarifierUnreadableSaid) {
+        _sink.reportDiagnostic('IF answer carries no clarifier the app can read${gaveUp ? '; RIT and XIT not asked again' : ''}: IF$params');
+      }
+      _clarifierUnreadableSaid = true;
+      return;
+    }
     _clarifierRead.reset();
-    _reportRitXit(_ritXitOf(clarifier.rx, clarifier.tx, clarifier.offsetHz));
+    final read = _ritXitOf(clarifier.rx, clarifier.tx, clarifier.offsetHz);
+    if (_clarifierSetOut case (:final wanted, :final refused)) {
+      _clarifierSetOut = null;
+      if (_refusalSinceClarifierSet && read != wanted) refused();
+    }
+    _reportRitXit(read);
   }
 
   /// The one offset, and which switches this radio's CAT throws ([yaesuClarifierConfigKey]).
@@ -86,7 +118,7 @@ mixin _YaesuClarifier implements RitXitSession {
   /// cannot throw stays as the radio said. Reported as sent at once — the radio answers a set with
   /// nothing — and the next poll reads back what it took.
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXitShown;
     if (now == null) return;
     _clarifierAnswersToSkip = _clarifierReadsOut;
@@ -100,6 +132,9 @@ mixin _YaesuClarifier implements RitXitSession {
     // One offset: RIT's, which [RitXit.copyWith] keeps equal to XIT's on a radio with one.
     final offset = ritXit.ritHz.clamp(-9999, 9999);
     if (offset != now.ritHz) buildSetClarifierOffsetCommands(offset).forEach(_send);
-    _reportRitXit(_ritXitOf(rit, xit, offset));
+    final wanted = _ritXitOf(rit, xit, offset);
+    _clarifierSetOut = refused == null ? null : (wanted: wanted, refused: refused);
+    _refusalSinceClarifierSet = false;
+    _reportRitXit(wanted);
   }
 }

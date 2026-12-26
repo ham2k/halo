@@ -457,6 +457,7 @@ class _Translations$operation$cw extends Translations$operation$en {
 	@override String get vfoKeysNoFrequency => '—· ——— / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / — ··— —· · / ··—· ·—· ——— —— / — / — —·—— ·——· · / ——— —· · ——··—— / ——— ·—· / —·—· ——— —· —· · —·—· — / ·— / ·—· ·— —·· ·· ———';
 	@override String get ritXitKeysNoRadio => '·—· ·· — / ·— —· —·· / —··— ·· — / —· · · —·· / ·— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / — ···· ·— — / ·—· · ·——· ——— ·—· — ··· / — ···· · ——';
 	@override String ritXitKeysFixedSwitch({required Object clarifier}) => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / —·· ——— · ··· —· ·————· — / ·—·· · — / — ···· · / ·— ·——· ·——· / ··· ·—— ·· — —·—· ···· / ${clarifier}';
+	@override String get ritXitRefused => '— ···· · / ·—· ·— —·· ·· ——— / —·· ·· —·· —· ·————· — / — ·— —·— · / — ···· ·— — / ·—· ·· — —··—· —··— ·· — / —·—· ···· ·— —· ——· ·';
 	@override String get spotKeysNoneUp => '—· ——— / —— ——— ·—· · / ··· ·——· ——— — ··· / ··— ·——· / — ···· · / —··· ·— —· —··';
 	@override String get spotKeysNoneDown => '—· ——— / —— ——— ·—· · / ··· ·——· ——— — ··· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··';
 	@override String get spotKeysNoMultUp => '—· ——— / —— ——— ·—· · / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· ··· / ··— ·——· / — ···· · / —··· ·— —· —··';
@@ -7362,6 +7363,7 @@ extension on TranslationsCw {
 			'operation.vfoKeysNoFrequency' => '—· ——— / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / — ··— —· · / ··—· ·—· ——— —— / — / — —·—— ·——· · / ——— —· · ——··—— / ——— ·—· / —·—· ——— —· —· · —·—· — / ·— / ·—· ·— —·· ·· ———',
 			'operation.ritXitKeysNoRadio' => '·—· ·· — / ·— —· —·· / —··— ·· — / —· · · —·· / ·— / —·—· ——— —· —· · —·—· — · —·· / ·—· ·— —·· ·· ——— / — ···· ·— — / ·—· · ·——· ——— ·—· — ··· / — ···· · ——',
 			'operation.ritXitKeysFixedSwitch' => ({required Object clarifier}) => '— ···· ·· ··· / ·—· ·— —·· ·· ——— / —·· ——— · ··· —· ·————· — / ·—·· · — / — ···· · / ·— ·——· ·——· / ··· ·—— ·· — —·—· ···· / ${clarifier}',
+			'operation.ritXitRefused' => '— ···· · / ·—· ·— —·· ·· ——— / —·· ·· —·· —· ·————· — / — ·— —·— · / — ···· ·— — / ·—· ·· — —··—· —··— ·· — / —·—· ···· ·— —· ——· ·',
 			'operation.spotKeysNoneUp' => '—· ——— / —— ——— ·—· · / ··· ·——· ——— — ··· / ··— ·——· / — ···· · / —··· ·— —· —··',
 			'operation.spotKeysNoneDown' => '—· ——— / —— ——— ·—· · / ··· ·——· ——— — ··· / —·· ——— ·—— —· / — ···· · / —··· ·— —· —··',
 			'operation.spotKeysNoMultUp' => '—· ——— / —— ——— ·—· · / —· · ·—— / —— ··— ·—·· — ·· ·——· ·—·· ·· · ·—· ··· / ··— ·——· / — ···· · / —··· ·— —· —··',
@@ -7387,9 +7389,9 @@ extension on TranslationsCw {
 			'operation.lifecycle.lastExportAgo' => ({required Object time}) => '·—·· ·— ··· — / · —··— ·——· ——— ·—· —\n${time}',
 			'operation.lifecycle.lastExportOn' => ({required Object date}) => '·—·· ·— ··· — / · —··— ·——· ——— ·—· — / ——— —·\n${date}',
 			'operation.lifecycle.justNow' => '·——— ··— ··· — / —· ——— ·——',
-			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —— ·· —· ··— — · / ·— ——· ———', other: '${count} / —— ·· —· ··— — · ··· / ·— ——· ———', ), 
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / —— ·· —· ··— — · / ·— ——· ———', other: '${count} / —— ·· —· ··— — · ··· / ·— ——· ———', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${count} / ···· ——— ··— ·—· / ·— ——· ———', other: '${count} / ···· ——— ··— ·—· ··· / ·— ——· ———', ), 
 			'operation.titleFor' => ({required Object value}) => '··—· ——— ·—· / ${value}',
 			'operation.titleAt' => ({required Object value}) => '·— — / ${value}',
@@ -7901,9 +7903,9 @@ extension on TranslationsCw {
 			'map.outlineIssue.notCopied' => '—·—· ——— ··— ·—·· —·· —· ·————· — / —·—· ——— ·——· —·—— / — ···· · / ·—· · ·——· ——— ·—· —',
 			'map.outlinesDisclaimer' => '——— ··— — ·—·· ·· —· · ··· / ·— ·—· · / ··—· ——— ·—· / ·—· · ··—· · ·—· · —· —·—· · / ——— —· ·—·· —·—— ·—·—·— / —·· ——— / —·—— ——— ··— ·—· / ——— ·—— —· / ·—· · ··· · ·— ·—· —·—· ···· —·—·——',
 			'map.outlinesCredit' => ({required Object sources}) => '——— ··— — ·—·· ·· —· · ··· ———··· / ${sources}',
-			'map.boundariesCredit' => ({required Object sources}) => '—··· ——— ··— —· —·· ·— ·—· ·· · ··· ———··· / ${sources}',
 			_ => null,
 		} ?? switch (path) {
+			'map.boundariesCredit' => ({required Object sources}) => '—··· ——— ··— —· —·· ·— ·—· ·· · ··· ———··· / ${sources}',
 			'map.facilitiesCredit' => ({required Object sources}) => '··—· ·— —·—· ·· ·—·· ·· — ·· · ··· ———··· / ${sources}',
 			'map.fullCredits' => '··—· ··— ·—·· ·—·· / —·· ·— — ·— ··· · — / —·—· ·—· · —·· ·· — ···',
 			'map.fewerCredits' => '··—· · ·—— · ·—· / —·—· ·—· · —·· ·· — ···',
@@ -8415,9 +8417,9 @@ extension on TranslationsCw {
 			'settings.logging.defaultReportFT8.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ··—· — ———·· / ·— —· —·· / ·—— · ·— —·— —····— ··· ·· ——· —· ·— ·—·· / —— ——— —·· · ···',
 			'settings.logging.defaultReportFT8.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / ··—· — ———·· ——··—— / ··—· — ····— ——··—— / ·——— ··· ———·· ——··—— / ——·— —···· ····· / ·— —· —·· / — ···· · / ·——— — / —— ——— —·· · ···',
 			'settings.logging.numbersRow.title' => '—· ··— —— —··· · ·—· ··· / ·—· ——— ·——',
-			'settings.logging.numbersRow.description' => '··· ···· ——— ·—— / ·— / ·—· ——— ·—— / ——— ··—· / —· ··— —— —··· · ·—· / —·— · —·—— ··· / ·— —··· ——— ···— · / — ···· · / —·— · —·—— —··· ——— ·— ·—· —·· / ·—— ···· ·· ·—·· · / ·—·· ——— ——· ——· ·· —· ——·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.numbersRow.description' => '··· ···· ——— ·—— / ·— / ·—· ——— ·—— / ——— ··—· / —· ··— —— —··· · ·—· / —·— · —·—— ··· / ·— —··· ——— ···— · / — ···· · / —·— · —·—— —··· ——— ·— ·—· —·· / ·—— ···· ·· ·—·· · / ·—·· ——— ——· ——· ·· —· ——·',
 			'settings.logging.numbersRowExtra.title' => '··· ·—·· ·— ··· ···· / ·— —· —·· / ·——· · ·—· ·· ——— —·· / —·— · —·——',
 			'settings.logging.numbersRowExtra.description' => '·— —·· —·· ··· / ·— / —·—· ——— —· — · —··— — ··— ·— ·—·· / —·— · —·—— ———··· / “ —··—· ” / ··—· ——— ·—· / —·—· ·— ·—·· ·—·· ··· ·· ——· —· ··· ——··—— / “ ·—·—·— ” / ··—· ——— ·—· / —· ··— —— —··· · ·—· ···',
 			'settings.logging.numbersRowVibrate.title' => '···— ·· —··· ·—· ·— — · / ——— —· / —·— · —·—— / ·——· ·—· · ··· ···',
@@ -8929,9 +8931,9 @@ extension on TranslationsCw {
 			'settings.syncPanel.account' => '·— —·—· —·—· ——— ··— —· —',
 			'settings.syncPanel.refresh' => '·—· · ··—· ·—· · ··· ····',
 			'settings.syncPanel.switchAccounts' => '··· ·—— ·· — —·—· ···· / ·— —·—· —·—· ——— ··— —· — ···',
-			'settings.syncPanel.switchAccountsDescription' => '·—·· ·· —· —·— / — ···· ·· ··· / —·· · ···— ·· —·—· · / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· — ···· / ·— / ——·— ·—· / —·—· ——— —·· · / ——— ·—· / · —— ·— ·· ·—··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccountsDescription' => '·—·· ·· —· —·— / — ···· ·· ··· / —·· · ···— ·· —·—· · / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· — ···· / ·— / ——·— ·—· / —·—· ——— —·· · / ——— ·—· / · —— ·— ·· ·—··',
 			'settings.syncPanel.connectionRequests' => '—·—· ——— —· —· · —·—· — ·· ——— —· / ·—· · ——·— ··— · ··· — ···',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·— / —·· · ···— ·· —·—· · / ·· ··· / ·—— ·— ·· — ·· —· ——· / — ——— / ·——— ——— ·· —· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· —', other: '${n} / —·· · ···— ·· —·—· · ··· / ·— ·—· · / ·—— ·— ·· — ·· —· ——· / — ——— / ·——— ——— ·· —· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· —', ), 
 			'settings.syncPanel.accountEmailTitle' => '·— —·—· —·—· ——— ··— —· — / · —— ·— ·· ·—··',
@@ -9443,9 +9445,9 @@ extension on TranslationsCw {
 			'settings.station.transports.network' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			'settings.station.transports.networkListen' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ·· / —·——· ·· —· —·—· ——— —— ·· —· ——· —·——·—',
 			'settings.station.transports.tci' => '— —·—· ··',
-			'settings.station.transports.secureNetwork' => '··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.secureNetwork' => '··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			'settings.station.transports.usbSerial' => '··— ··· —··· / ··· · ·—· ·· ·— ·—··',
 			'settings.station.transports.wifi' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			'settings.station.transports.bluetoothSerial' => '—··· ·—·· ··— · — ——— ——— — ···· / ··· · ·—· ·· ·— ·—··',
@@ -9957,9 +9959,9 @@ extension on TranslationsCw {
 			'settings.offlineData.updatedJustNow' => '··— ·——· —·· ·— — · —·· / ·——— ··— ··· — / —· ——— ·——',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ·— ——· ———',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ${hours} ···· / ·— ——· ———',
-			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ·— ——· ———',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ·— ——· ———',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ${minutes} —— / ·— ——· ———',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${minutes} —— / ·— ——· ———',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => '— ···· · / ·—·· ·— ··· — / —·· ——— ·—— —· ·—·· ——— ·— —·· / ···· ·— —·· / ——— —· ·—·· —·—— / ${imported} / ——— ··—· / ${existing} / ·—· · —·—· ——— ·—· —·· ··· / ·— —· —·· / ·—— ·— ··· / —· ——— — / ··— ··· · —·· ·—·—·— / ·—· · ··—· ·—· · ··· ···· / — ——— / ·— —·—· —·—· · ·——· — / ·· — ·—·—·—',
@@ -10471,9 +10473,9 @@ extension on TranslationsCw {
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} / ·— —·· —·· · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} / ·—· · —— ——— ···— · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
-			'extensionService.changedTheme' => ({required Object name}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / —·—· ——— ·—·· ——— ·—· ···',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.changedTheme' => ({required Object name}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / —·—· ——— ·—·· ——— ·—· ···',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} / ·——· ··— — / —·—— ——— ··— ·—· / —·—· ——— ·—·· ——— ·—· ··· / —··· ·— —·—· —·—',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ·— / ··· · — — ·· —· ——·',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / — ···· · / ·—·· ·— —·—— ——— ··— — ···',

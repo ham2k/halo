@@ -119,12 +119,35 @@ mixin _CivRit implements RitXitSession {
     if (_sink case final RitXitSink sink) sink.reportRitXit(ritXit);
   }
 
-  /// Only what differs, each a set the radio answers with a bare ACK, so taken as set at once; the
-  /// next state poll reads back what it took.
+  /// The last set's `refused`, until a NAK answers one of its frames.
+  void Function()? _ritXitRefused;
+
+  /// The frames the last set sent, by identity: a 0x21 set from the raw console or an extension
+  /// is a frame of its own, and its NAK is not the app's set refused.
+  final _ritXitSetFrames = <List<int>>[];
+
+  void _sendRitXitSet(List<int> data) {
+    final frame = buildCivFrame(to: radioAddress, from: controllerAddress, command: civRitCommand, data: data);
+    _ritXitSetFrames.add(frame);
+    _send(frame);
+  }
+
+  /// A NAK while [frame] was on the wire: one of the last set's is the radio refusing it.
+  void _ritNakked(List<int> frame) {
+    if (!_ritXitSetFrames.any((sent) => identical(sent, frame))) return;
+    final refused = _ritXitRefused;
+    _ritXitRefused = null;
+    refused?.call();
+  }
+
+  /// Only what differs, each a set the radio answers with a bare ACK or a NAK, so taken as set at
+  /// once; the next state poll reads back what it took.
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXitNow;
     if (now == null) return;
+    _ritXitRefused = refused;
+    _ritXitSetFrames.clear();
     // A read queued ahead of the set, or on the wire, answers with what the radio had before it:
     // heard after the set's report, it would undo it, and a held key's next step would be worked
     // from there. Dropped reads are asked again on the next state poll.
@@ -132,15 +155,15 @@ mixin _CivRit implements RitXitSession {
     if (_onWire case final frame? when _ritReadFor(frame) != null) _ritAnswersToSkip = 1;
     final hz = ritXit.ritHz == now.ritHz ? ritXit.xitHz : ritXit.ritHz;
     if (hz != now.ritHz) {
-      _send(buildCivFrame(to: radioAddress, from: controllerAddress, command: civRitCommand, data: [civRitOffset, ...encodeCivRitOffset(hz)]));
+      _sendRitXitSet([civRitOffset, ...encodeCivRitOffset(hz)]);
       _ritOffsetHz = hz.clamp(-RitXit.maxHz, RitXit.maxHz);
     }
     if (ritXit.rit != now.rit) {
-      _send(buildCivFrame(to: radioAddress, from: controllerAddress, command: civRitCommand, data: [civRitSwitch, ritXit.rit ? 0x01 : 0x00]));
+      _sendRitXitSet([civRitSwitch, ritXit.rit ? 0x01 : 0x00]);
       _ritOn = ritXit.rit;
     }
     if (ritXit.xit != now.xit && _xitSupport.available) {
-      _send(buildCivFrame(to: radioAddress, from: controllerAddress, command: civRitCommand, data: [civXitSwitch, ritXit.xit ? 0x01 : 0x00]));
+      _sendRitXitSet([civXitSwitch, ritXit.xit ? 0x01 : 0x00]);
       _xitOn = ritXit.xit;
     }
     _reportRitXit();

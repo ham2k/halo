@@ -2729,6 +2729,27 @@ void main() {
         async.flushTimers();
       });
     });
+
+    // A multiFLEX client without the right to change the slice is refused: without a word, the
+    // key or knob seems to do nothing.
+    test('a set the radio refuses is said, and the slice stays as it read', () {
+      fakeAsync((async) {
+        session.feed('${_handshakeLines.join('\n')}\n');
+        session.startUpdates();
+        session.feed('$slice0\n');
+        sink.ritXits.clear();
+        var refusals = 0;
+        session.setRitXit(const RitXit(rit: true), refused: () => refusals++);
+        session.feed('R${seqOf('rit_on=1')}|50000016|\n');
+        expect(refusals, 1);
+        expect(sink.ritXits, isEmpty);
+        session.setRitXit(const RitXit(rit: true), refused: () => refusals++);
+        session.feed('R${seqOf('rit_on=1')}|0|\n');
+        expect(refusals, 1, reason: 'a set the radio takes is not refused');
+        session.teardown();
+        async.flushTimers();
+      });
+    });
   });
 
   group('the tuner', () {

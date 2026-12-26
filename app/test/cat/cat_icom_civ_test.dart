@@ -1114,6 +1114,62 @@ void main() {
         });
       });
 
+      // A NAK names no command; only the frame on the wire says what it refused. Taken for a
+      // read's, the operator would hear of a refusal the set never had; never said, a refused set
+      // snaps back on the next poll as if the key did nothing.
+      test("a NAK while a set is on the wire is the set's refusal, said once; one on a read is not", () {
+        fakeAsync((async) {
+          session.startUpdates();
+          ackUntil(readOffset);
+          feed(_fromRadio([0x21, 0x00, 0x00, 0x00, 0x00]));
+          ackUntil(readRit);
+          feed(_fromRadio([0x21, 0x01, 0x00]));
+          ackUntil(readXit);
+          feed(_fromRadio([0x21, 0x02, 0x00]));
+          var refusals = 0;
+          session.setRitXit(const RitXit(rit: true, ritHz: 50, xitHz: 50, shared: true), refused: () => refusals++);
+          ackUntil(const [0xFE, 0xFE, ic705, us, 0x21, 0x00, 0x50, 0x00, 0x00, 0xFD]);
+          feed(_fromRadio([0xFA]));
+          expect(refusals, 1);
+          ackUntil(const [0xFE, 0xFE, ic705, us, 0x21, 0x01, 0x01, 0xFD]);
+          feed(_fromRadio([0xFA]));
+          expect(refusals, 1, reason: "one set's refusal is said once, however many of its frames the radio refuses");
+          session.setRitXit(const RitXit(ritHz: 0, shared: true), refused: () => refusals++);
+          async.elapse(const Duration(seconds: 5));
+          ackUntil(readOffset);
+          feed(_fromRadio([0xFA]));
+          expect(refusals, 1, reason: 'a refused read is not the set refused');
+          sink.answer = session.handleData;
+          feed(_fromRadio([0xFB]));
+          session.teardown();
+        });
+      });
+
+      // The raw console and extensions send 0x21 sets too: taken as the app's, a NAK for one of
+      // theirs would tell the operator a change the app made was refused.
+      test("a NAK for someone else's 0x21 set is not the app's set refused", () {
+        fakeAsync((async) {
+          session.startUpdates();
+          ackUntil(readOffset);
+          feed(_fromRadio([0x21, 0x00, 0x00, 0x00, 0x00]));
+          ackUntil(readRit);
+          feed(_fromRadio([0x21, 0x01, 0x00]));
+          ackUntil(readXit);
+          feed(_fromRadio([0x21, 0x02, 0x00]));
+          var refusals = 0;
+          session.setRitXit(const RitXit(rit: true, shared: true), refused: () => refusals++);
+          ackUntil(const [0xFE, 0xFE, ic705, us, 0x21, 0x01, 0x01, 0xFD]);
+          feed(_fromRadio([0xFB]));
+          session.sendRaw(const [0xFE, 0xFE, 0x00, 0x00, 0x21, 0x01, 0x00, 0xFD]);
+          ackUntil(const [0xFE, 0xFE, ic705, us, 0x21, 0x01, 0x00, 0xFD]);
+          feed(_fromRadio([0xFA]));
+          expect(refusals, 0);
+          sink.answer = session.handleData;
+          feed(_fromRadio([0xFB]));
+          session.teardown();
+        });
+      });
+
       // RIT without ∆TX: the clarifier the radio has stays offered.
       test('a radio that refuses ∆TX keeps RIT, with XIT off and never set', () {
         fakeAsync((async) {

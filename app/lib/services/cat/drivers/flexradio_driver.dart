@@ -746,7 +746,7 @@ class FlexRadioSession
   /// SmartSDR's RIT and XIT: one `slice set` with only what differs, taken as the slice's own once
   /// the radio accepts it, as the slice's audio is.
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXit;
     if (slice < 0 || now == null) return;
     final fields = {
@@ -756,7 +756,7 @@ class FlexRadioSession
       if (ritXit.xitHz != now.xitHz) 'xit_freq': '${ritXit.xitHz}',
     };
     if (fields.isEmpty) return;
-    _changeSlice('slice set $slice ${[for (final MapEntry(:key, :value) in fields.entries) '$key=$value'].join(' ')}', fields);
+    _changeSlice('slice set $slice ${[for (final MapEntry(:key, :value) in fields.entries) '$key=$value'].join(' ')}', fields, refused: refused);
   }
 
   /// The tracked slice not being in use is a configuration mistake the
@@ -863,7 +863,7 @@ class FlexRadioSession
   /// refused tune still reports the frequency the slice last read: the app
   /// shows a tune as made before the radio answers, and a refusal that came
   /// with no push would otherwise leave it there.
-  void _changeSlice(String command, Map<String, String> fields) {
+  void _changeSlice(String command, Map<String, String> fields, {void Function()? refused}) {
     late final int seq;
     seq = _radio._sendCommand(
       command,
@@ -882,6 +882,7 @@ class FlexRadioSession
           return;
         }
         _reportRefusal(command, code);
+        refused?.call();
         // The slider moved before the radio answered: back to what the slice last read, unless a
         // later change of it is still on its way, which would snap it back under the drag.
         if (current.keys.any((key) => key.startsWith('audio_'))) {

@@ -54,9 +54,17 @@ class _Session implements TransceiverSession, RitXitSession {
 
   void report(RitXit? ritXit) => (sink as RitXitSink).reportRitXit(ritXit);
 
+  /// Set, the next set is refused instead of taken.
+  bool refuseNext = false;
+
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     sets.add(ritXit);
+    if (refuseNext) {
+      refuseNext = false;
+      refused?.call();
+      return;
+    }
     report(ritXit);
   }
 
@@ -182,6 +190,17 @@ void main() {
     expect(_Session.last!.sets, isEmpty);
     expect(statusBar.items.map((m) => m.text), contains(t.operation.ritXitKeysFixedSwitch(clarifier: t.operation.layout.panels.radioXit)));
     await tester.pump(StatusBarService.completedDismissDelay);
+  });
+
+  // The keys, the panel and MIDI all set through changeNodeRitXit: the refusal is said there, so
+  // none of them can leave the operator pressing a key the radio ignores.
+  test('a set the radio refuses reaches the one handler', () {
+    var refusals = 0;
+    cat.onRitXitRefused = () => refusals++;
+    _Session.last!.report(const RitXit(shared: true));
+    _Session.last!.refuseNext = true;
+    cat.changeNodeRitXit(node.uuid, (now) => now.copyWith(rit: true));
+    expect(refusals, 1);
   });
 
   // A MIDI knob's set is built on the offset it holds while turning; sent whole, it would also send

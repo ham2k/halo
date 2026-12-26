@@ -119,6 +119,35 @@ void main() {
       expect(sink.sent, isEmpty);
     });
 
+    // A `?;` names no command, and the poll's other reads draw them too; a read-back that differs
+    // is also the operator turning the knob. Either alone would tell the operator of a refusal
+    // that never happened; neither said, a refused set snaps back as if the key did nothing.
+    test('a set is refused when a ?; comes after it and the read-back disagrees, and only then', () {
+      receive(session, _info(offset: '+0100', rit: true));
+      var refusals = 0;
+      void set() => session.setRitXit(const RitXit(rit: true, xit: true, ritHz: 100, xitHz: 100, shared: true), refused: () => refusals++);
+
+      set();
+      receive(session, '?;');
+      receive(session, _info(offset: '+0100', rit: true));
+      receive(session, _info(offset: '+0100', rit: true, xit: true));
+      expect(refusals, 0, reason: 'a ?; with a read-back that agrees was some other read refused');
+
+      receive(session, _info(offset: '+0100', rit: true));
+      set();
+      receive(session, _info(offset: '+0100', rit: true));
+      receive(session, _info(offset: '+0100', rit: true));
+      expect(refusals, 0, reason: 'a read-back that disagrees with no ?; is the knob turned');
+
+      set();
+      receive(session, '?;');
+      receive(session, _info(offset: '+0100', rit: true));
+      receive(session, _info(offset: '+0100', rit: true));
+      expect(refusals, 1);
+      receive(session, _info(offset: '+0100', rit: true));
+      expect(refusals, 1, reason: 'said once');
+    });
+
     test('sets nothing before the radio has said its clarifiers', () {
       session.setRitXit(const RitXit(rit: true, shared: true));
       expect(sink.sent.where((c) => c.startsWith('R')), isEmpty);

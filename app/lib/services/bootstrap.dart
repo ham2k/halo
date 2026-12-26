@@ -335,6 +335,7 @@ Future<HaLoServices> bootstrap({MetricsService? metrics, PurchaseService? purcha
   services.styleWatch.start();
   services.so2rSplitWatch.start();
   AntennaRouteWatch(cat: services.cat, statusBar: services.statusBar).start();
+  services.cat.onRitXitRefused = () => services.statusBar.showNotice(key: 'cat:ritXitRefused', icon: 'radio', text: t.operation.ritXitRefused, persist: false);
   services.spottedWatch.start();
   // Before the reconnect too, so the receiver's first fix reaches the
   // location service as the receiver connects.

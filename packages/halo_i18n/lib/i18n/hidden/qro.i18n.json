@@ -586,6 +586,7 @@
     "vfoKeysNoFrequency": "NO FREQUENCY TO TUNE FROM — TYPE ONE, OR CONNECT A RADIO",
     "ritXitKeysNoRadio": "RIT AND XIT NEED A CONNECTED RADIO THAT REPORTS THEM",
     "ritXitKeysFixedSwitch": "THIS RADIO DOESN'T LET THE APP SWITCH ${clarifier}",
+    "ritXitRefused": "THE RADIO DIDN'T TAKE THAT RIT/XIT CHANGE",
     "spotKeysNoneUp": "NO MORE SPOTS UP THE BAND",
     "spotKeysNoneDown": "NO MORE SPOTS DOWN THE BAND",
     "spotKeysNoMultUp": "NO MORE NEW MULTIPLIERS UP THE BAND",

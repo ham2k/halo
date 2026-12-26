@@ -984,7 +984,7 @@ class Ft891Session
       _splitRead.heardRefusal();
       _monitorRead.heardRefusal();
       _volumeRead.heardRefusal();
-      _clarifierRead.heardRefusal();
+      _clarifierHeardRefusal();
     }
     for (final command in _framer.add(text)) {
       _handle(command);

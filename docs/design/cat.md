@@ -4657,6 +4657,24 @@ radio had, and taken it would pull the offset back, with a held key's next step 
 Where the driver reads back each set (TCI, the K4's shared session), the last read-back always
 stands, so a set the radio refused shows what it has.
 
+A refused set is also said: `setRitXit`'s `refused` is called once, and `changeNodeRitXit` turns it
+into one status-bar notice for the panel, the keys and MIDI alike. Without it the control snaps back
+on the next read, and the key seems to do nothing. A driver calls it only on the radio's word:
+FlexRadio on an error reply; Icom on a NAK while one of the set's own frames is on the wire (a NAK
+names no command); rigctld on an error under the set's own header, which is why its RIT and XIT
+sets alone go out extended; Kenwood and Yaesu only when a `?;` comes after the set *and* the next
+read-back disagrees with it. A `?;` names no command and may answer any read of the poll, and a
+read-back that differs may be the operator turning the knob, so neither alone counts. TCI, the K4's
+shared session and Thetis never call it; the read-back shows what the radio has.
+
+A read that fails is said too, and given up as other optional reads are (`OptionalRead`): a Yaesu
+`IF` with no clarifier the app can read, and a rigctld `get_rit`/`get_xit` error that does not
+retire the read at once. A timeout, an I/O or bus error, or Hamlib's powered-off never counts, since
+a radio switched off fails every read that way, and neither does an error on the air. Thetis
+judges RIT (`ZZRT`, `ZZRF`) and XIT (`ZZXS`, `ZZXF`) apart: a build that refuses one keeps the other, the refused one shown off and not switched. A pair
+counts as answered only once both its commands have answered, since one answering beside a `?;`
+for the other would otherwise clear the refusal every poll.
+
 A nudge moves what is on: XIT's offset when XIT alone is on, RIT's otherwise, both when both are on
 and the offsets are separate. A step is 10 Hz in CW and the data modes and 50 Hz in phone. Clear
 zeroes the offsets and leaves the switches, as a rig's own CLEAR does. The offset stops at ±9.999
@@ -4680,7 +4698,7 @@ the switches as the radio has them; and an extension reads them as
 | Elecraft K4 | `IF`; on the shared session `RT`, `XT`, `RO` for Main, read back after a set | `RT`, `XT` | shared, `RO±nnnn;` |
 | Yaesu (FT-891 driver) | the `IF` answer, each state poll and pushed | `RT`/`XT` (FT-991A, FTDX10, FTX-1, FTDX3000, FT-950, FTDX1200, FT-2000, FTDX5000), `RT` alone (FT-450), `CF` (FT-710), none (FT-891 and the generic entry) | shared: `RC;` then `RU`/`RD` with 4 digits |
 | TCI | `RIT_ENABLE`, `RIT_OFFSET`, `XIT_ENABLE`, `XIT_OFFSET` for receiver 0, pushed | the same | each its own |
-| rigctld | `+j`, `+z` and the `RIT`/`XIT` functions, every fifth poll | `U RIT`, `U XIT`; a backend without them is on while its offset is not 0, so its switch only goes off | each its own, `J`/`Z` |
+| rigctld | `+j`, `+z` and the `RIT`/`XIT` functions, every fifth poll | `+U RIT`, `+U XIT`; a backend without them is on while its offset is not 0, so its switch only goes off | each its own, `+J`/`+Z` |
 | Thetis | `ZZRT`, `ZZXS`, `ZZRF`, `ZZXF`, each state poll | `ZZRT`, `ZZXS` — never `ZZXT`, Thetis's X2TR switch | each its own, sign and five digits |
 
 The Lab599 TX-500, a K4's Sub receiver, the generic Elecraft entry and the Ten-Tec drivers offer

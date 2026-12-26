@@ -104,6 +104,10 @@ mixin _RadioControls {
     }
   }
 
+  /// Tells the operator a radio refused a RIT or XIT change ([RitXitSession.setRitXit]'s
+  /// `refused`): one place for the panel, the keys and MIDI alike.
+  void Function()? onRitXitRefused;
+
   /// Changes [uuid]'s RIT and XIT from what its radio last reported — switches one, nudges an
   /// offset, clears both — see [RitXitSession]. A no-op for a radio whose driver cannot, or has not
   /// read them yet: a change made from nothing would switch off what the radio has on. A no-op too
@@ -117,7 +121,7 @@ mixin _RadioControls {
     final wanted = change(now);
     if (wanted == now) return;
     try {
-      session.setRitXit(wanted);
+      session.setRitXit(wanted, refused: onRitXitRefused);
     } catch (e, st) {
       ErrorReportingService.report(e, st, context: 'cat:set-rit-xit');
     }

@@ -361,6 +361,43 @@ void main() {
       expect(sink.sent, ['ZZRF+00050;', 'ZZRF;', 'ZZRF+00100;', 'ZZRF;']);
     });
 
+    // RIT's answers reset the one read every poll: judged together, a refused XIT is asked
+    // forever, and RIT is never shown, its fourth value never coming.
+    test('a Thetis that refuses XIT keeps RIT, with XIT off and never set', () {
+      fakeAsync((async) {
+        session.startUpdates();
+        session.feed('ZZMO1;ZZTM030;ZZRT1;ZZRF+00050;?;?;');
+        async.elapse(const Duration(seconds: 10));
+        session.feed('ZZMO1;ZZTM030;ZZRT1;ZZRF+00050;?;?;');
+        async.elapse(const Duration(seconds: 10));
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 50, xitSwitches: false));
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 10));
+        expect(sink.sent, contains('ZZRT;'));
+        expect(sink.sent.where((c) => c.startsWith('ZZXS') || c.startsWith('ZZXF')), isEmpty);
+        session.setRitXit(const RitXit(rit: true, ritHz: 50, xit: true, xitHz: 100, xitSwitches: false));
+        expect(sink.sent.where((c) => c.startsWith('ZZXS') || c.startsWith('ZZXF')), isEmpty);
+        session.teardown();
+      });
+    });
+
+    test('a Thetis that refuses only the XIT switch still gives XIT up, and keeps RIT', () {
+      // The offset's answer lands beside the switch's `?;`: reset by it, the XIT read would never
+      // be given up, and with its switch never known RIT would stay hidden too.
+      fakeAsync((async) {
+        session.startUpdates();
+        session.feed('ZZMO1;ZZTM030;ZZRT1;ZZRF+00050;?;ZZXF+00000;');
+        async.elapse(const Duration(seconds: 10));
+        session.feed('ZZMO1;ZZTM030;ZZRT1;ZZRF+00050;?;ZZXF+00000;');
+        async.elapse(const Duration(seconds: 10));
+        expect(sink.ritXits.last, const RitXit(rit: true, ritHz: 50, xitSwitches: false));
+        sink.sent.clear();
+        async.elapse(const Duration(seconds: 10));
+        expect(sink.sent.where((c) => c.startsWith('ZZXS') || c.startsWith('ZZXF')), isEmpty);
+        session.teardown();
+      });
+    });
+
     test('a Thetis that answers ?; to them is not asked again, and offers neither', () {
       fakeAsync((async) {
         session.startUpdates();

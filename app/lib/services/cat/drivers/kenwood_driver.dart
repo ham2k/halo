@@ -639,11 +639,10 @@ class KenwoodSession
     // Not on the air: the K3 line answers `?;` to commands it will not handle
     // while transmitting, which says nothing about whether it has them.
     if (!_transmitting && !_rawGrace.active && text.contains(kenwoodRefusal)) {
-      _tunerRead.heardRefusal();
-      _passbandRead.heardRefusal();
-      _antennaRead.heardRefusal();
-      _monitorRead.heardRefusal();
-      _volumeRead.heardRefusal();
+      for (final read in [_tunerRead, _passbandRead, _antennaRead, _monitorRead, _volumeRead]) {
+        read.heardRefusal();
+      }
+      _ritXitHeardRefusal();
     }
     final commands = _framer.add(text);
     if (_defersStatePoll(commands)) _poller.noteData();

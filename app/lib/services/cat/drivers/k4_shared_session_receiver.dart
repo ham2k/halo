@@ -149,7 +149,7 @@ class _K4ReceiverSession
 
   /// Main's alone: see [K4SharedSession._ritXitOffsetHz].
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     if (receiver == K4Receiver.main && _usable) owner._setRitXit(ritXit);
   }
 

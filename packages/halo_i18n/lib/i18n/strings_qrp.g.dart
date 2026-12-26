@@ -457,6 +457,7 @@ class _Translations$operation$qrp extends Translations$operation$en {
 	@override String get vfoKeysNoFrequency => 'no frequency to tune from — type one, or connect a radio';
 	@override String get ritXitKeysNoRadio => 'rit and xit need a connected radio that reports them';
 	@override String ritXitKeysFixedSwitch({required Object clarifier}) => 'this radio doesn\'t let the app switch ${clarifier}';
+	@override String get ritXitRefused => 'the radio didn\'t take that rit/xit change';
 	@override String get spotKeysNoneUp => 'no more spots up the band';
 	@override String get spotKeysNoneDown => 'no more spots down the band';
 	@override String get spotKeysNoMultUp => 'no more new multipliers up the band';
@@ -7362,6 +7363,7 @@ extension on TranslationsQrp {
 			'operation.vfoKeysNoFrequency' => 'no frequency to tune from — type one, or connect a radio',
 			'operation.ritXitKeysNoRadio' => 'rit and xit need a connected radio that reports them',
 			'operation.ritXitKeysFixedSwitch' => ({required Object clarifier}) => 'this radio doesn\'t let the app switch ${clarifier}',
+			'operation.ritXitRefused' => 'the radio didn\'t take that rit/xit change',
 			'operation.spotKeysNoneUp' => 'no more spots up the band',
 			'operation.spotKeysNoneDown' => 'no more spots down the band',
 			'operation.spotKeysNoMultUp' => 'no more new multipliers up the band',
@@ -7387,9 +7389,9 @@ extension on TranslationsQrp {
 			'operation.lifecycle.lastExportAgo' => ({required Object time}) => 'last export\n${time}',
 			'operation.lifecycle.lastExportOn' => ({required Object date}) => 'last export on\n${date}',
 			'operation.lifecycle.justNow' => 'just now',
-			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
 			'operation.titleAt' => ({required Object value}) => 'at ${value}',
@@ -7901,9 +7903,9 @@ extension on TranslationsQrp {
 			'map.outlineIssue.notCopied' => 'couldn\'t copy the report',
 			'map.outlinesDisclaimer' => 'outlines are for reference only. do your own research!',
 			'map.outlinesCredit' => ({required Object sources}) => 'outlines: ${sources}',
-			'map.boundariesCredit' => ({required Object sources}) => 'boundaries: ${sources}',
 			_ => null,
 		} ?? switch (path) {
+			'map.boundariesCredit' => ({required Object sources}) => 'boundaries: ${sources}',
 			'map.facilitiesCredit' => ({required Object sources}) => 'facilities: ${sources}',
 			'map.fullCredits' => 'full dataset credits',
 			'map.fewerCredits' => 'fewer credits',
@@ -8415,9 +8417,9 @@ extension on TranslationsQrp {
 			'settings.logging.defaultReportFT8.title' => 'default report — ft8 and weak-signal modes',
 			'settings.logging.defaultReportFT8.description' => 'used when sent or rcvd is left empty on ft8, ft4, js8, q65 and the jt modes',
 			'settings.logging.numbersRow.title' => 'numbers row',
-			'settings.logging.numbersRow.description' => 'show a row of number keys above the keyboard while logging',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.numbersRow.description' => 'show a row of number keys above the keyboard while logging',
 			'settings.logging.numbersRowExtra.title' => 'slash and period key',
 			'settings.logging.numbersRowExtra.description' => 'adds a contextual key: “/” for callsigns, “.” for numbers',
 			'settings.logging.numbersRowVibrate.title' => 'vibrate on key press',
@@ -8929,9 +8931,9 @@ extension on TranslationsQrp {
 			'settings.syncPanel.account' => 'account',
 			'settings.syncPanel.refresh' => 'refresh',
 			'settings.syncPanel.switchAccounts' => 'switch accounts',
-			'settings.syncPanel.switchAccountsDescription' => 'link this device to another account with a qr code or email',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccountsDescription' => 'link this device to another account with a qr code or email',
 			'settings.syncPanel.connectionRequests' => 'connection requests',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'a device is waiting to join this account', other: '${n} devices are waiting to join this account', ), 
 			'settings.syncPanel.accountEmailTitle' => 'account email',
@@ -9443,9 +9445,9 @@ extension on TranslationsQrp {
 			'settings.station.transports.network' => 'network/wifi',
 			'settings.station.transports.networkListen' => 'network/wifi (incoming)',
 			'settings.station.transports.tci' => 'tci',
-			'settings.station.transports.secureNetwork' => 'secure network/wifi',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.secureNetwork' => 'secure network/wifi',
 			'settings.station.transports.usbSerial' => 'usb serial',
 			'settings.station.transports.wifi' => 'network/wifi',
 			'settings.station.transports.bluetoothSerial' => 'bluetooth serial',
@@ -9957,9 +9959,9 @@ extension on TranslationsQrp {
 			'settings.offlineData.updatedJustNow' => 'updated just now',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'updated ${days}d ago',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'updated ${days}d ${hours}h ago',
-			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'updated ${hours}h ago',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'updated ${hours}h ago',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'updated ${hours}h ${minutes}m ago',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'updated ${minutes}m ago',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => 'the last download had only ${imported} of ${existing} records and was not used. refresh to accept it.',
@@ -10471,9 +10473,9 @@ extension on TranslationsQrp {
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
-			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',

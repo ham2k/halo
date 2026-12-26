@@ -145,7 +145,8 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     // do while transmitting, and would cost the read for the connection.
     if (!_telemetry.transmitting && !_rawGrace.active && text.contains(thetisRefusal)) {
       _monitorRead.heardRefusal();
-      _ritXitRead.heardRefusal();
+      _ritRead.heardRefusal();
+      _xitRead.heardRefusal();
     }
     for (final frame in _framer.add(text)) {
       final command = thetisCommandOf(frame);
@@ -177,12 +178,12 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
       case thetisRitOn || thetisXitOn || thetisRitOffset || thetisXitOffset when _staleClarifierAnswer(command):
         return;
       case thetisRitOn || thetisXitOn when params == '0' || params == '1':
-        _ritXitRead.reset();
+        _clarifierAnswered(command);
         _clarifiers[command] = params == '1';
         _reportRitXit();
       case thetisRitOffset || thetisXitOffset:
         if (parseThetisClarifierOffsetParams(params) case final hz?) {
-          _ritXitRead.reset();
+          _clarifierAnswered(command);
           _clarifiers[command] = hz;
           _reportRitXit();
         }
@@ -300,17 +301,50 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
   /// [thetisXitOffset]: each clarifier keeps its own offset.
   final _clarifiers = <String, Object>{};
 
-  /// A Thetis that refuses them is not asked again.
-  late final _ritXitRead = OptionalRead(_sink, 'Thetis refuses ZZRT; RIT and XIT not asked again', onGiveUp: _reportRitXit);
+  /// RIT and XIT each, so a Thetis that refuses one keeps the other: a refusal names no command,
+  /// and each is judged by whether its own answers came, as [OptionalRead.judge] does. One given
+  /// up reads off and does not switch.
+  late final _ritRead = OptionalRead(_sink, 'Thetis refuses ZZRT or ZZRF; RIT not asked again', onGiveUp: _reportRitXit);
+  late final _xitRead = OptionalRead(_sink, 'Thetis refuses ZZXS or ZZXF; XIT not asked again', onGiveUp: _reportRitXit);
+
+  OptionalRead _clarifierReadOf(String command) => command == thetisRitOn || command == thetisRitOffset ? _ritRead : _xitRead;
+
+  static List<String> _clarifierPairOf(String command) =>
+      command == thetisRitOn || command == thetisRitOffset ? const [thetisRitOn, thetisRitOffset] : const [thetisXitOn, thetisXitOffset];
+
+  /// Which of each pair has answered since the pair was last asked. A pair's read is reset only
+  /// once both have: one half answering beside a `?;` for the other would otherwise clear the
+  /// refusal each poll, so the pair is asked forever and, with half its values missing, hides
+  /// the other clarifier too.
+  final _clarifiersHeard = <String>{};
+
+  void _clarifierAnswered(String command) {
+    _clarifiersHeard.add(command);
+    if (_clarifierPairOf(command).every(_clarifiersHeard.contains)) _clarifierReadOf(command).reset();
+  }
 
   RitXit? _ritXitReported;
 
-  RitXit? get _ritXit => !_ritXitRead.available
-      ? null
-      : switch ((_clarifiers[thetisRitOn], _clarifiers[thetisXitOn], _clarifiers[thetisRitOffset], _clarifiers[thetisXitOffset])) {
-          (final bool rit, final bool xit, final int ritHz, final int xitHz) => RitXit(rit: rit, xit: xit, ritHz: ritHz, xitHz: xitHz),
-          _ => null,
-        };
+  RitXit? get _ritXit {
+    final rit = _ritRead.available, xit = _xitRead.available;
+    if (!rit && !xit) return null;
+    return switch ((
+      rit ? _clarifiers[thetisRitOn] : false,
+      xit ? _clarifiers[thetisXitOn] : false,
+      rit ? _clarifiers[thetisRitOffset] : 0,
+      xit ? _clarifiers[thetisXitOffset] : 0,
+    )) {
+      (final bool ritOn, final bool xitOn, final int ritHz, final int xitHz) => RitXit(
+        rit: ritOn,
+        xit: xitOn,
+        ritHz: ritHz,
+        xitHz: xitHz,
+        ritSwitches: rit,
+        xitSwitches: xit,
+      ),
+      _ => null,
+    };
+  }
 
   void _reportRitXit() {
     final ritXit = _ritXit;
@@ -341,18 +375,22 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
 
   /// With the monitor, on every state poll.
   void _readRitXit() {
-    if (!_ritXitRead.judge()) return;
-    _ritXitRead.sent();
     _clarifierReadsOut.clear();
     _clarifierAnswersToSkip.clear();
-    for (final command in [thetisRitOn, thetisRitOffset, thetisXitOn, thetisXitOffset]) {
-      _readClarifier(command);
+    for (final (read, commands) in [
+      (_ritRead, [thetisRitOn, thetisRitOffset]),
+      (_xitRead, [thetisXitOn, thetisXitOffset]),
+    ]) {
+      if (!read.judge()) continue;
+      read.sent();
+      _clarifiersHeard.removeAll(commands);
+      commands.forEach(_readClarifier);
     }
   }
 
   /// Sets what differs, then reads each back, as [setMonitorLevel] reads its gain.
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXit;
     if (now == null) return;
     for (final (command, set, differs) in [
@@ -361,7 +399,7 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
       (thetisXitOn, buildThetisSetClarifierCommand(thetisXitOn, ritXit.xit), ritXit.xit != now.xit),
       (thetisXitOffset, buildThetisSetClarifierOffsetCommand(thetisXitOffset, ritXit.xitHz), ritXit.xitHz != now.xitHz),
     ]) {
-      if (!differs) continue;
+      if (!differs || !_clarifierReadOf(command).available) continue;
       _clarifierAnswersToSkip[command] = _clarifierReadsOut[command] ?? 0;
       _send(set);
       _readClarifier(command);
@@ -457,8 +495,10 @@ class ThetisSession implements ReadBackSession, SplitSession, PttSession, CwKeye
     _framer.reset();
     _versionSaid = false;
     _monitorRead.reset();
-    _ritXitRead.reset();
+    _ritRead.reset();
+    _xitRead.reset();
     _clarifiers.clear();
+    _clarifiersHeard.clear();
     _ritXitReported = null;
     _clarifierReadsOut.clear();
     _clarifierAnswersToSkip.clear();

@@ -320,7 +320,7 @@ class TciSession implements SplitSession, PttSession, CwKeyerSession, RawCommand
   /// Sets what differs and reads each back, as [setMonitorLevel] does: a set inside another
   /// client's hold on the parameter is dropped, and the read shows what held.
   @override
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXit;
     if (now == null) return;
     for (final (name, value, differs) in [

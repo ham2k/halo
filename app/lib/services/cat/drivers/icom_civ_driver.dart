@@ -806,6 +806,7 @@ class IcomCivSession
       // believing the radio had moved.
       debugPrint('[cat] CI-V: radio rejected the last command');
       if (answering == civScopeCommand) _scopeRefused(answeringFrame);
+      if (answeringFrame != null) _ritNakked(answeringFrame);
       // A radio without an internal tuner, the width command or the antenna
       // ports its entry pins refuses the read on every poll, and will for as
       // long as it is connected. The width is only ever asked in a mode with

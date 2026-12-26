@@ -30,9 +30,22 @@ mixin _KenwoodRitXit {
   /// with the clarifiers as they were.
   int _ritXitInfosToSkip = 0;
 
+  /// The last set, as it was reported, and its `refused`, until the next `IF` read-back; and
+  /// whether a `?;` has been heard since it went out. A `?;` names no command, so only the two
+  /// together say the set was refused: the `?;` alone may answer any read of the poll, and a
+  /// read-back alone differs too when the operator turns the knob.
+  ({RitXit wanted, void Function() refused})? _ritXitSetOut;
+  bool _refusalSinceRitXitSet = false;
+
   void _resetRitXit() {
     _ritXit = null;
     _ritXitInfosToSkip = 0;
+    _ritXitSetOut = null;
+  }
+
+  /// A `?;` on the line.
+  void _ritXitHeardRefusal() {
+    if (_ritXitSetOut != null) _refusalSinceRitXitSet = true;
   }
 
   /// Elecraft's radios set the offset outright with `RO`; Kenwood's step it from zero.
@@ -51,7 +64,12 @@ mixin _KenwoodRitXit {
       _ritXitInfosToSkip--;
       return;
     }
-    _reportRitXit(RitXit(rit: read.rit, xit: read.xit, ritHz: read.offsetHz, xitHz: read.offsetHz, shared: true));
+    final ritXit = RitXit(rit: read.rit, xit: read.xit, ritHz: read.offsetHz, xitHz: read.offsetHz, shared: true);
+    if (_ritXitSetOut case (:final wanted, :final refused)) {
+      _ritXitSetOut = null;
+      if (_refusalSinceRitXitSet && ritXit != wanted) refused();
+    }
+    _reportRitXit(ritXit);
   }
 
   void _reportRitXit(RitXit ritXit) {
@@ -62,7 +80,7 @@ mixin _KenwoodRitXit {
 
   /// Only what differs from what the radio last said. Taken as set: a Kenwood acknowledges
   /// nothing, and the next `IF` corrects a command the radio refused.
-  void setRitXit(RitXit ritXit) {
+  void setRitXit(RitXit ritXit, {void Function()? refused}) {
     final now = _ritXit;
     if (!_ritXitRead || now == null) return;
     final offset = ritXit.rit == now.rit && ritXit.ritHz == now.ritHz ? ritXit.xitHz : ritXit.ritHz;
@@ -80,6 +98,9 @@ mixin _KenwoodRitXit {
     if (commands.isEmpty) return;
     commands.forEach(_send);
     _ritXitInfosToSkip = 1;
-    _reportRitXit(RitXit(rit: ritXit.rit, xit: ritXit.xit, ritHz: offset, xitHz: offset, shared: true));
+    final wanted = RitXit(rit: ritXit.rit, xit: ritXit.xit, ritHz: offset, xitHz: offset, shared: true);
+    _ritXitSetOut = refused == null ? null : (wanted: wanted, refused: refused);
+    _refusalSinceRitXitSet = false;
+    _reportRitXit(wanted);
   }
 }
