@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
   "renderer_fallback.cc"
+  "font_family_guard.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
@@ -28,5 +29,8 @@ target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 # EGL, through the same libepoxy the engine uses (renderer_fallback.cc).
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::EPOXY)
+# The fontconfig the engine loads its fonts with (font_family_guard.cc).
+pkg_check_modules(FONTCONFIG REQUIRED IMPORTED_TARGET fontconfig)
+target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::FONTCONFIG ${CMAKE_DL_LIBS})
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")

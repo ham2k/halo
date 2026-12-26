@@ -323,6 +323,14 @@ static void my_application_activate(GApplication* application) {
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
 
+  // Flutter's software renderer cannot draw Impeller's text and aborts at the
+  // first one, and the engine leaves Impeller on whichever renderer it picks
+  // (docs/quirks.md). The variable is read here because it can come from
+  // renderer_fallback.cc or from the user.
+  if (g_strcmp0(g_getenv("FLUTTER_LINUX_RENDERER"), "software") == 0) {
+    fl_dart_project_set_enable_impeller(project, FALSE);
+  }
+
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000

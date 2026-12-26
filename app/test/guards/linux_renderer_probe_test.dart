@@ -53,6 +53,23 @@ void main() {
     });
   }
 
+  test('the software fallback turns Impeller off before the engine starts', () {
+    // The engine reads the project's Impeller setting when the view is made.
+    // Turned off later, or not at all, the last fallback aborts at the first
+    // text instead of drawing.
+    final runner = File('linux/runner/my_application.cc').readAsStringSync();
+    final off = RegExp(
+      r'g_getenv\("FLUTTER_LINUX_RENDERER"\), "software"\) == 0\) \{\s*fl_dart_project_set_enable_impeller\(project, FALSE\);',
+    ).firstMatch(runner);
+    expect(off, isNotNull, reason: 'my_application.cc leaves Impeller on with the software renderer; see docs/quirks.md');
+    expect(off!.start, lessThan(runner.indexOf('fl_view_new(project)')));
+    expect(
+      engineSource('fl_engine.cc'),
+      allOf(contains('g_getenv("FLUTTER_LINUX_RENDERER")'), contains('"software"')),
+      reason: 'The engine no longer picks its software renderer by this variable; revisit renderer_fallback.cc and my_application.cc',
+    );
+  });
+
   test('the engine still renders Wayland through EGL subsurfaces and X11 through GDK', () {
     // The probe tests EGL alone on Wayland and adds a GdkGLContext on X11
     // because that is how fl_view.cc splits the two. A change there leaves

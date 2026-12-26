@@ -373,6 +373,47 @@ because the requirement is written down where they can find it.
 
 Add the next one here rather than leaving it to be rediscovered.
 
+## Linux: a font without a family name hangs the engine before the first frame
+
+**Breaks:** the app never shows a window, on X11 and Wayland alike, with one
+core at 100%. Skia's fontconfig font manager loops forever on a font that
+fontconfig lists without a family
+([flutter#198497](https://github.com/flutter/flutter/issues/198497)). It runs
+before Dart starts, so nothing in the app can report it.
+
+The font files are fine; their cache entries are not. Some Chromium-based apps
+bundle a fontconfig that records a WOFF font as its file name and nothing else,
+in the `~/.cache/fontconfig` every app shares. This lists the affected fonts,
+and prints nothing on a healthy machine:
+
+```
+fc-list --format '%{?family{}{%{file}\n}}'
+```
+
+**Carried for it:** `app/linux/runner/font_family_guard.cc` defines
+`FcInitLoadConfigAndFonts`, which the engine then calls instead of fontconfig's,
+and drops those fonts from the answer. `linux_font_family_guard_test.dart` fails
+if the engine stops loading its fonts that way, and the official build checks
+that the executable exports the symbol.
+
+**When to remove:** when the pinned Flutter carries Skia's fix, commit
+`7888148c779c`. No 3.50 release does.
+
+## Linux: Flutter's software renderer aborts while Impeller is on
+
+**Breaks:** with `FLUTTER_LINUX_RENDERER=software` the app aborts at the first
+text it draws: "Impeller DlText cannot be drawn to a Skia canvas"
+([flutter#196905](https://github.com/flutter/flutter/issues/196905)). The engine
+picks the software renderer and still turns Impeller on.
+`renderer_fallback.cc` ends there on a machine whose OpenGL does not work.
+
+**Carried for it:** `my_application.cc` turns Impeller off when that variable
+selects the software renderer. A release build ignores the engine's own
+switches, so this cannot be done from outside the app.
+
+**When to remove:** when `fl_engine.cc` in the pinned Flutter stops passing
+`--enable-impeller` to the software renderer.
+
 ## Web: a list rebuilt in place keeps its old accessibility geometry, and clicks land on the wrong row
 
 **Breaks:** a click acts on a row the operator did not click. On the web, with
