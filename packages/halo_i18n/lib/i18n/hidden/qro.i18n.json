@@ -2606,6 +2606,7 @@
       "addTitle": "ADD EQUIPMENT",
       "searchHint": "SEARCH EQUIPMENT",
       "noMatches": "NO EQUIPMENT MATCHES",
+      "iosUnlisted": "ON IPHONE AND IPAD, THIS APP CAN’T CONNECT OVER USB, A SERIAL CABLE OR CLASSIC BLUETOOTH, SO EQUIPMENT THAT ONLY CONNECTS THAT WAY ISN’T LISTED.",
       "detectedEquipment": "DETECTED EQUIPMENT",
       "discoveryUnavailable": "CAN'T LISTEN FOR RADIOS: ${error}",
       "edit": "EDIT EQUIPMENT",

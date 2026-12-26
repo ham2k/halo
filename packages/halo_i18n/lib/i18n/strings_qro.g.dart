@@ -3498,6 +3498,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get addTitle => 'ADD EQUIPMENT';
 	@override String get searchHint => 'SEARCH EQUIPMENT';
 	@override String get noMatches => 'NO EQUIPMENT MATCHES';
+	@override String get iosUnlisted => 'ON IPHONE AND IPAD, THIS APP CAN’T CONNECT OVER USB, A SERIAL CABLE OR CLASSIC BLUETOOTH, SO EQUIPMENT THAT ONLY CONNECTS THAT WAY ISN’T LISTED.';
 	@override String get detectedEquipment => 'DETECTED EQUIPMENT';
 	@override String discoveryUnavailable({required Object error}) => 'CAN\'T LISTEN FOR RADIOS: ${error}';
 	@override String get edit => 'EDIT EQUIPMENT';
@@ -9014,6 +9015,7 @@ extension on TranslationsQro {
 			'settings.station.addTitle' => 'ADD EQUIPMENT',
 			'settings.station.searchHint' => 'SEARCH EQUIPMENT',
 			'settings.station.noMatches' => 'NO EQUIPMENT MATCHES',
+			'settings.station.iosUnlisted' => 'ON IPHONE AND IPAD, THIS APP CAN’T CONNECT OVER USB, A SERIAL CABLE OR CLASSIC BLUETOOTH, SO EQUIPMENT THAT ONLY CONNECTS THAT WAY ISN’T LISTED.',
 			'settings.station.detectedEquipment' => 'DETECTED EQUIPMENT',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'CAN\'T LISTEN FOR RADIOS: ${error}',
 			'settings.station.edit' => 'EDIT EQUIPMENT',
@@ -9442,9 +9444,9 @@ extension on TranslationsQro {
 			'settings.station.transports.networkListen' => 'NETWORK/WIFI (INCOMING)',
 			'settings.station.transports.tci' => 'TCI',
 			'settings.station.transports.secureNetwork' => 'SECURE NETWORK/WIFI',
-			'settings.station.transports.usbSerial' => 'USB SERIAL',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.usbSerial' => 'USB SERIAL',
 			'settings.station.transports.wifi' => 'NETWORK/WIFI',
 			'settings.station.transports.bluetoothSerial' => 'BLUETOOTH SERIAL',
 			'settings.station.transports.bleSerial' => 'BLUETOOTH LE',
@@ -9956,9 +9958,9 @@ extension on TranslationsQro {
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'UPDATED ${days}D AGO',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'UPDATED ${days}D ${hours}H AGO',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'UPDATED ${hours}H AGO',
-			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'UPDATED ${hours}H ${minutes}M AGO',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'UPDATED ${hours}H ${minutes}M AGO',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'UPDATED ${minutes}M AGO',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => 'THE LAST DOWNLOAD HAD ONLY ${imported} OF ${existing} RECORDS AND WAS NOT USED. REFRESH TO ACCEPT IT.',
 			'settings.offlineData.extensionsSection' => 'EXTENSIONS',
@@ -10470,9 +10472,9 @@ extension on TranslationsQro {
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} CHANGED THE ${layout} LAYOUT',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} REMOVED THE ${layout} LAYOUT',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} CHANGED THE COLORS',
-			'extensionService.restoredTheme' => ({required Object name}) => '${name} PUT YOUR COLORS BACK',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.restoredTheme' => ({required Object name}) => '${name} PUT YOUR COLORS BACK',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE A SETTING',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE THE LAYOUTS',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE THE COLORS',

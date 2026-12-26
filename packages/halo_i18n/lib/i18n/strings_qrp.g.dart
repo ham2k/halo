@@ -3498,6 +3498,7 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get addTitle => 'add equipment';
 	@override String get searchHint => 'search equipment';
 	@override String get noMatches => 'no equipment matches';
+	@override String get iosUnlisted => 'on iphone and ipad, this app can’t connect over usb, a serial cable or classic bluetooth, so equipment that only connects that way isn’t listed.';
 	@override String get detectedEquipment => 'detected equipment';
 	@override String discoveryUnavailable({required Object error}) => 'can\'t listen for radios: ${error}';
 	@override String get edit => 'edit equipment';
@@ -9014,6 +9015,7 @@ extension on TranslationsQrp {
 			'settings.station.addTitle' => 'add equipment',
 			'settings.station.searchHint' => 'search equipment',
 			'settings.station.noMatches' => 'no equipment matches',
+			'settings.station.iosUnlisted' => 'on iphone and ipad, this app can’t connect over usb, a serial cable or classic bluetooth, so equipment that only connects that way isn’t listed.',
 			'settings.station.detectedEquipment' => 'detected equipment',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'can\'t listen for radios: ${error}',
 			'settings.station.edit' => 'edit equipment',
@@ -9442,9 +9444,9 @@ extension on TranslationsQrp {
 			'settings.station.transports.networkListen' => 'network/wifi (incoming)',
 			'settings.station.transports.tci' => 'tci',
 			'settings.station.transports.secureNetwork' => 'secure network/wifi',
-			'settings.station.transports.usbSerial' => 'usb serial',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.usbSerial' => 'usb serial',
 			'settings.station.transports.wifi' => 'network/wifi',
 			'settings.station.transports.bluetoothSerial' => 'bluetooth serial',
 			'settings.station.transports.bleSerial' => 'bluetooth le',
@@ -9956,9 +9958,9 @@ extension on TranslationsQrp {
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'updated ${days}d ago',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'updated ${days}d ${hours}h ago',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'updated ${hours}h ago',
-			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'updated ${hours}h ${minutes}m ago',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'updated ${hours}h ${minutes}m ago',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'updated ${minutes}m ago',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => 'the last download had only ${imported} of ${existing} records and was not used. refresh to accept it.',
 			'settings.offlineData.extensionsSection' => 'extensions',
@@ -10470,9 +10472,9 @@ extension on TranslationsQrp {
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
-			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',

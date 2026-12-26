@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -738,8 +739,13 @@ void main() {
     //
     // A short window, so the list actually scrolls; at full height every
     // shelf fits and the correction is unreachable.
-    await pumpSettings(tester, viewSize: const Size(1000, 620));
+    final services = await pumpSettings(tester, viewSize: const Size(1000, 620));
+    // On iOS the note heads the list, so every header sits its height lower than the headers
+    // above it add up to. Bluetooth LE serial keeps the Guohetec Q900 listed there.
+    final onIos = defaultTargetPlatform == TargetPlatform.iOS;
+    if (onIos) await services.settings.setExperimentEnabled('500mp', true);
     await openAddDialog(tester);
+    expect(find.text(t.settings.station.iosUnlisted), onIos ? findsOneWidget : findsNothing);
 
     await openBrand(tester, 'Icom');
     expect(find.text('Icom IC-705'), findsOneWidget);
@@ -769,7 +775,7 @@ void main() {
     expect(header.top, greaterThanOrEqualTo(viewport.top - 1), reason: 'not clipped off the top');
     expect(header.top, lessThan(viewport.top + header.height), reason: 'at the top, not merely somewhere');
     expect(find.text('Guohetec Q900'), findsOneWidget, reason: 'so its first rows are under it');
-  });
+  }, variant: TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
   testWidgets('a radio whose brand has no shelf of its own falls to Other Brands', (tester) async {
     // Matched EXACTLY against featuredBrands: a model spelling its maker any
@@ -843,6 +849,46 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, 'zzzz');
     await tester.pump();
     expect(find.text('No equipment matches'), findsOneWidget);
+  });
+
+  // On iOS the catalogue leaves out every radio only a cable reaches, so without the note an
+  // operator searching for their FT-891 gets "No equipment matches" and no reason. Elsewhere
+  // nothing is left out for that, and the note would be a claim about a limit that isn't there.
+  testWidgets('on iOS the pane says why cabled equipment is missing, and nowhere else', (tester) async {
+    await pumpSettings(tester);
+    await openAddDialog(tester);
+    final onIos = defaultTargetPlatform == TargetPlatform.iOS;
+    final note = find.text(t.settings.station.iosUnlisted);
+    expect(note, onIos ? findsOneWidget : findsNothing, reason: 'the first row of the list');
+
+    await tester.enterText(find.widgetWithText(TextField, 'Search equipment').last, '891');
+    await tester.pump();
+    expect(find.text('Yaesu FT-891'), onIos ? findsNothing : findsOneWidget, reason: 'serial only');
+    expect(find.text('No equipment matches'), onIos ? findsOneWidget : findsNothing);
+    expect(note, onIos ? findsOneWidget : findsNothing, reason: 'under No equipment matches');
+  }, variant: TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.macOS}));
+
+  // The note says what this device leaves out, so it belongs only over a list missing something:
+  // an SDR or GPS list loses nothing on iOS, nor does a radio list once Bluetooth LE serial is
+  // offered, and a note there sends the operator looking for a limit that is not there.
+  test('on iOS the note shows only where the pane left something out', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final HaLoHarness(:services) = await makeHaLoServices();
+    final registry = services.cat.registry;
+    AddEquipmentDialog pane(Set<String>? categories, {bool bleSerial = false}) => AddEquipmentDialog(
+      cat: services.cat,
+      showDiscovery: false,
+      showKey: true,
+      showSdr: true,
+      categories: categories,
+      supportedVariants: (model) => registry.offeredVariants(model, tx500Experiment: bleSerial),
+    );
+    expect(pane(null).showsUnlistedNote, isTrue);
+    expect(pane({kCategoryTransceiver}).showsUnlistedNote, isTrue, reason: 'the serial-only radios');
+    expect(pane({kCategoryTransceiver}, bleSerial: true).showsUnlistedNote, isFalse, reason: 'every one of them has a Bluetooth LE pairing');
+    expect(pane({kCategorySdr}).showsUnlistedNote, isFalse);
+    expect(pane({kCategoryGps}).showsUnlistedNote, isFalse);
   });
 
   testWidgets('the Lab599 radios and the Bluetooth LE pairing wait for EXP 500MP', (tester) async {

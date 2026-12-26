@@ -41,10 +41,13 @@ extension _AddFromList on StationPanel {
   /// which it cannot judge before it is added. Refused in kiosk mode, whichever list asks.
   Future<String?> _addFromList(BuildContext context, Set<String> categories, {bool Function(EquipmentType type)? accepts}) async {
     if (refusedInKiosk()) return null;
-    final offered = _addDialog(categories: categories, showDiscovery: false, accepts: accepts).offeredModels;
+    final dialog = _addDialog(categories: categories, showDiscovery: false, accepts: accepts);
+    final offered = dialog.offeredModels;
     final canDiscover = accepts == null && categories.contains(kCategoryTransceiver) && _canDiscover;
     final EquipmentModel model;
-    if (offered.length == 1 && !canDiscover) {
+    // Not where the pane would say what this device leaves out: straight into the one model left,
+    // the operator whose own device was left out is never told why.
+    if (offered.length == 1 && !canDiscover && !dialog.showsUnlistedNote) {
       model = offered.single.$1;
     } else {
       final choice = await _showAddDialog(context, showDiscovery: canDiscover, categories: categories, accepts: accepts);

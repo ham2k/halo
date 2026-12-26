@@ -11,6 +11,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:halo_core/halo_core.dart' show matchesWordStart;
 import 'package:halo_widgets/halo_widgets.dart';
@@ -91,6 +92,17 @@ class AddEquipmentDialog extends StatefulWidget {
 
   bool _fits(String? category) => categories == null || categories!.contains(category);
 
+  /// Whether the pane says why equipment is missing: on iOS the catalogue leaves out every model
+  /// with no pairing this device can connect — USB, a serial cable, classic Bluetooth
+  /// ([EquipmentRegistry.offeredVariants]) — and without the note an operator's radio is simply
+  /// not there. Only where one of the models this pane would list was left out: over a list
+  /// missing nothing (an SDR picker, a radio list with Bluetooth LE serial offered) the note
+  /// would claim a limit that is not there.
+  bool get showsUnlistedNote =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      cat.registry.models.any((model) => _fits(model.category) && _offers(model) && supportedVariants(model).isEmpty);
+
   bool _offers(EquipmentModel model) {
     if (developmentToolModelKeys.contains(model.key)) return showDevelopmentTools;
     if (identical(model, keyModel)) return showKey;
@@ -108,6 +120,13 @@ class AddEquipmentDialog extends StatefulWidget {
 
 class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
   final _searchController = TextEditingController();
+
+  /// [AddEquipmentDialog.showsUnlistedNote], resolved once: it resolves every model's pairings,
+  /// and nothing it reads changes while the pane is open.
+  late final bool _showsUnlistedNote = widget.showsUnlistedNote;
+
+  /// The note's row, measured by [_toggleGroup].
+  final _noteKey = GlobalKey();
 
   /// The one shelf that is open, or null for none. One at a time because the
   /// list is a way to FIND a radio, not to compare two: several open at once
@@ -195,10 +214,13 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
     // would make the pane's primary gesture a dead tap with no feedback.
     setState(() => _openGroup = key);
     // Where the opened header ends up: with one shelf open, everything above
-    // it is a collapsed header and they are all the same height, so this is
-    // arithmetic rather than a measurement of a row that may not be built.
+    // it is the note, when there is one, and collapsed headers all the same
+    // height, so this is arithmetic rather than a measurement of a row that
+    // may not be built. The note is always built: it is a box sliver of its
+    // own in a shrink-wrapped list, not a row of a lazy one.
     if (_headerKeys[key]?.currentContext?.findRenderObject() case final RenderBox header) {
-      _revealAfterFold(index * header.size.height, header.size.height);
+      final note = _noteKey.currentContext?.size?.height ?? 0;
+      _revealAfterFold(note + index * header.size.height, header.size.height);
     }
   }
 
@@ -515,9 +537,28 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
                     return false;
                   },
                   child: query.isNotEmpty && matches.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: Space.xxl, horizontal: Space.xl),
-                          child: Text(st.noMatches, textAlign: TextAlign.center),
+                      // Scrollable: with the note under it, the message is several lines in a
+                      // body a landscape phone's keyboard can leave a few lines tall.
+                      ? SingleChildScrollView(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: Space.xxl, horizontal: Space.xl),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(st.noMatches, textAlign: TextAlign.center),
+                                // A search for a radio the platform cannot reach is where the
+                                // operator most needs the reason it is missing.
+                                if (_showsUnlistedNote) ...[
+                                  const SizedBox(height: Space.md),
+                                  Text(
+                                    st.iosUnlisted,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         )
                       : CustomScrollView(
                           key: _listKey,
@@ -526,6 +567,9 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
                           slivers: query.isNotEmpty
                               ? [_rowsSliver(context, matches)]
                               : [
+                                  // A row of the list rather than a pinned band: it scrolls away
+                                  // once the operator is browsing, in a pane with no line to spare.
+                                  if (_showsUnlistedNote) SliverToBoxAdapter(child: _unlistedNote(context)),
                                   for (final (index, group) in groups.indexed) _groupSliver(context, group, index),
                                   const SliverToBoxAdapter(child: SizedBox(height: Space.md)),
                                 ],
@@ -593,6 +637,17 @@ class _AddEquipmentDialogState extends State<AddEquipmentDialog> {
       onToggle: () => _toggleGroup(group.key, index),
       onHeaderColor: onHeaderColor,
       sliver: _rowsSliver(context, group.rows),
+    );
+  }
+
+  Widget _unlistedNote(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return ListTile(
+      key: _noteKey,
+      leading: Icon(MdiIcons.informationOutline, color: color),
+      title: Text(context.t.settings.station.iosUnlisted, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
+      titleAlignment: ListTileTitleAlignment.top,
     );
   }
 

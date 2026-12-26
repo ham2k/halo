@@ -429,4 +429,29 @@ void main() {
     expect(commits, [('radio', 'new-rig')]);
     expect(find.text('New Rig'), findsOneWidget, reason: 'the field shows the device added, among its options');
   });
+
+  // On iOS the SO2R list is down to one switch, OTRSP over the network. Straight into its editor,
+  // the operator with a serial switch on the desk would never learn why theirs is not offered.
+  testWidgets('on iOS a list down to one model still opens the pane, to say what was left out', (tester) async {
+    final st = t.settings.station;
+    await services.settings.setExperimentEnabled('so2r', true);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  TextButton(onPressed: () => unawaited(addEquipmentFromPicker(context, services, const {kCategorySo2rSwitch})), child: const Text('Add')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Add'));
+    await settle(tester);
+    expect(find.text(st.addTitle), findsOneWidget, reason: 'the pane, not the one switch\'s editor');
+    expect(find.text(st.iosUnlisted), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

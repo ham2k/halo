@@ -3498,6 +3498,7 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get addTitle => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —';
 	@override String get searchHint => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —';
 	@override String get noMatches => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···';
+	@override String get iosUnlisted => '——— —· / ·· ·——· ···· ——— —· · / ·— —· —·· / ·· ·——· ·— —·· ——··—— / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· ’ — / —·—· ——— —· —· · —·—· — / ——— ···— · ·—· / ··— ··· —··· ——··—— / ·— / ··· · ·—· ·· ·— ·—·· / —·—· ·— —··· ·—·· · / ——— ·—· / —·—· ·—·· ·— ··· ··· ·· —·—· / —··· ·—·· ··— · — ——— ——— — ···· ——··—— / ··· ——— / · ——·— ··— ·· ·——· —— · —· — / — ···· ·— — / ——— —· ·—·· —·—— / —·—· ——— —· —· · —·—· — ··· / — ···· ·— — / ·—— ·— —·—— / ·· ··· —· ’ — / ·—·· ·· ··· — · —·· ·—·—·—';
 	@override String get detectedEquipment => '—·· · — · —·—· — · —·· / · ——·— ··— ·· ·——· —— · —· —';
 	@override String discoveryUnavailable({required Object error}) => '—·—· ·— —· ·————· — / ·—·· ·· ··· — · —· / ··—· ——— ·—· / ·—· ·— —·· ·· ——— ··· ———··· / ${error}';
 	@override String get edit => '· —·· ·· — / · ——·— ··— ·· ·——· —— · —· —';
@@ -9014,6 +9015,7 @@ extension on TranslationsCw {
 			'settings.station.addTitle' => '·— —·· —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.searchHint' => '··· · ·— ·—· —·—· ···· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.noMatches' => '—· ——— / · ——·— ··— ·· ·——· —— · —· — / —— ·— — —·—· ···· · ···',
+			'settings.station.iosUnlisted' => '——— —· / ·· ·——· ···· ——— —· · / ·— —· —·· / ·· ·——· ·— —·· ——··—— / — ···· ·· ··· / ·— ·——· ·——· / —·—· ·— —· ’ — / —·—· ——— —· —· · —·—· — / ——— ···— · ·—· / ··— ··· —··· ——··—— / ·— / ··· · ·—· ·· ·— ·—·· / —·—· ·— —··· ·—·· · / ——— ·—· / —·—· ·—·· ·— ··· ··· ·· —·—· / —··· ·—·· ··— · — ——— ——— — ···· ——··—— / ··· ——— / · ——·— ··— ·· ·——· —— · —· — / — ···· ·— — / ——— —· ·—·· —·—— / —·—· ——— —· —· · —·—· — ··· / — ···· ·— — / ·—— ·— —·—— / ·· ··· —· ’ — / ·—·· ·· ··· — · —·· ·—·—·—',
 			'settings.station.detectedEquipment' => '—·· · — · —·—· — · —·· / · ——·— ··— ·· ·——· —— · —· —',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => '—·—· ·— —· ·————· — / ·—·· ·· ··· — · —· / ··—· ——— ·—· / ·—· ·— —·· ·· ——— ··· ———··· / ${error}',
 			'settings.station.edit' => '· —·· ·· — / · ——·— ··— ·· ·——· —— · —· —',
@@ -9442,9 +9444,9 @@ extension on TranslationsCw {
 			'settings.station.transports.networkListen' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ·· / —·——· ·· —· —·—· ——— —— ·· —· ——· —·——·—',
 			'settings.station.transports.tci' => '— —·—· ··',
 			'settings.station.transports.secureNetwork' => '··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
-			'settings.station.transports.usbSerial' => '··— ··· —··· / ··· · ·—· ·· ·— ·—··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.usbSerial' => '··— ··· —··· / ··· · ·—· ·· ·— ·—··',
 			'settings.station.transports.wifi' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			'settings.station.transports.bluetoothSerial' => '—··· ·—·· ··— · — ——— ——— — ···· / ··· · ·—· ·· ·— ·—··',
 			'settings.station.transports.bleSerial' => '—··· ·—·· ··— · — ——— ——— — ···· / ·—·· ·',
@@ -9956,9 +9958,9 @@ extension on TranslationsCw {
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ·— ——· ———',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ${hours} ···· / ·— ——· ———',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ·— ——· ———',
-			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ${minutes} —— / ·— ——· ———',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ${minutes} —— / ·— ——· ———',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${minutes} —— / ·— ——· ———',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => '— ···· · / ·—·· ·— ··· — / —·· ——— ·—— —· ·—·· ——— ·— —·· / ···· ·— —·· / ——— —· ·—·· —·—— / ${imported} / ——— ··—· / ${existing} / ·—· · —·—· ——— ·—· —·· ··· / ·— —· —·· / ·—— ·— ··· / —· ——— — / ··— ··· · —·· ·—·—·— / ·—· · ··—· ·—· · ··· ···· / — ——— / ·— —·—· —·—· · ·——· — / ·· — ·—·—·—',
 			'settings.offlineData.extensionsSection' => '· —··— — · —· ··· ·· ——— —· ···',
@@ -10470,9 +10472,9 @@ extension on TranslationsCw {
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} / ·—· · —— ——— ···— · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / —·—· ——— ·—·· ——— ·—· ···',
-			'extensionService.restoredTheme' => ({required Object name}) => '${name} / ·——· ··— — / —·—— ——— ··— ·—· / —·—· ——— ·—·· ——— ·—· ··· / —··· ·— —·—· —·—',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.restoredTheme' => ({required Object name}) => '${name} / ·——· ··— — / —·—— ——— ··— ·—· / —·—· ——— ·—·· ——— ·—· ··· / —··· ·— —·—· —·—',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ·— / ··· · — — ·· —· ——·',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / — ···· · / ·—·· ·— —·—— ——— ··— — ···',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— ·—·· ——— ·—· ···',

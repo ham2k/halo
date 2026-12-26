@@ -2606,6 +2606,7 @@
       "addTitle": "add equipment",
       "searchHint": "search equipment",
       "noMatches": "no equipment matches",
+      "iosUnlisted": "on iphone and ipad, this app can’t connect over usb, a serial cable or classic bluetooth, so equipment that only connects that way isn’t listed.",
       "detectedEquipment": "detected equipment",
       "discoveryUnavailable": "can't listen for radios: ${error}",
       "edit": "edit equipment",

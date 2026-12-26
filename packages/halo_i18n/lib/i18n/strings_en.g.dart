@@ -7663,6 +7663,9 @@ class Translations$settings$station$en {
 	/// en: 'No equipment matches'
 	String get noMatches => 'No equipment matches';
 
+	/// en: 'On iPhone and iPad, this app can’t connect over USB, a serial cable or classic Bluetooth, so equipment that only connects that way isn’t listed.'
+	String get iosUnlisted => 'On iPhone and iPad, this app can’t connect over USB, a serial cable or classic Bluetooth, so equipment that only connects that way isn’t listed.';
+
 	/// en: 'Detected Equipment'
 	String get detectedEquipment => 'Detected Equipment';
 
@@ -17227,6 +17230,7 @@ extension on Translations {
 			'settings.station.addTitle' => 'Add equipment',
 			'settings.station.searchHint' => 'Search equipment',
 			'settings.station.noMatches' => 'No equipment matches',
+			'settings.station.iosUnlisted' => 'On iPhone and iPad, this app can’t connect over USB, a serial cable or classic Bluetooth, so equipment that only connects that way isn’t listed.',
 			'settings.station.detectedEquipment' => 'Detected Equipment',
 			'settings.station.discoveryUnavailable' => ({required Object error}) => 'Can\'t listen for radios: ${error}',
 			'settings.station.edit' => 'Edit equipment',
@@ -17655,9 +17659,9 @@ extension on Translations {
 			'settings.station.transports.networkListen' => 'Network/WiFi (Incoming)',
 			'settings.station.transports.tci' => 'TCI',
 			'settings.station.transports.secureNetwork' => 'Secure Network/WiFi',
-			'settings.station.transports.usbSerial' => 'USB Serial',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.usbSerial' => 'USB Serial',
 			'settings.station.transports.wifi' => 'Network/WiFi',
 			'settings.station.transports.bluetoothSerial' => 'Bluetooth Serial',
 			'settings.station.transports.bleSerial' => 'Bluetooth LE',
@@ -18169,9 +18173,9 @@ extension on Translations {
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'Updated ${days}d ago',
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'Updated ${days}d ${hours}h ago',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'Updated ${hours}h ago',
-			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'Updated ${hours}h ${minutes}m ago',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'Updated ${hours}h ${minutes}m ago',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'Updated ${minutes}m ago',
 			'settings.offlineData.lastDownloadRefused' => ({required Object imported, required Object existing}) => 'The last download had only ${imported} of ${existing} records and was not used. Refresh to accept it.',
 			'settings.offlineData.extensionsSection' => 'Extensions',
@@ -18683,9 +18687,9 @@ extension on Translations {
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
-			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',
 			'extensionService.layoutChangeFailed' => ({required Object name}) => '${name} could not change the layouts',
 			'extensionService.themeChangeFailed' => ({required Object name}) => '${name} could not change the colors',
