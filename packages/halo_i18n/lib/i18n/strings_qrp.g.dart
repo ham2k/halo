@@ -3294,6 +3294,7 @@ class _Translations$settings$peers$qrp extends Translations$settings$peers$en {
 	@override String get syncing => 'syncing…';
 	@override String get waitingForThem => 'waiting for the other device';
 	@override String get notConnected => 'not connected';
+	@override String get linkedIndirectly => 'linked indirectly';
 	@override String get wantsToPair => 'wants to share this operation';
 	@override String get allow => 'allow';
 	@override String get link => 'link';
@@ -8857,6 +8858,7 @@ extension on TranslationsQrp {
 			'settings.peers.syncing' => 'syncing…',
 			'settings.peers.waitingForThem' => 'waiting for the other device',
 			'settings.peers.notConnected' => 'not connected',
+			'settings.peers.linkedIndirectly' => 'linked indirectly',
 			'settings.peers.wantsToPair' => 'wants to share this operation',
 			'settings.peers.allow' => 'allow',
 			'settings.peers.link' => 'link',
@@ -8930,9 +8932,9 @@ extension on TranslationsQrp {
 			'settings.syncPanel.syncing' => 'syncing',
 			'settings.syncPanel.account' => 'account',
 			'settings.syncPanel.refresh' => 'refresh',
-			'settings.syncPanel.switchAccounts' => 'switch accounts',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccounts' => 'switch accounts',
 			'settings.syncPanel.switchAccountsDescription' => 'link this device to another account with a qr code or email',
 			'settings.syncPanel.connectionRequests' => 'connection requests',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: 'a device is waiting to join this account', other: '${n} devices are waiting to join this account', ), 
@@ -9444,9 +9446,9 @@ extension on TranslationsQrp {
 			'settings.station.models.speExpertNode' => 'spe expert',
 			'settings.station.transports.network' => 'network/wifi',
 			'settings.station.transports.networkListen' => 'network/wifi (incoming)',
-			'settings.station.transports.tci' => 'tci',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.tci' => 'tci',
 			'settings.station.transports.secureNetwork' => 'secure network/wifi',
 			'settings.station.transports.usbSerial' => 'usb serial',
 			'settings.station.transports.wifi' => 'network/wifi',
@@ -9958,9 +9960,9 @@ extension on TranslationsQrp {
 			'settings.offlineData.neverDownloaded' => 'never downloaded',
 			'settings.offlineData.updatedJustNow' => 'updated just now',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'updated ${days}d ago',
-			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'updated ${days}d ${hours}h ago',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'updated ${days}d ${hours}h ago',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'updated ${hours}h ago',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'updated ${hours}h ${minutes}m ago',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'updated ${minutes}m ago',
@@ -10472,9 +10474,9 @@ extension on TranslationsQrp {
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
-			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',

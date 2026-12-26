@@ -314,7 +314,14 @@ String _statusLabel(BuildContext context, PeerRuntime? runtime) {
                 : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
           // A Link tapped and still dialling, or retrying a dial that failed:
           // "Not connected" under it would read as the tap having done nothing.
-          _ => runtime?.linkRequested == true ? t.connecting : t.notConnected,
+          _ =>
+            runtime?.linkRequested == true
+                ? t.connecting
+                // Present, its link closed because the devices between carry
+                // its log: "Not connected" would read as a fault to fix.
+                : runtime?.indirect == true
+                ? t.linkedIndirectly
+                : t.notConnected,
         };
   // Which pipe carries the pair matters in the field: "connected via
   // Bluetooth" at a WiFi-less park is working as intended, the same words
@@ -334,6 +341,8 @@ Widget _statusDot(BuildContext context, PeerRuntime? runtime) {
   final busy = runtime?.session?.state == PeerSessionState.syncing || runtime?.session?.state == PeerSessionState.handshaking;
   final color = live
       ? HaloTokens.fromTheme(theme)['connected']
+      : runtime?.session == null && runtime?.indirect == true
+      ? HaloTokens.fromTheme(theme)['connected'].withValues(alpha: 0.4)
       : busy
       ? HaloTokens.fromTheme(theme)['pending']
       : theme.disabledColor;

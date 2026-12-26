@@ -1111,8 +1111,10 @@ straight from its maker or from a device that holds it to the same rule.
 Carrying every shared operation a device holds, and relaying what it merged
 ([peer-network.md](peer-network.md) §5, §5.1), is protocol v5: a device
 counts on its neighbours to pass changes on, which a v4 device does not, and
-the ring is built on it. A device refuses a peer on any other version, as
-today, so devices of two versions never link.
+the ring is built on it. The ring itself is v6: a device closes a link it
+dialled that the ring no longer wants with a `bye` that says so, which a v5
+device takes for the device leaving. A device refuses a peer on any other
+version, as today, so devices of two versions never link.
 
 ### 6.7 Ending, removal and the copy
 
@@ -1513,8 +1515,8 @@ LoFi first, since HaLo has nothing to call until it exists.
    rows and `sharing` before confirmation; the session state that admits a
    peer by membership; taking every new record, and holding changes to the
    maker's level; clean merges on a member's device; then, in v5, carrying
-   every shared operation a device holds and relaying through the outbox,
-   and the ring; groups in place of per-pair pairing; and
+   every shared operation a device holds and relaying through the outbox;
+   in v6, the ring; groups in place of per-pair pairing; and
    resource rows (§6.9); the same tie rule as LoFi (§6.4)
    ([peer-network.md](peer-network.md) §5).**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**

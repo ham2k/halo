@@ -23,6 +23,29 @@ class PeerRuntime {
   int failures = 0;
   Timer? retryTimer;
 
+  /// Dials to it that reached nothing, in a row: what the ring reads to
+  /// skip it (peer-network.md §5). Unlike [failures], a link that drops
+  /// does not count, and a link coming up from either side clears it.
+  int dialFailures = 0;
+
+  /// Its last session refused this device. Not redialled by the ring, nor
+  /// counted as reachable in it, until it is heard at a new address or a
+  /// link to it comes up: a peer refusing on its version would otherwise
+  /// be dialled every beacon interval and hold its seat in the ring.
+  bool refused = false;
+
+  /// The ring closed its link while it is still here: what reaches this
+  /// device from it comes through the devices between, and the Peers panel
+  /// says so instead of "Not connected".
+  bool indirect = false;
+
+  /// Its session refused: a decision, not a fault, so the Link request
+  /// that asked for it ends, and the ring leaves it be ([refused]).
+  void refuse() {
+    linkRequested = false;
+    refused = true;
+  }
+
   /// When a beacon from this peer last arrived — what [_sweepStalePeers]
   /// reads to forget a device that walked out of range.
   ///
@@ -154,6 +177,7 @@ extension _PeerDiscovery on PeerService {
     final moved = existing.beacon.port != beacon.port || existing.beacon.address != beacon.address;
     final shareChanged = existing.beacon.share != beacon.share;
     existing.beacon = beacon;
+    if (moved) existing.refused = false;
     // [nearbyShares] reads the beacon: a share put on or taken off the air
     // must reach the operation list without waiting for a link.
     if (shareChanged) _changed();

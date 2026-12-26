@@ -1250,6 +1250,30 @@ void main() {
       expect(await deviceB.qsos.watchForOperation(op).first, hasLength(1));
     });
 
+    test('a link closed for the ring says so at both ends, and neither reads it as the device leaving', () async {
+      // Read as a departure, the far side would forget the device, tell its
+      // operator it left, and redial it the moment its beacon came back.
+      final (sessionA, sessionB, _) = await pairedSessions();
+      await sessionA.closeForRing();
+      await settle();
+      expect(sessionA.ringClosed, isTrue);
+      expect(sessionA.peerClosedForRing, isFalse);
+      expect(sessionB.ringClosed, isTrue);
+      expect(sessionB.peerClosedForRing, isTrue);
+      expect(sessionB.peerLeft, isFalse);
+    });
+
+    test('a bye whose reason is not a string still closes the link, and throws nothing', () async {
+      // Read with a cast, it would throw outside every handler's catch (an
+      // uncaught error here, failing the test) on each such frame, and the
+      // bye itself would be lost.
+      final (sessionA, _, _) = await pairedSessions();
+      (sessionA.link as _MemoryLink).peer.send(utf8.encode(jsonEncode({'t': 'bye', 'reason': 1})));
+      await settle();
+      expect(sessionA.state, PeerSessionState.closed);
+      expect(sessionA.peerLeft, isTrue);
+    });
+
     test('closing one side takes the other down too', () async {
       final (sessionA, sessionB, _) = await pairedSessions();
       await sessionA.close();

@@ -32,6 +32,7 @@ import 'peer_network.dart';
 
 part 'peer_address_book.dart';
 part 'peer_discovery.dart';
+part 'peer_ring_links.dart';
 
 /// How often this device says it is here. Frequent enough that opening the
 /// app on a second device feels immediate, cheap enough to ignore: one small
@@ -174,6 +175,7 @@ class PeerService extends ChangeNotifier {
 
   /// The address book's state (peer_address_book.dart).
   final _PeerBook _book = _PeerBook();
+  final _PeerRings _rings = _PeerRings();
 
   /// The addresses and hostnames the operator typed on the Peers panel
   /// (peer-network.md §4.3), each sent a beacon every beacon interval while
@@ -592,6 +594,7 @@ class PeerService extends ChangeNotifier {
     // Every shared operation this device holds, open or not, and the open
     // one (peer-network.md §5).
     _carried = _enabled ? {...await SharedOperationsRepository(db).carried(), ?shared} : const {};
+    await _refreshRings();
     final before = outbox.carried;
     if (!before.containsAll(_carried) || !_carried.containsAll(before)) {
       outbox.carried = _carried;
@@ -644,6 +647,7 @@ class PeerService extends ChangeNotifier {
           connectedDeviceIds: () => [
             for (final entry in _peers.entries)
               if (entry.value.isConnected) entry.key,
+            ..._ringHeldBack(),
           ],
           onStatus: (problem) {
             // A late status from a transport being torn down — a reconcile
@@ -1122,29 +1126,16 @@ class PeerService extends ChangeNotifier {
     unawaited(_probeTyped());
   }
 
-  /// Who dials: the lexicographically lower device id.
-  ///
-  /// Both sides announce and both listen, so either could dial — and if both
-  /// did, each would open a link the other also opened, leaving two
-  /// half-sessions per pair to reconcile. Picking a side by comparing ids
-  /// costs nothing and needs no negotiation.
-  ///
-  /// The lower id dials only a device it hears, though, and announcements
-  /// can travel one way only. So the higher id dials too: at once for a
-  /// device the operator tapped Link on ([requestLink]), and after
-  /// [dialFallback] for one it trusts and hears but that has not dialled
-  /// it, and at once for one heard from an address the operator typed. Two
-  /// links that result anyway are settled as any duplicate is: both ends
-  /// keep the one the lower id opened ([_keepsOver]).
-  bool _weDial(String peerDeviceId) => localDeviceId.compareTo(peerDeviceId) < 0;
-
   /// [fallback]: the higher id's wait on a trusted peer has run out.
   Future<void> _maybeDial(PeerRuntime runtime, {bool fallback = false}) async {
     if (!_running) return;
     final peerId = runtime.beacon.deviceId;
+    final asked = runtime.linkRequested || runtime.joinWanted || runtime.addressTyped;
+    final plan = _ringPlan();
+    if (!asked && !_ringLets(peerId, plan)) return;
     if (!_weDial(peerId)) {
-      if (!runtime.linkRequested && !runtime.joinWanted && !runtime.addressTyped) {
-        if (!_linkedDeviceIds.contains(peerId)) return;
+      if (!asked) {
+        if (!_linkedDeviceIds.contains(peerId) && !plan.wanted.contains(peerId)) return;
         if (!fallback) {
           runtime.retryTimer?.cancel();
           runtime.retryTimer = Timer(dialFallback, () {
@@ -1189,10 +1180,14 @@ class PeerService extends ChangeNotifier {
         return;
       }
       _attach(runtime, link, origin: PeerLinkOrigin.dialled, target: target);
-      runtime.failures = 0;
+      runtime
+        ..failures = 0
+        ..dialFailures = 0;
     } catch (e) {
       if (attempt != runtime.attemptSeq) return;
-      runtime.failures++;
+      runtime
+        ..failures += 1
+        ..dialFailures += 1;
       debugPrint('[peer] dial to ${beacon.deviceId} failed (attempt ${runtime.failures}): $e');
       _scheduleRetry(runtime);
     } finally {
@@ -1392,11 +1387,12 @@ class PeerService extends ChangeNotifier {
       for (final runtime in _peers.values.toList()) {
         if (!identical(runtime.session, session)) continue;
         runtime.session = null;
-        _dropListing(runtime.beacon.deviceId);
+        if (!session.ringClosed) _dropListing(runtime.beacon.deviceId);
         // Only for the session this peer is actually filed under, so the
         // duplicate-link teardown above — which closes a session nothing
         // tracks — never reads as the peer going away.
-        if (peer != null && _announcedConnections.remove(peer.deviceId)) {
+        // A link the ring closed is no news: the device is still here.
+        if (peer != null && !session.ringClosed && _announcedConnections.remove(peer.deviceId)) {
           onPeerConnectionChanged?.call(peer.deviceId, peer.deviceName, connected: false, left: session.peerLeft);
         }
         // Gone on purpose: nothing to redial, and nothing to list until it
@@ -1408,8 +1404,9 @@ class PeerService extends ChangeNotifier {
         }
         // A refusal is a decision, not a fault — retrying it would just
         // re-refuse in a loop. A plain close is worth reconnecting for.
-        if (session.state == PeerSessionState.refused) runtime.linkRequested = false;
+        if (session.state == PeerSessionState.refused) runtime.refuse();
         if (session.state == PeerSessionState.closed && _running) {
+          if (_ringClosedLink(runtime, session)) continue;
           runtime.failures++;
           _scheduleRetry(runtime);
         }
@@ -1440,6 +1437,8 @@ class PeerService extends ChangeNotifier {
     runtime?.attemptSeq++;
     runtime?.retryTimer?.cancel();
     unawaited(runtime?.session?.close());
+    _announcedConnections.remove(deviceId);
+    _dropListing(deviceId);
   }
 
   bool _disposed = false;

@@ -87,8 +87,9 @@ class PeerBleTransport {
   /// session to it exactly like an inbound LAN link.
   final void Function(PeerLink link) onLink;
 
-  /// Device ids with live sessions right now, any transport — what the
-  /// name-token hint is matched against to skip redundant dials.
+  /// Device ids not worth a radio link right now: those with live sessions,
+  /// any transport, and those the ring does not want — what the name-token
+  /// hint is matched against to skip a dial.
   final Iterable<String> Function() connectedDeviceIds;
 
   /// Operator-readable state of the radio, or null when all is well.
@@ -318,7 +319,7 @@ class PeerBleTransport {
     // the line is the only way that is diagnosable.
     final token = candidate.token;
     if (token != null && connectedDeviceIds().any((id) => _compact(id).startsWith(token))) {
-      log?.call('BLE skipping $addressId: token $token matches a connected device');
+      log?.call('BLE skipping $addressId: token $token matches a device connected or not wanted');
       return;
     }
 

@@ -73,7 +73,14 @@ import 'peer_screen.dart';
 /// session serves and takes each. A v4 device holds a change to the level of the peer that sent it,
 /// not of its maker, so it would drop an editor's change a logger passed
 /// on: narrower, but the room would stay split, which no fallback may do.
-const int peerProtocolVersion = 5;
+///
+/// v6: a device links to its neighbours in each operation's ring, not to
+/// every device it hears, and closes a link it dialled that the ring no
+/// longer wants with a [PeerMessageType.bye] that says so ([byeRing]). A v5
+/// device takes that for the device going away, and then redials it as soon
+/// as it is heard again, since it dials every device: the link would never
+/// stay closed.
+const int peerProtocolVersion = 6;
 
 /// Message types. `t` on every envelope.
 abstract final class PeerMessageType {
@@ -99,6 +106,11 @@ abstract final class PeerMessageType {
   /// nothing to redial until the device is heard announcing again. A build
   /// that predates it reads it as an unknown type and sees only the link
   /// close, which is what it saw before.
+  ///
+  /// With `reason` [PeerMessage.byeRing], the sender is staying: it closes a
+  /// link it dialled that the ring no longer wants (peer-network.md §5).
+  /// Nothing is reported, and the far side redials only if its own ring
+  /// wants the link.
   static const bye = 'bye';
 
   /// "Send me your outbox after `sinceSeq`."
@@ -368,7 +380,10 @@ class PeerMessage {
 
   static PeerMessage refuse(String reason) => PeerMessage(PeerMessageType.refuse, {'reason': reason});
 
-  static PeerMessage bye() => const PeerMessage(PeerMessageType.bye);
+  static PeerMessage bye({String? reason}) => PeerMessage(PeerMessageType.bye, {'reason': ?reason});
+
+  /// The `bye` reason of a link closed because the ring no longer wants it.
+  static const byeRing = 'ring';
 
   /// The sync messages each name their operation. A session outlives any one
   /// operation now, so "the shared operation" is a moving target: a batch

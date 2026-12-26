@@ -279,6 +279,12 @@ class PeerSession {
   Set<String> get _served => {..._localCarries, ?_localSharing};
   Set<String> get _offered => {..._peerCarries, ?_peerSharing};
 
+  /// The operation the peer has open, and every one it carries with it,
+  /// as its last `sharing` said: what places it in this device's rings
+  /// (peer-network.md §5).
+  String? get peerOpen => _peerSharing;
+  Set<String> get peerCarries => _offered;
+
   /// The join code this side puts on the air for [_localSharing], and the
   /// one the peer last put on the air for its own (shared-operations.md
   /// §5.2). Each crosses before any confirmation: it is what lets a
@@ -502,6 +508,24 @@ class PeerSession {
     await _finish(PeerSessionState.closed);
   }
 
+  /// [close], telling the peer this device stays: the link is one the ring
+  /// no longer wants (peer-network.md §5).
+  Future<void> closeForRing() async {
+    _ringClosed = true;
+    _send(PeerMessage.bye(reason: PeerMessage.byeRing));
+    await _finish(PeerSessionState.closed);
+  }
+
+  /// Closed by either end because the ring no longer wants the link: no
+  /// device went anywhere, so nothing is reported and nothing failed.
+  bool get ringClosed => _ringClosed || _peerClosedForRing;
+  bool _ringClosed = false;
+
+  /// [ringClosed] by the far end, whose ring no longer wants the link;
+  /// this side's own may still.
+  bool get peerClosedForRing => _peerClosedForRing;
+  bool _peerClosedForRing = false;
+
   /// First look at every inbound frame. Ephemeral types are delivered
   /// immediately; everything else joins the serialized sync queue.
   void _dispatch(List<int> raw) {
@@ -513,7 +537,14 @@ class PeerSession {
       // Not queued behind the sync handlers: a batch still applying there
       // would hold the close back, and the peer that sent this is gone.
       case PeerMessageType.bye:
-        _peerLeft = true;
+        // The raw field: a `reason` that is not a string, from a build that
+        // sends a structured one or from anyone who can open a link, must
+        // not throw here, outside every handler's catch.
+        if (message.fields['reason'] == PeerMessage.byeRing) {
+          _peerClosedForRing = true;
+        } else {
+          _peerLeft = true;
+        }
         unawaited(_finish(PeerSessionState.closed));
       case PeerMessageType.hello:
       case PeerMessageType.trusted:

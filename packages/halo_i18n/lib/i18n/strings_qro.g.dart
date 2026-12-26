@@ -3294,6 +3294,7 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String get syncing => 'SYNCING…';
 	@override String get waitingForThem => 'WAITING FOR THE OTHER DEVICE';
 	@override String get notConnected => 'NOT CONNECTED';
+	@override String get linkedIndirectly => 'LINKED INDIRECTLY';
 	@override String get wantsToPair => 'WANTS TO SHARE THIS OPERATION';
 	@override String get allow => 'ALLOW';
 	@override String get link => 'LINK';
@@ -8857,6 +8858,7 @@ extension on TranslationsQro {
 			'settings.peers.syncing' => 'SYNCING…',
 			'settings.peers.waitingForThem' => 'WAITING FOR THE OTHER DEVICE',
 			'settings.peers.notConnected' => 'NOT CONNECTED',
+			'settings.peers.linkedIndirectly' => 'LINKED INDIRECTLY',
 			'settings.peers.wantsToPair' => 'WANTS TO SHARE THIS OPERATION',
 			'settings.peers.allow' => 'ALLOW',
 			'settings.peers.link' => 'LINK',
@@ -8930,9 +8932,9 @@ extension on TranslationsQro {
 			'settings.syncPanel.syncing' => 'SYNCING',
 			'settings.syncPanel.account' => 'ACCOUNT',
 			'settings.syncPanel.refresh' => 'REFRESH',
-			'settings.syncPanel.switchAccounts' => 'SWITCH ACCOUNTS',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccounts' => 'SWITCH ACCOUNTS',
 			'settings.syncPanel.switchAccountsDescription' => 'LINK THIS DEVICE TO ANOTHER ACCOUNT WITH A QR CODE OR EMAIL',
 			'settings.syncPanel.connectionRequests' => 'CONNECTION REQUESTS',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: 'A DEVICE IS WAITING TO JOIN THIS ACCOUNT', other: '${n} DEVICES ARE WAITING TO JOIN THIS ACCOUNT', ), 
@@ -9444,9 +9446,9 @@ extension on TranslationsQro {
 			'settings.station.models.speExpertNode' => 'SPE EXPERT',
 			'settings.station.transports.network' => 'NETWORK/WIFI',
 			'settings.station.transports.networkListen' => 'NETWORK/WIFI (INCOMING)',
-			'settings.station.transports.tci' => 'TCI',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.tci' => 'TCI',
 			'settings.station.transports.secureNetwork' => 'SECURE NETWORK/WIFI',
 			'settings.station.transports.usbSerial' => 'USB SERIAL',
 			'settings.station.transports.wifi' => 'NETWORK/WIFI',
@@ -9958,9 +9960,9 @@ extension on TranslationsQro {
 			'settings.offlineData.neverDownloaded' => 'NEVER DOWNLOADED',
 			'settings.offlineData.updatedJustNow' => 'UPDATED JUST NOW',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'UPDATED ${days}D AGO',
-			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'UPDATED ${days}D ${hours}H AGO',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'UPDATED ${days}D ${hours}H AGO',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'UPDATED ${hours}H AGO',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'UPDATED ${hours}H ${minutes}M AGO',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'UPDATED ${minutes}M AGO',
@@ -10472,9 +10474,9 @@ extension on TranslationsQro {
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} SWITCHED TO THE ${layout} LAYOUT',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} ADDED THE ${layout} LAYOUT',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} CHANGED THE ${layout} LAYOUT',
-			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} REMOVED THE ${layout} LAYOUT',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} REMOVED THE ${layout} LAYOUT',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} CHANGED THE COLORS',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} PUT YOUR COLORS BACK',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} COULD NOT CHANGE A SETTING',

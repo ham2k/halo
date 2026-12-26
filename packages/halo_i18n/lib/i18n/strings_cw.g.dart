@@ -3294,6 +3294,7 @@ class _Translations$settings$peers$cw extends Translations$settings$peers$en {
 	@override String get syncing => '··· —·—— —· —·—· ·· —· ——· …';
 	@override String get waitingForThem => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / — ···· · / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·';
 	@override String get notConnected => '—· ——— — / —·—· ——— —· —· · —·—· — · —··';
+	@override String get linkedIndirectly => '·—·· ·· —· —·— · —·· / ·· —· —·· ·· ·—· · —·—· — ·—·· —·——';
 	@override String get wantsToPair => '·—— ·— —· — ··· / — ——— / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
 	@override String get allow => '·— ·—·· ·—·· ——— ·——';
 	@override String get link => '·—·· ·· —· —·—';
@@ -8857,6 +8858,7 @@ extension on TranslationsCw {
 			'settings.peers.syncing' => '··· —·—— —· —·—· ·· —· ——· …',
 			'settings.peers.waitingForThem' => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / — ···· · / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·',
 			'settings.peers.notConnected' => '—· ——— — / —·—· ——— —· —· · —·—· — · —··',
+			'settings.peers.linkedIndirectly' => '·—·· ·· —· —·— · —·· / ·· —· —·· ·· ·—· · —·—· — ·—·· —·——',
 			'settings.peers.wantsToPair' => '·—— ·— —· — ··· / — ——— / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'settings.peers.allow' => '·— ·—·· ·—·· ——— ·——',
 			'settings.peers.link' => '·—·· ·· —· —·—',
@@ -8930,9 +8932,9 @@ extension on TranslationsCw {
 			'settings.syncPanel.syncing' => '··· —·—— —· —·—· ·· —· ——·',
 			'settings.syncPanel.account' => '·— —·—· —·—· ——— ··— —· —',
 			'settings.syncPanel.refresh' => '·—· · ··—· ·—· · ··· ····',
-			'settings.syncPanel.switchAccounts' => '··· ·—— ·· — —·—· ···· / ·— —·—· —·—· ——— ··— —· — ···',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccounts' => '··· ·—— ·· — —·—· ···· / ·— —·—· —·—· ——— ··— —· — ···',
 			'settings.syncPanel.switchAccountsDescription' => '·—·· ·· —· —·— / — ···· ·· ··· / —·· · ···— ·· —·—· · / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· — ···· / ·— / ——·— ·—· / —·—· ——— —·· · / ——— ·—· / · —— ·— ·· ·—··',
 			'settings.syncPanel.connectionRequests' => '—·—· ——— —· —· · —·—· — ·· ——— —· / ·—· · ——·— ··— · ··· — ···',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '·— / —·· · ···— ·· —·—· · / ·· ··· / ·—— ·— ·· — ·· —· ——· / — ——— / ·——— ——— ·· —· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· —', other: '${n} / —·· · ···— ·· —·—· · ··· / ·— ·—· · / ·—— ·— ·· — ·· —· ——· / — ——— / ·——— ——— ·· —· / — ···· ·· ··· / ·— —·—· —·—· ——— ··— —· —', ), 
@@ -9444,9 +9446,9 @@ extension on TranslationsCw {
 			'settings.station.models.speExpertNode' => '··· ·——· · / · —··— ·——· · ·—· —',
 			'settings.station.transports.network' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			'settings.station.transports.networkListen' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ·· / —·——· ·· —· —·—· ——— —— ·· —· ——· —·——·—',
-			'settings.station.transports.tci' => '— —·—· ··',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.tci' => '— —·—· ··',
 			'settings.station.transports.secureNetwork' => '··· · —·—· ··— ·—· · / —· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
 			'settings.station.transports.usbSerial' => '··— ··· —··· / ··· · ·—· ·· ·— ·—··',
 			'settings.station.transports.wifi' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
@@ -9958,9 +9960,9 @@ extension on TranslationsCw {
 			'settings.offlineData.neverDownloaded' => '—· · ···— · ·—· / —·· ——— ·—— —· ·—·· ——— ·— —·· · —··',
 			'settings.offlineData.updatedJustNow' => '··— ·——· —·· ·— — · —·· / ·——— ··— ··· — / —· ——— ·——',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ·— ——· ———',
-			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ${hours} ···· / ·— ——· ———',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => '··— ·——· —·· ·— — · —·· / ${days} —·· / ${hours} ···· / ·— ——· ———',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ·— ——· ———',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${hours} ···· / ${minutes} —— / ·— ——· ———',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => '··— ·——· —·· ·— — · —·· / ${minutes} —— / ·— ——· ———',
@@ -10472,9 +10474,9 @@ extension on TranslationsCw {
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} / ··· ·—— ·· — —·—· ···· · —·· / — ——— / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} / ·— —·· —·· · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
-			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} / ·—· · —— ——— ···— · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} / ·—· · —— ——— ···— · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} / —·—· ···· ·— —· ——· · —·· / — ···· · / —·—· ——— ·—·· ——— ·—· ···',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} / ·——· ··— — / —·—— ——— ··— ·—· / —·—· ——— ·—·· ——— ·—· ··· / —··· ·— —·—· —·—',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} / —·—· ——— ··— ·—·· —·· / —· ——— — / —·—· ···· ·— —· ——· · / ·— / ··· · — — ·· —· ——·',

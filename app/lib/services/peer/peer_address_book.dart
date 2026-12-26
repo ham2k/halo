@@ -123,6 +123,7 @@ extension _PeerAddressBook on PeerService {
     } catch (e, st) {
       ErrorReportingService.report(e, st, context: 'PeerService:ownAddresses');
     }
+    await _refreshRings();
     await _sendBooks();
     _dialLeads();
   }
@@ -333,6 +334,12 @@ extension _PeerAddressBook on PeerService {
   /// [session] is now filed under its peer: it is sent this device's book,
   /// and a book it sent before is taken.
   void _bookSessionFiled(PeerSession session) {
+    if (session.peer case final peer?) {
+      _peers[peer.deviceId]
+        ?..dialFailures = 0
+        ..refused = false
+        ..indirect = false;
+    }
     unawaited(_sendBooks());
     final listing = _book.pending[session];
     final peer = session.peer;
@@ -401,9 +408,10 @@ extension _PeerAddressBook on PeerService {
   /// reachable one way only, across a VPN. Admission happens on the link,
   /// as for any other peer.
   ///
-  /// Left alone: a lead linked over the LAN, one declined here, and one
-  /// heard by its beacons that the lower id dials as any peer, until that
-  /// has had [_heardLeadAfter] to work. One linked over BLE only is
+  /// Left alone: a lead the ring does not want ([_ringLets]), one linked
+  /// over the LAN, one declined here, and one heard by its beacons that the
+  /// lower id dials as any peer, until that has had [_heardLeadAfter] to
+  /// work. One linked over BLE only is
   /// dialled, since a LAN link replaces that (§4.6).
   void _dialLeads() {
     if (!_running) return;
@@ -413,9 +421,11 @@ extension _PeerAddressBook on PeerService {
       for (final own in _book.own)
         if (own.kind == PeerAddressKind.lan) own.host,
     ];
+    final plan = _ringPlan();
     for (final MapEntry(key: id, value: lead) in _book.leads.entries) {
       if (_book.leadDials >= _maxLeadDials) return;
       if (lead.dialling || now < lead.nextDialMillis || _book.declined.contains(id) || _leadDialPending(id)) continue;
+      if (!_ringLets(id, plan)) continue;
       if (_peers[id] case final runtime?) {
         if (runtime.isConnected && _origins[runtime.session!] != PeerLinkOrigin.ble) continue;
         if (!runtime.isConnected) {

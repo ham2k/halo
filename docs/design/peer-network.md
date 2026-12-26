@@ -1,9 +1,11 @@
 # Peer network
 
-> Status: **proposal.** §1–§4 describe what is built, except §4.5's group
-> row, which comes with groups (§5.2), and so do §5's first point and
-> §5.1's relaying of the log. The rest of §5, and §6, are the next stages,
-> in build order. §7–§9 are deferred until those land.
+> Status: **proposal.** §1–§5 describe what is built, except §4.5's group
+> row and §5's ring of a device's group, which come with groups (§5.2)
+> (paired devices stay linked to each other until then),
+> §5's hand-off of what LoFi lacks, and §5.1's relaying of ephemeral
+> messages. Those, and §6, are the next stages, in build order. §7–§9 are
+> deferred until those land.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -29,13 +31,17 @@ app.
   port the OS picks otherwise, published in the beacon and in `hello`
   (`peer_link_io.dart`). BLE is a second transport with its own discovery
   (`peer_ble_transport.dart`).
-- **Every device links to every other**, and the one with the lower device id
-  dials. The higher id dials too: at once a device its operator taps Link
-  on (that tap is also this side's Allow, recorded once the far side has
-  allowed it too) or heard from at an address the operator typed, and a
-  device it trusts once it has heard it for 30 s with no link from it. A
-  pair left with two links keeps the one the lower id opened, at both ends
-  (§4.6).
+- **Each device links to its neighbours** in the ring of each operation it
+  carries, two each way, and to every device it is paired with (§5); a
+  device no ring speaks for yet is linked as before, which is how a
+  pairing or a join starts. Of a pair, the lower device id dials. The
+  higher id dials too: at once a device its operator taps Link on (that
+  tap is also this side's Allow, recorded once the far side has allowed it
+  too), asks to join, or heard from at an address the operator typed, and
+  a neighbour or a device it trusts once it has heard it for 30 s with no
+  link from it. A pair left with two links keeps the one the lower id
+  opened, at both ends (§4.6); a link the ring stops wanting is closed by
+  the end that dialled it (peer protocol v6).
 - **The log travels** from each device's outbox (`PeerOutbox`), pulled by
   each peer from its own cursor. A device carries every shared operation it
   holds, open or not, and the one open on it, and passes on what it merged
@@ -58,9 +64,8 @@ What that costs:
   answer to a beacon gets past the first two (§4.2); a device on another
   subnet or across a VPN is found by a typed address (§4.3), or through a
   device both reach (§4.5).
-- **A full mesh grows as N²:** 190 links and up to 380 deliveries of every
-  change at 20 devices, and more concurrent BLE connections than a phone
-  supports.
+- **A change takes several hops** across a large room: up to five at 20
+  devices (§5.1), each a pull round trip.
 
 ## 2. The outbox stamp
 
@@ -241,7 +246,8 @@ What a device does with one:
 - **An entry is a lead, not a peer.** It joins the list of known devices
   marked as hearsay, and admission happens on the link as for any other
   peer. A lead lasts as long as a link to a device that listed it is up and
-  that device's last `peers` still lists it. A lead that fails three dials
+  that device's last `peers` still lists it, or the ring closed that link
+  and the device is still heard (§4.6). A lead that fails three dials
   in a row is tried again after a minute, doubling to fifteen. Leads do not
   expire as beacons do: one dial can take longer than a beacon's 15 s. A
   lead that is dialled becomes a peer, and outlives the device that listed
@@ -300,10 +306,30 @@ its own end of a link came to be, so the rule reads nothing else:
 A device learns of some peers only from the address book, and either side
 must be able to reach the other.
 
+**The ring decides which pairs link at all** (§5). A device dials a peer
+only when one of its rings wants the link, or when no ring here speaks for
+the peer: a device never met, whose first link is what a pairing prompt,
+an admission by the member list, or a recovery offer starts from. The
+operator's own asks (Link, a join, a typed address) are dialled whatever
+the ring says. A link this device dialled that its rings have not wanted
+for 30 s is closed with a `bye` that says so: nothing is reported on
+either end, the far side redials only if its own rings want the link, and
+the Peers panel shows the device as linked indirectly. A LAN link the far
+side dialled is left to it, so the two ends never each close one; a BLE
+link does not say which end opened it, and either may close it, and no
+BLE link is opened to a device the ring does not want. A link carrying a
+pairing question is left until it is answered, and a device that refused
+this one is not dialled by the ring again until it is heard at a new
+address. What the closed link's device last listed in its address book is
+kept while it is heard (§4.5): dropped, the devices that made the link
+unwanted would leave with it, and every close would bring a redial. A room comes up a device at a time, and while a ring has five
+devices or fewer it links everyone: without the close, those first links
+would leave it a full mesh.
+
 ## 5. The ring
 
 Each device keeps links to about four others per operation, not to every
-device.
+device (`peer_ring.dart`, `peer_ring_links.dart`).
 
 - **A device carries every shared operation it holds,** open or not: as the
   owner, or with its own row `active`. Its outbox holds each one, and its
@@ -318,15 +344,22 @@ device.
   `ownerTag` as its account tag and says it carries X. Two
   devices that know of different owner's devices order the ring
   differently until the address book reaches both; the skip rule below
-  covers the gap. Each device dials the next two tags after its own, and
-  is dialled by the two before it. Any one device can fail without
-  splitting the group. With five devices or fewer, this is every device.
+  covers the gap. Each device links to the next two tags after its own and
+  the two before it; which end of each pair dials is §4.6's rule. Any one
+  device can fail without splitting the group. With five devices or
+  fewer, this is every device. A member row whose device nobody here has
+  heard of holds its place in the ring empty.
 - **For an unshared operation,** the ring is the devices of this device's
   own account that have it open, as their `sharing` message says, or, for
   a device with no account, the devices of its group (§5.2); never a guest
   from another account, since an unshared operation does not cross
   accounts (shared-operations.md §6.6). A device with no account has no
   device tag, so this ring is sorted by device id.
+- **The devices paired with this one** stay linked to it, every one,
+  until groups (§5.2) and §5.1's relay of ephemeral messages: a
+  serial-number claim, a draft or a remote radio travels only over a
+  direct link, and two contest positions the ring kept apart could hand
+  out the same serial.
 - **Besides the ring:**
   - a device asking to join gets a direct link to the device whose code it
     holds;
@@ -338,11 +371,13 @@ device.
     (removed, departed, or the sharing ended) dials X's devices in ring
     order until one takes it, and sends what LoFi lacks. It takes nothing.
     No ring includes it, and its contacts must not wait for it to reach the
-    internet (shared-operations.md §6.4);
+    internet (shared-operations.md §6.4). Not built yet;
   - a device on X's owner's account that does not carry X yet, such as a
-    replacement for a lost one, is dialled by the first device of X's ring,
-    in tag order, that hears it, and offered X: its operator is asked to
-    recover it (shared-operations.md §6.6).
+    replacement for a lost one, is offered X over its first link, and its
+    operator is asked to recover it (shared-operations.md §6.6). No ring
+    speaks for it, so the devices that hear it dial it as any device never
+    met, the lower id of each pair; the first device of X's ring, alone,
+    would need to know who else hears it.
 - **A neighbour that cannot be reached is skipped** for the next tag in the
   ring, so a pair that cannot connect costs nothing.
 - **BLE links count** toward the four. A BLE-only device links to whoever it

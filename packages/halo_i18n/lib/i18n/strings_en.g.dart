@@ -7147,6 +7147,9 @@ class Translations$settings$peers$en {
 	/// en: 'Not connected'
 	String get notConnected => 'Not connected';
 
+	/// en: 'Linked indirectly'
+	String get linkedIndirectly => 'Linked indirectly';
+
 	/// en: 'wants to share this operation'
 	String get wantsToPair => 'wants to share this operation';
 
@@ -17074,6 +17077,7 @@ extension on Translations {
 			'settings.peers.syncing' => 'Syncing…',
 			'settings.peers.waitingForThem' => 'Waiting for the other device',
 			'settings.peers.notConnected' => 'Not connected',
+			'settings.peers.linkedIndirectly' => 'Linked indirectly',
 			'settings.peers.wantsToPair' => 'wants to share this operation',
 			'settings.peers.allow' => 'Allow',
 			'settings.peers.link' => 'Link',
@@ -17147,9 +17151,9 @@ extension on Translations {
 			'settings.syncPanel.syncing' => 'Syncing',
 			'settings.syncPanel.account' => 'Account',
 			'settings.syncPanel.refresh' => 'Refresh',
-			'settings.syncPanel.switchAccounts' => 'Switch Accounts',
 			_ => null,
 		} ?? switch (path) {
+			'settings.syncPanel.switchAccounts' => 'Switch Accounts',
 			'settings.syncPanel.switchAccountsDescription' => 'Link this device to another account with a QR code or email',
 			'settings.syncPanel.connectionRequests' => 'Connection Requests',
 			'settings.syncPanel.connectionRequestsDescription' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'A device is waiting to join this account', other: '${n} devices are waiting to join this account', ), 
@@ -17661,9 +17665,9 @@ extension on Translations {
 			'settings.station.models.speExpertNode' => 'SPE Expert',
 			'settings.station.transports.network' => 'Network/WiFi',
 			'settings.station.transports.networkListen' => 'Network/WiFi (Incoming)',
-			'settings.station.transports.tci' => 'TCI',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transports.tci' => 'TCI',
 			'settings.station.transports.secureNetwork' => 'Secure Network/WiFi',
 			'settings.station.transports.usbSerial' => 'USB Serial',
 			'settings.station.transports.wifi' => 'Network/WiFi',
@@ -18175,9 +18179,9 @@ extension on Translations {
 			'settings.offlineData.neverDownloaded' => 'Never downloaded',
 			'settings.offlineData.updatedJustNow' => 'Updated just now',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'Updated ${days}d ago',
-			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'Updated ${days}d ${hours}h ago',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'Updated ${days}d ${hours}h ago',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'Updated ${hours}h ago',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'Updated ${hours}h ${minutes}m ago',
 			'settings.offlineData.updatedMinutesAgo' => ({required Object minutes}) => 'Updated ${minutes}m ago',
@@ -18689,9 +18693,9 @@ extension on Translations {
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
-			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',
 			'extensionService.settingChangeFailed' => ({required Object name}) => '${name} could not change a setting',

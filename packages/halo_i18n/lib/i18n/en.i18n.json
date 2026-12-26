@@ -2429,6 +2429,7 @@
       "syncing": "Syncing…",
       "waitingForThem": "Waiting for the other device",
       "notConnected": "Not connected",
+      "linkedIndirectly": "Linked indirectly",
       "wantsToPair": "wants to share this operation",
       "allow": "Allow",
       "link": "Link",
