@@ -3,8 +3,8 @@
 //
 // What HaLo does on a machine whose secure storage cannot be reached (#438) —
 // on Linux, a box with no Secret Service running (gnome-keyring, KWallet,
-// KeePassXC), or one whose keyring will not unlock. libsecret reports all of
-// those as `KeyringLocked`, so nothing here claims which.
+// KeePassXC), or one whose keyring will not unlock. The plugin's error code does
+// not settle which, so nothing here claims to know.
 //
 // The decision recorded in that issue is REQUIRE it: no bundling, no on-disk
 // fallback. So the whole behaviour under test is: tell the operator, once, and
@@ -47,9 +47,9 @@ void _mockSecureStorage(Future<Object?> Function(MethodCall call) handler) {
   addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null));
 }
 
-/// What the Linux plugin actually raises: `KeyringLocked` covers no Secret
-/// Service, no default collection, and a collection that would not unlock
-/// (flutter_secure_storage_linux, `Secret.hpp` `warmupKeyring`).
+/// What the Linux plugin raises for a collection that would not unlock
+/// (flutter_secure_storage_linux, `Secret.hpp` `warmupKeyring`). A missing
+/// Secret Service has another code; every catch under test takes them all.
 Future<Object?> _keyringLocked(MethodCall call) async => throw PlatformException(code: 'KeyringLocked', message: 'Keyring is locked');
 
 Future<HaLoServices> _services(SharedPreferences prefs) async {

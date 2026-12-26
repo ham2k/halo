@@ -149,18 +149,8 @@ class ClusterPasswords {
     }
   }
 
-  /// Stores [value], or clears it when empty. Returns whether it landed.
-  Future<bool> write(ClusterNode node, String? value) async {
-    try {
-      if (value == null || value.isEmpty) {
-        await _storage.delete(key: _key(node));
-      } else {
-        await _storage.write(key: _key(node), value: value);
-      }
-      return true;
-    } catch (e, st) {
-      ErrorReportingService.report(e, st, context: 'cluster:password-write');
-      return false;
-    }
-  }
+  /// Stores [value], or clears it when empty. Throws when secure storage
+  /// refuses, which is what makes the settings row say it was not saved.
+  Future<void> write(ClusterNode node, String? value) =>
+      value == null || value.isEmpty ? _storage.delete(key: _key(node)) : _storage.write(key: _key(node), value: value);
 }

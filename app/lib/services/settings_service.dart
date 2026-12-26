@@ -130,8 +130,8 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
   ///
   /// On Linux that means no Secret Service is reachable — nothing running
   /// (gnome-keyring, KWallet, KeePassXC), no default collection, or one that is
-  /// locked and would not unlock. The plugin reports all three as
-  /// `KeyringLocked`, so this deliberately does not claim which
+  /// locked and would not unlock. Each of the plugin's error codes covers more
+  /// than one of the three, so this deliberately does not claim which
   /// (flutter_secure_storage_linux, `Secret.hpp` `warmupKeyring`). Boot reads it
   /// to say, once, that account logins cannot be saved.
   ///
@@ -474,7 +474,7 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
     if (_cachedDeviceKey != null) return _cachedDeviceKey;
 
     // Secure storage (libsecret on Linux, the keychain elsewhere) can be locked
-    // or absent — a headless box or a locked GNOME keyring throws KeyringLocked.
+    // or absent — a headless box or a locked GNOME keyring throws.
     // The device key is a bearer credential, so it must NOT fall back to plain
     // prefs; instead we return null and let the caller run without sync this
     // session, picking it back up on a later launch once the keyring is

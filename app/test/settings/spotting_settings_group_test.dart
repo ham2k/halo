@@ -4,8 +4,11 @@
 // The Spotting section: what it stores, what the logging panel reads back,
 // that the Spotting control's tune button finds its fields, and the
 // Destinations and DX Cluster sections it carries below them.
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halo_widgets/halo_widgets.dart' show ExtensionIconTile, SpotDestinationPolicy;
+import 'package:halo_i18n/halo_i18n.dart';
+import 'package:halo_widgets/halo_widgets.dart' show ExtensionIconTile, FormFieldCommitFailed, SpotDestinationPolicy;
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ham2k_logger/services/cluster/cluster_settings.dart';
 import 'package:ham2k_logger/services/extensions/extension_info.dart';
@@ -13,6 +16,7 @@ import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/services/spotting_settings.dart';
 import 'package:ham2k_logger/settings/settings_registry.dart';
 import 'package:ham2k_logger/settings/spotting_settings_group.dart';
+import 'package:ham2k_logger/views/settings_view.dart';
 
 import '../support/halo_test_support.dart';
 
@@ -263,6 +267,40 @@ void main() {
       ]);
       final keys = [for (final e in await spotting.buildElements()) e['key']];
       expect(keys, containsAll([ClusterSettings.connectKey, 'password', ClusterSettings.scrollbackKey]));
+    });
+
+    // A row holding a password reads as one on file, so a refusal that stays
+    // behind the store has the operator signing in with nothing.
+    testWidgets('a node password the keychain refuses says so on its row', (tester) async {
+      const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        // A new profile whose first keyring is turned down at its password
+        // prompt: nothing stored to read, and nowhere to write.
+        if (call.method == 'write') throw PlatformException(code: 'Libsecret error', message: 'secret_password_storev_sync');
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final harness = await makeHaLoServices(prefs: const {'settingsOpenCategory': 'group:${SpottingSettings.group}'});
+      harness.services.extensions.clusterCalls.allow([
+        const ExtensionInfo(key: 'reader', file: 'reader.js', source: ExtensionSource.dev, core: true, name: 'reader', requiresClusterRead: true),
+      ]);
+      await pumpHaLo(
+        tester,
+        (services) => SettingsView(services: services, initialPanel: 'settings'),
+        harness: harness,
+        size: const Size(1200, 2400),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(t.settings.cluster.password));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'hunter2');
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.formChrome.notSaved), findsOneWidget);
+      expect(tester.takeException(), isA<FormFieldCommitFailed>());
     });
   });
 }

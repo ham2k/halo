@@ -584,9 +584,10 @@ const _noKeyringNoticeShownKey = 'accounts:noKeyringNoticeShown';
 /// worth pinning.
 ///
 /// Reached when `ensureSyncDeviceKey` came back null, which happens only when
-/// secure storage threw — on Linux that is libsecret reporting `KeyringLocked`,
-/// which covers no Secret Service running, no default collection, and a
-/// genuinely locked one. The copy therefore names all three rather than picking.
+/// secure storage threw — on Linux that is no Secret Service running, no default
+/// collection, or a genuinely locked one, and each of the plugin's error codes
+/// covers more than one of them. The copy therefore names all three rather than
+/// picking.
 ///
 /// Deliberately NOT shown for the other failure this has: if the libsecret
 /// SHARED LIBRARY is missing, the process dies before `main()` and no notice can

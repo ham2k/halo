@@ -29,6 +29,10 @@ target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 # EGL, through the same libepoxy the engine uses (renderer_fallback.cc).
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::EPOXY)
+# First in the link, so that every library takes the C++ unwinder from libgcc_s.
+# The engine library exports part of its own, and an exception a plugin throws
+# and catches itself aborts the app when the two are mixed (docs/quirks.md).
+target_link_options(${BINARY_NAME} PRIVATE "LINKER:--push-state,--no-as-needed" "-lgcc_s" "LINKER:--pop-state")
 # The fontconfig the engine loads its fonts with (font_family_guard.cc).
 pkg_check_modules(FONTCONFIG REQUIRED IMPORTED_TARGET fontconfig)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::FONTCONFIG ${CMAKE_DL_LIBS})

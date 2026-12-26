@@ -42,8 +42,8 @@ import '../oauth_browser_login.dart';
 /// nonsense anywhere else — and this IS reachable elsewhere: the darwin plugin
 /// turns any non-`noErr` OSStatus into a PlatformException, including the
 /// -34018 this project already meets on macOS. Neither string claims WHY: on
-/// Linux libsecret reports "nothing running", "no default collection" and
-/// "locked" identically, so no message may pick one.
+/// Linux each of the plugin's error codes covers more than one of "nothing
+/// running", "no default collection" and "locked", so no message may pick one.
 String storageUnavailableMessage(BuildContext context) {
   final t = context.t.settings.accounts;
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux) return t.noKeyringInline;

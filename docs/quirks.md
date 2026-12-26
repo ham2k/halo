@@ -351,8 +351,9 @@ makes this path an ordinary launch rather than a rare one, so a
   is documented rather than detected.
 - **libsecret is present but no Secret Service is running** (no gnome-keyring,
   KWallet or KeePassXC), or the keyring will not unlock. Reads and writes throw.
-  libsecret reports all three of "no service", "no default collection" and
-  "locked" as the SAME `KeyringLocked` code, so no message may claim which.
+  The plugin says `Libsecret error` for a missing service and `KeyringLocked`
+  for a collection it found locked, but a password prompt that is dismissed can
+  end in either, so no message may claim which.
 
 **Carried for it (#438):** `SettingsService.ensureSyncDeviceKey` returns null
 rather than throwing, so boot completes and sync stays off;
@@ -413,6 +414,25 @@ switches, so this cannot be done from outside the app.
 
 **When to remove:** when `fl_engine.cc` in the pinned Flutter stops passing
 `--enable-impeller` to the software renderer.
+
+## Linux: an exception a plugin catches still aborts the app
+
+**Breaks:** the app dies with "terminate called after throwing an instance of …"
+on a C++ exception that a native library throws and catches itself. The one an
+operator meets is `LibsecretError`, at launch, on a machine with no keyring
+service or when its password prompt is dismissed. Since 3.50.0
+`libflutter_linux_gtk.so` exports ten `_Unwind_` functions of the C++ unwinder it
+was linked with. They are found before the system's, and the C++ runtime then
+unwinds with half of each
+([flutter#196402](https://github.com/flutter/flutter/issues/196402)).
+
+**Carried for it:** `app/linux/runner/CMakeLists.txt` links `libgcc_s` ahead of
+the engine, so every library takes the whole unwinder from there. The official
+build checks the order.
+
+**When to remove:** when `nm -D --defined-only` on the pinned engine's
+`libflutter_linux_gtk.so` lists no `_Unwind_` symbol. The fix, flutter commit
+`203c0c42cf8f`, is in 3.52 and in no 3.50 release.
 
 ## Web: a list rebuilt in place keeps its old accessibility geometry, and clicks land on the wrong row
 

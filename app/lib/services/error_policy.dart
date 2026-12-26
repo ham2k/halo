@@ -422,15 +422,16 @@ class ErrorPolicy {
       matches: _isConnectivityBackendUnavailable,
     ),
     ErrorRule(
-      id: 'linux-keyring-locked',
+      id: 'linux-keyring-unreachable',
       reason:
-          'the Linux secret service is locked (a GNOME keyring not unlocked at login), so every '
-          'read of a stored credential fails until it is unlocked. The app '
+          'the Linux secret service is not running, or is locked (a GNOME keyring not unlocked at '
+          'login), so every read of a stored credential fails until that is settled. The app '
           'runs without sync and without signed-in accounts meanwhile, and reads again later; each '
           'read failing in the same way would be the generic notice over and over for one fact, '
           'so the first is uploaded and the rest are console lines',
       disposition: ErrorDisposition.reportOnce,
-      matches: (error, details) => error is PlatformException && error.code == 'KeyringLocked',
+      // flutter_secure_storage_linux reports a missing service under the second.
+      matches: (error, details) => error is PlatformException && (error.code == 'KeyringLocked' || error.code == 'Libsecret error'),
     ),
     ErrorRule(
       id: 'windows-webview-unavailable',

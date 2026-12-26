@@ -210,9 +210,9 @@ mixin _ExtensionAccounts {
       // EVERYTHING, not just PlatformException: a build where the plugin failed
       // to register raises MissingPluginException, and catching only the former
       // would reopen the exact hang this exists to prevent — `_loadAccounts`
-      // reads this before its own `setState`. `KeyringLocked` on Linux covers three
-      // different situations anyway (no Secret Service, no default collection,
-      // one that would not unlock), so nothing here claims which.
+      // reads this before its own `setState`. On Linux each of the plugin's error
+      // codes covers more than one situation anyway (no Secret Service, no default
+      // collection, one that would not unlock), so nothing here claims which.
       debugPrint('[extensions] secure storage unavailable reading $kvKey: $e');
       ErrorReportingService.report(e, st, context: 'accounts:read-credentials');
       return null;

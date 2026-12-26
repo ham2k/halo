@@ -1048,13 +1048,19 @@ void main() {
     });
   });
 
-  test("a locked Linux keyring uploads without a notice, and another platform error stays loud", () {
-    // Every credential read throws it until the keyring is unlocked, so a
-    // notice would repeat on every read; but only that code is the keyring's.
+  test("a Linux keyring that is locked or not there uploads without a notice, and another platform error stays loud", () {
+    // Every credential read throws one of these until the keyring answers, and
+    // the app says so in its own words; another code is another failure.
     final locked = PlatformException(code: 'KeyringLocked', message: 'KeyringLocked');
-    expect(ErrorPolicy.decide(locked).rule?.id, 'linux-keyring-locked');
-    expect(dispositionFor(locked), ErrorDisposition.reportOnce);
-    expect(ErrorPolicy.decide(PlatformException(code: 'channel-error')).rule?.id, isNot('linux-keyring-locked'));
+    final absent = PlatformException(
+      code: 'Libsecret error',
+      message: 'secret_service_get_sync: The name org.freedesktop.secrets was not provided by any .service files',
+    );
+    for (final error in [locked, absent]) {
+      expect(ErrorPolicy.decide(error).rule?.id, 'linux-keyring-unreachable', reason: error.code);
+      expect(dispositionFor(error), ErrorDisposition.reportOnce, reason: error.code);
+    }
+    expect(ErrorPolicy.decide(PlatformException(code: 'channel-error')).rule?.id, isNot('linux-keyring-unreachable'));
   });
 
   group('map errors while offline', () {

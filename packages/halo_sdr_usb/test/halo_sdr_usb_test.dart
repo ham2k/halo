@@ -52,7 +52,8 @@ void main() {
       expect(step, closeTo(2 * math.pi * offset / rate, 1e-3));
     }
 
-    expect(device.read(device.written + 10, 5, iq, 0), 0, reason: 'nothing past the newest is there to read');
+    // A second ahead: the tone goes on being written between the two calls.
+    expect(device.read(device.written + rate, 5, iq, 0), 0, reason: 'nothing past the newest is there to read');
   });
 
   test('a reader too far behind gets nothing, and the newest reads whole across the end of the ring', () async {
