@@ -17,8 +17,10 @@
 // or a connection from anywhere else is dropped unanswered.
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:halo_core/halo_core.dart';
@@ -51,15 +53,45 @@ const _udpBatchMemory = Duration(seconds: 60);
 const _tcpIdle = Duration(seconds: 60);
 
 /// The most one batch may hold, and the longest line a TCP peer may send:
-/// far above a real log's, and what keeps a peer from filling memory.
+/// far above a real log's.
 const maxHdxipRecords = 10000;
 const _maxLineBytes = 1024 * 1024;
+
+/// The most a header's versions and name may hold: far above a real one's.
+const _maxHeaderText = 1000;
+
+/// How long a TCP peer that says nothing keeps its place while others wait.
+const _tcpGivesWay = Duration(seconds: 5);
+
+/// What the extension is reckoned to work through in a millisecond: an
+/// ordinary contact, of some 2,000 bytes, in five. Nothing tells the app when
+/// it is through with one; the app's own takes 1.5 on a desktop, and longer
+/// on a phone.
+const _bytesWorkedPerMilli = 400;
 
 /// The most a query's answer may hold: a program's whole log, which a first
 /// pull asks for. Written as ADIF as it arrives, about 300 bytes a contact.
 const maxHdxipQueryRecords = 500000;
 
-Future<HdxipReceiver> bindHdxipReceiver(int port, {Future<bool> Function(String address)? isAllowedPeer}) async {
+/// Peers cannot fill memory, one or all of them. Batches still arriving take a
+/// quarter of [maxHeldBytes] between them at most: past it the largest is
+/// handed over as far as it has come, and the rest follows. Those handed over
+/// may take [maxHeldBytes] while they wait for the extension, over TCP and over
+/// UDP each. Past it no TCP peer is read until there is room, which holds the
+/// senders back, and a UDP peer goes unanswered.
+///
+/// [maxConnections] TCP peers are read at once, and [maxWaiting] more wait for
+/// one of them to end, or to have said nothing for [_tcpGivesWay]. Of UDP
+/// batches [maxUdpBatches] are kept track of: the next takes the place of the
+/// one quiet the longest.
+Future<HdxipReceiver> bindHdxipReceiver(
+  int port, {
+  Future<bool> Function(String address)? isAllowedPeer,
+  int maxHeldBytes = 128 * 1024 * 1024,
+  int maxConnections = 64,
+  int maxWaiting = 256,
+  int maxUdpBatches = 256,
+}) async {
   final allowed = isAllowedPeer ?? (address) async => isProtocolAddress(address);
   final udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, port);
   final ServerSocket tcp;
@@ -70,27 +102,103 @@ Future<HdxipReceiver> bindHdxipReceiver(int port, {Future<bool> Function(String 
     udp.close();
     rethrow;
   }
-  return _IoHdxipReceiver(udp, tcp, allowed);
+  return _IoHdxipReceiver(udp, tcp, allowed, maxHeldBytes, maxConnections, maxWaiting, maxUdpBatches);
 }
 
-class _UdpBatch {
+/// A batch still arriving.
+class _Batch {
   final HdxipHeader header;
+  final InternetAddress address;
+  final int port;
+
+  /// What has come and is not handed over yet, by SEQ: a TCP peer's records
+  /// are numbered as they come.
   final Map<int, Map<String, Object?>> records = {};
+
+  /// How many have come, and what those in [records] take.
+  int received = 0;
+  int held = 0;
+
+  _Batch(this.header, this.address, this.port);
+}
+
+class _UdpBatch extends _Batch {
+  /// 1 for each SEQ that has come: one sent again is taken once.
+  late final Uint8List seen = Uint8List(math.min(header.recordCount, maxHdxipRecords) + 1);
   bool delivered = false;
   Timer? idle;
-  _UdpBatch(this.header);
+
+  _UdpBatch(super.header, super.address, super.port);
 }
+
+class _TcpPeer {
+  final Socket socket;
+  final InternetAddress address;
+  final int port;
+
+  /// What it is sending, null between two batches.
+  _Batch? batch;
+
+  /// How long it has said nothing, none of it while it is not read.
+  final quiet = Stopwatch();
+
+  _TcpPeer(this.socket) : address = socket.remoteAddress, port = socket.remotePort;
+}
+
+/// What was handed over of one transport's batches and the extension has yet to
+/// work through, as far as [_bytesWorkedPerMilli] tells.
+class _Backlog {
+  final _clock = Stopwatch()..start();
+
+  /// When, on [_clock], the extension is through with all of it.
+  Duration _end = Duration.zero;
+
+  static Duration _workOver(int bytes) => Duration(microseconds: bytes * 1000 ~/ _bytesWorkedPerMilli);
+
+  void add(int bytes) {
+    final now = _clock.elapsed;
+    _end = (_end > now ? _end : now) + _workOver(bytes);
+  }
+
+  /// How long until it is no more than [bytes]; not above zero when it is.
+  Duration until(int bytes) => _end - _workOver(bytes) - _clock.elapsed;
+}
+
+/// What a short record counts for, as it is as much work as another.
+const _leastBytes = 2000;
+
+/// What [record] takes in memory, near enough: a field takes a hundred bytes
+/// beside its text, and a character of that up to two.
+int _bytesOf(Map<String, String> record) =>
+    math.max(_leastBytes, record.entries.fold(100, (sum, field) => sum + 100 + 2 * (field.key.length + field.value.length)));
+
+bool _isBrief(HdxipHeader header) => header.adifVersion.length + header.programId.length + header.programVersion.length <= _maxHeaderText;
 
 class _IoHdxipReceiver implements HdxipReceiver {
   final RawDatagramSocket _udp;
   final ServerSocket _tcp;
   final Future<bool> Function(String address) _allowed;
+  final int _maxHeldBytes;
+  final int _maxConnections;
+  final int _maxWaiting;
+  final int _maxUdpBatches;
   final _batches = StreamController<HdxipBatch>.broadcast();
+
+  /// By the sender's address and port, the one quiet the longest first.
   final Map<String, _UdpBatch> _udpBatches = {};
-  final Set<Socket> _connections = {};
+
+  /// The TCP peers read now, and those that wait for a place among them.
+  final Set<_TcpPeer> _tcpPeers = {};
+  final Queue<_TcpPeer> _waiting = Queue();
+  Timer? _givingWay;
+
+  /// What the batches still arriving take between them.
+  int _held = 0;
+  final _udpBacklog = _Backlog();
+  final _tcpBacklog = _Backlog();
   bool _closed = false;
 
-  _IoHdxipReceiver(this._udp, this._tcp, this._allowed) {
+  _IoHdxipReceiver(this._udp, this._tcp, this._allowed, this._maxHeldBytes, this._maxConnections, this._maxWaiting, this._maxUdpBatches) {
     _udp.listen(_onUdpEvent, onError: _fail, onDone: close);
     _tcp.listen(_onConnection, onError: _fail, onDone: close);
   }
@@ -105,8 +213,33 @@ class _IoHdxipReceiver implements HdxipReceiver {
     if (!_batches.isClosed) _batches.addError(error, stack);
   }
 
-  void _deliver(HdxipBatch batch) {
-    if (!_batches.isClosed) _batches.add(batch);
+  /// Adds a record to [batch], as its ADIF fields alone: anything else in it
+  /// would take room no extension sees.
+  void _take(_Batch batch, int seq, Map<String, Object?> record) {
+    final fields = adifFieldsOfHdxipRecord(record);
+    final bytes = _bytesOf(fields);
+    batch.records[seq] = fields;
+    batch.received++;
+    batch.held += bytes;
+    _held += bytes;
+    if (_held <= _maxHeldBytes ~/ 4) return;
+    _handOver([..._udpBatches.values, for (final peer in _tcpPeers) ?peer.batch].fold(batch, (most, other) => other.held > most.held ? other : most));
+  }
+
+  /// Hands over what [batch] holds, in SEQ order.
+  void _handOver(_Batch batch) {
+    final overUdp = batch is _UdpBatch;
+    final records = [for (final seq in batch.records.keys.toList()..sort()) batch.records[seq]!];
+    (overUdp ? _udpBacklog : _tcpBacklog).add(math.max(_leastBytes, batch.held));
+    _forget(batch);
+    if (_batches.isClosed) return;
+    _batches.add(HdxipBatch(header: batch.header, records: records, sender: batch.address.address, senderPort: batch.port, transport: overUdp ? 'udp' : 'tcp'));
+  }
+
+  void _forget(_Batch batch) {
+    _held -= batch.held;
+    batch.held = 0;
+    batch.records.clear();
   }
 
   void _onUdpEvent(RawSocketEvent event) {
@@ -129,99 +262,154 @@ class _IoHdxipReceiver implements HdxipReceiver {
     final key = '${address.address}:$port';
     switch (HdxipDatagram.parse(data)) {
       case HdxipHeaderDatagram(:final header):
+        if (!_isBrief(header)) return;
         final known = _udpBatches[key];
         // A header sent again because its acknowledgement was lost is the
         // same batch: answered, and nothing it already sent is dropped.
         if (known == null || known.delivered || !_sameHeader(known.header, header)) {
-          known?.idle?.cancel();
-          if (known != null && !known.delivered) _flushUdp(key, known, address, port);
-          _udpBatches[key] = _UdpBatch(header);
+          if (!_roomForUdp) return;
+          if (known != null) {
+            _endUdp(key, known);
+          } else if (_udpBatches.length >= _maxUdpBatches) {
+            final MapEntry(key: quietest, value: batch) = _udpBatches.entries.first;
+            _endUdp(quietest, batch);
+          }
+          _udpBatches[key] = _UdpBatch(header, address, port);
         }
         _reply(hdxipHeaderAck(), address, port);
-        _touchUdp(key, address, port);
-        if (header.recordCount == 0) _flushUdp(key, _udpBatches[key]!, address, port);
+        _touchUdp(key);
+        if (header.recordCount == 0) _flushUdp(key, _udpBatches[key]!);
       case HdxipRecordDatagram(:final seq, :final record):
         final batch = _udpBatches[key];
         // A record with no header before it belongs to no batch this end
         // knows: unanswered, the sender sends its header again.
         if (batch == null || seq > batch.header.recordCount || seq > maxHdxipRecords) return;
+        final isNew = !batch.delivered && batch.seen[seq] == 0;
+        if (isNew && !_roomForUdp) {
+          // Unanswered, but not quiet: its batch waits for room with it.
+          _touchUdp(key);
+          return;
+        }
         _reply(hdxipRecordAck(seq), address, port);
         if (batch.delivered) return;
-        batch.records[seq] = record;
-        _touchUdp(key, address, port);
-        if (batch.records.length == batch.header.recordCount) _flushUdp(key, batch, address, port);
+        if (isNew) {
+          batch.seen[seq] = 1;
+          _take(batch, seq, record);
+        }
+        _touchUdp(key);
+        if (batch.received == batch.header.recordCount) _flushUdp(key, batch);
       case HdxipCompletionDatagram():
         final batch = _udpBatches[key];
         if (batch == null) return;
-        _reply(hdxipCompletion(expected: batch.header.recordCount, received: batch.records.length), address, port);
-        if (!batch.delivered) _flushUdp(key, batch, address, port);
+        _reply(hdxipCompletion(expected: batch.header.recordCount, received: batch.received), address, port);
+        if (!batch.delivered) _flushUdp(key, batch);
       case HdxipQueryDatagram() || HdxipHeaderAck() || HdxipRecordAck() || null:
         return;
     }
   }
 
+  bool get _roomForUdp => _udpBacklog.until(_maxHeldBytes) <= Duration.zero;
+
   bool _sameHeader(HdxipHeader a, HdxipHeader b) => a.programId == b.programId && a.programVersion == b.programVersion && a.recordCount == b.recordCount;
 
-  void _touchUdp(String key, InternetAddress address, int port) {
-    final batch = _udpBatches[key];
+  void _touchUdp(String key) {
+    final batch = _udpBatches.remove(key);
     if (batch == null) return;
+    _udpBatches[key] = batch;
     batch.idle?.cancel();
     batch.idle = Timer(batch.delivered ? _udpBatchMemory : _udpBatchIdle, () {
       if (!identical(_udpBatches[key], batch)) return;
       if (batch.delivered) {
         _udpBatches.remove(key);
       } else {
-        _flushUdp(key, batch, address, port);
+        _flushUdp(key, batch);
       }
     });
   }
 
-  /// Hands over what [batch] holds, in SEQ order, once: a batch whose
-  /// sender went quiet is handed over with what arrived.
-  void _flushUdp(String key, _UdpBatch batch, InternetAddress address, int port) {
+  /// Hands over what [batch] holds, once: a batch whose sender went quiet is
+  /// handed over with what arrived.
+  void _flushUdp(String key, _UdpBatch batch) {
     if (batch.delivered) return;
     batch.delivered = true;
-    _touchUdp(key, address, port);
-    final records = [for (final seq in batch.records.keys.toList()..sort()) batch.records[seq]!];
-    if (records.isEmpty && batch.header.recordCount > 0) return;
-    _deliver(HdxipBatch(header: batch.header, records: records, sender: address.address, senderPort: port, transport: 'udp'));
+    _touchUdp(key);
+    if (batch.records.isNotEmpty || batch.header.recordCount == 0) _handOver(batch);
+  }
+
+  /// Makes room for another batch by ending [batch], with what arrived.
+  void _endUdp(String key, _UdpBatch batch) {
+    _flushUdp(key, batch);
+    batch.idle?.cancel();
+    _udpBatches.remove(key);
   }
 
   void _onConnection(Socket socket) {
-    final address = socket.remoteAddress.address;
+    _peerMayLeave(socket);
+    final _TcpPeer peer;
+    try {
+      peer = _TcpPeer(socket);
+    } on Exception {
+      // Gone already, it has no address any more.
+      return socket.destroy();
+    }
     unawaited(
-      _allowed(address).then((ok) async {
-        if (!ok || _closed) {
-          socket.destroy();
-          return;
-        }
-        _connections.add(socket);
-        _peerMayLeave(socket);
-        await _readTcp(socket).catchError((Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'protocols:hdxip-receive')).whenComplete(
-          () {
-            _connections.remove(socket);
-            socket.destroy();
-          },
-        );
+      _allowed(peer.address.address).then((ok) {
+        if (!ok || _closed || _waiting.length >= _maxWaiting) return socket.destroy();
+        _waiting.add(peer);
+        _readWaiting();
       }),
     );
   }
 
-  Future<void> _readTcp(Socket socket) async {
-    final address = socket.remoteAddress.address;
-    final port = socket.remotePort;
-    HdxipHeader? header;
-    final records = <Map<String, Object?>>[];
-    void finish() {
-      if (header == null) return;
-      _deliver(HdxipBatch(header: header!, records: [...records], sender: address, senderPort: port, transport: 'tcp'));
-      socket.writeln(jsonEncode(hdxipCompletion(expected: header!.recordCount, received: records.length)));
-      header = null;
-      records.clear();
+  /// Reads the peers that wait, as far as there are places for them.
+  void _readWaiting() {
+    _givingWay?.cancel();
+    if (_closed) return;
+    while (_waiting.isNotEmpty && _tcpPeers.length < _maxConnections) {
+      final peer = _waiting.removeFirst();
+      _tcpPeers.add(peer);
+      unawaited(
+        _readTcp(peer).catchError((Object e, StackTrace st) => ErrorReportingService.report(e, st, context: 'protocols:hdxip-receive')).whenComplete(() {
+          if (peer.batch case final batch?) _forget(batch);
+          _tcpPeers.remove(peer);
+          peer.socket.destroy();
+          _readWaiting();
+        }),
+      );
+    }
+    if (_waiting.isEmpty) return;
+    final quietest = _tcpPeers.reduce((a, b) => b.quiet.elapsed > a.quiet.elapsed ? b : a);
+    final left = _tcpGivesWay - quietest.quiet.elapsed;
+    if (left > Duration.zero) {
+      _givingWay = Timer(left, _readWaiting);
+    } else {
+      quietest.socket.destroy();
+    }
+  }
+
+  /// Waits until TCP peers may be read on, false when none will be.
+  Future<bool> _roomForTcp() async {
+    for (var wait = _tcpBacklog.until(_maxHeldBytes); wait > Duration.zero && !_closed; wait = _tcpBacklog.until(_maxHeldBytes)) {
+      await Future<void>.delayed(wait < const Duration(seconds: 1) ? wait : const Duration(seconds: 1));
+    }
+    return !_closed;
+  }
+
+  Future<void> _readTcp(_TcpPeer peer) async {
+    final socket = peer.socket;
+    void finish(_Batch batch) {
+      if (batch.records.isNotEmpty || batch.received == 0) _handOver(batch);
+      socket.writeln(jsonEncode(hdxipCompletion(expected: batch.header.recordCount, received: batch.received)));
+      peer.batch = null;
     }
 
+    peer.quiet.start();
     try {
       await for (final line in _lines(socket).timeout(_tcpIdle)) {
+        peer.quiet
+          ..stop()
+          ..reset();
+        if (!await _roomForTcp()) return;
         final Object? json;
         try {
           json = jsonDecode(line);
@@ -230,19 +418,24 @@ class _IoHdxipReceiver implements HdxipReceiver {
         }
         if (json is! Map) return;
         final message = json.cast<String, Object?>();
-        if (header == null) {
+        if (peer.batch case final batch?) {
+          _take(batch, batch.received + 1, message);
+          if (batch.received >= batch.header.recordCount) finish(batch);
+        } else {
           if (isHdxipQuery(message)) return;
-          final opened = HdxipHeader.fromJson(message);
-          if (opened == null || opened.recordCount > maxHdxipRecords) return;
-          header = opened;
+          final header = HdxipHeader.fromJson(message);
+          if (header == null || header.recordCount > maxHdxipRecords || !_isBrief(header)) return;
+          final batch = peer.batch = _Batch(header, peer.address, peer.port);
           // A header may carry its records, as an HTTP body does.
           final inline = message['RECORDS'];
-          if (inline is List) records.addAll(inline.whereType<Map<Object?, Object?>>().map((record) => record.cast<String, Object?>()).take(maxHdxipRecords));
-          if (inline is List || opened.recordCount == 0) finish();
-        } else {
-          records.add(message);
-          if (records.length >= header!.recordCount) finish();
+          if (inline is List) {
+            for (final record in inline.whereType<Map<Object?, Object?>>().take(maxHdxipRecords)) {
+              _take(batch, batch.received + 1, record.cast());
+            }
+          }
+          if (inline is List || header.recordCount == 0) finish(batch);
         }
+        peer.quiet.start();
       }
     } on TimeoutException {
       // Quiet too long: what arrived is handed over below.
@@ -251,9 +444,7 @@ class _IoHdxipReceiver implements HdxipReceiver {
     } on _LineTooLong {
       return;
     }
-    if (header != null && records.isNotEmpty) {
-      _deliver(HdxipBatch(header: header!, records: records, sender: address, senderPort: port, transport: 'tcp'));
-    }
+    if (peer.batch case final batch? when batch.records.isNotEmpty) _handOver(batch);
   }
 
   @override
@@ -266,8 +457,9 @@ class _IoHdxipReceiver implements HdxipReceiver {
     _udpBatches.clear();
     _udp.close();
     await _tcp.close();
-    for (final socket in [..._connections]) {
-      socket.destroy();
+    _givingWay?.cancel();
+    for (final peer in [..._waiting, ..._tcpPeers]) {
+      peer.socket.destroy();
     }
     await _batches.close();
   }

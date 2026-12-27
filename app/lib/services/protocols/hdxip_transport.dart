@@ -8,7 +8,10 @@ import 'package:halo_core/halo_core.dart';
 
 export 'hdxip_transport_web.dart' if (dart.library.io) 'hdxip_transport_io.dart';
 
-/// One batch a peer sent: its header and its records, in the order sent.
+/// One batch a peer sent: its header and its records, in the order sent. A
+/// batch too large to hold whole comes as several, each with its header.
+///
+/// A record is its ADIF fields alone, as text.
 class HdxipBatch {
   final HdxipHeader header;
   final List<Map<String, Object?>> records;

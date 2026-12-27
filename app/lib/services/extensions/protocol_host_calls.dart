@@ -193,9 +193,9 @@ class ProtocolHostCalls {
   }
 
   /// HDXIP's receiving side on [port], over UDP and TCP at once: each
-  /// batch a peer finishes reaches the extension as one message. With
-  /// `advertise`, the port is announced over mDNS for as long as it is
-  /// open, under the name it gives.
+  /// batch a peer finishes reaches the extension as one message, a long one
+  /// as several. With `advertise`, the port is announced over mDNS for as
+  /// long as it is open, under the name it gives.
   void _listenHdxip(String extensionKey, int port, Map<String, dynamic> params) {
     final advertised = params['advertise'];
     if (advertised != null && (advertised is! Map || advertised['name'] is! String || (advertised['name'] as String).trim().isEmpty)) {

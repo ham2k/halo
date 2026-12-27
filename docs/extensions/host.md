@@ -146,8 +146,13 @@ n1mm.onerror = (e) => host.log(`N1MM: ${e.message}`)
   over UDP and TCP at once, and the app holds the whole exchange: it
   acknowledges each record, waits for the ones missing, and hands you one
   message per batch once the batch is complete, or once its sender has
-  been quiet for 15 seconds, with what arrived. A program asking for
-  contacts is not answered. `group` does nothing for it.
+  been quiet for 15 seconds, with what arrived. A batch of thousands of
+  contacts may come in parts, each a message of its own. What waits for you is
+  reckoned, at five milliseconds of your work for a small contact and more for
+  a large one: past five and a half minutes of it, a program sending over TCP
+  is kept waiting and one sending over UDP goes unanswered, until there is
+  room. A program asking for contacts is not answered. `group` does nothing
+  for it.
 - **`advertise: { name, call? }`** announces an `hdxip` port over mDNS,
   as `_hdxip._udp` and `_hdxip._tcp`, for as long as the listener is open:
   under `name` (`NR0Q-Ham2K`), with the operator's `call`, and the app's
