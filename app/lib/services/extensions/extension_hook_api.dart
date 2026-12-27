@@ -303,6 +303,7 @@ mixin _ExtensionHookApi {
 
   SettingsService? get settings;
   List<ExtensionInfo> get availableExtensions;
+  bool _mayInterpret(String input, String? extensionKey);
   Map<String, dynamic> _attributedCommand(Map<String, dynamic> interpretation, String? extensionKey);
   String _describedByOwner(String describe, String? extensionKey);
   bool get activationIncomplete;
@@ -1170,8 +1171,9 @@ mixin _ExtensionHookApi {
         timeout: execute ? const Duration(seconds: 30) : const Duration(seconds: 2),
       );
       for (final entry in entries) {
-        if (entry['ok'] == true && entry['value'] is Map) {
-          return _attributedCommand(await _withSpotSources((entry['value'] as Map).cast<String, dynamic>()), entry['extensionKey'] as String?);
+        final extensionKey = entry['extensionKey'] as String?;
+        if (entry['ok'] == true && entry['value'] is Map && _mayInterpret(input, extensionKey)) {
+          return _attributedCommand(await _withSpotSources((entry['value'] as Map).cast<String, dynamic>()), extensionKey);
         }
       }
     } on ExtensionHostException catch (e) {

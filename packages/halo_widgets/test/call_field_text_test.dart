@@ -77,6 +77,19 @@ void main() {
     expect(t.callsInField, ['KEY', 'W1AW']);
   });
 
+  test('text that holds a call to log is told from text a command may read', () {
+    for (final calls in ['W1AW', ' w1aw ', 'VE3/W1AW/P', 'W1A?', 'W1AW, K1ABC', 'W1AW,', 'K1ABC//W1AW', 'KI2D//W1AB,W1AC']) {
+      expect(_at(calls, -1).isForTheLog, isTrue, reason: calls);
+    }
+    // Enter logs the whole call of a stack while the other is being typed.
+    for (final unfinished in ['KI2D//1AB', 'K1ABC//W1', 'KN2//KI2D', 'W1AW//', 'W1AW,K1']) {
+      expect(_at(unfinished, -1).isForTheLog, isTrue, reason: unfinished);
+    }
+    for (final other in ['', '//', '//W1AW', '//1AB//W1AW', 'KI2D:SPOT', 'W1AW 599', 'NOTE see qrz.com//W1AW', '14.285', '20M', 'NOTE', 'K1']) {
+      expect(_at(other, -1).isForTheLog, isFalse, reason: other);
+    }
+  });
+
   test('stacking is off while editing an existing QSO', () {
     final t = _at('K1ABC//W1AW', 9, stacking: false);
     expect(t.isStack, isFalse);

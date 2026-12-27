@@ -55,6 +55,13 @@ extensions.
 
 **Rules of the field:**
 
+- **A callsign is a contact.** Enter logs it, so the app passes over your
+  answer to text that is one, or holds one beside others (`W1AW`, `W1A?`,
+  `W1AW,K1ABC`, `W1AW//K1`), and over a later answer to it. Match a word no
+  callsign looks like, or take what looks like one as a parameter
+  (`SAT AO91`). A note key is still yours to match, on its own (`//W1AW`) or
+  as the call under the cursor in a stack: Enter on `K1ABC//W1AW` asks you
+  about `//W1AW`, and takes one `setCallField` for an answer.
 - **Recognized but cannot run here** answers `{ error: "…" }`, never a
   silent null and never a pretend success: an operation-scoped command typed
   into the home screen's search, where no operation is open. The app shows

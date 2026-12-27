@@ -113,6 +113,13 @@ class CallFieldText {
     return segments.expand((segment) => segment.split(',')).map((s) => s.trim().toUpperCase()).where((s) => s.isNotEmpty);
   }
 
+  /// Whether the text is a call to log, or several with some perhaps still
+  /// being typed, and so never an extension's to read as a command of its
+  /// own. A leading "//" is not such text: it asks for a note key, which may
+  /// well be a callsign. Nor is an entry with a space in it, a command's.
+  bool get isForTheLog =>
+      commandStation == null && !call.startsWith('//') && callsInField.any(isLoggableCall) && !callsInField.any((entry) => entry.contains(' '));
+
   /// The single call that's actually relevant right now — the whole field
   /// for a plain callsign, whichever "//"-stacked segment [pickStackedCall]
   /// would pick (new QSOs only), or whichever comma-separated segment the

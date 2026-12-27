@@ -680,7 +680,7 @@ class ExtensionService
         ..addAll(_readBundles);
       engineLoad.attach(host);
       _host!.logs.listen((line) => debugPrint('[extensions] $line'));
-      _host!.interpretationUpdates.listen(_interpretationUpdates.add);
+      _host!.interpretationUpdates.where(_ExtensionCommandGate._isCommandUpdate).listen(_interpretationUpdates.add);
       _host!.timerSuspensions.listen(_noticeTimerSuspension);
       _host!.tlsRootFailures.listen(
         (failure) => ErrorReportingService.report(
