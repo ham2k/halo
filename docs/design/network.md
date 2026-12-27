@@ -113,8 +113,9 @@ Who applies it:
   `requiresAnyDataFileUrl` may name any public https host, for a file the
   operator points it at. A redirect is the server's choice, not the
   extension's: it is followed to any public https host, never the local
-  network or plain http. An `n1mm-history:` address is the app's own and is
-  not judged.
+  network or plain http. An `n1mm-history:` address is the app's own, and
+  stands for N1MM's site: the pages there may lead a download only to that
+  site, over https, and its redirects are judged like any other server's.
 - **A lookup's photo**: which source named it is lost in the merge, so the
   rule is the host's. One that a running extension names in its `domains`
   (a bare `*` does not count, being that extension's consent alone) loads
