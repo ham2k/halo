@@ -384,13 +384,15 @@ class ExtensionInfo with ExtensionSearchable {
 
   /// Whether this extension may change the QSO the operator is composing
   /// (the manifest's `requiresDraftWrite`): `host.updateDraft`, any field,
-  /// the call included. Off by default; a call from an extension without it
-  /// is refused.
+  /// the call included, and a command's `updateQso` and `setTime`. Off by
+  /// default; a call or a command from an extension without it is refused.
   final bool requiresDraftWrite;
 
   /// Whether this extension may log contacts into the operation in front
-  /// on its own (the manifest's `requiresLogWrite`): `host.logQso`. Off by
-  /// default; a call from an extension without it is refused.
+  /// on its own (the manifest's `requiresLogWrite`): `host.logQso`; and, from
+  /// a command, write to the log and its operation: `addQso`,
+  /// `updateOperation`, `markSegment`. Off by default; a call or a command
+  /// from an extension without it is refused.
   final bool requiresLogWrite;
 
   /// Whether this extension may switch the layouts the app's views draw and

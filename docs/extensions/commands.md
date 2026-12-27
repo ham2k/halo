@@ -39,19 +39,20 @@ never arbitrary state:
 
 | Action | Does | Needs |
 | --- | --- | --- |
-| `setVfo`, `setPower`, `swapRadios`, `setAntenna` | tunes the radio, sets its power, trades SO2R's Radio A and Radio B (frequency, mode, Run or S&P, each set's entry, and on two slices of one radio their antennas); `setAntenna` (API 35) is `{ side?: 'tx' \| 'rx', name?, step?: 'next' \| 'prev' }`, the antenna of the set the operator is in among those its wiring reaches on its band: the one named most like `name`, the next or previous one, or with neither the app's picker, answered by the app with what it picked | `setPower`, `swapRadios`, `setAntenna`: `requiresRadioWrite` |
-| `updateQso`, `addQso` | changes the draft contact, adds a record to the log (an event row, `band: 'event'`, is how a note lands on the timeline); a contact `addQso` adds records your extension as where it came from, in place of any `history` it carries, and `updateQso` cannot set `history` | |
-| `updateOperation`, `markSegment` | changes the operation, marks a break | |
+| `setVfo`, `setPower`, `swapRadios`, `setAntenna` | tunes the radio, sets its power, trades SO2R's Radio A and Radio B (frequency, mode, Run or S&P, each set's entry, and on two slices of one radio their antennas); `setAntenna` (API 35) is `{ side?: 'tx' \| 'rx', name?, step?: 'next' \| 'prev' }`, the antenna of the set the operator is in among those its wiring reaches on its band: the one named most like `name`, the next or previous one, or with neither the app's picker, answered by the app with what it picked | `requiresRadioWrite` |
+| `updateQso`, `addQso` | changes the draft contact, adds a record to the log (an event row, `band: 'event'`, is how a note lands on the timeline); a contact `addQso` adds records your extension as where it came from, in place of any `history` it carries, and `updateQso` cannot set `history` | `updateQso`: `requiresDraftWrite`; `addQso`: `requiresLogWrite` |
+| `updateOperation`, `markSegment` | changes the operation, marks a break | `requiresLogWrite` |
 | `setCallField`, `findInLog`, `navigate`, `openSettings` | moves the operator somewhere; `findInLog` with `focus: false` (API 33) opens the Find bar and leaves the keyboard where it is | |
-| `sendSpots`, `autoRespot`, `syncAll`, `setTime` | the app's own actions; `sendSpots` with a `source` posts only to the spot sources whose hook key carries that word (`pota` for `ham2k-pota`), the app's preview names them, and a word no source carries is refused; with `target: 'call'` and a `call` (API 33) it spots the contact being typed under that call, at its frequency and mode | |
+| `sendSpots`, `autoRespot`, `syncAll`, `setTime` | the app's own actions; `sendSpots` with a `source` posts only to the spot sources whose hook key carries that word (`pota` for `ham2k-pota`), the app's preview names them, and a word no source carries is refused; with `target: 'call'` and a `call` (API 33) it spots the contact being typed under that call, at its frequency and mode | `sendSpots`, `autoRespot`: `requiresClusterSpot`; `setTime`: `requiresDraftWrite` |
 | `joinSharedOperation` | (API 33) joins the shared operation a join code names, as `{ code }`, and answers with how it went | the app's own extensions |
 | `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed`, `showKeyer`, `setAudioMuted` | changes the app's own settings; `setOpStyle` (API 19) is `{ opStyle: 'run' \| 'normal' }`, the operating style of the set the operator is in, refused while the operator never tracks styles; `setAudioMuted` (API 35) is `{ muted?: boolean }`, every radio heard through the computer muted or back on, turned the other way when `muted` is left out, answered by the app with what it did | `requiresSettingsWrite` |
 
 A command carrying an action its extension may not run is refused before it
-runs, and the command bar says so. The developer actions (`dev…`,
-`reloadDataFiles`), the app's own upkeep (`updateDataFiles`, `updateApp`,
-`updateExtensions`) and `joinSharedOperation` run only for the app's own
-extensions.
+runs, and the command bar says so. The grants are the
+[manifest's](manifest.md#capabilities), shown to the operator at install. An
+action this table does not list runs only for the app's own extensions: the
+developer's (`dev…`, `reloadDataFiles`) and the app's own upkeep
+(`updateDataFiles`, `updateApp`, `updateExtensions`).
 
 **Rules of the field:**
 

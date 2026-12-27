@@ -221,15 +221,15 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get canControlRadio => 'your radio, antenna switches and rotators, to control them and to transmit — tuning, power, cw, voice memories, ptt, antennas and headings';
 	@override String get canCommandRadioRaw => 'your radio, to send it any command in its own protocol — including ones that transmit or change its settings';
 	@override String get canReadCluster => 'the dx cluster, logged in as you, to read what it sends';
-	@override String get canSpotCluster => 'the dx cluster, logged in as you, to post spots in your name';
-	@override String get canCommandCluster => 'the dx cluster, logged in as you, to send it any command in your name';
+	@override String get canSpotCluster => 'the dx cluster, logged in as you, and your other spotting services, to post spots in your name';
+	@override String get canCommandCluster => 'the dx cluster, logged in as you, to send it any command in your name, and your other spotting services, to post spots';
 	@override String get canSetUserAgent => 'identify itself to servers under its own name';
 	@override String get canChangeSettings => 'your settings, to change any of them, through its commands or on its own; through its commands, developer mode and experiments too';
 	@override String get canControlLayouts => 'your layouts, to switch between them, bring a panel to the front, and add layouts of its own';
 	@override String get canControlTheme => 'the app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs';
 	@override String get canDownloadAnyUrl => 'data files from any web address, such as one you give it';
 	@override String get canChangeDraft => 'the contact you are logging, to change any of its fields, the call included, as you type';
-	@override String get canLogQsos => 'your log, to add contacts to the operation you are in, on its own';
+	@override String get canLogQsos => 'your log, to add contacts to the operation you are in, on its own, and to change that operation';
 	@override String get canCapture => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do';
 	@override String get noCapabilities => 'it asks for nothing outside the app.';
 	@override String get sandboxNote => 'extensions run sandboxed: no access to your files, and no network beyond what is listed here.';
@@ -1332,6 +1332,9 @@ class _Translations$extensionService$qrp extends Translations$extensionService$e
 	@override String get commandFailed => 'the command failed to run';
 	@override String commandMayNotChangeSettings({required Object name}) => '${name} can’t change settings: it didn’t ask to at install';
 	@override String commandMayNotControlRadio({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install';
+	@override String commandMayNotChangeDraft({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install';
+	@override String commandMayNotWriteLog({required Object name}) => '${name} can’t write to your log: it didn’t ask to at install';
+	@override String commandMayNotSpot({required Object name}) => '${name} can’t post spots in your name: it didn’t ask to at install';
 	@override String commandDeveloperOnly({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands';
 	@override String changedSetting({required Object name, required Object setting, required Object value}) => '${name} set ${setting} to ${value}';
 	@override String switchedLayout({required Object name, required Object layout}) => '${name} switched to the ${layout} layout';
@@ -6688,15 +6691,15 @@ extension on TranslationsQrp {
 			'extensionsPanel.canControlRadio' => 'your radio, antenna switches and rotators, to control them and to transmit — tuning, power, cw, voice memories, ptt, antennas and headings',
 			'extensionsPanel.canCommandRadioRaw' => 'your radio, to send it any command in its own protocol — including ones that transmit or change its settings',
 			'extensionsPanel.canReadCluster' => 'the dx cluster, logged in as you, to read what it sends',
-			'extensionsPanel.canSpotCluster' => 'the dx cluster, logged in as you, to post spots in your name',
-			'extensionsPanel.canCommandCluster' => 'the dx cluster, logged in as you, to send it any command in your name',
+			'extensionsPanel.canSpotCluster' => 'the dx cluster, logged in as you, and your other spotting services, to post spots in your name',
+			'extensionsPanel.canCommandCluster' => 'the dx cluster, logged in as you, to send it any command in your name, and your other spotting services, to post spots',
 			'extensionsPanel.canSetUserAgent' => 'identify itself to servers under its own name',
 			'extensionsPanel.canChangeSettings' => 'your settings, to change any of them, through its commands or on its own; through its commands, developer mode and experiments too',
 			'extensionsPanel.canControlLayouts' => 'your layouts, to switch between them, bring a panel to the front, and add layouts of its own',
 			'extensionsPanel.canControlTheme' => 'the app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'the contact you are logging, to change any of its fields, the call included, as you type',
-			'extensionsPanel.canLogQsos' => 'your log, to add contacts to the operation you are in, on its own',
+			'extensionsPanel.canLogQsos' => 'your log, to add contacts to the operation you are in, on its own, and to change that operation',
 			'extensionsPanel.canCapture' => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'it asks for nothing outside the app.',
 			'extensionsPanel.sandboxNote' => 'extensions run sandboxed: no access to your files, and no network beyond what is listed here.',
@@ -10047,6 +10050,9 @@ extension on TranslationsQrp {
 			'extensionService.commandFailed' => 'the command failed to run',
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
+			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install',
+			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} can’t write to your log: it didn’t ask to at install',
+			'extensionService.commandMayNotSpot' => ({required Object name}) => '${name} can’t post spots in your name: it didn’t ask to at install',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands',
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} set ${setting} to ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
@@ -10191,11 +10197,11 @@ extension on TranslationsQrp {
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} qso', other: '${count} qsos', ), 
 			'switchAccounts.operationCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} operation', other: '${count} operations', ), 
 			'qsonImport.title' => 'import qson operation',
+			_ => null,
+		} ?? switch (path) {
 			'qsonImport.description' => 'create a new operation from a qson file, as developer mode exports one here or in polo.',
 			'qsonImport.importing' => ({required Object filename}) => 'importing ${filename}…',
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'could not import ${filename}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.pickerFailed' => ({required Object error}) => 'could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not utf-8 text, so it is not a qson file',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a json file, so it is not a qson file',

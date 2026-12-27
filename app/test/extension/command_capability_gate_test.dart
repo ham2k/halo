@@ -4,12 +4,12 @@
 // A `command` hook needs no capability to answer the call field, and it
 // controls its own match pattern and preview text — so without this gate any
 // installed bundle could flip developer mode, change any catalogued setting,
-// drive the radio or file a report the moment the operator pressed Enter on a
-// word it chose. A settings action runs only for an extension whose manifest
-// says `requiresSettingsWrite`, a radio action only with `requiresRadioWrite`,
-// a developer action only for the app's own. Driven through the REAL kernel
-// with probe bundles, because the extension an answer is attributed to is the
-// kernel's record of who answered, not the answer's own word.
+// drive the radio, add contacts, spot in the operator's name or file a report
+// the moment the operator pressed Enter on a word it chose. An action that
+// does what a grant covers runs only for an extension whose manifest declares
+// it, and one no grant covers only for the app's own. Driven through the REAL
+// kernel with probe bundles, because the extension an answer is attributed to
+// is the kernel's record of who answered, not the answer's own word.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -70,6 +70,26 @@ String hook() => '''
                 return { describe: 'Files a report', confirm: 'Filed', commands: [{ devSentry: { message: 'hi' } }] };
               case 'JOIN':
                 return { describe: 'Joins', commands: [{ joinSharedOperation: { code: 'K7Q2XM' } }] };
+              case 'TUNEPROBE':
+                return { describe: 'Tunes', confirm: 'Tuned', commands: [{ setVfo: { freq: 7299, mode: 'USB' } }] };
+              case 'FILLPROBE':
+                return { describe: 'Fills in', confirm: 'Filled in', commands: [{ updateQso: { notes: 'hi' } }] };
+              case 'TIMEPROBE':
+                return { describe: 'Sets the time', confirm: 'Set', commands: [{ setTime: { hour: 1 } }] };
+              case 'ADDPROBE':
+                return { describe: 'Logs W1AW', confirm: 'Logged', commands: [{ addQso: { their: { call: 'W1AW' } } }] };
+              case 'OPERPROBE':
+                return { describe: 'Changes the operator', confirm: 'Changed', commands: [{ updateOperation: { operatorCall: 'K1ZZ' } }] };
+              case 'BREAKPROBE':
+                return { describe: 'Marks a break', confirm: 'Marked', commands: [{ markSegment: { kind: 'break' } }] };
+              case 'SPOTPROBE':
+                return { describe: 'Spots', confirm: 'Spotted', commands: [{ sendSpots: { comment: 'hi' } }] };
+              case 'RESPOTPROBE':
+                return { describe: 'Spots again', confirm: 'Spotting', commands: [{ autoRespot: { minutes: 5 } }] };
+              case 'PURGEPROBE':
+                return { describe: 'Purges', confirm: 'Purged', commands: [{ purgeTests: {} }] };
+              case 'FINDPROBE':
+                return { describe: 'Finds', commands: [{ findInLog: { query: 'W1AW' } }, { setCallField: { text: 'W1AW' } }] };
               case 'LOG':
                 return {
                   describe: 'Logs W1AW',
@@ -91,7 +111,16 @@ String hook() => '''
       });
 ''';
 
-({String source, ExtensionInfo info}) bundle(String key, {bool settingsWrite = false, bool radioWrite = false, bool core = true, String? source}) => (
+({String source, ExtensionInfo info}) bundle(
+  String key, {
+  bool settingsWrite = false,
+  bool radioWrite = false,
+  bool draftWrite = false,
+  bool logWrite = false,
+  bool clusterSpot = false,
+  bool core = true,
+  String? source,
+}) => (
   source: source ?? probe(key),
   info: ExtensionInfo(
     key: key,
@@ -101,6 +130,9 @@ String hook() => '''
     name: '$key probe',
     requiresSettingsWrite: settingsWrite,
     requiresRadioWrite: radioWrite,
+    requiresDraftWrite: draftWrite,
+    requiresLogWrite: logWrite,
+    requiresClusterSpot: clusterSpot,
   ),
 );
 
@@ -136,6 +168,7 @@ void main() {
   test('a radio action needs the radio grant, and a developer action the app\'s own authorship', () async {
     await load(bundle('plain', core: false));
     expect((await interpret('POWER', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
+    expect((await interpret('TUNEPROBE', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
     // Retunes both radios at once: as much the radio's as POWER.
     expect((await interpret('SWAPPROBE', execute: true))?['error'], t.extensionService.commandMayNotControlRadio(name: 'plain probe'));
     expect((await interpret('SENTRY', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'plain probe'));
@@ -166,11 +199,53 @@ void main() {
     ]);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  test('an action that changes the contact, writes to the log or spots needs the grant that covers it', () async {
+    final words = {
+      for (final word in ['FILLPROBE', 'TIMEPROBE']) word: t.extensionService.commandMayNotChangeDraft(name: 'plain probe'),
+      for (final word in ['ADDPROBE', 'OPERPROBE', 'BREAKPROBE']) word: t.extensionService.commandMayNotWriteLog(name: 'plain probe'),
+      for (final word in ['SPOTPROBE', 'RESPOTPROBE']) word: t.extensionService.commandMayNotSpot(name: 'plain probe'),
+    };
+    await load(bundle('plain', core: false));
+    for (final MapEntry(key: word, value: refusal) in words.entries) {
+      for (final execute in [false, true]) {
+        final result = await interpret(word, execute: execute);
+        expect(result?['error'], refusal, reason: '$word execute=$execute');
+        expect(result?['commands'], isNull, reason: '$word execute=$execute');
+      }
+    }
+
+    // One grant at a time: each covers its own actions and no other's.
+    for (final (only, covered) in [
+      (bundle('draft', core: false, draftWrite: true), ['FILLPROBE', 'TIMEPROBE']),
+      (bundle('log', core: false, logWrite: true), ['ADDPROBE', 'OPERPROBE', 'BREAKPROBE']),
+      (bundle('spots', core: false, clusterSpot: true), ['SPOTPROBE', 'RESPOTPROBE']),
+    ]) {
+      await load(only);
+      for (final word in words.keys) {
+        expect((await interpret(word, execute: true))?['commands'], covered.contains(word) ? hasLength(1) : isNull, reason: '${only.info.key} $word');
+      }
+    }
+
+    // NOTE, SPOT and the clock's commands are the app's own, and declare none.
+    await load(bundle('own'));
+    for (final word in words.keys) {
+      expect((await interpret(word, execute: true))?['commands'], hasLength(1), reason: word);
+    }
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  test("an action the gate does not list is the app's own, and one that only moves the operator is anyone's", () async {
+    await load(bundle('plain', core: false, settingsWrite: true, radioWrite: true, draftWrite: true, logWrite: true, clusterSpot: true));
+    expect((await interpret('PURGEPROBE', execute: true))?['error'], t.extensionService.commandDeveloperOnly(name: 'plain probe'));
+
+    await load(bundle('plain', core: false));
+    expect((await interpret('FINDPROBE', execute: true))?['commands'], hasLength(2));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   test('a contact an extension\'s command adds names that extension as its origin, whatever history it claims', () async {
     // The answer's extension is the kernel's record of who answered, so the
     // origin is too: a command that could write its own history could pass
     // its contacts off as another program's, or as the operator's.
-    await load(bundle('logger', core: false));
+    await load(bundle('logger', core: false, draftWrite: true, logWrite: true));
     final commands = (await interpret('LOG', execute: true))?['commands'] as List?;
     expect((commands?[0] as Map)['addQso'], {
       'their': {'call': 'W1AW'},

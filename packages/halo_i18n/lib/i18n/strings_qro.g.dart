@@ -221,15 +221,15 @@ class _Translations$extensionsPanel$qro extends Translations$extensionsPanel$en 
 	@override String get canControlRadio => 'YOUR RADIO, ANTENNA SWITCHES AND ROTATORS, TO CONTROL THEM AND TO TRANSMIT — TUNING, POWER, CW, VOICE MEMORIES, PTT, ANTENNAS AND HEADINGS';
 	@override String get canCommandRadioRaw => 'YOUR RADIO, TO SEND IT ANY COMMAND IN ITS OWN PROTOCOL — INCLUDING ONES THAT TRANSMIT OR CHANGE ITS SETTINGS';
 	@override String get canReadCluster => 'THE DX CLUSTER, LOGGED IN AS YOU, TO READ WHAT IT SENDS';
-	@override String get canSpotCluster => 'THE DX CLUSTER, LOGGED IN AS YOU, TO POST SPOTS IN YOUR NAME';
-	@override String get canCommandCluster => 'THE DX CLUSTER, LOGGED IN AS YOU, TO SEND IT ANY COMMAND IN YOUR NAME';
+	@override String get canSpotCluster => 'THE DX CLUSTER, LOGGED IN AS YOU, AND YOUR OTHER SPOTTING SERVICES, TO POST SPOTS IN YOUR NAME';
+	@override String get canCommandCluster => 'THE DX CLUSTER, LOGGED IN AS YOU, TO SEND IT ANY COMMAND IN YOUR NAME, AND YOUR OTHER SPOTTING SERVICES, TO POST SPOTS';
 	@override String get canSetUserAgent => 'IDENTIFY ITSELF TO SERVERS UNDER ITS OWN NAME';
 	@override String get canChangeSettings => 'YOUR SETTINGS, TO CHANGE ANY OF THEM, THROUGH ITS COMMANDS OR ON ITS OWN; THROUGH ITS COMMANDS, DEVELOPER MODE AND EXPERIMENTS TOO';
 	@override String get canControlLayouts => 'YOUR LAYOUTS, TO SWITCH BETWEEN THEM, BRING A PANEL TO THE FRONT, AND ADD LAYOUTS OF ITS OWN';
 	@override String get canControlTheme => 'THE APP\'S COLORS, TO CHANGE THEM OVER YOURS IN A VIEW, A LAYOUT OR A PANEL, FOR AS LONG AS IT RUNS';
 	@override String get canDownloadAnyUrl => 'DATA FILES FROM ANY WEB ADDRESS, SUCH AS ONE YOU GIVE IT';
 	@override String get canChangeDraft => 'THE CONTACT YOU ARE LOGGING, TO CHANGE ANY OF ITS FIELDS, THE CALL INCLUDED, AS YOU TYPE';
-	@override String get canLogQsos => 'YOUR LOG, TO ADD CONTACTS TO THE OPERATION YOU ARE IN, ON ITS OWN';
+	@override String get canLogQsos => 'YOUR LOG, TO ADD CONTACTS TO THE OPERATION YOU ARE IN, ON ITS OWN, AND TO CHANGE THAT OPERATION';
 	@override String get canCapture => 'YOUR CAPTURED QSOS, TO ADD CONTACTS OTHER PROGRAMS LOG, WHICH JOIN THE OPERATION RECEIVING THEM, AND CHANGE OR DELETE THEM AS THOSE PROGRAMS DO';
 	@override String get noCapabilities => 'IT ASKS FOR NOTHING OUTSIDE THE APP.';
 	@override String get sandboxNote => 'EXTENSIONS RUN SANDBOXED: NO ACCESS TO YOUR FILES, AND NO NETWORK BEYOND WHAT IS LISTED HERE.';
@@ -1332,6 +1332,9 @@ class _Translations$extensionService$qro extends Translations$extensionService$e
 	@override String get commandFailed => 'THE COMMAND FAILED TO RUN';
 	@override String commandMayNotChangeSettings({required Object name}) => '${name} CAN’T CHANGE SETTINGS: IT DIDN’T ASK TO AT INSTALL';
 	@override String commandMayNotControlRadio({required Object name}) => '${name} CAN’T CONTROL THE RADIO: IT DIDN’T ASK TO AT INSTALL';
+	@override String commandMayNotChangeDraft({required Object name}) => '${name} CAN’T CHANGE THE CONTACT YOU ARE LOGGING: IT DIDN’T ASK TO AT INSTALL';
+	@override String commandMayNotWriteLog({required Object name}) => '${name} CAN’T WRITE TO YOUR LOG: IT DIDN’T ASK TO AT INSTALL';
+	@override String commandMayNotSpot({required Object name}) => '${name} CAN’T POST SPOTS IN YOUR NAME: IT DIDN’T ASK TO AT INSTALL';
 	@override String commandDeveloperOnly({required Object name}) => '${name} CAN’T RUN THAT: IT’S ONE OF THE APP’S OWN DEVELOPER COMMANDS';
 	@override String changedSetting({required Object name, required Object setting, required Object value}) => '${name} SET ${setting} TO ${value}';
 	@override String switchedLayout({required Object name, required Object layout}) => '${name} SWITCHED TO THE ${layout} LAYOUT';
@@ -6688,15 +6691,15 @@ extension on TranslationsQro {
 			'extensionsPanel.canControlRadio' => 'YOUR RADIO, ANTENNA SWITCHES AND ROTATORS, TO CONTROL THEM AND TO TRANSMIT — TUNING, POWER, CW, VOICE MEMORIES, PTT, ANTENNAS AND HEADINGS',
 			'extensionsPanel.canCommandRadioRaw' => 'YOUR RADIO, TO SEND IT ANY COMMAND IN ITS OWN PROTOCOL — INCLUDING ONES THAT TRANSMIT OR CHANGE ITS SETTINGS',
 			'extensionsPanel.canReadCluster' => 'THE DX CLUSTER, LOGGED IN AS YOU, TO READ WHAT IT SENDS',
-			'extensionsPanel.canSpotCluster' => 'THE DX CLUSTER, LOGGED IN AS YOU, TO POST SPOTS IN YOUR NAME',
-			'extensionsPanel.canCommandCluster' => 'THE DX CLUSTER, LOGGED IN AS YOU, TO SEND IT ANY COMMAND IN YOUR NAME',
+			'extensionsPanel.canSpotCluster' => 'THE DX CLUSTER, LOGGED IN AS YOU, AND YOUR OTHER SPOTTING SERVICES, TO POST SPOTS IN YOUR NAME',
+			'extensionsPanel.canCommandCluster' => 'THE DX CLUSTER, LOGGED IN AS YOU, TO SEND IT ANY COMMAND IN YOUR NAME, AND YOUR OTHER SPOTTING SERVICES, TO POST SPOTS',
 			'extensionsPanel.canSetUserAgent' => 'IDENTIFY ITSELF TO SERVERS UNDER ITS OWN NAME',
 			'extensionsPanel.canChangeSettings' => 'YOUR SETTINGS, TO CHANGE ANY OF THEM, THROUGH ITS COMMANDS OR ON ITS OWN; THROUGH ITS COMMANDS, DEVELOPER MODE AND EXPERIMENTS TOO',
 			'extensionsPanel.canControlLayouts' => 'YOUR LAYOUTS, TO SWITCH BETWEEN THEM, BRING A PANEL TO THE FRONT, AND ADD LAYOUTS OF ITS OWN',
 			'extensionsPanel.canControlTheme' => 'THE APP\'S COLORS, TO CHANGE THEM OVER YOURS IN A VIEW, A LAYOUT OR A PANEL, FOR AS LONG AS IT RUNS',
 			'extensionsPanel.canDownloadAnyUrl' => 'DATA FILES FROM ANY WEB ADDRESS, SUCH AS ONE YOU GIVE IT',
 			'extensionsPanel.canChangeDraft' => 'THE CONTACT YOU ARE LOGGING, TO CHANGE ANY OF ITS FIELDS, THE CALL INCLUDED, AS YOU TYPE',
-			'extensionsPanel.canLogQsos' => 'YOUR LOG, TO ADD CONTACTS TO THE OPERATION YOU ARE IN, ON ITS OWN',
+			'extensionsPanel.canLogQsos' => 'YOUR LOG, TO ADD CONTACTS TO THE OPERATION YOU ARE IN, ON ITS OWN, AND TO CHANGE THAT OPERATION',
 			'extensionsPanel.canCapture' => 'YOUR CAPTURED QSOS, TO ADD CONTACTS OTHER PROGRAMS LOG, WHICH JOIN THE OPERATION RECEIVING THEM, AND CHANGE OR DELETE THEM AS THOSE PROGRAMS DO',
 			'extensionsPanel.noCapabilities' => 'IT ASKS FOR NOTHING OUTSIDE THE APP.',
 			'extensionsPanel.sandboxNote' => 'EXTENSIONS RUN SANDBOXED: NO ACCESS TO YOUR FILES, AND NO NETWORK BEYOND WHAT IS LISTED HERE.',
@@ -10047,6 +10050,9 @@ extension on TranslationsQro {
 			'extensionService.commandFailed' => 'THE COMMAND FAILED TO RUN',
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} CAN’T CHANGE SETTINGS: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} CAN’T CONTROL THE RADIO: IT DIDN’T ASK TO AT INSTALL',
+			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} CAN’T CHANGE THE CONTACT YOU ARE LOGGING: IT DIDN’T ASK TO AT INSTALL',
+			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} CAN’T WRITE TO YOUR LOG: IT DIDN’T ASK TO AT INSTALL',
+			'extensionService.commandMayNotSpot' => ({required Object name}) => '${name} CAN’T POST SPOTS IN YOUR NAME: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} CAN’T RUN THAT: IT’S ONE OF THE APP’S OWN DEVELOPER COMMANDS',
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} SET ${setting} TO ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} SWITCHED TO THE ${layout} LAYOUT',
@@ -10191,11 +10197,11 @@ extension on TranslationsQro {
 			'switchAccounts.qsoCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} QSO', other: '${count} QSOS', ), 
 			'switchAccounts.operationCount' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qro'))(count, one: '${count} OPERATION', other: '${count} OPERATIONS', ), 
 			'qsonImport.title' => 'IMPORT QSON OPERATION',
+			_ => null,
+		} ?? switch (path) {
 			'qsonImport.description' => 'CREATE A NEW OPERATION FROM A QSON FILE, AS DEVELOPER MODE EXPORTS ONE HERE OR IN POLO.',
 			'qsonImport.importing' => ({required Object filename}) => 'IMPORTING ${filename}…',
 			'qsonImport.failed' => ({required Object filename, required Object error}) => 'COULD NOT IMPORT ${filename}: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'qsonImport.pickerFailed' => ({required Object error}) => 'COULD NOT OPEN A FILE TO IMPORT: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} IS NOT UTF-8 TEXT, SO IT IS NOT A QSON FILE',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} IS NOT A JSON FILE, SO IT IS NOT A QSON FILE',

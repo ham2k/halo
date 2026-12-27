@@ -3651,7 +3651,8 @@ export interface ExtensionManifest {
   /// `host.setRadio()`, `host.setRadioConnection()`,
   /// `host.setRadioSpectrum()` — and transmit with them: `host.sendRadioCw()`,
   /// `host.playRadioVoice()`, `host.setRadioPtt()` and
-  /// `host.stopRadioTransmit()`. Implies `requiresRadioRead`, since a command
+  /// `host.stopRadioTransmit()`; and from its `command` hooks, `setVfo` and
+  /// the other radio actions. Implies `requiresRadioRead`, since a command
   /// answers with the radio's state.
   requiresRadioWrite?: boolean
   /// Declares this extension's bundle may send the operator's radios any
@@ -3665,7 +3666,8 @@ export interface ExtensionManifest {
   /// these logs the operator in to the node the operator picked. Extension
   /// API 10.
   requiresClusterRead?: boolean
-  /// Also `host.clusterPostSpot()`: spots posted in the operator's name.
+  /// Also `host.clusterPostSpot()`, and the `sendSpots` and `autoRespot`
+  /// actions of its `command` hooks: spots posted in the operator's name.
   /// Implies `requiresClusterRead`.
   requiresClusterSpot?: boolean
   /// Also `host.clusterSend()`: any command, in the operator's name.
@@ -3680,11 +3682,14 @@ export interface ExtensionManifest {
   requiresSettingsWrite?: boolean
   /// Declares this extension may change the QSO the operator is composing
   /// with `host.updateDraft`: any field, the call included, while the
-  /// operator types. Shown to the operator at install. Extension API 22.
+  /// operator types; and with the `updateQso` and `setTime` actions of its
+  /// `command` hooks. Shown to the operator at install. Extension API 22.
   requiresDraftWrite?: boolean
   /// Declares this extension may log contacts into the operation in front
-  /// with `host.logQso`, on its own, as the operator's Log button does.
-  /// Shown to the operator at install. Extension API 35.
+  /// with `host.logQso`, on its own, as the operator's Log button does; and
+  /// write to the log and its operation with the `addQso`, `updateOperation`
+  /// and `markSegment` actions of its `command` hooks. Shown to the operator
+  /// at install. Extension API 35.
   requiresLogWrite?: boolean
   /// Declares this extension may switch the layouts the app's views draw,
   /// bring a panel to the front, and read layouts and write its own, with
