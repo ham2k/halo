@@ -155,12 +155,62 @@ void main() {
       final request = await client.get('127.0.0.1', server.port, '/');
       final response = await request.close();
       expect(response.statusCode, HttpStatus.badRequest);
+      expect(response.persistentConnection, isFalse, reason: 'its connection would hold a socket');
 
       // And the server still accepts a real peer afterwards.
       final acceptedFuture = server.connections.first;
       final link = await dialPeerLink('127.0.0.1', server.port);
       addTearDown(link.close);
       expect(await acceptedFuture, isA<PeerLink>());
+    });
+
+    test('a refused request ends with its answer, whatever it said was still to come', () async {
+      // Or its connection holds a socket for as long as its host cares.
+      final socket = await Socket.connect('127.0.0.1', server.port);
+      addTearDown(socket.destroy);
+      socket.write('POST / HTTP/1.1\r\nHost: peer\r\nContent-Length: 1000\r\n\r\n');
+      expect(await utf8.decoder.bind(socket).join().timeout(const Duration(seconds: 20)), contains('400'));
+    });
+
+    const upgrade = 'Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n';
+
+    test('a request that cannot be read is refused too', () async {
+      // A header given twice throws where it is read, and so does an address
+      // that does not parse: a request left there keeps its connection.
+      for (final (target, headers) in [
+        ('/', 'Host: peer\r\nUpgrade: websocket\r\n'),
+        ('/', 'Host: peer\r\nOrigin: a\r\nOrigin: b\r\n'),
+        ('/', 'Host: peer\r\nSec-WebSocket-Extensions: a\r\nSec-WebSocket-Extensions: b\r\n'),
+        ('/', 'Host: [\r\n'),
+        ('${WebSocketPeerLinkServer.mediaPath}?ticket=%FF', 'Host: peer\r\n'),
+        ('/?ticket=%FF', 'Host: peer#\r\n'),
+      ]) {
+        final socket = await Socket.connect('127.0.0.1', server.port);
+        addTearDown(socket.destroy);
+        socket.write('GET $target HTTP/1.1\r\n$upgrade$headers\r\n');
+        final answer = await utf8.decoder.bind(socket).join().timeout(const Duration(seconds: 20), onTimeout: () => 'none');
+        expect(answer, contains('400'), reason: '$target $headers');
+      }
+    });
+
+    test('a request that goes wrong later is not left without an answer', () async {
+      final server = await bindPeerLinkServer(requestTimeout: const Duration(milliseconds: 100));
+      addTearDown(server.close);
+      final link = server.connections.first;
+      final socket = await Socket.connect('127.0.0.1', server.port);
+      addTearDown(socket.destroy);
+      // dart:io's own upgrade throws on this window size. One that agrees to
+      // no compression need not read it, and a link is an answer too.
+      socket.write('GET / HTTP/1.1\r\nHost: peer\r\n${upgrade}Sec-WebSocket-Extensions: permessage-deflate; server_max_window_bits=09\r\n\r\n');
+      await Future.any([link, socket.drain<void>()]).timeout(const Duration(seconds: 20));
+    });
+
+    test('a connection that asks for nothing is closed', () async {
+      final server = await bindPeerLinkServer(requestTimeout: const Duration(milliseconds: 100));
+      addTearDown(server.close);
+      final socket = await Socket.connect('127.0.0.1', server.port);
+      addTearDown(socket.destroy);
+      await socket.drain<void>().timeout(const Duration(seconds: 20));
     });
 
     test('a message sent immediately before close still reaches the far side', () async {
@@ -199,6 +249,7 @@ void main() {
         ..set('origin', 'http://evil.example');
       final response = await request.close();
       expect(response.statusCode, HttpStatus.forbidden);
+      expect(response.persistentConnection, isFalse);
     });
   });
 

@@ -16,11 +16,13 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/peer/peer_beacon_types.dart';
 import 'package:ham2k_logger/services/peer/peer_service.dart';
 
+import '../support/fake_clock.dart';
 import '../support/peer_network_fakes.dart';
 import '../support/wait_for.dart';
 
@@ -918,5 +920,246 @@ void main() {
     // And back: the same pair resumes syncing with no prompt and no redial.
     await deviceB.service.setOpenOperation(op);
     await waitFor('the sync to resume', () => deviceA.service.peers['device-b']?.session?.state == PeerSessionState.live);
+  });
+
+  // Any host on the network can open links, or announce devices for this one
+  // to dial, and the app has few sockets to spare: at a few hundred, its
+  // radios and clusters cannot connect either.
+  group('links to devices not paired with this one', () {
+    late _Device host;
+    late FakeHost stranger;
+
+    /// [body] on a fake clock with [host] up: what these tests ask is which
+    /// links a timer left standing. Between two steps of that clock the real
+    /// event loop takes a turn, which `runOnFakeClock` does not give it: a
+    /// session that closes waits for `StreamSubscription.cancel`, whose future
+    /// no fake zone completes.
+    void onTheAir(String description, Future<void> Function() body) => test(description, () async {
+      followFakeClock();
+      final clock = FakeAsync();
+      var done = false;
+      final finished =
+          clock
+              .run((_) async {
+                host = _Device('device-m', 'Laptop', lan.host(address: '10.0.1.7'));
+                stranger = lan.host();
+                try {
+                  await host.service.setEnabled(true);
+                  await body();
+                } finally {
+                  await host.dispose();
+                }
+              })
+              .whenComplete(() => done = true)
+            ..ignore();
+      while (!done) {
+        if (clock.elapsed > const Duration(minutes: 5)) fail('still running after ${clock.elapsed} of fake time');
+        clock.elapse(const Duration(milliseconds: 10));
+        await Future<void>.delayed(Duration.zero);
+      }
+      await finished;
+    });
+
+    /// A link the stranger opens, or [from] another host, saying hello as
+    /// [deviceId] unless null.
+    Future<PeerLink> open(String? deviceId, {String? deviceTag, FakeHost? from}) async {
+      final link = await (from ?? stranger).network.dial('10.0.1.7', host.service.linkServerPort!);
+      if (deviceId != null) link.send(PeerMessage.hello(deviceId: deviceId, deviceName: 'Visitor', deviceTag: deviceTag).encode());
+      return link;
+    }
+
+    /// [count] of them, each saying hello under a name of its own, and each
+    /// from a host of its own unless all come [from] one.
+    Future<List<PeerLink>> crowd(String name, {int count = 72, String? Function(int i)? deviceTag, FakeHost? from}) async {
+      final links = [for (var i = 0; i < count; i++) await open('$name-$i', deviceTag: deviceTag?.call(i), from: from ?? lan.host())];
+      await waitFor('the last to be heard', () => host.service.peers['$name-${count - 1}']?.session != null);
+      return links;
+    }
+
+    /// [deviceId] on the air, to be dialled at [port] of the stranger or of
+    /// the host at [address].
+    void announce(String deviceId, int port, {String? address, bool leaving = false}) => lan.sendRaw(
+      utf8.encode(jsonEncode(PeerBeacon(deviceId: deviceId, deviceName: 'Visitor', port: port, leaving: leaving).toJson())),
+      port: fakeBeaconPort,
+      from: address ?? stranger.address,
+    );
+
+    bool Function() isUp(PeerLink link) {
+      var up = true;
+      unawaited(link.closed.then((_) => up = false));
+      return () => up;
+    }
+
+    int held() => host.service.peers.values.where((runtime) => runtime.session != null).length;
+
+    /// Shares an operation from [host] and gives each device in [members] a
+    /// row, at the status and level it names. The operation's id.
+    Future<String> sharedWith(Map<String, (String, String)> members) async {
+      final op = await host.operations.create(stationCall: 'KI2D', userTitle: 'Park');
+      final shared = SharedOperationsRepository(host.db);
+      await shared.put(SharedOperationsCompanion.insert(uuid: op.uuid, role: 'owner', state: 'shared', learnedFrom: 'lofi'));
+      for (final MapEntry(key: deviceTag, value: (status, level)) in members.entries) {
+        await shared.putMember(op.uuid, {'deviceTag': deviceTag, 'status': status, 'level': level}, synced: true);
+      }
+      return op.uuid;
+    }
+
+    onTheAir('one that never says hello is closed, and one that does waits for the operator', () async {
+      final up = isUp(await open('visitor'));
+      await (await open(null)).closed;
+      await Future<void>.delayed(const Duration(minutes: 1));
+      expect(up(), isTrue);
+      expect(host.service.peers['visitor']?.session?.state, PeerSessionState.needsPairing);
+    });
+
+    onTheAir('one that says hello keeps its link while its own operator decides', () async {
+      // Trusted here, not yet there: nothing more is said until that operator
+      // answers, however long it takes.
+      await host.service.trust.trust('visitor', name: 'Visitor');
+      final up = isUp(await open('visitor'));
+      await Future<void>.delayed(const Duration(minutes: 1));
+      expect(up(), isTrue);
+    });
+
+    onTheAir('no more than 64 are up at once, and it is the oldest that gives way', () async {
+      final up = [for (final link in await crowd('visitor')) isUp(link)];
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect([for (final isUp in up) isUp()], [for (var i = 0; i < 72; i++) i >= 8]);
+      expect(held(), 64);
+    });
+
+    onTheAir('no more than 8 of them to one address, and only those give way', () async {
+      final before = isUp(await open('neighbour', from: lan.host()));
+      final up = [for (final link in await crowd('visitor', count: 12, from: stranger)) isUp(link)];
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect([for (final isUp in up) isUp()], [for (var i = 0; i < 12; i++) i >= 4]);
+      expect((before(), held()), (true, 9));
+    });
+
+    onTheAir('a member of a shared operation is one of them, and gives way after the rest', () async {
+      await sharedWith({for (var i = 0; i < 72; i++) 'tag-$i': i.isEven ? ('pending', 'watch') : ('active', 'log')});
+      final last = isUp((await crowd('member', deviceTag: (i) => 'tag-$i')).last);
+      expect(host.service.peers['member-71']?.session?.admitted, isTrue);
+      expect(held(), 64);
+      await crowd('visitor');
+      expect(held(), 64);
+      expect(last(), isTrue);
+    });
+
+    onTheAir('a member that is paired after all is one of them no more', () async {
+      // Its state reads connected before and after.
+      await sharedWith({'tag': ('active', 'log'), for (var i = 0; i < 72; i++) 'tag-$i': ('active', 'log')});
+      final member = await open('member', deviceTag: 'tag');
+      final up = isUp(member);
+      await waitFor('the member', () => host.service.peers['member']?.session?.admitted ?? false);
+      host.service.requestLink('member');
+      member.send(PeerMessage.trusted().encode());
+      await waitFor('the pair', () => host.service.peers['member']!.session!.established);
+      await crowd('other', deviceTag: (i) => 'tag-$i');
+      expect((up(), held()), (true, 65));
+    });
+
+    onTheAir('a paired device gets in however many are up, and none of them pushes it out', () async {
+      await host.service.trust.trust('friend', name: 'Friend');
+      await crowd('early');
+
+      final friend = await open('friend');
+      friend.send(PeerMessage.trusted().encode());
+      await waitFor('the pair', () => host.service.peers['friend']?.session?.established ?? false);
+      final up = isUp(friend);
+      await crowd('late');
+      await crowd('beside it', count: 12, from: stranger);
+      expect(up(), isTrue);
+    });
+
+    onTheAir('one the operator tapped Link on stays up, whoever else comes', () async {
+      final up = isUp(await open('visitor'));
+      await waitFor('the visitor', () => host.service.peers['visitor']?.session != null);
+      host.service.requestLink('visitor');
+      await crowd('other');
+      await crowd('beside it', count: 12, from: stranger);
+      expect(up(), isTrue);
+    });
+
+    onTheAir('one dialled from its beacon is held to the same', () async {
+      for (var i = 0; i < 72; i++) {
+        final other = lan.host();
+        final server = await other.network.bindLinkServer();
+        announce('visitor-$i', server.port, address: other.address);
+      }
+      await waitFor('all to be dialled', () => lan.linksDialled == 72);
+      expect(held(), 64);
+      await waitFor('the silent ones to be closed', () => held() == 0);
+    });
+
+    onTheAir('16 are dialled at once, 4 of them at one address, beside the devices the operator linked', () async {
+      await host.service.trust.trust('zz-friend', name: 'Friend');
+      await host.service.refreshLinkedDevices();
+      announce('zz-friend', 5000);
+      await waitFor('its first dial to fail', () => host.service.peers['zz-friend']?.failures == 1);
+      announce('zz-friend', 5000, leaving: true);
+      await waitFor('it to leave', () => host.service.peers.isEmpty);
+
+      final answered = Completer<void>();
+      host.host.dialsHeld = answered.future;
+      final server = await stranger.network.bindLinkServer();
+      Future<int> underWay() async {
+        await Future<void>.delayed(const Duration(seconds: 5));
+        return host.host.dialsUnderWay;
+      }
+
+      for (var i = 0; i < 40; i++) {
+        announce('visitor-$i', 5000);
+        // One device that keeps moving is dialled anew each time.
+        announce('visitor', 6000 + i);
+      }
+      announce('latecomer', server.port);
+      expect(await underWay(), 4);
+      for (var i = 0; i < 40; i++) {
+        announce('other-$i', 5000, address: '10.0.2.$i');
+        announce('visitor', 5000, address: '10.0.3.$i');
+      }
+      expect(await underWay(), 16);
+      for (var i = 0; i < 40; i++) {
+        announce('zz-friend', 5000, address: '10.0.4.$i');
+        if (i.isOdd) announce('zz-friend', 5000, leaving: true);
+      }
+      expect(await underWay(), 17);
+
+      answered.complete();
+      await waitFor('one that found no room to be dialled after all', () => host.service.peers['latecomer']?.session != null);
+    });
+
+    onTheAir('one closed before it was paired is redialled later each time, and soon again once paired', () async {
+      Future<void> dialledAndClosed() async {
+        final server = await stranger.network.bindLinkServer();
+        final dialled = lan.linksDialled;
+        announce('visitor', server.port);
+        await waitFor('the dial', () => lan.linksDialled > dialled);
+        await waitFor('the close', () => held() == 0);
+      }
+
+      await dialledAndClosed();
+      await dialledAndClosed();
+      expect(host.service.peers['visitor']!.failures, 2);
+
+      await host.service.trust.trust('visitor', name: 'Visitor');
+      final server = await stranger.network.bindLinkServer();
+      server.connections.listen((link) {
+        link.send(PeerMessage.hello(deviceId: 'visitor', deviceName: 'Visitor').encode());
+        link.send(PeerMessage.trusted().encode());
+      });
+      announce('visitor', server.port);
+      await waitFor('the pair', () => host.service.peers['visitor']!.session?.established ?? false);
+      expect(host.service.peers['visitor']!.failures, 0);
+
+      // Its next links are closed before they establish, as a duplicate of
+      // one it still holds would be.
+      await host.service.refreshLinkedDevices();
+      await host.service.peers['visitor']!.session!.close();
+      await dialledAndClosed();
+      await dialledAndClosed();
+      expect(host.service.peers['visitor']!.failures, 1);
+    });
   });
 }

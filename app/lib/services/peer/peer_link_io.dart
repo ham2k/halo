@@ -45,12 +45,14 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
   WebSocketPeerLinkServer._(this._server, this._controller, this._mediaController) {
     _server.listen(
       (request) async {
+        // However a request goes wrong, its connection ends: one left
+        // unanswered would keep it for good.
+        request.response.deadline = _server.idleTimeout;
+        if (!_canBeRead(request)) return _refuse(request, HttpStatus.badRequest);
         if (!WebSocketTransformer.isUpgradeRequest(request)) {
           // Something that isn't a peer — a browser, a port scanner. Answer
           // plainly rather than hanging the connection open.
-          request.response.statusCode = HttpStatus.badRequest;
-          unawaited(request.response.close());
-          return;
+          return _refuse(request, HttpStatus.badRequest);
         }
         // A web page the operator merely VISITS is outside this feature's
         // threat model, and `ws://` is not subject to CORS — so a page could
@@ -59,9 +61,7 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
         // never does, which makes its presence a reliable "not a peer".
         if (request.headers.value('origin') != null) {
           debugPrint('[peer] refused an upgrade carrying an Origin header (a browser, not a peer)');
-          request.response.statusCode = HttpStatus.forbidden;
-          unawaited(request.response.close());
-          return;
+          return _refuse(request, HttpStatus.forbidden);
         }
         // Read BEFORE the upgrade: the request is consumed by it.
         final isMedia = request.uri.path == mediaPath;
@@ -71,9 +71,7 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
         // is refused here rather than accepted and dropped later — an open
         // socket nobody owns is a socket nobody closes.
         if (isMedia && ticket.isEmpty) {
-          request.response.statusCode = HttpStatus.forbidden;
-          unawaited(request.response.close());
-          return;
+          return _refuse(request, HttpStatus.forbidden);
         }
         try {
           final socket = await WebSocketTransformer.upgrade(request);
@@ -120,6 +118,36 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
     if (!_mediaController.isClosed) await _mediaController.close();
     await _server.close(force: true);
   }
+
+  /// Whether what is read of [request] can be: a header given twice throws
+  /// where it is read, and so does an address that does not parse.
+  static bool _canBeRead(HttpRequest request) {
+    try {
+      WebSocketTransformer.isUpgradeRequest(request);
+      request.headers
+        ..value('origin')
+        ..value('sec-websocket-extensions');
+      request.uri.queryParameters;
+      // This one has the `Host` header in it. dart:io's upgrade reads it once
+      // the socket is no longer the server's to close.
+      request.requestedUri;
+      return true;
+    } catch (e) {
+      debugPrint('[peer] refused a request that cannot be read: $e');
+      return false;
+    }
+  }
+
+  /// Answers a request that is no peer's, and ends its connection: left open
+  /// for another request, or for the body this one announced, each would hold
+  /// a socket.
+  static void _refuse(HttpRequest request, int status) {
+    unawaited(request.listen(null).cancel());
+    request.response
+      ..statusCode = status
+      ..persistentConnection = false;
+    unawaited(request.response.close());
+  }
 }
 
 /// Binds a link listener on all interfaces, letting the OS pick the port.
@@ -132,8 +160,12 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
 /// A top-level function rather than a static on the class, matching
 /// [dialPeerLink]: the class is now an interface ([PeerLinkServer]), and a
 /// static factory on the implementation cannot be swapped for a fake.
-Future<PeerLinkServer> bindPeerLinkServer({int port = 0}) async {
+///
+/// A connection that asks for nothing is closed after [requestTimeout], or up
+/// to twice that.
+Future<PeerLinkServer> bindPeerLinkServer({int port = 0, Duration requestTimeout = const Duration(seconds: 10)}) async {
   final server = await HttpServer.bind(InternetAddress.anyIPv4, port, shared: false);
+  server.idleTimeout = requestTimeout;
   return WebSocketPeerLinkServer._(server, StreamController<PeerLink>.broadcast(), StreamController<PeerMediaConnection>.broadcast());
 }
 

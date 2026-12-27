@@ -1110,7 +1110,9 @@ class PeerSession {
   }
 
   void _setState(PeerSessionState next) {
-    if (_state == next) return;
+    // Closed and refused are final: a handler still waiting on the database
+    // when the link went must not make a dead session look open.
+    if (_state == next || _state == PeerSessionState.closed || _state == PeerSessionState.refused) return;
     _state = next;
     onChanged?.call(this);
   }

@@ -39,6 +39,24 @@ const _announceInterval = Duration(seconds: 3);
 /// worth, so one dropped datagram never drops a peer off the list.
 const _beaconTimeout = Duration(seconds: 15);
 
+/// How many LAN links may be up at once to devices not paired with this one,
+/// in all and to one address. Any host on the network can open links, or
+/// announce itself and be dialled, under as many names as it likes, and each
+/// takes a socket. One of them gives way to a new one, never the new one to
+/// them: a paired device is told from the rest only by its hello.
+const _maxStrangers = 64;
+const _maxStrangersPerAddress = 8;
+
+/// How many dials may be under way at once, in all and to one address, beside
+/// those to devices the operator linked or asked for. Each takes a socket too,
+/// for seconds if nothing answers.
+const _maxStrangerDials = 16;
+const _maxStrangerDialsPerAddress = 4;
+
+/// How long a LAN link may stay open with no hello on it. A device says hello
+/// the moment its link is up.
+const _helloTimeout = Duration(seconds: 10);
+
 const _reconnectCap = Duration(seconds: 30);
 
 /// Events per sync batch on a BLE link, against the LAN default of 200.
@@ -200,6 +218,15 @@ class PeerService extends ChangeNotifier {
   /// They belong to no [PeerRuntime] until `hello` arrives, so nothing else
   /// holds them — see [_stop].
   final Set<PeerSession> _unidentifiedSessions = {};
+
+  /// The sessions counted against [_maxStrangers], oldest first, each with
+  /// what closes it if its device never says hello.
+  final Map<PeerSession, Timer> _strangers = {};
+
+  /// The dials under way: the ids of the devices the operator linked or asked
+  /// for, and for all others the addresses, which [_maxStrangerDials] counts.
+  final Set<String> _ownDials = {};
+  final List<String> _strangerDials = [];
   Map<String, PeerRuntime> get peers => Map.unmodifiable(_peers);
 
   /// The devices this operator has linked (the trust store's rows), cached so
@@ -1123,11 +1150,20 @@ class PeerService extends ChangeNotifier {
     // inflating the backoff against a peer we simply have not heard announce
     // yet — the real beacon replaces this and dialling resumes.
     if (runtime.beacon.address == null || runtime.beacon.port == 0) return;
-    final attempt = ++runtime.attemptSeq;
     final beacon = runtime.beacon;
+    final address = beacon.address!;
+    // One of its own for a device the operator linked, not one for each
+    // address it is announced at: anyone can announce its id.
+    final own = (runtime.linkRequested || runtime.joinWanted || _linkedDeviceIds.contains(peerId)) && _ownDials.add(peerId);
+    if (!own) {
+      final toAddress = _strangerDials.where((other) => other == address).length;
+      if (_strangerDials.length >= _maxStrangerDials || toAddress >= _maxStrangerDialsPerAddress) return _scheduleRetry(runtime);
+      _strangerDials.add(address);
+    }
+    final attempt = ++runtime.attemptSeq;
 
     try {
-      final link = await network.dial(beacon.address!, beacon.port);
+      final link = await network.dial(address, beacon.port).whenComplete(() => own ? _ownDials.remove(peerId) : _strangerDials.remove(address));
       // Superseded while the dial was in flight — a teardown, a revoke, or a
       // newer beacon. Closing the link we just opened is the only way it
       // gets released.
@@ -1144,7 +1180,10 @@ class PeerService extends ChangeNotifier {
         return;
       }
       _attach(runtime, link);
-      runtime.failures = 0;
+      // A paired device is dialled again soon however often it comes to that:
+      // a far side that still holds a link this one lost closes each new one
+      // as a duplicate.
+      if (_linkedDeviceIds.contains(peerId)) runtime.failures = 0;
     } catch (e) {
       if (attempt != runtime.attemptSeq) return;
       runtime.failures++;
@@ -1217,6 +1256,9 @@ class PeerService extends ChangeNotifier {
         if (deviceId != null) onEphemeral?.call(deviceId, message);
       },
       onEstablished: (session) {
+        // Here, not on a change of state: one admitted before it was paired
+        // has none now.
+        _strangers.remove(session)?.cancel();
         onSessionEstablished?.call(session);
         final peer = session.peer;
         if (peer == null) return;
@@ -1252,13 +1294,41 @@ class PeerService extends ChangeNotifier {
     } else {
       _unidentifiedSessions.add(session);
     }
+    // Not BLE, which has no address: a radio allows only a few links.
+    if (link.remoteAddress != null) _countStranger(session);
     unawaited(session.start());
     notifyListeners();
+  }
+
+  /// Counts [session] against [_maxStrangers] until the two devices turn out
+  /// to be paired, and closes it if the far one says no hello.
+  void _countStranger(PeerSession session) {
+    final all = _strangers.keys;
+    final toAddress = all.where((other) => other.link.remoteAddress == session.link.remoteAddress);
+    final tooMany = toAddress.length >= _maxStrangersPerAddress
+        ? toAddress
+        : all.length >= _maxStrangers
+        ? all
+        : const <PeerSession>[];
+    if (tooMany.isNotEmpty) {
+      debugPrint('[peer] ${tooMany.length} links are up to devices not paired with this one: dropping one');
+      // The oldest of the ones that matter least: a device this side trusts
+      // waits only on the far operator, whom a Link may just have asked, and
+      // one with a part in an operation here takes its log.
+      int standing(PeerSession other) => other.localTrusts ? 2 : (other.admitted ? 1 : 0);
+      unawaited(tooMany.reduce((least, other) => standing(other) < standing(least) ? other : least).close());
+    }
+    _strangers[session] = Timer(_helloTimeout, () {
+      // Read only now: a hello from a device trusted here changes no state
+      // until that device's own operator answers.
+      if (session.peer == null) unawaited(session.close());
+    });
   }
 
   void _onSessionChanged(PeerSession session) {
     final peer = session.peer;
     if (peer != null) _unidentifiedSessions.remove(session);
+    if (session.state == PeerSessionState.closed || session.state == PeerSessionState.refused) _strangers.remove(session)?.cancel();
     debugPrint(
       '[peer] ${peer?.deviceId ?? 'unidentified'} → ${session.state.name}'
       '${session.refusedReason == null ? '' : ' (${session.refusedReason})'}',
@@ -1281,6 +1351,10 @@ class PeerService extends ChangeNotifier {
         unawaited(session.close());
         return;
       }
+      // Not once a dial connects, unless the device is paired: one the far
+      // side has no room for would be back every two seconds, and take
+      // another's place there each time.
+      if (session.established || session.admitted) runtime.failures = 0;
       // By the id the hello gave, which is the one the operator tapped Link
       // on only if this runtime carries the request: a dialled address that
       // answers as some other device gets no trust from that tap.

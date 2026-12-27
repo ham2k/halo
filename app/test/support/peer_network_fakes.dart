@@ -166,6 +166,13 @@ class FakeHost {
   /// the transport (anything else).
   Object? dialFailure;
 
+  /// While set, a dial FROM this host connects only once this completes: the
+  /// device it goes to takes the connection and is slow to answer.
+  Future<void>? dialsHeld;
+
+  /// Dials from this host that have yet to connect or fail.
+  int dialsUnderWay = 0;
+
   /// When set, media links dialled FROM this host leave from this address
   /// rather than [address]: a device on two networks whose connections to a
   /// peer leave by another interface than its beacons and its session.
@@ -213,6 +220,12 @@ class _FakePeerNetwork implements PeerNetwork {
   @override
   Future<PeerLink> dial(String address, int port, {String? mediaTicket}) async {
     if (host.dialFailure case final failure?) throw failure;
+    host.dialsUnderWay++;
+    try {
+      if (host.dialsHeld case final held?) await held;
+    } finally {
+      host.dialsUnderWay--;
+    }
     final server = host.lan._linkServers['$address:$port'];
     // Nothing listening answers the way a dial to a peer that has left does:
     // an exception, not a link that never delivers.

@@ -1250,6 +1250,21 @@ void main() {
       expect(await deviceB.qsos.watchForOperation(op).first, hasLength(1));
     });
 
+    test('a session closed while it looks up who said hello stays closed', () async {
+      final links = _LinkPair();
+      final session = deviceA.session(links.a, null);
+      await session.start();
+      links.b.send(PeerMessage.hello(deviceId: 'device-b', deviceName: 'Phone').encode());
+      while (session.peer == null) {
+        await Future<void>.value();
+      }
+      expect(session.state, PeerSessionState.handshaking, reason: 'the trust store has yet to answer');
+
+      await session.close();
+      await settle();
+      expect(session.state, PeerSessionState.closed);
+    });
+
     test('closing one side takes the other down too', () async {
       final (sessionA, sessionB, _) = await pairedSessions();
       await sessionA.close();

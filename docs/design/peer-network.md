@@ -29,6 +29,15 @@ app.
   has heard it for 30 s with no link from it. A pair left with two links
   keeps the one each end filed first; if the ends chose differently both
   close, and the lower id's retry comes first.
+- **Any host on the network can open a link**, or announce itself and be
+  dialled. So a link with no `hello` on it after 10 s is closed, and devices
+  not paired with this one hold 64 at most between them, 8 of them to one
+  address. The oldest gives way to a new one: members of a shared operation
+  after the rest, and a device this operator linked, whose own has yet to
+  agree, last. Beside the devices the operator linked or asked to join, 16 are
+  dialled at once, 4 of them at one address. One whose link is closed is
+  redialled later each time, unless it is paired or a shared operation admits
+  it.
 - **The log travels** from each device's outbox (`PeerOutbox`), pulled by
   each peer from its own cursor.
 - **A batch that will not apply** drops the session, and the reconnect
