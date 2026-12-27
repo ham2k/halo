@@ -458,7 +458,10 @@ String themedPanelHtml(String html, HaloTokens tokens) {
   return '${html.substring(0, doctype)}$style${html.substring(doctype)}';
 }
 
-final _doctype = RegExp(r'\uFEFF?(?:\s|<!--[\s\S]*?-->|<\?xml[^>]*>)*<!doctype[^>]*>', caseSensitive: false);
+// A comment ends at its first `-->` and can run no further: one that could,
+// next to another, splits the run between them every way there is before the
+// match fails.
+final _doctype = RegExp(r'\uFEFF?(?:\s|<!--(?:(?!-->)[\s\S])*?-->|<\?xml[^>]*>)*<!doctype[^>]*>', caseSensitive: false);
 
 /// An extension's HTML, in a web view that is deliberately not a browser.
 ///

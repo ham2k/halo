@@ -243,21 +243,28 @@ void main() {
       expect(themedPanelHtml('<!DOCTYPE html><html><body>hi</body></html>', _nightTokens), startsWith('<!DOCTYPE html><style>:root{'));
       expect(themedPanelHtml('\n<!doctype html>\n<p>hi</p>', _nightTokens), startsWith('\n<!doctype html><style>:root{'));
       expect(themedPanelHtml('<p><!doctype html></p>', _nightTokens), startsWith('<style>'), reason: 'only one the document opens with');
+      expect(
+        themedPanelHtml('<!-- a --><p><!-- b --><!doctype html></p>', _nightTokens),
+        startsWith('<style>'),
+        reason: 'an element between two comments is no comment',
+      );
       for (final prolog in ['\uFEFF', '<?xml version="1.0"?>\n', '<!-- licence -->\n', '<!-- a -->\n<!-- b -->']) {
         final html = '$prolog<!DOCTYPE html><p>hi</p>';
         expect(themedPanelHtml(html, _nightTokens), startsWith('$prolog<!DOCTYPE html><style>'), reason: 'after ${prolog.trim()}');
       }
     });
 
-    // A whitespace run matched by a repeated `\s+` splits every way there is
-    // before the match fails, and the engine's backtracking limit then answers
-    // no doctype: the right answer, after tens of seconds of a stalled build.
-    // Only the time tells the two apart.
-    test('reads an indented document with no doctype at once', () {
-      final html = '${' ' * 40}\n${' ' * 40}<div>hi</div>';
-      final watch = Stopwatch()..start();
-      expect(themedPanelHtml(html, _nightTokens), startsWith('<style>'));
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
-    });
+    // A whitespace run matched by a repeated `\s+`, or a run of comments that
+    // may each go on into the next, splits every way there is before the match
+    // fails, and the engine's backtracking limit then answers no doctype: the
+    // right answer, after tens of seconds of a stalled build. Only the time
+    // tells the two apart.
+    for (final (what, prolog) in [('an indented document', '${' ' * 40}\n${' ' * 40}'), ('a document that opens with many comments', '<!-- a -->' * 40)]) {
+      test('reads $what and no doctype at once', () {
+        final watch = Stopwatch()..start();
+        expect(themedPanelHtml('$prolog<div>hi</div>', _nightTokens), startsWith('<style>'));
+        expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      });
+    }
   });
 }
