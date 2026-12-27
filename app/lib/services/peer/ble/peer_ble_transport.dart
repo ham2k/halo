@@ -666,6 +666,10 @@ class PeerBleLink implements PeerLink {
   @override
   Future<void> close() => _close(drain: true);
 
+  /// Nothing to raise: `BleFrameConduit` holds every device to one size.
+  @override
+  void expectLarge() {}
+
   /// Closes a link that is already dead — dropped, silent, or failing its
   /// sends — at once: nothing queued on it is going anywhere, and until the
   /// close it would go on taking sends as if it were alive.

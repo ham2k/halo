@@ -260,7 +260,11 @@ class PeerMessage {
   /// A null is always ignorable: the caller drops the message rather than
   /// tearing the session down, so one corrupt frame (or a newer peer's
   /// unknown message type) never costs a working link.
-  static PeerMessage? decode(List<int> bytes) {
+  ///
+  /// So is one of more than [maxValues] values: an empty object is two
+  /// characters, and many times that in memory once decoded.
+  static PeerMessage? decode(List<int> bytes, {int? maxValues}) {
+    if (maxValues != null && _holdsMoreThan(maxValues, bytes)) return null;
     final Object? decoded;
     try {
       decoded = jsonDecode(utf8.decode(bytes));
@@ -272,6 +276,16 @@ class PeerMessage {
     final type = fields.remove('t');
     if (type is! String || type.isEmpty) return null;
     return PeerMessage(type, fields);
+  }
+
+  /// Every value but the outermost comes after a comma or an opening
+  /// bracket. One inside a text counts too.
+  static bool _holdsMoreThan(int values, List<int> bytes) {
+    var held = 0;
+    for (final byte in bytes) {
+      if ((byte == 0x2c || byte == 0x5b || byte == 0x7b) && ++held > values) return true;
+    }
+    return false;
   }
 
   static PeerMessage hello({

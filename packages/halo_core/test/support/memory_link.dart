@@ -36,6 +36,11 @@ class MemoryLink implements PeerLink {
   /// Everything this side puts on the wire, decoded.
   final sent = <PeerMessage>[];
 
+  bool expectsLarge = false;
+
+  @override
+  void expectLarge() => expectsLarge = true;
+
   @override
   String? get remoteAddress => null;
 

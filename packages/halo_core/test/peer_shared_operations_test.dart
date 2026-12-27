@@ -290,6 +290,15 @@ void main() {
       expect(links.a.sent.where((m) => m.type == PeerMessageType.catchUp), isNotEmpty);
     });
 
+    test('a link is told of large messages once its device has a row, at any status, and not before', () async {
+      // Records it logged before it left are asked for too.
+      final (_, links) = await handDriven(owner, deviceTag: _otherDevice, accountTag: _strangerAccount);
+      expect(links.a.expectsLarge, isFalse);
+      await owner.member(op, _otherDevice, status: 'left');
+      await settle();
+      expect(links.a.expectsLarge, isTrue);
+    });
+
     test('a catch-up cut off by a membership change is asked for again from the cursor once admitted again', () async {
       // The peer's live pushes go on from where it last sent: applied over
       // a gap, they would move the cursor past contacts never taken here.

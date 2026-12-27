@@ -443,6 +443,9 @@ class _FakeLink implements PeerLink {
   Future<void> get closed => _closedCompleter.future;
 
   @override
+  void expectLarge() {}
+
+  @override
   Future<void> close() async {
     if (_isClosed) {
       await _closedCompleter.future;

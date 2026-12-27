@@ -51,6 +51,14 @@ class _MemoryLink implements PeerLink {
   /// rather than adding a second listener to the receiver.
   void Function(List<int> message)? onSend;
 
+  bool expectsLarge = false;
+
+  @override
+  void expectLarge() => expectsLarge = true;
+
+  /// The session has not asked for the next message yet.
+  bool get held => _controller.isPaused;
+
   @override
   Stream<List<int>> get inbound => _controller.stream;
 
@@ -76,6 +84,25 @@ class _MemoryLink implements PeerLink {
     await _controller.close();
     // A real socket closing tells the far side too.
     if (!peer._isClosed) unawaited(peer.close());
+  }
+}
+
+/// Answers nothing about a peer until [gate] is done.
+class _HeldAdmission extends PeerAdmission {
+  _HeldAdmission(super.db);
+
+  Completer<void> gate = Completer();
+
+  @override
+  Future<PeerOperationAccess> access(PeerHello peer, String operationUuid, {required String? localAccountTag, required bool confirmed}) async {
+    await gate.future;
+    return super.access(peer, operationUuid, localAccountTag: localAccountTag, confirmed: confirmed);
+  }
+
+  @override
+  Future<bool> admitsWithoutPairing(PeerHello peer, {required String? localAccountTag}) async {
+    await gate.future;
+    return super.admitsWithoutPairing(peer, localAccountTag: localAccountTag);
   }
 }
 
@@ -108,6 +135,7 @@ class _Device {
     PeerLink link,
     String? sharing, {
     List<String> capabilities = const [],
+    PeerAdmission? admission,
     void Function(PeerSession, PeerMessage)? onEphemeral,
     void Function(PeerSession)? onEstablished,
   }) => PeerSession(
@@ -117,6 +145,7 @@ class _Device {
     sharedOperationUuid: sharing,
     localAccountTag: accountTag,
     localCapabilities: capabilities,
+    admission: admission,
     outbox: outbox,
     cursors: cursors,
     trust: trust,
@@ -261,6 +290,94 @@ void main() {
       await settle();
       expect(sessionA2.state, PeerSessionState.live);
       expect(sessionB2.state, PeerSessionState.live);
+    });
+
+    test('a link is told of large messages once the pair is mutual, before the log is asked for', () async {
+      // A transport takes only small ones until then, and what a catch-up
+      // brings back can be large.
+      final op = await deviceA.operations.create(stationCall: 'KI2D');
+      final links = _LinkPair();
+      final toldWhenAsking = <bool>[];
+      links.b.onSend = (message) {
+        if (PeerMessage.decode(message)?.type == PeerMessageType.catchUp) toldWhenAsking.add(links.b.expectsLarge);
+      };
+      final sessionA = deviceA.session(links.a, op.uuid);
+      final sessionB = deviceB.session(links.b, null);
+      await sessionA.start();
+      await sessionB.start();
+      await settle();
+      expect((links.a.expectsLarge, links.b.expectsLarge), (false, false));
+
+      await sessionB.acceptPairing();
+      await settle();
+      expect((links.a.expectsLarge, links.b.expectsLarge), (false, false), reason: "one operator's yes is not the other's");
+
+      await sessionA.acceptPairing();
+      await settle();
+      expect((links.a.expectsLarge, links.b.expectsLarge), (true, true));
+      expect(toldWhenAsking, [true]);
+    });
+
+    test('the next message of a device not paired with this one is read once the last is handled', () async {
+      // Anything nearby can open a link, and send faster than a database
+      // answers for as long as it likes.
+      final links = _LinkPair();
+      final admission = _HeldAdmission(deviceB.db);
+      final session = deviceB.session(links.b, null, admission: admission);
+      await session.start();
+      links.a.send(PeerMessage.hello(deviceId: 'device-a', deviceName: 'Laptop').encode());
+      await settle();
+      expect(links.b.held, isTrue);
+
+      admission.gate.complete();
+      await settle();
+      expect(links.b.held, isFalse);
+      expect(session.state, PeerSessionState.needsPairing);
+    });
+
+    test("a paired device's position waits for nothing it sent before", () async {
+      await deviceB.trust.trust('device-a', name: 'Laptop');
+      final links = _LinkPair();
+      final admission = _HeldAdmission(deviceB.db)..gate.complete();
+      final seen = <PeerMessage>[];
+      final session = deviceB.session(links.b, null, admission: admission, onEphemeral: (_, message) => seen.add(message));
+      await session.start();
+      links.a.send(PeerMessage.hello(deviceId: 'device-a', deviceName: 'Laptop').encode());
+      links.a.send(PeerMessage.trusted().encode());
+      await settle();
+      expect(session.established, isTrue);
+
+      admission.gate = Completer();
+      links.a.send(PeerMessage.sharing('operation-1').encode());
+      links.a.send(PeerMessage.position(latitude: 40, longitude: -74, atMillis: 1).encode());
+      await settle();
+      expect(seen, hasLength(1));
+      admission.gate.complete();
+    });
+
+    test('a message that decodes to far more than any real one is ignored', () async {
+      // An empty object is two characters, and a hundred bytes of memory.
+      List<int> holding(int objects, PeerMessage message) => PeerMessage(message.type, {...message.fields, 'x': List.filled(objects, const {})}).encode();
+      await deviceB.trust.trust('device-a', name: 'Laptop');
+      final links = _LinkPair();
+      final seen = <PeerMessage>[];
+      final session = deviceB.session(links.b, null, onEphemeral: (_, message) => seen.add(message));
+      await session.start();
+      final hello = PeerMessage.hello(deviceId: 'device-a', deviceName: 'Laptop');
+      links.a.send(holding(20000, hello));
+      await settle();
+      expect(session.peer, isNull);
+
+      links.a.send(hello.encode());
+      links.a.send(PeerMessage.trusted().encode());
+      await settle();
+      final position = PeerMessage.position(latitude: 40, longitude: -74, atMillis: 1);
+      links.a.send(holding(20000, position));
+      await settle();
+      expect(seen, hasLength(1), reason: 'a batch of records holds as many');
+      links.a.send(holding(300000, position));
+      await settle();
+      expect(seen, hasLength(1));
     });
 
     test('a declined pairing refuses the far side rather than leaving it hanging', () async {

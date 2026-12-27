@@ -29,6 +29,11 @@ abstract class PeerLink {
   /// Idempotent.
   Future<void> close();
 
+  /// A log may cross from here on, so the far end's messages can be large.
+  /// Until then a transport may hold it to small ones, since anything nearby
+  /// can open a link. Idempotent.
+  void expectLarge();
+
   /// The IP address at the far end, or null for a transport that has none
   /// (BLE). For a link this side dialled, the address it dialled; for one it
   /// accepted, the address the connection came from. Anything else a peer

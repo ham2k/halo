@@ -21,7 +21,15 @@ app.
   grants the multicast entitlement case by case.
 - **Links** are WebSocket over TCP, on a port the OS picks, published in the
   beacon (`peer_link_io.dart`). BLE is a second transport with its own
-  discovery (`peer_ble_transport.dart`).
+  discovery (`peer_ble_transport.dart`). Any host on the network can open a
+  link, and a message is held in memory until it is whole. So a link is
+  dropped when one runs past 256 KiB, or past 16 MiB once a log may cross
+  (`PeerLink.expectLarge`): with a paired device, or one with a part in a
+  shared operation held here. None is compressed, and one that holds far more
+  values than any real one is ignored. The next message of a device that is
+  not paired is read once the last is handled. A link that has ended lets go
+  of its socket within 10 s, whatever its far end has not read. Over BLE,
+  1 MiB is the limit for every device.
 - **Every device links to every other**, and the one with the lower device id
   dials. The higher id dials too: at once a device its operator taps Link
   on (that tap is also this side's Allow, recorded once the far side has

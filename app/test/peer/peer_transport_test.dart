@@ -28,6 +28,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:fake_async/fake_async.dart';
@@ -35,10 +36,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/peer/peer_beacon_io.dart';
 import 'package:ham2k_logger/services/peer/peer_beacon_types.dart';
+import 'package:ham2k_logger/services/peer/peer_capped_socket_io.dart';
 import 'package:ham2k_logger/services/peer/peer_link_io.dart';
 import 'package:ham2k_logger/services/peer/peer_link_types.dart';
 
 import '../support/peer_network_fakes.dart';
+import '../support/wait_for.dart';
 
 void main() {
   group('PeerLinkServer + dialPeerLink', () {
@@ -181,6 +184,216 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       expect(received, ['refuse']);
+    });
+
+    /// A socket that has asked [server] for a link by hand.
+    Future<Socket> askForLink({String? extensions}) async {
+      final socket = await Socket.connect('127.0.0.1', server.port);
+      addTearDown(socket.destroy);
+      socket.done.ignore();
+      socket.write(
+        'GET / HTTP/1.1\r\nHost: peer\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n'
+        '${extensions == null ? '' : 'Sec-WebSocket-Extensions: $extensions\r\n'}'
+        'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${base64.encode(List<int>.filled(16, 0))}\r\n\r\n',
+      );
+      return socket;
+    }
+
+    /// A frame of [length] zeros as a client sends it: the opcode, with the
+    /// bit that says it ends its message or without, the length, a mask of
+    /// zeros and the payload.
+    Uint8List frameOf(int length, {required int opcode}) {
+      final frame = Uint8List(14 + length);
+      ByteData.sublistView(frame)
+        ..setUint8(0, opcode)
+        ..setUint8(1, 0xff)
+        ..setUint64(2, length);
+      return frame;
+    }
+
+    // dart:io holds a message until the last of it is in, so one that never
+    // ends takes all the memory there is. Nothing has said hello by then:
+    // any host on the network can send it.
+    group('a message past the cap drops the link, unheard:', () {
+      const mebibyte = 1024 * 1024;
+      const tooLargeAtFirst = peerMaxSmallMessageBytes + mebibyte;
+
+      /// What [accepted] delivered until it closed.
+      Future<List<int>> heardUntilClosed(PeerLink accepted) async {
+        final heard = <int>[];
+        accepted.inbound.listen((message) => heard.add(message.length));
+        await accepted.closed.timeout(const Duration(seconds: 10));
+        return heard;
+      }
+
+      for (final (which, large, tooLarge) in [('at first', false, tooLargeAtFirst), ('once large ones are expected', true, peerMaxMessageBytes + mebibyte)]) {
+        test('sent whole, $which', () async {
+          final acceptedFuture = server.connections.first;
+          final client = await dialPeerLink('127.0.0.1', server.port);
+          addTearDown(client.close);
+          final accepted = await acceptedFuture;
+          if (large) accepted.expectLarge();
+          final heard = heardUntilClosed(accepted);
+          // A small one first: the read that ends it holds much of the next,
+          // which counts all the same.
+          client.send(utf8.encode('hello'));
+          client.send(Uint8List(tooLarge));
+          expect(await heard, [5]);
+        });
+      }
+
+      test('split into frames that are each small', () async {
+        final acceptedFuture = server.connections.first;
+        final socket = await askForLink();
+        socket.listen((_) {}, onError: (Object _) {});
+        final heard = heardUntilClosed(await acceptedFuture);
+        const frame = 64 * 1024;
+        for (var i = 0; i < tooLargeAtFirst ~/ frame; i++) {
+          // A binary frame, then its continuations, none of them the last.
+          socket.add(frameOf(frame, opcode: i == 0 ? 2 : 0));
+        }
+        expect(await heard, isEmpty);
+      });
+
+      test('sent by a device this one dialled', () async {
+        final host = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => host.close(force: true));
+        host.listen((request) async => (await WebSocketTransformer.upgrade(request)).add(Uint8List(tooLargeAtFirst)));
+        expect(await heardUntilClosed(await dialPeerLink('127.0.0.1', host.port)), isEmpty);
+      });
+    });
+
+    for (final (which, large, cap) in [('at first', false, peerMaxSmallMessageBytes), ('once large ones are expected', true, peerMaxMessageBytes)]) {
+      test('messages under the cap keep coming $which, however much they add up to', () async {
+        final acceptedFuture = server.connections.first;
+        final client = await dialPeerLink('127.0.0.1', server.port);
+        addTearDown(client.close);
+        final accepted = await acceptedFuture;
+        if (large) accepted.expectLarge();
+        final sizes = [cap * 7 ~/ 8, 5, cap ~/ 2, cap ~/ 2, cap * 7 ~/ 8];
+        final heard = accepted.inbound.map((message) => message.length).take(sizes.length).toList();
+        for (final size in sizes) {
+          client.send(Uint8List(size));
+        }
+        expect(await heard.timeout(const Duration(seconds: 10)), sizes);
+      });
+    }
+
+    test('the first frame of a shared screen may be large', () async {
+      const frame = peerMaxSmallMessageBytes * 8;
+      final frames = server.mediaConnections.first.then((media) => media.link.send(Uint8List(frame)));
+      final dialled = await dialPeerLink('127.0.0.1', server.port, mediaTicket: 'ticket');
+      addTearDown(dialled.close);
+      await frames;
+      expect((await dialled.inbound.first.timeout(const Duration(seconds: 10))).length, frame);
+    });
+
+    test('what a listener that pauses has not asked for stays with its sender', () async {
+      // Or whoever sends faster than it is heard fills this device's memory.
+      final acceptedFuture = server.connections.first;
+      final socket = await askForLink();
+      socket.listen((_) {}, onError: (Object _) {});
+      final accepted = await acceptedFuture;
+      const messages = 2000;
+      var sent = 0, heard = 0;
+      late final StreamSubscription<List<int>> listener;
+      listener = accepted.inbound.listen((_) {
+        if (++heard == 1) listener.pause();
+      });
+      addTearDown(listener.cancel);
+      final all = Future(() async {
+        for (final message = frameOf(64 * 1024, opcode: 0x82); sent < messages; sent++) {
+          socket.add(message);
+          await socket.flush();
+        }
+      });
+      // Until no more is taken: the system's own buffers are far smaller
+      // than the 125 MiB there is to send.
+      for (var before = -1; before != sent && sent < messages;) {
+        before = sent;
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+      expect((sent < messages, heard), (true, 1));
+
+      listener.resume();
+      await all.timeout(const Duration(seconds: 30));
+      await waitFor('the rest of them', () => heard == messages);
+    });
+
+    test('small messages that keep coming leave the event loop its turns', () async {
+      // Or the UI stands still for as long as they do.
+      final acceptedFuture = server.connections.first;
+      final socket = await askForLink();
+      socket.listen((_) {}, onError: (Object _) {});
+      final accepted = await acceptedFuture;
+      var heard = 0;
+      final atNextTurn = Completer<int>();
+      late final StreamSubscription<List<int>> listener;
+      listener = accepted.inbound.listen((_) {
+        heard++;
+        // The first holds the rest back until there is much to read at once.
+        if (heard == 1) listener.pause();
+        if (heard == 2) Timer.run(() => atNextTurn.complete(heard));
+      });
+      addTearDown(listener.cancel);
+      final empty = frameOf(0, opcode: 0x82);
+      socket.add(empty);
+      await waitFor('the first', () => heard == 1);
+      socket.add([for (var i = 0; i < 20000; i++) ...empty]);
+      await socket.flush();
+      listener.resume();
+      expect(await atNextTurn.future.timeout(const Duration(seconds: 10)), lessThan(2000));
+    });
+
+    test('a host that takes the connection and never answers is let go when the dial gives up', () async {
+      // Such a host is redialled for as long as its beacon is heard, one
+      // more socket each time.
+      final host = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(host.close);
+      final letGo = host.first.then((socket) => socket.drain<void>());
+      await expectLater(dialPeerLink('127.0.0.1', host.port, timeout: const Duration(milliseconds: 200)), throwsA(isA<TimeoutException>()));
+      await letGo.timeout(const Duration(seconds: 5));
+    });
+
+    for (final (which, closedHere) in [('closed here', true), ('closed by its far end', false)]) {
+      test('a link $which lets go of its socket, whatever the far end has not read', () async {
+        // Or a host that reads nothing keeps the socket for as long as it likes.
+        final host = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        final far = await Socket.connect('127.0.0.1', host.port);
+        addTearDown(far.destroy);
+        final capped = CappedSocket(await host.first);
+        final link = WebSocketPeerLink(WebSocket.fromUpgradedSocket(capped, serverSide: true), capped, closeGrace: const Duration(milliseconds: 200));
+        // Far more than the system's own buffers hold.
+        final message = Uint8List(64 * 1024 * 1024);
+        link.send(message);
+        await (closedHere ? link.close() : far.close());
+        await link.closed;
+        await Future<void>.delayed(const Duration(seconds: 1));
+
+        var arrived = 0;
+        await far.listen((bytes) => arrived += bytes.length).asFuture<void>().catchError((Object _) {});
+        expect(arrived, lessThan(message.length));
+      });
+    }
+
+    test('no compression is agreed to, whichever end offers it', () async {
+      // A message of a few kilobytes unpacks to a thousand times that, past
+      // any cap on what came in.
+      final offering = await askForLink(extensions: 'permessage-deflate');
+      final answer = await utf8.decoder.bind(offering).transform(const LineSplitter()).takeWhile((line) => line.isNotEmpty).toList();
+      expect(answer.first, contains('101'));
+      expect(answer.where((line) => line.toLowerCase().startsWith('sec-websocket-extensions')), isEmpty);
+
+      final offered = Completer<String?>();
+      final host = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => host.close(force: true));
+      host.listen((request) async {
+        offered.complete(request.headers.value('sec-websocket-extensions'));
+        await WebSocketTransformer.upgrade(request);
+      });
+      final dialled = await dialPeerLink('127.0.0.1', host.port);
+      addTearDown(dialled.close);
+      expect(await offered.future, isNull);
     });
 
     test('an upgrade carrying an Origin header is refused', () async {

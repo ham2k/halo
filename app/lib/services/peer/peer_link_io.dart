@@ -18,9 +18,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 
+import 'peer_capped_socket_io.dart';
 import 'peer_link_types.dart';
 
 /// Accepts incoming peer links on an ephemeral port.
@@ -76,14 +78,14 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
           return;
         }
         try {
-          final socket = await WebSocketTransformer.upgrade(request);
+          final (socket, capped) = await _upgrade(request);
           final target = isMedia ? _mediaController : _controller;
           if (target.isClosed) {
             unawaited(socket.close());
             return;
           }
           if (isMedia) socket.pingInterval = mediaPingInterval;
-          final link = WebSocketPeerLink(socket, remoteAddress: from);
+          final link = WebSocketPeerLink(socket, capped, remoteAddress: from);
           if (isMedia) {
             _mediaController.add(PeerMediaConnection(ticket: ticket, link: link));
           } else {
@@ -99,6 +101,22 @@ class WebSocketPeerLinkServer implements PeerLinkServer {
         if (!_mediaController.isClosed) _mediaController.close();
       },
     );
+  }
+
+  /// The handshake `WebSocketTransformer.upgrade` does, done here because
+  /// that one keeps the socket to itself. No extension is agreed to, whatever
+  /// the peer offers: a compressed message is as large as its sender likes
+  /// once unpacked.
+  static Future<(WebSocket, CappedSocket)> _upgrade(HttpRequest request) async {
+    final key = request.headers.value('Sec-WebSocket-Key');
+    request.response
+      ..statusCode = HttpStatus.switchingProtocols
+      ..headers.set(HttpHeaders.connectionHeader, 'Upgrade')
+      ..headers.set(HttpHeaders.upgradeHeader, 'websocket')
+      ..headers.set('Sec-WebSocket-Accept', base64.encode(sha1.convert(utf8.encode('${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11')).bytes))
+      ..headers.contentLength = 0;
+    final capped = CappedSocket(await request.response.detachSocket());
+    return (WebSocket.fromUpgradedSocket(capped, serverSide: true, compression: CompressionOptions.compressionOff), capped);
   }
 
   final HttpServer _server;
@@ -150,7 +168,17 @@ Future<PeerLink> dialPeerLink(String address, int port, {Duration timeout = cons
       ? 'ws://$address:$port'
       : 'ws://$address:$port${WebSocketPeerLinkServer.mediaPath}'
             '?ticket=${Uri.encodeQueryComponent(mediaTicket)}';
-  final pending = WebSocket.connect(url);
+  // Whoever sent the ticket sends frames of its screen, the first of them
+  // before anything here could say that it may.
+  final maxMessageBytes = mediaTicket == null ? peerMaxSmallMessageBytes : peerMaxMessageBytes;
+  late CappedSocket capped;
+  final client = HttpClient()
+    ..connectionFactory = (uri, proxyHost, proxyPort) async {
+      final dial = await Socket.startConnect(proxyHost ?? uri.host, proxyPort ?? uri.port);
+      final socket = dial.socket.then((socket) => capped = CappedSocket(socket, maxMessageBytes: maxMessageBytes));
+      return ConnectionTask.fromSocket(socket, dial.cancel);
+    };
+  final pending = WebSocket.connect(url, compression: CompressionOptions.compressionOff, customClient: client).whenComplete(client.close);
   // `.timeout()` fails the future it returns; it does NOT cancel the connect
   // underneath. A slow peer that answers afterwards would leave an open
   // socket nothing holds — and an accepted session on the far side for a
@@ -164,11 +192,13 @@ Future<PeerLink> dialPeerLink(String address, int port, {Duration timeout = cons
     timeout,
     onTimeout: () {
       timedOut = true;
+      // Or a host that takes the connection and never answers keeps it.
+      client.close(force: true);
       throw TimeoutException('peer dial to $address:$port timed out', timeout);
     },
   );
   if (mediaTicket != null) socket.pingInterval = WebSocketPeerLinkServer.mediaPingInterval;
-  return WebSocketPeerLink(socket, remoteAddress: address);
+  return WebSocketPeerLink(socket, capped, remoteAddress: address);
 }
 
 /// A [PeerLink] over one WebSocket. Same contract as CAT's
@@ -176,9 +206,10 @@ Future<PeerLink> dialPeerLink(String address, int port, {Duration timeout = cons
 /// through [closed], and [close] is idempotent.
 @visibleForTesting
 class WebSocketPeerLink implements PeerLink {
-  WebSocketPeerLink(this._socket, {this.remoteAddress}) {
+  WebSocketPeerLink(this._socket, this._capped, {this.remoteAddress, this.closeGrace = const Duration(seconds: 10)}) {
     _subscription = _socket.listen(
       (data) {
+        _capped.messageTaken();
         if (_controller.isClosed) return;
         // A peer sending text where bytes were expected is still a valid
         // message — WebSocket carries both, and the envelope is UTF-8 JSON
@@ -198,11 +229,19 @@ class WebSocketPeerLink implements PeerLink {
   }
 
   final WebSocket _socket;
+  final CappedSocket _capped;
+
+  /// How long what is still to be sent has to leave once the link has ended,
+  /// a goodbye among it. A far end that reads nothing would keep the socket
+  /// open for good.
+  final Duration closeGrace;
 
   @override
   final String? remoteAddress;
 
-  final _controller = StreamController<List<int>>();
+  /// Read no faster than it is listened to: what a listener that pauses has
+  /// not asked for yet stays with its sender.
+  late final _controller = StreamController<List<int>>(onPause: () => _subscription?.pause(), onResume: () => _subscription?.resume());
   final _closedCompleter = Completer<void>();
   StreamSubscription<dynamic>? _subscription;
   bool _isClosed = false;
@@ -240,9 +279,13 @@ class WebSocketPeerLink implements PeerLink {
     }
   }
 
+  @override
+  void expectLarge() => _capped.maxMessageBytes = peerMaxMessageBytes;
+
   void _finish() {
     if (_isClosed) return;
     _isClosed = true;
+    Timer(closeGrace, _capped.destroy);
     unawaited(_subscription?.cancel());
     _subscription = null;
     if (!_controller.isClosed) unawaited(_controller.close());

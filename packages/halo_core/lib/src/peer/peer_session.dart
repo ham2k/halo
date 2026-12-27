@@ -450,10 +450,15 @@ class PeerSession {
     await _finish(PeerSessionState.closed);
   }
 
+  /// How many values a message may hold: those of the member rows of 600
+  /// devices, and once a log may cross, those of a whole batch of records
+  /// with a thousand each.
+  int get _maxValues => _carriesLogs ? 200000 : 16000;
+
   /// First look at every inbound frame. Ephemeral types are delivered
   /// immediately; everything else joins the serialized sync queue.
   void _dispatch(List<int> raw) {
-    final message = PeerMessage.decode(raw);
+    final message = PeerMessage.decode(raw, maxValues: _maxValues);
     // Unreadable — dropped, never fatal.
     if (message == null) return;
 
@@ -473,7 +478,11 @@ class PeerSession {
       case PeerMessageType.catchUp:
       case PeerMessageType.events:
       case PeerMessageType.ack:
-        _enqueue(() => _handle(message));
+        final handled = _enqueue(() => _handle(message));
+        // Anything nearby can open a link, and what it sent faster than it
+        // is handled would pile up here. So the next message of a device not
+        // paired with this one, a goodbye too, is not read before.
+        if (!_established) _subscription?.pause(handled);
       default:
         // Every type this build does not handle above is ephemeral by
         // definition — including types a newer build invented, which a
@@ -806,6 +815,8 @@ class PeerSession {
   /// the session from carrying nothing into carrying something.
   Future<void> _syncStateChanged() async {
     if (!_carriesLogs || _closed) return;
+    // Before anything is asked for: the answer can be a large one.
+    link.expectLarge();
     final incoming = _peerSharing;
     if (incoming == null) {
       // Any catch-up in train is for an operation the peer has since left.
