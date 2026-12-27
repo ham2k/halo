@@ -3282,9 +3282,26 @@ class _Translations$settings$peers$cw extends Translations$settings$peers$en {
 	@override String get thisDevice => '— ···· ·· ··· / —·· · ···— ·· —·—· ·';
 	@override String get deviceName => '—· ·— —— ·';
 	@override String get deviceNameHint => '···· ——— ·—— / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / ··· · · —· / —··· —·—— / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···';
-	@override String get pairedDevices => '·—·· ·· —· —·— · —·· / —·· · ···— ·· —·—· · ···';
-	@override String get noPairedDevices => '—· ——— / —·· · ···— ·· —·—· · ··· / ·—·· ·· —· —·— · —·· / —·—— · — ·—·—·— / — ··— ·—· —· / — ···· ·· ··· / ——— —· ——··—— / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— ——··—— / — ——— / ·—·· ·· —· —·— / — ···· · —— ·—·—·—';
-	@override String deviceListProblem({required Object error}) => '—·—· ·— —· ·————· — / ·—· · ·— —·· / —·—— ——— ··— ·—· / ·—·· ·· —· —·— · —·· / —·· · ···— ·· —·—· · ··· ———··· / ${error}';
+	@override String get yourDevices => '—·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ···';
+	@override String get noDevicesYet => '—· ——— / —·· · ···— ·· —·—· · ··· / ·— —·· —·· · —·· / —·—— · — ·—·—·— / — ··— ·—· —· / — ···· ·· ··· / ——— —· ——··—— / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— ——··—— / — ——— / ·— —·· —·· / ·· — ·—·—·—';
+	@override String get add => '·— —·· —··';
+	@override String get join => '·——— ——— ·· —·';
+	@override String addTitle({required Object name}) => '·— —·· —·· / ${name} / — ——— / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ··——··';
+	@override String joinTitle({required Object name}) => '·——— ——— ·· —· / ${name} ·————· ··· / —·· · ···— ·· —·—· · ··· ··——··';
+	@override String get asksToJoin => '·— ··· —·— ··· / — ——— / ·——— ——— ·· —· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ···';
+	@override String get offersToAdd => '·· —· ···— ·· — · ··· / —·—— ——— ··— / — ——— / ·——— ——— ·· —· / ·· — ··· / —·· · ···— ·· —·—· · ···';
+	@override String get groupWarning => '——— —· ·—·· —·—— / ·— —·· —·· / ——— ·—· / ·——— ——— ·· —· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— / —·—· ·— —· / ·— ··· —·— ·—·—·—';
+	@override String get groupWarningBle => '——— —· ·—·· —·—— / ·— —·· —·· / ——— ·—· / ·——— ——— ·· —· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —· · ·— ·—· —··· —·—— / —·· · ···— ·· —·—· · / —·—· ·— —· / ·— ··· —·— ·—·—·—';
+	@override String guestAddedBy({required Object name}) => '——· ··— · ··· — ——··—— / ·— —·· —·· · —·· / —··· —·—— / ${name}';
+	@override String guestOf({required Object name}) => '——· ··— · ··· — / ——— ··—· / ${name} ·————· ··· / —·· · ···— ·· —·—· · ···';
+	@override String get ownGroup => '—·—— ——— ··— ·—· / ——· ·—· ——— ··— ·——· / ——— ··—· / —·· · ···— ·· —·—· · ··· / ·—— ·· — ···· / —· ——— / ·— —·—· —·—· ——— ··— —· —';
+	@override String get remove => '·—· · —— ——— ···— ·';
+	@override String removeTitle({required Object name}) => '·—· · —— ——— ···— · / ${name} / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ··——··';
+	@override String get removeBody => '·· — / ·—— ·· ·—·· ·—·· / ··· — ——— ·——· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·— —·· —·· / ·· — / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ——··—— / ·— —· —·· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ——— ——· ——· · —·· / ·— ·—· · / —·— · ·——· — ·—·—·—';
+	@override String get leave => '·—·· · ·— ···— ·';
+	@override String leaveTitle({required Object name}) => '·—·· · ·— ···— · / ${name} ·————· ··· / —·· · ···— ·· —·—· · ··· ··——··';
+	@override String get leaveBody => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—— ·· ·—·· ·—·· / ··· — ——— ·——· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / — ···· · —— ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ——··—— / ·— —· —·· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ——— ——· ——· · —·· / ·— ·—· · / —·— · ·——· — ·—·—·—';
+	@override String deviceListProblem({required Object error}) => '—·—· ·— —· ·————· — / ·—· · ·— —·· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ———··· / ${error}';
 	@override String get nearby => '—· · ·— ·—· —··· —·——';
 	@override String get heardOf => '···· · ·— ·—· —·· / ——— ··—·';
 	@override String heardThrough({required Object device}) => '— ···· ·—· ——— ··— ——· ···· / ${device}';
@@ -3293,15 +3310,10 @@ class _Translations$settings$peers$cw extends Translations$settings$peers$en {
 	@override String get connecting => '—·—· ——— —· —· · —·—· — ·· —· ——· …';
 	@override String get syncing => '··· —·—— —· —·—· ·· —· ——· …';
 	@override String get waitingForThem => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / — ···· · / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·';
+	@override String get notAdded => '—· ——— — / ——— —· · / ——— ··—· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ···';
 	@override String get notConnected => '—· ——— — / —·—· ——— —· —· · —·—· — · —··';
 	@override String get linkedIndirectly => '·—·· ·· —· —·— · —·· / ·· —· —·· ·· ·—· · —·—· — ·—·· —·——';
-	@override String get wantsToPair => '·—— ·— —· — ··· / — ——— / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·';
-	@override String get allow => '·— ·—·· ·—·· ——— ·——';
-	@override String get link => '·—·· ·· —· —·—';
 	@override String get reject => '·—· · ·——— · —·—· —';
-	@override String get forget => '··—· ——— ·—· ——· · —';
-	@override String forgetTitle({required Object name}) => '··—· ——— ·—· ——· · — / ${name} ··——··';
-	@override String get forgetBody => '·· — / ·—— ·· ·—·· ·—·· / ··· — ——— ·——· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·— ·—·· ·—·· ——— ·—— / ·· — / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ——··—— / ·— —· —·· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ——— ——· ——· · —·· / ·— ·—· · / —·— · ·——· — ·—·—·—';
 	@override String get byAddress => '—·· · ···— ·· —·—· · ··· / —··· —·—— / ·— —·· —·· ·—· · ··· ···';
 	@override String get addAddress => '·— —·· —·· / ·— / —·· · ···— ·· —·—· · / —··· —·—— / ·— —·· —·· ·—· · ··· ··· …';
 	@override String get addAddressTitle => '·— —·· —·· / ·— / —·· · ···— ·· —·—· · / —··· —·—— / ·— —·· —·· ·—· · ··· ···';
@@ -3313,12 +3325,9 @@ class _Translations$settings$peers$cw extends Translations$settings$peers$en {
 	@override String addressFound({required Object device}) => '··—· ——— ··— —· —·· / ${device}';
 	@override String get addressNotFound => '—· ——— — / ··—· ——— ··— —· —·· / —·—— · —';
 	@override String get removeAddress => '·—· · —— ——— ···— ·';
-	@override String pairTitle({required Object name}) => '·—·· ·· —· —·— / ·—— ·· — ···· / ${name}';
 	@override String get pairBody => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / ——— —· / —·—— ——— ··— ·—· / ·—·· ——— —·—· ·— ·—·· / —· · — ·—— ——— ·—· —·— / ·— —· —·· / ·—— ·— —· — ··· / — ——— / —·—· ——— —· —· · —·—· — ·—·—·—';
 	@override String get pairBodyBle => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / —· · ·— ·—· —··· —·—— / ·— —· —·· / ·—— ·— —· — ··· / — ——— / —·—· ——— —· —· · —·—· — / ——— ···— · ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · ·—·—·—';
 	@override String get pairIdLabel => '—·· · ···— ·· —·—· · / ·· —··';
-	@override String get pairWarning => '——— —· ·—·· —·—— / ·—·· ·· —· —·— / ·—— ·· — ···· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— / —·—· ·— —· / ··· · —· —·· / ·— / ·—· · ——·— ··— · ··· — ·—·—·—';
-	@override String get pairWarningBle => '——— —· ·—·· —·—— / ·—·· ·· —· —·— / ·—— ·· — ···· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —· · ·— ·—· —··· —·—— / —·· · ···— ·· —·—· · / —·—· ·— —· / ··· · —· —·· / ·— / ·—· · ——·— ··— · ··· — ·—·—·—';
 	@override String problem({required Object error}) => '—·—· ·— —· ·————· — / ·—· · ·— —·—· ···· / — ···· · / ·—·· ——— —·—· ·— ·—·· / —· · — ·—— ——— ·—· —·— ———··· / ${error}';
 	@override String bleProblem({required Object error}) => '—··· ·—·· ··— · — ——— ——— — ···· ———··· / ${error}';
 	@override String statusConnected({required Object device}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${device}';
@@ -8850,9 +8859,26 @@ extension on TranslationsCw {
 			'settings.peers.thisDevice' => '— ···· ·· ··· / —·· · ···— ·· —·—· ·',
 			'settings.peers.deviceName' => '—· ·— —— ·',
 			'settings.peers.deviceNameHint' => '···· ——— ·—— / — ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / ··· · · —· / —··· —·—— / ——— — ···· · ·—· / —·· · ···— ·· —·—· · ···',
-			'settings.peers.pairedDevices' => '·—·· ·· —· —·— · —·· / —·· · ···— ·· —·—· · ···',
-			'settings.peers.noPairedDevices' => '—· ——— / —·· · ···— ·· —·—· · ··· / ·—·· ·· —· —·— · —·· / —·—— · — ·—·—·— / — ··— ·—· —· / — ···· ·· ··· / ——— —· ——··—— / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— ——··—— / — ——— / ·—·· ·· —· —·— / — ···· · —— ·—·—·—',
-			'settings.peers.deviceListProblem' => ({required Object error}) => '—·—· ·— —· ·————· — / ·—· · ·— —·· / —·—— ——— ··— ·—· / ·—·· ·· —· —·— · —·· / —·· · ···— ·· —·—· · ··· ———··· / ${error}',
+			'settings.peers.yourDevices' => '—·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ···',
+			'settings.peers.noDevicesYet' => '—· ——— / —·· · ···— ·· —·—· · ··· / ·— —·· —·· · —·· / —·—— · — ·—·—·— / — ··— ·—· —· / — ···· ·· ··· / ——— —· ——··—— / ——— —· / ·— —· ——— — ···· · ·—· / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— ——··—— / — ——— / ·— —·· —·· / ·· — ·—·—·—',
+			'settings.peers.add' => '·— —·· —··',
+			'settings.peers.join' => '·——— ——— ·· —·',
+			'settings.peers.addTitle' => ({required Object name}) => '·— —·· —·· / ${name} / — ——— / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ··——··',
+			'settings.peers.joinTitle' => ({required Object name}) => '·——— ——— ·· —· / ${name} ·————· ··· / —·· · ···— ·· —·—· · ··· ··——··',
+			'settings.peers.asksToJoin' => '·— ··· —·— ··· / — ——— / ·——— ——— ·· —· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ···',
+			'settings.peers.offersToAdd' => '·· —· ···— ·· — · ··· / —·—— ——— ··— / — ——— / ·——— ——— ·· —· / ·· — ··· / —·· · ···— ·· —·—· · ···',
+			'settings.peers.groupWarning' => '——— —· ·—·· —·—— / ·— —·· —·· / ——— ·—· / ·——— ——— ·· —· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— / —·—· ·— —· / ·— ··· —·— ·—·—·—',
+			'settings.peers.groupWarningBle' => '——— —· ·—·· —·—— / ·— —·· —·· / ——— ·—· / ·——— ——— ·· —· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —· · ·— ·—· —··· —·—— / —·· · ···— ·· —·—· · / —·—· ·— —· / ·— ··· —·— ·—·—·—',
+			'settings.peers.guestAddedBy' => ({required Object name}) => '——· ··— · ··· — ——··—— / ·— —·· —·· · —·· / —··· —·—— / ${name}',
+			'settings.peers.guestOf' => ({required Object name}) => '——· ··— · ··· — / ——— ··—· / ${name} ·————· ··· / —·· · ···— ·· —·—· · ···',
+			'settings.peers.ownGroup' => '—·—— ——— ··— ·—· / ——· ·—· ——— ··— ·——· / ——— ··—· / —·· · ···— ·· —·—· · ··· / ·—— ·· — ···· / —· ——— / ·— —·—· —·—· ——— ··— —· —',
+			'settings.peers.remove' => '·—· · —— ——— ···— ·',
+			'settings.peers.removeTitle' => ({required Object name}) => '·—· · —— ——— ···— · / ${name} / ··—· ·—· ——— —— / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ··——··',
+			'settings.peers.removeBody' => '·· — / ·—— ·· ·—·· ·—·· / ··· — ——— ·——· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·— —·· —·· / ·· — / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ——··—— / ·— —· —·· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ——— ——· ——· · —·· / ·— ·—· · / —·— · ·——· — ·—·—·—',
+			'settings.peers.leave' => '·—·· · ·— ···— ·',
+			'settings.peers.leaveTitle' => ({required Object name}) => '·—·· · ·— ···— · / ${name} ·————· ··· / —·· · ···— ·· —·—· · ··· ··——··',
+			'settings.peers.leaveBody' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·—— ·· ·—·· ·—·· / ··· — ——— ·——· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / — ···· · —— ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·——— ——— ·· —· / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ——··—— / ·— —· —·· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ——— ——· ——· · —·· / ·— ·—· · / —·— · ·——· — ·—·—·—',
+			'settings.peers.deviceListProblem' => ({required Object error}) => '—·—· ·— —· ·————· — / ·—· · ·— —·· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ———··· / ${error}',
 			'settings.peers.nearby' => '—· · ·— ·—· —··· —·——',
 			'settings.peers.heardOf' => '···· · ·— ·—· —·· / ——— ··—·',
 			'settings.peers.heardThrough' => ({required Object device}) => '— ···· ·—· ——— ··— ——· ···· / ${device}',
@@ -8861,15 +8887,10 @@ extension on TranslationsCw {
 			'settings.peers.connecting' => '—·—· ——— —· —· · —·—· — ·· —· ——· …',
 			'settings.peers.syncing' => '··· —·—— —· —·—· ·· —· ——· …',
 			'settings.peers.waitingForThem' => '·—— ·— ·· — ·· —· ——· / ··—· ——— ·—· / — ···· · / ——— — ···· · ·—· / —·· · ···— ·· —·—· ·',
+			'settings.peers.notAdded' => '—· ——— — / ——— —· · / ——— ··—· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ···',
 			'settings.peers.notConnected' => '—· ——— — / —·—· ——— —· —· · —·—· — · —··',
 			'settings.peers.linkedIndirectly' => '·—·· ·· —· —·— · —·· / ·· —· —·· ·· ·—· · —·—· — ·—·· —·——',
-			'settings.peers.wantsToPair' => '·—— ·— —· — ··· / — ——— / ··· ···· ·— ·—· · / — ···· ·· ··· / ——— ·——· · ·—· ·— — ·· ——— —·',
-			'settings.peers.allow' => '·— ·—·· ·—·· ——— ·——',
-			'settings.peers.link' => '·—·· ·· —· —·—',
 			'settings.peers.reject' => '·—· · ·——— · —·—· —',
-			'settings.peers.forget' => '··—· ——— ·—· ——· · —',
-			'settings.peers.forgetTitle' => ({required Object name}) => '··—· ——— ·—· ——· · — / ${name} ··——··',
-			'settings.peers.forgetBody' => '·· — / ·—— ·· ·—·· ·—·· / ··· — ——— ·——· / ··· —·—— —· —·—· ·· —· ——· / ·—— ·· — ···· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·— / —·—— ——— ··— / —·—· ·— —· / ·— ·—·· ·—·· ——— ·—— / ·· — / ·— ——· ·— ·· —· / ·—·· ·— — · ·—· ——··—— / ·— —· —·· / —·—· ——— —· — ·— —·—· — ··· / ·— ·—·· ·—· · ·— —·· —·—— / ·—·· ——— ——· ——· · —·· / ·— ·—· · / —·— · ·——· — ·—·—·—',
 			'settings.peers.byAddress' => '—·· · ···— ·· —·—· · ··· / —··· —·—— / ·— —·· —·· ·—· · ··· ···',
 			'settings.peers.addAddress' => '·— —·· —·· / ·— / —·· · ···— ·· —·—· · / —··· —·—— / ·— —·· —·· ·—· · ··· ··· …',
 			'settings.peers.addAddressTitle' => '·— —·· —·· / ·— / —·· · ···— ·· —·—· · / —··· —·—— / ·— —·· —·· ·—· · ··· ···',
@@ -8881,12 +8902,9 @@ extension on TranslationsCw {
 			'settings.peers.addressFound' => ({required Object device}) => '··—· ——— ··— —· —·· / ${device}',
 			'settings.peers.addressNotFound' => '—· ——— — / ··—· ——— ··— —· —·· / —·—— · —',
 			'settings.peers.removeAddress' => '·—· · —— ——— ···— ·',
-			'settings.peers.pairTitle' => ({required Object name}) => '·—·· ·· —· —·— / ·—— ·· — ···· / ${name}',
 			'settings.peers.pairBody' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / ——— —· / —·—— ——— ··— ·—· / ·—·· ——— —·—· ·— ·—·· / —· · — ·—— ——— ·—· —·— / ·— —· —·· / ·—— ·— —· — ··· / — ——— / —·—· ——— —· —· · —·—· — ·—·—·—',
 			'settings.peers.pairBodyBle' => '— ···· ·· ··· / —·· · ···— ·· —·—· · / ·· ··· / —· · ·— ·—· —··· —·—— / ·— —· —·· / ·—— ·— —· — ··· / — ——— / —·—· ——— —· —· · —·—· — / ——— ···— · ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ·—·· · ·—·—·—',
 			'settings.peers.pairIdLabel' => '—·· · ···— ·· —·—· · / ·· —··',
-			'settings.peers.pairWarning' => '——— —· ·—·· —·—— / ·—·· ·· —· —·— / ·—— ·· — ···· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —·· · ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —· · — ·—— ——— ·—· —·— / —·—· ·— —· / ··· · —· —·· / ·— / ·—· · ——·— ··— · ··· — ·—·—·—',
-			'settings.peers.pairWarningBle' => '——— —· ·—·· —·—— / ·—·· ·· —· —·— / ·—— ·· — ···· / —·· · ···— ·· —·—· · ··· / —·—— ——— ··— / ·—· · —·—· ——— ——· —· ·· ··· · ·—·—·— / ·— —· —·—— / —· · ·— ·—· —··· —·—— / —·· · ···— ·· —·—· · / —·—· ·— —· / ··· · —· —·· / ·— / ·—· · ——·— ··— · ··· — ·—·—·—',
 			'settings.peers.problem' => ({required Object error}) => '—·—· ·— —· ·————· — / ·—· · ·— —·—· ···· / — ···· · / ·—·· ——— —·—· ·— ·—·· / —· · — ·—— ——— ·—· —·— ———··· / ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => '—··· ·—·· ··— · — ——— ——— — ···· ———··· / ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => '—·—· ——— —· —· · —·—· — · —·· / — ——— / ${device}',
@@ -8927,6 +8945,8 @@ extension on TranslationsCw {
 			'settings.syncPanel.subscribedDescription' => '— ···· ·— —· —·— / —·—— ——— ··— / ··—· ——— ·—· / ··· ··— —··· ··· —·—· ·—· ·· —··· ·· —· ——· —·—·—— / · ···— · ·—· —·—— — ···· ·· —· ——· / ··· —·—— —· —·—· ··· / ·— — / ··—· ··— ·—·· ·—·· / ··· ·——· · · —·· / —··· · — ·—— · · —· / ·— ·—·· ·—·· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ·—·—·— / — ·— ·——· / — ——— / —— ·— —· ·— ——· · ·—·—·—',
 			'settings.syncPanel.purchasePending' => '··—· ·· —· ·· ··· ···· / — ···· · / ·——· ··— ·—· —·—· ···· ·— ··· · / ·· —· / —·—— ——— ··— ·—· / —··· ·—· ——— ·—— ··· · ·—· ·—·—·— / ·· — / ·—— ·· ·—·· ·—·· / ··· ···· ——— ·—— / ··— ·——· / ···· · ·—· · / ——— —· —·—· · / ·· — ·————· ··· / —·· ——— —· · ·—·—·—',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => '— ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· · / ··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —· ———··· / ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => '·——· ··— ·—· —·—· ···· ·— ··· · ··· / ——· ——— / — ——— / —·—— ——— ··— ·—· / ··· —·—— —· —·—· / ·— —·—· —·—· ——— ··— —· — ——··—— / ·— —· —·· / ·· — / —·—· ——— ··— ·—·· —·· —· ·————· — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ——— —· —·—· · / —·—— ——— ··— ·————· ·—· · / ——— —· ·—·· ·· —· · ·—·—·—',
 			'settings.syncPanel.manageUnavailable' => '—·—— ——— ··— ·—· / ··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —· ·————· ··· / —— ·— —· ·— ——· · —— · —· — / ·——· ·— ——· · / —·—· ·— —· ·————· — / —··· · / ——— ·——· · —· · —·· / ·—· ·· ——· ···· — / —· ——— ·—— ·—·—·— / ——— —· · / —··· ——— ··— ——· ···· — / ——— —· / ·— / ·——· ···· ——— —· · / ·· ··· / —— ·— —· ·— ——· · —·· / ·· —· / — ···· ·— — / ·——· ···· ——— —· · ·————· ··· / ·— ·——· ·——· / ··· — ——— ·—· · ·—·—·—',
 			'settings.syncPanel.configuration' => '··· —·—— —· —·—· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —·',
@@ -8936,8 +8956,6 @@ extension on TranslationsCw {
 			'settings.syncPanel.syncing' => '··· —·—— —· —·—· ·· —· ——·',
 			'settings.syncPanel.account' => '·— —·—· —·—· ——— ··— —· —',
 			'settings.syncPanel.refresh' => '·—· · ··—· ·—· · ··· ····',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.switchAccounts' => '··· ·—— ·· — —·—· ···· / ·— —·—· —·—· ——— ··— —· — ···',
 			'settings.syncPanel.switchAccountsDescription' => '·—·· ·· —· —·— / — ···· ·· ··· / —·· · ···— ·· —·—· · / — ——— / ·— —· ——— — ···· · ·—· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· — ···· / ·— / ——·— ·—· / —·—· ——— —·· · / ——— ·—· / · —— ·— ·· ·—··',
 			'settings.syncPanel.connectionRequests' => '—·—· ——— —· —· · —·—· — ·· ——— —· / ·—· · ——·— ··— · ··· — ···',
@@ -9441,6 +9459,8 @@ extension on TranslationsCw {
 			'settings.station.models.otrsp' => '··· ——— ··——— ·—· / ··· ·—— ·· — —·—· ···· · ·—· / —·——· ——— — ·—· ··· ·——· —·——·—',
 			'settings.station.models.rigSelectPro' => '—·· —··— / · —· ——· ·· —· · · ·—· ·· —· ——· / ·—· ·· ——· ··· · ·—·· · —·—· — / ·——· ·—· ———',
 			'settings.station.models.ycccSo2r' => '—·—— —·—· —·—· —·—· / ··· ——— ··——— ·—· / —··· ——— —··—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.so2rduino' => '··· ——— ··——— ·—· —·· ··— ·· —· ———',
 			'settings.station.models.rtlSdr' => '·—· — ·—·· —····— ··· —·· ·—·',
 			'settings.station.models.nesdr' => '—· ——— ——— · ·—·· · —·—· / —· · ··· —·· ·—·',
@@ -9450,8 +9470,6 @@ extension on TranslationsCw {
 			'settings.station.models.spyServer' => '··· ·——· —·—— ··· · ·—· ···— · ·—· / —·——· ·— —· —·—— / ·—· · —·—· · ·· ···— · ·—· —·——·—',
 			'settings.station.models.speExpert' => '··· ·——· · / · —··— ·——· · ·—· — / ·———— ·—·—·— ···—— —·— —····— ··—· ·— ——··—— / ·———— ·—·—·— ····· —·— —····— ··—· ·— ——··—— / ··——— —·— —····— ··—· ·—',
 			'settings.station.models.speExpertNode' => '··· ·——· · / · —··— ·——· · ·—· —',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.kpa1500' => '· ·—·· · —·—· ·—· ·— ··—· — / —·— ·——· ·— ·———— ····· ————— —————',
 			'settings.station.models.kpa500' => '· ·—·· · —·—· ·—· ·— ··—· — / —·— ·——· ·— ····· ————— —————',
 			'settings.station.transports.network' => '—· · — ·—— ——— ·—· —·— —··—· ·—— ·· ··—· ··',
@@ -9955,6 +9973,8 @@ extension on TranslationsCw {
 			'settings.station.amplifierAlarms.combinerFault' => '—·—· ——— —— —··· ·· —· · ·—· / ··—· ·— ··— ·—·· —',
 			'settings.station.amplifierAlarms.generic' => '— ·—· ·· ·——· ·——· · —··',
 			'settings.station.configUnreadable' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·— ···— · —·· / ··· · — — ·· —· ——· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· ·—·—·— / ——— ·——· · —· / ·· — ··· / ··· · — — ·· —· ——· ··· / ·— —· —·· / · —· — · ·—· / — ···· · —— / ·— ——· ·— ·· —· ——··—— / ——— ·—· / ·—· · —— ——— ···— · / ·· — / ·— —· —·· / ·— —·· —·· / ·· — / —··· ·— —·—· —·— ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => '··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·— ·—· · —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / ·· ·——· ···· ——— —· · / ——— ·—· / ·· ·——· ·— —·· ·—·—·— / —·—· ——— —· —· · —·—· — / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ——— ···— · ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ——— ·—· / — ···· · / —· · — ·—— ——— ·—· —·— ·—·—·—',
 			'settings.station.transportUnavailableHere' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· ··· —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·—',
 			'settings.station.autoConnectHeld' => '— ···· ·· ··· / ·— ·——· ·——· / ··· — ——— ·——· ·——· · —·· / ·—· · ··· ·——· ——— —· —·· ·· —· ——· / — ···· · / ·—·· ·— ··· — / — ·· —— · / ·· — / —·—· ——— —· —· · —·—· — · —·· / — ——— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ——··—— / ··· ——— / ·· — / —·· ·· —·· / —· ——— — / —·—· ——— —· —· · —·—· — / ——— —· / ·· — ··· / ——— ·—— —· / — ···· ·· ··· / — ·· —— · ·—·—·— / ·——· ·—· · ··· ··· / —·—· ——— —· —· · —·—· — / — ——— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
@@ -9964,8 +9984,6 @@ extension on TranslationsCw {
 			'settings.offlineData.refresh' => '·—· · ··—· ·—· · ··· ····',
 			'settings.offlineData.refreshing' => '·—· · ··—· ·—· · ··· ···· ·· —· ——· …',
 			'settings.offlineData.updateAll' => '··— ·——· —·· ·— — · / ·— ·—·· ·—··',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.updatingAll' => '··— ·——· —·· ·— — ·· —· ——· / ·— ·—·· ·—·· / —·· ·— — ·— / ··—· ·· ·—·· · ··· …',
 			'settings.offlineData.neverDownloaded' => '—· · ···— · ·—· / —·· ——— ·—— —· ·—·· ——— ·— —·· · —··',
 			'settings.offlineData.updatedJustNow' => '··— ·——· —·· ·— — · —·· / ·——— ··— ··· — / —· ——— ·——',
@@ -10469,6 +10487,8 @@ extension on TranslationsCw {
 			'updates.automaticChecksDescription' => '·—·· ——— ——— —·— / ··—· ——— ·—· / —· · ·—— / ···— · ·—· ··· ·· ——— —· ··· / ·· —· / — ···· · / —··· ·— —·—· —·— ——· ·—· ——— ··— —· —·· ——··—— / ··—· ·—· ——— —— / — ···· · / —· · —··— — / — ·· —— · / —·—— ——— ··— / ··· — ·— ·—· — / — ···· · / ·— ·——· ·——·',
 			'extensionService.runtimeNotReady' => '· —··— — · —· ··· ·· ——— —· / ·—· ··— —· — ·· —— · / —· ——— — / ·—· · ·— —·· —·—— ·—·—·—',
 			'extensionService.testFailed' => ({required Object error}) => '— · ··· — / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => '—·—· ——— —· —· · —·—· — · —·· / ·— ··· / ${identity}',
 			'extensionService.invalidFieldConfiguration' => '·· —· ···— ·— ·—·· ·· —·· / ··—· ·· · ·—·· —·· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —·',
 			'extensionService.invalidValue' => '·· —· ···— ·— ·—·· ·· —·· / ···— ·— ·—·· ··— ·',
@@ -10478,8 +10498,6 @@ extension on TranslationsCw {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ···· ·— —· ——· · / ··· · — — ·· —· ——· ··· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ——— —· — ·—· ——— ·—·· / — ···· · / ·—· ·— —·· ·· ——— ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / ·—· ··— —· / — ···· ·— — ———··· / ·· — ’ ··· / ——— —· · / ——— ··—· / — ···· · / ·— ·——· ·——· ’ ··· / ——— ·—— —· / —·· · ···— · ·—·· ——— ·——· · ·—· / —·—· ——— —— —— ·— —· —·· ···',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} / ··· · — / ${setting} / — ——— / ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} / ··· ·—— ·· — —·—· ···· · —·· / — ——— / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} / ·— —·· —·· · —·· / — ···· · / ${layout} / ·—·· ·— —·—— ——— ··— —',
@@ -10983,6 +11001,8 @@ extension on TranslationsCw {
 			'wrapped.support.contributeMore' => '—·—· ——— —· — ·—· ·· —··· ··— — · / —— ——— ·—· ·',
 			'wrapped.notice.title' => '·· — ·————· ··· / — ·· —— · / — ——— / ·—· · ··—· ·—·· · —·—· —',
 			'wrapped.notice.text' => ({required Object year}) => '——— —· / —·—— ——— ··— ·—· / ${year}',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.go' => '·—·· · — ·————· ··· / ——· ——— —·—·——',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} / ·—— ·—· ·— ·——· ·——· · —··',
 			'wrapped.settingsRow.description' => '—·—— ——— ··— ·—· / —·—— · ·— ·—· / ·· —· / ···· ·— —— / ·—· ·— —·· ·· ——— —·—·——',

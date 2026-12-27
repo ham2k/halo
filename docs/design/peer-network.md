@@ -1,9 +1,8 @@
 # Peer network
 
-> Status: **proposal.** §1–§5 describe what is built, except §5.2's guests
-> and groups of devices with no account (an account's group is built, and
-> pairing stands in for the rest), §5's ring of a group's devices (they
-> stay linked to each other until then), §5's hand-off of what LoFi lacks,
+> Status: **proposal.** §1–§5 describe what is built, except §5's ring of
+> a group's devices (they stay linked to each other until then), §5's
+> hand-off of what LoFi lacks,
 > and §5.1's relaying of ephemeral messages. Those, and §6, are the next
 > stages, in build order. §7–§9 are deferred until those land.
 
@@ -33,11 +32,11 @@ app.
   (`peer_ble_transport.dart`).
 - **Each device links to its neighbours** in the ring of each operation it
   carries, two each way, and to every device in a group with it (§5); a
-  device no ring speaks for yet is linked as before, which is how a
-  pairing or a join starts. Of a pair, the lower device id dials. The
-  higher id dials too: at once a device its operator taps Link on (that
-  tap is also this side's Allow, recorded once the far side has allowed it
-  too), asks to join, or heard from at an address the operator typed, and
+  device no ring speaks for yet is linked as before, which is how an
+  Add, a Join or an operation join starts. Of a pair, the lower device id
+  dials. The higher id dials too: at once a device its operator taps Add
+  or Join on (§5.2), asks to join an operation with, or heard from at an
+  address the operator typed, and
   a neighbour or a device it trusts once it has heard it for 30 s with no
   link from it. A pair left with two links keeps the one the lower id
   opened, at both ends (§4.6); a link the ring stops wanting is closed by
@@ -308,17 +307,17 @@ must be able to reach the other.
 
 **The ring decides which pairs link at all** (§5). A device dials a peer
 only when one of its rings wants the link, or when no ring here speaks for
-the peer: a device never met, whose first link is what a pairing prompt,
+the peer: a device never met, whose first link is what an Add or a Join,
 an admission by the member list, or a recovery offer starts from. The
-operator's own asks (Link, a join, a typed address) are dialled whatever
+operator's own asks (Add, Join, an operation join, a typed address) are dialled whatever
 the ring says. A link this device dialled that its rings have not wanted
 for 30 s is closed with a `bye` that says so: nothing is reported on
 either end, the far side redials only if its own rings want the link, and
 the Peers panel shows the device as linked indirectly. A LAN link the far
 side dialled is left to it, so the two ends never each close one; a BLE
 link does not say which end opened it, and either may close it, and no
-BLE link is opened to a device the ring does not want. A link carrying a
-pairing question is left until it is answered, and a device that refused
+BLE link is opened to a device the ring does not want. A link carrying an
+offer or an ask is left until it is answered, and a device that refused
 this one is not dialled by the ring again until it is heard at a new
 address. What the closed link's device last listed in its address book is
 kept while it is heard (§4.5): dropped, the devices that made the link
@@ -453,12 +452,17 @@ once:
 - **The guest list** (each guest's device id, name, who approved it and
   when, and `removed`) travels over peer links between the group's devices,
   merged like member rows (shared-operations.md §4.3): a stamp per field,
-  last write wins, and a removal sticks until a device that may approve
-  guests approves it again, with a later write. Any device in the group
-  removes a guest. The list also goes to the guests themselves, so a
-  removed guest learns it is out; and a guest that leaves, or joins another
-  group, writes its own entry `left`, which reaches the group it left the
-  same way. It never goes through LoFi.
+  last write wins, each write stamped past the entry it replaces, so a
+  device whose clock runs behind still overrides what it has seen. A
+  removal sticks until a device that may approve guests approves it again,
+  with a later write. Any device in the group removes a guest. A device
+  removed while away is out of the group wherever its removal has reached,
+  whatever its own copy says, and a guest it approved after its removal is
+  not taken there. The list also goes to the guests themselves; a device
+  out of a group is sent only its own entry, so a removed guest learns it
+  is out and nothing of who joined after. A guest that leaves, or joins
+  another group, writes its own entry `left`, which reaches the group it
+  left the same way. It never goes through LoFi.
 - **A shared operation's members are a group for that operation only**
   (shared-operations.md §6.6). The join request is the device's consent, and
   the owner's or a manager's approval the group's. Its members trust each
@@ -475,10 +479,21 @@ devices of its own account keep using it regardless.
 other than a shared operation's: an account's group, guests included, or a
 group of devices with no account.
 
-**Pairings made today** (`PeerTrust`) were one device's own decision, so
-none of them widens on its own: a paired device on the same account needs
-nothing, and any other is offered a place in the group the first time it is
-seen, with the two prompts above.
+**Adding and joining.** Two devices in no group together meet on a link
+quietly: neither operator is asked anything until one of them acts. In the
+Peers panel, a device that may approve guests shows **Add** on a device it
+meets, which offers that device a place (`groupOffer`); any device shows
+**Join**, which asks for one (`groupAsk`). The other side's operator is
+asked once ("Add Phone to your devices?" or "Join Laptop's devices?"), and
+a yes lists the guest and sends the list. An ask answering an offer is
+approved with no second prompt. When both sides offer at once, the lower
+device id's offer stands. A device that may approve nobody answers an ask
+with a refusal, so the asking side hears no one there can say yes.
+
+Pairings from before groups (`PeerTrust`) are dropped on upgrade, not
+carried into a group: each was one device's own decision, and a group would
+widen it to every device in it. Devices on one account need nothing; any
+other is added again with one Add or Join.
 
 ## 6. VPNs
 
@@ -550,7 +565,7 @@ It waits because:
 ## 10. Open
 
 - **Devices that share nothing.** Today every discovered device is dialled,
-  which is also how a pairing prompt reaches a new device. In the ring, a
+  which is also how an Add or a Join reaches a new device. In the ring, a
   device sharing no group or operation with this one is dialled only when
   something needs it: joining a group (§5.2), or a peer the operator picks.
 - **BLE identity.** A device learns who a BLE advertiser is only by

@@ -59,7 +59,7 @@ class _Device {
       carriedOperations: carries,
       outbox: outbox,
       cursors: PeerCursorStore(db),
-      trust: PeerTrustStore(db),
+      groups: PeerGroupStore(db, localDeviceId: deviceId),
       operations: operations,
       qsos: qsos,
       onMerged: (_) => unawaited(outbox.scanNow()),

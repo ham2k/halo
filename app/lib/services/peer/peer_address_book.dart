@@ -242,8 +242,9 @@ extension _PeerAddressBook on PeerService {
       // the book is where to reach this one over the LAN.
       final ble = _origins[session] == PeerLinkOrigin.ble;
       final mayKnow = _mayKnow(session.link.remoteAddress);
-      // A device in this one's group is told everything (§4.5, §5.2).
-      final group = session.sameAccount && session.established;
+      // A device in this one's group is told everything (§4.5, §5.2): an
+      // established session is one.
+      final group = session.established;
       final entries = [
         for (final item in [self, if (!ble) ...others])
           if (item.entry.deviceId != recipient.deviceId)
@@ -342,8 +343,8 @@ extension _PeerAddressBook on PeerService {
         ?..dialFailures = 0
         ..refused = false
         ..indirect = false;
-      // A hello under another account: no longer this account's device.
-      if (!session.sameAccount) _accountDevices.remove(peer.deviceId);
+      // A hello under another account: no longer in a group by its account.
+      if (!session.sameAccount && !_hostAccounts.contains(peer.accountTag)) _accountDevices.remove(peer.deviceId);
     }
     unawaited(_sendBooks());
     final listing = _book.pending[session];

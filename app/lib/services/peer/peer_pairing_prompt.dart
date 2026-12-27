@@ -43,7 +43,13 @@ void listenForPeerPairingRequests(HaLoServices services) {
       // Not a kiosk's visitor's to answer. The device keeps asking, and the
       // next word of it after the kiosk opens the prompt.
       if (services.kiosk.active) return;
-      _openPeerPairingPrompt(services, still.deviceId, still.deviceName, viaBluetooth: pending?.session?.link is PeerBleLink);
+      _openPeerPairingPrompt(
+        services,
+        still.deviceId,
+        still.deviceName,
+        viaBluetooth: pending?.session?.link is PeerBleLink,
+        join: pending?.session?.peerOffer != null,
+      );
     });
   });
 }
@@ -64,7 +70,14 @@ bool _peerPairingPromptOpen = false;
 /// dropped prompt leaves a device sitting at `needsPairing` with nothing on
 /// screen to say so. Unlike a QR deep link this one does have a way back —
 /// the Peers panel lists the waiting device — so it gives up quietly.
-void _openPeerPairingPrompt(HaLoServices services, String deviceId, String deviceName, {required bool viaBluetooth, int attemptsLeft = 20}) {
+void _openPeerPairingPrompt(
+  HaLoServices services,
+  String deviceId,
+  String deviceName, {
+  required bool viaBluetooth,
+  required bool join,
+  int attemptsLeft = 20,
+}) {
   if (_peerPairingPromptOpen) return;
   final context = navigatorKey.currentContext;
   if (context == null) {
@@ -77,7 +90,7 @@ void _openPeerPairingPrompt(HaLoServices services, String deviceId, String devic
     }
     Timer(
       const Duration(milliseconds: 250),
-      () => _openPeerPairingPrompt(services, deviceId, deviceName, viaBluetooth: viaBluetooth, attemptsLeft: attemptsLeft - 1),
+      () => _openPeerPairingPrompt(services, deviceId, deviceName, viaBluetooth: viaBluetooth, join: join, attemptsLeft: attemptsLeft - 1),
     );
     return;
   }
@@ -87,7 +100,7 @@ void _openPeerPairingPrompt(HaLoServices services, String deviceId, String devic
   // does not run for — and a latched flag suppresses every future pairing
   // prompt for the rest of the process.
   unawaited(
-    showPeerPairingDialog(context, deviceName: deviceName, deviceId: deviceId, viaBluetooth: viaBluetooth)
+    showPeerPairingDialog(context, deviceName: deviceName, deviceId: deviceId, viaBluetooth: viaBluetooth, join: join)
         .catchError((Object e) {
           debugPrint('[peer] pairing prompt failed: $e');
           return null;

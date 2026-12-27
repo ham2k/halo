@@ -3067,8 +3067,6 @@ class _Translations$settings$peers$zh extends Translations$settings$peers$en {
 	@override String get thisDevice => '此设备';
 	@override String get deviceName => '名称';
 	@override String get deviceNameHint => '其他设备看到的此设备名称';
-	@override String get pairedDevices => '已链接的设备';
-	@override String get noPairedDevices => '尚未链接任何设备。在此网络中的另一台设备上开启此项，即可链接。';
 	@override String deviceListProblem({required Object error}) => '无法读取您已链接的设备：${error}';
 	@override String get nearby => '附近';
 	@override String get connected => '已连接';
@@ -3077,19 +3075,10 @@ class _Translations$settings$peers$zh extends Translations$settings$peers$en {
 	@override String get syncing => '正在同步…';
 	@override String get waitingForThem => '等待另一台设备';
 	@override String get notConnected => '未连接';
-	@override String get wantsToPair => '想要共享此操作';
-	@override String get allow => '允许';
-	@override String get link => '链接';
 	@override String get reject => '拒绝';
-	@override String get forget => '忘记';
-	@override String forgetTitle({required Object name}) => '忘记 ${name}？';
-	@override String get forgetBody => '它将停止与此设备同步。您以后可以再次允许，已记录的通联会保留。';
-	@override String pairTitle({required Object name}) => '与 ${name} 链接';
 	@override String get pairBody => '该设备位于您的本地网络中，想要连接。';
 	@override String get pairBodyBle => '该设备就在附近，想要通过低功耗蓝牙连接。';
 	@override String get pairIdLabel => '设备 ID';
-	@override String get pairWarning => '只与您认识的设备链接。此网络上的任何设备都可以发送请求。';
-	@override String get pairWarningBle => '只与您认识的设备链接。附近的任何设备都可以发送请求。';
 	@override String problem({required Object error}) => '无法访问本地网络：${error}';
 	@override String bleProblem({required Object error}) => '蓝牙：${error}';
 	@override String statusConnected({required Object device}) => '已连接到 ${device}';
@@ -8245,8 +8234,6 @@ extension on TranslationsZh {
 			'settings.peers.thisDevice' => '此设备',
 			'settings.peers.deviceName' => '名称',
 			'settings.peers.deviceNameHint' => '其他设备看到的此设备名称',
-			'settings.peers.pairedDevices' => '已链接的设备',
-			'settings.peers.noPairedDevices' => '尚未链接任何设备。在此网络中的另一台设备上开启此项，即可链接。',
 			'settings.peers.deviceListProblem' => ({required Object error}) => '无法读取您已链接的设备：${error}',
 			'settings.peers.nearby' => '附近',
 			'settings.peers.connected' => '已连接',
@@ -8255,19 +8242,10 @@ extension on TranslationsZh {
 			'settings.peers.syncing' => '正在同步…',
 			'settings.peers.waitingForThem' => '等待另一台设备',
 			'settings.peers.notConnected' => '未连接',
-			'settings.peers.wantsToPair' => '想要共享此操作',
-			'settings.peers.allow' => '允许',
-			'settings.peers.link' => '链接',
 			'settings.peers.reject' => '拒绝',
-			'settings.peers.forget' => '忘记',
-			'settings.peers.forgetTitle' => ({required Object name}) => '忘记 ${name}？',
-			'settings.peers.forgetBody' => '它将停止与此设备同步。您以后可以再次允许，已记录的通联会保留。',
-			'settings.peers.pairTitle' => ({required Object name}) => '与 ${name} 链接',
 			'settings.peers.pairBody' => '该设备位于您的本地网络中，想要连接。',
 			'settings.peers.pairBodyBle' => '该设备就在附近，想要通过低功耗蓝牙连接。',
 			'settings.peers.pairIdLabel' => '设备 ID',
-			'settings.peers.pairWarning' => '只与您认识的设备链接。此网络上的任何设备都可以发送请求。',
-			'settings.peers.pairWarningBle' => '只与您认识的设备链接。附近的任何设备都可以发送请求。',
 			'settings.peers.problem' => ({required Object error}) => '无法访问本地网络：${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => '蓝牙：${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => '已连接到 ${device}',
@@ -8397,8 +8375,6 @@ extension on TranslationsZh {
 			'settings.accounts.noKeyringInline' => '无法保存登录信息：无法访问此电脑的密钥环。请安装并启动 gnome-keyring、KWallet 或 KeePassXC，或解锁您现有的密钥环。',
 			'settings.accounts.noSecureStorageInline' => '无法保存登录信息：无法访问此电脑的安全存储。',
 			'settings.station.title' => '台站配置与 CAT 控制',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => '未配置器材',
 			'settings.station.add' => '添加',
 			'settings.station.addTitle' => '添加器材',
@@ -8410,6 +8386,8 @@ extension on TranslationsZh {
 			'settings.station.name' => '名称',
 			'settings.station.nameDescription' => '您给它起的名字——例如“左侧电台”。可选。',
 			'settings.station.transport' => '连接',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => '其他…',
 			'settings.station.speExpertNotes' => '- **请先关闭 SPE 的 Term 程序**。功放的端口一次只能供一个程序使用，且其 USB 和 RS-232 端口不能同时使用。\n- **“开机”会让功放保持开机**。它会拉高端口的 DTR 线并保持为高，与 SPE 自己的程序一样，而此功放会记住这一点，所以每次连接都会再次将其拉高。DTR 为高期间，功放自身的电源开关无法将其关机。“关机”会拉低 DTR 并关闭功放。退出应用或拔下线缆也可能使其关机。\n- **功放会自行选择波段**，依据电台的 CAT 或波段数据，与不使用此应用时一样。“波段下调”和“波段上调”只是手动步进。',
 			'settings.station.serialTcpNotes' => '网络串口桥接器（ser2net、串口设备服务器、socat）将器材的串口转接到 TCP 套接字上，应用通过桥接器与器材通信，就像通过线缆一样。请输入桥接器的地址和端口，而不是器材的。\n\n- **仅限原始模式**。处于 telnet 或 RFC 2217 模式的桥接器会在数据流中加入自己的字节，器材会将其读作乱码。在 ser2net 中，请将该连接的 accepter 设为普通的 `tcp`，不带 `telnet`。\n- **速率由桥接器设定**，且必须与器材自身的速率一致，与使用线缆时相同。请将“高级设置”中的“速率”设为相同的值，使应用按该线路的速度控制发送节奏。器材需要保持的信号线，例如 Kenwood 上的 RTS 或 SPE 功放上的 DTR，也须由桥接器来保持：应用无法控制它。\n- **一次只能有一个客户端**。大多数桥接器每个端口只接受一个连接，并会立即挂断其他连接。此时连接会失败并显示桥接器给出的原因；若桥接器未给出原因，则会提示可能有其他程序占用了该端口，例如台站上的日志程序、WSJT-X 或 rigctld。\n- **应用在连接后会等待半秒**再发送任何内容，以便桥接器打开串口：桥接器会丢弃在此之前到达的数据。',
@@ -8911,8 +8889,6 @@ extension on TranslationsZh {
 			'settings.station.antennaBands' => '波段',
 			'settings.station.antennaType' => '天线类型',
 			'settings.station.antennaTypeRequired' => '请选择天线类型',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => '偶极天线',
 			'settings.station.antennaTypes.vertical' => '垂直天线',
 			'settings.station.antennaTypes.yagiBeam' => '八木 / 定向天线',
@@ -8924,6 +8900,8 @@ extension on TranslationsZh {
 			'settings.station.keyTypes.straight' => '手键',
 			'settings.station.keyTypes.sideswiper' => '侧摆键',
 			'settings.station.keyTypes.bug' => 'Bug 键（机械半自动）',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => '全自动键控器',
 			'settings.station.keyTypes.singlePaddle' => '单桨键',
 			'settings.station.keyTypes.dualPaddle' => '双桨键',
@@ -9425,8 +9403,6 @@ extension on TranslationsZh {
 			'commands.settingExpectsNumber' => '一个数字',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”已不再可用',
 			'commands.noCwKeyer' => '没有已连接的电台能键控 CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => '没有已连接的电台能键控 CW 或播放语音存储',
 			'commands.keyerNeedsOperation' => '请打开一个操作以使用 CW 键控器',
 			'commands.esmExperimentOff' => '“Enter 发送消息”已关闭——使用 EXP ESM 开启',
@@ -9438,6 +9414,8 @@ extension on TranslationsZh {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '未发送：电台 ${radio} 无法键控该内容',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '不是有效的通联方式：${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P 跟踪已关闭——请在 设置 › 日志 中开启',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => '请打开一个操作以设置 Run 或 S&P',
 			'commands.so2rNoRadioB' => '未发送：请先在台站配置中选择电台 B，才能从此消息组键控',
 			'commands.swapExperimentOff' => 'SO2R 已关闭——使用 EXP SO2R 开启',
@@ -9939,8 +9917,6 @@ extension on TranslationsZh {
 			'exportSettings.referenceActivities' => '参考活动',
 			'exportSettings.otherActivities' => '其他活动',
 			'exportSettings.adifFields' => 'ADIF 字段',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => '无法加载导出设置。',
 			'exportSettings.retry' => '重试',
 			'exportSettings.compactFileNamesDescriptionOn' => '当前使用简洁文件名，例如 N0CALL@US-1234-20260715.adi。',
@@ -9952,6 +9928,8 @@ extension on TranslationsZh {
 			'exportSettings.customTemplatesDescriptionOn' => '当前使用您的自定义模板，可在下方编辑。',
 			'exportSettings.customTemplatesDescriptionOff' => '当前使用默认模板。您的自定义模板会保留以备后用。',
 			'exportSettings.type' => '导出类型',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => '默认',
 			'exportSettings.includeLookupData' => '包含查询数据',
 			'exportSettings.customTemplates' => '自定义模板',

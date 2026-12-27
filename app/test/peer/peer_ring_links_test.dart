@@ -124,7 +124,7 @@ void main() {
     for (final device in devices) {
       if (!paired) continue;
       for (final other in devices) {
-        if (other != device) await device.service.trust.trust('device-${other.index}', name: 'Device ${other.index}');
+        if (other != device) await device.service.groups.groupWith('device-${other.index}', name: 'Device ${other.index}');
       }
       await device.service.refreshLinkedDevices();
     }

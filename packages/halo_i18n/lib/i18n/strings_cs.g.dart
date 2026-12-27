@@ -3213,8 +3213,6 @@ class _Translations$settings$peers$cs extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Toto zařízení';
 	@override String get deviceName => 'Název';
 	@override String get deviceNameHint => 'Jak se toto zařízení zobrazuje ostatním zařízením';
-	@override String get pairedDevices => 'Propojená zařízení';
-	@override String get noPairedDevices => 'Zatím žádná propojená zařízení. Chcete-li je propojit, zapněte tuto volbu na jiném zařízení v této síti.';
 	@override String deviceListProblem({required Object error}) => 'Nelze načíst vaše propojená zařízení: ${error}';
 	@override String get nearby => 'V okolí';
 	@override String get connected => 'Připojeno';
@@ -3223,19 +3221,10 @@ class _Translations$settings$peers$cs extends Translations$settings$peers$en {
 	@override String get syncing => 'Synchronizace…';
 	@override String get waitingForThem => 'Čeká se na druhé zařízení';
 	@override String get notConnected => 'Nepřipojeno';
-	@override String get wantsToPair => 'chce sdílet tuto operaci';
-	@override String get allow => 'Povolit';
-	@override String get link => 'Propojit';
 	@override String get reject => 'Odmítnout';
-	@override String get forget => 'Zapomenout';
-	@override String forgetTitle({required Object name}) => 'Zapomenout zařízení ${name}?';
-	@override String get forgetBody => 'Přestane se s tímto zařízením synchronizovat. Později ho můžete znovu povolit a již zalogovaná spojení zůstanou zachována.';
-	@override String pairTitle({required Object name}) => 'Propojit se zařízením ${name}';
 	@override String get pairBody => 'Toto zařízení je ve vaší místní síti a chce se připojit.';
 	@override String get pairBodyBle => 'Toto zařízení je v okolí a chce se připojit přes Bluetooth LE.';
 	@override String get pairIdLabel => 'ID zařízení';
-	@override String get pairWarning => 'Propojujte se jen se zařízeními, která znáte. Žádost může poslat jakékoli zařízení v této síti.';
-	@override String get pairWarningBle => 'Propojujte se jen se zařízeními, která znáte. Žádost může poslat jakékoli zařízení v okolí.';
 	@override String problem({required Object error}) => 'Místní síť není dostupná: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Připojeno k zařízení ${device}';
@@ -8531,8 +8520,6 @@ extension on TranslationsCs {
 			'settings.peers.thisDevice' => 'Toto zařízení',
 			'settings.peers.deviceName' => 'Název',
 			'settings.peers.deviceNameHint' => 'Jak se toto zařízení zobrazuje ostatním zařízením',
-			'settings.peers.pairedDevices' => 'Propojená zařízení',
-			'settings.peers.noPairedDevices' => 'Zatím žádná propojená zařízení. Chcete-li je propojit, zapněte tuto volbu na jiném zařízení v této síti.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Nelze načíst vaše propojená zařízení: ${error}',
 			'settings.peers.nearby' => 'V okolí',
 			'settings.peers.connected' => 'Připojeno',
@@ -8541,19 +8528,10 @@ extension on TranslationsCs {
 			'settings.peers.syncing' => 'Synchronizace…',
 			'settings.peers.waitingForThem' => 'Čeká se na druhé zařízení',
 			'settings.peers.notConnected' => 'Nepřipojeno',
-			'settings.peers.wantsToPair' => 'chce sdílet tuto operaci',
-			'settings.peers.allow' => 'Povolit',
-			'settings.peers.link' => 'Propojit',
 			'settings.peers.reject' => 'Odmítnout',
-			'settings.peers.forget' => 'Zapomenout',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Zapomenout zařízení ${name}?',
-			'settings.peers.forgetBody' => 'Přestane se s tímto zařízením synchronizovat. Později ho můžete znovu povolit a již zalogovaná spojení zůstanou zachována.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Propojit se zařízením ${name}',
 			'settings.peers.pairBody' => 'Toto zařízení je ve vaší místní síti a chce se připojit.',
 			'settings.peers.pairBodyBle' => 'Toto zařízení je v okolí a chce se připojit přes Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'ID zařízení',
-			'settings.peers.pairWarning' => 'Propojujte se jen se zařízeními, která znáte. Žádost může poslat jakékoli zařízení v této síti.',
-			'settings.peers.pairWarningBle' => 'Propojujte se jen se zařízeními, která znáte. Žádost může poslat jakékoli zařízení v okolí.',
 			'settings.peers.problem' => ({required Object error}) => 'Místní síť není dostupná: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Připojeno k zařízení ${device}',
@@ -8683,8 +8661,6 @@ extension on TranslationsCs {
 			'settings.accounts.noKeyringInline' => 'Přihlašovací údaje nelze uložit: klíčenka tohoto počítače je nedostupná. Nainstalujte a spusťte gnome-keyring, KWallet nebo KeePassXC, nebo odemkněte tu, kterou máte.',
 			'settings.accounts.noSecureStorageInline' => 'Přihlašovací údaje nelze uložit: zabezpečené úložiště tohoto počítače je nedostupné.',
 			'settings.station.title' => 'Konfigurace stanice a ovládání přes CAT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Není nakonfigurováno žádné vybavení',
 			'settings.station.add' => 'Přidat',
 			'settings.station.addTitle' => 'Přidat vybavení',
@@ -8696,6 +8672,8 @@ extension on TranslationsCs {
 			'settings.station.name' => 'Název',
 			'settings.station.nameDescription' => 'Jak mu říkáte — „Levé rádio“. Volitelné.',
 			'settings.station.transport' => 'Připojení',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Jiné…',
 			'settings.station.speExpertNotes' => '- **Nejprve zavřete program Term od SPE.** Port zesilovače obslouží vždy jen jeden program a jeho porty USB a RS-232 nelze používat současně.\n- **Povel Zapnout drží zesilovač zapnutý.** Aktivuje linku DTR portu a drží ji aktivní, stejně jako program od SPE, a u tohoto zesilovače se to pamatuje, takže ji každé připojení aktivuje znovu. Dokud je aktivní, nelze zesilovač vypnout jeho vlastním vypínačem. Povel Vypnout linku uvolní a zesilovač vypne. Vypnout ho může i ukončení aplikace nebo odpojení kabelu.\n- **Zesilovač si pásmo volí sám** podle CAT nebo pásmových dat z rádia, stejně jako bez aplikace. Pásmo dolů a Pásmo nahoru ho jen ručně přepínají po krocích.',
 			'settings.station.serialTcpNotes' => 'Síťový sériový most (ser2net, sériový server, socat) zpřístupní sériový port zařízení na TCP soketu a aplikace s ním přes most komunikuje jako po kabelu. Zadejte adresu a port mostu, ne zařízení.\n\n- **Pouze režim raw.** Most v režimu telnet nebo RFC 2217 přidává do datového toku vlastní bajty, které zařízení čte jako nesmysly. V ser2net nastavte accepter připojení na prostý `tcp`, bez `telnet`.\n- **Rychlost nastavuje most** a musí odpovídat rychlosti samotného zařízení, stejně jako u kabelu. Položku Rychlost v Pokročilých nastaveních nastavte na stejnou hodnotu, aby se aplikace přizpůsobila tempu této linky. Linku, kterou zařízení potřebuje mít drženou, například RTS u Kenwoodu nebo DTR u zesilovače SPE, musí držet také most: aplikace s ní pohnout nemůže.\n- **Vždy jen jeden klient.** Většina mostů přijme na jednom portu jedno připojení a každé další ihned zavěsí. Připojení pak selže s důvodem, který uvede most, nebo, pokud žádný neuvede, s hlášením, že port možná používá něco jiného, například logovací program, WSJT-X nebo rigctld na stanici.\n- **Aplikace po připojení půl sekundy čeká**, než cokoli odešle, zatímco most otevírá sériový port: co dorazí dřív, most zahodí.',
@@ -9197,8 +9175,6 @@ extension on TranslationsCs {
 			'settings.station.antennaBands' => 'Pásma',
 			'settings.station.antennaType' => 'Typ antény',
 			'settings.station.antennaTypeRequired' => 'Vyberte typ antény',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipól',
 			'settings.station.antennaTypes.vertical' => 'Vertikál',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / směrovka',
@@ -9210,6 +9186,8 @@ extension on TranslationsCs {
 			'settings.station.keyTypes.straight' => 'Ruční klíč',
 			'settings.station.keyTypes.sideswiper' => 'Pilka (sideswiper)',
 			'settings.station.keyTypes.bug' => 'Bug (mechanický poloautomat)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Plně automatický klíčovač',
 			'settings.station.keyTypes.singlePaddle' => 'Jednopádlová pastička',
 			'settings.station.keyTypes.dualPaddle' => 'Dvoupádlová pastička',
@@ -9711,8 +9689,6 @@ extension on TranslationsCs {
 			'commands.settingExpectsNumber' => 'číslo',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ už není k dispozici',
 			'commands.noCwKeyer' => 'Žádné připojené rádio neumí klíčovat CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Žádné připojené rádio neumí klíčovat CW ani přehrávat hlasové paměti',
 			'commands.keyerNeedsOperation' => 'Chcete-li použít CW klíčovač, otevřete operaci',
 			'commands.esmExperimentOff' => 'Funkce Enter odesílá zprávy je vypnutá — zapněte ji příkazem EXP ESM',
@@ -9724,6 +9700,8 @@ extension on TranslationsCs {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nic neodesláno: rádio ${radio} to klíčovat neumí',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Toto není styl provozu: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Sledování Run/S&P je vypnuté — zapněte ho v Nastavení › Logování',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Chcete-li nastavit Run nebo S&P, otevřete operaci',
 			'commands.so2rNoRadioB' => 'Nic neodesláno: chcete-li klíčovat z této sady, vyberte rádio B v Konfiguraci stanice',
 			'commands.swapExperimentOff' => 'SO2R je vypnuté — zapněte ho příkazem EXP SO2R',
@@ -10225,8 +10203,6 @@ extension on TranslationsCs {
 			'exportSettings.referenceActivities' => 'Aktivity s referencemi',
 			'exportSettings.otherActivities' => 'Ostatní aktivity',
 			'exportSettings.adifFields' => 'Pole ADIF',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Nastavení exportu se nepodařilo načíst.',
 			'exportSettings.retry' => 'Zkusit znovu',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kompaktní názvy souborů, např. N0CALL@US-1234-20260715.adi.',
@@ -10238,6 +10214,8 @@ extension on TranslationsCs {
 			'exportSettings.customTemplatesDescriptionOn' => 'Vaše vlastní šablony jsou aktivní a lze je upravit níže.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Aktivní jsou výchozí šablony. Vaše vlastní šablony zůstávají uloženy na později.',
 			'exportSettings.type' => 'Typ exportu',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Výchozí',
 			'exportSettings.includeLookupData' => 'Zahrnout data z vyhledávání',
 			'exportSettings.customTemplates' => 'Vlastní šablony',

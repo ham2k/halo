@@ -989,11 +989,10 @@ It learns the operation is its account's from the `members` message, which
 names the account the operation is shared from and its title. Only a device
 that does not hold the operation is asked: one that holds it, its record or
 its sharing, lost nothing, and takes what it lacks from LoFi. One of the
-account's own devices is paired as ever instead.
+account's own devices trusts it by the account instead.
 The question is a status-bar notice, **Recover** or **Not now**, asked once
-a meeting, and the peer that raised it is not asked to pair, since pairing
-would hand it the radios: a pairing prompt waits a moment after a hello
-for that reason. Recover is kept for the operation, so the meeting under
+a meeting, and an Add or a Join from the peer that raised it is not put
+to the operator, since a group would hand it the radios. Recover is kept for the operation, so the meeting under
 way brings the log and the member rows, each row judged by its writer, and
 any later peer that carries the operation is taken from with no question,
 for records this device has never held. A recovery takes records and
@@ -1006,12 +1005,12 @@ Once the log has arrived, the device holds the operation as its owner, as
 it does any shared operation of the account's that reaches it, and carries
 it up. That ends the recovery: from then on a peer counts for the operation
 by membership alone, or every stranger nearby would be let in without
-pairing.
+joining a group.
 
 - **Membership is the confirmation for X** ([peer-network.md](peer-network.md)
   §5.2). A member device approved by the owner or a manager, on LoFi or in
-  the room, is served X without a pairing prompt, and a member's device
-  takes X from the owner's devices without one. The request was the
+  the room, is served X with no Add or Join, and a member's device
+  takes X from the owner's devices with none. The request was the
   device's consent, and the approval the room's decision, so every active
   member and every one of the owner's devices trusts every other for X: its
   log, and its ephemeral information (GPS fixes, radio state, drafts,
@@ -1032,11 +1031,10 @@ pairing.
   server.
 - **An unshared operation** does not flow between accounts at all, not
   even one both devices already hold: membership is the consent step
-  between accounts. A paired pair where either device is signed in to no
-  account carries only the operations both hold: a device signed in to
-  nothing can neither show it is the same operator's nor claim another
-  account. That lasts until their group stands in for the pairing
-  ([peer-network.md](peer-network.md) §5.2).
+  between accounts. Two devices in a group together where either is
+  signed in to no account carry only the operations both hold: a device
+  signed in to nothing can neither show it is the same operator's nor
+  claim another account ([peer-network.md](peer-network.md) §5.2).
 - **A record the receiver has never held is always taken**, from any peer with a
   row in X, whatever its status, with the `createdBy` it carries. That is how a
   new member is seeded, and how a contact outlives the device that logged it
@@ -1115,7 +1113,9 @@ the ring is built on it. The ring itself is v6: a device closes a link it
 dialled that the ring no longer wants with a `bye` that says so, which a v5
 device takes for the device leaving. An account's devices trusting each
 other with no pairing is v7 (peer-network.md §5.2), where a v6 device would
-still ask its operator. A device refuses a peer on any other
+still ask its operator. Guests and groups of devices with no account, with
+`groupOffer`, `groupAsk` and the guest list in place of per-pair pairing,
+are v8. A device refuses a peer on any other
 version, as today, so devices of two versions never link.
 
 ### 6.7 Ending, removal and the copy
@@ -1519,8 +1519,8 @@ LoFi first, since HaLo has nothing to call until it exists.
    peer by membership; taking every new record, and holding changes to the
    maker's level; clean merges on a member's device; then, in v5, carrying
    every shared operation a device holds and relaying through the outbox;
-   in v6, the ring; in v7, an account's group; guests and groups of devices
-   with no account in place of per-pair pairing; and
+   in v6, the ring; in v7, an account's group; in v8, guests and groups of
+   devices with no account in place of per-pair pairing; and
    resource rows (§6.9); the same tie rule as LoFi (§6.4)
    ([peer-network.md](peer-network.md) §5).**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**

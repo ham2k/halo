@@ -134,18 +134,20 @@ void main() {
     }
   }
 
-  testWidgets('a connected member offers Link, and tapping it waits on the other operator, who is asked', (tester) async {
+  testWidgets('a connected member offers Add and Join, and an Add waits on the other operator, who is asked to join', (tester) async {
     await withBothAdmitted(tester, () async {
       await pump(tester);
       final peers = t.settings.peers;
       expect(find.text(peers.connected), findsOneWidget);
-      expect(find.widgetWithText(TextButton, peers.link), findsOneWidget);
+      expect(find.widgetWithText(TextButton, peers.add), findsOneWidget);
+      expect(find.widgetWithText(TextButton, peers.join), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(TextButton, peers.link));
+      await tester.tap(find.widgetWithText(TextButton, peers.add));
       await until(tester, 'the phone to be asked', () => phone.pendingPairing != null);
       await tester.pump();
+      expect(phone.pendingPairing!.session!.peerOffer, isNotNull, reason: "the phone's operator is asked to join, not to add");
       expect(find.text(peers.waitingForThem), findsOneWidget);
-      expect(find.widgetWithText(TextButton, peers.link), findsNothing);
+      expect(find.widgetWithText(TextButton, peers.add), findsNothing);
     });
   });
 
@@ -166,13 +168,23 @@ void main() {
     });
   });
 
-  testWidgets("the far operator's Link puts Allow on this row, saying who asks", (tester) async {
+  testWidgets("the far operator's Add puts Join on this row, saying who offers", (tester) async {
     await withBothAdmitted(tester, () async {
       phone.requestLink('device-a');
       await until(tester, 'the laptop to be asked', () => laptop.pendingPairing != null);
       await pump(tester);
-      expect(find.text('Phone ${t.settings.peers.wantsToPair}'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, t.settings.peers.allow), findsOneWidget);
+      expect(find.text('Phone ${t.settings.peers.offersToAdd}'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, t.settings.peers.join), findsOneWidget);
+    });
+  });
+
+  testWidgets("the far operator's Join puts Add on this row, saying who asks", (tester) async {
+    await withBothAdmitted(tester, () async {
+      phone.requestLink('device-a', join: true);
+      await until(tester, 'the laptop to be asked', () => laptop.pendingPairing != null);
+      await pump(tester);
+      expect(find.text('Phone ${t.settings.peers.asksToJoin}'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, t.settings.peers.add), findsOneWidget);
     });
   });
 }

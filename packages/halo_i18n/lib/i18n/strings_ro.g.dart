@@ -3213,8 +3213,6 @@ class _Translations$settings$peers$ro extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Acest Dispozitiv';
 	@override String get deviceName => 'Nume';
 	@override String get deviceNameHint => 'Cum este văzut acest dispozitiv de celelalte dispozitive';
-	@override String get pairedDevices => 'Dispozitive Asociate';
-	@override String get noPairedDevices => 'Niciun dispozitiv asociat încă. Activează această opțiune pe un alt dispozitiv din această rețea pentru a le asocia.';
 	@override String deviceListProblem({required Object error}) => 'Nu se pot citi dispozitivele asociate: ${error}';
 	@override String get nearby => 'În apropiere';
 	@override String get connected => 'Conectat';
@@ -3223,19 +3221,10 @@ class _Translations$settings$peers$ro extends Translations$settings$peers$en {
 	@override String get syncing => 'Se sincronizează…';
 	@override String get waitingForThem => 'Se așteaptă celălalt dispozitiv';
 	@override String get notConnected => 'Neconectat';
-	@override String get wantsToPair => 'vrea să partajeze această operațiune';
-	@override String get allow => 'Permite';
-	@override String get link => 'Asociază';
 	@override String get reject => 'Respinge';
-	@override String get forget => 'Uită';
-	@override String forgetTitle({required Object name}) => 'Uiți ${name}?';
-	@override String get forgetBody => 'Nu se va mai sincroniza cu acest dispozitiv. Îl poți permite din nou mai târziu, iar contactele deja logate se păstrează.';
-	@override String pairTitle({required Object name}) => 'Asociere cu ${name}';
 	@override String get pairBody => 'Acest dispozitiv este în rețeaua ta locală și vrea să se conecteze.';
 	@override String get pairBodyBle => 'Acest dispozitiv este în apropiere și vrea să se conecteze prin Bluetooth LE.';
 	@override String get pairIdLabel => 'ID Dispozitiv';
-	@override String get pairWarning => 'Asociază doar dispozitive pe care le recunoști. Orice dispozitiv din această rețea poate trimite o cerere.';
-	@override String get pairWarningBle => 'Asociază doar dispozitive pe care le recunoști. Orice dispozitiv din apropiere poate trimite o cerere.';
 	@override String problem({required Object error}) => 'Nu se poate accesa rețeaua locală: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Conectat la ${device}';
@@ -8531,8 +8520,6 @@ extension on TranslationsRo {
 			'settings.peers.thisDevice' => 'Acest Dispozitiv',
 			'settings.peers.deviceName' => 'Nume',
 			'settings.peers.deviceNameHint' => 'Cum este văzut acest dispozitiv de celelalte dispozitive',
-			'settings.peers.pairedDevices' => 'Dispozitive Asociate',
-			'settings.peers.noPairedDevices' => 'Niciun dispozitiv asociat încă. Activează această opțiune pe un alt dispozitiv din această rețea pentru a le asocia.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Nu se pot citi dispozitivele asociate: ${error}',
 			'settings.peers.nearby' => 'În apropiere',
 			'settings.peers.connected' => 'Conectat',
@@ -8541,19 +8528,10 @@ extension on TranslationsRo {
 			'settings.peers.syncing' => 'Se sincronizează…',
 			'settings.peers.waitingForThem' => 'Se așteaptă celălalt dispozitiv',
 			'settings.peers.notConnected' => 'Neconectat',
-			'settings.peers.wantsToPair' => 'vrea să partajeze această operațiune',
-			'settings.peers.allow' => 'Permite',
-			'settings.peers.link' => 'Asociază',
 			'settings.peers.reject' => 'Respinge',
-			'settings.peers.forget' => 'Uită',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Uiți ${name}?',
-			'settings.peers.forgetBody' => 'Nu se va mai sincroniza cu acest dispozitiv. Îl poți permite din nou mai târziu, iar contactele deja logate se păstrează.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Asociere cu ${name}',
 			'settings.peers.pairBody' => 'Acest dispozitiv este în rețeaua ta locală și vrea să se conecteze.',
 			'settings.peers.pairBodyBle' => 'Acest dispozitiv este în apropiere și vrea să se conecteze prin Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'ID Dispozitiv',
-			'settings.peers.pairWarning' => 'Asociază doar dispozitive pe care le recunoști. Orice dispozitiv din această rețea poate trimite o cerere.',
-			'settings.peers.pairWarningBle' => 'Asociază doar dispozitive pe care le recunoști. Orice dispozitiv din apropiere poate trimite o cerere.',
 			'settings.peers.problem' => ({required Object error}) => 'Nu se poate accesa rețeaua locală: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Conectat la ${device}',
@@ -8683,8 +8661,6 @@ extension on TranslationsRo {
 			'settings.accounts.noKeyringInline' => 'Autentificările nu pot fi salvate: keyring-ul acestui calculator nu poate fi accesat. Instalează și pornește gnome-keyring, KWallet sau KeePassXC ori deblochează-l pe cel pe care îl ai.',
 			'settings.accounts.noSecureStorageInline' => 'Autentificările nu pot fi salvate: stocarea securizată a acestui calculator nu poate fi accesată.',
 			'settings.station.title' => 'Configurația Stației și Control CAT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Niciun echipament configurat',
 			'settings.station.add' => 'Adaugă',
 			'settings.station.addTitle' => 'Adaugă echipament',
@@ -8696,6 +8672,8 @@ extension on TranslationsRo {
 			'settings.station.name' => 'Nume',
 			'settings.station.nameDescription' => 'Cum îi spui — „Radioul din stânga”. Opțional.',
 			'settings.station.transport' => 'Conexiune',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Altele…',
 			'settings.station.speExpertNotes' => '- **Închide mai întâi programul Term de la SPE.** Portul amplificatorului acceptă un singur program odată, iar porturile sale USB și RS-232 nu pot fi folosite simultan.\n- **„Pornește” ține amplificatorul pornit.** Ridică linia DTR a portului și o menține ridicată, așa cum face programul SPE, iar acest amplificator reține starea, așa că fiecare conectare o ridică din nou. Cât timp linia este ridicată, comutatorul de alimentare al amplificatorului nu îl poate opri. „Oprește” coboară linia și oprește amplificatorul. Închiderea aplicației sau deconectarea cablului îl pot opri și ele.\n- **Amplificatorul își alege singur banda** din datele CAT sau de bandă ale radioului, la fel ca fără aplicație. „Bandă în Jos” și „Bandă în Sus” doar îl comută manual, câte un pas.',
 			'settings.station.serialTcpNotes' => 'O punte serială de rețea (ser2net, un server de dispozitive seriale, socat) transferă portul serial al echipamentului pe un socket TCP, iar aplicația comunică prin punte la fel ca printr-un cablu. Introdu adresa și portul punții, nu ale echipamentului.\n\n- **Doar modul raw.** O punte în modul telnet sau RFC 2217 adaugă propriii octeți în flux, pe care echipamentul îi citește ca date fără sens. În ser2net, setează acceptorul conexiunii pe `tcp` simplu, fără `telnet`.\n- **Puntea setează viteza**, care trebuie să corespundă vitezei echipamentului, ca la un cablu. Setează Viteza din Setări Avansate la aceeași valoare, ca aplicația să se adapteze acelei legături. O linie pe care echipamentul o cere menținută activă, cum ar fi RTS la un Kenwood sau DTR la un amplificator SPE, trebuie menținută tot de punte: aplicația nu o poate controla.\n- **Un singur client odată.** Majoritatea punților acceptă o singură conexiune pe port și închid imediat orice altă conexiune. Conexiunea eșuează atunci cu motivul dat de punte sau, dacă aceasta nu dă niciunul, arată că altceva ar putea ocupa portul, cum ar fi un program de logare, WSJT-X sau rigctld din stație.\n- **Aplicația așteaptă jumătate de secundă după conectare** înainte să trimită ceva, cât timp puntea deschide portul serial: o punte aruncă tot ce ajunge înainte de asta.',
@@ -9197,8 +9175,6 @@ extension on TranslationsRo {
 			'settings.station.antennaBands' => 'Benzi',
 			'settings.station.antennaType' => 'Tip de antenă',
 			'settings.station.antennaTypeRequired' => 'Alege un tip de antenă',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Verticală',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9210,6 +9186,8 @@ extension on TranslationsRo {
 			'settings.station.keyTypes.straight' => 'Manipulator Clasic',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (semiautomat mecanic)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Keyer complet automat',
 			'settings.station.keyTypes.singlePaddle' => 'Paletă Simplă',
 			'settings.station.keyTypes.dualPaddle' => 'Paletă Dublă',
@@ -9711,8 +9689,6 @@ extension on TranslationsRo {
 			'commands.settingExpectsNumber' => 'un număr',
 			'commands.settingVanished' => ({required Object label}) => '„${label}” nu mai este disponibil',
 			'commands.noCwKeyer' => 'Niciun radio conectat nu poate manipula CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Niciun radio conectat nu poate manipula CW sau reda memorii vocale',
 			'commands.keyerNeedsOperation' => 'Deschide o operațiune pentru a folosi keyer-ul CW',
 			'commands.esmExperimentOff' => '„Enter trimite mesaje” este oprit — activează-l cu EXP ESM',
@@ -9724,6 +9700,8 @@ extension on TranslationsRo {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nu s-a trimis nimic: Radio ${radio} nu poate emite asta',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Nu este un stil de operare: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Urmărirea Run/S&P este dezactivată — activeaz-o în Setări › Logare',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Deschide o operațiune pentru a seta Run sau S&P',
 			'commands.so2rNoRadioB' => 'Nu s-a trimis nimic: alege un Radio B în Configurația Stației pentru a trimite din acest set',
 			'commands.swapExperimentOff' => 'SO2R este oprit — activează-l cu EXP SO2R',
@@ -10225,8 +10203,6 @@ extension on TranslationsRo {
 			'exportSettings.referenceActivities' => 'Activități de Referință',
 			'exportSettings.otherActivities' => 'Alte Activități',
 			'exportSettings.adifFields' => 'Câmpuri ADIF',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Setările de export nu au putut fi încărcate.',
 			'exportSettings.retry' => 'Reîncearcă',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Se folosesc nume de fișiere compacte, precum N0CALL@US-1234-20260715.adi.',
@@ -10238,6 +10214,8 @@ extension on TranslationsRo {
 			'exportSettings.customTemplatesDescriptionOn' => 'Șabloanele tale personalizate sunt active și pot fi editate mai jos.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Șabloanele implicite sunt active. Șabloanele tale personalizate sunt păstrate pentru mai târziu.',
 			'exportSettings.type' => 'Tip de export',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Setări implicite',
 			'exportSettings.includeLookupData' => 'Include datele de căutare',
 			'exportSettings.customTemplates' => 'Șabloane personalizate',

@@ -45,6 +45,11 @@ import 'package:test/test.dart';
 /// `createTable` is `CREATE TABLE IF NOT EXISTS`, so that step would silently
 /// no-op instead of being exercised.
 const _undoToGetPreviousVersion = <int, List<String>>{
+  33: [
+    'DROP TABLE peer_guests',
+    'CREATE TABLE "peer_trust" ("peer_device_id" TEXT NOT NULL, "name" TEXT NOT NULL, "paired_at_millis" INTEGER NOT NULL, '
+        '"last_seen_at_millis" INTEGER NULL, PRIMARY KEY ("peer_device_id"))',
+  ],
   32: [
     'DROP TRIGGER operations_local_seq_insert',
     'DROP TRIGGER operations_local_seq_update',
@@ -128,7 +133,7 @@ const _undoToGetPreviousVersion = <int, List<String>>{
 /// builds its tests while the file is being declared — before `setUpAll` has
 /// read `schemaVersion` into `currentVersion`. `the upgrade-path loop reaches
 /// the newest version` is what keeps the two in step.
-const _highestUpgradeFrom = 31;
+const _highestUpgradeFrom = 32;
 
 /// The schema every fresh install must produce. Regenerate with
 /// `dart run tool/dump_schema.dart` after a deliberate schema change — and ask
@@ -337,7 +342,7 @@ void main() {
             expect(tables.contains('inbound_captures'), version >= 9, reason: 'v$version inbound_captures');
             expect(tables.contains('peer_events'), version >= 11, reason: 'v$version peer_events');
             expect(tables.contains('peer_cursors'), version >= 11, reason: 'v$version peer_cursors');
-            expect(tables.contains('peer_trust'), version >= 12, reason: 'v$version peer_trust');
+            expect(tables.contains('peer_trust'), version >= 12 && version < 33, reason: 'v$version peer_trust');
 
             for (final table in ['operations', 'qsos']) {
               final columns = (await db.customSelect('PRAGMA table_info($table)').get()).map((r) => r.read<String>('name')).toSet();
@@ -751,10 +756,15 @@ void main() {
       final cursor = await db.customSelect('SELECT * FROM peer_cursors').getSingle();
       expect(cursor.read<int>('last_applied_seq'), 5);
 
-      await db.customStatement('INSERT INTO peer_trust (peer_device_id, name, paired_at_millis) VALUES (?, ?, ?)', ['peer-1', 'Phone', 1780000000000]);
-      final trusted = await db.customSelect('SELECT * FROM peer_trust').getSingle();
-      expect(trusted.read<String>('name'), 'Phone');
-      expect(trusted.read<int?>('last_seen_at_millis'), isNull);
+      await db.customStatement(
+        'INSERT INTO peer_guests (group_id, device_id, name, name_stamp, status, approved_by, approved_by_name, approved_at_millis, status_stamp) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        ['account-1', 'peer-1', 'Phone', 1780000000000, 'active', 'device-a', 'Laptop', 1780000000000, 1780000000000],
+      );
+      final guest = await db.customSelect('SELECT * FROM peer_guests').getSingle();
+      expect(guest.read<String>('approved_by_name'), 'Laptop');
+      final tables = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'peer_trust'").get();
+      expect(tables, isEmpty, reason: 'pairings are not carried into groups (peer-network.md §5.2)');
     });
 
     test('the indexes a fresh install has are present after an upgrade too', () async {

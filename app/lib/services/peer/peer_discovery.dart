@@ -58,11 +58,14 @@ class PeerRuntime {
   /// declined (or simply left unanswered) is not re-prompted on every beacon.
   bool promptDismissed = false;
 
-  /// The operator asked to link this peer (`PeerService.requestLink`): this
-  /// side dials it whichever id is lower, and answers its own side of the
-  /// pairing, until a session establishes or the peer refuses. The trust is
-  /// recorded only once the session establishes.
+  /// The operator tapped Add or Join on this peer (`PeerService.requestLink`):
+  /// this side dials it whichever id is lower, and offers it a place in its
+  /// group, or asks for one ([linkJoins]), once the session is up, until it
+  /// establishes or the peer refuses.
   bool linkRequested = false;
+
+  /// The tap was Join rather than Add.
+  bool linkJoins = false;
 
   /// This device is asking the peer to join the operation it puts on the
   /// air (`PeerService.joinNearby`): dialled whichever id is lower, and not

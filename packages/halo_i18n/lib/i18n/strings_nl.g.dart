@@ -3140,8 +3140,6 @@ class _Translations$settings$peers$nl extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Dit apparaat';
 	@override String get deviceName => 'Naam';
 	@override String get deviceNameHint => 'Hoe andere apparaten dit apparaat zien';
-	@override String get pairedDevices => 'Gekoppelde apparaten';
-	@override String get noPairedDevices => 'Nog geen apparaten gekoppeld. Zet dit aan op een ander apparaat op dit netwerk om ze te koppelen.';
 	@override String deviceListProblem({required Object error}) => 'Kan je gekoppelde apparaten niet lezen: ${error}';
 	@override String get nearby => 'In de buurt';
 	@override String get connected => 'Verbonden';
@@ -3150,19 +3148,10 @@ class _Translations$settings$peers$nl extends Translations$settings$peers$en {
 	@override String get syncing => 'Synchroniseren…';
 	@override String get waitingForThem => 'Wachten op het andere apparaat';
 	@override String get notConnected => 'Niet verbonden';
-	@override String get wantsToPair => 'wil deze activatie delen';
-	@override String get allow => 'Toestaan';
-	@override String get link => 'Koppelen';
 	@override String get reject => 'Weigeren';
-	@override String get forget => 'Vergeten';
-	@override String forgetTitle({required Object name}) => '${name} vergeten?';
-	@override String get forgetBody => 'Het synchroniseren met dit apparaat stopt. Je kunt het later opnieuw toestaan, en QSO\'s die al gelogd zijn blijven bewaard.';
-	@override String pairTitle({required Object name}) => 'Koppelen met ${name}';
 	@override String get pairBody => 'Dit apparaat staat op je lokale netwerk en wil verbinden.';
 	@override String get pairBodyBle => 'Dit apparaat is in de buurt en wil verbinden via Bluetooth LE.';
 	@override String get pairIdLabel => 'Apparaat-ID';
-	@override String get pairWarning => 'Koppel alleen met apparaten die je herkent. Elk apparaat op dit netwerk kan een verzoek verzenden.';
-	@override String get pairWarningBle => 'Koppel alleen met apparaten die je herkent. Elk apparaat in de buurt kan een verzoek verzenden.';
 	@override String problem({required Object error}) => 'Kan het lokale netwerk niet bereiken: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Verbonden met ${device}';
@@ -8388,8 +8377,6 @@ extension on TranslationsNl {
 			'settings.peers.thisDevice' => 'Dit apparaat',
 			'settings.peers.deviceName' => 'Naam',
 			'settings.peers.deviceNameHint' => 'Hoe andere apparaten dit apparaat zien',
-			'settings.peers.pairedDevices' => 'Gekoppelde apparaten',
-			'settings.peers.noPairedDevices' => 'Nog geen apparaten gekoppeld. Zet dit aan op een ander apparaat op dit netwerk om ze te koppelen.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Kan je gekoppelde apparaten niet lezen: ${error}',
 			'settings.peers.nearby' => 'In de buurt',
 			'settings.peers.connected' => 'Verbonden',
@@ -8398,19 +8385,10 @@ extension on TranslationsNl {
 			'settings.peers.syncing' => 'Synchroniseren…',
 			'settings.peers.waitingForThem' => 'Wachten op het andere apparaat',
 			'settings.peers.notConnected' => 'Niet verbonden',
-			'settings.peers.wantsToPair' => 'wil deze activatie delen',
-			'settings.peers.allow' => 'Toestaan',
-			'settings.peers.link' => 'Koppelen',
 			'settings.peers.reject' => 'Weigeren',
-			'settings.peers.forget' => 'Vergeten',
-			'settings.peers.forgetTitle' => ({required Object name}) => '${name} vergeten?',
-			'settings.peers.forgetBody' => 'Het synchroniseren met dit apparaat stopt. Je kunt het later opnieuw toestaan, en QSO\'s die al gelogd zijn blijven bewaard.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Koppelen met ${name}',
 			'settings.peers.pairBody' => 'Dit apparaat staat op je lokale netwerk en wil verbinden.',
 			'settings.peers.pairBodyBle' => 'Dit apparaat is in de buurt en wil verbinden via Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'Apparaat-ID',
-			'settings.peers.pairWarning' => 'Koppel alleen met apparaten die je herkent. Elk apparaat op dit netwerk kan een verzoek verzenden.',
-			'settings.peers.pairWarningBle' => 'Koppel alleen met apparaten die je herkent. Elk apparaat in de buurt kan een verzoek verzenden.',
 			'settings.peers.problem' => ({required Object error}) => 'Kan het lokale netwerk niet bereiken: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Verbonden met ${device}',
@@ -8540,8 +8518,6 @@ extension on TranslationsNl {
 			'settings.accounts.noKeyringInline' => 'Inloggegevens kunnen niet worden opgeslagen: de keyring van deze computer is onbereikbaar. Installeer en start gnome-keyring, KWallet of KeePassXC, of ontgrendel de keyring die je hebt.',
 			'settings.accounts.noSecureStorageInline' => 'Inloggegevens kunnen niet worden opgeslagen: de beveiligde opslag van deze computer is onbereikbaar.',
 			'settings.station.title' => 'Stationsconfiguratie & CAT-besturing',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Geen apparatuur geconfigureerd',
 			'settings.station.add' => 'Toevoegen',
 			'settings.station.addTitle' => 'Apparatuur toevoegen',
@@ -8553,6 +8529,8 @@ extension on TranslationsNl {
 			'settings.station.name' => 'Naam',
 			'settings.station.nameDescription' => 'Hoe je het noemt — "Linker radio". Optioneel.',
 			'settings.station.transport' => 'Verbinding',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Andere…',
 			'settings.station.speExpertNotes' => '- **Sluit eerst het Term-programma van SPE.** De poort van de eindtrap accepteert één programma tegelijk, en de USB- en RS-232-poorten kunnen niet tegelijk worden gebruikt.\n- **Aanzetten houdt de eindtrap aan.** Het zet de DTR-lijn van de poort hoog en houdt die hoog, zoals het eigen programma van SPE doet, en deze eindtrap onthoudt dat, dus bij elke verbinding wordt die lijn opnieuw hoog gezet. Zolang ze hoog is, kan de eigen aan/uit-schakelaar van de eindtrap hem niet uitzetten. Uitzetten zet de lijn laag en schakelt de eindtrap uit. Ook het afsluiten van de app of het loskoppelen van de kabel kan hem uitschakelen.\n- **De eindtrap kiest zelf zijn band** op basis van de CAT- of bandgegevens van de radio, zoals hij ook zonder de app doet. Band omlaag en Band omhoog zetten hem alleen met de hand een band verder.',
 			'settings.station.serialTcpNotes' => 'Een seriële netwerkbrug (ser2net, een seriële device server, socat) zet de seriële poort van de apparatuur door naar een TCP-socket, en de app praat via de brug met de apparatuur zoals via een kabel. Voer het adres en de poort van de brug in, niet die van de apparatuur.\n\n- **Alleen raw-modus.** Een brug in telnet- of RFC 2217-modus voegt eigen bytes toe aan de datastroom, en die leest de apparatuur als onzin. Maak in ser2net de accepter van de verbinding gewoon `tcp`, zonder `telnet`.\n- **De brug bepaalt de snelheid**, en die moet overeenkomen met de eigen snelheid van de apparatuur, net als bij een kabel. Zet Snelheid onder Geavanceerde instellingen op dezelfde waarde, zodat de app zijn tempo op die lijn afstemt. Een lijn die de apparatuur hoog nodig heeft, zoals RTS bij een Kenwood of DTR bij een SPE-eindtrap, moet ook de brug hoog houden: de app kan die niet bedienen.\n- **Eén client tegelijk.** De meeste bruggen accepteren één verbinding per poort en verbreken elke andere meteen. De verbinding mislukt dan met de reden die de brug geeft, of, als die er geen geeft, met de melding dat iets anders de poort mogelijk gebruikt, zoals een logprogramma, WSJT-X of rigctld op het station.\n- **De app wacht na het verbinden een halve seconde** voordat hij iets verzendt, terwijl de brug de seriële poort opent: een brug gooit weg wat eerder binnenkomt.',
@@ -9054,8 +9032,6 @@ extension on TranslationsNl {
 			'settings.station.antennaBands' => 'Banden',
 			'settings.station.antennaType' => 'Antennetype',
 			'settings.station.antennaTypeRequired' => 'Kies een antennetype',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipool',
 			'settings.station.antennaTypes.vertical' => 'Verticaal',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9067,6 +9043,8 @@ extension on TranslationsNl {
 			'settings.station.keyTypes.straight' => 'Rechte seinsleutel',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mechanisch halfautomatisch)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Volautomatische keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Enkele paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dubbele paddle',
@@ -9568,8 +9546,6 @@ extension on TranslationsNl {
 			'commands.settingExpectsNumber' => 'een getal',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” is niet meer beschikbaar',
 			'commands.noCwKeyer' => 'Geen verbonden radio kan CW sleutelen',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Geen verbonden radio kan CW sleutelen of spraakgeheugens afspelen',
 			'commands.keyerNeedsOperation' => 'Open een activatie om de CW-keyer te gebruiken',
 			'commands.esmExperimentOff' => 'Enter verzendt berichten staat uit — zet het aan met EXP ESM',
@@ -9581,6 +9557,8 @@ extension on TranslationsNl {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Niets verzonden: Radio ${radio} kan dat niet sleutelen',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Geen werkwijze: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Het bijhouden van Run/S&P staat uit — zet het aan in Instellingen › Loggen',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Open een activatie om Run of S&P in te stellen',
 			'commands.so2rNoRadioB' => 'Niets verzonden: kies een Radio B in Stationsconfiguratie om vanuit deze set te sleutelen',
 			'commands.swapExperimentOff' => 'SO2R staat uit — zet het aan met EXP SO2R',
@@ -10082,8 +10060,6 @@ extension on TranslationsNl {
 			'exportSettings.referenceActivities' => 'Referentieactiviteiten',
 			'exportSettings.otherActivities' => 'Andere activiteiten',
 			'exportSettings.adifFields' => 'ADIF-velden',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Exportinstellingen konden niet worden geladen.',
 			'exportSettings.retry' => 'Opnieuw proberen',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Compacte bestandsnamen, zoals N0CALL@US-1234-20260715.adi.',
@@ -10095,6 +10071,8 @@ extension on TranslationsNl {
 			'exportSettings.customTemplatesDescriptionOn' => 'Je aangepaste sjablonen zijn actief en kunnen hieronder worden bewerkt.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Standaardsjablonen zijn actief. Je aangepaste sjablonen worden bewaard voor later.',
 			'exportSettings.type' => 'Exporttype',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Standaardwaarden',
 			'exportSettings.includeLookupData' => 'Opzoekgegevens opnemen',
 			'exportSettings.customTemplates' => 'Aangepaste sjablonen',

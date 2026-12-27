@@ -67,7 +67,7 @@ class PeerService extends ChangeNotifier {
     this.dialFallback = const Duration(seconds: 30),
     this.network = const RealPeerNetwork(),
   }) : cursors = PeerCursorStore(db),
-       trust = PeerTrustStore(db) {
+       groups = PeerGroupStore(db, localDeviceId: localDeviceId) {
     // The ONLY thing that turns a local write into a live push. Without it
     // the outbox fills correctly and no peer is ever told, so a QSO logged
     // while both sides are connected does not cross until the link drops
@@ -90,7 +90,7 @@ class PeerService extends ChangeNotifier {
   final OperationsRepository operations;
   final QsosRepository qsos;
   final PeerCursorStore cursors;
-  final PeerTrustStore trust;
+  final PeerGroupStore groups;
   final String localDeviceId;
 
   /// Mutable: the operator can rename this device in the Peers panel, and a
@@ -232,37 +232,50 @@ class PeerService extends ChangeNotifier {
   final Set<PeerSession> _unidentifiedSessions = {};
   Map<String, PeerRuntime> get peers => Map.unmodifiable(_peers);
 
-  /// The devices this operator has linked (the trust store's rows), cached so
-  /// chrome can ask for them synchronously and refresh on this service's own
-  /// notification.
+  /// The devices the guest lists put in a group with this one, cached so
+  /// chrome can ask for them synchronously and refresh on this service's
+  /// own notification ([refreshLinkedDevices]).
   ///
-  /// A cache rather than a watch on the store: the one surface that needs
+  /// A cache rather than a watch on the lists: the one surface that needs
   /// this live is the status bar, which is mounted for the app's whole life,
   /// and a drift subscription there leaves a pending timer behind at every
-  /// widget teardown. Kept true by refreshing wherever trust is written —
-  /// this service's [acceptPairing], [revokeTrust] and [_recordLink], which
-  /// are the only paths that write it ([PeerSession] writes only through the
-  /// first).
+  /// widget teardown. Refreshed wherever the lists change: an approval or a
+  /// list a session merged ([_onGroupsChanged]), and this service's
+  /// [removeFromGroup] and [leaveGroup].
   Set<String> get linkedDeviceIds => _linkedDeviceIds;
   Set<String> _linkedDeviceIds = const {};
 
-  /// This account's devices met so far, by id, with their names ([PeerGroups]).
-  final Map<String, String> _accountDevices = {};
+  /// The accounts whose groups this device is a guest of ([refreshLinkedDevices]).
+  Set<String> _hostAccounts = const {};
 
-  /// Re-reads the trust store into [linkedDeviceIds], notifying only when the
+  /// The devices met so far that are in a group with this one by their
+  /// account, by id, with their names ([PeerGroups]).
+  final Map<String, ({String name, String? account})> _accountDevices = {};
+
+  /// Re-reads the guest lists into [linkedDeviceIds], notifying only when the
   /// set actually changed: this is called from paths that notify anyway, and
   /// an unconditional notification from an async continuation would rebuild
-  /// the chrome a frame after every pairing decision for nothing.
+  /// the chrome a frame after every approval for nothing.
   ///
   /// Never throws. It is called from a fire-and-forget at construction and
-  /// from the middle of [revokeTrust]'s teardown, where an escaping read
+  /// from the middle of [removeFromGroup]'s teardown, where an escaping read
   /// error would leave a device the operator just forgot still connected and
   /// syncing. The read failing costs the count, which is reported here rather
   /// than left to a caller that has more urgent work to finish.
   Future<void> refreshLinkedDevices() async {
     final Set<String> ids;
     try {
-      ids = {for (final row in await trust.all()) row.peerDeviceId};
+      final rows = await groups.all();
+      final account = localAccountTag?.call();
+      final mine = PeerGroupStore.groupsOf(rows, localDeviceId, account);
+      _hostAccounts = {
+        for (final group in mine)
+          if (group != account && !isAccountlessGroup(group)) group,
+      };
+      ids = {
+        for (final row in rows)
+          if (row.deviceId != localDeviceId && row.status == PeerGuestStatus.active && mine.contains(row.groupId)) row.deviceId,
+      };
     } catch (e, st) {
       // The status bar's own way of saying this is to show nothing at all,
       // which reads as "no devices linked" — a positive claim this cannot
@@ -740,9 +753,7 @@ class PeerService extends ChangeNotifier {
     if (runtime?.session == null) return;
     runtime!.promptDismissed = false;
     await runtime.session!.acceptPairing();
-    await refreshLinkedDevices();
-    // Guarded: a Link's accept runs unawaited, and the service can be
-    // disposed while it awaits the trust store.
+    // Guarded: the service can be disposed while the session answers.
     if (!_disposed) notifyListeners();
   }
 
@@ -840,8 +851,10 @@ class PeerService extends ChangeNotifier {
     }
   }
 
-  /// The operator asked to link [peerDeviceId], from the Peers panel: the
-  /// tap is this side's Allow, so only the far operator is asked.
+  /// The operator tapped Add ([join] false: offer [peerDeviceId] a place in
+  /// this device's group) or Join (ask it for a place in its group) on the
+  /// Peers panel: the tap is this side's answer, so only the far operator
+  /// is asked (peer-network.md §5.2).
   ///
   /// This side dials whichever id is lower. Waiting for the lower one is not
   /// enough: it dials only a device whose beacon it hears, and announcements
@@ -849,10 +862,11 @@ class PeerService extends ChangeNotifier {
   /// will ever dial. It also clears [PeerRuntime.promptDismissed], which must
   /// not be permanent: without that, a device the operator forgot or declined
   /// could not be paired again short of restarting the app.
-  void requestLink(String peerDeviceId) {
+  void requestLink(String peerDeviceId, {bool join = false}) {
     _book.declined.remove(peerDeviceId);
     final runtime = _peers[peerDeviceId];
     if (runtime == null) return;
+    runtime.linkJoins = join;
     final session = runtime.session;
     // A session carrying logs by membership is answered here too: the tap is
     // this side's Allow, and it is what asks the far operator.
@@ -875,28 +889,19 @@ class PeerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// This side's yes to the session filed under [runtime], for a Link: given
-  /// for this session only, since the far operator has not answered. The
-  /// trust is recorded once the session establishes ([_recordLink]); written
-  /// now, it would outlast a refusal that comes after a restart, or after
-  /// the peer was swept, with nothing left to say it was provisional.
+  /// This side's offer or ask, on the session filed under [runtime], for an
+  /// Add or a Join tap. An Add from a device that may approve nobody (a
+  /// guest of an account's group) offers nothing, and the tap is let go.
   Future<void> _answerForLink(PeerRuntime runtime) async {
     runtime.promptDismissed = false;
-    await runtime.session?.acceptPairing(remember: false);
-    if (!_disposed) notifyListeners();
-  }
-
-  /// Records the trust a Link answered with, now that the far side has too.
-  /// Reported, not thrown: the session is up either way, and a write that
-  /// failed only means the next session asks again.
-  Future<void> _recordLink(String peerDeviceId, String name) async {
-    try {
-      await trust.trust(peerDeviceId, name: name);
-    } catch (e, st) {
-      debugPrint('[peer] could not record the link to $peerDeviceId: $e');
-      ErrorReportingService.report(e, st, context: 'PeerService:recordLink');
+    final session = runtime.session;
+    if (session == null) return;
+    if (runtime.linkJoins) {
+      await session.ask();
+    } else if (!await session.offer()) {
+      runtime.linkRequested = false;
     }
-    await refreshLinkedDevices();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> rejectPairing(String peerDeviceId) async {
@@ -909,15 +914,16 @@ class PeerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Withdraws trust and drops every live session that claims [peerDeviceId]
-  /// — a peer that stays connected after being un-trusted would keep syncing
+  /// Drops every live session that claims [peerDeviceId], no longer in a
+  /// group with this device — one that stays connected would keep syncing
   /// until it happened to disconnect. That includes sessions not filed under
   /// the peer: one that sent its hello but never its `trusted` stays in
   /// [_unidentifiedSessions] holding this side's trust, and would otherwise
-  /// establish after the forget with nothing on screen to show it.
-  Future<void> revokeTrust(String peerDeviceId) async {
-    await trust.revoke(peerDeviceId);
-    _book.declined.add(peerDeviceId);
+  /// establish after the removal with nothing on screen to show it.
+  /// Only the operator's own Remove ([operatorChose]) stops the device being
+  /// prompted for and dialled from leads: one a third device removed may ask again.
+  Future<void> _letGo(String peerDeviceId, {bool operatorChose = false}) async {
+    if (operatorChose) _book.declined.add(peerDeviceId);
     // Before the close, so the drop this causes is not reported back to the
     // operator who just asked for it.
     _announcedConnections.remove(peerDeviceId);
@@ -943,7 +949,7 @@ class PeerService extends ChangeNotifier {
       runtime.attemptSeq++;
       runtime.retryTimer?.cancel();
       runtime.session = null;
-      runtime.promptDismissed = true;
+      if (operatorChose) runtime.promptDismissed = true;
       runtime.linkRequested = false;
     }
     // After the teardown: dropping the link is what this method is FOR, and
@@ -1260,7 +1266,7 @@ class PeerService extends ChangeNotifier {
       share: _shareFor(link.remoteAddress, _currentShare),
       outbox: outbox,
       cursors: cursors,
-      trust: trust,
+      groups: groups,
       operations: operations,
       qsos: qsos,
       batchLimit: batchLimit,
@@ -1268,6 +1274,7 @@ class PeerService extends ChangeNotifier {
       applyFailures: _applyFailures,
       onRecordsSkipped: _onRecordsSkipped,
       onMerged: (_) => unawaited(outbox.scanNow()),
+      onGroupsChanged: (session) => unawaited(_onGroupsChanged(session)),
       onChanged: _onSessionChanged,
       onPeers: (session, entries) => _onPeers(session, entries),
       onEphemeral: (session, message) {
@@ -1278,12 +1285,7 @@ class PeerService extends ChangeNotifier {
         onSessionEstablished?.call(session);
         final peer = session.peer;
         if (peer == null) return;
-        // Linked: a Link's answer is recorded now that both sides have
-        // given one. Only for the device the hello names, the one the Link
-        // answered for.
-        // Not one on this account, which is trusted by its hello alone.
-        if (_peers[peer.deviceId]?.linkRequested == true && !session.sameAccount) unawaited(_recordLink(peer.deviceId, peer.deviceName));
-        _accountEstablished(session);
+        _groupEstablished(session);
         // Every runtime holding the session, not only the one its hello
         // names: a Link on a row whose address answered as another device
         // is done too, or it would redial that address after every drop.

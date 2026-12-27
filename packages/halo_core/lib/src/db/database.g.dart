@@ -4803,18 +4803,29 @@ class PeerCursorsCompanion extends UpdateCompanion<PeerCursorRow> {
   }
 }
 
-class $PeerTrustTable extends PeerTrust
-    with TableInfo<$PeerTrustTable, PeerTrustRow> {
+class $PeerGuestsTable extends PeerGuests
+    with TableInfo<$PeerGuestsTable, PeerGuestRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $PeerTrustTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _peerDeviceIdMeta = const VerificationMeta(
-    'peerDeviceId',
+  $PeerGuestsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
   );
   @override
-  late final GeneratedColumn<String> peerDeviceId = GeneratedColumn<String>(
-    'peer_device_id',
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -4829,57 +4840,109 @@ class $PeerTrustTable extends PeerTrust
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _pairedAtMillisMeta = const VerificationMeta(
-    'pairedAtMillis',
+  static const VerificationMeta _nameStampMeta = const VerificationMeta(
+    'nameStamp',
   );
   @override
-  late final GeneratedColumn<int> pairedAtMillis = GeneratedColumn<int>(
-    'paired_at_millis',
+  late final GeneratedColumn<int> nameStamp = GeneratedColumn<int>(
+    'name_stamp',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _lastSeenAtMillisMeta = const VerificationMeta(
-    'lastSeenAtMillis',
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _approvedByMeta = const VerificationMeta(
+    'approvedBy',
   );
   @override
-  late final GeneratedColumn<int> lastSeenAtMillis = GeneratedColumn<int>(
-    'last_seen_at_millis',
+  late final GeneratedColumn<String> approvedBy = GeneratedColumn<String>(
+    'approved_by',
     aliasedName,
-    true,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _approvedByNameMeta = const VerificationMeta(
+    'approvedByName',
+  );
+  @override
+  late final GeneratedColumn<String> approvedByName = GeneratedColumn<String>(
+    'approved_by_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _approvedAtMillisMeta = const VerificationMeta(
+    'approvedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> approvedAtMillis = GeneratedColumn<int>(
+    'approved_at_millis',
+    aliasedName,
+    false,
     type: DriftSqlType.int,
-    requiredDuringInsert: false,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusStampMeta = const VerificationMeta(
+    'statusStamp',
+  );
+  @override
+  late final GeneratedColumn<int> statusStamp = GeneratedColumn<int>(
+    'status_stamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
   );
   @override
   List<GeneratedColumn> get $columns => [
-    peerDeviceId,
+    groupId,
+    deviceId,
     name,
-    pairedAtMillis,
-    lastSeenAtMillis,
+    nameStamp,
+    status,
+    approvedBy,
+    approvedByName,
+    approvedAtMillis,
+    statusStamp,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'peer_trust';
+  static const String $name = 'peer_guests';
   @override
   VerificationContext validateIntegrity(
-    Insertable<PeerTrustRow> instance, {
+    Insertable<PeerGuestRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('peer_device_id')) {
+    if (data.containsKey('group_id')) {
       context.handle(
-        _peerDeviceIdMeta,
-        peerDeviceId.isAcceptableOrUnknown(
-          data['peer_device_id']!,
-          _peerDeviceIdMeta,
-        ),
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
       );
     } else if (isInserting) {
-      context.missing(_peerDeviceIdMeta);
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -4889,219 +4952,377 @@ class $PeerTrustTable extends PeerTrust
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
-    if (data.containsKey('paired_at_millis')) {
+    if (data.containsKey('name_stamp')) {
       context.handle(
-        _pairedAtMillisMeta,
-        pairedAtMillis.isAcceptableOrUnknown(
-          data['paired_at_millis']!,
-          _pairedAtMillisMeta,
+        _nameStampMeta,
+        nameStamp.isAcceptableOrUnknown(data['name_stamp']!, _nameStampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameStampMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('approved_by')) {
+      context.handle(
+        _approvedByMeta,
+        approvedBy.isAcceptableOrUnknown(data['approved_by']!, _approvedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_approvedByMeta);
+    }
+    if (data.containsKey('approved_by_name')) {
+      context.handle(
+        _approvedByNameMeta,
+        approvedByName.isAcceptableOrUnknown(
+          data['approved_by_name']!,
+          _approvedByNameMeta,
         ),
       );
     } else if (isInserting) {
-      context.missing(_pairedAtMillisMeta);
+      context.missing(_approvedByNameMeta);
     }
-    if (data.containsKey('last_seen_at_millis')) {
+    if (data.containsKey('approved_at_millis')) {
       context.handle(
-        _lastSeenAtMillisMeta,
-        lastSeenAtMillis.isAcceptableOrUnknown(
-          data['last_seen_at_millis']!,
-          _lastSeenAtMillisMeta,
+        _approvedAtMillisMeta,
+        approvedAtMillis.isAcceptableOrUnknown(
+          data['approved_at_millis']!,
+          _approvedAtMillisMeta,
         ),
       );
+    } else if (isInserting) {
+      context.missing(_approvedAtMillisMeta);
+    }
+    if (data.containsKey('status_stamp')) {
+      context.handle(
+        _statusStampMeta,
+        statusStamp.isAcceptableOrUnknown(
+          data['status_stamp']!,
+          _statusStampMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_statusStampMeta);
     }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {peerDeviceId};
+  Set<GeneratedColumn> get $primaryKey => {groupId, deviceId};
   @override
-  PeerTrustRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  PeerGuestRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PeerTrustRow(
-      peerDeviceId: attachedDatabase.typeMapping.read(
+    return PeerGuestRow(
+      groupId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}peer_device_id'],
+        data['${effectivePrefix}group_id'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
       )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      pairedAtMillis: attachedDatabase.typeMapping.read(
+      nameStamp: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}paired_at_millis'],
+        data['${effectivePrefix}name_stamp'],
       )!,
-      lastSeenAtMillis: attachedDatabase.typeMapping.read(
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      approvedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}approved_by'],
+      )!,
+      approvedByName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}approved_by_name'],
+      )!,
+      approvedAtMillis: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}last_seen_at_millis'],
-      ),
+        data['${effectivePrefix}approved_at_millis'],
+      )!,
+      statusStamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}status_stamp'],
+      )!,
     );
   }
 
   @override
-  $PeerTrustTable createAlias(String alias) {
-    return $PeerTrustTable(attachedDatabase, alias);
+  $PeerGuestsTable createAlias(String alias) {
+    return $PeerGuestsTable(attachedDatabase, alias);
   }
 }
 
-class PeerTrustRow extends DataClass implements Insertable<PeerTrustRow> {
-  final String peerDeviceId;
+class PeerGuestRow extends DataClass implements Insertable<PeerGuestRow> {
+  final String groupId;
+  final String deviceId;
   final String name;
-  final int pairedAtMillis;
-  final int? lastSeenAtMillis;
-  const PeerTrustRow({
-    required this.peerDeviceId,
+  final int nameStamp;
+  final String status;
+  final String approvedBy;
+  final String approvedByName;
+  final int approvedAtMillis;
+  final int statusStamp;
+  const PeerGuestRow({
+    required this.groupId,
+    required this.deviceId,
     required this.name,
-    required this.pairedAtMillis,
-    this.lastSeenAtMillis,
+    required this.nameStamp,
+    required this.status,
+    required this.approvedBy,
+    required this.approvedByName,
+    required this.approvedAtMillis,
+    required this.statusStamp,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['peer_device_id'] = Variable<String>(peerDeviceId);
+    map['group_id'] = Variable<String>(groupId);
+    map['device_id'] = Variable<String>(deviceId);
     map['name'] = Variable<String>(name);
-    map['paired_at_millis'] = Variable<int>(pairedAtMillis);
-    if (!nullToAbsent || lastSeenAtMillis != null) {
-      map['last_seen_at_millis'] = Variable<int>(lastSeenAtMillis);
-    }
+    map['name_stamp'] = Variable<int>(nameStamp);
+    map['status'] = Variable<String>(status);
+    map['approved_by'] = Variable<String>(approvedBy);
+    map['approved_by_name'] = Variable<String>(approvedByName);
+    map['approved_at_millis'] = Variable<int>(approvedAtMillis);
+    map['status_stamp'] = Variable<int>(statusStamp);
     return map;
   }
 
-  PeerTrustCompanion toCompanion(bool nullToAbsent) {
-    return PeerTrustCompanion(
-      peerDeviceId: Value(peerDeviceId),
+  PeerGuestsCompanion toCompanion(bool nullToAbsent) {
+    return PeerGuestsCompanion(
+      groupId: Value(groupId),
+      deviceId: Value(deviceId),
       name: Value(name),
-      pairedAtMillis: Value(pairedAtMillis),
-      lastSeenAtMillis: lastSeenAtMillis == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastSeenAtMillis),
+      nameStamp: Value(nameStamp),
+      status: Value(status),
+      approvedBy: Value(approvedBy),
+      approvedByName: Value(approvedByName),
+      approvedAtMillis: Value(approvedAtMillis),
+      statusStamp: Value(statusStamp),
     );
   }
 
-  factory PeerTrustRow.fromJson(
+  factory PeerGuestRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PeerTrustRow(
-      peerDeviceId: serializer.fromJson<String>(json['peerDeviceId']),
+    return PeerGuestRow(
+      groupId: serializer.fromJson<String>(json['groupId']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
       name: serializer.fromJson<String>(json['name']),
-      pairedAtMillis: serializer.fromJson<int>(json['pairedAtMillis']),
-      lastSeenAtMillis: serializer.fromJson<int?>(json['lastSeenAtMillis']),
+      nameStamp: serializer.fromJson<int>(json['nameStamp']),
+      status: serializer.fromJson<String>(json['status']),
+      approvedBy: serializer.fromJson<String>(json['approvedBy']),
+      approvedByName: serializer.fromJson<String>(json['approvedByName']),
+      approvedAtMillis: serializer.fromJson<int>(json['approvedAtMillis']),
+      statusStamp: serializer.fromJson<int>(json['statusStamp']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'peerDeviceId': serializer.toJson<String>(peerDeviceId),
+      'groupId': serializer.toJson<String>(groupId),
+      'deviceId': serializer.toJson<String>(deviceId),
       'name': serializer.toJson<String>(name),
-      'pairedAtMillis': serializer.toJson<int>(pairedAtMillis),
-      'lastSeenAtMillis': serializer.toJson<int?>(lastSeenAtMillis),
+      'nameStamp': serializer.toJson<int>(nameStamp),
+      'status': serializer.toJson<String>(status),
+      'approvedBy': serializer.toJson<String>(approvedBy),
+      'approvedByName': serializer.toJson<String>(approvedByName),
+      'approvedAtMillis': serializer.toJson<int>(approvedAtMillis),
+      'statusStamp': serializer.toJson<int>(statusStamp),
     };
   }
 
-  PeerTrustRow copyWith({
-    String? peerDeviceId,
+  PeerGuestRow copyWith({
+    String? groupId,
+    String? deviceId,
     String? name,
-    int? pairedAtMillis,
-    Value<int?> lastSeenAtMillis = const Value.absent(),
-  }) => PeerTrustRow(
-    peerDeviceId: peerDeviceId ?? this.peerDeviceId,
+    int? nameStamp,
+    String? status,
+    String? approvedBy,
+    String? approvedByName,
+    int? approvedAtMillis,
+    int? statusStamp,
+  }) => PeerGuestRow(
+    groupId: groupId ?? this.groupId,
+    deviceId: deviceId ?? this.deviceId,
     name: name ?? this.name,
-    pairedAtMillis: pairedAtMillis ?? this.pairedAtMillis,
-    lastSeenAtMillis: lastSeenAtMillis.present
-        ? lastSeenAtMillis.value
-        : this.lastSeenAtMillis,
+    nameStamp: nameStamp ?? this.nameStamp,
+    status: status ?? this.status,
+    approvedBy: approvedBy ?? this.approvedBy,
+    approvedByName: approvedByName ?? this.approvedByName,
+    approvedAtMillis: approvedAtMillis ?? this.approvedAtMillis,
+    statusStamp: statusStamp ?? this.statusStamp,
   );
-  PeerTrustRow copyWithCompanion(PeerTrustCompanion data) {
-    return PeerTrustRow(
-      peerDeviceId: data.peerDeviceId.present
-          ? data.peerDeviceId.value
-          : this.peerDeviceId,
+  PeerGuestRow copyWithCompanion(PeerGuestsCompanion data) {
+    return PeerGuestRow(
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
       name: data.name.present ? data.name.value : this.name,
-      pairedAtMillis: data.pairedAtMillis.present
-          ? data.pairedAtMillis.value
-          : this.pairedAtMillis,
-      lastSeenAtMillis: data.lastSeenAtMillis.present
-          ? data.lastSeenAtMillis.value
-          : this.lastSeenAtMillis,
+      nameStamp: data.nameStamp.present ? data.nameStamp.value : this.nameStamp,
+      status: data.status.present ? data.status.value : this.status,
+      approvedBy: data.approvedBy.present
+          ? data.approvedBy.value
+          : this.approvedBy,
+      approvedByName: data.approvedByName.present
+          ? data.approvedByName.value
+          : this.approvedByName,
+      approvedAtMillis: data.approvedAtMillis.present
+          ? data.approvedAtMillis.value
+          : this.approvedAtMillis,
+      statusStamp: data.statusStamp.present
+          ? data.statusStamp.value
+          : this.statusStamp,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('PeerTrustRow(')
-          ..write('peerDeviceId: $peerDeviceId, ')
+    return (StringBuffer('PeerGuestRow(')
+          ..write('groupId: $groupId, ')
+          ..write('deviceId: $deviceId, ')
           ..write('name: $name, ')
-          ..write('pairedAtMillis: $pairedAtMillis, ')
-          ..write('lastSeenAtMillis: $lastSeenAtMillis')
+          ..write('nameStamp: $nameStamp, ')
+          ..write('status: $status, ')
+          ..write('approvedBy: $approvedBy, ')
+          ..write('approvedByName: $approvedByName, ')
+          ..write('approvedAtMillis: $approvedAtMillis, ')
+          ..write('statusStamp: $statusStamp')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(peerDeviceId, name, pairedAtMillis, lastSeenAtMillis);
+  int get hashCode => Object.hash(
+    groupId,
+    deviceId,
+    name,
+    nameStamp,
+    status,
+    approvedBy,
+    approvedByName,
+    approvedAtMillis,
+    statusStamp,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is PeerTrustRow &&
-          other.peerDeviceId == this.peerDeviceId &&
+      (other is PeerGuestRow &&
+          other.groupId == this.groupId &&
+          other.deviceId == this.deviceId &&
           other.name == this.name &&
-          other.pairedAtMillis == this.pairedAtMillis &&
-          other.lastSeenAtMillis == this.lastSeenAtMillis);
+          other.nameStamp == this.nameStamp &&
+          other.status == this.status &&
+          other.approvedBy == this.approvedBy &&
+          other.approvedByName == this.approvedByName &&
+          other.approvedAtMillis == this.approvedAtMillis &&
+          other.statusStamp == this.statusStamp);
 }
 
-class PeerTrustCompanion extends UpdateCompanion<PeerTrustRow> {
-  final Value<String> peerDeviceId;
+class PeerGuestsCompanion extends UpdateCompanion<PeerGuestRow> {
+  final Value<String> groupId;
+  final Value<String> deviceId;
   final Value<String> name;
-  final Value<int> pairedAtMillis;
-  final Value<int?> lastSeenAtMillis;
+  final Value<int> nameStamp;
+  final Value<String> status;
+  final Value<String> approvedBy;
+  final Value<String> approvedByName;
+  final Value<int> approvedAtMillis;
+  final Value<int> statusStamp;
   final Value<int> rowid;
-  const PeerTrustCompanion({
-    this.peerDeviceId = const Value.absent(),
+  const PeerGuestsCompanion({
+    this.groupId = const Value.absent(),
+    this.deviceId = const Value.absent(),
     this.name = const Value.absent(),
-    this.pairedAtMillis = const Value.absent(),
-    this.lastSeenAtMillis = const Value.absent(),
+    this.nameStamp = const Value.absent(),
+    this.status = const Value.absent(),
+    this.approvedBy = const Value.absent(),
+    this.approvedByName = const Value.absent(),
+    this.approvedAtMillis = const Value.absent(),
+    this.statusStamp = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  PeerTrustCompanion.insert({
-    required String peerDeviceId,
+  PeerGuestsCompanion.insert({
+    required String groupId,
+    required String deviceId,
     required String name,
-    required int pairedAtMillis,
-    this.lastSeenAtMillis = const Value.absent(),
+    required int nameStamp,
+    required String status,
+    required String approvedBy,
+    required String approvedByName,
+    required int approvedAtMillis,
+    required int statusStamp,
     this.rowid = const Value.absent(),
-  }) : peerDeviceId = Value(peerDeviceId),
+  }) : groupId = Value(groupId),
+       deviceId = Value(deviceId),
        name = Value(name),
-       pairedAtMillis = Value(pairedAtMillis);
-  static Insertable<PeerTrustRow> custom({
-    Expression<String>? peerDeviceId,
+       nameStamp = Value(nameStamp),
+       status = Value(status),
+       approvedBy = Value(approvedBy),
+       approvedByName = Value(approvedByName),
+       approvedAtMillis = Value(approvedAtMillis),
+       statusStamp = Value(statusStamp);
+  static Insertable<PeerGuestRow> custom({
+    Expression<String>? groupId,
+    Expression<String>? deviceId,
     Expression<String>? name,
-    Expression<int>? pairedAtMillis,
-    Expression<int>? lastSeenAtMillis,
+    Expression<int>? nameStamp,
+    Expression<String>? status,
+    Expression<String>? approvedBy,
+    Expression<String>? approvedByName,
+    Expression<int>? approvedAtMillis,
+    Expression<int>? statusStamp,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (peerDeviceId != null) 'peer_device_id': peerDeviceId,
+      if (groupId != null) 'group_id': groupId,
+      if (deviceId != null) 'device_id': deviceId,
       if (name != null) 'name': name,
-      if (pairedAtMillis != null) 'paired_at_millis': pairedAtMillis,
-      if (lastSeenAtMillis != null) 'last_seen_at_millis': lastSeenAtMillis,
+      if (nameStamp != null) 'name_stamp': nameStamp,
+      if (status != null) 'status': status,
+      if (approvedBy != null) 'approved_by': approvedBy,
+      if (approvedByName != null) 'approved_by_name': approvedByName,
+      if (approvedAtMillis != null) 'approved_at_millis': approvedAtMillis,
+      if (statusStamp != null) 'status_stamp': statusStamp,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  PeerTrustCompanion copyWith({
-    Value<String>? peerDeviceId,
+  PeerGuestsCompanion copyWith({
+    Value<String>? groupId,
+    Value<String>? deviceId,
     Value<String>? name,
-    Value<int>? pairedAtMillis,
-    Value<int?>? lastSeenAtMillis,
+    Value<int>? nameStamp,
+    Value<String>? status,
+    Value<String>? approvedBy,
+    Value<String>? approvedByName,
+    Value<int>? approvedAtMillis,
+    Value<int>? statusStamp,
     Value<int>? rowid,
   }) {
-    return PeerTrustCompanion(
-      peerDeviceId: peerDeviceId ?? this.peerDeviceId,
+    return PeerGuestsCompanion(
+      groupId: groupId ?? this.groupId,
+      deviceId: deviceId ?? this.deviceId,
       name: name ?? this.name,
-      pairedAtMillis: pairedAtMillis ?? this.pairedAtMillis,
-      lastSeenAtMillis: lastSeenAtMillis ?? this.lastSeenAtMillis,
+      nameStamp: nameStamp ?? this.nameStamp,
+      status: status ?? this.status,
+      approvedBy: approvedBy ?? this.approvedBy,
+      approvedByName: approvedByName ?? this.approvedByName,
+      approvedAtMillis: approvedAtMillis ?? this.approvedAtMillis,
+      statusStamp: statusStamp ?? this.statusStamp,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5109,17 +5330,32 @@ class PeerTrustCompanion extends UpdateCompanion<PeerTrustRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (peerDeviceId.present) {
-      map['peer_device_id'] = Variable<String>(peerDeviceId.value);
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (pairedAtMillis.present) {
-      map['paired_at_millis'] = Variable<int>(pairedAtMillis.value);
+    if (nameStamp.present) {
+      map['name_stamp'] = Variable<int>(nameStamp.value);
     }
-    if (lastSeenAtMillis.present) {
-      map['last_seen_at_millis'] = Variable<int>(lastSeenAtMillis.value);
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (approvedBy.present) {
+      map['approved_by'] = Variable<String>(approvedBy.value);
+    }
+    if (approvedByName.present) {
+      map['approved_by_name'] = Variable<String>(approvedByName.value);
+    }
+    if (approvedAtMillis.present) {
+      map['approved_at_millis'] = Variable<int>(approvedAtMillis.value);
+    }
+    if (statusStamp.present) {
+      map['status_stamp'] = Variable<int>(statusStamp.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -5129,11 +5365,16 @@ class PeerTrustCompanion extends UpdateCompanion<PeerTrustRow> {
 
   @override
   String toString() {
-    return (StringBuffer('PeerTrustCompanion(')
-          ..write('peerDeviceId: $peerDeviceId, ')
+    return (StringBuffer('PeerGuestsCompanion(')
+          ..write('groupId: $groupId, ')
+          ..write('deviceId: $deviceId, ')
           ..write('name: $name, ')
-          ..write('pairedAtMillis: $pairedAtMillis, ')
-          ..write('lastSeenAtMillis: $lastSeenAtMillis, ')
+          ..write('nameStamp: $nameStamp, ')
+          ..write('status: $status, ')
+          ..write('approvedBy: $approvedBy, ')
+          ..write('approvedByName: $approvedByName, ')
+          ..write('approvedAtMillis: $approvedAtMillis, ')
+          ..write('statusStamp: $statusStamp, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9903,7 +10144,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
   );
   late final $PeerEventsTable peerEvents = $PeerEventsTable(this);
   late final $PeerCursorsTable peerCursors = $PeerCursorsTable(this);
-  late final $PeerTrustTable peerTrust = $PeerTrustTable(this);
+  late final $PeerGuestsTable peerGuests = $PeerGuestsTable(this);
   late final $ClaimsTable claims = $ClaimsTable(this);
   late final $ReviewSetsTable reviewSets = $ReviewSetsTable(this);
   late final $ImportFilesTable importFiles = $ImportFilesTable(this);
@@ -9985,7 +10226,7 @@ abstract class _$HaLoDatabase extends GeneratedDatabase {
     inboundCaptures,
     peerEvents,
     peerCursors,
-    peerTrust,
+    peerGuests,
     claims,
     reviewSets,
     importFiles,
@@ -12459,34 +12700,49 @@ typedef $$PeerCursorsTableProcessedTableManager =
       PeerCursorRow,
       PrefetchHooks Function()
     >;
-typedef $$PeerTrustTableCreateCompanionBuilder =
-    PeerTrustCompanion Function({
-      required String peerDeviceId,
+typedef $$PeerGuestsTableCreateCompanionBuilder =
+    PeerGuestsCompanion Function({
+      required String groupId,
+      required String deviceId,
       required String name,
-      required int pairedAtMillis,
-      Value<int?> lastSeenAtMillis,
+      required int nameStamp,
+      required String status,
+      required String approvedBy,
+      required String approvedByName,
+      required int approvedAtMillis,
+      required int statusStamp,
       Value<int> rowid,
     });
-typedef $$PeerTrustTableUpdateCompanionBuilder =
-    PeerTrustCompanion Function({
-      Value<String> peerDeviceId,
+typedef $$PeerGuestsTableUpdateCompanionBuilder =
+    PeerGuestsCompanion Function({
+      Value<String> groupId,
+      Value<String> deviceId,
       Value<String> name,
-      Value<int> pairedAtMillis,
-      Value<int?> lastSeenAtMillis,
+      Value<int> nameStamp,
+      Value<String> status,
+      Value<String> approvedBy,
+      Value<String> approvedByName,
+      Value<int> approvedAtMillis,
+      Value<int> statusStamp,
       Value<int> rowid,
     });
 
-class $$PeerTrustTableFilterComposer
-    extends Composer<_$HaLoDatabase, $PeerTrustTable> {
-  $$PeerTrustTableFilterComposer({
+class $$PeerGuestsTableFilterComposer
+    extends Composer<_$HaLoDatabase, $PeerGuestsTable> {
+  $$PeerGuestsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get peerDeviceId => $composableBuilder(
-    column: $table.peerDeviceId,
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12495,28 +12751,53 @@ class $$PeerTrustTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get pairedAtMillis => $composableBuilder(
-    column: $table.pairedAtMillis,
+  ColumnFilters<int> get nameStamp => $composableBuilder(
+    column: $table.nameStamp,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get lastSeenAtMillis => $composableBuilder(
-    column: $table.lastSeenAtMillis,
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get approvedBy => $composableBuilder(
+    column: $table.approvedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get approvedByName => $composableBuilder(
+    column: $table.approvedByName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get approvedAtMillis => $composableBuilder(
+    column: $table.approvedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get statusStamp => $composableBuilder(
+    column: $table.statusStamp,
     builder: (column) => ColumnFilters(column),
   );
 }
 
-class $$PeerTrustTableOrderingComposer
-    extends Composer<_$HaLoDatabase, $PeerTrustTable> {
-  $$PeerTrustTableOrderingComposer({
+class $$PeerGuestsTableOrderingComposer
+    extends Composer<_$HaLoDatabase, $PeerGuestsTable> {
+  $$PeerGuestsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get peerDeviceId => $composableBuilder(
-    column: $table.peerDeviceId,
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -12525,111 +12806,168 @@ class $$PeerTrustTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get pairedAtMillis => $composableBuilder(
-    column: $table.pairedAtMillis,
+  ColumnOrderings<int> get nameStamp => $composableBuilder(
+    column: $table.nameStamp,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get lastSeenAtMillis => $composableBuilder(
-    column: $table.lastSeenAtMillis,
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get approvedBy => $composableBuilder(
+    column: $table.approvedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get approvedByName => $composableBuilder(
+    column: $table.approvedByName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get approvedAtMillis => $composableBuilder(
+    column: $table.approvedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get statusStamp => $composableBuilder(
+    column: $table.statusStamp,
     builder: (column) => ColumnOrderings(column),
   );
 }
 
-class $$PeerTrustTableAnnotationComposer
-    extends Composer<_$HaLoDatabase, $PeerTrustTable> {
-  $$PeerTrustTableAnnotationComposer({
+class $$PeerGuestsTableAnnotationComposer
+    extends Composer<_$HaLoDatabase, $PeerGuestsTable> {
+  $$PeerGuestsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get peerDeviceId => $composableBuilder(
-    column: $table.peerDeviceId,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<int> get pairedAtMillis => $composableBuilder(
-    column: $table.pairedAtMillis,
+  GeneratedColumn<int> get nameStamp =>
+      $composableBuilder(column: $table.nameStamp, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get approvedBy => $composableBuilder(
+    column: $table.approvedBy,
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get lastSeenAtMillis => $composableBuilder(
-    column: $table.lastSeenAtMillis,
+  GeneratedColumn<String> get approvedByName => $composableBuilder(
+    column: $table.approvedByName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get approvedAtMillis => $composableBuilder(
+    column: $table.approvedAtMillis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get statusStamp => $composableBuilder(
+    column: $table.statusStamp,
     builder: (column) => column,
   );
 }
 
-class $$PeerTrustTableTableManager
+class $$PeerGuestsTableTableManager
     extends
         RootTableManager<
           _$HaLoDatabase,
-          $PeerTrustTable,
-          PeerTrustRow,
-          $$PeerTrustTableFilterComposer,
-          $$PeerTrustTableOrderingComposer,
-          $$PeerTrustTableAnnotationComposer,
-          $$PeerTrustTableCreateCompanionBuilder,
-          $$PeerTrustTableUpdateCompanionBuilder,
+          $PeerGuestsTable,
+          PeerGuestRow,
+          $$PeerGuestsTableFilterComposer,
+          $$PeerGuestsTableOrderingComposer,
+          $$PeerGuestsTableAnnotationComposer,
+          $$PeerGuestsTableCreateCompanionBuilder,
+          $$PeerGuestsTableUpdateCompanionBuilder,
           (
-            PeerTrustRow,
-            BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>,
+            PeerGuestRow,
+            BaseReferences<_$HaLoDatabase, $PeerGuestsTable, PeerGuestRow>,
           ),
-          PeerTrustRow,
+          PeerGuestRow,
           PrefetchHooks Function()
         > {
-  $$PeerTrustTableTableManager(_$HaLoDatabase db, $PeerTrustTable table)
+  $$PeerGuestsTableTableManager(_$HaLoDatabase db, $PeerGuestsTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$PeerTrustTableFilterComposer($db: db, $table: table),
+              $$PeerGuestsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$PeerTrustTableOrderingComposer($db: db, $table: table),
+              $$PeerGuestsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$PeerTrustTableAnnotationComposer($db: db, $table: table),
+              $$PeerGuestsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> peerDeviceId = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<int> pairedAtMillis = const Value.absent(),
-                Value<int?> lastSeenAtMillis = const Value.absent(),
+                Value<int> nameStamp = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> approvedBy = const Value.absent(),
+                Value<String> approvedByName = const Value.absent(),
+                Value<int> approvedAtMillis = const Value.absent(),
+                Value<int> statusStamp = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => PeerTrustCompanion(
-                peerDeviceId: peerDeviceId,
+              }) => PeerGuestsCompanion(
+                groupId: groupId,
+                deviceId: deviceId,
                 name: name,
-                pairedAtMillis: pairedAtMillis,
-                lastSeenAtMillis: lastSeenAtMillis,
+                nameStamp: nameStamp,
+                status: status,
+                approvedBy: approvedBy,
+                approvedByName: approvedByName,
+                approvedAtMillis: approvedAtMillis,
+                statusStamp: statusStamp,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required String peerDeviceId,
+                required String groupId,
+                required String deviceId,
                 required String name,
-                required int pairedAtMillis,
-                Value<int?> lastSeenAtMillis = const Value.absent(),
+                required int nameStamp,
+                required String status,
+                required String approvedBy,
+                required String approvedByName,
+                required int approvedAtMillis,
+                required int statusStamp,
                 Value<int> rowid = const Value.absent(),
-              }) => PeerTrustCompanion.insert(
-                peerDeviceId: peerDeviceId,
+              }) => PeerGuestsCompanion.insert(
+                groupId: groupId,
+                deviceId: deviceId,
                 name: name,
-                pairedAtMillis: pairedAtMillis,
-                lastSeenAtMillis: lastSeenAtMillis,
+                nameStamp: nameStamp,
+                status: status,
+                approvedBy: approvedBy,
+                approvedByName: approvedByName,
+                approvedAtMillis: approvedAtMillis,
+                statusStamp: statusStamp,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$PeerTrustTable, PeerTrustRow>(table),
-                  BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  e.readTable<$PeerGuestsTable, PeerGuestRow>(table),
+                  BaseReferences<
+                    _$HaLoDatabase,
+                    $PeerGuestsTable,
+                    PeerGuestRow
+                  >(db, table, e),
                 ),
               )
               .toList(),
@@ -12638,21 +12976,21 @@ class $$PeerTrustTableTableManager
       );
 }
 
-typedef $$PeerTrustTableProcessedTableManager =
+typedef $$PeerGuestsTableProcessedTableManager =
     ProcessedTableManager<
       _$HaLoDatabase,
-      $PeerTrustTable,
-      PeerTrustRow,
-      $$PeerTrustTableFilterComposer,
-      $$PeerTrustTableOrderingComposer,
-      $$PeerTrustTableAnnotationComposer,
-      $$PeerTrustTableCreateCompanionBuilder,
-      $$PeerTrustTableUpdateCompanionBuilder,
+      $PeerGuestsTable,
+      PeerGuestRow,
+      $$PeerGuestsTableFilterComposer,
+      $$PeerGuestsTableOrderingComposer,
+      $$PeerGuestsTableAnnotationComposer,
+      $$PeerGuestsTableCreateCompanionBuilder,
+      $$PeerGuestsTableUpdateCompanionBuilder,
       (
-        PeerTrustRow,
-        BaseReferences<_$HaLoDatabase, $PeerTrustTable, PeerTrustRow>,
+        PeerGuestRow,
+        BaseReferences<_$HaLoDatabase, $PeerGuestsTable, PeerGuestRow>,
       ),
-      PeerTrustRow,
+      PeerGuestRow,
       PrefetchHooks Function()
     >;
 typedef $$ClaimsTableCreateCompanionBuilder =
@@ -15203,8 +15541,8 @@ class $HaLoDatabaseManager {
       $$PeerEventsTableTableManager(_db, _db.peerEvents);
   $$PeerCursorsTableTableManager get peerCursors =>
       $$PeerCursorsTableTableManager(_db, _db.peerCursors);
-  $$PeerTrustTableTableManager get peerTrust =>
-      $$PeerTrustTableTableManager(_db, _db.peerTrust);
+  $$PeerGuestsTableTableManager get peerGuests =>
+      $$PeerGuestsTableTableManager(_db, _db.peerGuests);
   $$ClaimsTableTableManager get claims =>
       $$ClaimsTableTableManager(_db, _db.claims);
   $$ReviewSetsTableTableManager get reviewSets =>

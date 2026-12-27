@@ -3140,8 +3140,6 @@ class _Translations$settings$peers$ca extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Aquest dispositiu';
 	@override String get deviceName => 'Nom';
 	@override String get deviceNameHint => 'Com veuen aquest dispositiu els altres dispositius';
-	@override String get pairedDevices => 'Dispositius vinculats';
-	@override String get noPairedDevices => 'Encara no hi ha dispositius vinculats. Activa això en un altre dispositiu d\'aquesta xarxa per vincular-los.';
 	@override String deviceListProblem({required Object error}) => 'No es poden llegir els teus dispositius vinculats: ${error}';
 	@override String get nearby => 'A prop';
 	@override String get connected => 'Connectat';
@@ -3150,19 +3148,10 @@ class _Translations$settings$peers$ca extends Translations$settings$peers$en {
 	@override String get syncing => 'Sincronitzant…';
 	@override String get waitingForThem => 'Esperant l\'altre dispositiu';
 	@override String get notConnected => 'Sense connexió';
-	@override String get wantsToPair => 'vol compartir aquesta operació';
-	@override String get allow => 'Permet';
-	@override String get link => 'Vincula';
 	@override String get reject => 'Rebutja';
-	@override String get forget => 'Oblida';
-	@override String forgetTitle({required Object name}) => 'Oblidar ${name}?';
-	@override String get forgetBody => 'Deixarà de sincronitzar-se amb aquest dispositiu. El pots tornar a permetre més endavant, i els contactes ja registrats es conserven.';
-	@override String pairTitle({required Object name}) => 'Vincula amb ${name}';
 	@override String get pairBody => 'Aquest dispositiu és a la teva xarxa local i vol connectar-se.';
 	@override String get pairBodyBle => 'Aquest dispositiu és a prop i vol connectar-se per Bluetooth LE.';
 	@override String get pairIdLabel => 'ID del dispositiu';
-	@override String get pairWarning => 'Vincula només dispositius que reconeguis. Qualsevol dispositiu d\'aquesta xarxa pot enviar una sol·licitud.';
-	@override String get pairWarningBle => 'Vincula només dispositius que reconeguis. Qualsevol dispositiu que sigui a prop pot enviar una sol·licitud.';
 	@override String problem({required Object error}) => 'No es pot accedir a la xarxa local: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Connectat a ${device}';
@@ -8388,8 +8377,6 @@ extension on TranslationsCa {
 			'settings.peers.thisDevice' => 'Aquest dispositiu',
 			'settings.peers.deviceName' => 'Nom',
 			'settings.peers.deviceNameHint' => 'Com veuen aquest dispositiu els altres dispositius',
-			'settings.peers.pairedDevices' => 'Dispositius vinculats',
-			'settings.peers.noPairedDevices' => 'Encara no hi ha dispositius vinculats. Activa això en un altre dispositiu d\'aquesta xarxa per vincular-los.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'No es poden llegir els teus dispositius vinculats: ${error}',
 			'settings.peers.nearby' => 'A prop',
 			'settings.peers.connected' => 'Connectat',
@@ -8398,19 +8385,10 @@ extension on TranslationsCa {
 			'settings.peers.syncing' => 'Sincronitzant…',
 			'settings.peers.waitingForThem' => 'Esperant l\'altre dispositiu',
 			'settings.peers.notConnected' => 'Sense connexió',
-			'settings.peers.wantsToPair' => 'vol compartir aquesta operació',
-			'settings.peers.allow' => 'Permet',
-			'settings.peers.link' => 'Vincula',
 			'settings.peers.reject' => 'Rebutja',
-			'settings.peers.forget' => 'Oblida',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Oblidar ${name}?',
-			'settings.peers.forgetBody' => 'Deixarà de sincronitzar-se amb aquest dispositiu. El pots tornar a permetre més endavant, i els contactes ja registrats es conserven.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Vincula amb ${name}',
 			'settings.peers.pairBody' => 'Aquest dispositiu és a la teva xarxa local i vol connectar-se.',
 			'settings.peers.pairBodyBle' => 'Aquest dispositiu és a prop i vol connectar-se per Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'ID del dispositiu',
-			'settings.peers.pairWarning' => 'Vincula només dispositius que reconeguis. Qualsevol dispositiu d\'aquesta xarxa pot enviar una sol·licitud.',
-			'settings.peers.pairWarningBle' => 'Vincula només dispositius que reconeguis. Qualsevol dispositiu que sigui a prop pot enviar una sol·licitud.',
 			'settings.peers.problem' => ({required Object error}) => 'No es pot accedir a la xarxa local: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Connectat a ${device}',
@@ -8540,8 +8518,6 @@ extension on TranslationsCa {
 			'settings.accounts.noKeyringInline' => 'No es poden desar els inicis de sessió: no es pot accedir al clauer d\'aquest ordinador. Instal·la i inicia gnome-keyring, KWallet o KeePassXC, o desbloqueja el que tens.',
 			'settings.accounts.noSecureStorageInline' => 'No es poden desar els inicis de sessió: no es pot accedir a l\'emmagatzematge segur d\'aquest ordinador.',
 			'settings.station.title' => 'Configuració de l\'estació i control CAT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'No hi ha cap equip configurat',
 			'settings.station.add' => 'Afegeix',
 			'settings.station.addTitle' => 'Afegeix un equip',
@@ -8553,6 +8529,8 @@ extension on TranslationsCa {
 			'settings.station.name' => 'Nom',
 			'settings.station.nameDescription' => 'Com l\'anomenes: "Ràdio esquerra". Opcional.',
 			'settings.station.transport' => 'Connexió',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Altres…',
 			'settings.station.speExpertNotes' => '- **Tanca primer el programa Term d\'SPE.** El port de l\'amplificador accepta un sol programa alhora, i els seus ports USB i RS-232 no es poden utilitzar al mateix temps.\n- **Encén manté l\'amplificador encès.** Aixeca la línia DTR del port i la manté alta, com fa el programa de la mateixa SPE, i aquest amplificador ho recorda, de manera que cada connexió la torna a aixecar. Mentre està alta, l\'interruptor d\'alimentació del mateix amplificador no el pot apagar. Amb Apaga, la línia baixa i l\'amplificador s\'apaga. Sortir de l\'aplicació o desendollar el cable també el pot apagar.\n- **L\'amplificador tria la seva pròpia banda** a partir del CAT o de les dades de banda de la ràdio, igual que sense l\'aplicació. Banda avall i Banda amunt només la canvien pas a pas, a mà.',
 			'settings.station.serialTcpNotes' => 'Un pont sèrie de xarxa (ser2net, un servidor de dispositius sèrie, socat) lliura el port sèrie de l\'equip a un sòcol TCP, i l\'aplicació hi parla a través del pont com a través d\'un cable. Introdueix l\'adreça i el port del pont, no els de l\'equip.\n\n- **Només mode raw.** Un pont en mode telnet o RFC 2217 afegeix els seus propis bytes al flux, i l\'equip els llegeix com a dades sense sentit. A ser2net, fes que l\'accepter de la connexió sigui `tcp` tot sol, sense `telnet`.\n- **El pont estableix la velocitat**, i ha de coincidir amb la del mateix equip, igual que amb un cable. Posa Velocitat, a Configuració avançada, al mateix valor, perquè l\'aplicació ajusti el seu ritme a aquesta línia. Una línia que l\'equip necessiti mantinguda, com ara RTS en un Kenwood o DTR en un amplificador SPE, també l\'ha de mantenir el pont: l\'aplicació no la pot moure.\n- **Un client alhora.** La majoria de ponts accepten una connexió per port i tallen immediatament qualsevol altra. Aleshores la connexió falla amb el motiu que dona el pont o, quan no en dona cap, diu que potser alguna altra cosa té el port, com ara un programa de registre, WSJT-X o rigctld a l\'estació.\n- **L\'aplicació espera mig segon després de connectar** abans d\'enviar res, mentre el pont obre el port sèrie: un pont descarta el que arriba abans.',
@@ -9054,8 +9032,6 @@ extension on TranslationsCa {
 			'settings.station.antennaBands' => 'Bandes',
 			'settings.station.antennaType' => 'Tipus d\'antena',
 			'settings.station.antennaTypeRequired' => 'Tria un tipus d\'antena',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Directiva',
@@ -9067,6 +9043,8 @@ extension on TranslationsCa {
 			'settings.station.keyTypes.straight' => 'Manipulador vertical',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (semiautomàtic mecànic)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Keyer totalment automàtic',
 			'settings.station.keyTypes.singlePaddle' => 'Pala simple',
 			'settings.station.keyTypes.dualPaddle' => 'Pala doble',
@@ -9568,8 +9546,6 @@ extension on TranslationsCa {
 			'commands.settingExpectsNumber' => 'un número',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” ja no està disponible',
 			'commands.noCwKeyer' => 'Cap ràdio connectada pot manipular CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Cap ràdio connectada pot manipular CW ni reproduir memòries de veu',
 			'commands.keyerNeedsOperation' => 'Obre una operació per utilitzar el keyer de CW',
 			'commands.esmExperimentOff' => 'Enter envia missatges està desactivat: activa-ho amb EXP ESM',
@@ -9581,6 +9557,8 @@ extension on TranslationsCa {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'No s\'ha enviat res: la Ràdio ${radio} no pot manipular això',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'No és un estil d\'operació: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'El seguiment de Run/S&P està desactivat: activa\'l a Configuració › Registre',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Obre una operació per establir Run o S&P',
 			'commands.so2rNoRadioB' => 'No s\'ha enviat res: tria una Ràdio B a Configuració de l\'estació per manipular des d\'aquest conjunt',
 			'commands.swapExperimentOff' => 'SO2R està desactivat: activa\'l amb EXP SO2R',
@@ -10082,8 +10060,6 @@ extension on TranslationsCa {
 			'exportSettings.referenceActivities' => 'Activitats de referència',
 			'exportSettings.otherActivities' => 'Altres activitats',
 			'exportSettings.adifFields' => 'Camps ADIF',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'No s\'ha pogut carregar la configuració d\'exportació.',
 			'exportSettings.retry' => 'Torna-ho a intentar',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Noms de fitxer compactes, com N0CALL@US-1234-20260715.adi.',
@@ -10095,6 +10071,8 @@ extension on TranslationsCa {
 			'exportSettings.customTemplatesDescriptionOn' => 'Les teves plantilles personalitzades estan actives i es poden editar a sota.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Les plantilles per defecte estan actives. Les teves plantilles personalitzades es conserven per a més endavant.',
 			'exportSettings.type' => 'Tipus d\'exportació',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Valors per defecte',
 			'exportSettings.includeLookupData' => 'Inclou dades de consulta',
 			'exportSettings.customTemplates' => 'Plantilles personalitzades',

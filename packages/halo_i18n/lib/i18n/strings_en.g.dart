@@ -7111,14 +7111,65 @@ class Translations$settings$peers$en {
 	/// en: 'How this device is seen by other devices'
 	String get deviceNameHint => 'How this device is seen by other devices';
 
-	/// en: 'Linked Devices'
-	String get pairedDevices => 'Linked Devices';
+	/// en: 'Your Devices'
+	String get yourDevices => 'Your Devices';
 
-	/// en: 'No devices linked yet. Turn this on, on another device on this network, to link them.'
-	String get noPairedDevices => 'No devices linked yet. Turn this on, on another device on this network, to link them.';
+	/// en: 'No devices added yet. Turn this on, on another device on this network, to add it.'
+	String get noDevicesYet => 'No devices added yet. Turn this on, on another device on this network, to add it.';
 
-	/// en: 'Can't read your linked devices: ${error}'
-	String deviceListProblem({required Object error}) => 'Can\'t read your linked devices: ${error}';
+	/// en: 'Add'
+	String get add => 'Add';
+
+	/// en: 'Join'
+	String get join => 'Join';
+
+	/// en: 'Add ${name} to your devices?'
+	String addTitle({required Object name}) => 'Add ${name} to your devices?';
+
+	/// en: 'Join ${name}'s devices?'
+	String joinTitle({required Object name}) => 'Join ${name}\'s devices?';
+
+	/// en: 'asks to join your devices'
+	String get asksToJoin => 'asks to join your devices';
+
+	/// en: 'invites you to join its devices'
+	String get offersToAdd => 'invites you to join its devices';
+
+	/// en: 'Only add or join devices you recognise. Any device on this network can ask.'
+	String get groupWarning => 'Only add or join devices you recognise. Any device on this network can ask.';
+
+	/// en: 'Only add or join devices you recognise. Any nearby device can ask.'
+	String get groupWarningBle => 'Only add or join devices you recognise. Any nearby device can ask.';
+
+	/// en: 'Guest, added by ${name}'
+	String guestAddedBy({required Object name}) => 'Guest, added by ${name}';
+
+	/// en: 'Guest of ${name}'s devices'
+	String guestOf({required Object name}) => 'Guest of ${name}\'s devices';
+
+	/// en: 'Your group of devices with no account'
+	String get ownGroup => 'Your group of devices with no account';
+
+	/// en: 'Remove'
+	String get remove => 'Remove';
+
+	/// en: 'Remove ${name} from your devices?'
+	String removeTitle({required Object name}) => 'Remove ${name} from your devices?';
+
+	/// en: 'It will stop syncing with your devices. You can add it again later, and contacts already logged are kept.'
+	String get removeBody => 'It will stop syncing with your devices. You can add it again later, and contacts already logged are kept.';
+
+	/// en: 'Leave'
+	String get leave => 'Leave';
+
+	/// en: 'Leave ${name}'s devices?'
+	String leaveTitle({required Object name}) => 'Leave ${name}\'s devices?';
+
+	/// en: 'This device will stop syncing with them. You can join again later, and contacts already logged are kept.'
+	String get leaveBody => 'This device will stop syncing with them. You can join again later, and contacts already logged are kept.';
+
+	/// en: 'Can't read your devices: ${error}'
+	String deviceListProblem({required Object error}) => 'Can\'t read your devices: ${error}';
 
 	/// en: 'Nearby'
 	String get nearby => 'Nearby';
@@ -7144,32 +7195,17 @@ class Translations$settings$peers$en {
 	/// en: 'Waiting for the other device'
 	String get waitingForThem => 'Waiting for the other device';
 
+	/// en: 'Not one of your devices'
+	String get notAdded => 'Not one of your devices';
+
 	/// en: 'Not connected'
 	String get notConnected => 'Not connected';
 
 	/// en: 'Linked indirectly'
 	String get linkedIndirectly => 'Linked indirectly';
 
-	/// en: 'wants to share this operation'
-	String get wantsToPair => 'wants to share this operation';
-
-	/// en: 'Allow'
-	String get allow => 'Allow';
-
-	/// en: 'Link'
-	String get link => 'Link';
-
 	/// en: 'Reject'
 	String get reject => 'Reject';
-
-	/// en: 'Forget'
-	String get forget => 'Forget';
-
-	/// en: 'Forget ${name}?'
-	String forgetTitle({required Object name}) => 'Forget ${name}?';
-
-	/// en: 'It will stop syncing with this device. You can allow it again later, and contacts already logged are kept.'
-	String get forgetBody => 'It will stop syncing with this device. You can allow it again later, and contacts already logged are kept.';
 
 	/// en: 'Devices by Address'
 	String get byAddress => 'Devices by Address';
@@ -7204,9 +7240,6 @@ class Translations$settings$peers$en {
 	/// en: 'Remove'
 	String get removeAddress => 'Remove';
 
-	/// en: 'Link with ${name}'
-	String pairTitle({required Object name}) => 'Link with ${name}';
-
 	/// en: 'This device is on your local network and wants to connect.'
 	String get pairBody => 'This device is on your local network and wants to connect.';
 
@@ -7215,12 +7248,6 @@ class Translations$settings$peers$en {
 
 	/// en: 'Device ID'
 	String get pairIdLabel => 'Device ID';
-
-	/// en: 'Only link with devices you recognise. Any device on this network can send a request.'
-	String get pairWarning => 'Only link with devices you recognise. Any device on this network can send a request.';
-
-	/// en: 'Only link with devices you recognise. Any nearby device can send a request.'
-	String get pairWarningBle => 'Only link with devices you recognise. Any nearby device can send a request.';
 
 	/// en: 'Can't reach the local network: ${error}'
 	String problem({required Object error}) => 'Can\'t reach the local network: ${error}';
@@ -17077,9 +17104,26 @@ extension on Translations {
 			'settings.peers.thisDevice' => 'This Device',
 			'settings.peers.deviceName' => 'Name',
 			'settings.peers.deviceNameHint' => 'How this device is seen by other devices',
-			'settings.peers.pairedDevices' => 'Linked Devices',
-			'settings.peers.noPairedDevices' => 'No devices linked yet. Turn this on, on another device on this network, to link them.',
-			'settings.peers.deviceListProblem' => ({required Object error}) => 'Can\'t read your linked devices: ${error}',
+			'settings.peers.yourDevices' => 'Your Devices',
+			'settings.peers.noDevicesYet' => 'No devices added yet. Turn this on, on another device on this network, to add it.',
+			'settings.peers.add' => 'Add',
+			'settings.peers.join' => 'Join',
+			'settings.peers.addTitle' => ({required Object name}) => 'Add ${name} to your devices?',
+			'settings.peers.joinTitle' => ({required Object name}) => 'Join ${name}\'s devices?',
+			'settings.peers.asksToJoin' => 'asks to join your devices',
+			'settings.peers.offersToAdd' => 'invites you to join its devices',
+			'settings.peers.groupWarning' => 'Only add or join devices you recognise. Any device on this network can ask.',
+			'settings.peers.groupWarningBle' => 'Only add or join devices you recognise. Any nearby device can ask.',
+			'settings.peers.guestAddedBy' => ({required Object name}) => 'Guest, added by ${name}',
+			'settings.peers.guestOf' => ({required Object name}) => 'Guest of ${name}\'s devices',
+			'settings.peers.ownGroup' => 'Your group of devices with no account',
+			'settings.peers.remove' => 'Remove',
+			'settings.peers.removeTitle' => ({required Object name}) => 'Remove ${name} from your devices?',
+			'settings.peers.removeBody' => 'It will stop syncing with your devices. You can add it again later, and contacts already logged are kept.',
+			'settings.peers.leave' => 'Leave',
+			'settings.peers.leaveTitle' => ({required Object name}) => 'Leave ${name}\'s devices?',
+			'settings.peers.leaveBody' => 'This device will stop syncing with them. You can join again later, and contacts already logged are kept.',
+			'settings.peers.deviceListProblem' => ({required Object error}) => 'Can\'t read your devices: ${error}',
 			'settings.peers.nearby' => 'Nearby',
 			'settings.peers.heardOf' => 'Heard Of',
 			'settings.peers.heardThrough' => ({required Object device}) => 'Through ${device}',
@@ -17088,15 +17132,10 @@ extension on Translations {
 			'settings.peers.connecting' => 'Connecting…',
 			'settings.peers.syncing' => 'Syncing…',
 			'settings.peers.waitingForThem' => 'Waiting for the other device',
+			'settings.peers.notAdded' => 'Not one of your devices',
 			'settings.peers.notConnected' => 'Not connected',
 			'settings.peers.linkedIndirectly' => 'Linked indirectly',
-			'settings.peers.wantsToPair' => 'wants to share this operation',
-			'settings.peers.allow' => 'Allow',
-			'settings.peers.link' => 'Link',
 			'settings.peers.reject' => 'Reject',
-			'settings.peers.forget' => 'Forget',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Forget ${name}?',
-			'settings.peers.forgetBody' => 'It will stop syncing with this device. You can allow it again later, and contacts already logged are kept.',
 			'settings.peers.byAddress' => 'Devices by Address',
 			'settings.peers.addAddress' => 'Add a device by address…',
 			'settings.peers.addAddressTitle' => 'Add a Device by Address',
@@ -17108,12 +17147,9 @@ extension on Translations {
 			'settings.peers.addressFound' => ({required Object device}) => 'Found ${device}',
 			'settings.peers.addressNotFound' => 'Not found yet',
 			'settings.peers.removeAddress' => 'Remove',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Link with ${name}',
 			'settings.peers.pairBody' => 'This device is on your local network and wants to connect.',
 			'settings.peers.pairBodyBle' => 'This device is nearby and wants to connect over Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'Device ID',
-			'settings.peers.pairWarning' => 'Only link with devices you recognise. Any device on this network can send a request.',
-			'settings.peers.pairWarningBle' => 'Only link with devices you recognise. Any nearby device can send a request.',
 			'settings.peers.problem' => ({required Object error}) => 'Can\'t reach the local network: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Connected to ${device}',
@@ -17154,6 +17190,8 @@ extension on Translations {
 			'settings.syncPanel.subscribedDescription' => 'Thank you for subscribing! Everything syncs at full speed between all your devices. Tap to manage.',
 			'settings.syncPanel.purchasePending' => 'Finish the purchase in your browser. It will show up here once it\'s done.',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => 'The sync server did not accept the subscription: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => 'Purchases go to your sync account, and it couldn\'t be reached. Try again once you\'re online.',
 			'settings.syncPanel.manageUnavailable' => 'Your subscription\'s management page can\'t be opened right now. One bought on a phone is managed in that phone\'s app store.',
 			'settings.syncPanel.configuration' => 'Sync Configuration',
@@ -17163,8 +17201,6 @@ extension on Translations {
 			'settings.syncPanel.syncing' => 'Syncing',
 			'settings.syncPanel.account' => 'Account',
 			'settings.syncPanel.refresh' => 'Refresh',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.switchAccounts' => 'Switch Accounts',
 			'settings.syncPanel.switchAccountsDescription' => 'Link this device to another account with a QR code or email',
 			'settings.syncPanel.connectionRequests' => 'Connection Requests',
@@ -17668,6 +17704,8 @@ extension on Translations {
 			'settings.station.models.otrsp' => 'SO2R Switcher (OTRSP)',
 			'settings.station.models.rigSelectPro' => 'DX Engineering RigSelect Pro',
 			'settings.station.models.ycccSo2r' => 'YCCC SO2R Box',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.so2rduino' => 'SO2Rduino',
 			'settings.station.models.rtlSdr' => 'RTL-SDR',
 			'settings.station.models.nesdr' => 'Nooelec NESDR',
@@ -17677,8 +17715,6 @@ extension on Translations {
 			'settings.station.models.spyServer' => 'SpyServer (any receiver)',
 			'settings.station.models.speExpert' => 'SPE Expert 1.3K-FA, 1.5K-FA, 2K-FA',
 			'settings.station.models.speExpertNode' => 'SPE Expert',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.kpa1500' => 'Elecraft KPA1500',
 			'settings.station.models.kpa500' => 'Elecraft KPA500',
 			'settings.station.transports.network' => 'Network/WiFi',
@@ -18182,6 +18218,8 @@ extension on Translations {
 			'settings.station.amplifierAlarms.combinerFault' => 'Combiner fault',
 			'settings.station.amplifierAlarms.generic' => 'Tripped',
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
@@ -18191,8 +18229,6 @@ extension on Translations {
 			'settings.offlineData.refresh' => 'Refresh',
 			'settings.offlineData.refreshing' => 'Refreshing…',
 			'settings.offlineData.updateAll' => 'Update All',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.updatingAll' => 'Updating all data files…',
 			'settings.offlineData.neverDownloaded' => 'Never downloaded',
 			'settings.offlineData.updatedJustNow' => 'Updated just now',
@@ -18696,6 +18732,8 @@ extension on Translations {
 			'updates.automaticChecksDescription' => 'Look for new versions in the background, from the next time you start the app',
 			'extensionService.runtimeNotReady' => 'Extension runtime not ready.',
 			'extensionService.testFailed' => ({required Object error}) => 'Test failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => 'Connected as ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'Invalid field configuration',
 			'extensionService.invalidValue' => 'Invalid value',
@@ -18705,8 +18743,6 @@ extension on Translations {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} set ${setting} to ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
@@ -19210,6 +19246,8 @@ extension on Translations {
 			'wrapped.support.contributeMore' => 'Contribute more',
 			'wrapped.notice.title' => 'It\'s time to reflect',
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.go' => 'Let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} Wrapped',
 			'wrapped.settingsRow.description' => 'Your year in ham radio!',

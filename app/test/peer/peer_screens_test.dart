@@ -265,8 +265,8 @@ void main() {
   });
 
   Future<void> paired() async {
-    await shack.service.trust.trust('device-a', name: 'Tablet');
-    await tablet.service.trust.trust('device-b', name: 'Shack PC');
+    await shack.service.groups.groupWith('device-a', name: 'Tablet');
+    await tablet.service.groups.groupWith('device-b', name: 'Shack PC');
     // The tablet first: it is the side that dials, so the shack machine's
     // first beacon must land on a tablet already listening. The other way
     // round that beacon goes to nobody and the dial waits a whole announce

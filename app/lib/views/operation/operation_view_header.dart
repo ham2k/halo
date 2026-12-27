@@ -772,7 +772,7 @@ mixin _OperationHeader on State<OperationView>, DockHost<OperationView> {
             if (!kiosk &&
                 widget.services.settings.peerSyncEnabled &&
                 widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */ ) ...[
-              SectionHeader(dialogContext.t.settings.peers.pairedDevices),
+              SectionHeader(dialogContext.t.settings.peers.yourDevices),
               LinkedDevicesList(services: widget.services),
             ],
           ],

@@ -3140,8 +3140,6 @@ class Translations$settings$peers$pt extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Este Dispositivo';
 	@override String get deviceName => 'Nome';
 	@override String get deviceNameHint => 'Como este dispositivo é visto pelos outros dispositivos';
-	@override String get pairedDevices => 'Dispositivos Vinculados';
-	@override String get noPairedDevices => 'Ainda não há dispositivos vinculados. Ative esta opção noutro dispositivo desta rede para os vincular.';
 	@override String deviceListProblem({required Object error}) => 'Não é possível ler os seus dispositivos vinculados: ${error}';
 	@override String get nearby => 'Nas proximidades';
 	@override String get connected => 'Ligado';
@@ -3150,19 +3148,10 @@ class Translations$settings$peers$pt extends Translations$settings$peers$en {
 	@override String get syncing => 'A sincronizar…';
 	@override String get waitingForThem => 'A aguardar o outro dispositivo';
 	@override String get notConnected => 'Não ligado';
-	@override String get wantsToPair => 'quer partilhar esta operação';
-	@override String get allow => 'Permitir';
-	@override String get link => 'Vincular';
 	@override String get reject => 'Rejeitar';
-	@override String get forget => 'Esquecer';
-	@override String forgetTitle({required Object name}) => 'Esquecer ${name}?';
-	@override String get forgetBody => 'Deixará de sincronizar com este dispositivo. Pode voltar a permiti-lo mais tarde, e os contactos já registados são mantidos.';
-	@override String pairTitle({required Object name}) => 'Vincular com ${name}';
 	@override String get pairBody => 'Este dispositivo está na sua rede local e quer ligar-se.';
 	@override String get pairBodyBle => 'Este dispositivo está nas proximidades e quer ligar-se por Bluetooth LE.';
 	@override String get pairIdLabel => 'ID do Dispositivo';
-	@override String get pairWarning => 'Vincule apenas dispositivos que reconheça. Qualquer dispositivo nesta rede pode enviar um pedido.';
-	@override String get pairWarningBle => 'Vincule apenas dispositivos que reconheça. Qualquer dispositivo nas proximidades pode enviar um pedido.';
 	@override String problem({required Object error}) => 'Não é possível aceder à rede local: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Ligado a ${device}';
@@ -8388,8 +8377,6 @@ extension on TranslationsPt {
 			'settings.peers.thisDevice' => 'Este Dispositivo',
 			'settings.peers.deviceName' => 'Nome',
 			'settings.peers.deviceNameHint' => 'Como este dispositivo é visto pelos outros dispositivos',
-			'settings.peers.pairedDevices' => 'Dispositivos Vinculados',
-			'settings.peers.noPairedDevices' => 'Ainda não há dispositivos vinculados. Ative esta opção noutro dispositivo desta rede para os vincular.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Não é possível ler os seus dispositivos vinculados: ${error}',
 			'settings.peers.nearby' => 'Nas proximidades',
 			'settings.peers.connected' => 'Ligado',
@@ -8398,19 +8385,10 @@ extension on TranslationsPt {
 			'settings.peers.syncing' => 'A sincronizar…',
 			'settings.peers.waitingForThem' => 'A aguardar o outro dispositivo',
 			'settings.peers.notConnected' => 'Não ligado',
-			'settings.peers.wantsToPair' => 'quer partilhar esta operação',
-			'settings.peers.allow' => 'Permitir',
-			'settings.peers.link' => 'Vincular',
 			'settings.peers.reject' => 'Rejeitar',
-			'settings.peers.forget' => 'Esquecer',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Esquecer ${name}?',
-			'settings.peers.forgetBody' => 'Deixará de sincronizar com este dispositivo. Pode voltar a permiti-lo mais tarde, e os contactos já registados são mantidos.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Vincular com ${name}',
 			'settings.peers.pairBody' => 'Este dispositivo está na sua rede local e quer ligar-se.',
 			'settings.peers.pairBodyBle' => 'Este dispositivo está nas proximidades e quer ligar-se por Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'ID do Dispositivo',
-			'settings.peers.pairWarning' => 'Vincule apenas dispositivos que reconheça. Qualquer dispositivo nesta rede pode enviar um pedido.',
-			'settings.peers.pairWarningBle' => 'Vincule apenas dispositivos que reconheça. Qualquer dispositivo nas proximidades pode enviar um pedido.',
 			'settings.peers.problem' => ({required Object error}) => 'Não é possível aceder à rede local: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Ligado a ${device}',
@@ -8540,8 +8518,6 @@ extension on TranslationsPt {
 			'settings.accounts.noKeyringInline' => 'Não é possível guardar os logins: o porta-chaves deste computador está inacessível. Instale e inicie o gnome-keyring, o KWallet ou o KeePassXC, ou desbloqueie o que já tem.',
 			'settings.accounts.noSecureStorageInline' => 'Não é possível guardar os logins: o armazenamento seguro deste computador está inacessível.',
 			'settings.station.title' => 'Configuração da Estação e Controlo CAT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Nenhum equipamento configurado',
 			'settings.station.add' => 'Adicionar',
 			'settings.station.addTitle' => 'Adicionar equipamento',
@@ -8553,6 +8529,8 @@ extension on TranslationsPt {
 			'settings.station.name' => 'Nome',
 			'settings.station.nameDescription' => 'Como lhe chama — "Rádio da Esquerda". Opcional.',
 			'settings.station.transport' => 'Ligação',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Outra…',
 			'settings.station.speExpertNotes' => '- **Feche primeiro o programa Term da SPE.** A porta do amplificador aceita um programa de cada vez, e as suas portas USB e RS-232 não podem ser usadas em simultâneo.\n- **O botão Ligar Amplificador mantém o amplificador ligado.** Levanta a linha DTR da porta e mantém-na alta, como faz o programa da própria SPE, e este amplificador lembra-se disso, pelo que cada ligação volta a levantá-la. Enquanto estiver alta, o interruptor de alimentação do próprio amplificador não o consegue desligar. O botão Desligar Amplificador baixa-a e desliga o amplificador. Sair da app ou retirar o cabo também o pode desligar.\n- **O amplificador escolhe a sua própria banda** a partir do CAT ou dos dados de banda do rádio, tal como faz sem a app. Descer Banda e Subir Banda apenas a mudam à mão, um passo de cada vez.',
 			'settings.station.serialTcpNotes' => 'Uma ponte série de rede (ser2net, um servidor de dispositivos série, socat) entrega a porta série do equipamento a um socket TCP, e a app fala com ele através da ponte como se fosse por um cabo. Insira o endereço e a porta da ponte, não os do equipamento.\n\n- **Apenas modo raw.** Uma ponte em modo telnet ou RFC 2217 acrescenta os seus próprios bytes ao fluxo, que o equipamento lê como lixo. No ser2net, defina o accepter da ligação como `tcp` simples, sem `telnet`.\n- **A ponte define a velocidade**, e esta tem de corresponder à do próprio equipamento, como com um cabo. Defina a Velocidade, nas Configurações Avançadas, com o mesmo valor, para que a app ajuste o seu ritmo a essa linha. Uma linha que o equipamento precise de ter mantida, como RTS num Kenwood ou DTR num amplificador SPE, cabe também à ponte mantê-la: a app não a consegue alterar.\n- **Um cliente de cada vez.** A maioria das pontes aceita uma ligação por porta e desliga de imediato qualquer outra. A ligação falha então com o motivo dado pela ponte ou, quando esta não dá nenhum, diz que outra coisa pode estar a usar a porta, como um programa de registo, o WSJT-X ou o rigctld na estação.\n- **A app espera meio segundo depois de ligar** antes de enviar seja o que for, enquanto a ponte abre a porta série: uma ponte descarta o que chegar antes disso.',
@@ -9054,8 +9032,6 @@ extension on TranslationsPt {
 			'settings.station.antennaBands' => 'Bandas',
 			'settings.station.antennaType' => 'Tipo de antena',
 			'settings.station.antennaTypeRequired' => 'Escolha um tipo de antena',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipolo',
 			'settings.station.antennaTypes.vertical' => 'Vertical',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Direcional',
@@ -9067,6 +9043,8 @@ extension on TranslationsPt {
 			'settings.station.keyTypes.straight' => 'Manipulador Vertical',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (semiautomático mecânico)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Keyer totalmente automático',
 			'settings.station.keyTypes.singlePaddle' => 'Paddle Simples',
 			'settings.station.keyTypes.dualPaddle' => 'Paddle Duplo',
@@ -9568,8 +9546,6 @@ extension on TranslationsPt {
 			'commands.settingExpectsNumber' => 'um número',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” já não está disponível',
 			'commands.noCwKeyer' => 'Nenhum rádio ligado consegue manipular CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Nenhum rádio ligado consegue manipular CW nem reproduzir memórias de voz',
 			'commands.keyerNeedsOperation' => 'Abra uma operação para usar o keyer de CW',
 			'commands.esmExperimentOff' => 'Enter Envia Mensagens está desativado — ative-o com EXP ESM',
@@ -9581,6 +9557,8 @@ extension on TranslationsPt {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nada enviado: o Rádio ${radio} não consegue enviar isso',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Não é um estilo de operação: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'O acompanhamento de Run/S&P está desativado — ative-o em Configurações › Registo',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Abra uma operação para definir Run ou S&P',
 			'commands.so2rNoRadioB' => 'Nada enviado: escolha um Rádio B em Configuração da Estação para enviar a partir deste conjunto',
 			'commands.swapExperimentOff' => 'SO2R está desativado — ative-o com EXP SO2R',
@@ -10082,8 +10060,6 @@ extension on TranslationsPt {
 			'exportSettings.referenceActivities' => 'Atividades de Referência',
 			'exportSettings.otherActivities' => 'Outras Atividades',
 			'exportSettings.adifFields' => 'Campos ADIF',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Não foi possível carregar as configurações de exportação.',
 			'exportSettings.retry' => 'Tentar novamente',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Nomes de ficheiro compactos, como N0CALL@US-1234-20260715.adi.',
@@ -10095,6 +10071,8 @@ extension on TranslationsPt {
 			'exportSettings.customTemplatesDescriptionOn' => 'Os seus modelos personalizados estão ativos e podem ser editados abaixo.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Os modelos predefinidos estão ativos. Os seus modelos personalizados ficam guardados para mais tarde.',
 			'exportSettings.type' => 'Tipo de exportação',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Predefinições',
 			'exportSettings.includeLookupData' => 'Incluir dados de consulta',
 			'exportSettings.customTemplates' => 'Modelos personalizados',

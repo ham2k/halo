@@ -99,7 +99,7 @@ void main() {
     return op.uuid;
   }
 
-  test('two devices with no shared network pair over BLE and sync both ways', () async {
+  test('two devices with no shared network join over BLE and sync both ways', () async {
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {
       'their': {'call': 'W1AW'},
@@ -111,12 +111,13 @@ void main() {
     await deviceA.service.setOpenOperation(op);
     await deviceB.service.setOpenOperation(op);
 
-    await waitFor('both to ask for pairing', () => deviceA.service.pendingPairing != null && deviceB.service.pendingPairing != null);
+    await waitFor('the two to meet', () => deviceA.service.peers[deviceB.deviceId]?.session?.state == PeerSessionState.needsPairing);
+    deviceA.service.requestLink(deviceB.deviceId);
+    await waitFor('B to be asked to join', () => deviceB.service.pendingPairing != null);
     // The prompt must be able to say WHICH device asks, from the protocol
     // hello alone — BLE advertisements carry no name.
     expect(deviceB.service.pendingPairing!.session!.peer!.deviceName, 'Laptop');
 
-    await deviceA.service.acceptPairing(deviceB.deviceId);
     await deviceB.service.acceptPairing(deviceA.deviceId);
 
     await waitFor("A's QSO to reach B", () async => (await deviceB.qsos.watchForOperation(op).first).isNotEmpty);
@@ -142,8 +143,8 @@ void main() {
 
   test('an already-trusted pair connects over BLE with no prompt, and one link total', () async {
     final op = await sharedOperation();
-    await deviceA.service.trust.trust(deviceB.deviceId, name: 'Phone');
-    await deviceB.service.trust.trust(deviceA.deviceId, name: 'Laptop');
+    await deviceA.service.groups.groupWith(deviceB.deviceId, name: 'Phone');
+    await deviceB.service.groups.groupWith(deviceA.deviceId, name: 'Laptop');
     await deviceA.qsos.add(op, {
       'their': {'call': 'W1AW'},
     });
@@ -169,8 +170,8 @@ void main() {
     // claims' send opts into BLE, while the default keeps refusing it: the
     // drafts and screen frames it guards would park every claim behind the
     // credit window.
-    await deviceA.service.trust.trust(deviceB.deviceId, name: 'Phone');
-    await deviceB.service.trust.trust(deviceA.deviceId, name: 'Laptop');
+    await deviceA.service.groups.groupWith(deviceB.deviceId, name: 'Phone');
+    await deviceB.service.groups.groupWith(deviceA.deviceId, name: 'Laptop');
     await bleOn(deviceA);
     await bleOn(deviceB);
     await waitFor('the BLE session to establish', () => deviceA.service.hasSession(deviceB.deviceId));
@@ -193,8 +194,8 @@ void main() {
     // The test above proves the transport gate; this one proves the WIRING.
     // Rewire either side to the LAN-only roster or the LAN-only send and
     // the phone never hears the laptop's claim, so it claims 1 as well.
-    await deviceA.service.trust.trust(deviceB.deviceId, name: 'Phone');
-    await deviceB.service.trust.trust(deviceA.deviceId, name: 'Laptop');
+    await deviceA.service.groups.groupWith(deviceB.deviceId, name: 'Phone');
+    await deviceB.service.groups.groupWith(deviceA.deviceId, name: 'Laptop');
     SerialClaims claimsFor(_Device device) => SerialClaims(
       localDeviceId: device.deviceId,
       peek: (_, _) async => 1,
@@ -231,8 +232,8 @@ void main() {
   });
 
   test('the sub-switch alone turns the radio off and drops the BLE session', () async {
-    await deviceA.service.trust.trust(deviceB.deviceId, name: 'Phone');
-    await deviceB.service.trust.trust(deviceA.deviceId, name: 'Laptop');
+    await deviceA.service.groups.groupWith(deviceB.deviceId, name: 'Phone');
+    await deviceB.service.groups.groupWith(deviceA.deviceId, name: 'Laptop');
     await bleOn(deviceA);
     await bleOn(deviceB);
     await waitFor('the pair to connect', () => deviceA.service.peers[deviceB.deviceId]?.isConnected ?? false);
@@ -250,8 +251,8 @@ void main() {
     // The third operator-caused disconnection, beside the master switch and
     // a revoke, and the one a reader of PeerService is least likely to spot:
     // the drop happens inside the BLE transport's stop, two calls away.
-    await deviceA.service.trust.trust(deviceB.deviceId, name: 'Phone');
-    await deviceB.service.trust.trust(deviceA.deviceId, name: 'Laptop');
+    await deviceA.service.groups.groupWith(deviceB.deviceId, name: 'Phone');
+    await deviceB.service.groups.groupWith(deviceA.deviceId, name: 'Laptop');
     final events = <String>[];
     deviceA.service.onPeerConnectionChanged = (deviceId, deviceName, {required connected, left = false}) {
       events.add(connected ? 'connected' : 'lost');

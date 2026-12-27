@@ -342,28 +342,35 @@ class PeerCursors extends Table {
   Set<Column> get primaryKey => {peerDeviceId, operationUuid};
 }
 
-/// Peer devices this operator has confirmed, once, on THIS device
-/// (trust-on-first-use — docs: HALO-310 pairing). Presence of a row IS the
-/// trust: a peer announcing [peerDeviceId] is admitted without asking again,
-/// and removing the row un-trusts it.
+/// The guest lists of the groups this device knows of (peer-network.md
+/// §5.2), one row per group and device. A group is an account's, under its
+/// account tag, or one of devices with no account, under an id its first
+/// approval minted ([peerGroupPrefix]). An account's own devices are in its
+/// group by their hello and are never listed here.
 ///
-/// Device-local and never synced, like `Sequences` and `PeerCursors` — trust
-/// is a statement about what THIS operator confirmed at THIS device, and
-/// syncing it would let one paired device silently vouch for a third.
+/// Device-local, never through LoFi: it travels over peer links to the
+/// group's devices and to the listed devices themselves, merged a field at
+/// a time, last write wins ([PeerGroupStore.merge]). [name] is self-asserted,
+/// for display only; [deviceId] is the only identifier anything may key off.
 ///
-/// [name] is what the peer called itself when it paired, kept only so the
-/// list reads as devices rather than uuids. It is self-asserted and must
-/// never be treated as identity — [peerDeviceId] is the only identifier
-/// anything may key off.
-@DataClassName('PeerTrustRow')
-class PeerTrust extends Table {
-  TextColumn get peerDeviceId => text()();
+/// [status] is `active`, `removed` or `left`, and carries [approvedBy],
+/// [approvedByName] and [approvedAtMillis] with it under [statusStamp]: a
+/// removal keeps who approved the guest before it. Stamps are the real
+/// clock, since they outlive the session (time.md).
+@DataClassName('PeerGuestRow')
+class PeerGuests extends Table {
+  TextColumn get groupId => text()();
+  TextColumn get deviceId => text()();
   TextColumn get name => text()();
-  IntColumn get pairedAtMillis => integer()();
-  IntColumn get lastSeenAtMillis => integer().nullable()();
+  IntColumn get nameStamp => integer()();
+  TextColumn get status => text()();
+  TextColumn get approvedBy => text()();
+  TextColumn get approvedByName => text()();
+  IntColumn get approvedAtMillis => integer()();
+  IntColumn get statusStamp => integer()();
 
   @override
-  Set<Column> get primaryKey => {peerDeviceId};
+  Set<Column> get primaryKey => {groupId, deviceId};
 }
 
 /// One row per operation this device holds a sharing role in
@@ -717,7 +724,7 @@ final kLocalSeqTriggers = [
     InboundCaptures,
     PeerEvents,
     PeerCursors,
-    PeerTrust,
+    PeerGuests,
     Claims,
     ReviewSets,
     ImportFiles,
@@ -743,7 +750,7 @@ class HaLoDatabase extends _$HaLoDatabase {
   KioskLock? Function()? kioskLock;
 
   @override
-  int get schemaVersion => 32;
+  int get schemaVersion => 33;
 
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [...super.allSchemaEntities, ...kExternalIdTriggers, ...kLocalSeqTriggers];
@@ -810,9 +817,8 @@ class HaLoDatabase extends _$HaLoDatabase {
           await m.createTable(peerCursors);
           await m.createIndex(peerEventsOperationSeq);
         }
-        if (from < 12) {
-          await m.createTable(peerTrust);
-        }
+        // v12 made `peer_trust`, which v33 drops: an install still below
+        // v12 skips it rather than make a table it would drop at once.
         // Widening an index means REPLACING it. `createIndex` issues a
         // bare `CREATE INDEX` with no `IF NOT EXISTS`, and every install
         // that took v11 already holds the narrow shape under this name —
@@ -924,6 +930,13 @@ class HaLoDatabase extends _$HaLoDatabase {
           for (final trigger in kLocalSeqTriggers) {
             await m.createTrigger(trigger);
           }
+        }
+        // Pairings were one device's own decision, and are not carried into
+        // groups (peer-network.md §5.2): a device paired before is a
+        // stranger until it is approved into one.
+        if (from < 33) {
+          await m.database.customStatement('DROP TABLE IF EXISTS peer_trust');
+          await m.createTable(peerGuests);
         }
       });
     },

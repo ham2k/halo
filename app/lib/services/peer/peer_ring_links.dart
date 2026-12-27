@@ -42,7 +42,7 @@ class _PeerRings {
 typedef _KnownDevice = ({String? tag, String? account, Set<String> carries, String? open});
 
 /// [placed]: the devices some ring or link rule here speaks for. Any other
-/// device is dialled as one never met, since a first link is what pairing,
+/// device is dialled as one never met, since a first link is what an approval,
 /// admission and a recovery offer all start from. [wanted]: those of them
 /// this device dials.
 typedef _RingPlan = ({Set<String> placed, Set<String> wanted});
@@ -119,11 +119,11 @@ extension _PeerRingLinks on PeerService {
     _rings.unwantedSince.removeWhere((id, _) => !unwanted.contains(id));
   }
 
-  /// A pairing question is open on [session], from either end: closed under
-  /// it, the operator's answer would find no link to record it on.
-  /// [PeerSession.pairable] is no test here: every link admitted by a
-  /// member list stays pairable.
-  bool _pairingAsked(PeerSession session) => session.asksToPair || (session.localTrusts && !session.established);
+  /// A group question is open on [session], from either end, or its answer
+  /// is still crossing: closed under it, the operator's answer would find no
+  /// link to carry it. [PeerSession.pairable] is no test here: every link
+  /// admitted by a member list stays pairable.
+  bool _pairingAsked(PeerSession session) => session.asksToPair || session.awaitingAnswer || (session.localTrusts && !session.established);
 
   /// Who dials a pair the ring wants linked ([_ringLets]): the
   /// lexicographically lower device id, so the two ends do not each open a
@@ -131,7 +131,7 @@ extension _PeerRingLinks on PeerService {
   ///
   /// The lower id dials only a device it hears, though, and announcements
   /// can travel one way only. So the higher id dials too: at once for a
-  /// device the operator tapped Link on ([PeerService.requestLink]), asked
+  /// device the operator tapped Add or Join on ([PeerService.requestLink]), asked
   /// to join, or heard from at an address the operator typed, and after
   /// [PeerService.dialFallback] for one it trusts or the ring wants that has
   /// not dialled it. Two links that result anyway are settled as any
@@ -219,18 +219,17 @@ extension _PeerRingLinks on PeerService {
           if (device.open == open && device.account == ownAccount && device.tag != null) (key: device.tag!, deviceId: id),
       ]);
     }
-    // Every device in a group with this one, paired or on its account,
-    // stays linked to it: serial-number claims, drafts and remote radios
+    // Every device in a group with this one, by the guest lists or by an
+    // account (its own, or one it is a guest of), stays linked to it: serial-number claims, drafts and remote radios
     // travel only over a direct link until they are relayed (§5.1), and a
     // contest position cut off from another would hand out the serial that
-    // one holds. One on this account that no link has confirmed yet is
+    // one holds. One on such an account that no link has confirmed yet is
     // known so from a book entry: wanted, it is dialled, and its hello
     // confirms it.
     wanted.addAll(groupDeviceIds);
-    if (ownAccount != null) {
-      for (final MapEntry(key: id, value: device) in known.entries) {
-        if (device.account == ownAccount) wanted.add(id);
-      }
+    final accounts = {?ownAccount, ..._hostAccounts};
+    for (final MapEntry(key: id, value: device) in known.entries) {
+      if (accounts.contains(device.account)) wanted.add(id);
     }
     return (placed: placed, wanted: wanted);
   }

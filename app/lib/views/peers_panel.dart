@@ -94,19 +94,29 @@ class _PeersPanelState extends State<PeersPanel> {
     setState(() {});
   }
 
-  Future<void> _forget(String deviceId, String name) async {
-    final t = context.t.settings.peers;
+  Future<bool> _confirm(String title, String body, String action) async {
     final confirmed = await showHaloDialog<bool>(
       context: context,
       builder: (dialogContext) => HaloDialog(
-        title: Text(t.forgetTitle(name: name)),
-        content: Text(t.forgetBody),
+        title: Text(title),
+        content: Text(body),
         cancel: TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(dialogContext.t.common.cancel)),
-        actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(t.forget))],
+        actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(action))],
       ),
     );
-    if (confirmed != true) return;
-    await _peers.revokeTrust(deviceId);
+    return confirmed == true;
+  }
+
+  Future<void> _remove(String deviceId, String name) async {
+    final t = context.t.settings.peers;
+    if (!await _confirm(t.removeTitle(name: name), t.removeBody, t.remove)) return;
+    await _peers.removeFromGroup(deviceId);
+  }
+
+  Future<void> _leave(String groupId, String name) async {
+    final t = context.t.settings.peers;
+    if (!await _confirm(t.leaveTitle(name: name), t.leaveBody, t.leave)) return;
+    await _peers.leaveGroup(groupId);
   }
 
   Future<void> _addAddress() async {
@@ -192,7 +202,7 @@ class _PeersPanelState extends State<PeersPanel> {
             leading: Icon(MdiIcons.alertCircleOutline, color: Theme.of(context).colorScheme.error),
             title: Text(t.problem(error: problem)),
           ),
-        // The Paired Devices band belongs to [_DeviceList] along with the
+        // The Your Devices band belongs to [_DeviceList] along with the
         // Nearby one: both name rows the stream decides, and a band pins
         // only over rows its own list holds. Which makes it slivers, so the
         // list above is told rather than left to guess.
@@ -200,10 +210,11 @@ class _PeersPanelState extends State<PeersPanel> {
           slivers: [
             _DeviceList(
               services: widget.services,
-              onForget: _forget,
-              // Both Allow and Link: either tap is this operator's answer, so
-              // it accepts a waiting request, or dials and accepts the one it
-              // opens, with no prompt of its own on top.
+              onRemove: _remove,
+              onLeave: _leave,
+              // Add and Join, on a device asking or not: either tap is this
+              // operator's answer, so it answers a waiting question, or dials
+              // and asks the far operator, with no prompt of its own on top.
               onAllow: _peers.requestLink,
             ),
           ],
@@ -236,7 +247,7 @@ class _PeersPanelState extends State<PeersPanel> {
   }
 }
 
-/// What a list shows when the trust store itself could not be read.
+/// What a list shows when the guest lists themselves could not be read.
 ///
 /// Never the empty-state text: "no devices linked yet" is a positive claim,
 /// and telling an operator whose devices ARE linked to go and link them —
@@ -247,51 +258,64 @@ Widget _listProblem(BuildContext context, Object problem) => ListTile(
   title: Text(context.t.settings.peers.deviceListProblem(error: '$problem')),
 );
 
-/// The trust store's rows, with a failure reported once when it happens.
+/// The guest lists' rows, with a failure reported once when it happens.
 ///
 /// The report belongs here rather than in the builder that renders it: a
 /// StreamBuilder holds an error snapshot until the next event, and these
 /// panels rebuild on every beacon — reporting from `build` would upload the
 /// same fault several times a second.
-Stream<List<PeerTrustRow>> _reportingTrustStream(PeerService peers) => peers.trust.watchAll().transform(
-  StreamTransformer.fromHandlers(
+Stream<List<PeerGuestRow>> _reportingGuestStream(PeerService peers) => peers.groups.watchAll().transform(
+  StreamTransformer<List<PeerGuestRow>, List<PeerGuestRow>>.fromHandlers(
     handleError: (error, stack, sink) {
-      ErrorReportingService.report(error, stack, context: 'PeersPanel:trustStream');
+      ErrorReportingService.report(error, stack, context: 'PeersPanel:guestStream');
       sink.addError(error, stack);
     },
   ),
 );
 
-/// A present device's own beacon wins; the trust row is the fallback for one
-/// that is not on the network.
-///
-/// The trust row's name is written at pairing and refreshed only on a
-/// re-pair (`PeerTrustStore.trust`), whose stated point is that a renamed
-/// device must not show under its old name forever — preferring it would
-/// pin the stale name until the operator happens to re-pair.
-String peerDisplayName(PeerTrustRow? row, PeerRuntime? runtime, String deviceId) {
+/// A present device's own beacon wins; the guest row is the fallback for one
+/// that is not on the network. The row's name follows the device's hellos
+/// (`PeerGroupStore.rename`), but only once a link to it is up.
+String peerDisplayName(PeerGuestRow? row, PeerRuntime? runtime, String deviceId) {
   final beaconName = runtime?.beacon.deviceName ?? '';
   if (beaconName.isNotEmpty) return beaconName;
   if (row != null && row.name.isNotEmpty) return row.name;
   return shortPeerDeviceId(deviceId);
 }
 
-/// The devices on the network that this operator has not linked.
-///
-/// A linked device that is also beaconing belongs to the linked group, which
-/// carries its live status — listing it here as well would show one box as
-/// two, which is what having a Nearby section beside an Allowed Devices one
-/// did.
-/// The devices linked by being signed in to this device's account
-/// (peer-network.md §5.2), less any also paired, which list once, as paired.
-/// They have no Forget: signing out is what unlinks them.
-List<String> _accountOnly(PeerService peers, Iterable<String> paired) {
-  final pairedIds = paired.toSet();
+/// The devices in a group with this one by their account (peer-network.md
+/// §5.2), less any also a guest, which list once, as a guest. They have no
+/// Remove: signing out is what takes them out.
+List<String> _accountOnly(PeerService peers, Iterable<String> guests) {
+  final guestIds = guests.toSet();
   return [
     for (final id in peers.accountDeviceIds)
-      if (!pairedIds.contains(id)) id,
+      if (!guestIds.contains(id)) id,
   ];
 }
+
+/// The active guests the lists put in a group with this device, one row per
+/// device, from [rows].
+Map<String, PeerGuestRow> _guestsOf(PeerService peers, List<PeerGuestRow> rows) {
+  final mine = PeerGroupStore.groupsOf(rows, peers.localDeviceId, peers.localAccountTag?.call());
+  return {
+    for (final row in rows)
+      if (row.deviceId != peers.localDeviceId && row.status == PeerGuestStatus.active && mine.contains(row.groupId)) row.deviceId: row,
+  };
+}
+
+/// This device's own place in each group it is a guest of, for Leave: every
+/// group it is active in but its own account's.
+List<PeerGuestRow> _membershipsOf(PeerService peers, List<PeerGuestRow> rows) => [
+  for (final row in rows)
+    if (row.deviceId == peers.localDeviceId && row.status == PeerGuestStatus.active && row.groupId != peers.localAccountTag?.call()) row,
+];
+
+/// The devices on the network that this operator has no group with.
+///
+/// A device in a group that is also beaconing belongs to that section, which
+/// carries its live status — listing it here as well would show one box as
+/// two.
 
 /// Its beacon's name while it is heard, and the name its last hello gave
 /// once it is gone.
@@ -309,10 +333,14 @@ List<String> unlinkedPeerDeviceIds(Set<String> linked, Iterable<String> present)
 String _statusLabel(BuildContext context, PeerRuntime? runtime) {
   final t = context.t.settings.peers;
   final session = runtime?.session;
+  final name = runtime?.beacon.deviceName ?? '';
+  String asking(PeerSession session) => '$name ${session.peerAsks ? t.asksToJoin : t.offersToAdd}'.trim();
+  final waiting = session != null && (session.awaitingAnswer || session.localTrusts);
   // A session carrying a shared log by membership reads connected or
-  // syncing, except while a pairing is asked over it, one way or the other.
-  final label = session != null && session.admitted && !session.established && (session.asksToPair || session.localTrusts)
-      ? (session.localTrusts ? t.waitingForThem : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim())
+  // syncing, except while a group question is open over it, one way or the
+  // other.
+  final label = session != null && session.admitted && !session.established && (session.asksToPair || waiting)
+      ? (session.asksToPair ? asking(session) : t.waitingForThem)
       : switch (runtime?.session?.state) {
           // Live and established-but-idle read the same: the link is UP either
           // way, and reading the idle one as "Not connected" would tell the
@@ -321,17 +349,19 @@ String _statusLabel(BuildContext context, PeerRuntime? runtime) {
           PeerSessionState.live || PeerSessionState.connected => t.connected,
           PeerSessionState.syncing => t.syncing,
           PeerSessionState.handshaking => t.connecting,
-          // Answered on this side, still `needsPairing` because the far device's
-          // operator has not confirmed — saying it "wants to share" again would
-          // read as this operator's own answer having been lost.
-          // A peer asked about a recovery instead (shared-operations.md §6.6)
-          // is not asking to pair, and carries nothing until it has the
-          // operation open: "Connected" would read as the log arriving.
+          // Asking this operator, or waiting on the far one. A peer asked
+          // about a recovery instead (shared-operations.md §6.6) is asking
+          // nothing here, and carries nothing until it has the operation
+          // open: "Connected" would read as the log arriving.
+          // Met and asked nothing either way: the row's Add and Join are the
+          // next step, and "Waiting" would claim a request nobody made.
           PeerSessionState.needsPairing =>
-            runtime?.session?.localTrusts == true || runtime?.session?.asksToPair != true
+            session!.asksToPair
+                ? asking(session)
+                : waiting
                 ? t.waitingForThem
-                : '${runtime?.beacon.deviceName ?? ''} ${t.wantsToPair}'.trim(),
-          // A Link tapped and still dialling, or retrying a dial that failed:
+                : t.notAdded,
+          // An Add or Join tapped and still dialling, or retrying a dial that failed:
           // "Not connected" under it would read as the tap having done nothing.
           _ =>
             runtime?.linkRequested == true
@@ -376,21 +406,22 @@ Widget _statusDot(BuildContext context, PeerRuntime? runtime) {
 }
 
 /// One list for every device this operator has a relationship with — the
-/// ones they have linked, and the ones on the network right now.
+/// ones in a group with this device, and the ones on the network right now.
 ///
 /// Two sections would put a linked device that is also present into both,
 /// with nothing saying they are the same box; the operator's question is
 /// "which of my devices can I reach", and that is one question.
 ///
-/// The trusted half comes straight off the trust store's own stream so a
-/// link or a forget happening anywhere (including from the prompt above) is
-/// reflected without this panel having to be told.
+/// The group half comes straight off the guest lists' own stream so an
+/// approval or a removal happening anywhere (including from the prompt above,
+/// or on another device) is reflected without this panel having to be told.
 class _DeviceList extends StatefulWidget {
   final HaLoServices services;
-  final Future<void> Function(String deviceId, String name) onForget;
-  final void Function(String deviceId) onAllow;
+  final Future<void> Function(String deviceId, String name) onRemove;
+  final Future<void> Function(String groupId, String name) onLeave;
+  final void Function(String deviceId, {bool join}) onAllow;
 
-  const _DeviceList({required this.services, required this.onForget, required this.onAllow});
+  const _DeviceList({required this.services, required this.onRemove, required this.onLeave, required this.onAllow});
 
   @override
   State<_DeviceList> createState() => _DeviceListState();
@@ -404,49 +435,61 @@ class _DeviceListState extends State<_DeviceList> {
   /// panel repaints, which this panel does on every beacon. Besides the
   /// wasted queries, each cancel schedules drift's own teardown timer, which
   /// is enough to make a widget test fail with "A Timer is still pending".
-  late final Stream<List<PeerTrustRow>> _trusted = _reportingTrustStream(widget.services.peerService);
+  late final Stream<List<PeerGuestRow>> _guestRows = _reportingGuestStream(widget.services.peerService);
 
   @override
   Widget build(BuildContext context) {
     final t = context.t.settings.peers;
-    return StreamBuilder<List<PeerTrustRow>>(
-      stream: _trusted,
+    final service = widget.services.peerService;
+    return StreamBuilder<List<PeerGuestRow>>(
+      stream: _guestRows,
       builder: (context, snapshot) {
-        final trusted = {for (final row in snapshot.data ?? const <PeerTrustRow>[]) row.peerDeviceId: row};
-        final peers = widget.services.peerService.peers;
-        final account = _accountOnly(widget.services.peerService, trusted.keys);
-        final nearby = unlinkedPeerDeviceIds({...trusted.keys, ...account}, peers.keys);
+        final rows = snapshot.data ?? const <PeerGuestRow>[];
+        final guests = _guestsOf(service, rows);
+        final memberships = _membershipsOf(service, rows);
+        final peers = service.peers;
+        final account = _accountOnly(service, guests.keys);
+        final nearby = unlinkedPeerDeviceIds({...guests.keys, ...account}, peers.keys);
         // Its own sections, cut here rather than by the list above: the
         // Nearby band names rows this widget builds, and a band the host
         // cannot see would leave them under the band before it.
         return SliverMainAxisGroup(
           slivers: sectionSlivers(context, [
-            SectionHeader(t.pairedDevices),
-            // Above the rows, not instead of them: a trust-store fault must
-            // not take away the Allow button that answers a device asking
+            SectionHeader(t.yourDevices),
+            // Above the rows, not instead of them: a fault reading the lists
+            // must not take away the button that answers a device asking
             // right now.
             if (snapshot.error case final problem?) _listProblem(context, problem),
-            // Keyed on the trusted rows alone. A stranger beaconing nearby is
-            // not evidence that this operator has linked anything, and
-            // hiding the guidance because one appeared leaves them with no
-            // way to find out how.
-            if (trusted.isEmpty && account.isEmpty)
+            // This device's own place in a group it is a guest of, first:
+            // it says whose devices the rows below are.
+            for (final row in memberships)
+              ListTile(
+                leading: const Icon(MdiIcons.accountGroupOutline),
+                title: Text(row.approvedBy == service.localDeviceId ? t.ownGroup : t.guestOf(name: row.approvedByName)),
+                trailing: TextButton(onPressed: () => unawaited(widget.onLeave(row.groupId, row.approvedByName)), child: Text(t.leave)),
+              ),
+            // Keyed on the group rows alone. A stranger beaconing nearby is
+            // not evidence that this operator has added anything, and hiding
+            // the guidance because one appeared leaves them with no way to
+            // find out how.
+            if (guests.isEmpty && account.isEmpty && memberships.isEmpty)
               // Not while the first query is still in flight: "no devices
-              // linked yet" is a positive claim, and devices that ARE linked
-              // would carry it for the first frames.
-              if (snapshot.connectionState != ConnectionState.waiting) ListTile(title: Text(t.noPairedDevices)) else const SizedBox.shrink(),
-            for (final row in trusted.values)
+              // added yet" is a positive claim, and devices that ARE in a
+              // group would carry it for the first frames.
+              if (snapshot.connectionState != ConnectionState.waiting) ListTile(title: Text(t.noDevicesYet)) else const SizedBox.shrink(),
+            for (final row in guests.values)
               _DeviceRow(
-                deviceId: row.peerDeviceId,
-                name: peerDisplayName(row, peers[row.peerDeviceId], row.peerDeviceId),
-                runtime: peers[row.peerDeviceId],
+                deviceId: row.deviceId,
+                name: peerDisplayName(row, peers[row.deviceId], row.deviceId),
+                runtime: peers[row.deviceId],
                 linked: true,
-                // Forgotten, one on this account is linked again by its
-                // hello: only signing out unlinks it.
-                onForget: widget.services.peerService.accountDeviceIds.contains(row.peerDeviceId) ? null : widget.onForget,
+                addedBy: row.approvedByName,
+                // Removed, one on this account is in the group again by its
+                // hello: only signing out takes it out.
+                onRemove: service.accountDeviceIds.contains(row.deviceId) ? null : widget.onRemove,
                 onAllow: widget.onAllow,
               ),
-            for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(widget.services.peerService, id), runtime: peers[id], linked: true),
+            for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(service, id), runtime: peers[id], linked: true),
             if (nearby.isNotEmpty) ...[
               SectionHeader(t.nearby),
               for (final id in nearby)
@@ -455,18 +498,18 @@ class _DeviceListState extends State<_DeviceList> {
                   name: peerDisplayName(null, peers[id], id),
                   runtime: peers[id],
                   linked: false,
-                  onForget: widget.onForget,
+                  mayAdd: service.mayApprove,
                   onAllow: widget.onAllow,
                 ),
             ],
             // Devices another device listed, that this one has neither
             // heard nor linked yet (docs/design/peer-network.md §4.5): it is
             // dialling them, and a link that comes up moves each above.
-            // Not a linked device away from here, which its own row above
-            // already shows: one box must not read as two.
+            // Not a device in a group away from here, which its own row
+            // above already shows: one box must not read as two.
             if ([
-                  for (final lead in widget.services.peerService.leads)
-                    if (!trusted.containsKey(lead.deviceId)) lead,
+                  for (final lead in service.leads)
+                    if (!guests.containsKey(lead.deviceId)) lead,
                 ]
                 case final leads when leads.isNotEmpty) ...[
               SectionHeader(t.heardOf),
@@ -484,8 +527,8 @@ class _DeviceListState extends State<_DeviceList> {
   }
 }
 
-/// One device's row. Both actions are optional: read-only surfaces outside
-/// Settings show the same device in the same shape, and a Forget button on a
+/// One device's row. Every action is optional: read-only surfaces outside
+/// Settings show the same device in the same shape, and a Remove button on a
 /// list embedded in the logging screen would put a destructive action a
 /// mis-tap away from the log.
 class _DeviceRow extends StatelessWidget {
@@ -493,37 +536,55 @@ class _DeviceRow extends StatelessWidget {
   final String name;
   final PeerRuntime? runtime;
   final bool linked;
-  final Future<void> Function(String deviceId, String name)? onForget;
-  final void Function(String deviceId)? onAllow;
 
-  const _DeviceRow({required this.deviceId, required this.name, required this.runtime, required this.linked, this.onForget, this.onAllow});
+  /// Who approved it, for a guest.
+  final String? addedBy;
+
+  /// This device may offer it a place (Add): false on a guest of an
+  /// account's group, which approves nobody.
+  final bool mayAdd;
+  final Future<void> Function(String deviceId, String name)? onRemove;
+  final void Function(String deviceId, {bool join})? onAllow;
+
+  const _DeviceRow({
+    required this.deviceId,
+    required this.name,
+    required this.runtime,
+    required this.linked,
+    this.addedBy,
+    this.mayAdd = true,
+    this.onRemove,
+    this.onAllow,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.t.settings.peers;
+    final session = runtime?.session;
     // Asking us right now, and this operator has not answered. Only for the
     // device this row names: a dial to its address that another device
-    // answered is filed here too, and Allow does not trust that one.
-    final wantsPairing = onAllow != null && runtime?.session?.asksToPair == true && runtime?.session?.peer?.deviceId == deviceId;
-    // Present but not linked, with no request in flight — the operator
-    // starts one. Without this a device forgotten while it keeps beaconing
-    // is an inert row forever: nothing re-dials a peer that has not moved,
-    // nothing sweeps one still being heard, and the Allow button needs a
-    // session that no longer exists.
-    // Not while a paired session is up, or a Link is still dialling: either
+    // answered is filed here too, and a yes does not go to that one.
+    final asking = onAllow != null && session?.asksToPair == true && session?.peer?.deviceId == deviceId;
+    // Present and in no group with this device, with no request in flight —
+    // the operator starts one. Without this a device removed while it keeps
+    // beaconing is an inert row forever: nothing re-dials a peer that has
+    // not moved, and nothing sweeps one still being heard.
+    // Not while a grouped session is up, or a tap is still dialling: either
     // already is the link a tap would ask for. Nor, with no session up, for
     // a device known only from a link it opened, which left no address to
     // dial.
-    final canLink =
+    final canAsk =
         onAllow != null &&
         !linked &&
-        !wantsPairing &&
+        !asking &&
         runtime != null &&
         !runtime!.linkRequested &&
         // Up but carrying only a shared operation's log, by membership: a
         // tap asks the far operator over the link that is already there.
-        (runtime!.session?.pairable == true && runtime!.session?.peer?.deviceId == deviceId ||
+        (session?.pairable == true && session?.peer?.deviceId == deviceId ||
             !runtime!.isConnected && runtime!.beacon.address != null && runtime!.beacon.port != 0);
+    final status = _statusLabel(context, runtime);
+    final offered = session?.peerOffer != null;
     return ListTile(
       leading: _statusDot(context, runtime),
       title: Row(
@@ -536,28 +597,37 @@ class _DeviceRow extends StatelessWidget {
           Text(shortPeerDeviceId(deviceId), style: haloMonoStyle(context, fontSize: 10).copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       ),
-      subtitle: Text(_statusLabel(context, runtime)),
-      trailing: wantsPairing
-          ? FilledButton(onPressed: () => onAllow!(deviceId), child: Text(t.allow))
-          : canLink
-          ? TextButton(onPressed: () => onAllow!(deviceId), child: Text(t.link))
-          : (linked && onForget != null)
+      subtitle: Text(addedBy == null ? status : '${t.guestAddedBy(name: addedBy!)} · $status'),
+      trailing: asking
+          ? FilledButton(
+              onPressed: () => onAllow!(deviceId, join: offered),
+              child: Text(offered ? t.join : t.add),
+            )
+          : canAsk
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(onPressed: () => onAllow!(deviceId, join: true), child: Text(t.join)),
+                if (mayAdd) TextButton(onPressed: () => onAllow!(deviceId), child: Text(t.add)),
+              ],
+            )
+          : (linked && onRemove != null)
           ? IconButton(
-              icon: Icon(MdiIcons.close, semanticLabel: t.forget),
-              onPressed: () => unawaited(onForget!(deviceId, name)),
+              icon: Icon(MdiIcons.close, semanticLabel: t.remove),
+              onPressed: () => unawaited(onRemove!(deviceId, name)),
             )
           : null,
     );
   }
 }
 
-/// The linked devices and how each is doing, read-only, for surfaces outside
-/// the Settings panel.
+/// The devices in a group with this one and how each is doing, read-only,
+/// for surfaces outside the Settings panel.
 ///
-/// Linked only, unlike the panel's list: this answers "are my own devices
-/// with me", which is a question an operator asks mid-operation. Offering
-/// to link a stranger's beacon is a decision that belongs to Settings, where
-/// the warning about who can ask is on screen.
+/// Those only, unlike the panel's list: this answers "are my own devices
+/// with me", which is a question an operator asks mid-operation. Adding a
+/// stranger's beacon is a decision that belongs to Settings, where the
+/// warning about who can ask is on screen.
 class LinkedDevicesList extends StatefulWidget {
   final HaLoServices services;
 
@@ -568,9 +638,9 @@ class LinkedDevicesList extends StatefulWidget {
 }
 
 class _LinkedDevicesListState extends State<LinkedDevicesList> {
-  /// Subscribed once — see [_DeviceListState._trusted] for why a drift stream
-  /// must not be created inside `build()`.
-  late final Stream<List<PeerTrustRow>> _trusted = _reportingTrustStream(widget.services.peerService);
+  /// Subscribed once — see [_DeviceListState._guestRows] for why a drift
+  /// stream must not be created inside `build()`.
+  late final Stream<List<PeerGuestRow>> _guestRows = _reportingGuestStream(widget.services.peerService);
 
   PeerService get _peers => widget.services.peerService;
 
@@ -595,23 +665,24 @@ class _LinkedDevicesListState extends State<LinkedDevicesList> {
   @override
   Widget build(BuildContext context) {
     final t = context.t.settings.peers;
-    return StreamBuilder<List<PeerTrustRow>>(
-      stream: _trusted,
+    return StreamBuilder<List<PeerGuestRow>>(
+      stream: _guestRows,
       builder: (context, snapshot) {
-        final rows = snapshot.data ?? const <PeerTrustRow>[];
+        final guests = _guestsOf(_peers, snapshot.data ?? const <PeerGuestRow>[]);
         final peers = _peers.peers;
-        final account = _accountOnly(_peers, [for (final row in rows) row.peerDeviceId]);
+        final account = _accountOnly(_peers, guests.keys);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (snapshot.error case final problem?) _listProblem(context, problem),
-            if (rows.isEmpty && account.isEmpty && snapshot.connectionState != ConnectionState.waiting) ListTile(title: Text(t.noPairedDevices)),
-            for (final row in rows)
+            if (guests.isEmpty && account.isEmpty && snapshot.connectionState != ConnectionState.waiting) ListTile(title: Text(t.noDevicesYet)),
+            for (final row in guests.values)
               _DeviceRow(
-                deviceId: row.peerDeviceId,
-                name: peerDisplayName(row, peers[row.peerDeviceId], row.peerDeviceId),
-                runtime: peers[row.peerDeviceId],
+                deviceId: row.deviceId,
+                name: peerDisplayName(row, peers[row.deviceId], row.deviceId),
+                runtime: peers[row.deviceId],
                 linked: true,
+                addedBy: row.approvedByName,
               ),
             for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(_peers, id), runtime: peers[id], linked: true),
           ],

@@ -50,6 +50,19 @@ import 'package:ham2k_logger/services/peer/peer_network.dart';
 /// make a `sendRaw` land on a port nobody is listening to and pass vacuously.
 const fakeBeaconPort = peerBeaconPort;
 
+/// Puts devices in a group as an approval made before the test would have
+/// (peer-network.md §5.2). The lists cross at hello, so one side holding
+/// them is enough for both to trust each other.
+extension PeerGroupsForTest on PeerGroupStore {
+  /// This device and [peerId], in [groupId]: one of devices with no account
+  /// unless an account's is named.
+  Future<void> groupWith(String peerId, {required String name, String groupId = '${peerGroupPrefix}test'}) =>
+      approve(groupId, deviceId: peerId, name: name, localName: localDeviceId);
+
+  /// [peerId] is an active guest on this device's lists.
+  Future<bool> lists(String peerId) async => (await all()).any((row) => row.deviceId == peerId && row.status == PeerGuestStatus.active);
+}
+
 /// One in-memory network segment. Every [FakeHost] on it can hear every
 /// other's broadcasts and dial every other's links.
 class FakeLan {

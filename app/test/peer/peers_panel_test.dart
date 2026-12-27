@@ -8,6 +8,8 @@
 
 import 'dart:convert';
 
+import 'package:drift/native.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -144,24 +146,26 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('with nothing paired it says so, rather than showing an empty space', (tester) async {
+  testWidgets('with no device added it says so, rather than showing an empty space', (tester) async {
     await pump(tester);
-    expect(find.text(t.settings.peers.noPairedDevices), findsOneWidget);
+    expect(find.text(t.settings.peers.noDevicesYet), findsOneWidget);
     await unmount(tester);
   });
 
-  testWidgets('a linked device is listed by name, with a short id to check against', (tester) async {
+  testWidgets("a guest is listed by name, with a short id to check against, and who added it", (tester) async {
     // A real device id is a v4 UUID, and the row shows only its first group:
     // an 8-character fixture would pass whether the shortening works, breaks,
     // or is deleted.
     const deviceId = '6f1c2a90-8f3e-4d21-9b77-2ce20b8dff84';
-    await PeerTrustStore(db).trust(deviceId, name: 'Phone');
+    final groups = services.peerService.groups;
+    await groups.approve('${peerGroupPrefix}test', deviceId: deviceId, name: 'Phone', localName: 'Laptop');
     await pump(tester);
 
     expect(find.text('Phone'), findsOneWidget);
     expect(find.text('6f1c2a90'), findsOneWidget);
     expect(find.text(deviceId), findsNothing, reason: 'the full id belongs to no row — it is what the short form replaces');
-    expect(find.text(t.settings.peers.noPairedDevices), findsNothing);
+    expect(find.textContaining(t.settings.peers.guestAddedBy(name: 'Laptop')), findsOneWidget);
+    expect(find.text(t.settings.peers.noDevicesYet), findsNothing);
     await unmount(tester);
   });
 
@@ -232,6 +236,52 @@ void main() {
     }
   });
 
+  testWidgets('a device met with nothing asked either way reads as not added, not as waiting', (tester) async {
+    // Strangers meet quietly until one operator taps Add or Join: "Waiting
+    // for the other device" would claim a request nobody made.
+    final lan = FakeLan();
+    final phoneDb = HaLoDatabase(NativeDatabase.memory());
+    PeerService? laptop;
+    PeerService? phone;
+    PeerService on(HaLoDatabase db, String id, String name) => PeerService(
+      db: db,
+      outbox: PeerOutbox(db),
+      operations: OperationsRepository(db),
+      qsos: QsosRepository(db),
+      localDeviceId: id,
+      localDeviceName: name,
+      beaconPort: fakeBeaconPort,
+      network: lan.host().network,
+    );
+    try {
+      await tester.runAsync(() async {
+        final started = laptop = on(db, 'device-a', 'Laptop');
+        phone = on(phoneDb, 'device-b', 'Phone');
+        services = HaLoServices(db, settings, extensions: ExtensionServiceWithFakeHost()..settings = settings, peerService: started);
+        await settings.setExperimentEnabled('p2p', true);
+        await settings.setPeerSyncEnabled(true);
+        services.openOperationContext('op-1');
+        await phone!.setOpenOperation('op-1');
+        await waitFor('the two to meet', () => started.peers['device-b']?.session?.state == PeerSessionState.needsPairing);
+      });
+      await pump(tester);
+      expect(find.text(t.settings.peers.notAdded), findsOneWidget);
+      expect(find.text(t.settings.peers.waitingForThem), findsNothing);
+    } finally {
+      try {
+        await unmount(tester);
+      } finally {
+        await tester.runAsync(() async {
+          for (final service in [laptop, phone]) {
+            await service?.setEnabled(false);
+            service?.dispose();
+          }
+          await phoneDb.close();
+        });
+      }
+    }
+  });
+
   group('the nearby group', () {
     test('a linked device that is also beaconing is not listed a second time', () {
       // It belongs to the linked group, which carries its live status.
@@ -297,28 +347,36 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('forgetting a device asks first, and cancelling really does nothing', (tester) async {
-    final trust = PeerTrustStore(db);
-    await trust.trust('device-b', name: 'Phone');
+  testWidgets('removing a guest asks first, and cancelling really does nothing', (tester) async {
+    final groups = services.peerService.groups;
+    await groups.approve('${peerGroupPrefix}test', deviceId: 'device-b', name: 'Phone', localName: 'Laptop');
     await pump(tester);
 
     await tester.tap(find.byIcon(MdiIcons.close));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(t.settings.peers.forgetTitle(name: 'Phone')), findsOneWidget);
+    expect(find.text(t.settings.peers.removeTitle(name: 'Phone')), findsOneWidget);
 
     await tester.tap(find.text(t.common.cancel));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(await trust.isTrusted('device-b'), isTrue, reason: 'cancelling a destructive confirm must not perform it');
+    expect(
+      (await groups.all()).firstWhere((r) => r.deviceId == 'device-b').status,
+      PeerGuestStatus.active,
+      reason: 'cancelling a destructive confirm must not perform it',
+    );
 
     await tester.tap(find.byIcon(MdiIcons.close));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.widgetWithText(FilledButton, t.settings.peers.forget));
+    await tester.tap(find.widgetWithText(FilledButton, t.settings.peers.remove));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(await trust.isTrusted('device-b'), isFalse);
+    expect(
+      (await groups.all()).firstWhere((r) => r.deviceId == 'device-b').status,
+      PeerGuestStatus.removed,
+      reason: 'removed, not deleted: the removal has to reach the group and stick',
+    );
     await unmount(tester);
   });
 }

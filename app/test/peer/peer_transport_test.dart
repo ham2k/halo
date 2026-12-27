@@ -660,8 +660,8 @@ void main() {
       final qsosB = QsosRepository(dbB);
 
       // Already paired, so this test is about the wire and not the prompt.
-      await PeerTrustStore(dbA).trust('device-b', name: 'Phone');
-      await PeerTrustStore(dbB).trust('device-a', name: 'Laptop');
+      await PeerGroupStore(dbA, localDeviceId: 'device-a').groupWith('device-b', name: 'Phone');
+      await PeerGroupStore(dbB, localDeviceId: 'device-b').groupWith('device-a', name: 'Laptop');
 
       final op = await operationsA.create(stationCall: 'KI2D', userTitle: 'Field');
       await operationsB.mergeFromPeer([
@@ -693,7 +693,7 @@ void main() {
         sharedOperationUuid: op.uuid,
         outbox: outboxA,
         cursors: PeerCursorStore(dbA),
-        trust: PeerTrustStore(dbA),
+        groups: PeerGroupStore(dbA, localDeviceId: 'device-a'),
         operations: operationsA,
         qsos: qsosA,
       );
@@ -704,7 +704,7 @@ void main() {
         sharedOperationUuid: op.uuid,
         outbox: outboxB,
         cursors: PeerCursorStore(dbB),
-        trust: PeerTrustStore(dbB),
+        groups: PeerGroupStore(dbB, localDeviceId: 'device-b'),
         operations: operationsB,
         qsos: qsosB,
       );

@@ -3140,8 +3140,6 @@ class _Translations$settings$peers$tr extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Bu Cihaz';
 	@override String get deviceName => 'Ad';
 	@override String get deviceNameHint => 'Bu cihazın diğer cihazlarda nasıl göründüğü';
-	@override String get pairedDevices => 'Eşleştirilmiş Cihazlar';
-	@override String get noPairedDevices => 'Henüz eşleştirilmiş cihaz yok. Eşleştirmek için bu ayarı bu ağdaki başka bir cihazda da açın.';
 	@override String deviceListProblem({required Object error}) => 'Eşleştirilmiş cihazlarınız okunamıyor: ${error}';
 	@override String get nearby => 'Yakındakiler';
 	@override String get connected => 'Bağlı';
@@ -3150,19 +3148,10 @@ class _Translations$settings$peers$tr extends Translations$settings$peers$en {
 	@override String get syncing => 'Senkronize ediliyor…';
 	@override String get waitingForThem => 'Diğer cihaz bekleniyor';
 	@override String get notConnected => 'Bağlı değil';
-	@override String get wantsToPair => 'bu operasyonu paylaşmak istiyor';
-	@override String get allow => 'İzin Ver';
-	@override String get link => 'Eşleştir';
 	@override String get reject => 'Reddet';
-	@override String get forget => 'Unut';
-	@override String forgetTitle({required Object name}) => '${name} unutulsun mu?';
-	@override String get forgetBody => 'Bu cihazla senkronizasyon durur. Daha sonra yeniden izin verebilirsiniz; önceden loglanmış temaslar korunur.';
-	@override String pairTitle({required Object name}) => '${name} ile Eşleştir';
 	@override String get pairBody => 'Bu cihaz yerel ağınızda ve bağlanmak istiyor.';
 	@override String get pairBodyBle => 'Bu cihaz yakında ve Bluetooth LE üzerinden bağlanmak istiyor.';
 	@override String get pairIdLabel => 'Cihaz Kimliği';
-	@override String get pairWarning => 'Yalnızca tanıdığınız cihazlarla eşleştirin. Bu ağdaki herhangi bir cihaz istek gönderebilir.';
-	@override String get pairWarningBle => 'Yalnızca tanıdığınız cihazlarla eşleştirin. Yakındaki herhangi bir cihaz istek gönderebilir.';
 	@override String problem({required Object error}) => 'Yerel ağa ulaşılamıyor: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => '${device} cihazına bağlandı';
@@ -8388,8 +8377,6 @@ extension on TranslationsTr {
 			'settings.peers.thisDevice' => 'Bu Cihaz',
 			'settings.peers.deviceName' => 'Ad',
 			'settings.peers.deviceNameHint' => 'Bu cihazın diğer cihazlarda nasıl göründüğü',
-			'settings.peers.pairedDevices' => 'Eşleştirilmiş Cihazlar',
-			'settings.peers.noPairedDevices' => 'Henüz eşleştirilmiş cihaz yok. Eşleştirmek için bu ayarı bu ağdaki başka bir cihazda da açın.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Eşleştirilmiş cihazlarınız okunamıyor: ${error}',
 			'settings.peers.nearby' => 'Yakındakiler',
 			'settings.peers.connected' => 'Bağlı',
@@ -8398,19 +8385,10 @@ extension on TranslationsTr {
 			'settings.peers.syncing' => 'Senkronize ediliyor…',
 			'settings.peers.waitingForThem' => 'Diğer cihaz bekleniyor',
 			'settings.peers.notConnected' => 'Bağlı değil',
-			'settings.peers.wantsToPair' => 'bu operasyonu paylaşmak istiyor',
-			'settings.peers.allow' => 'İzin Ver',
-			'settings.peers.link' => 'Eşleştir',
 			'settings.peers.reject' => 'Reddet',
-			'settings.peers.forget' => 'Unut',
-			'settings.peers.forgetTitle' => ({required Object name}) => '${name} unutulsun mu?',
-			'settings.peers.forgetBody' => 'Bu cihazla senkronizasyon durur. Daha sonra yeniden izin verebilirsiniz; önceden loglanmış temaslar korunur.',
-			'settings.peers.pairTitle' => ({required Object name}) => '${name} ile Eşleştir',
 			'settings.peers.pairBody' => 'Bu cihaz yerel ağınızda ve bağlanmak istiyor.',
 			'settings.peers.pairBodyBle' => 'Bu cihaz yakında ve Bluetooth LE üzerinden bağlanmak istiyor.',
 			'settings.peers.pairIdLabel' => 'Cihaz Kimliği',
-			'settings.peers.pairWarning' => 'Yalnızca tanıdığınız cihazlarla eşleştirin. Bu ağdaki herhangi bir cihaz istek gönderebilir.',
-			'settings.peers.pairWarningBle' => 'Yalnızca tanıdığınız cihazlarla eşleştirin. Yakındaki herhangi bir cihaz istek gönderebilir.',
 			'settings.peers.problem' => ({required Object error}) => 'Yerel ağa ulaşılamıyor: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => '${device} cihazına bağlandı',
@@ -8540,8 +8518,6 @@ extension on TranslationsTr {
 			'settings.accounts.noKeyringInline' => 'Giriş bilgileri kaydedilemiyor: bu bilgisayarın anahtarlığına ulaşılamıyor. gnome-keyring, KWallet veya KeePassXC yükleyip başlatın ya da mevcut olanın kilidini açın.',
 			'settings.accounts.noSecureStorageInline' => 'Giriş bilgileri kaydedilemiyor: bu bilgisayarın güvenli depolamasına ulaşılamıyor.',
 			'settings.station.title' => 'İstasyon Yapılandırması ve CAT Kontrolü',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Yapılandırılmış ekipman yok',
 			'settings.station.add' => 'Ekle',
 			'settings.station.addTitle' => 'Ekipman ekle',
@@ -8553,6 +8529,8 @@ extension on TranslationsTr {
 			'settings.station.name' => 'Ad',
 			'settings.station.nameDescription' => 'Ona verdiğiniz ad — "Sol Telsiz". İsteğe bağlı.',
 			'settings.station.transport' => 'Bağlantı',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Diğer…',
 			'settings.station.speExpertNotes' => '- **Önce SPE\'nin Term programını kapatın.** Amplifikatörün portu aynı anda tek bir programı kabul eder; USB ve RS-232 portları da aynı anda kullanılamaz.\n- **Gücü Aç düğmesi amplifikatörü açık tutar.** SPE\'nin kendi programı gibi portun DTR hattını yükseltir ve yüksek tutar; bu amplifikatör bunu hatırladığı için her bağlantıda hat yeniden yükseltilir. Hat yüksekken amplifikatörün kendi güç düğmesi onu kapatamaz. Gücü Kapat düğmesi hattı düşürür ve amplifikatörü kapatır. Uygulamadan çıkmak veya kabloyu çıkarmak da onu kapatabilir.\n- **Amplifikatör bandını kendisi seçer**; uygulama olmadan yaptığı gibi, telsizin CAT veya bant verisinden. Bant Aşağı ve Bant Yukarı düğmeleri yalnızca elle bant değiştirir.',
 			'settings.station.serialTcpNotes' => 'Bir ağ seri köprüsü (ser2net, bir seri cihaz sunucusu, socat) ekipmanın seri portunu bir TCP soketine aktarır ve uygulama, kabloyla olduğu gibi köprü üzerinden onunla konuşur. Ekipmanın değil, köprünün adresini ve portunu girin.\n\n- **Yalnızca raw modu.** Telnet veya RFC 2217 modundaki bir köprü akışa kendi baytlarını ekler ve ekipman bunları anlamsız veri olarak okur. ser2net\'te bağlantının accepter\'ını `telnet` olmadan düz `tcp` yapın.\n- **Hızı köprü belirler** ve kabloda olduğu gibi ekipmanın kendi hızıyla eşleşmelidir. Uygulamanın kendini o hatta göre ayarlaması için Gelişmiş Ayarlar altındaki Hız\'ı aynı değere ayarlayın. Ekipmanın sabit tutulmasını istediği bir hattı, örneğin Kenwood\'da RTS\'yi veya SPE amplifikatöründe DTR\'yi de köprü tutmalıdır: uygulama onu değiştiremez.\n- **Aynı anda tek istemci.** Çoğu köprü port başına bir bağlantı kabul eder ve diğerlerini hemen kapatır. Bu durumda bağlantı köprünün belirttiği nedenle başarısız olur ya da köprü neden belirtmezse portu başka bir şeyin, örneğin istasyondaki bir log programının, WSJT-X\'in veya rigctld\'nin kullanıyor olabileceğini söyler.\n- **Uygulama bağlandıktan sonra yarım saniye bekler**, köprü seri portu açarken hiçbir şey göndermez: köprü bundan önce gelen her şeyi atar.',
@@ -9054,8 +9032,6 @@ extension on TranslationsTr {
 			'settings.station.antennaBands' => 'Bantlar',
 			'settings.station.antennaType' => 'Anten türü',
 			'settings.station.antennaTypeRequired' => 'Bir anten türü seçin',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Dikey',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / Beam',
@@ -9067,6 +9043,8 @@ extension on TranslationsTr {
 			'settings.station.keyTypes.straight' => 'Düz Maniple',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mekanik yarı otomatik)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Tam otomatik keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Tek Kollu Paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Çift Kollu Paddle',
@@ -9568,8 +9546,6 @@ extension on TranslationsTr {
 			'commands.settingExpectsNumber' => 'bir sayı',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” artık kullanılamıyor',
 			'commands.noCwKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Bağlı hiçbir telsiz CW anahtarlayamıyor veya ses hafızalarını çalamıyor',
 			'commands.keyerNeedsOperation' => 'CW keyer\'ı kullanmak için bir operasyon açın',
 			'commands.esmExperimentOff' => 'Enter Mesaj Gönderir kapalı — EXP ESM ile açın',
@@ -9581,6 +9557,8 @@ extension on TranslationsTr {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Hiçbir şey gönderilmedi: Telsiz ${radio} bunu anahtarlayamıyor',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Geçerli bir çalışma stili değil: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P takibi kapalı — Ayarlar › Loglama\'dan açın',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Run veya S&P ayarlamak için bir operasyon açın',
 			'commands.so2rNoRadioB' => 'Hiçbir şey gönderilmedi: bu setten anahtarlamak için İstasyon Yapılandırması\'nda bir Telsiz B seçin',
 			'commands.swapExperimentOff' => 'SO2R kapalı — EXP SO2R ile açın',
@@ -10082,8 +10060,6 @@ extension on TranslationsTr {
 			'exportSettings.referenceActivities' => 'Referans Aktiviteleri',
 			'exportSettings.otherActivities' => 'Diğer Aktiviteler',
 			'exportSettings.adifFields' => 'ADIF Alanları',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Dışa aktarma ayarları yüklenemedi.',
 			'exportSettings.retry' => 'Tekrar dene',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kısa dosya adları kullanılıyor, örneğin N0CALL@US-1234-20260715.adi.',
@@ -10095,6 +10071,8 @@ extension on TranslationsTr {
 			'exportSettings.customTemplatesDescriptionOn' => 'Özel şablonlarınız etkin ve aşağıda düzenlenebilir.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Varsayılan şablonlar etkin. Özel şablonlarınız daha sonra için saklanıyor.',
 			'exportSettings.type' => 'Dışa aktarma türü',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Varsayılanlar',
 			'exportSettings.includeLookupData' => 'Sorgu verilerini dahil et',
 			'exportSettings.customTemplates' => 'Özel şablonlar',

@@ -3067,8 +3067,6 @@ class _Translations$settings$peers$ja extends Translations$settings$peers$en {
 	@override String get thisDevice => 'このデバイス';
 	@override String get deviceName => '名前';
 	@override String get deviceNameHint => '他のデバイスに表示されるこのデバイスの名前';
-	@override String get pairedDevices => 'リンク済みデバイス';
-	@override String get noPairedDevices => 'まだリンク済みのデバイスがありません。リンクするには、このネットワーク上の別のデバイスでもこの設定をオンにしてください。';
 	@override String deviceListProblem({required Object error}) => 'リンク済みデバイスを読み込めません: ${error}';
 	@override String get nearby => '近くのデバイス';
 	@override String get connected => '接続済み';
@@ -3077,19 +3075,10 @@ class _Translations$settings$peers$ja extends Translations$settings$peers$en {
 	@override String get syncing => '同期中…';
 	@override String get waitingForThem => '相手のデバイスを待っています';
 	@override String get notConnected => '未接続';
-	@override String get wantsToPair => 'このオペレーションの共有を求めています';
-	@override String get allow => '許可';
-	@override String get link => 'リンク';
 	@override String get reject => '拒否';
-	@override String get forget => 'リンク解除';
-	@override String forgetTitle({required Object name}) => '${name}のリンクを解除しますか？';
-	@override String get forgetBody => 'このデバイスとの同期が停止します。後でもう一度許可でき、記録済みのコンタクトはそのまま残ります。';
-	@override String pairTitle({required Object name}) => '${name}とリンク';
 	@override String get pairBody => 'このデバイスはローカルネットワーク上にあり、接続を求めています。';
 	@override String get pairBodyBle => 'このデバイスは近くにあり、Bluetooth LEでの接続を求めています。';
 	@override String get pairIdLabel => 'デバイスID';
-	@override String get pairWarning => '見覚えのあるデバイスとだけリンクしてください。このネットワーク上のデバイスなら、どれでもリクエストを送信できます。';
-	@override String get pairWarningBle => '見覚えのあるデバイスとだけリンクしてください。近くにあるデバイスなら、どれでもリクエストを送信できます。';
 	@override String problem({required Object error}) => 'ローカルネットワークに接続できません: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => '${device}に接続しました';
@@ -8245,8 +8234,6 @@ extension on TranslationsJa {
 			'settings.peers.thisDevice' => 'このデバイス',
 			'settings.peers.deviceName' => '名前',
 			'settings.peers.deviceNameHint' => '他のデバイスに表示されるこのデバイスの名前',
-			'settings.peers.pairedDevices' => 'リンク済みデバイス',
-			'settings.peers.noPairedDevices' => 'まだリンク済みのデバイスがありません。リンクするには、このネットワーク上の別のデバイスでもこの設定をオンにしてください。',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'リンク済みデバイスを読み込めません: ${error}',
 			'settings.peers.nearby' => '近くのデバイス',
 			'settings.peers.connected' => '接続済み',
@@ -8255,19 +8242,10 @@ extension on TranslationsJa {
 			'settings.peers.syncing' => '同期中…',
 			'settings.peers.waitingForThem' => '相手のデバイスを待っています',
 			'settings.peers.notConnected' => '未接続',
-			'settings.peers.wantsToPair' => 'このオペレーションの共有を求めています',
-			'settings.peers.allow' => '許可',
-			'settings.peers.link' => 'リンク',
 			'settings.peers.reject' => '拒否',
-			'settings.peers.forget' => 'リンク解除',
-			'settings.peers.forgetTitle' => ({required Object name}) => '${name}のリンクを解除しますか？',
-			'settings.peers.forgetBody' => 'このデバイスとの同期が停止します。後でもう一度許可でき、記録済みのコンタクトはそのまま残ります。',
-			'settings.peers.pairTitle' => ({required Object name}) => '${name}とリンク',
 			'settings.peers.pairBody' => 'このデバイスはローカルネットワーク上にあり、接続を求めています。',
 			'settings.peers.pairBodyBle' => 'このデバイスは近くにあり、Bluetooth LEでの接続を求めています。',
 			'settings.peers.pairIdLabel' => 'デバイスID',
-			'settings.peers.pairWarning' => '見覚えのあるデバイスとだけリンクしてください。このネットワーク上のデバイスなら、どれでもリクエストを送信できます。',
-			'settings.peers.pairWarningBle' => '見覚えのあるデバイスとだけリンクしてください。近くにあるデバイスなら、どれでもリクエストを送信できます。',
 			'settings.peers.problem' => ({required Object error}) => 'ローカルネットワークに接続できません: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => '${device}に接続しました',
@@ -8397,8 +8375,6 @@ extension on TranslationsJa {
 			'settings.accounts.noKeyringInline' => 'ログイン情報を保存できません: このパソコンのキーリングに接続できません。gnome-keyring、KWallet、KeePassXCのいずれかをインストールして起動するか、既存のキーリングのロックを解除してください。',
 			'settings.accounts.noSecureStorageInline' => 'ログイン情報を保存できません: このパソコンのセキュアストレージに接続できません。',
 			'settings.station.title' => 'ステーション設定とCAT制御',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => '機器が設定されていません',
 			'settings.station.add' => '追加',
 			'settings.station.addTitle' => '機器を追加',
@@ -8410,6 +8386,8 @@ extension on TranslationsJa {
 			'settings.station.name' => '名前',
 			'settings.station.nameDescription' => '呼び名です（例: 「左の無線機」）。任意です。',
 			'settings.station.transport' => '接続',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'その他…',
 			'settings.station.speExpertNotes' => '- **先にSPEのTermプログラムを閉じてください。** リニアアンプのポートは一度に1つのプログラムしか使えず、USBポートとRS-232ポートを同時に使うこともできません。\n- **「電源オン」はリニアアンプの電源を入れたままにします。** SPE純正のプログラムと同じように、ポートのDTRラインをHighにして保持します。この状態はこのリニアアンプの設定として記憶されるため、接続のたびに再びHighになります。Highの間は、リニアアンプ本体の電源スイッチでは電源を切れません。「電源オフ」はDTRをLowにして、リニアアンプの電源を切ります。アプリを終了したり、ケーブルを抜いたりしたときにも、電源が切れることがあります。\n- **リニアアンプは自分でバンドを選びます。** アプリを使わないときと同じように、無線機のCATまたはバンドデータをもとに選びます。「バンドダウン」と「バンドアップ」は、手動で1つずつ切り替えるだけです。',
 			'settings.station.serialTcpNotes' => 'ネットワークシリアルブリッジ（ser2net、シリアルデバイスサーバー、socat）は、機器のシリアルポートをTCPソケットに橋渡しします。アプリは、ケーブルでつなぐのと同じように、ブリッジを通して機器と通信します。機器ではなく、ブリッジのアドレスとポートを入力してください。\n\n- **rawモード専用です。** telnetモードやRFC 2217モードのブリッジはストリームに独自のバイトを加えるため、機器には無意味なデータとして届きます。ser2netでは、接続のaccepterを`telnet`なしの単なる`tcp`にしてください。\n- **速度はブリッジが決めます。** ケーブルの場合と同じく、機器側の速度と一致している必要があります。「詳細設定」の「速度」も同じ値にしてください。アプリがその回線に合わせたペースで送信するようになります。KenwoodのRTSやSPEリニアアンプのDTRのように、機器が保持を必要とするラインも、ブリッジ側で保持する必要があります。アプリからは動かせません。\n- **クライアントは一度に1つだけです。** ほとんどのブリッジは1つのポートにつき1つの接続しか受け付けず、それ以外の接続はすぐに切断します。その場合、接続はブリッジが返した理由を表示して失敗します。理由が返されないときは、ステーションのログプログラム、WSJT-X、rigctldなど、他の何かがポートを使っている可能性があると表示します。\n- **アプリは接続後、0.5秒待ってから送信を始めます。** その間にブリッジがシリアルポートを開きます。それより前に届いたデータは、ブリッジが捨ててしまいます。',
@@ -8911,8 +8889,6 @@ extension on TranslationsJa {
 			'settings.station.antennaBands' => 'バンド',
 			'settings.station.antennaType' => 'アンテナの種類',
 			'settings.station.antennaTypeRequired' => 'アンテナの種類を選択してください',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'ダイポール',
 			'settings.station.antennaTypes.vertical' => 'バーチカル',
 			'settings.station.antennaTypes.yagiBeam' => '八木 / ビーム',
@@ -8924,6 +8900,8 @@ extension on TranslationsJa {
 			'settings.station.keyTypes.straight' => '縦振れ電鍵',
 			'settings.station.keyTypes.sideswiper' => '複式電鍵（サイドスワイパー）',
 			'settings.station.keyTypes.bug' => 'バグキー（機械式半自動）',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => '全自動キーヤー',
 			'settings.station.keyTypes.singlePaddle' => 'シングルパドル',
 			'settings.station.keyTypes.dualPaddle' => 'デュアルパドル',
@@ -9425,8 +9403,6 @@ extension on TranslationsJa {
 			'commands.settingExpectsNumber' => '数値',
 			'commands.settingVanished' => ({required Object label}) => '「${label}」は利用できなくなりました',
 			'commands.noCwKeyer' => 'CWをキーイングできる無線機が接続されていません',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'CWのキーイングやボイスメモリーの再生ができる無線機が接続されていません',
 			'commands.keyerNeedsOperation' => 'CWキーヤーを使うにはオペレーションを開いてください',
 			'commands.esmExperimentOff' => '「Enterでメッセージ送信」はオフです。EXP ESMでオンにしてください',
@@ -9438,6 +9414,8 @@ extension on TranslationsJa {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '送信されませんでした: 無線機${radio}はそれをキーイングできません',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '運用スタイルではありません: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&Pの追跡はオフです。設定 › ロギングでオンにしてください',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'RunまたはS&Pを設定するには、オペレーションを開いてください',
 			'commands.so2rNoRadioB' => '送信されませんでした: このセットからキーイングするには、ステーション設定で無線機Bを選択してください',
 			'commands.swapExperimentOff' => 'SO2Rはオフです。EXP SO2Rでオンにしてください',
@@ -9939,8 +9917,6 @@ extension on TranslationsJa {
 			'exportSettings.referenceActivities' => '参照コードのあるアクティビティ',
 			'exportSettings.otherActivities' => 'その他のアクティビティ',
 			'exportSettings.adifFields' => 'ADIFフィールド',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'エクスポート設定を読み込めませんでした。',
 			'exportSettings.retry' => '再試行',
 			'exportSettings.compactFileNamesDescriptionOn' => 'コンパクトなファイル名を使用しています（例: N0CALL@US-1234-20260715.adi）。',
@@ -9952,6 +9928,8 @@ extension on TranslationsJa {
 			'exportSettings.customTemplatesDescriptionOn' => 'カスタムテンプレートが有効で、下で編集できます。',
 			'exportSettings.customTemplatesDescriptionOff' => 'デフォルトテンプレートが有効です。カスタムテンプレートは後で使えるよう保持されています。',
 			'exportSettings.type' => 'エクスポート種別',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'デフォルト',
 			'exportSettings.includeLookupData' => '検索データを含める',
 			'exportSettings.customTemplates' => 'カスタムテンプレート',

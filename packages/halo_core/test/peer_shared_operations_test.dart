@@ -29,7 +29,7 @@ class _Device {
     qsos = QsosRepository(db);
     outbox = PeerOutbox(db);
     cursors = PeerCursorStore(db);
-    trust = PeerTrustStore(db);
+    groups = PeerGroupStore(db, localDeviceId: deviceId);
     shared = SharedOperationsRepository(db);
   }
 
@@ -40,7 +40,7 @@ class _Device {
   late final QsosRepository qsos;
   late final PeerOutbox outbox;
   late final PeerCursorStore cursors;
-  late final PeerTrustStore trust;
+  late final PeerGroupStore groups;
   late final SharedOperationsRepository shared;
 
   final ephemeral = <PeerMessage>[];
@@ -65,7 +65,7 @@ class _Device {
     joinLimit: joinLimit,
     outbox: outbox,
     cursors: cursors,
-    trust: trust,
+    groups: groups,
     operations: operations,
     qsos: qsos,
     onEphemeral: (_, message) => ephemeral.add(message),
@@ -155,7 +155,7 @@ void main() {
     PeerShare? share,
     PeerJoinLimit? joinLimit,
   }) async {
-    if (paired) await device.trust.trust('peer', name: 'Peer');
+    if (paired) await device.groups.approve(device.accountTag, deviceId: 'peer', name: 'Peer', localName: device.deviceId);
     final links = MemoryLinkPair();
     links.b.inbound.listen((_) {});
     final session = device.session(links.a, op, share: share, joinLimit: joinLimit);
@@ -1032,7 +1032,7 @@ void main() {
       links.b.send(PeerMessage.hello(deviceId: 'peer', deviceName: 'Peer', accountTag: _strangerAccount, deviceTag: _otherDevice).encode());
       await settle();
       expect(session.admitted, isFalse);
-      expect(session.asksToPair, isTrue);
+      expect(session.pairable, isTrue, reason: 'a stranger like any other, to be offered a place or not');
     });
 
     test('once it holds the operation, the recovery is over: a stranger with it open is asked to pair, and gives nothing', () async {
@@ -1045,7 +1045,7 @@ void main() {
       await replacement.shared.confirmRecovery(op, _ownerAccount);
       final (session, links) = await stranger();
       expect(session.admitted, isFalse);
-      expect(session.asksToPair, isTrue);
+      expect(session.pairable, isTrue);
       await feed(links, [('qso', _contact('new', op, call: 'W1AW', at: 200, createdBy: _otherDevice, dev: _otherDevice))]);
       expect(await contact(replacement, 'new'), isNull);
     });
@@ -1118,9 +1118,9 @@ void main() {
       expect(sameAccount.localTrusts, isTrue);
     });
 
-    test('any peer is asked to pair as ever while recovery is off', () async {
+    test('any peer is a stranger as ever while recovery is off', () async {
       final off = await meet(asks: false);
-      expect(off.asksToPair, isTrue);
+      expect(off.pairable, isTrue);
     });
 
     test("an operation it knows is another account's is not offered, whatever the peer says", () async {
@@ -1143,33 +1143,51 @@ void main() {
     });
   });
 
-  group('pairing a peer admitted by membership', () {
-    // Membership never prompts, so pairing one for its radios has to start
-    // from an operator's tap. Without it, a device admitted on one side and
-    // prompting on the other leaves the far operator's Allow unanswered.
-    test("the far operator's Link asks this one, and an answer pairs them", () async {
+  group('grouping a peer admitted by membership', () {
+    // Membership never prompts, so putting a member's device in a group for
+    // its radios has to start from an operator's tap. Without it, a device
+    // admitted on one side leaves the far operator's offer unanswered.
+    test("the far operator's offer asks this one, and a yes puts them in a group", () async {
       final (session, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
       expect(session.pairable, isTrue);
       expect(session.asksToPair, isFalse);
       final changes = owner.states.length;
 
-      links.b.send(PeerMessage.trusted().encode());
+      links.b.send(PeerMessage.groupOffer(_memberAccount).encode());
       await settle();
-      expect(session.asksToPair, isTrue);
+      expect(session.peerOffer, _memberAccount);
       expect(owner.states.length, greaterThan(changes), reason: 'the app re-reads the prompt on a change');
 
       await session.acceptPairing();
+      await settle();
+      expect(links.a.sent.where((m) => m.type == PeerMessageType.groupAsk).single.groupId, _memberAccount);
+      links.b.send(
+        PeerMessage.guests([
+          {
+            'groupId': _memberAccount,
+            'deviceId': owner.deviceId,
+            'name': 'Owner',
+            'nameStamp': 1,
+            'status': PeerGuestStatus.active,
+            'approvedBy': 'peer',
+            'approvedByName': 'Peer',
+            'approvedAtMillis': 1,
+            'statusStamp': 1,
+          },
+        ]).encode(),
+      );
+      links.b.send(PeerMessage.trusted().encode());
       await settle();
       expect(session.established, isTrue);
       expect(session.asksToPair, isFalse);
     });
 
-    test("this operator's Link is its side of the pairing, sent over the link already up", () async {
+    test("this operator's Add is its offer, sent over the link already up", () async {
       final (session, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
-      await session.acceptPairing(remember: false);
+      expect(await session.offer(), isTrue);
       await settle();
-      expect(links.a.sent.where((m) => m.type == PeerMessageType.trusted), hasLength(1));
-      expect(session.pairable, isFalse);
+      expect(links.a.sent.where((m) => m.type == PeerMessageType.groupOffer).single.groupId, _ownerAccount);
+      expect(session.awaitingAnswer, isTrue);
       expect(session.established, isFalse, reason: 'the far operator has not answered');
     });
   });

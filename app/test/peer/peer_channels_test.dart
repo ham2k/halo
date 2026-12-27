@@ -295,8 +295,8 @@ void main() {
   });
 
   Future<void> paired() async {
-    await laptop.service.trust.trust('device-b', name: 'Phone');
-    await phone.service.trust.trust('device-a', name: 'Laptop');
+    await laptop.service.groups.groupWith('device-b', name: 'Phone');
+    await phone.service.groups.groupWith('device-a', name: 'Laptop');
     await laptop.service.setEnabled(true);
     await phone.service.setEnabled(true);
     await waitFor('the pair to establish', () => laptop.service.peers['device-b']?.session?.established ?? false);
@@ -472,8 +472,8 @@ void main() {
       final clone = _Device('device-c', 'Spare Laptop', lan.host(), prefs: prefs, ownsRadio: true);
       addTearDown(clone.dispose);
       clone.station.setOffered(laptop.radioId);
-      await clone.service.trust.trust('device-b', name: 'Phone');
-      await phone.service.trust.trust('device-c', name: 'Spare Laptop');
+      await clone.service.groups.groupWith('device-b', name: 'Phone');
+      await phone.service.groups.groupWith('device-c', name: 'Spare Laptop');
 
       phone.control(laptop);
       await paired();
@@ -665,8 +665,8 @@ void main() {
       final clone = _Device('device-c', 'Spare Laptop', lan.host(), prefs: prefs, ownsRadio: true);
       addTearDown(clone.dispose);
       clone.station.setOffered(laptop.radioId);
-      await clone.service.trust.trust('device-b', name: 'Phone');
-      await phone.service.trust.trust('device-c', name: 'Spare Laptop');
+      await clone.service.groups.groupWith('device-b', name: 'Phone');
+      await phone.service.groups.groupWith('device-c', name: 'Spare Laptop');
 
       phone.control(laptop);
       await paired();

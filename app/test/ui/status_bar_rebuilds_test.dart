@@ -27,6 +27,7 @@ import 'package:ham2k_logger/views/home_navigation_rail.dart';
 
 import '../support/fake_cat_radio.dart';
 import '../support/halo_test_support.dart';
+import '../support/peer_network_fakes.dart' show PeerGroupsForTest;
 
 /// A peer service whose live links are stated rather than dialled, and change
 /// after mount — [PeerService.hasSession] is what the badge counts.
@@ -229,7 +230,7 @@ void main() {
         localDeviceName: 'This Mac',
       );
       services = HaLoServices(harness.db, harness.settings, cat: cat, peerService: peers);
-      await peers.trust.trust('device-a', name: 'Shack Mac');
+      await peers.groups.groupWith('device-a', name: 'Shack Mac');
       await peers.refreshLinkedDevices();
       await pumpOverlay(tester);
       expect(find.text('0'), findsOneWidget, reason: 'one linked device, none live');

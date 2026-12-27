@@ -63,7 +63,7 @@ export 'src/peer/peer_protocol.dart';
 export 'src/peer/peer_ring.dart';
 export 'src/peer/peer_screen.dart';
 export 'src/peer/peer_session.dart';
-export 'src/peer/peer_trust.dart';
+export 'src/peer/peer_guests.dart';
 export 'src/repo/claims_repository.dart';
 export 'src/repo/review_sets_repository.dart';
 export 'src/repo/peer_intake.dart' show PeerIntake;

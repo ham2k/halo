@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// One live conversation with one PAIRED PEER DEVICE (HALO-310, HALO-334).
+// One live conversation with one PEER DEVICE (HALO-310, HALO-334).
 // Transport-agnostic by construction: it is handed a [PeerLink] and never
 // learns whether that is a LAN socket, BLE, or a relay.
 //
@@ -25,14 +25,13 @@
 // a peer with a row at any other status hands over only what this device has
 // never held. Such a peer needs no pairing for it ([admitted]), and the
 // answer is asked again whenever the member list changes under the session.
-// Any other operation crosses only between paired devices of one account; a
-// pair where either side is signed in to nothing carries only what both
-// already hold.
+// Any other operation crosses only between devices of one account's group,
+// its guests included (peer-network.md §5.2).
 //
 // Stopping is asymmetric with it: closing an operation stops what this
 // device SERVES, never what it receives, since the peer is still in that
-// operation and still logging. The master switch and unpairing are what
-// stop the inbound side.
+// operation and still logging. The master switch and leaving the group are
+// what stop the inbound side.
 //
 // That asymmetry is what lets an operation created on one device reach the
 // other at all. A device can only ever declare an operation it HAS, so
@@ -48,15 +47,19 @@
 // The shape of a session, in order:
 //   1. Both sides send `hello`, unprompted, on connect, and each its
 //      address book (`peers`) once it has the other's.
-//   2. Each side independently decides whether it trusts the other's
-//      deviceId, asking its operator once if it has never seen it
-//      (trust-on-first-use, `PeerTrustStore`). A peer with a part in a
-//      shared operation this device holds is not asked about: its logs
-//      flow as [PeerAdmission] allows, with or without trust.
-//   3. Each side that has decided YES sends `trusted`.
-//   4. Nothing flows until BOTH have — see [_maybeEstablish]. Trust is
-//      per-device and one-directional in the store, so a peer this operator
-//      welcomed must still wait to be welcomed back.
+//   2. Each side independently decides whether the two devices are in a
+//      group together (`PeerGroupStore`, peer-network.md §5.2), and sends
+//      the other the guest lists it is on (`guests`). Two devices in no
+//      group wait in `needsPairing` until one offers the other a place
+//      (`groupOffer`) or asks for one (`groupAsk`) and the other's operator
+//      agrees: the approving device lists the new one, the list crosses,
+//      and both find the two in a group. A peer with a part in a shared
+//      operation this device holds is not asked about: its logs flow as
+//      [PeerAdmission] allows, with or without a group.
+//   3. Each side that finds them in a group sends `trusted`.
+//   4. Nothing flows until BOTH have — see [_maybeEstablish]. Each side
+//      reads its own copy of the lists, which agree once each has the
+//      other's.
 //   5. Established. For each operation the peer names as carried, this side
 //      asks for that operation's outbox after its own durable cursor,
 //      applies what comes back, and acks; the acked side sends the next
@@ -78,6 +81,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery, Value;
 
 import '../app_clock.dart';
+import '../db/database.dart' show PeerGuestRow;
 import '../repo/member_rows.dart';
 import '../repo/operations_repository.dart';
 import '../repo/owner_sharing.dart' show shareTitleOf;
@@ -90,15 +94,15 @@ import 'peer_book.dart';
 import 'peer_join.dart';
 import 'peer_link.dart';
 import 'peer_protocol.dart';
-import 'peer_trust.dart';
+import 'peer_guests.dart';
 import 'peer_outbox.dart';
 
 enum PeerSessionState {
   /// `hello` sent, the peer's not yet received or not yet acted on.
   handshaking,
 
-  /// The peer identified itself and this device has never paired with it.
-  /// Waiting on the operator — nothing flows until [acceptPairing].
+  /// The peer identified itself and the two are in no group together.
+  /// Nothing flows until one offers the other a place and it is taken.
   needsPairing,
 
   /// Mutually trusted, or admitted for a shared operation by its member
@@ -153,7 +157,7 @@ class PeerSession {
 
   final PeerOutbox outbox;
   final PeerCursorStore cursors;
-  final PeerTrustStore trust;
+  final PeerGroupStore groups;
   final OperationsRepository operations;
   final QsosRepository qsos;
 
@@ -211,6 +215,12 @@ class PeerSession {
   /// to hear of and the backend's to report.
   final void Function(PeerSession session, List<PeerSkippedRecord> skipped)? onRecordsSkipped;
 
+  /// The guest lists changed, by an approval made on this session or a list
+  /// the peer sent: every session's peer may be in or out of a group with
+  /// this device now, and owed the lists ([groupsChanged]). This session has
+  /// already been told.
+  final void Function(PeerSession session)? onGroupsChanged;
+
   /// Failed attempts at each batch, shared with the sessions a reconnect
   /// makes; one of its own counts none past this session, and never skips.
   final PeerApplyFailures applyFailures;
@@ -223,7 +233,7 @@ class PeerSession {
     required this.localDeviceName,
     required this.outbox,
     required this.cursors,
-    required this.trust,
+    required this.groups,
     required this.operations,
     required this.qsos,
     String? sharedOperationUuid,
@@ -244,6 +254,7 @@ class PeerSession {
     this.onRecoveryOffered,
     this.onRecordsSkipped,
     this.onMerged,
+    this.onGroupsChanged,
     PeerApplyFailures? applyFailures,
     this.log,
   }) : applyFailures = applyFailures ?? PeerApplyFailures(),
@@ -384,45 +395,82 @@ class PeerSession {
     return Future.value();
   }
 
-  /// Whether THIS side has declared trust — the operator answered, or the
-  /// peer was already in the trust store.
+  /// Whether THIS side has declared trust: it finds the two devices in a
+  /// group together.
   ///
   /// Not the same question as [state] leaving [PeerSessionState.needsPairing]:
   /// that needs BOTH sides, so a session sits in `needsPairing` after this
-  /// operator has confirmed, while the far one has not. A caller asking
-  /// "should I prompt?" must read this, or it re-asks an operator who has
-  /// already answered, once per notification, until the far side confirms.
+  /// side has, while the far one has not yet had the list that says so.
   bool get localTrusts => _localTrusts;
 
   /// The peer is signed in to this device's account, so the two trust each
-  /// other with no pairing (peer-network.md §5.2). False until its hello.
+  /// other with no approval (peer-network.md §5.2). False until its hello.
   bool get sameAccount => _peer?.sameAccountAs(localAccountTag) ?? false;
 
-  /// This side may still declare trust: the peer said hello and the two
-  /// are not paired, whether it waits in `needsPairing` or carries logs
-  /// by membership. On an [admitted] session that declaration is the Link
-  /// tap: it is what asks the far operator.
+  /// The two may still be put in a group: the peer said hello and they are
+  /// in none together, whether it waits in `needsPairing` or carries logs
+  /// by membership.
   bool get pairable => !_closed && _peer != null && !_localTrusts && !_established && (_state == PeerSessionState.needsPairing || _admitted);
 
-  /// The question the pairing prompt asks this operator. Always, in
-  /// `needsPairing`; on an [admitted] session only once the far side has
-  /// declared trust, its operator having tapped Link or Allow, since
-  /// membership alone never prompts (shared-operations.md §6.6). Nor does a
-  /// peer that offered a recovery: its operator is asked that instead, and
-  /// pairing would hand the peer this station's radios.
-  bool get asksToPair => pairable && (_state == PeerSessionState.needsPairing || _peerTrustsUs) && !(_recoveryOffered.isNotEmpty && !_peerTrustsUs);
+  /// The group the peer offered this device a place in, its operator's
+  /// question being whether to join it; null when none is open.
+  String? get peerOffer => pairable ? _peerOffer : null;
+  String? _peerOffer;
 
-  /// The operator confirmed the peer shown in [peer]. Records the trust so
-  /// this never asks again, then lets the session proceed.
-  ///
-  /// With [remember] false nothing is recorded: this side answers for this
-  /// session only, and the caller records the trust once the far side has
-  /// answered too. Trust recorded before then outlives a refusal.
-  Future<void> acceptPairing({bool remember = true}) async {
-    final peer = _peer;
-    if (peer == null || _closed) return;
-    if (remember) await trust.trust(peer.deviceId, name: peer.deviceName);
-    await _enqueue(() => _declareTrust());
+  /// The peer asked for a place in this device's group, its operator's
+  /// question being whether to add it.
+  bool get peerAsks => pairable && _peerAsks;
+  bool _peerAsks = false;
+
+  /// This side offered or asked, and waits on the far operator's answer.
+  bool get awaitingAnswer => pairable && (_offeredGroup != null || _asked);
+  String? _offeredGroup;
+  bool _asked = false;
+
+  /// The question the prompt asks this operator: the peer offered a place
+  /// or asked for one. Not while the peer offered a recovery: its operator
+  /// is asked that instead, and a group would hand the peer this station's
+  /// radios.
+  bool get asksToPair => (peerOffer != null || peerAsks) && _recoveryOffered.isEmpty;
+
+  /// Offers the peer a place in this device's group (Add). False when this
+  /// device may approve nobody (a guest of an account's group), or when the
+  /// peer's own offer stands, which this operator is asked about instead. A
+  /// peer that already asked is approved at once. Offering again while an
+  /// offer is out sends nothing.
+  Future<bool> offer() async {
+    if (!pairable || _peerOffer != null) return false;
+    if (_offeredGroup != null) return true;
+    final groupId = await groups.approvingGroup(localAccountTag);
+    if (groupId == null || !pairable) return false;
+    if (_peerAsks) {
+      await _enqueue(() => _approve(groupId));
+      return true;
+    }
+    _offeredGroup = groupId;
+    _send(PeerMessage.groupOffer(groupId));
+    onChanged?.call(this);
+    return true;
+  }
+
+  /// Asks the peer for a place in its group (Join). The peer's own offer,
+  /// if it made one, is taken instead.
+  Future<void> ask() async {
+    if (!pairable || _asked) return;
+    _asked = true;
+    _send(PeerMessage.groupAsk(groupId: _peerOffer));
+    onChanged?.call(this);
+  }
+
+  /// The operator said yes to [asksToPair]: adds the peer that asked, or
+  /// joins the group the peer offered.
+  Future<void> acceptPairing() async {
+    if (_peer == null || _closed) return;
+    if (_peerAsks) {
+      await _enqueue(() => _approve(null));
+    } else if (_peerOffer != null) {
+      await ask();
+    }
   }
 
   /// The operator declined. Refuses rather than silently idling, so the far
@@ -431,6 +479,125 @@ class PeerSession {
     _send(PeerMessage.refuse(PeerRefusal.notTrusted));
     _refusedReason = PeerRefusal.notTrusted;
     await _finish(PeerSessionState.refused);
+  }
+
+  /// Lists the peer as a guest of [preferred] (the group this side offered),
+  /// once this device's operator and the peer's have both agreed, and tells
+  /// everyone concerned. The lists may have moved since the offer: another
+  /// approval put this device in a group, or it left the one offered. Then
+  /// the group it approves into now is used, and with none the peer is
+  /// refused, so it never waits on an answer that is not coming.
+  Future<void> _approve(String? preferred) async {
+    final peer = _peer;
+    if (peer == null || _closed || !pairable) return;
+    Future<bool> into(String? groupId) async =>
+        groupId != null &&
+        await groups.approveIfAllowed(groupId, deviceId: peer.deviceId, name: peer.deviceName, localName: localDeviceName, localAccount: localAccountTag);
+    if (!await into(preferred) && !await into(await groups.approvingGroup(localAccountTag))) {
+      _offeredGroup = null;
+      _peerAsks = false;
+      // A member keeps the link its membership carries.
+      if (!_admitted) return _refuse(PeerRefusal.notTrusted);
+      onChanged?.call(this);
+      return;
+    }
+    await _groupsChanged();
+    onGroupsChanged?.call(this);
+  }
+
+  /// The guest lists changed: sends the peer the ones it is on, and trusts
+  /// it if the two are in a group now. False when this side trusted the
+  /// peer and the lists no longer put them together, which only a new
+  /// session undoes: this one is closed, here, before a `trusted` already
+  /// on its way can establish it.
+  Future<bool> groupsChanged() async {
+    var keep = true;
+    await _enqueue(() async => keep = await _groupsChanged());
+    return keep;
+  }
+
+  /// [groupsChanged], from inside the queue.
+  Future<bool> _groupsChanged() async {
+    final peer = _peer;
+    if (peer == null || _closed) return true;
+    await _sendGuests();
+    final together = sameAccount || await _inGroup(peer);
+    if (together && !_localTrusts) await _declareTrust();
+    if (together || !_localTrusts) return true;
+    _localTrusts = false;
+    await _finish(PeerSessionState.closed);
+    return false;
+  }
+
+  /// Sends the peer the lists it is on now, outside the queue: a device
+  /// being removed learns it before its link is cut, without waiting behind
+  /// a sync batch.
+  Future<void> sendGuestsNow() => _sendGuests();
+
+  Future<bool> _inGroup(PeerHello peer) => groups.inGroupWith(peer.deviceId, peerAccount: peer.accountTag, localAccount: localAccountTag);
+
+  /// What [_sendGuests] last sent, so an unchanged list is not sent again.
+  String? _guestsSent;
+
+  Future<void> _sendGuests() async {
+    final peer = _peer;
+    if (peer == null || _closed) return;
+    final rows = [for (final row in await groups.listFor(peer.deviceId, peer.accountTag)) row.toJson()];
+    final encoded = jsonEncode(rows);
+    if (rows.isEmpty || encoded == _guestsSent || _closed) return;
+    _guestsSent = encoded;
+    _send(PeerMessage.guests(rows));
+  }
+
+  Future<void> _onGroupOffer(PeerMessage message) async {
+    final groupId = message.groupId;
+    final peer = _peer;
+    if (groupId == null || peer == null || !pairable) return;
+    // Both offered at once: the lower id's offer stands, and the higher id's
+    // operator is asked about it.
+    if (_offeredGroup != null && localDeviceId.compareTo(peer.deviceId) < 0) return;
+    _offeredGroup = null;
+    _peerOffer = groupId;
+    // This side asked first, so its operator has agreed already.
+    if (_asked) {
+      _send(PeerMessage.groupAsk(groupId: groupId));
+    }
+    onChanged?.call(this);
+  }
+
+  Future<void> _onGroupAsk(PeerMessage message) async {
+    if (_peer == null || !pairable) return;
+    final asked = message.groupId;
+    final offered = _offeredGroup;
+    if (offered != null && (asked == null || asked == offered)) return _approve(offered);
+    final groupId = asked ?? await groups.approvingGroup(localAccountTag);
+    if (groupId == null || !await groups.mayApprove(groupId, localAccountTag)) {
+      // Nobody here can say yes. A stranger hears so; a member keeps the
+      // link its membership carries.
+      if (!_admitted) await _refuse(PeerRefusal.notTrusted);
+      return;
+    }
+    _peerAsks = true;
+    onChanged?.call(this);
+  }
+
+  Future<void> _onGuests(PeerMessage message) async {
+    final peer = _peer;
+    if (peer == null) return;
+    final rows = <PeerGuestRow>[];
+    for (final row in (message.fields['rows'] is List ? message.fields['rows'] as List : const [])) {
+      if (row is! Map) continue;
+      try {
+        rows.add(PeerGuestRow.fromJson(row.cast<String, dynamic>()));
+      } catch (e) {
+        log?.call('peer guest row unreadable: $e');
+      }
+    }
+    if (rows.isEmpty) return;
+    final changed = await groups.merge(rows, senderId: peer.deviceId, senderAccount: peer.accountTag, localAccount: localAccountTag);
+    if (!changed) return;
+    await _groupsChanged();
+    onGroupsChanged?.call(this);
   }
 
   /// This side's open operation changed — to another one, or to none — or
@@ -550,8 +717,18 @@ class PeerSession {
           _peerLeft = true;
         }
         unawaited(_finish(PeerSessionState.closed));
-      case PeerMessageType.hello:
+      // The flag at once, and the session established at once if this side
+      // trusts already: the peer sends its snapshots the moment IT
+      // establishes, right behind this, and they bypass the queue, where a
+      // guest list being merged would hold this `trusted` back past them.
       case PeerMessageType.trusted:
+        _peerTrustsUs = true;
+        if (_establishNow()) _enqueue(_syncStateChanged);
+        _enqueue(() => _handle(message));
+      case PeerMessageType.hello:
+      case PeerMessageType.groupOffer:
+      case PeerMessageType.groupAsk:
+      case PeerMessageType.guests:
       case PeerMessageType.refuse:
       case PeerMessageType.sharing:
       case PeerMessageType.members:
@@ -597,6 +774,12 @@ class PeerSession {
         // Nothing else changes on an admitted session, whose state already
         // reads connected: without this the prompt never hears to open.
         if (asksToPair) onChanged?.call(this);
+      case PeerMessageType.groupOffer:
+        await _onGroupOffer(message);
+      case PeerMessageType.groupAsk:
+        await _onGroupAsk(message);
+      case PeerMessageType.guests:
+        await _onGuests(message);
       case PeerMessageType.refuse:
         _refusedReason = message.reason ?? PeerRefusal.notTrusted;
         await _finish(PeerSessionState.refused);
@@ -644,12 +827,18 @@ class PeerSession {
     }
 
     _admitted = await _admits();
-    final paired = await trust.isTrusted(hello.deviceId);
-    if (paired) await trust.markSeen(hello.deviceId);
     // A device signed in to this device's account is in its group, with no
-    // prompt and nothing stored (peer-network.md §5.2): signing either out
-    // ends it, at the next hello.
-    if (paired || sameAccount) {
+    // approval and nothing stored (peer-network.md §5.2): signing either
+    // out ends it, at the next hello.
+    final together = sameAccount || await _inGroup(hello);
+    try {
+      await groups.rename(hello.deviceId, hello.deviceName);
+    } catch (e) {
+      // A name is a label: the handshake below goes on without it.
+      log?.call('peer guest rename failed: $e');
+    }
+    await _sendGuests();
+    if (together) {
       await _declareTrust();
     } else if (!_admitted) {
       _setState(PeerSessionState.needsPairing);
@@ -914,18 +1103,23 @@ class PeerSession {
   }
 
   Future<void> _maybeEstablish() async {
-    if (!_localTrusts || !_peerTrustsUs || _established || _closed) return;
-    // Set in the same tick the last `trusted` is handled, with no await in
-    // between: ephemeral messages bypass the queue and are dropped until
-    // this is set, and the peer sends its snapshots the moment IT
-    // establishes. A forgotten device is handled by closing its sessions
-    // (`PeerService.revokeTrust`), not by asking the store again here.
+    if (_establishNow()) await _syncStateChanged();
+  }
+
+  /// Establishes the session, if both sides trust and it has not: true when
+  /// it did. Synchronous, with no await before [_established] is set:
+  /// ephemeral messages bypass the queue and are dropped until it is, and
+  /// the peer sends its snapshots the moment IT establishes. A device
+  /// removed from the group is handled by [_groupsChanged] closing the
+  /// session, not by asking the lists again here.
+  bool _establishNow() {
+    if (!_localTrusts || !_peerTrustsUs || _established || _closed) return false;
     _established = true;
-    // Before _syncStateChanged, which sets the state this notification
-    // should not clobber — and snapshots sent from here must already pass
-    // sendEphemeral's established gate.
+    // Before the caller's _syncStateChanged, which sets the state this
+    // notification should not clobber — and snapshots sent from here must
+    // already pass sendEphemeral's established gate.
     onEstablished?.call(this);
-    await _syncStateChanged();
+    return true;
   }
 
   /// Re-derives what the RECEIVE direction should be doing from what the

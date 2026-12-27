@@ -20,6 +20,7 @@ import 'package:ham2k_logger/services/peer/peer_service.dart';
 import 'package:ham2k_logger/views/peers_panel.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/peer_network_fakes.dart' show PeerGroupsForTest;
 
 /// A peer service whose live links are stated rather than dialled.
 ///
@@ -63,7 +64,7 @@ void main() {
   /// service's re-read of it, which is what every surface reading
   /// [PeerService.linkedDeviceIds] depends on.
   Future<void> link(String deviceId, String name) async {
-    await services.peerService.trust.trust(deviceId, name: name);
+    await services.peerService.groups.groupWith(deviceId, name: name);
     await services.peerService.refreshLinkedDevices();
   }
 
@@ -183,7 +184,7 @@ void main() {
     await pumpOverlay(tester);
     expect(find.byIcon(MdiIcons.lanConnect), findsOneWidget);
 
-    await services.peerService.revokeTrust('device-a');
+    await services.peerService.removeFromGroup('device-a');
     await tester.pumpAndSettle();
     expect(find.byIcon(MdiIcons.lanConnect), findsNothing);
   });

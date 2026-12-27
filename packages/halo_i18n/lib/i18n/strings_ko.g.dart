@@ -3067,8 +3067,6 @@ class _Translations$settings$peers$ko extends Translations$settings$peers$en {
 	@override String get thisDevice => '이 기기';
 	@override String get deviceName => '이름';
 	@override String get deviceNameHint => '다른 기기에 표시되는 이 기기의 이름';
-	@override String get pairedDevices => '연동된 기기';
-	@override String get noPairedDevices => '아직 연동된 기기가 없습니다. 같은 네트워크의 다른 기기에서도 이 설정을 켜면 연동할 수 있습니다.';
 	@override String deviceListProblem({required Object error}) => '연동된 기기를 읽을 수 없습니다: ${error}';
 	@override String get nearby => '근처';
 	@override String get connected => '연결됨';
@@ -3077,19 +3075,10 @@ class _Translations$settings$peers$ko extends Translations$settings$peers$en {
 	@override String get syncing => '동기화 중…';
 	@override String get waitingForThem => '상대 기기 대기 중';
 	@override String get notConnected => '연결되지 않음';
-	@override String get wantsToPair => '이 운용을 공유하려고 합니다';
-	@override String get allow => '허용';
-	@override String get link => '연동';
 	@override String get reject => '거부';
-	@override String get forget => '지우기';
-	@override String forgetTitle({required Object name}) => '${name}을(를) 지울까요?';
-	@override String get forgetBody => '이 기기와의 동기화가 중지됩니다. 나중에 다시 허용할 수 있으며, 이미 로깅된 교신은 유지됩니다.';
-	@override String pairTitle({required Object name}) => '${name}과(와) 연동';
 	@override String get pairBody => '이 기기는 로컬 네트워크에 있으며 연결하려고 합니다.';
 	@override String get pairBodyBle => '이 기기는 근처에 있으며 블루투스 LE로 연결하려고 합니다.';
 	@override String get pairIdLabel => '기기 ID';
-	@override String get pairWarning => '알고 있는 기기와만 연동하세요. 이 네트워크의 모든 기기가 요청을 보낼 수 있습니다.';
-	@override String get pairWarningBle => '알고 있는 기기와만 연동하세요. 근처의 모든 기기가 요청을 보낼 수 있습니다.';
 	@override String problem({required Object error}) => '로컬 네트워크에 연결할 수 없습니다: ${error}';
 	@override String bleProblem({required Object error}) => '블루투스: ${error}';
 	@override String statusConnected({required Object device}) => '${device}에 연결됨';
@@ -8245,8 +8234,6 @@ extension on TranslationsKo {
 			'settings.peers.thisDevice' => '이 기기',
 			'settings.peers.deviceName' => '이름',
 			'settings.peers.deviceNameHint' => '다른 기기에 표시되는 이 기기의 이름',
-			'settings.peers.pairedDevices' => '연동된 기기',
-			'settings.peers.noPairedDevices' => '아직 연동된 기기가 없습니다. 같은 네트워크의 다른 기기에서도 이 설정을 켜면 연동할 수 있습니다.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => '연동된 기기를 읽을 수 없습니다: ${error}',
 			'settings.peers.nearby' => '근처',
 			'settings.peers.connected' => '연결됨',
@@ -8255,19 +8242,10 @@ extension on TranslationsKo {
 			'settings.peers.syncing' => '동기화 중…',
 			'settings.peers.waitingForThem' => '상대 기기 대기 중',
 			'settings.peers.notConnected' => '연결되지 않음',
-			'settings.peers.wantsToPair' => '이 운용을 공유하려고 합니다',
-			'settings.peers.allow' => '허용',
-			'settings.peers.link' => '연동',
 			'settings.peers.reject' => '거부',
-			'settings.peers.forget' => '지우기',
-			'settings.peers.forgetTitle' => ({required Object name}) => '${name}을(를) 지울까요?',
-			'settings.peers.forgetBody' => '이 기기와의 동기화가 중지됩니다. 나중에 다시 허용할 수 있으며, 이미 로깅된 교신은 유지됩니다.',
-			'settings.peers.pairTitle' => ({required Object name}) => '${name}과(와) 연동',
 			'settings.peers.pairBody' => '이 기기는 로컬 네트워크에 있으며 연결하려고 합니다.',
 			'settings.peers.pairBodyBle' => '이 기기는 근처에 있으며 블루투스 LE로 연결하려고 합니다.',
 			'settings.peers.pairIdLabel' => '기기 ID',
-			'settings.peers.pairWarning' => '알고 있는 기기와만 연동하세요. 이 네트워크의 모든 기기가 요청을 보낼 수 있습니다.',
-			'settings.peers.pairWarningBle' => '알고 있는 기기와만 연동하세요. 근처의 모든 기기가 요청을 보낼 수 있습니다.',
 			'settings.peers.problem' => ({required Object error}) => '로컬 네트워크에 연결할 수 없습니다: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => '블루투스: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => '${device}에 연결됨',
@@ -8397,8 +8375,6 @@ extension on TranslationsKo {
 			'settings.accounts.noKeyringInline' => '로그인 정보를 저장할 수 없음: 이 컴퓨터의 키링에 연결할 수 없습니다. gnome-keyring, KWallet 또는 KeePassXC를 설치하고 실행하거나, 기존 키링의 잠금을 해제하세요.',
 			'settings.accounts.noSecureStorageInline' => '로그인 정보를 저장할 수 없음: 이 컴퓨터의 보안 저장소에 연결할 수 없습니다.',
 			'settings.station.title' => '무선국 구성 및 CAT 제어',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => '구성된 장비 없음',
 			'settings.station.add' => '추가',
 			'settings.station.addTitle' => '장비 추가',
@@ -8410,6 +8386,8 @@ extension on TranslationsKo {
 			'settings.station.name' => '이름',
 			'settings.station.nameDescription' => '직접 부르는 이름 (예: "왼쪽 무전기"). 선택 사항.',
 			'settings.station.transport' => '연결',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => '기타…',
 			'settings.station.speExpertNotes' => '- **SPE의 Term 프로그램을 먼저 종료하세요.** 앰프의 포트는 한 번에 한 프로그램만 사용할 수 있으며, USB 포트와 RS-232 포트는 동시에 사용할 수 없습니다.\n- **전원 켜기는 앰프를 켜진 상태로 유지합니다.** SPE의 자체 프로그램처럼 포트의 DTR 라인을 올려서 그대로 유지하며, 이 앰프는 이를 기억하므로 연결할 때마다 DTR을 다시 올립니다. DTR이 올라가 있는 동안에는 앰프 자체의 전원 스위치로 끌 수 없습니다. 전원 끄기는 DTR을 내리고 앰프를 끕니다. 앱을 종료하거나 케이블을 뽑아도 앰프가 꺼질 수 있습니다.\n- **앰프는 밴드를 스스로 선택합니다.** 앱이 없을 때와 마찬가지로 무전기의 CAT 또는 밴드 데이터를 따릅니다. 밴드 내리기와 밴드 올리기는 수동으로 한 단계씩 옮길 뿐입니다.',
 			'settings.station.serialTcpNotes' => '네트워크 시리얼 브리지 (ser2net, 시리얼 디바이스 서버, socat)는 장비의 시리얼 포트를 TCP 소켓으로 넘겨주며, 앱은 케이블을 통하듯 브리지를 통해 장비와 통신합니다. 장비가 아닌 브리지의 주소와 포트를 입력하세요.\n\n- **Raw 모드만 가능합니다.** telnet 또는 RFC 2217 모드의 브리지는 스트림에 자체 바이트를 추가하며, 장비는 이를 깨진 데이터로 읽습니다. ser2net에서는 연결의 accepter를 `telnet` 없이 `tcp`만으로 지정하세요.\n- **속도는 브리지가 정하며**, 케이블과 마찬가지로 장비 자체의 속도와 일치해야 합니다. 고급 설정의 속도를 같은 값으로 설정하면 앱이 그 회선에 맞춰 전송 속도를 조절합니다. Kenwood의 RTS나 SPE 앰프의 DTR처럼 장비가 유지해야 하는 라인도 브리지가 유지해야 합니다. 앱은 이 라인을 움직일 수 없습니다.\n- **클라이언트는 한 번에 하나만.** 대부분의 브리지는 포트당 연결을 하나만 받고 다른 연결은 즉시 끊습니다. 이 경우 연결은 브리지가 알려 준 이유와 함께 실패하며, 이유가 없으면 무선국의 로거, WSJT-X, rigctld 등 다른 프로그램이 포트를 사용 중일 수 있다고 표시합니다.\n- **앱은 연결 후 0.5초를 기다린 다음** 전송을 시작하며, 그동안 브리지가 시리얼 포트를 엽니다. 그 전에 도착한 데이터는 브리지가 버립니다.',
@@ -8911,8 +8889,6 @@ extension on TranslationsKo {
 			'settings.station.antennaBands' => '밴드',
 			'settings.station.antennaType' => '안테나 유형',
 			'settings.station.antennaTypeRequired' => '안테나 유형을 선택하세요',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => '다이폴',
 			'settings.station.antennaTypes.vertical' => '버티컬',
 			'settings.station.antennaTypes.yagiBeam' => '야기 / 빔',
@@ -8924,6 +8900,8 @@ extension on TranslationsKo {
 			'settings.station.keyTypes.straight' => '스트레이트 키',
 			'settings.station.keyTypes.sideswiper' => '사이드스와이퍼',
 			'settings.station.keyTypes.bug' => '버그 (기계식 반자동)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => '전자동 키어',
 			'settings.station.keyTypes.singlePaddle' => '싱글 패들',
 			'settings.station.keyTypes.dualPaddle' => '듀얼 패들',
@@ -9425,8 +9403,6 @@ extension on TranslationsKo {
 			'commands.settingExpectsNumber' => '숫자',
 			'commands.settingVanished' => ({required Object label}) => '“${label}”을(를) 더 이상 사용할 수 없습니다',
 			'commands.noCwKeyer' => 'CW를 키잉할 수 있는 연결된 무전기가 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'CW를 키잉하거나 보이스 메모리를 재생할 수 있는 연결된 무전기가 없습니다',
 			'commands.keyerNeedsOperation' => 'CW 키어를 사용하려면 운용을 여세요',
 			'commands.esmExperimentOff' => 'Enter로 메시지 보내기가 꺼져 있습니다. EXP ESM으로 켜세요',
@@ -9438,6 +9414,8 @@ extension on TranslationsKo {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '보내지 않음: 무전기 ${radio}는 이 메시지를 키잉할 수 없습니다',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '운용 방식이 아님: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P 추적이 꺼져 있습니다. 설정 › 로깅에서 켜세요',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Run 또는 S&P를 설정하려면 운용을 여세요',
 			'commands.so2rNoRadioB' => '보내지 않음: 이 세트로 키잉하려면 무선국 구성에서 무전기 B를 선택하세요',
 			'commands.swapExperimentOff' => 'SO2R이 꺼져 있습니다. EXP SO2R로 켜세요',
@@ -9939,8 +9917,6 @@ extension on TranslationsKo {
 			'exportSettings.referenceActivities' => '레퍼런스 활동',
 			'exportSettings.otherActivities' => '기타 활동',
 			'exportSettings.adifFields' => 'ADIF 필드',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => '내보내기 설정을 로드할 수 없습니다.',
 			'exportSettings.retry' => '다시 시도',
 			'exportSettings.compactFileNamesDescriptionOn' => 'N0CALL@US-1234-20260715.adi 같은 짧은 파일 이름을 사용 중입니다.',
@@ -9952,6 +9928,8 @@ extension on TranslationsKo {
 			'exportSettings.customTemplatesDescriptionOn' => '사용자 정의 템플릿을 사용 중이며 아래에서 편집할 수 있습니다.',
 			'exportSettings.customTemplatesDescriptionOff' => '기본 템플릿을 사용 중입니다. 사용자 정의 템플릿은 나중에 쓸 수 있도록 그대로 남아 있습니다.',
 			'exportSettings.type' => '내보내기 유형',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => '기본값',
 			'exportSettings.includeLookupData' => '조회 데이터 포함',
 			'exportSettings.customTemplates' => '사용자 정의 템플릿',

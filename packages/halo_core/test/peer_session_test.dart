@@ -85,7 +85,7 @@ class _Device {
     db = HaLoDatabase(NativeDatabase.memory());
     outbox = PeerOutbox(db);
     cursors = PeerCursorStore(db);
-    trust = PeerTrustStore(db);
+    groups = PeerGroupStore(db, localDeviceId: deviceId);
     operations = OperationsRepository(db);
     qsos = QsosRepository(db);
   }
@@ -100,7 +100,7 @@ class _Device {
   late final HaLoDatabase db;
   late final PeerOutbox outbox;
   late final PeerCursorStore cursors;
-  late final PeerTrustStore trust;
+  late final PeerGroupStore groups;
   late final OperationsRepository operations;
   late final QsosRepository qsos;
 
@@ -119,12 +119,21 @@ class _Device {
     localCapabilities: capabilities,
     outbox: outbox,
     cursors: cursors,
-    trust: trust,
+    groups: groups,
     operations: operations,
     qsos: qsos,
     onEphemeral: onEphemeral,
     onEstablished: onEstablished,
   );
+
+  /// Puts this device and [peerId] in one group of devices with no account,
+  /// as an approval made before this session would have: the lists cross at
+  /// hello, so one side holding it is enough.
+  Future<void> groupWith(String peerId, {required String peerName}) =>
+      groups.approve('${peerGroupPrefix}test', deviceId: peerId, name: peerName, localName: name);
+
+  /// [peerId] is an active guest on this device's lists.
+  Future<bool> lists(String peerId) async => (await groups.all()).any((r) => r.deviceId == peerId && r.status == PeerGuestStatus.active);
 
   Future<void> dispose() => db.close();
 }
@@ -162,8 +171,8 @@ void main() {
     ]);
     deviceA.outbox.carried = {op.uuid};
     deviceB.outbox.carried = {op.uuid};
-    await deviceA.trust.trust('device-b', name: 'Phone');
-    await deviceB.trust.trust('device-a', name: 'Laptop');
+    await deviceA.groupWith('device-b', peerName: 'Phone');
+    await deviceB.groupWith('device-a', peerName: 'Laptop');
 
     final links = _LinkPair();
     final sessionA = deviceA.session(links.a, op.uuid);
@@ -183,11 +192,22 @@ void main() {
       expect(sessionB.peer?.deviceId, 'device-a');
     });
 
-    test('an unknown peer parks at needsPairing and sends nothing until the operator says yes', () async {
-      // Pairing is for a device not on this account: one on it trusts with
-      // no prompt (peer-network.md §5.2). Signed in to nothing, and holding
-      // the operation already, so pairing is what lets the log cross.
-      deviceB.accountTag = null;
+    /// A on account-1 and B on [bAccount] (none by default), with [op] open
+    /// on both and carried, started and settled.
+    Future<(PeerSession, PeerSession)> strangers(String opUuid, {String? bAccount}) async {
+      deviceB.accountTag = bAccount;
+      final links = _LinkPair();
+      final sessionA = deviceA.session(links.a, opUuid);
+      final sessionB = deviceB.session(links.b, opUuid);
+      await sessionA.start();
+      await sessionB.start();
+      await settle();
+      return (sessionA, sessionB);
+    }
+
+    test('a stranger parks at needsPairing and nothing crosses until it takes the place offered', () async {
+      // Signed in to nothing, and holding the operation already, so the
+      // group is what lets the log cross (peer-network.md §5.2).
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       await deviceB.operations.mergeFromPeer([
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
@@ -198,72 +218,71 @@ void main() {
         'their': {'call': 'W1AW'},
       });
       await deviceA.outbox.scanNow();
-
-      final links = _LinkPair();
-      final sessionA = deviceA.session(links.a, op.uuid);
-      final sessionB = deviceB.session(links.b, op.uuid);
-      await sessionA.start();
-      await sessionB.start();
-      await settle();
+      final (sessionA, sessionB) = await strangers(op.uuid);
 
       expect(sessionA.state, PeerSessionState.needsPairing);
       expect(sessionB.state, PeerSessionState.needsPairing);
-      expect(await deviceB.qsos.get(qso.uuid), isNull, reason: 'nothing may cross before BOTH operators have confirmed');
+      expect(sessionA.asksToPair, isFalse, reason: 'meeting is no question: one side has to offer or ask');
 
-      // Only one side confirms — still not enough.
+      expect(await sessionA.offer(), isTrue);
+      await settle();
+      expect(sessionB.peerOffer, 'account-1', reason: "B's operator is asked to join A's account's group");
+      expect(sessionB.asksToPair, isTrue);
+      expect(sessionA.asksToPair, isFalse, reason: 'the offer was its operator’s answer already');
+      expect(await deviceB.qsos.get(qso.uuid), isNull, reason: 'nothing may cross before B agrees');
+
       await sessionB.acceptPairing();
       await settle();
-      expect(await deviceB.qsos.get(qso.uuid), isNull, reason: 'A has not welcomed B back yet, so A must not answer its catch-up');
-
-      await sessionA.acceptPairing();
-      await settle();
       expect(await deviceB.qsos.get(qso.uuid), isNotNull);
+      expect(sessionA.state, PeerSessionState.live);
       expect(sessionB.state, PeerSessionState.live);
     });
 
-    test('a side that has confirmed reports it, while the state waits for the other', () async {
-      // Pairing is for a device on another account: one on this account
-      // trusts with no prompt (peer-network.md §5.2).
-      deviceB.accountTag = 'account-2';
+    test('the side that offered waits on the other, and is not asked again', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      final links = _LinkPair();
-      final sessionA = deviceA.session(links.a, op.uuid);
-      final sessionB = deviceB.session(links.b, op.uuid);
-      await sessionA.start();
-      await sessionB.start();
+      final (sessionA, sessionB) = await strangers(op.uuid, bAccount: 'account-2');
+
+      await sessionA.offer();
       await settle();
 
-      await sessionB.acceptPairing();
-      await settle();
-
-      // The trap: `needsPairing` means "not yet mutual", NOT "this operator
-      // has not answered". A caller that prompts on the state alone re-asks
-      // B's operator on every notification until A's operator confirms.
-      expect(sessionB.state, PeerSessionState.needsPairing, reason: 'mutual trust still needs A, so the state cannot advance yet');
-      expect(sessionB.localTrusts, isTrue, reason: 'B answered — nothing may ask B again');
-      expect(sessionA.localTrusts, isFalse, reason: 'A has not been asked yet');
+      // The trap: `needsPairing` means "not yet in a group", NOT "this
+      // operator has not answered". A caller that prompts on the state alone
+      // re-asks A's operator on every notification until B answers.
+      expect(sessionA.state, PeerSessionState.needsPairing);
+      expect(sessionA.awaitingAnswer, isTrue);
+      expect(sessionA.asksToPair, isFalse, reason: 'A answered by offering');
+      expect(sessionB.asksToPair, isTrue);
     });
 
-    test('accepting pairing records trust, so the next session never asks again', () async {
-      deviceB.accountTag = 'account-2';
+    test('a device that asks to join is added by the other operator, and both list it', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.carried = {op.uuid};
-      deviceB.outbox.carried = {op.uuid};
+      final (sessionA, sessionB) = await strangers(op.uuid, bAccount: 'account-2');
 
-      final links = _LinkPair();
-      final sessionA = deviceA.session(links.a, op.uuid);
-      final sessionB = deviceB.session(links.b, op.uuid);
-      await sessionA.start();
-      await sessionB.start();
+      await sessionB.ask();
       await settle();
+      expect(sessionA.peerAsks, isTrue, reason: "A's operator is asked to add B");
+      expect(sessionB.asksToPair, isFalse);
+
       await sessionA.acceptPairing();
+      await settle();
+      expect(sessionA.established, isTrue);
+      expect(sessionB.established, isTrue);
+      final listed = (await deviceB.groups.all()).single;
+      expect(
+        (listed.groupId, listed.deviceId, listed.approvedBy, listed.status),
+        ('account-1', 'device-b', 'device-a', PeerGuestStatus.active),
+        reason: 'the guest learns of its own approval from the list, which is what it trusts by',
+      );
+    });
+
+    test('an approval is remembered, so the next session asks nobody', () async {
+      final op = await deviceA.operations.create(stationCall: 'KI2D');
+      final (sessionA, sessionB) = await strangers(op.uuid, bAccount: 'account-2');
+      await sessionA.offer();
+      await settle();
       await sessionB.acceptPairing();
       await settle();
 
-      expect(await deviceA.trust.isTrusted('device-b'), isTrue);
-      expect(await deviceB.trust.isTrusted('device-a'), isTrue);
-
-      // A brand-new link between the same two devices.
       final links2 = _LinkPair();
       final sessionA2 = deviceA.session(links2.a, op.uuid);
       final sessionB2 = deviceB.session(links2.b, op.uuid);
@@ -272,20 +291,28 @@ void main() {
       await settle();
       expect(sessionA2.established, isTrue);
       expect(sessionB2.established, isTrue);
-      expect(sessionA2.asksToPair, isFalse);
     });
 
-    test('a declined pairing refuses the far side rather than leaving it hanging', () async {
-      deviceB.accountTag = 'account-2';
+    test('both offering at once: the lower id’s offer stands, and the other operator is asked', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      deviceA.outbox.carried = {op.uuid};
-      deviceB.outbox.carried = {op.uuid};
+      final (sessionA, sessionB) = await strangers(op.uuid, bAccount: 'account-2');
+      await sessionA.offer();
+      await sessionB.offer();
+      await settle();
 
-      final links = _LinkPair();
-      final sessionA = deviceA.session(links.a, op.uuid);
-      final sessionB = deviceB.session(links.b, op.uuid);
-      await sessionA.start();
-      await sessionB.start();
+      expect(sessionB.peerOffer, 'account-1');
+      expect(sessionA.asksToPair, isFalse, reason: "device-a's offer stands; neither operator may be asked to join both ways");
+      await sessionB.acceptPairing();
+      await settle();
+      expect(sessionA.established, isTrue);
+      expect(await deviceA.lists('device-b'), isTrue);
+      expect(await deviceB.lists('device-a'), isFalse, reason: 'one direction: B joined A’s group, A did not join B’s');
+    });
+
+    test('a declined offer refuses the far side rather than leaving it hanging', () async {
+      final op = await deviceA.operations.create(stationCall: 'KI2D');
+      final (sessionA, sessionB) = await strangers(op.uuid, bAccount: 'account-2');
+      await sessionA.offer();
       await settle();
 
       await sessionB.rejectPairing();
@@ -294,13 +321,12 @@ void main() {
       expect(sessionB.state, PeerSessionState.refused);
       expect(sessionA.state, PeerSessionState.refused);
       expect(sessionA.refusedReason, PeerRefusal.notTrusted);
-      expect(await deviceA.trust.isTrusted('device-b'), isFalse);
+      expect(await deviceA.lists('device-b'), isFalse);
     });
 
-    test("two devices on one account reach live with no prompt, and store no pairing", () async {
-      // The account is the group (peer-network.md §5.2). Stored, a pairing
-      // would outlive signing out, and keep trusting a device that left
-      // the account.
+    test("two devices on one account reach live with no prompt, and list nothing", () async {
+      // The account is the group (peer-network.md §5.2). Listed, a device
+      // would stay trusted after signing out of the account.
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
@@ -313,8 +339,8 @@ void main() {
       expect(sessionB.state, PeerSessionState.live);
       expect(sessionA.asksToPair, isFalse);
       expect(sessionA.sameAccount, isTrue);
-      expect(await deviceA.trust.isTrusted('device-b'), isFalse);
-      expect(await deviceB.trust.isTrusted('device-a'), isFalse);
+      expect(await deviceA.groups.all(), isEmpty);
+      expect(await deviceB.groups.all(), isEmpty);
     });
 
     test('a device that signs in to another account is a stranger at its next hello', () async {
@@ -324,16 +350,9 @@ void main() {
       await deviceB.session(first.b, op.uuid).start();
       await settle();
 
-      deviceB.accountTag = 'account-2';
-      final links = _LinkPair();
-      final sessionA = deviceA.session(links.a, op.uuid);
-      final sessionB = deviceB.session(links.b, op.uuid);
-      await sessionA.start();
-      await sessionB.start();
-      await settle();
-
+      final (sessionA, _) = await strangers(op.uuid, bAccount: 'account-2');
       expect(sessionA.state, PeerSessionState.needsPairing);
-      expect(sessionA.asksToPair, isTrue);
+      expect(sessionA.pairable, isTrue);
     });
 
     test('an operation open on the peer reaches a device that has never seen it', () async {
@@ -350,8 +369,8 @@ void main() {
         'their': {'call': 'W1AW'},
       });
       await deviceA.outbox.scanNow();
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, opA.uuid);
@@ -375,8 +394,8 @@ void main() {
       // quiet until the link dropped.
       final opA = await deviceA.operations.create(stationCall: 'KI2D');
       deviceA.outbox.carried = {opA.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, opA.uuid);
@@ -403,8 +422,8 @@ void main() {
       await deviceA.qsos.add(opA.uuid, {
         'their': {'call': 'W1AW'},
       });
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       // Neither side is in an operation, so there is nothing to carry yet.
@@ -488,8 +507,8 @@ void main() {
         'their': {'call': 'W1AW'},
       });
       await deviceA.outbox.scanNow();
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, opA.uuid);
@@ -533,8 +552,8 @@ void main() {
         'their': {'call': 'W1AW'},
       });
       await deviceA.outbox.scanNow();
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, opA.uuid);
@@ -565,7 +584,7 @@ void main() {
     test('a protocol-version mismatch is refused with a reason the far side can show', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       deviceA.outbox.carried = {op.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
@@ -582,6 +601,259 @@ void main() {
     });
   });
 
+  group('groups (peer-network.md §5.2)', () {
+    late _Device deviceC;
+    setUp(() => deviceC = _Device('device-c', 'Tablet'));
+    tearDown(() => deviceC.dispose());
+
+    Future<(PeerSession, PeerSession)> meet(_Device x, _Device y) async {
+      final links = _LinkPair();
+      final sx = x.session(links.a, null);
+      final sy = y.session(links.b, null);
+      await sx.start();
+      await sy.start();
+      await settle();
+      return (sx, sy);
+    }
+
+    Future<void> approve(_Device approver, _Device guest) async {
+      final (sa, sg) = await meet(approver, guest);
+      expect(await sa.offer(), isTrue);
+      await settle();
+      await sg.acceptPairing();
+      await settle();
+      expect(sa.established, isTrue, reason: 'precondition: ${guest.deviceId} approved by ${approver.deviceId}');
+      await sa.close();
+    }
+
+    test("a guest one of the account's devices approved is trusted by the others, asked of nobody", () async {
+      // The point of groups: one approval, not one per pair of devices.
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceC);
+      await meet(deviceA, deviceB); // the list reaches B, on the same account
+      final (sb, sc) = await meet(deviceB, deviceC);
+      expect(sb.established, isTrue);
+      expect(sc.established, isTrue);
+    });
+
+    test('a removed guest is out at once: its live session is let go, and it learns it is out', () async {
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceC);
+      final (sa, sc) = await meet(deviceA, deviceC);
+      expect(sa.established, isTrue);
+
+      await deviceA.groups.remove('account-1', 'device-c');
+      expect(await sa.groupsChanged(), isFalse, reason: 'the lists no longer allow the session');
+      expect(sa.state, PeerSessionState.closed, reason: 'closed at once, before a trusted on its way can establish it');
+      await settle();
+      expect((await deviceC.groups.all()).single.status, PeerGuestStatus.removed, reason: 'the list goes to the guest too');
+      expect(sc.state, PeerSessionState.closed, reason: 'the guest lets go itself on the list that removes it');
+    });
+
+    test('a removal sticks against an older approval arriving late', () async {
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceC);
+      await meet(deviceA, deviceB);
+      await deviceA.groups.remove('account-1', 'device-c');
+      // B still holds the approval, and passes it back: it is older.
+      await meet(deviceB, deviceA);
+      expect((await deviceA.groups.all()).single.status, PeerGuestStatus.removed);
+      expect((await deviceB.groups.all()).single.status, PeerGuestStatus.removed);
+    });
+
+    test('a guest of an account approves nobody into it', () async {
+      // It would pass the account's radios to a device the account never saw.
+      deviceB.accountTag = null;
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceB);
+      final (sb, sc) = await meet(deviceB, deviceC);
+      expect(await sb.offer(), isFalse);
+      await sc.ask();
+      await settle();
+      expect(sb.asksToPair, isFalse);
+      expect(sc.state, PeerSessionState.refused, reason: 'the asking side hears nobody here can say yes');
+      // An ask may name its group, and an ask naming the account is the one
+      // that would slip in if only the guest's own choice of group guarded it.
+      expect(await deviceB.groups.mayApprove(deviceA.accountTag!, null), isFalse);
+    });
+
+    test('devices with no account make a group of their own, which any of them approves into', () async {
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceB);
+      final group = (await deviceA.groups.all()).first.groupId;
+      expect(isAccountlessGroup(group), isTrue);
+      expect({for (final r in await deviceB.groups.all()) r.deviceId}, {'device-a', 'device-b'}, reason: 'the first approval lists both');
+
+      await approve(deviceB, deviceC);
+      expect(
+        {
+          for (final r in await deviceC.groups.all())
+            if (r.groupId == group) r.deviceId,
+        },
+        {'device-a', 'device-b', 'device-c'},
+      );
+      final (sa, sc) = await meet(deviceA, deviceC);
+      expect(sa.established, isTrue);
+      expect(sc.established, isTrue);
+    });
+
+    test('a device with no account that joins another group leaves the first', () async {
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = 'account-3';
+      await approve(deviceA, deviceB);
+      final first = (await deviceA.groups.all()).first.groupId;
+      await approve(deviceC, deviceB);
+
+      final mine = {
+        for (final r in await deviceB.groups.all())
+          if (r.deviceId == 'device-b') r.groupId: r.status,
+      };
+      expect(mine, {first: PeerGuestStatus.left, 'account-3': PeerGuestStatus.active});
+      final (sa, sb) = await meet(deviceA, deviceB);
+      expect(sa.established, isFalse);
+      expect(
+        (await deviceA.groups.all()).firstWhere((r) => r.deviceId == 'device-b').status,
+        PeerGuestStatus.left,
+        reason: 'its leaving reaches the group it left, though they are no longer in one',
+      );
+      expect(sb.established, isFalse);
+    });
+
+    Future<void> stampAhead(_Device device, String groupId, String deviceId) async {
+      final row = (await device.groups.all()).firstWhere((r) => r.groupId == groupId && r.deviceId == deviceId);
+      final ahead = realNowMillis() + const Duration(hours: 1).inMilliseconds;
+      await device.db.into(device.db.peerGuests).insertOnConflictUpdate(row.copyWith(statusStamp: ahead, nameStamp: ahead));
+    }
+
+    test('a device in no group that offers to two puts the second in the group the first made', () async {
+      // Each offer named a group of its own; approved as offered, the second
+      // fails the one-group rule and its device waits on an answer forever.
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = null;
+      final (sab, sb) = await meet(deviceA, deviceB);
+      final (sac, sc) = await meet(deviceA, deviceC);
+      expect(await sab.offer(), isTrue);
+      expect(await sac.offer(), isTrue);
+      await settle();
+      // Both at once: two checks before either write would leave A in two.
+      await Future.wait([sb.acceptPairing(), sc.acceptPairing()]);
+      await settle();
+      expect(sab.established, isTrue);
+      expect(sac.established, isTrue);
+      final mine = {
+        for (final r in await deviceA.groups.all())
+          if (r.deviceId == 'device-a' && r.status == PeerGuestStatus.active) r.groupId,
+      };
+      expect(mine, hasLength(1));
+    });
+
+    test('an offer made before this device left its group does not put it back in', () async {
+      // Accepted as made, it would list the device active again, stamped
+      // past its leaving, and every member would take it back.
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceB);
+      final first = (await deviceA.groups.all()).first.groupId;
+      final (sa, sc) = await meet(deviceA, deviceC);
+      expect(await sa.offer(), isTrue);
+      await settle();
+      await deviceA.groups.remove(first, 'device-a');
+
+      await sc.acceptPairing();
+      await settle();
+      final status = (await deviceA.groups.all()).firstWhere((r) => r.groupId == first && r.deviceId == 'device-a').status;
+      expect(status, PeerGuestStatus.left);
+      expect(sa.established, isTrue, reason: 'the two make a group of their own instead');
+    });
+
+    test('a removal sticks against the approval of a device whose clock runs ahead', () async {
+      // Stamped with its own clock, the removal is older than the approval
+      // it replaces, and the approver hands the guest straight back.
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceC);
+      await stampAhead(deviceA, 'account-1', 'device-c');
+      await meet(deviceA, deviceB);
+      await deviceB.groups.remove('account-1', 'device-c');
+      await meet(deviceB, deviceA);
+      expect((await deviceA.groups.all()).single.status, PeerGuestStatus.removed);
+      expect((await deviceB.groups.all()).single.status, PeerGuestStatus.removed);
+    });
+
+    test('a device with no account stays in the group it just joined, whatever the two approvers clocks say', () async {
+      // The newest stamp would keep the old group, its approver's clock
+      // being ahead, and leave the new one the moment it was joined.
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = 'account-3';
+      await approve(deviceA, deviceB);
+      final first = (await deviceA.groups.all()).first.groupId;
+      await stampAhead(deviceB, first, 'device-b');
+      await approve(deviceC, deviceB);
+      final mine = {
+        for (final r in await deviceB.groups.all())
+          if (r.deviceId == 'device-b') r.groupId: r.status,
+      };
+      expect(mine, {first: PeerGuestStatus.left, 'account-3': PeerGuestStatus.active});
+    });
+
+    test('a guest approved by a device removed before it approved is not taken', () async {
+      // The removed device had not heard yet, so its own app still let it
+      // approve; the device it approved would be trusted by every member.
+      final deviceD = _Device('device-d', 'Watch');
+      addTearDown(deviceD.dispose);
+      for (final device in [deviceA, deviceB, deviceC, deviceD]) {
+        device.accountTag = null;
+      }
+      await approve(deviceA, deviceB);
+      await approve(deviceA, deviceC);
+      await meet(deviceA, deviceB); // B knows C, so D will be told of C
+      final group = (await deviceA.groups.all()).first.groupId;
+      await deviceA.groups.remove(group, 'device-b');
+      await meet(deviceA, deviceC);
+      await approve(deviceB, deviceD);
+
+      final (sc, sd) = await meet(deviceC, deviceD);
+      expect(await deviceC.lists('device-d'), isFalse);
+      expect(sc.established, isFalse);
+      expect(sd.established, isFalse);
+    });
+
+    test('saying yes to an ask this device can no longer approve refuses it', () async {
+      // Since the ask came, A became a guest of an account's group, and a
+      // guest approves nobody: dropping the yes leaves B waiting forever.
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = 'account-3';
+      final (sa, sb) = await meet(deviceA, deviceB);
+      await sb.ask();
+      await settle();
+      expect(sa.asksToPair, isTrue, reason: 'precondition: A is asked');
+      await approve(deviceC, deviceA);
+
+      await sa.acceptPairing();
+      await settle();
+      expect(sb.state, PeerSessionState.refused);
+    });
+
+    test('a device out of a group is sent only its own row of it', () async {
+      // It needs to learn it is out, not who joined after it left.
+      deviceA.accountTag = null;
+      deviceB.accountTag = null;
+      deviceC.accountTag = null;
+      await approve(deviceA, deviceB);
+      final group = (await deviceA.groups.all()).first.groupId;
+      await deviceA.groups.remove(group, 'device-b');
+      await approve(deviceA, deviceC);
+      expect({for (final r in await deviceA.groups.listFor('device-b', null)) r.deviceId}, {'device-b'});
+      expect({for (final r in await deviceA.groups.listFor('device-c', null)) r.deviceId}, {'device-a', 'device-b', 'device-c'});
+    });
+  });
+
   group('catch-up and live sync', () {
     test('a backlog logged before connecting reaches the peer on catch-up', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D', userTitle: 'Shared');
@@ -590,8 +862,8 @@ void main() {
       ]);
       deviceA.outbox.carried = {op.uuid};
       deviceB.outbox.carried = {op.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       await deviceA.qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
@@ -654,8 +926,8 @@ void main() {
       ]);
       deviceA.outbox.carried = {op.uuid};
       deviceB.outbox.carried = {op.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       for (var i = 0; i < 25; i++) {
         await deviceA.qsos.add(op.uuid, {
@@ -676,7 +948,7 @@ void main() {
         localAccountTag: deviceA.accountTag,
         outbox: deviceA.outbox,
         cursors: deviceA.cursors,
-        trust: deviceA.trust,
+        groups: deviceA.groups,
         operations: deviceA.operations,
         qsos: deviceA.qsos,
         batchLimit: 4,
@@ -698,7 +970,7 @@ void main() {
       // forever afterwards is a healthy link the operator sees as broken.
       final op = await deviceA.operations.create(stationCall: 'KI2D');
       deviceA.outbox.carried = {op.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
       for (var i = 0; i < 6; i++) {
         await deviceA.qsos.add(op.uuid, {
           'their': {'call': 'W${i}AW'},
@@ -716,7 +988,7 @@ void main() {
         localAccountTag: deviceA.accountTag,
         outbox: deviceA.outbox,
         cursors: deviceA.cursors,
-        trust: deviceA.trust,
+        groups: deviceA.groups,
         operations: deviceA.operations,
         qsos: deviceA.qsos,
         // Below the backlog, so the first batch A sends says hasMore.
@@ -826,8 +1098,8 @@ void main() {
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
       deviceA.outbox.carried = {op.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
       await deviceA.qsos.add(op.uuid, {
         'their': {'call': 'W1AW'},
       });
@@ -844,7 +1116,7 @@ void main() {
         localAccountTag: deviceB.accountTag,
         outbox: deviceB.outbox,
         cursors: deviceB.cursors,
-        trust: deviceB.trust,
+        groups: deviceB.groups,
         operations: deviceB.operations,
         qsos: failingQsos,
       );
@@ -872,7 +1144,7 @@ void main() {
         localAccountTag: deviceB.accountTag,
         outbox: deviceB.outbox,
         cursors: deviceB.cursors,
-        trust: deviceB.trust,
+        groups: deviceB.groups,
         operations: deviceB.operations,
         qsos: failingQsos,
       );
@@ -897,8 +1169,8 @@ void main() {
         {'uuid': op.uuid, 'stationCall': 'KI2D', 'updatedAtMillis': op.updatedAtMillis},
       ]);
       deviceA.outbox.carried = {op.uuid};
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
       for (final call in ['W1AW', 'BAD', 'K2ABC']) {
         await deviceA.qsos.add(op.uuid, {
           'their': {'call': call},
@@ -926,7 +1198,7 @@ void main() {
           localAccountTag: deviceB.accountTag,
           outbox: deviceB.outbox,
           cursors: failAll ? _LockedCursorStore(deviceB.db) : deviceB.cursors,
-          trust: deviceB.trust,
+          groups: deviceB.groups,
           operations: deviceB.operations,
           qsos: poisoned,
           applyFailures: failures,
@@ -1003,7 +1275,7 @@ void main() {
         'their': {'call': 'W1AW'},
       });
       await deviceA.outbox.scanNow();
-      await deviceA.trust.trust('device-b', name: 'Phone');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid);
@@ -1062,8 +1334,8 @@ void main() {
       await deviceA.outbox.scanNow();
       deviceA.outbox.carried = {opShared.uuid};
       await deviceA.outbox.scanNow();
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, opShared.uuid);
@@ -1102,8 +1374,8 @@ void main() {
       // gate is and is not).
       final opShared = await deviceA.operations.create(stationCall: 'KI2D');
       final opClosed = await deviceA.operations.create(stationCall: 'KI2D/P');
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, opShared.uuid);
@@ -1165,8 +1437,8 @@ void main() {
   group('the ephemeral channel', () {
     test('an established pair exchanges ephemeral messages both ways', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final seenByA = <PeerMessage>[];
       final seenByB = <PeerMessage>[];
@@ -1223,8 +1495,8 @@ void main() {
       // trap this pins: a session that switched on a KNOWN-type list would
       // silently eat everything a newer build invents.
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final seenByB = <PeerMessage>[];
       final links = _LinkPair();
@@ -1242,8 +1514,8 @@ void main() {
 
     test('onEstablished fires exactly once, in time to send a snapshot', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final seenByB = <PeerMessage>[];
       var establishedCount = 0;
@@ -1270,8 +1542,8 @@ void main() {
 
     test('capabilities travel in the hello and surface on the far side', () async {
       final op = await deviceA.operations.create(stationCall: 'KI2D');
-      await deviceA.trust.trust('device-b', name: 'Phone');
-      await deviceB.trust.trust('device-a', name: 'Laptop');
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      await deviceB.groupWith('device-a', peerName: 'Laptop');
 
       final links = _LinkPair();
       final sessionA = deviceA.session(links.a, op.uuid, capabilities: const ['cat']);

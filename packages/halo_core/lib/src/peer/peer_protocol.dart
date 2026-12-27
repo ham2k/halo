@@ -7,8 +7,8 @@
 // boundaries or length prefixes.
 //
 // SECURITY, STATED PLAINLY. This protocol authenticates nothing. A peer is
-// admitted on the strength of the [PeerHello.deviceId] it claims plus the
-// operator having confirmed that id once (trust-on-first-use, `PeerTrust`),
+// admitted on the strength of the [PeerHello.deviceId] it claims plus that
+// id being in a group with this device (trust-on-first-use, `PeerGroupStore`),
 // and anything on the same network segment can claim any id it has seen —
 // the `PeerBeacon` broadcasts that id in the clear, so observing one to replay is
 // trivial. The stakes are physical, not only data: a trusted peer can tune
@@ -85,7 +85,13 @@ import 'peer_screen.dart';
 /// pairing (peer-network.md §5.2). A v6 device would still ask its operator
 /// to pair with one that already trusts it, and hold back its radios and
 /// unshared logs until they did.
-const int peerProtocolVersion = 7;
+///
+/// v8: trust belongs to a group, not to a pair (peer-network.md §5.2). A
+/// device is approved into a group once, through [PeerMessageType.groupOffer]
+/// and [PeerMessageType.groupAsk], and the group's devices learn of it
+/// through [PeerMessageType.guests]. A v7 device trusts only its pairings,
+/// which v8 no longer keeps, and would ask to pair with every one.
+const int peerProtocolVersion = 8;
 
 /// Message types. `t` on every envelope.
 abstract final class PeerMessageType {
@@ -97,10 +103,26 @@ abstract final class PeerMessageType {
   /// before any session sees it. Carries nothing.
   static const ping = 'ping';
 
-  /// "I have decided you may send me data." Sent once this side either
-  /// already trusted the peer or the operator has just confirmed it. Data
-  /// only flows once BOTH sides have sent this — see `PeerSession`.
+  /// "I have decided you may send me data." Sent once this side finds the
+  /// two devices in a group together (peer-network.md §5.2). Data only
+  /// flows once BOTH sides have sent this — see `PeerSession`.
   static const trusted = 'trusted';
+
+  /// "Join my group": the sender may approve guests into group `group`, and
+  /// its operator offers the receiver a place. The receiver's operator is
+  /// asked; a yes is a [groupAsk] for that group.
+  static const groupOffer = 'groupOffer';
+
+  /// "Let me join your group": the receiver's operator is asked to approve
+  /// the sender, unless it offered the place itself (`group` names the
+  /// group offered; absent, whichever the receiver approves into). A yes is
+  /// a [guests] list naming the sender active.
+  static const groupAsk = 'groupAsk';
+
+  /// Guest list rows (`PeerGuests`) of the groups the receiver is in or on
+  /// the list of. Crosses before any trust: it is how a guest learns it was
+  /// approved, or removed.
+  static const guests = 'guests';
 
   /// Terminal: this side will not proceed, with a machine-readable reason.
   static const refuse = 'refuse';
@@ -382,6 +404,15 @@ class PeerMessage {
   PeerShare? get share => PeerShare.fromJson(fields['share']);
 
   static PeerMessage trusted() => const PeerMessage(PeerMessageType.trusted);
+
+  static PeerMessage groupOffer(String groupId) => PeerMessage(PeerMessageType.groupOffer, {'group': groupId});
+
+  static PeerMessage groupAsk({String? groupId}) => PeerMessage(PeerMessageType.groupAsk, {'group': ?groupId});
+
+  static PeerMessage guests(List<Map<String, dynamic>> rows) => PeerMessage(PeerMessageType.guests, {'rows': rows});
+
+  /// The group a [groupOffer] or [groupAsk] names, or null.
+  String? get groupId => fields['group'] is String && (fields['group'] as String).isNotEmpty ? fields['group'] as String : null;
 
   static PeerMessage refuse(String reason) => PeerMessage(PeerMessageType.refuse, {'reason': reason});
 

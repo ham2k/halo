@@ -3282,9 +3282,26 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String get thisDevice => 'THIS DEVICE';
 	@override String get deviceName => 'NAME';
 	@override String get deviceNameHint => 'HOW THIS DEVICE IS SEEN BY OTHER DEVICES';
-	@override String get pairedDevices => 'LINKED DEVICES';
-	@override String get noPairedDevices => 'NO DEVICES LINKED YET. TURN THIS ON, ON ANOTHER DEVICE ON THIS NETWORK, TO LINK THEM.';
-	@override String deviceListProblem({required Object error}) => 'CAN\'T READ YOUR LINKED DEVICES: ${error}';
+	@override String get yourDevices => 'YOUR DEVICES';
+	@override String get noDevicesYet => 'NO DEVICES ADDED YET. TURN THIS ON, ON ANOTHER DEVICE ON THIS NETWORK, TO ADD IT.';
+	@override String get add => 'ADD';
+	@override String get join => 'JOIN';
+	@override String addTitle({required Object name}) => 'ADD ${name} TO YOUR DEVICES?';
+	@override String joinTitle({required Object name}) => 'JOIN ${name}\'S DEVICES?';
+	@override String get asksToJoin => 'ASKS TO JOIN YOUR DEVICES';
+	@override String get offersToAdd => 'INVITES YOU TO JOIN ITS DEVICES';
+	@override String get groupWarning => 'ONLY ADD OR JOIN DEVICES YOU RECOGNISE. ANY DEVICE ON THIS NETWORK CAN ASK.';
+	@override String get groupWarningBle => 'ONLY ADD OR JOIN DEVICES YOU RECOGNISE. ANY NEARBY DEVICE CAN ASK.';
+	@override String guestAddedBy({required Object name}) => 'GUEST, ADDED BY ${name}';
+	@override String guestOf({required Object name}) => 'GUEST OF ${name}\'S DEVICES';
+	@override String get ownGroup => 'YOUR GROUP OF DEVICES WITH NO ACCOUNT';
+	@override String get remove => 'REMOVE';
+	@override String removeTitle({required Object name}) => 'REMOVE ${name} FROM YOUR DEVICES?';
+	@override String get removeBody => 'IT WILL STOP SYNCING WITH YOUR DEVICES. YOU CAN ADD IT AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.';
+	@override String get leave => 'LEAVE';
+	@override String leaveTitle({required Object name}) => 'LEAVE ${name}\'S DEVICES?';
+	@override String get leaveBody => 'THIS DEVICE WILL STOP SYNCING WITH THEM. YOU CAN JOIN AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.';
+	@override String deviceListProblem({required Object error}) => 'CAN\'T READ YOUR DEVICES: ${error}';
 	@override String get nearby => 'NEARBY';
 	@override String get heardOf => 'HEARD OF';
 	@override String heardThrough({required Object device}) => 'THROUGH ${device}';
@@ -3293,15 +3310,10 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String get connecting => 'CONNECTING…';
 	@override String get syncing => 'SYNCING…';
 	@override String get waitingForThem => 'WAITING FOR THE OTHER DEVICE';
+	@override String get notAdded => 'NOT ONE OF YOUR DEVICES';
 	@override String get notConnected => 'NOT CONNECTED';
 	@override String get linkedIndirectly => 'LINKED INDIRECTLY';
-	@override String get wantsToPair => 'WANTS TO SHARE THIS OPERATION';
-	@override String get allow => 'ALLOW';
-	@override String get link => 'LINK';
 	@override String get reject => 'REJECT';
-	@override String get forget => 'FORGET';
-	@override String forgetTitle({required Object name}) => 'FORGET ${name}?';
-	@override String get forgetBody => 'IT WILL STOP SYNCING WITH THIS DEVICE. YOU CAN ALLOW IT AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.';
 	@override String get byAddress => 'DEVICES BY ADDRESS';
 	@override String get addAddress => 'ADD A DEVICE BY ADDRESS…';
 	@override String get addAddressTitle => 'ADD A DEVICE BY ADDRESS';
@@ -3313,12 +3325,9 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	@override String addressFound({required Object device}) => 'FOUND ${device}';
 	@override String get addressNotFound => 'NOT FOUND YET';
 	@override String get removeAddress => 'REMOVE';
-	@override String pairTitle({required Object name}) => 'LINK WITH ${name}';
 	@override String get pairBody => 'THIS DEVICE IS ON YOUR LOCAL NETWORK AND WANTS TO CONNECT.';
 	@override String get pairBodyBle => 'THIS DEVICE IS NEARBY AND WANTS TO CONNECT OVER BLUETOOTH LE.';
 	@override String get pairIdLabel => 'DEVICE ID';
-	@override String get pairWarning => 'ONLY LINK WITH DEVICES YOU RECOGNISE. ANY DEVICE ON THIS NETWORK CAN SEND A REQUEST.';
-	@override String get pairWarningBle => 'ONLY LINK WITH DEVICES YOU RECOGNISE. ANY NEARBY DEVICE CAN SEND A REQUEST.';
 	@override String problem({required Object error}) => 'CAN\'T REACH THE LOCAL NETWORK: ${error}';
 	@override String bleProblem({required Object error}) => 'BLUETOOTH: ${error}';
 	@override String statusConnected({required Object device}) => 'CONNECTED TO ${device}';
@@ -8850,9 +8859,26 @@ extension on TranslationsQro {
 			'settings.peers.thisDevice' => 'THIS DEVICE',
 			'settings.peers.deviceName' => 'NAME',
 			'settings.peers.deviceNameHint' => 'HOW THIS DEVICE IS SEEN BY OTHER DEVICES',
-			'settings.peers.pairedDevices' => 'LINKED DEVICES',
-			'settings.peers.noPairedDevices' => 'NO DEVICES LINKED YET. TURN THIS ON, ON ANOTHER DEVICE ON THIS NETWORK, TO LINK THEM.',
-			'settings.peers.deviceListProblem' => ({required Object error}) => 'CAN\'T READ YOUR LINKED DEVICES: ${error}',
+			'settings.peers.yourDevices' => 'YOUR DEVICES',
+			'settings.peers.noDevicesYet' => 'NO DEVICES ADDED YET. TURN THIS ON, ON ANOTHER DEVICE ON THIS NETWORK, TO ADD IT.',
+			'settings.peers.add' => 'ADD',
+			'settings.peers.join' => 'JOIN',
+			'settings.peers.addTitle' => ({required Object name}) => 'ADD ${name} TO YOUR DEVICES?',
+			'settings.peers.joinTitle' => ({required Object name}) => 'JOIN ${name}\'S DEVICES?',
+			'settings.peers.asksToJoin' => 'ASKS TO JOIN YOUR DEVICES',
+			'settings.peers.offersToAdd' => 'INVITES YOU TO JOIN ITS DEVICES',
+			'settings.peers.groupWarning' => 'ONLY ADD OR JOIN DEVICES YOU RECOGNISE. ANY DEVICE ON THIS NETWORK CAN ASK.',
+			'settings.peers.groupWarningBle' => 'ONLY ADD OR JOIN DEVICES YOU RECOGNISE. ANY NEARBY DEVICE CAN ASK.',
+			'settings.peers.guestAddedBy' => ({required Object name}) => 'GUEST, ADDED BY ${name}',
+			'settings.peers.guestOf' => ({required Object name}) => 'GUEST OF ${name}\'S DEVICES',
+			'settings.peers.ownGroup' => 'YOUR GROUP OF DEVICES WITH NO ACCOUNT',
+			'settings.peers.remove' => 'REMOVE',
+			'settings.peers.removeTitle' => ({required Object name}) => 'REMOVE ${name} FROM YOUR DEVICES?',
+			'settings.peers.removeBody' => 'IT WILL STOP SYNCING WITH YOUR DEVICES. YOU CAN ADD IT AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.',
+			'settings.peers.leave' => 'LEAVE',
+			'settings.peers.leaveTitle' => ({required Object name}) => 'LEAVE ${name}\'S DEVICES?',
+			'settings.peers.leaveBody' => 'THIS DEVICE WILL STOP SYNCING WITH THEM. YOU CAN JOIN AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.',
+			'settings.peers.deviceListProblem' => ({required Object error}) => 'CAN\'T READ YOUR DEVICES: ${error}',
 			'settings.peers.nearby' => 'NEARBY',
 			'settings.peers.heardOf' => 'HEARD OF',
 			'settings.peers.heardThrough' => ({required Object device}) => 'THROUGH ${device}',
@@ -8861,15 +8887,10 @@ extension on TranslationsQro {
 			'settings.peers.connecting' => 'CONNECTING…',
 			'settings.peers.syncing' => 'SYNCING…',
 			'settings.peers.waitingForThem' => 'WAITING FOR THE OTHER DEVICE',
+			'settings.peers.notAdded' => 'NOT ONE OF YOUR DEVICES',
 			'settings.peers.notConnected' => 'NOT CONNECTED',
 			'settings.peers.linkedIndirectly' => 'LINKED INDIRECTLY',
-			'settings.peers.wantsToPair' => 'WANTS TO SHARE THIS OPERATION',
-			'settings.peers.allow' => 'ALLOW',
-			'settings.peers.link' => 'LINK',
 			'settings.peers.reject' => 'REJECT',
-			'settings.peers.forget' => 'FORGET',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'FORGET ${name}?',
-			'settings.peers.forgetBody' => 'IT WILL STOP SYNCING WITH THIS DEVICE. YOU CAN ALLOW IT AGAIN LATER, AND CONTACTS ALREADY LOGGED ARE KEPT.',
 			'settings.peers.byAddress' => 'DEVICES BY ADDRESS',
 			'settings.peers.addAddress' => 'ADD A DEVICE BY ADDRESS…',
 			'settings.peers.addAddressTitle' => 'ADD A DEVICE BY ADDRESS',
@@ -8881,12 +8902,9 @@ extension on TranslationsQro {
 			'settings.peers.addressFound' => ({required Object device}) => 'FOUND ${device}',
 			'settings.peers.addressNotFound' => 'NOT FOUND YET',
 			'settings.peers.removeAddress' => 'REMOVE',
-			'settings.peers.pairTitle' => ({required Object name}) => 'LINK WITH ${name}',
 			'settings.peers.pairBody' => 'THIS DEVICE IS ON YOUR LOCAL NETWORK AND WANTS TO CONNECT.',
 			'settings.peers.pairBodyBle' => 'THIS DEVICE IS NEARBY AND WANTS TO CONNECT OVER BLUETOOTH LE.',
 			'settings.peers.pairIdLabel' => 'DEVICE ID',
-			'settings.peers.pairWarning' => 'ONLY LINK WITH DEVICES YOU RECOGNISE. ANY DEVICE ON THIS NETWORK CAN SEND A REQUEST.',
-			'settings.peers.pairWarningBle' => 'ONLY LINK WITH DEVICES YOU RECOGNISE. ANY NEARBY DEVICE CAN SEND A REQUEST.',
 			'settings.peers.problem' => ({required Object error}) => 'CAN\'T REACH THE LOCAL NETWORK: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'BLUETOOTH: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'CONNECTED TO ${device}',
@@ -8927,6 +8945,8 @@ extension on TranslationsQro {
 			'settings.syncPanel.subscribedDescription' => 'THANK YOU FOR SUBSCRIBING! EVERYTHING SYNCS AT FULL SPEED BETWEEN ALL YOUR DEVICES. TAP TO MANAGE.',
 			'settings.syncPanel.purchasePending' => 'FINISH THE PURCHASE IN YOUR BROWSER. IT WILL SHOW UP HERE ONCE IT\'S DONE.',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => 'THE SYNC SERVER DID NOT ACCEPT THE SUBSCRIPTION: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => 'PURCHASES GO TO YOUR SYNC ACCOUNT, AND IT COULDN\'T BE REACHED. TRY AGAIN ONCE YOU\'RE ONLINE.',
 			'settings.syncPanel.manageUnavailable' => 'YOUR SUBSCRIPTION\'S MANAGEMENT PAGE CAN\'T BE OPENED RIGHT NOW. ONE BOUGHT ON A PHONE IS MANAGED IN THAT PHONE\'S APP STORE.',
 			'settings.syncPanel.configuration' => 'SYNC CONFIGURATION',
@@ -8936,8 +8956,6 @@ extension on TranslationsQro {
 			'settings.syncPanel.syncing' => 'SYNCING',
 			'settings.syncPanel.account' => 'ACCOUNT',
 			'settings.syncPanel.refresh' => 'REFRESH',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.switchAccounts' => 'SWITCH ACCOUNTS',
 			'settings.syncPanel.switchAccountsDescription' => 'LINK THIS DEVICE TO ANOTHER ACCOUNT WITH A QR CODE OR EMAIL',
 			'settings.syncPanel.connectionRequests' => 'CONNECTION REQUESTS',
@@ -9441,6 +9459,8 @@ extension on TranslationsQro {
 			'settings.station.models.otrsp' => 'SO2R SWITCHER (OTRSP)',
 			'settings.station.models.rigSelectPro' => 'DX ENGINEERING RIGSELECT PRO',
 			'settings.station.models.ycccSo2r' => 'YCCC SO2R BOX',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.so2rduino' => 'SO2RDUINO',
 			'settings.station.models.rtlSdr' => 'RTL-SDR',
 			'settings.station.models.nesdr' => 'NOOELEC NESDR',
@@ -9450,8 +9470,6 @@ extension on TranslationsQro {
 			'settings.station.models.spyServer' => 'SPYSERVER (ANY RECEIVER)',
 			'settings.station.models.speExpert' => 'SPE EXPERT 1.3K-FA, 1.5K-FA, 2K-FA',
 			'settings.station.models.speExpertNode' => 'SPE EXPERT',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.kpa1500' => 'ELECRAFT KPA1500',
 			'settings.station.models.kpa500' => 'ELECRAFT KPA500',
 			'settings.station.transports.network' => 'NETWORK/WIFI',
@@ -9955,6 +9973,8 @@ extension on TranslationsQro {
 			'settings.station.amplifierAlarms.combinerFault' => 'COMBINER FAULT',
 			'settings.station.amplifierAlarms.generic' => 'TRIPPED',
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.',
 			'settings.station.transportUnavailableHere' => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.',
 			'settings.station.autoConnectHeld' => 'THIS APP STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.',
@@ -9964,8 +9984,6 @@ extension on TranslationsQro {
 			'settings.offlineData.refresh' => 'REFRESH',
 			'settings.offlineData.refreshing' => 'REFRESHING…',
 			'settings.offlineData.updateAll' => 'UPDATE ALL',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.updatingAll' => 'UPDATING ALL DATA FILES…',
 			'settings.offlineData.neverDownloaded' => 'NEVER DOWNLOADED',
 			'settings.offlineData.updatedJustNow' => 'UPDATED JUST NOW',
@@ -10469,6 +10487,8 @@ extension on TranslationsQro {
 			'updates.automaticChecksDescription' => 'LOOK FOR NEW VERSIONS IN THE BACKGROUND, FROM THE NEXT TIME YOU START THE APP',
 			'extensionService.runtimeNotReady' => 'EXTENSION RUNTIME NOT READY.',
 			'extensionService.testFailed' => ({required Object error}) => 'TEST FAILED: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => 'CONNECTED AS ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'INVALID FIELD CONFIGURATION',
 			'extensionService.invalidValue' => 'INVALID VALUE',
@@ -10478,8 +10498,6 @@ extension on TranslationsQro {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} CAN’T CHANGE SETTINGS: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} CAN’T CONTROL THE RADIO: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} CAN’T RUN THAT: IT’S ONE OF THE APP’S OWN DEVELOPER COMMANDS',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} SET ${setting} TO ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} SWITCHED TO THE ${layout} LAYOUT',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} ADDED THE ${layout} LAYOUT',
@@ -10983,6 +11001,8 @@ extension on TranslationsQro {
 			'wrapped.support.contributeMore' => 'CONTRIBUTE MORE',
 			'wrapped.notice.title' => 'IT\'S TIME TO REFLECT',
 			'wrapped.notice.text' => ({required Object year}) => 'ON YOUR ${year}',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.go' => 'LET\'S GO!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} WRAPPED',
 			'wrapped.settingsRow.description' => 'YOUR YEAR IN HAM RADIO!',

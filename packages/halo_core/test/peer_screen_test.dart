@@ -338,8 +338,9 @@ void main() {
       // level (shared-operations.md §6.6); 5 is relaying what a device merged
       // (peer-network.md §5.1); 6 is the ring closing links it no longer
       // wants (§5); 7 is an account's devices trusting each other unasked
-      // (§5.2). Screen sharing still contributes nothing.
-      expect(peerProtocolVersion, 7);
+      // (§5.2); 8 is trust by group in place of pairing (§5.2). Screen
+      // sharing still contributes nothing.
+      expect(peerProtocolVersion, 8);
     });
   });
 

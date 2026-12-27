@@ -3213,8 +3213,6 @@ class _Translations$settings$peers$sk extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Toto zariadenie';
 	@override String get deviceName => 'Názov';
 	@override String get deviceNameHint => 'Ako toto zariadenie vidia iné zariadenia';
-	@override String get pairedDevices => 'Prepojené zariadenia';
-	@override String get noPairedDevices => 'Zatiaľ žiadne prepojené zariadenia. Ak ich chcete prepojiť, zapnite túto funkciu na inom zariadení v tejto sieti.';
 	@override String deviceListProblem({required Object error}) => 'Nepodarilo sa načítať prepojené zariadenia: ${error}';
 	@override String get nearby => 'V blízkosti';
 	@override String get connected => 'Pripojené';
@@ -3223,19 +3221,10 @@ class _Translations$settings$peers$sk extends Translations$settings$peers$en {
 	@override String get syncing => 'Synchronizuje sa…';
 	@override String get waitingForThem => 'Čaká sa na druhé zariadenie';
 	@override String get notConnected => 'Nepripojené';
-	@override String get wantsToPair => 'chce zdieľať túto prevádzku';
-	@override String get allow => 'Povoliť';
-	@override String get link => 'Prepojiť';
 	@override String get reject => 'Odmietnuť';
-	@override String get forget => 'Zabudnúť';
-	@override String forgetTitle({required Object name}) => 'Zabudnúť zariadenie ${name}?';
-	@override String get forgetBody => 'Prestane sa synchronizovať s týmto zariadením. Neskôr ho môžete znova povoliť a už zapísané spojenia zostanú zachované.';
-	@override String pairTitle({required Object name}) => 'Prepojiť so zariadením ${name}';
 	@override String get pairBody => 'Toto zariadenie je vo vašej lokálnej sieti a chce sa pripojiť.';
 	@override String get pairBodyBle => 'Toto zariadenie je v blízkosti a chce sa pripojiť cez Bluetooth LE.';
 	@override String get pairIdLabel => 'ID zariadenia';
-	@override String get pairWarning => 'Prepájajte iba so zariadeniami, ktoré poznáte. Žiadosť môže poslať ľubovoľné zariadenie v tejto sieti.';
-	@override String get pairWarningBle => 'Prepájajte iba so zariadeniami, ktoré poznáte. Žiadosť môže poslať ľubovoľné zariadenie v blízkosti.';
 	@override String problem({required Object error}) => 'Lokálna sieť je nedostupná: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Pripojené k ${device}';
@@ -8531,8 +8520,6 @@ extension on TranslationsSk {
 			'settings.peers.thisDevice' => 'Toto zariadenie',
 			'settings.peers.deviceName' => 'Názov',
 			'settings.peers.deviceNameHint' => 'Ako toto zariadenie vidia iné zariadenia',
-			'settings.peers.pairedDevices' => 'Prepojené zariadenia',
-			'settings.peers.noPairedDevices' => 'Zatiaľ žiadne prepojené zariadenia. Ak ich chcete prepojiť, zapnite túto funkciu na inom zariadení v tejto sieti.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Nepodarilo sa načítať prepojené zariadenia: ${error}',
 			'settings.peers.nearby' => 'V blízkosti',
 			'settings.peers.connected' => 'Pripojené',
@@ -8541,19 +8528,10 @@ extension on TranslationsSk {
 			'settings.peers.syncing' => 'Synchronizuje sa…',
 			'settings.peers.waitingForThem' => 'Čaká sa na druhé zariadenie',
 			'settings.peers.notConnected' => 'Nepripojené',
-			'settings.peers.wantsToPair' => 'chce zdieľať túto prevádzku',
-			'settings.peers.allow' => 'Povoliť',
-			'settings.peers.link' => 'Prepojiť',
 			'settings.peers.reject' => 'Odmietnuť',
-			'settings.peers.forget' => 'Zabudnúť',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Zabudnúť zariadenie ${name}?',
-			'settings.peers.forgetBody' => 'Prestane sa synchronizovať s týmto zariadením. Neskôr ho môžete znova povoliť a už zapísané spojenia zostanú zachované.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Prepojiť so zariadením ${name}',
 			'settings.peers.pairBody' => 'Toto zariadenie je vo vašej lokálnej sieti a chce sa pripojiť.',
 			'settings.peers.pairBodyBle' => 'Toto zariadenie je v blízkosti a chce sa pripojiť cez Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'ID zariadenia',
-			'settings.peers.pairWarning' => 'Prepájajte iba so zariadeniami, ktoré poznáte. Žiadosť môže poslať ľubovoľné zariadenie v tejto sieti.',
-			'settings.peers.pairWarningBle' => 'Prepájajte iba so zariadeniami, ktoré poznáte. Žiadosť môže poslať ľubovoľné zariadenie v blízkosti.',
 			'settings.peers.problem' => ({required Object error}) => 'Lokálna sieť je nedostupná: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Pripojené k ${device}',
@@ -8683,8 +8661,6 @@ extension on TranslationsSk {
 			'settings.accounts.noKeyringInline' => 'Prihlásenia sa nedajú uložiť: kľúčenka tohto počítača je nedostupná. Nainštalujte a spustite gnome-keyring, KWallet alebo KeePassXC, alebo odomknite tú, ktorú máte.',
 			'settings.accounts.noSecureStorageInline' => 'Prihlásenia sa nedajú uložiť: zabezpečené úložisko tohto počítača je nedostupné.',
 			'settings.station.title' => 'Konfigurácia stanice a CAT ovládanie',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Nie je nakonfigurované žiadne vybavenie',
 			'settings.station.add' => 'Pridať',
 			'settings.station.addTitle' => 'Pridať vybavenie',
@@ -8696,6 +8672,8 @@ extension on TranslationsSk {
 			'settings.station.name' => 'Názov',
 			'settings.station.nameDescription' => 'Ako ho nazývate — „Ľavé rádio“. Nepovinné.',
 			'settings.station.transport' => 'Pripojenie',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Iné…',
 			'settings.station.speExpertNotes' => '- **Najskôr zatvorte program Term od SPE.** Port koncového stupňa obsluhuje naraz iba jeden program a jeho porty USB a RS-232 sa nedajú používať súčasne.\n- **Tlačidlo Zapnúť drží koncový stupeň zapnutý.** Nastaví linku DTR portu do vysokej úrovne a drží ju tam, ako to robí vlastný program SPE, a tento koncový stupeň si to pamätá, takže ju každé pripojenie nastaví znova. Kým je vo vysokej úrovni, vlastný vypínač koncového stupňa ho nedokáže vypnúť. Tlačidlo Vypnúť ju vráti do nízkej úrovne a koncový stupeň vypne. Vypnúť ho môže aj ukončenie aplikácie alebo odpojenie kábla.\n- **Koncový stupeň si pásmo vyberá sám** podľa CAT alebo pásmových údajov rádia, rovnako ako bez aplikácie. Tlačidlá Pásmo dole a Pásmo hore ho iba ručne prepínajú o krok.',
 			'settings.station.serialTcpNotes' => 'Sieťový sériový most (ser2net, sériový server zariadení, socat) sprístupní sériový port vybavenia cez TCP socket a aplikácia s ním cez most komunikuje ako cez kábel. Zadajte adresu a port mostu, nie vybavenia.\n\n- **Iba režim raw.** Most v režime telnet alebo RFC 2217 pridáva do toku vlastné bajty, ktoré vybavenie číta ako nezmysly. V ser2net nastavte akceptor pripojenia na čisté `tcp`, bez `telnet`.\n- **Rýchlosť nastavuje most** a musí zodpovedať vlastnej rýchlosti vybavenia, rovnako ako pri kábli. V Pokročilých nastaveniach nastavte Rýchlosť na rovnakú hodnotu, aby sa aplikácia prispôsobila tomuto vedeniu. Linku, ktorú vybavenie potrebuje držať, napríklad RTS pri Kenwoode alebo DTR pri koncovom stupni SPE, musí držať aj most: aplikácia ju nedokáže ovládať.\n- **Naraz iba jeden klient.** Väčšina mostov prijme na port iba jedno pripojenie a každé ďalšie okamžite ukončí. Pripojenie potom zlyhá s dôvodom od mostu, alebo, ak ho most neuvedie, oznámi, že port môže používať niečo iné, napríklad logovací program, WSJT-X alebo rigctld na stanici.\n- **Aplikácia po pripojení počká pol sekundy**, kým niečo odošle, zatiaľ čo most otvára sériový port: most zahodí všetko, čo príde skôr.',
@@ -9197,8 +9175,6 @@ extension on TranslationsSk {
 			'settings.station.antennaBands' => 'Pásma',
 			'settings.station.antennaType' => 'Typ antény',
 			'settings.station.antennaTypeRequired' => 'Vyberte typ antény',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipól',
 			'settings.station.antennaTypes.vertical' => 'Vertikál',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / smerovka',
@@ -9210,6 +9186,8 @@ extension on TranslationsSk {
 			'settings.station.keyTypes.straight' => 'Ručný kľúč',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mechanický poloautomat)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Plne automatický kľúčovač',
 			'settings.station.keyTypes.singlePaddle' => 'Jednopáková pastička',
 			'settings.station.keyTypes.dualPaddle' => 'Dvojpáková pastička',
@@ -9711,8 +9689,6 @@ extension on TranslationsSk {
 			'commands.settingExpectsNumber' => 'číslo',
 			'commands.settingVanished' => ({required Object label}) => '„${label}“ už nie je k dispozícii',
 			'commands.noCwKeyer' => 'Žiadne pripojené rádio nedokáže kľúčovať CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Žiadne pripojené rádio nedokáže kľúčovať CW ani prehrávať hlasové pamäte',
 			'commands.keyerNeedsOperation' => 'Na použitie CW kľúčovača otvorte prevádzku',
 			'commands.esmExperimentOff' => 'Funkcia Enter odosiela správy je vypnutá — zapnite ju pomocou EXP ESM',
@@ -9724,6 +9700,8 @@ extension on TranslationsSk {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nič sa neodoslalo: rádio ${radio} to nedokáže kľúčovať',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Neznámy štýl prevádzky: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Sledovanie Run/S&P je vypnuté — zapnite ho v Nastaveniach › Logovanie',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Na nastavenie Run alebo S&P otvorte prevádzku',
 			'commands.so2rNoRadioB' => 'Nič sa neodoslalo: na kľúčovanie z tejto sady vyberte rádio B v Konfigurácii stanice',
 			'commands.swapExperimentOff' => 'SO2R je vypnuté — zapnite ho pomocou EXP SO2R',
@@ -10225,8 +10203,6 @@ extension on TranslationsSk {
 			'exportSettings.referenceActivities' => 'Referenčné aktivity',
 			'exportSettings.otherActivities' => 'Ostatné aktivity',
 			'exportSettings.adifFields' => 'ADIF polia',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Nastavenia exportu sa nepodarilo načítať.',
 			'exportSettings.retry' => 'Skúsiť znova',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Používajú sa krátke názvy súborov, napríklad N0CALL@US-1234-20260715.adi.',
@@ -10238,6 +10214,8 @@ extension on TranslationsSk {
 			'exportSettings.customTemplatesDescriptionOn' => 'Vaše vlastné šablóny sú aktívne a dajú sa upraviť nižšie.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Aktívne sú predvolené šablóny. Vaše vlastné šablóny zostávajú uložené na neskôr.',
 			'exportSettings.type' => 'Typ exportu',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Predvolené',
 			'exportSettings.includeLookupData' => 'Zahrnúť údaje z vyhľadávania',
 			'exportSettings.customTemplates' => 'Vlastné šablóny',

@@ -3282,9 +3282,26 @@ class _Translations$settings$peers$qrp extends Translations$settings$peers$en {
 	@override String get thisDevice => 'this device';
 	@override String get deviceName => 'name';
 	@override String get deviceNameHint => 'how this device is seen by other devices';
-	@override String get pairedDevices => 'linked devices';
-	@override String get noPairedDevices => 'no devices linked yet. turn this on, on another device on this network, to link them.';
-	@override String deviceListProblem({required Object error}) => 'can\'t read your linked devices: ${error}';
+	@override String get yourDevices => 'your devices';
+	@override String get noDevicesYet => 'no devices added yet. turn this on, on another device on this network, to add it.';
+	@override String get add => 'add';
+	@override String get join => 'join';
+	@override String addTitle({required Object name}) => 'add ${name} to your devices?';
+	@override String joinTitle({required Object name}) => 'join ${name}\'s devices?';
+	@override String get asksToJoin => 'asks to join your devices';
+	@override String get offersToAdd => 'invites you to join its devices';
+	@override String get groupWarning => 'only add or join devices you recognise. any device on this network can ask.';
+	@override String get groupWarningBle => 'only add or join devices you recognise. any nearby device can ask.';
+	@override String guestAddedBy({required Object name}) => 'guest, added by ${name}';
+	@override String guestOf({required Object name}) => 'guest of ${name}\'s devices';
+	@override String get ownGroup => 'your group of devices with no account';
+	@override String get remove => 'remove';
+	@override String removeTitle({required Object name}) => 'remove ${name} from your devices?';
+	@override String get removeBody => 'it will stop syncing with your devices. you can add it again later, and contacts already logged are kept.';
+	@override String get leave => 'leave';
+	@override String leaveTitle({required Object name}) => 'leave ${name}\'s devices?';
+	@override String get leaveBody => 'this device will stop syncing with them. you can join again later, and contacts already logged are kept.';
+	@override String deviceListProblem({required Object error}) => 'can\'t read your devices: ${error}';
 	@override String get nearby => 'nearby';
 	@override String get heardOf => 'heard of';
 	@override String heardThrough({required Object device}) => 'through ${device}';
@@ -3293,15 +3310,10 @@ class _Translations$settings$peers$qrp extends Translations$settings$peers$en {
 	@override String get connecting => 'connecting…';
 	@override String get syncing => 'syncing…';
 	@override String get waitingForThem => 'waiting for the other device';
+	@override String get notAdded => 'not one of your devices';
 	@override String get notConnected => 'not connected';
 	@override String get linkedIndirectly => 'linked indirectly';
-	@override String get wantsToPair => 'wants to share this operation';
-	@override String get allow => 'allow';
-	@override String get link => 'link';
 	@override String get reject => 'reject';
-	@override String get forget => 'forget';
-	@override String forgetTitle({required Object name}) => 'forget ${name}?';
-	@override String get forgetBody => 'it will stop syncing with this device. you can allow it again later, and contacts already logged are kept.';
 	@override String get byAddress => 'devices by address';
 	@override String get addAddress => 'add a device by address…';
 	@override String get addAddressTitle => 'add a device by address';
@@ -3313,12 +3325,9 @@ class _Translations$settings$peers$qrp extends Translations$settings$peers$en {
 	@override String addressFound({required Object device}) => 'found ${device}';
 	@override String get addressNotFound => 'not found yet';
 	@override String get removeAddress => 'remove';
-	@override String pairTitle({required Object name}) => 'link with ${name}';
 	@override String get pairBody => 'this device is on your local network and wants to connect.';
 	@override String get pairBodyBle => 'this device is nearby and wants to connect over bluetooth le.';
 	@override String get pairIdLabel => 'device id';
-	@override String get pairWarning => 'only link with devices you recognise. any device on this network can send a request.';
-	@override String get pairWarningBle => 'only link with devices you recognise. any nearby device can send a request.';
 	@override String problem({required Object error}) => 'can\'t reach the local network: ${error}';
 	@override String bleProblem({required Object error}) => 'bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'connected to ${device}';
@@ -8850,9 +8859,26 @@ extension on TranslationsQrp {
 			'settings.peers.thisDevice' => 'this device',
 			'settings.peers.deviceName' => 'name',
 			'settings.peers.deviceNameHint' => 'how this device is seen by other devices',
-			'settings.peers.pairedDevices' => 'linked devices',
-			'settings.peers.noPairedDevices' => 'no devices linked yet. turn this on, on another device on this network, to link them.',
-			'settings.peers.deviceListProblem' => ({required Object error}) => 'can\'t read your linked devices: ${error}',
+			'settings.peers.yourDevices' => 'your devices',
+			'settings.peers.noDevicesYet' => 'no devices added yet. turn this on, on another device on this network, to add it.',
+			'settings.peers.add' => 'add',
+			'settings.peers.join' => 'join',
+			'settings.peers.addTitle' => ({required Object name}) => 'add ${name} to your devices?',
+			'settings.peers.joinTitle' => ({required Object name}) => 'join ${name}\'s devices?',
+			'settings.peers.asksToJoin' => 'asks to join your devices',
+			'settings.peers.offersToAdd' => 'invites you to join its devices',
+			'settings.peers.groupWarning' => 'only add or join devices you recognise. any device on this network can ask.',
+			'settings.peers.groupWarningBle' => 'only add or join devices you recognise. any nearby device can ask.',
+			'settings.peers.guestAddedBy' => ({required Object name}) => 'guest, added by ${name}',
+			'settings.peers.guestOf' => ({required Object name}) => 'guest of ${name}\'s devices',
+			'settings.peers.ownGroup' => 'your group of devices with no account',
+			'settings.peers.remove' => 'remove',
+			'settings.peers.removeTitle' => ({required Object name}) => 'remove ${name} from your devices?',
+			'settings.peers.removeBody' => 'it will stop syncing with your devices. you can add it again later, and contacts already logged are kept.',
+			'settings.peers.leave' => 'leave',
+			'settings.peers.leaveTitle' => ({required Object name}) => 'leave ${name}\'s devices?',
+			'settings.peers.leaveBody' => 'this device will stop syncing with them. you can join again later, and contacts already logged are kept.',
+			'settings.peers.deviceListProblem' => ({required Object error}) => 'can\'t read your devices: ${error}',
 			'settings.peers.nearby' => 'nearby',
 			'settings.peers.heardOf' => 'heard of',
 			'settings.peers.heardThrough' => ({required Object device}) => 'through ${device}',
@@ -8861,15 +8887,10 @@ extension on TranslationsQrp {
 			'settings.peers.connecting' => 'connecting…',
 			'settings.peers.syncing' => 'syncing…',
 			'settings.peers.waitingForThem' => 'waiting for the other device',
+			'settings.peers.notAdded' => 'not one of your devices',
 			'settings.peers.notConnected' => 'not connected',
 			'settings.peers.linkedIndirectly' => 'linked indirectly',
-			'settings.peers.wantsToPair' => 'wants to share this operation',
-			'settings.peers.allow' => 'allow',
-			'settings.peers.link' => 'link',
 			'settings.peers.reject' => 'reject',
-			'settings.peers.forget' => 'forget',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'forget ${name}?',
-			'settings.peers.forgetBody' => 'it will stop syncing with this device. you can allow it again later, and contacts already logged are kept.',
 			'settings.peers.byAddress' => 'devices by address',
 			'settings.peers.addAddress' => 'add a device by address…',
 			'settings.peers.addAddressTitle' => 'add a device by address',
@@ -8881,12 +8902,9 @@ extension on TranslationsQrp {
 			'settings.peers.addressFound' => ({required Object device}) => 'found ${device}',
 			'settings.peers.addressNotFound' => 'not found yet',
 			'settings.peers.removeAddress' => 'remove',
-			'settings.peers.pairTitle' => ({required Object name}) => 'link with ${name}',
 			'settings.peers.pairBody' => 'this device is on your local network and wants to connect.',
 			'settings.peers.pairBodyBle' => 'this device is nearby and wants to connect over bluetooth le.',
 			'settings.peers.pairIdLabel' => 'device id',
-			'settings.peers.pairWarning' => 'only link with devices you recognise. any device on this network can send a request.',
-			'settings.peers.pairWarningBle' => 'only link with devices you recognise. any nearby device can send a request.',
 			'settings.peers.problem' => ({required Object error}) => 'can\'t reach the local network: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'connected to ${device}',
@@ -8927,6 +8945,8 @@ extension on TranslationsQrp {
 			'settings.syncPanel.subscribedDescription' => 'thank you for subscribing! everything syncs at full speed between all your devices. tap to manage.',
 			'settings.syncPanel.purchasePending' => 'finish the purchase in your browser. it will show up here once it\'s done.',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => 'the sync server did not accept the subscription: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => 'purchases go to your sync account, and it couldn\'t be reached. try again once you\'re online.',
 			'settings.syncPanel.manageUnavailable' => 'your subscription\'s management page can\'t be opened right now. one bought on a phone is managed in that phone\'s app store.',
 			'settings.syncPanel.configuration' => 'sync configuration',
@@ -8936,8 +8956,6 @@ extension on TranslationsQrp {
 			'settings.syncPanel.syncing' => 'syncing',
 			'settings.syncPanel.account' => 'account',
 			'settings.syncPanel.refresh' => 'refresh',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.switchAccounts' => 'switch accounts',
 			'settings.syncPanel.switchAccountsDescription' => 'link this device to another account with a qr code or email',
 			'settings.syncPanel.connectionRequests' => 'connection requests',
@@ -9441,6 +9459,8 @@ extension on TranslationsQrp {
 			'settings.station.models.otrsp' => 'so2r switcher (otrsp)',
 			'settings.station.models.rigSelectPro' => 'dx engineering rigselect pro',
 			'settings.station.models.ycccSo2r' => 'yccc so2r box',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.so2rduino' => 'so2rduino',
 			'settings.station.models.rtlSdr' => 'rtl-sdr',
 			'settings.station.models.nesdr' => 'nooelec nesdr',
@@ -9450,8 +9470,6 @@ extension on TranslationsQrp {
 			'settings.station.models.spyServer' => 'spyserver (any receiver)',
 			'settings.station.models.speExpert' => 'spe expert 1.3k-fa, 1.5k-fa, 2k-fa',
 			'settings.station.models.speExpertNode' => 'spe expert',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.kpa1500' => 'elecraft kpa1500',
 			'settings.station.models.kpa500' => 'elecraft kpa500',
 			'settings.station.transports.network' => 'network/wifi',
@@ -9955,6 +9973,8 @@ extension on TranslationsQrp {
 			'settings.station.amplifierAlarms.combinerFault' => 'combiner fault',
 			'settings.station.amplifierAlarms.generic' => 'tripped',
 			'settings.station.configUnreadable' => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => 'serial ports aren\'t available on iphone or ipad. connect this radio over bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'this radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.',
@@ -9964,8 +9984,6 @@ extension on TranslationsQrp {
 			'settings.offlineData.refresh' => 'refresh',
 			'settings.offlineData.refreshing' => 'refreshing…',
 			'settings.offlineData.updateAll' => 'update all',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.updatingAll' => 'updating all data files…',
 			'settings.offlineData.neverDownloaded' => 'never downloaded',
 			'settings.offlineData.updatedJustNow' => 'updated just now',
@@ -10469,6 +10487,8 @@ extension on TranslationsQrp {
 			'updates.automaticChecksDescription' => 'look for new versions in the background, from the next time you start the app',
 			'extensionService.runtimeNotReady' => 'extension runtime not ready.',
 			'extensionService.testFailed' => ({required Object error}) => 'test failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => 'connected as ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'invalid field configuration',
 			'extensionService.invalidValue' => 'invalid value',
@@ -10478,8 +10498,6 @@ extension on TranslationsQrp {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} set ${setting} to ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
@@ -10983,6 +11001,8 @@ extension on TranslationsQrp {
 			'wrapped.support.contributeMore' => 'contribute more',
 			'wrapped.notice.title' => 'it\'s time to reflect',
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.go' => 'let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} wrapped',
 			'wrapped.settingsRow.description' => 'your year in ham radio!',

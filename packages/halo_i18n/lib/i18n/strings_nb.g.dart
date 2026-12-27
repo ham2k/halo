@@ -3140,8 +3140,6 @@ class _Translations$settings$peers$nb extends Translations$settings$peers$en {
 	@override String get thisDevice => 'Denne enheten';
 	@override String get deviceName => 'Navn';
 	@override String get deviceNameHint => 'Hvordan denne enheten vises for andre enheter';
-	@override String get pairedDevices => 'Koblede enheter';
-	@override String get noPairedDevices => 'Ingen koblede enheter ennå. Slå på dette på en annen enhet på dette nettverket for å koble dem sammen.';
 	@override String deviceListProblem({required Object error}) => 'Kan ikke lese de koblede enhetene dine: ${error}';
 	@override String get nearby => 'I nærheten';
 	@override String get connected => 'Tilkoblet';
@@ -3150,19 +3148,10 @@ class _Translations$settings$peers$nb extends Translations$settings$peers$en {
 	@override String get syncing => 'Synkroniserer…';
 	@override String get waitingForThem => 'Venter på den andre enheten';
 	@override String get notConnected => 'Ikke tilkoblet';
-	@override String get wantsToPair => 'vil dele denne operasjonen';
-	@override String get allow => 'Tillat';
-	@override String get link => 'Koble';
 	@override String get reject => 'Avvis';
-	@override String get forget => 'Glem';
-	@override String forgetTitle({required Object name}) => 'Glemme ${name}?';
-	@override String get forgetBody => 'Den slutter å synkronisere med denne enheten. Du kan tillate den igjen senere, og kontakter som allerede er logget, beholdes.';
-	@override String pairTitle({required Object name}) => 'Koble sammen med ${name}';
 	@override String get pairBody => 'Denne enheten er på det lokale nettverket ditt og vil koble til.';
 	@override String get pairBodyBle => 'Denne enheten er i nærheten og vil koble til over Bluetooth LE.';
 	@override String get pairIdLabel => 'Enhets-ID';
-	@override String get pairWarning => 'Koble bare sammen med enheter du kjenner igjen. Alle enheter på dette nettverket kan sende en forespørsel.';
-	@override String get pairWarningBle => 'Koble bare sammen med enheter du kjenner igjen. Alle enheter i nærheten kan sende en forespørsel.';
 	@override String problem({required Object error}) => 'Kan ikke nå det lokale nettverket: ${error}';
 	@override String bleProblem({required Object error}) => 'Bluetooth: ${error}';
 	@override String statusConnected({required Object device}) => 'Tilkoblet ${device}';
@@ -8388,8 +8377,6 @@ extension on TranslationsNb {
 			'settings.peers.thisDevice' => 'Denne enheten',
 			'settings.peers.deviceName' => 'Navn',
 			'settings.peers.deviceNameHint' => 'Hvordan denne enheten vises for andre enheter',
-			'settings.peers.pairedDevices' => 'Koblede enheter',
-			'settings.peers.noPairedDevices' => 'Ingen koblede enheter ennå. Slå på dette på en annen enhet på dette nettverket for å koble dem sammen.',
 			'settings.peers.deviceListProblem' => ({required Object error}) => 'Kan ikke lese de koblede enhetene dine: ${error}',
 			'settings.peers.nearby' => 'I nærheten',
 			'settings.peers.connected' => 'Tilkoblet',
@@ -8398,19 +8385,10 @@ extension on TranslationsNb {
 			'settings.peers.syncing' => 'Synkroniserer…',
 			'settings.peers.waitingForThem' => 'Venter på den andre enheten',
 			'settings.peers.notConnected' => 'Ikke tilkoblet',
-			'settings.peers.wantsToPair' => 'vil dele denne operasjonen',
-			'settings.peers.allow' => 'Tillat',
-			'settings.peers.link' => 'Koble',
 			'settings.peers.reject' => 'Avvis',
-			'settings.peers.forget' => 'Glem',
-			'settings.peers.forgetTitle' => ({required Object name}) => 'Glemme ${name}?',
-			'settings.peers.forgetBody' => 'Den slutter å synkronisere med denne enheten. Du kan tillate den igjen senere, og kontakter som allerede er logget, beholdes.',
-			'settings.peers.pairTitle' => ({required Object name}) => 'Koble sammen med ${name}',
 			'settings.peers.pairBody' => 'Denne enheten er på det lokale nettverket ditt og vil koble til.',
 			'settings.peers.pairBodyBle' => 'Denne enheten er i nærheten og vil koble til over Bluetooth LE.',
 			'settings.peers.pairIdLabel' => 'Enhets-ID',
-			'settings.peers.pairWarning' => 'Koble bare sammen med enheter du kjenner igjen. Alle enheter på dette nettverket kan sende en forespørsel.',
-			'settings.peers.pairWarningBle' => 'Koble bare sammen med enheter du kjenner igjen. Alle enheter i nærheten kan sende en forespørsel.',
 			'settings.peers.problem' => ({required Object error}) => 'Kan ikke nå det lokale nettverket: ${error}',
 			'settings.peers.bleProblem' => ({required Object error}) => 'Bluetooth: ${error}',
 			'settings.peers.statusConnected' => ({required Object device}) => 'Tilkoblet ${device}',
@@ -8540,8 +8518,6 @@ extension on TranslationsNb {
 			'settings.accounts.noKeyringInline' => 'Innlogginger kan ikke lagres: nøkkelringen på denne datamaskinen kan ikke nås. Installer og start gnome-keyring, KWallet eller KeePassXC, eller lås opp den du har.',
 			'settings.accounts.noSecureStorageInline' => 'Innlogginger kan ikke lagres: den sikre lagringen på denne datamaskinen kan ikke nås.',
 			'settings.station.title' => 'Stasjonsoppsett og CAT-styring',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.none' => 'Ikke noe utstyr konfigurert',
 			'settings.station.add' => 'Legg til',
 			'settings.station.addTitle' => 'Legg til utstyr',
@@ -8553,6 +8529,8 @@ extension on TranslationsNb {
 			'settings.station.name' => 'Navn',
 			'settings.station.nameDescription' => 'Hva du kaller det — "Venstre radio". Valgfritt.',
 			'settings.station.transport' => 'Tilkobling',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.transportOther' => 'Annet…',
 			'settings.station.speExpertNotes' => '- **Lukk SPEs Term-program først.** Porten på forsterkeren tar ett program om gangen, og USB- og RS-232-portene kan ikke brukes samtidig.\n- **Slå på holder forsterkeren på.** Det setter portens DTR-linje høy og holder den høy, slik SPEs eget program gjør, og denne forsterkeren husker det, så linjen settes høy igjen ved hver tilkobling. Så lenge den er høy, kan ikke forsterkerens egen strømbryter slå den av. Slå av setter linjen lav og slår av forsterkeren. Å avslutte appen eller trekke ut kabelen kan også slå den av.\n- **Forsterkeren velger bånd selv** ut fra radioens CAT- eller bånddata, slik den gjør uten appen. Bånd ned og Bånd opp flytter den bare ett trinn for hånd.',
 			'settings.station.serialTcpNotes' => 'En nettverksbasert seriebro (ser2net, en seriell enhetsserver, socat) gjør utstyrets serieport tilgjengelig på en TCP-socket, og appen snakker med utstyret gjennom broen som gjennom en kabel. Oppgi broens adresse og port, ikke utstyrets.\n\n- **Kun råmodus.** En bro i telnet- eller RFC 2217-modus legger sine egne byte inn i datastrømmen, og utstyret leser dem som søppel. I ser2net setter du tilkoblingens accepter til ren `tcp`, uten `telnet`.\n- **Broen bestemmer hastigheten**, og den må samsvare med utstyrets egen hastighet, som med en kabel. Sett Hastighet under Avanserte innstillinger til det samme, så appen tilpasser tempoet til den linjen. En linje utstyret trenger holdt høy, som RTS på en Kenwood eller DTR på en SPE-forsterker, er det også broen som må holde: appen kan ikke styre den.\n- **Én klient om gangen.** De fleste broer tar én tilkobling per port og legger straks på for alle andre. Tilkoblingen mislykkes da med broens begrunnelse, eller, når broen ikke gir noen, med beskjed om at noe annet kanskje har porten, for eksempel et loggprogram, WSJT-X eller rigctld på stasjonen.\n- **Appen venter et halvt sekund etter tilkobling** før den sender noe, mens broen åpner serieporten: en bro forkaster det som kommer før det.',
@@ -9054,8 +9032,6 @@ extension on TranslationsNb {
 			'settings.station.antennaBands' => 'Bånd',
 			'settings.station.antennaType' => 'Antennetype',
 			'settings.station.antennaTypeRequired' => 'Velg en antennetype',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.antennaTypes.dipole' => 'Dipol',
 			'settings.station.antennaTypes.vertical' => 'Vertikal',
 			'settings.station.antennaTypes.yagiBeam' => 'Yagi / beam',
@@ -9067,6 +9043,8 @@ extension on TranslationsNb {
 			'settings.station.keyTypes.straight' => 'Håndnøkkel',
 			'settings.station.keyTypes.sideswiper' => 'Sideswiper',
 			'settings.station.keyTypes.bug' => 'Bug (mekanisk halvautomatisk)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.keyTypes.fullyAutomatic' => 'Helautomatisk keyer',
 			'settings.station.keyTypes.singlePaddle' => 'Enkel paddle',
 			'settings.station.keyTypes.dualPaddle' => 'Dobbel paddle',
@@ -9568,8 +9546,6 @@ extension on TranslationsNb {
 			'commands.settingExpectsNumber' => 'et tall',
 			'commands.settingVanished' => ({required Object label}) => '“${label}” er ikke lenger tilgjengelig',
 			'commands.noCwKeyer' => 'Ingen tilkoblet radio kan nøkle CW',
-			_ => null,
-		} ?? switch (path) {
 			'commands.noKeyer' => 'Ingen tilkoblet radio kan nøkle CW eller spille av taleminner',
 			'commands.keyerNeedsOperation' => 'Åpne en operasjon for å bruke CW-keyeren',
 			'commands.esmExperimentOff' => 'Enter sender meldinger er av — slå det på med EXP ESM',
@@ -9581,6 +9557,8 @@ extension on TranslationsNb {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Ingenting sendt: Radio ${radio} kan ikke nøkle det',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Ikke en kjørestil: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P-sporing er av — slå den på i Innstillinger › Logging',
+			_ => null,
+		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Åpne en operasjon for å angi Run eller S&P',
 			'commands.so2rNoRadioB' => 'Ingenting sendt: velg en Radio B i Stasjonsoppsett for å nøkle fra dette settet',
 			'commands.swapExperimentOff' => 'SO2R er av — slå det på med EXP SO2R',
@@ -10082,8 +10060,6 @@ extension on TranslationsNb {
 			'exportSettings.referenceActivities' => 'Referanseaktiviteter',
 			'exportSettings.otherActivities' => 'Andre aktiviteter',
 			'exportSettings.adifFields' => 'ADIF-felt',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.loadFailed' => 'Eksportinnstillingene kunne ikke lastes.',
 			'exportSettings.retry' => 'Prøv igjen',
 			'exportSettings.compactFileNamesDescriptionOn' => 'Kompakte filnavn, som N0CALL@US-1234-20260715.adi.',
@@ -10095,6 +10071,8 @@ extension on TranslationsNb {
 			'exportSettings.customTemplatesDescriptionOn' => 'De egendefinerte malene dine er aktive og kan redigeres nedenfor.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Standardmalene er aktive. De egendefinerte malene dine beholdes til senere.',
 			'exportSettings.type' => 'Eksporttype',
+			_ => null,
+		} ?? switch (path) {
 			'exportSettings.defaults' => 'Standardinnstillinger',
 			'exportSettings.includeLookupData' => 'Inkluder oppslagsdata',
 			'exportSettings.customTemplates' => 'Egendefinerte maler',
