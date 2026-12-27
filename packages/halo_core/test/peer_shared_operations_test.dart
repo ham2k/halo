@@ -1050,6 +1050,39 @@ void main() {
       expect((await replacement.shared.member(op, _memberDevice))?['status'], 'active');
     });
 
+    test('a peer that names one operation after another is heard for the first few only', () async {
+      // Any device on the network may offer, with uuids it makes up, and
+      // each offer is held with its rows until its operation is recovered.
+      final (_, links) = await stranger();
+      for (var i = 0; i < 200; i++) {
+        links.b.send(PeerMessage.members('operation-$i', const [], ownerTag: _ownerAccount).encode());
+      }
+      await settle();
+      expect(offers, hasLength(5));
+
+      // A member handing over its operations one by one is heard for each.
+      await replacement.shared.confirmRecovery('operation-0', _ownerAccount);
+      await settle();
+      links.b.send(PeerMessage.members('operation-200', const [], ownerTag: _ownerAccount).encode());
+      await settle();
+      expect(offers, hasLength(6));
+    });
+
+    test('nor is it heard for more rows than a mebibyte holds, whether in one offer or in several', () async {
+      final (_, links) = await stranger();
+      final row = {'name': 'x' * 1000};
+      Future<List<String>> offered(String operation, int rows) async {
+        links.b.send(PeerMessage.members(operation, List.filled(rows, row), ownerTag: _ownerAccount).encode());
+        await settle();
+        return [for (final offer in offers) offer.split(' ').first];
+      }
+
+      expect(await offered('one-too-large', 1100), isEmpty);
+      expect(await offered('large', 600), ['large']);
+      expect(await offered('another', 600), ['large']);
+      expect(await offered('ordinary', 2), ['large', 'ordinary']);
+    });
+
     test('from a peer with no row it takes only records it has never held', () async {
       // The owner's own devices take changes only from the owner's devices
       // and active members: a removed member's edit, laundered up through

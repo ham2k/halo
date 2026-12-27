@@ -67,6 +67,20 @@ void main() {
     expect((await offered(services, title: null))!.text, t.sharedOperations.recoverAnyFrom(device: 'Member Phone'));
   });
 
+  test('offers of one operation after another leave three questions, and the notices already up', () async {
+    final services = await listening();
+    services.statusBar.showNotice(key: 'other', text: 'Radio disconnected');
+    for (var i = 0; i < 200; i++) {
+      offers.add((operation: 'made-up-$i', title: 'Field Day', deviceName: 'Member Phone', accountTag: _account));
+    }
+    await pumpEventQueue();
+    expect(services.statusBar.activeNotices.map((n) => n.key), ['other', for (var i = 0; i < 3; i++) 'sharing:recover:made-up-$i']);
+
+    // Answered, a question makes room for the next offer.
+    services.statusBar.activeNotices.last.actions.last.onTap();
+    expect(await offered(services), isNotNull);
+  });
+
   test('nothing while the experiment is off, or with no account to recover for', () async {
     expect(await offered(await listening(experiment: false)), isNull);
     expect(await offered(await listening(), accountTag: null), isNull);

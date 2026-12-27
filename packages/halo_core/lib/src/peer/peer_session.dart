@@ -588,7 +588,7 @@ class PeerSession {
     // and let go only once merged.
     for (final MapEntry(key: operationUuid, value: offer) in _recoveryOffers.entries.toList()) {
       if ((await _access(operationUuid, offered: true)).intake == null) continue;
-      await _onMembers(offer, offered: true);
+      await _onMembers(PeerMessage.decode(offer)!, offered: true);
       _recoveryOffers.remove(operationUuid);
     }
     final pending = _catchUpOperation;
@@ -655,10 +655,16 @@ class PeerSession {
   }
 
   /// The `members` message each recovery was offered with, held until this
-  /// device's operator answers (§6.6), and the operations offered in this
-  /// meeting: each is asked about once per meeting.
-  final _recoveryOffers = <String, PeerMessage>{};
+  /// device's operator recovers the operation (§6.6), and the operations
+  /// offered in this meeting: each is asked about once per meeting. Held as
+  /// it came, since a short row takes many times its text once it is read.
+  final _recoveryOffers = <String, List<int>>{};
   final _recoveryOffered = <String>{};
+
+  /// How many offers one meeting may leave held, and how much they may take.
+  /// The uuid and the rows are the peer's own word.
+  static const _maxRecoveryOffers = 5;
+  static const _maxRecoveryOfferBytes = 1024 * 1024;
 
   /// Member rows from a peer with a part in the operation, for one this
   /// device holds a role in, or recovers: each field judged by the writer it
@@ -686,7 +692,13 @@ class PeerSession {
     final db = admission.db;
     if (await shared.get(operationUuid) != null || await shared.recovering(operationUuid, account)) return;
     if (await (db.select(db.operations)..where((o) => o.uuid.equals(operationUuid))).getSingleOrNull() != null) return;
-    _recoveryOffers[operationUuid] = message;
+    final offer = message.encode();
+    final others = [
+      for (final MapEntry(:key, :value) in _recoveryOffers.entries)
+        if (key != operationUuid) value,
+    ];
+    if (others.length >= _maxRecoveryOffers || others.fold(offer.length, (sum, other) => sum + other.length) > _maxRecoveryOfferBytes) return;
+    _recoveryOffers[operationUuid] = offer;
     if (!_recoveryOffered.add(operationUuid)) return;
     ask(this, operationUuid, message.membersTitle);
     onChanged?.call(this);

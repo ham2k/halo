@@ -992,7 +992,11 @@ way brings the log and the member rows, each row judged by its writer, and
 any later peer that has the operation open is taken from with no question,
 for records this device has never held. A recovery takes records and
 member rows from no other peer, since any peer can claim the owner as a
-row's writer. Not now keeps nothing: the next meeting asks again.
+row's writer. Not now keeps nothing: the next meeting asks again. Any device
+can make offers, so one meeting holds five at most that are not recovered
+yet, with 1 MiB of rows between them, and no more than three questions wait
+on the operator at once; an offer past any of these is left to the next
+meeting.
 A device that holds no row of the operation cannot tell that its sharing
 has ended, so it recovers an ended operation's log too: the log is the
 owner's own.
