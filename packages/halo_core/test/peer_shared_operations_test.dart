@@ -813,6 +813,86 @@ void main() {
       expect(await joiner.shared.get('another-operation'), isNull);
     });
 
+    /// What [device]'s join comes to when the peer it asks, which chose the
+    /// operation it has on the air, answers for [uuid] with [sharing] and
+    /// [member].
+    Future<PeerMessage?> joinedWith(_Device device, String uuid, {Map<String, dynamic> sharing = const {}, Map<String, dynamic> member = const {}}) async {
+      final (session, links) = await handDriven(device, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+      links.b.send(
+        PeerMessage.sharing(
+          uuid,
+          share: PeerShare(operationUuid: uuid, code: 'K7Q2XM'),
+        ).encode(),
+      );
+      await settle();
+      final answer = session.join(code: 'K7Q2XM', deviceName: 'Phone');
+      await settle();
+      links.b.send(
+        PeerMessage.joinedAs({
+          'operation': {
+            'uuid': uuid,
+            'sharing': {'state': 'shared', 'ownerTag': _ownerAccount, ...sharing},
+          },
+          'member': {'deviceTag': _otherDevice, 'status': 'active', 'level': 'log', ...member},
+        }).encode(),
+      );
+      return answer.timeout(const Duration(seconds: 1), onTimeout: () => null);
+    }
+
+    test('an answer that ends the sharing, or says this device is out of it, is dropped', () async {
+      // Kept, either takes the log off the device (§6.7).
+      await joiner.holds(op, role: 'member');
+      for (final (sharing, member) in [
+        ({'state': 'ended'}, <String, dynamic>{}),
+        (<String, dynamic>{}, {'removed': true}),
+        (<String, dynamic>{}, {'status': 'declined'}),
+        (<String, dynamic>{}, {'status': 'left'}),
+      ]) {
+        final answer = await joinedWith(joiner, op, sharing: sharing, member: member);
+        expect(answer?.fields['code'], 'unexpected', reason: '$sharing $member');
+        final row = (await joiner.shared.get(op))!;
+        expect((row.state, row.status, row.removed), ('shared', 'active', false), reason: '$sharing $member');
+      }
+    });
+
+    test('a device already in keeps its level, and is not put back to waiting', () async {
+      // Either would stop it logging until its own row came round again.
+      await joiner.holds(op, role: 'member');
+      for (final member in <Map<String, dynamic>>[
+        {
+          'status': 'pending',
+          'at': {'status': realNowMillis()},
+          'by': {
+            'status': {'dev': _otherDevice},
+          },
+        },
+        {'level': 'watch'},
+      ]) {
+        final answer = await joinedWith(joiner, op, member: member);
+        final row = (await joiner.shared.get(op))!;
+        expect((row.status, row.level), ('active', 'log'), reason: '$member');
+        expect(((answer!.fields['shared_operation'] as Map)['member'] as Map)['status'], 'active', reason: 'the operator hears that the device is in');
+      }
+    });
+
+    test("an operation of this device's own stays its own, and the operator hears that it is", () async {
+      // Held as a member's, the log is served to whoever the answer names as
+      // its owner, and leaves account sync.
+      final own = await joiner.operations.createFromData({'stationCall': 'N0CALL'});
+      expect((await joinedWith(joiner, own.uuid))?.fields['code'], 'own_operation');
+      expect(await joiner.shared.get(own.uuid), isNull);
+
+      // One LoFi has not brought here yet, by an answer naming this account.
+      expect((await joinedWith(joiner, 'on-another-device', sharing: {'ownerTag': _strangerAccount}))?.fields['code'], 'own_operation');
+      expect(await joiner.shared.get('on-another-device'), isNull);
+    });
+
+    test("an operation shared from one account does not become another's", () async {
+      await joiner.holds(op, role: 'member');
+      expect((await joinedWith(joiner, op, sharing: {'ownerTag': _memberAccount}))?.fields['code'], 'unexpected');
+      expect((await joiner.shared.get(op))!.ownerTag, _ownerAccount);
+    });
+
     test("a membership that ended is a new one when joined again, and LoFi's 7 days start over", () async {
       // Kept with its old clock, a membership the 7-day rule ended (§6.3)
       // would end again at the first 404 after the join, and no join in the

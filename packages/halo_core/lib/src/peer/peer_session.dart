@@ -73,6 +73,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery, Value;
 
 import '../app_clock.dart';
+import '../db/database.dart' show SharedOperationRow, SharedOperationsCompanion;
 import '../repo/member_rows.dart';
 import '../repo/operations_repository.dart';
 import '../repo/owner_sharing.dart' show shareTitleOf;
@@ -407,9 +408,10 @@ class PeerSession {
 
   /// Asks the peer to join the operation whose join code it has on the air
   /// ([peerShare]), as this device, under [call], [deviceName] and [note]
-  /// (§5.3). Completes with the peer's `joined` once it is taken here, or
-  /// with null when the peer puts no code on the air or the session closes
-  /// first. The caller decides how long to wait.
+  /// (§5.3). Completes with the peer's `joined` once it is taken here, with
+  /// this side's refusal of one it does not take, or with null when the peer
+  /// puts no code on the air or the session closes first. The caller decides
+  /// how long to wait.
   Future<PeerMessage?> join({required String code, String? call, required String deviceName, String? note}) {
     final share = _peerShare;
     if (share == null || _closed) return Future.value(null);
@@ -725,29 +727,40 @@ class PeerSession {
     final asked = _joining;
     final operationUuid = _joiningOperation;
     if (asked == null) return;
+    var answer = message;
     final entry = message.fields['shared_operation'];
     if (entry is Map) {
       final membership = membershipFromEntry(entry.cast<String, dynamic>(), learnedFrom: 'peer', unknownToLofiSinceMillis: realNowMillis());
       if (membership == null || membership.uuid.value != operationUuid) return;
       final shared = SharedOperationsRepository(admission.db);
       final held = await shared.get(operationUuid!);
-      if (held?.role == 'owner') return;
-      // A membership that ended, by LoFi never hearing of it among other
-      // ways, is a new one when joined again: kept with its old clock, the
-      // 7-day rule (§6.3) would end it again at the next 404.
-      await shared.put(
-        held == null || held.state != 'shared'
-            ? membership
-            : membership.copyWith(learnedFrom: Value(held.learnedFrom), unknownToLofiSinceMillis: Value(held.unknownToLofiSinceMillis)),
-      );
-      // The request this device filed is its own change, kept to carry up:
-      // until LoFi has it, it stands over LoFi's older word on the row
-      // (§6.6), or a decline LoFi still lists from an earlier request is put
-      // back over it at the next refresh.
-      final own = entry['member'];
-      final deviceTag = admission.db.recordMaker?.call()?.deviceTag;
-      if (own is Map && own['status'] == 'pending' && deviceTag != null && own['deviceTag'] == deviceTag) {
-        await shared.mergeMembers(operationUuid, [own.cast<String, dynamic>()]);
+      if (await _refusalOf(membership, held) case final code?) return _answered(asked, PeerMessage.joinRefused(code));
+      if (held != null && held.state == 'shared' && held.status == 'active' && !held.removed) {
+        // A device already in stays in at its level, and its operator hears
+        // that: what changes either is its own member row, judged by the
+        // writer the row carries (§4.3).
+        answer = PeerMessage.joinedAs({
+          ...entry.cast<String, dynamic>(),
+          'member': {'status': held.status, 'level': held.level},
+        });
+      } else {
+        // A membership that ended, by LoFi never hearing of it among other
+        // ways, is a new one when joined again: kept with its old clock, the
+        // 7-day rule (§6.3) would end it again at the next 404.
+        await shared.put(
+          held == null || held.state != 'shared'
+              ? membership
+              : membership.copyWith(learnedFrom: Value(held.learnedFrom), unknownToLofiSinceMillis: Value(held.unknownToLofiSinceMillis)),
+        );
+        // The request this device filed is its own change, kept to carry up:
+        // until LoFi has it, it stands over LoFi's older word on the row
+        // (§6.6), or a decline LoFi still lists from an earlier request is
+        // put back over it at the next refresh.
+        final own = entry['member'];
+        final deviceTag = admission.db.recordMaker?.call()?.deviceTag;
+        if (own is Map && own['status'] == 'pending' && deviceTag != null && own['deviceTag'] == deviceTag) {
+          await shared.mergeMembers(operationUuid, [own.cast<String, dynamic>()]);
+        }
       }
       // The answering device's own row, taken as the membership is, on its
       // word: judged by its writer, a manager's row LoFi has served fails,
@@ -763,13 +776,36 @@ class PeerSession {
       // still waits to pair, and its operator is asked.
       await _membershipChanged();
     }
+    _answered(asked, answer);
+  }
+
+  /// Hands the caller of [join] waiting on [asked] its [answer].
+  void _answered(Completer<PeerMessage?> asked, PeerMessage answer) {
     // A second join, or the session closing, may have answered this one
     // while the rows were written: that one is the caller's now.
     if (identical(_joining, asked)) {
       _joining = null;
       _joiningOperation = null;
     }
-    if (!asked.isCompleted) asked.complete(message);
+    if (!asked.isCompleted) asked.complete(answer);
+  }
+
+  /// The refusal's code for an answer that gives this device [membership], or
+  /// null when it is taken; [held] is what this device holds already. The
+  /// peer chose the operation it puts on the air, and an ended membership
+  /// takes its log off this device (§6.7): an answer lets this device in, and
+  /// can neither end a sharing nor say whose a held operation is.
+  Future<String?> _refusalOf(SharedOperationsCompanion membership, SharedOperationRow? held) async {
+    if (membership.state.value != 'shared' || membership.removed.value || !const ['pending', 'active'].contains(membership.status.value)) return 'unexpected';
+    final db = admission.db;
+    final uuid = membership.uuid.value;
+    final said = membership.ownerTag.value;
+    final known = await SharedOperationsRepository(db).ownerTagOf(uuid);
+    if (held?.role == 'owner' || localAccountTag != null && (said == localAccountTag || known == localAccountTag)) return 'own_operation';
+    if (known != null) return said == known ? null : 'unexpected';
+    // One held under no sharing is this device's own.
+    final own = held == null && await (db.select(db.operations)..where((o) => o.uuid.equals(uuid))).getSingleOrNull() != null;
+    return own ? 'own_operation' : null;
   }
 
   void _setPeerShare(PeerShare? share) {

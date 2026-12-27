@@ -675,9 +675,15 @@ device and an owner's or manager's device share a peer link, LAN or BLE.
    takes its own row from any peer,
    judged by the writer the row carries (§4.3), so a join does not stall
    when the device it asked leaves the room, and a row passed along by a
-   device of any level still counts. An admitted device gets a
-   `SharedOperations` row from it and is served the operation at its level
-   (§6.6).
+   device of any level still counts. The answer only lets the device in, or
+   leaves it waiting: one that says the sharing ended or the device was
+   removed, or that names another owner than the one the device knows, is
+   dropped, and a device already in keeps its status and level, which only its
+   own row changes. One for an operation the device holds as its own, under no
+   sharing or as its owner, is refused there as `own_operation`, whatever the
+   answer says of its owner, since the answering device chose which operation
+   it put on the air. An admitted device gets a `SharedOperations` row from it
+   and is served the operation at its level (§6.6).
 5. The row travels to the owner's and managers' other devices over peer
    links (§6.6), and up to LoFi from the first of them to sync (§6.3). From
    then on the member's device syncs with LoFi on its own token whenever it
