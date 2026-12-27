@@ -1880,12 +1880,12 @@ class _ListenerCaptureSink implements CaptureSink {
       captures().captureFromListener(listener.id, qso, dedupeKey: dedupeKey, sender: sender);
 
   @override
-  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}}) =>
-      captures().replaceFromListener(listener.id, dedupeKey, qso, following: following);
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}, String? sender}) =>
+      captures().replaceFromListener(listener.id, dedupeKey, qso, following: following, sender: sender);
 
   @override
-  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following = const {}}) =>
-      captures().deleteFromListener(listener.id, dedupeKey, following: following);
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following = const {}, String? sender}) =>
+      captures().deleteFromListener(listener.id, dedupeKey, following: following, sender: sender);
 
   @override
   void status(WatcherDefinition listener, {String? error}) => integrations.setListenerError(listener, error);

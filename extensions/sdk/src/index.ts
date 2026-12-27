@@ -820,14 +820,16 @@ export const host = {
     /// app did when it listened for a protocol you listen to itself: one still waiting
     /// becomes `qso`, and one in a log takes the fields the program changed,
     /// keeping what the operator added since. Resolves false when there is
-    /// none under that key.
+    /// none under that key, and for one that came from another address than
+    /// the message you are handling, unless the operator switched that
+    /// address on: call it from `onmessage`, before you await anything.
     async replace(integrationKey: string, dedupeKey: string, qso: Record<string, JSONValue>): Promise<boolean> {
       return (await hostCallFn()("captureReplace", { integrationKey, dedupeKey, qso })) === true
     },
     /// The program deleted the contact you added under `dedupeKey`, or the
     /// app did when it listened for a protocol you listen to itself: one still waiting
-    /// is dropped, and one in a log is deleted there. Resolves false when
-    /// there is none under that key.
+    /// is dropped, and one in a log is deleted there. Resolves false as
+    /// `replace` does, and is called where it is.
     async delete(integrationKey: string, dedupeKey: string): Promise<boolean> {
       return (await hostCallFn()("captureDelete", { integrationKey, dedupeKey })) === true
     },

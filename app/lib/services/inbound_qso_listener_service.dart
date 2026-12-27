@@ -309,11 +309,11 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// (`host.captures.replace`): one still waiting becomes [qso], and one in a
   /// log takes the fields the program changed, keeping what the operator or
   /// a lookup put there since. False when [source] captured none under that
-  /// key; see [_followed] for [following]. [qso] must pass [captureRefusal]
-  /// first.
-  Future<bool> replaceFromListener(String source, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}}) async {
+  /// key; see [_followed] for [following] and [sender]. [qso] must pass
+  /// [captureRefusal] first.
+  Future<bool> replaceFromListener(String source, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}, String? sender}) async {
     try {
-      final row = await _followed(source, dedupeKey, following);
+      final row = await _followed(source, dedupeKey, following, sender);
       if (row == null) return false;
       final operationUuid = row.addedToOperation;
       if (operationUuid != null && operationUuid != InboundCaptureRepository.dropped) {
@@ -352,10 +352,11 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// The program deleted the contact [source] captured under [dedupeKey]
   /// (`host.captures.delete`): one still waiting is dropped, and one in a log
   /// is deleted there, which the operator can undo. False when [source]
-  /// captured none under that key; see [_followed] for [following].
-  Future<bool> deleteFromListener(String source, String dedupeKey, {Set<String> following = const {}}) async {
+  /// captured none under that key; see [_followed] for [following] and
+  /// [sender].
+  Future<bool> deleteFromListener(String source, String dedupeKey, {Set<String> following = const {}, String? sender}) async {
     try {
-      final row = await _followed(source, dedupeKey, following);
+      final row = await _followed(source, dedupeKey, following, sender);
       if (row == null) return false;
       debugPrint('[inbound-qso] deleted ($source) ${row.qso['their'] is Map ? (row.qso['their'] as Map)['call'] : '?'}');
       // Either way the row stays: a late copy of the contact's first
@@ -378,7 +379,13 @@ class InboundQsoListenerService extends ChangeNotifier {
   /// is adding it to a log has finished: its own, or one the app's own
   /// listener for a program in [following] captured before the extensions
   /// took over, which no one else follows.
-  Future<InboundCaptureRow?> _followed(String source, String dedupeKey, Set<String> following) async {
+  ///
+  /// Only for [sender], the address the edit or delete came from, when the
+  /// contact came from there too, or when the operator has switched it on:
+  /// another computer of the program's own network. A program broadcasts the
+  /// key with the contact, so anyone on the network can name it. A contact
+  /// that came without a sender has none to hold an edit to.
+  Future<InboundCaptureRow?> _followed(String source, String dedupeKey, Set<String> following, String? sender) async {
     // Without the waits, an edit reads the row as still waiting while its
     // add logs the old contact, and a delete drops a row its add then logs.
     await _inFlight[dedupeKey];
@@ -390,7 +397,12 @@ class InboundQsoListenerService extends ChangeNotifier {
     }
     if (row == null) return null;
     final followable = row.source == source || (following.contains(row.source) && const {n1mmSource, wsjtxSource}.contains(row.source));
-    return followable ? row : null;
+    if (!followable) return null;
+    if (row.sender != null && row.sender != sender && (sender == null || addingTo(source, sender) == null)) {
+      debugPrint('[inbound-qso] ignored ($source) a change to $dedupeKey from ${sender ?? 'an unknown sender'}, not ${row.sender}');
+      return null;
+    }
+    return row;
   }
 
   void _log(String source, Map<String, dynamic> qso, {String verb = 'captured'}) {

@@ -246,10 +246,13 @@ Each takes the `key` of one of your own listener integrations, switched on;
 any other call rejects, as does every call on the web build.
 
 ```ts
-const key = message.fields?.id ? `n1mm:${message.fields.id}` : undefined
-await host.captures.add("n1mm", message.qso, { dedupeKey: key, sender: from.address })
-if (key) await host.captures.replace("n1mm", key, message.qso)
-if (key) await host.captures.delete("n1mm", key)
+n1mm.onmessage = (message, from) => {
+  const key = message.fields?.id ? `n1mm:${message.fields.id}` : undefined
+  if (message.type === "contactinfo" && message.qso) void host.captures.add("n1mm", message.qso, { dedupeKey: key, sender: from.address })
+  if (!key) return
+  if (message.type === "contactreplace" && message.qso) void host.captures.replace("n1mm", key, message.qso)
+  if (message.type === "contactdelete") void host.captures.delete("n1mm", key)
+}
 await host.captures.status("n1mm", { error: "port 12060 is taken" })
 ```
 
@@ -268,7 +271,11 @@ await host.captures.status("n1mm", { error: "port 12060 is taken" })
   waiting is changed or dropped, and a late copy of a dropped one is not
   captured again; one already in a log takes the fields the program
   changed, keeping what the operator or a lookup put there since, or is
-  deleted from the log, which the operator can undo.
+  deleted from the log, which the operator can undo. A contact added with a
+  `sender` follows that address alone, and any the operator has switched on
+  for your listener: from another, both resolve false. The app takes the
+  address from the message you are handling, so call them from `onmessage`,
+  before you `await` anything.
 - **`status(integrationKey, { error })`**: `error` shows on the
   listener's row why it cannot hear, and null clears it.
 

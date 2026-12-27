@@ -237,7 +237,11 @@ the operator. A listener is for the whole app, not one operation: declare
   with the program's edits and deletes, by the `dedupeKey` it was added
   under, in the log too once it is there. Yours also follow the contacts
   the app captured when it listened for N1MM and WSJT-X itself, for the
-  protocols your manifest listens to.
+  protocols your manifest listens to. Anyone on the network can read a
+  contact's key off the program's broadcast, so an edit or a delete counts
+  only from the `sender` the contact was added with, or from another the
+  operator has switched on. The app takes the address from the message you
+  are handling: call these from `onmessage`, before you `await` anything.
 - **`host.captures.status(integrationKey, { error })`** says on the row why
   it cannot hear the program, a port another program holds, or null once
   it can. Each `listen` call starts the row afresh. The lights need nothing
