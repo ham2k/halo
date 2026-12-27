@@ -44,34 +44,56 @@ class RestartService {
   /// user's own next launch).
   Future<void> restart() async {
     if (!isSupported) return;
-    final me = pid;
     try {
-      switch (defaultTargetPlatform) {
-        case TargetPlatform.macOS:
-          // resolvedExecutable is <App>.app/Contents/MacOS/<bin>; the bundle is
-          // three directories up. `open -n` forces a fresh instance.
-          final app = File(Platform.resolvedExecutable).parent.parent.parent.path;
-          await Process.start('sh', ['-c', 'while kill -0 $me 2>/dev/null; do sleep 0.1; done; open -n "$app"'], mode: ProcessStartMode.detached);
-        case TargetPlatform.linux:
-          final exe = Platform.resolvedExecutable;
-          await Process.start('sh', ['-c', 'while kill -0 $me 2>/dev/null; do sleep 0.1; done; exec "$exe"'], mode: ProcessStartMode.detached);
-        case TargetPlatform.windows:
-          final exe = Platform.resolvedExecutable;
-          await Process.start('powershell', [
-            '-NoProfile',
-            '-Command',
-            "while (Get-Process -Id $me -ErrorAction SilentlyContinue) "
-                "{ Start-Sleep -Milliseconds 100 }; Start-Process '$exe'",
-          ], mode: ProcessStartMode.detached);
-        default:
-          return;
-      }
+      final exe = Platform.resolvedExecutable;
+      // On macOS that is <App>.app/Contents/MacOS/<bin>, and what is opened is
+      // the bundle, three directories up.
+      final app = defaultTargetPlatform == TargetPlatform.macOS ? File(exe).parent.parent.parent.path : exe;
+      final helper = relauncher(defaultTargetPlatform, me: pid, app: app);
+      await Process.start(helper.program, helper.arguments, environment: helper.environment, mode: ProcessStartMode.detached);
     } catch (e) {
       debugPrint('[restart] could not spawn the relauncher: $e');
       return;
     }
     await quitThroughFramework('restart');
   }
+
+  /// The helper [restart] leaves behind: it waits for process [me] to be gone,
+  /// then starts [app].
+  ///
+  /// [app] is handed over beside the script and never written into it. Whoever
+  /// named its folders chose the text, and a quote there would end the string
+  /// it sat in, or a `$(…)` run as a command. PowerShell gets it as a literal
+  /// path, or a `[` in it would read as the start of a wildcard.
+  @visibleForTesting
+  static ({String program, List<String> arguments, Map<String, String> environment}) relauncher(
+    TargetPlatform platform, {
+    required int me,
+    required String app,
+  }) => switch (platform) {
+    // `open -n` forces a fresh instance.
+    TargetPlatform.macOS => (
+      program: 'sh',
+      arguments: ['-c', 'while kill -0 $me 2>/dev/null; do sleep 0.1; done; exec open -n "\$1"', 'sh', app],
+      environment: const {},
+    ),
+    TargetPlatform.linux => (
+      program: 'sh',
+      arguments: ['-c', 'while kill -0 $me 2>/dev/null; do sleep 0.1; done; exec "\$1"', 'sh', app],
+      environment: const {},
+    ),
+    TargetPlatform.windows => (
+      program: 'powershell',
+      arguments: [
+        '-NoProfile',
+        '-Command',
+        'while (Get-Process -Id $me -ErrorAction SilentlyContinue) '
+            '{ Start-Sleep -Milliseconds 100 }; Invoke-Item -LiteralPath \$env:HAM2K_RELAUNCH',
+      ],
+      environment: {'HAM2K_RELAUNCH': app},
+    ),
+    _ => throw UnsupportedError('no restart on ${platform.name}'),
+  };
 }
 
 /// The app's exit teardown (services/app_exit.dart's shutdownOnExit), which
