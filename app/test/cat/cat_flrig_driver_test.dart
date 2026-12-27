@@ -598,6 +598,20 @@ void main() {
       });
     });
 
+    test('an answer naming more than flrig would ever send is dropped, not waited for', () {
+      // Waited for, everything that arrives is kept, and decoded again on
+      // every chunk, until that much of it has come.
+      final sink = _FakeSink();
+      final session = _stateOnlySession(sink);
+      session.startUpdates();
+      for (final length in ['${1 << 40}', '9' * 30]) {
+        final asked = sink.sent.length;
+        session.feed('HTTP/1.1 200 OK\r\nContent-length: $length\r\n\r\n');
+        expect(sink.sent, hasLength(asked + 1), reason: 'the next ask waits on an answer of $length bytes');
+      }
+      session.teardown();
+    });
+
     test('an answered cycle is followed by the next ask, never a pile-up', () {
       // However many poll ticks elapse unanswered, exactly one question
       // may ride the wire — flrig drops the rest, so sending them only

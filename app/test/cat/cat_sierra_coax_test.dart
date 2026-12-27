@@ -284,6 +284,14 @@ void main() {
       final framer = LineFramer();
       expect(framer.add(Uint8List.fromList(utf8.encode('R1|0|info\r\n\n'))), ['R1|0|info', '']);
     });
+
+    test('a line that never ends is dropped rather than kept', () {
+      // Whatever answers at a device's address may send bytes with no line
+      // end for as long as it likes, and nothing before the driver stops
+      // them: kept, they fill the app's memory.
+      final framer = LineFramer()..add(Uint8List(LineFramer.maxResidual + 1)..fillRange(0, LineFramer.maxResidual + 1, 0x41));
+      expect(framer.add(Uint8List.fromList(utf8.encode('\nR1|0|info\n'))), ['', 'R1|0|info']);
+    });
   });
 
   group('session', () {

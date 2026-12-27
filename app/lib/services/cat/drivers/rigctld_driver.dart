@@ -48,6 +48,7 @@ import '../driver.dart';
 import '../equipment.dart';
 import 'cw_send_queue.dart';
 import 'keyer_config.dart';
+import 'line_framer.dart';
 import 'poll_config.dart';
 import 'telemetry_config.dart';
 import 'voice_activity_tracker.dart';
@@ -419,6 +420,7 @@ class RigctldSession
         _residual.add(byte);
       }
     }
+    if (_residual.length > LineFramer.maxResidual) _residual.clear();
   }
 
   /// The lines that answer the STATE poll — and so the only ones that defer

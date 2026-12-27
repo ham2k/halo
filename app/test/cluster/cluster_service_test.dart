@@ -280,6 +280,14 @@ void main() {
       expect(decoder.add(latin1.encode('in: ')), isEmpty);
       expect(decoder.partial, 'login: ');
     });
+
+    test('a line that never ends is dropped rather than kept', () {
+      // A prompt has no line end either, so what waits is kept, and read
+      // again on every read: a node that only ever sends more of it would
+      // fill the app's memory.
+      final decoder = ClusterLineDecoder()..add(latin1.encode('x' * (64 * 1024 + 1)));
+      expect(decoder.partial, isEmpty);
+    });
   });
 
   test('logs in as the operator, at the prompt rather than at a banner line naming the callsign', () async {

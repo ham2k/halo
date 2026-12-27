@@ -197,6 +197,13 @@ void main() {
       // assembled from two different sessions.
       expect(framer.add('50000;'), isEmpty);
     });
+
+    test('a command that never ends is dropped rather than kept', () {
+      // Over the network the other end may send for as long as it likes
+      // without a `;`, and every read splits all that is kept again.
+      final framer = AsciiCatFramer()..add('F' * (64 * 1024 + 1));
+      expect(framer.add('FA014250000;'), [const AsciiCatCommand('FA', '014250000')]);
+    });
   });
 
   group('the session', () {

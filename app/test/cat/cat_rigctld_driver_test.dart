@@ -17,6 +17,7 @@ import 'package:ham2k_logger/services/cat/adaptive_poller.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/telemetry_poller.dart';
 import 'package:ham2k_logger/services/cat/drivers/cw_send_queue.dart';
+import 'package:ham2k_logger/services/cat/drivers/line_framer.dart';
 import 'package:ham2k_logger/services/cat/drivers/rigctld_driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/voice_activity_tracker.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
@@ -149,6 +150,14 @@ void main() {
       expect(sink.readings, isEmpty);
       session.feed('cy: 7074000\r\nRPRT 0\n');
       expect(sink.readings, [const VfoReading(freqKHz: 7074)]);
+    });
+
+    test('a line that never ends is dropped rather than kept', () {
+      final sink = _FakeSink();
+      _stateOnlySession(sink)
+        ..feed('x' * (LineFramer.maxResidual + 1))
+        ..feed('Frequency: 14250000\nRPRT 0\n');
+      expect(sink.readings, [const VfoReading(freqKHz: 14250)]);
     });
 
     test('a level reads from the bare value after its get_level header', () {

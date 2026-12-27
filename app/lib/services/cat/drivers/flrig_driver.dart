@@ -190,6 +190,9 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
   /// peer isn't speaking HTTP at all.
   static const _maxUnframedBytes = 8192;
 
+  /// Far past any real answer, a list of modes included.
+  static const _maxBodyBytes = 1 << 20;
+
   /// The cadence the poller has settled on — for tests, which otherwise
   /// could only infer it from timing.
   Duration get pollInterval => _poller.interval;
@@ -321,12 +324,14 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
         return;
       }
       final lengthMatch = RegExp(r'^content-length:\s*(\d+)', caseSensitive: false, multiLine: true).firstMatch(text.substring(0, headerEnd));
-      // A response with no length can never be completed reliably; drop
-      // the connection's worth of buffer rather than guess. Pumping here
+      // A response with no length can never be completed reliably, and one
+      // that names more than flrig would send may never be; drop the
+      // connection's worth of buffer rather than guess. Pumping here
       // can collide with that response's still-inbound body — flrig then
       // drops the pumped request — which costs one answer, re-asked by
       // the next poll.
-      if (lengthMatch == null) {
+      final bodyLength = int.tryParse(lengthMatch?.group(1) ?? '');
+      if (bodyLength == null || bodyLength > _maxBodyBytes) {
         _buffer.clear();
         _answerRaw(const []);
         _outstanding = null;
@@ -334,7 +339,6 @@ class FlrigSession implements ReadBackSession, SplitRefusingSession, PttSession,
         return;
       }
       final bodyStart = headerEnd + 4;
-      final bodyLength = int.parse(lengthMatch.group(1)!);
       if (_buffer.length < bodyStart + bodyLength) return;
       final body = _buffer.sublist(bodyStart, bodyStart + bodyLength);
       _answerRaw(body);

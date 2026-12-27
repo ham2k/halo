@@ -19,6 +19,10 @@ import 'pattern_cost.dart';
 class ClusterLineDecoder {
   final _pending = StringBuffer();
 
+  /// Far past any real line; reached only when the node never ends one, and
+  /// holding what it sends would only grow.
+  static const _maxPending = 64 * 1024;
+
   /// Telnet command state carried across chunks: an `IAC` at the very end
   /// of one read is the first byte of a command finished in the next.
   _Iac _iac = _Iac.none;
@@ -57,7 +61,10 @@ class ClusterLineDecoder {
     _pending.write(text);
     final all = _pending.toString();
     final cut = all.lastIndexOf('\n');
-    if (cut < 0) return const [];
+    if (cut < 0) {
+      if (all.length > _maxPending) _pending.clear();
+      return const [];
+    }
     _pending
       ..clear()
       ..write(all.substring(cut + 1));

@@ -50,6 +50,10 @@ class AsciiCatCommand {
 abstract class SemicolonCatFramer {
   String _residual = '';
 
+  /// Far past any real command; reached only when the peer never ends one,
+  /// and holding what it sends would only grow.
+  static const _maxResidual = 64 * 1024;
+
   /// Decodes one complete frame, including its terminating semicolon.
   AsciiCatCommand? parseCommand(String frame);
 
@@ -62,6 +66,7 @@ abstract class SemicolonCatFramer {
     final (text, tail) = prepareInput(_residual + incoming);
     final parts = text.split(';');
     _residual = parts.removeLast() + tail;
+    if (_residual.length > _maxResidual) _residual = '';
     return [for (final part in parts) ?parseCommand('$part;')];
   }
 
