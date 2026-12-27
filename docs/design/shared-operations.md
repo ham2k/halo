@@ -977,8 +977,13 @@ member list, and **one of the owner's devices**:
 | records it has never held, when the peer has a row in X at any status, or is one of the owner's devices; changes, when the peer is one of the owner's devices or an active member | the peer is one of the owner's devices, or an active member |
 
 On a member's device, both columns also need its own row in X to be active.
-One that is not, removed, departed or ended, still sends what LoFi lacks
-(§6.7) and takes nothing. On **any device the owner is signed in to**, a
+One that is not, removed, departed or ended, still sends the contacts LoFi
+has never held (§6.7), and nothing else, and takes nothing. After an end, the
+**owner's devices** serve X to no member, but still take contacts they have
+never held from a peer that has a row in X and says it carries X; they take
+no edit, no deletion, no contact marked `held`, no operation record and no member row, since any
+of those would go up through the owner's account and override the end. Such a
+row alone admits nobody, or every past member would be let in for good. On **any device the owner is signed in to**, a
 peer holding records of an operation whose `sharing.ownerTag` is this
 account's is taken from, with no row needed, for records this device has
 never held; changes are still held to their maker's level. That is how a
@@ -1001,6 +1006,8 @@ row's writer. Not now keeps nothing: the next meeting asks again.
 A device that holds no row of the operation cannot tell that its sharing
 has ended, so it recovers an ended operation's log too: the log is the
 owner's own.
+A device recovering asks for the log whole (`whole` on its `catchUp`), and
+gets it, the operation included, even from a device that is out of X.
 Once the log has arrived, the device holds the operation as its owner, as
 it does any shared operation of the account's that reaches it, and carries
 it up. That ends the recovery: from then on a peer counts for the operation
@@ -1520,7 +1527,8 @@ LoFi first, since HaLo has nothing to call until it exists.
    maker's level; clean merges on a member's device; then, in v5, carrying
    every shared operation a device holds and relaying through the outbox;
    in v6, the ring; in v7, an account's group; in v8, guests and groups of
-   devices with no account in place of per-pair pairing; and
+   devices with no account in place of per-pair pairing; then a device out
+   of the operation handing over the contacts LoFi lacks; and
    resource rows (§6.9); the same tie rule as LoFi (§6.4)
    ([peer-network.md](peer-network.md) §5).**
 8. **HaLo — end, removal, and the purge that waits for LoFi.**

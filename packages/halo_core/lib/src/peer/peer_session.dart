@@ -97,6 +97,8 @@ import 'peer_protocol.dart';
 import 'peer_guests.dart';
 import 'peer_outbox.dart';
 
+part 'peer_session_serving.dart';
+
 enum PeerSessionState {
   /// `hello` sent, the peer's not yet received or not yet acted on.
   handshaking,
@@ -221,6 +223,10 @@ class PeerSession {
   /// already been told.
   final void Function(PeerSession session)? onGroupsChanged;
 
+  /// The peer has taken [contacts], which LoFi has never held, from this
+  /// device, which is out of the operation (shared-operations.md §6.7).
+  final void Function(PeerSession session, String operationUuid, Set<String> contacts)? onTaken;
+
   /// Failed attempts at each batch, shared with the sessions a reconnect
   /// makes; one of its own counts none past this session, and never skips.
   final PeerApplyFailures applyFailures;
@@ -255,6 +261,7 @@ class PeerSession {
     this.onRecordsSkipped,
     this.onMerged,
     this.onGroupsChanged,
+    this.onTaken,
     PeerApplyFailures? applyFailures,
     this.log,
   }) : applyFailures = applyFailures ?? PeerApplyFailures(),
@@ -359,6 +366,13 @@ class PeerSession {
   /// An optimization only: it saves resending, but the peer's own cursor is
   /// what decides correctness after a reconnect.
   final Map<String, int> _lastSentSeq = {};
+
+  /// As [_lastSentSeq], for what this device hands over while out of an
+  /// operation. Apart from it, since a hand-off leaves out most of the log.
+  final Map<String, int> _handedSeq = {};
+
+  /// The operations the peer asked for whole, to recover them.
+  final Set<String> _wholeLogs = {};
 
   StreamSubscription<List<int>>? _subscription;
   StreamSubscription<Set<TableUpdate>>? _membershipChanges;
@@ -880,6 +894,10 @@ class PeerSession {
     for (final pending in _receiving.keys.toList()) {
       if (!_carriesLogs || (await _access(pending)).intake == null) _stopReceiving(pending);
     }
+    // Let back in: the peer is owed what the hand-off left out.
+    for (final operationUuid in _handedSeq.keys.toList()) {
+      if (!(await _access(operationUuid)).handOff) await _sendBatchAfter(operationUuid);
+    }
     await _syncStateChanged();
   }
 
@@ -929,7 +947,7 @@ class PeerSession {
     final shared = SharedOperationsRepository(admission.db);
     if (await shared.get(operationUuid) == null) return;
     final access = await _access(operationUuid);
-    if (!access.serve && access.intake == null) return;
+    if (access.ended || (!access.serve && access.intake == null)) return;
     final decides = await admission.decidesFor(peer, operationUuid, localAccountTag: localAccountTag);
     final rows = [for (final row in await shared.members(operationUuid)) decides || memberGrants(row) ? row : _withoutSelfReport(row)];
     if (rows.isEmpty) return;
@@ -986,6 +1004,7 @@ class PeerSession {
     if (_peer == null || operationUuid == null) return;
     final shared = SharedOperationsRepository(admission.db);
     final access = await _access(operationUuid, offered: offered);
+    if (access.ended) return;
     if (access.serve || access.intake != null) {
       if (await shared.get(operationUuid) != null || await shared.recovering(operationUuid, localAccountTag)) {
         await shared.mergeMembers(operationUuid, message.memberRows);
@@ -1157,7 +1176,9 @@ class PeerSession {
       if (!_receiving.containsKey(operationUuid)) continue;
       _catchingUp = operationUuid;
       final since = await cursors.lastAppliedSeq(_peer!.deviceId, operationUuid);
-      _send(PeerMessage.catchUp(operationUuid, since));
+      // Recovered from a device that is out of it, the log would otherwise
+      // come without its operation (§6.6).
+      _send(PeerMessage.catchUp(operationUuid, since, whole: (await _access(operationUuid)).recovery));
     }
   }
 
@@ -1208,70 +1229,6 @@ class PeerSession {
     _setState(busy ? PeerSessionState.syncing : PeerSessionState.live);
   }
 
-  /// The peer wants this device's outbox for an operation from `sinceSeq` on.
-  Future<void> _onCatchUp(PeerMessage message) async {
-    // Established, not merely trusted by this side: a peer that sends its
-    // hello and never its `trusted` is in no peer list, so nothing on screen
-    // would show the log being read.
-    if (!_carriesLogs) return;
-    final operationUuid = message.operationUuid;
-    if (operationUuid == null) return;
-    // Only what this side carries is served. A peer asking for anything else
-    // — stale, confused, or probing — is answered with nothing, a last empty
-    // batch: it asks for one operation at a time, and silence would hold up
-    // every one after this. Its own _syncStateChanged asks again when this
-    // side next says it carries it.
-    if (!_served.contains(operationUuid)) {
-      _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
-      return;
-    }
-    final sinceSeq = message.intSinceSeq ?? 0;
-    _lastSentSeq[operationUuid] = sinceSeq;
-    // Somebody is listening: from here on, local writes push live to them,
-    // whether or not they share anything back.
-    _serving[operationUuid] = true;
-    _refreshSyncState();
-    await _sendBatchAfter(operationUuid, sinceSeq);
-  }
-
-  Future<void> _sendBatchAfter(String operationUuid, int sinceSeq) async {
-    // Asked again for each batch: a peer removed mid-session stops here,
-    // with an empty last batch, or its request would read as one in train
-    // for as long as the link lives.
-    if (!(await _access(operationUuid)).serve) {
-      _serving.remove(operationUuid);
-      _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
-      _refreshSyncState();
-      return;
-    }
-    final rows = await outbox.eventsSince(operationUuid, sinceSeq, limit: batchLimit);
-    if (rows.isEmpty) {
-      _send(PeerMessage.eventsBatch(operationUuid, const [], hasMore: false));
-      _setBusy(_serving, operationUuid, false);
-      return;
-    }
-    final decoded = [for (final row in rows) (row, _decodeRow(row.data))];
-    final held = {
-      ...await operations.heldByLofi([
-        for (final (row, data) in decoded)
-          if (row.kind == PeerEventKind.operation) ?data['uuid'] as String?,
-      ]),
-      ...await qsos.heldByLofi([
-        for (final (row, data) in decoded)
-          if (row.kind == PeerEventKind.qso) ?data['uuid'] as String?,
-      ]),
-    };
-    final payload = [for (final (row, data) in decoded) PeerEventPayload(seq: row.seq, kind: row.kind, data: data, held: held.contains(data['uuid'])).toJson()];
-    final lastSeq = rows.last.seq;
-    if (lastSeq > (_lastSentSeq[operationUuid] ?? 0)) _lastSentSeq[operationUuid] = lastSeq;
-    // `hasMore` is honest about the batch limit, not about whether the peer
-    // has caught up with a log still being written: a full batch means ask
-    // again, and the peer does exactly that on ack.
-    final hasMore = rows.length >= batchLimit;
-    _send(PeerMessage.eventsBatch(operationUuid, payload, hasMore: hasMore));
-    _setBusy(_serving, operationUuid, hasMore);
-  }
-
   /// Sets [operationUuid]'s flag in [direction] while it is still there: a
   /// batch that finishes after its operation was dropped must not bring it
   /// back.
@@ -1302,7 +1259,8 @@ class PeerSession {
     // the request takes nothing more. Without advancing the cursor, so what
     // is dropped is asked for again from it if the peer is admitted again
     // (_membershipChanged).
-    final intake = (await _access(operationUuid)).intake;
+    final access = await _access(operationUuid);
+    final intake = access.intake;
     if (intake == null) {
       await _received(operationUuid, false);
       return;
@@ -1320,6 +1278,9 @@ class PeerSession {
     for (final event in events) {
       if (event.seq > highestSeq) highestSeq = event.seq;
       if (event.held && event.data['uuid'] is String) held.add(event.data['uuid'] as String);
+      // After an end only a contact nobody else may hold is taken: a deletion
+      // or an edit of one LoFi holds would go up as the owner's own.
+      if (access.ended && (event.kind != PeerEventKind.qso || event.held || event.data['deleted'] == true)) continue;
       // Admission was for this operation alone: a peer let in by its member
       // list may write nothing of any other, which on the owner's device
       // would go up through the owner's account.
@@ -1364,7 +1325,7 @@ class PeerSession {
         return;
       }
       try {
-        await cursors.advanceTo(deviceId, operationUuid, highestSeq);
+        if (!message.handOff) await cursors.advanceTo(deviceId, operationUuid, highestSeq);
       } catch (e) {
         log?.call('apply failed, dropping the session so catch-up can retry: $e');
         await _finish(PeerSessionState.closed);
@@ -1375,15 +1336,17 @@ class PeerSession {
         log?.call('apply kept failing; skipped ${skipped.length} record(s) so the rest can arrive');
         onRecordsSkipped?.call(this, skipped);
       }
-      _send(PeerMessage.ack(operationUuid, highestSeq));
+      _send(PeerMessage.ack(operationUuid, highestSeq, handOff: message.handOff));
       await _received(operationUuid, message.hasMore);
       onMerged?.call(this);
       return;
     }
     applyFailures.cleared(_peer!.deviceId, operationUuid);
 
-    await cursors.advanceTo(_peer!.deviceId, operationUuid, highestSeq);
-    _send(PeerMessage.ack(operationUuid, highestSeq));
+    // A hand-off leaves out most of the log: the cursor moved past what was
+    // left out would never ask for it once the peer is let back in.
+    if (!message.handOff) await cursors.advanceTo(_peer!.deviceId, operationUuid, highestSeq);
+    _send(PeerMessage.ack(operationUuid, highestSeq, handOff: message.handOff));
     await _received(operationUuid, message.hasMore);
     onMerged?.call(this);
   }
@@ -1406,29 +1369,6 @@ class PeerSession {
       }
     }
     return skipped;
-  }
-
-  Future<void> _onAck(PeerMessage message) async {
-    if (!_carriesLogs) return;
-    final operationUuid = message.operationUuid;
-    if (operationUuid == null || !_serving.containsKey(operationUuid)) return;
-    final seq = message.intSeq ?? 0;
-    if (seq > (_lastSentSeq[operationUuid] ?? 0)) _lastSentSeq[operationUuid] = seq;
-    // Whatever the peer just acked may not have been everything — either the
-    // batch hit its limit, or local writes landed while it was in flight.
-    await _sendBatchAfter(operationUuid, seq);
-  }
-
-  Future<void> _pushLocal() async {
-    if (!_carriesLogs || _closed) return;
-    // Gated on the PEER having asked for each operation, not on what it
-    // carries back: the device a peer is pulling FROM sees that peer
-    // carrying nothing, and gating on that would hand it the backlog once
-    // and then never another QSO until the link dropped.
-    for (final operationUuid in _serving.keys.toList()) {
-      if (_closed) return;
-      await _sendBatchAfter(operationUuid, _lastSentSeq[operationUuid] ?? 0);
-    }
   }
 
   Future<void> _refuse(String reason) async {

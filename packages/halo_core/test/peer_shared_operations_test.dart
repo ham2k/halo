@@ -45,6 +45,7 @@ class _Device {
 
   final ephemeral = <PeerMessage>[];
   final states = <PeerSessionState>[];
+  final taken = <String>{};
 
   PeerSession session(
     PeerLink link,
@@ -53,6 +54,7 @@ class _Device {
     PeerShare? share,
     PeerJoinLimit? joinLimit,
     void Function(PeerSession session, String operationUuid, String? title)? onRecoveryOffered,
+    int batchLimit = PeerSession.defaultBatchLimit,
   }) => PeerSession(
     link: link,
     localDeviceId: deviceId,
@@ -71,6 +73,8 @@ class _Device {
     onEphemeral: (_, message) => ephemeral.add(message),
     onChanged: (session) => states.add(session.state),
     onRecoveryOffered: onRecoveryOffered,
+    onTaken: (_, _, contacts) => taken.addAll(contacts),
+    batchLimit: batchLimit,
   );
 
   /// This device's row for [uuid]: the owner's, or a member's at [level].
@@ -266,15 +270,201 @@ void main() {
       expect(await contact(member, 'pushed'), isNull);
     });
 
-    test("once the owner ends the sharing, its devices neither serve members nor take from them", () async {
-      // The operation is an ordinary one of the owner's again (§6.7): taken
-      // here, a member's late edits would go up through the owner's account
-      // and override the end.
-      await owner.shared.patch(op, const SharedOperationsCompanion(state: Value('ended')));
-      final (session, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
-      expect(session.admitted, isFalse);
-      await feed(links, [('qso', _contact('late', op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice))]);
-      expect(await contact(owner, 'late'), isNull);
+    group('a device out of the operation', () {
+      /// [uuid] logged on the member's device, held by LoFi or not.
+      Future<void> logged(String uuid, {bool held = false}) async {
+        await member.qsos.mergeFromPeer([_contact(uuid, op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
+        if (held) await (member.db.update(member.db.qsos)..where((q) => q.uuid.equals(uuid))).write(const QsosCompanion(synced: Value(true)));
+        await member.outbox.scanNow();
+      }
+
+      setUp(() => member.outbox.carried = {op});
+
+      test('hands over only the contacts LoFi has never held', () async {
+        // The rest of the log reaches the room from LoFi or from those still
+        // in it, and an edit or a deletion made here would be refused.
+        await logged('on-lofi', held: true);
+        await logged('lacking');
+        await logged('deleted');
+        await member.qsos.softDelete((await contact(member, 'deleted'))!);
+        await member.outbox.scanNow();
+        await member.holds(op, role: 'member', removed: true);
+        expect(await member.shared.handingOff(), {
+          op: {'lacking'},
+        });
+
+        final (_, links) = await handDriven(member, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+        links.b.send(PeerMessage.catchUp(op, 0).encode());
+        await settle();
+        expect(served(links).map((e) => (e.kind, e.data['uuid'])), [('qso', 'lacking')]);
+
+        expect(member.taken, isEmpty, reason: 'sent is not taken');
+        // Written, and not in the outbox yet: the ack says nothing of it.
+        await member.qsos.mergeFromPeer([_contact('unscanned', op, call: 'K1ABC', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
+        links.b.send(PeerMessage.ack(op, served(links).single.seq, handOff: true).encode());
+        await settle();
+        expect(member.taken, {'lacking'});
+      });
+
+      test('let back in over the same link, sends what the hand-off left out', () async {
+        // The hand-off skips most of the log: gone on from where it ended,
+        // the peer would never get the rest from this device.
+        await logged('on-lofi', held: true);
+        await logged('lacking');
+        await member.holds(op, role: 'member', status: 'left');
+        final (_, links) = await handDriven(member, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+        links.b.send(PeerMessage.catchUp(op, 0).encode());
+        await settle();
+        final handed = served(links).single;
+
+        await member.holds(op, role: 'member');
+        await settle();
+        // The ack that was still crossing answers nothing sent since: an
+        // empty batch in reply would end the catch-up under way.
+        final batches = links.a.sent.where((m) => m.type == PeerMessageType.events).length;
+        links.b.send(PeerMessage.ack(op, handed.seq, handOff: true).encode());
+        await settle();
+        expect(links.a.sent.where((m) => m.type == PeerMessageType.events), hasLength(batches));
+        expect(served(links).skip(1).map((e) => e.data['uuid']), containsAll(['on-lofi', 'lacking']));
+      });
+
+      test('to a peer recovering the operation, sends the whole log and the operation with it', () async {
+        await logged('on-lofi', held: true);
+        await logged('lacking');
+        await member.holds(op, role: 'member', removed: true);
+        final (_, links) = await handDriven(member, deviceTag: _ownerDevice, accountTag: _ownerAccount);
+        links.b.send(PeerMessage.catchUp(op, 0, whole: true).encode());
+        await settle();
+        expect(served(links).map((e) => e.data['uuid']), unorderedEquals([op, 'on-lofi', 'lacking']));
+      });
+
+      test('passes over a full batch LoFi already holds to what follows it', () async {
+        // Filtered after the limit, that batch would go out empty and never
+        // be acked, and the contact after it would never be asked for.
+        for (var i = 0; i < 5; i++) {
+          await logged('on-lofi-$i', held: true);
+        }
+        await logged('lacking');
+        await member.holds(op, role: 'member', removed: true);
+        final links = MemoryLinkPair();
+        links.b.inbound.listen((_) {});
+        await member.session(links.a, op, batchLimit: 2).start();
+        links.b.send(PeerMessage.hello(deviceId: 'peer', deviceName: 'Peer', operationUuid: op, accountTag: _ownerAccount, deviceTag: _ownerDevice).encode());
+        await settle();
+        links.b.send(PeerMessage.catchUp(op, 0).encode());
+        await settle();
+        expect(served(links).map((e) => e.data['uuid']), ['lacking']);
+      });
+
+      test('has nothing to hand over once LoFi holds it all', () async {
+        await logged('on-lofi', held: true);
+        await member.holds(op, role: 'member', removed: true);
+        expect(await member.shared.handingOff(), isEmpty);
+      });
+
+      test('still in the operation, it is not handing off', () async {
+        await logged('lacking');
+        expect(await member.shared.handingOff(), isEmpty);
+      });
+    });
+
+    test('a hand-off moves no cursor, and its ack says it was one', () async {
+      // Moved past what the hand-off left out, the cursor would never ask
+      // for it once the peer is let back in.
+      final (_, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
+      links.b.send(
+        PeerMessage.eventsBatch(
+          op,
+          [
+            PeerEventPayload(
+              seq: 101,
+              kind: 'qso',
+              data: _contact('a', op, call: 'W1AW', at: 100, createdBy: _memberDevice, dev: _memberDevice),
+            ).toJson(),
+          ],
+          hasMore: false,
+          handOff: true,
+        ).encode(),
+      );
+      await settle();
+      expect(await contact(owner, 'a'), isNotNull);
+      expect(await owner.cursors.lastAppliedSeq('peer', op), 0);
+      expect(links.a.sent.where((m) => m.type == PeerMessageType.ack).map((m) => (m.intSeq, m.handOff)), [(101, true)]);
+    });
+
+    group('once the owner ends the sharing', () {
+      setUp(() => owner.shared.patch(op, const SharedOperationsCompanion(state: Value('ended'))));
+
+      test("its devices take a member's contacts they have never held, and none of its changes", () async {
+        // The operation is an ordinary one of the owner's again (§6.7): a
+        // late edit taken here would go up through the owner's account and
+        // override the end, but a contact nobody else holds would be lost.
+        await owner.qsos.mergeFromPeer([_contact('known', op, call: 'K1ABC', at: 100, createdBy: _memberDevice, dev: _memberDevice)]);
+        final before = (await owner.operations.get(op))!.data;
+        final rows = await owner.shared.members(op);
+        final (_, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
+        links.b.send(PeerMessage.catchUp(op, 0).encode());
+        links.b.send(
+          PeerMessage.members(op, [
+            // Claims the owner made it, which any peer can.
+            memberChange(
+              {'deviceTag': _otherDevice},
+              {'status': 'active', 'level': 'manage'},
+              writer: {'dev': _ownerDevice, 'level': 'owner', 'acct': _ownerAccount},
+              atMillis: 300,
+            ),
+          ], ownerTag: _ownerAccount).encode(),
+        );
+        await settle();
+        expectDeclined(links);
+        expect(await owner.shared.members(op), rows, reason: 'no member row changes after an end');
+        expect(links.a.sent.where((m) => m.type == PeerMessageType.members), isEmpty);
+
+        await feed(links, [
+          ('operation', {...before, 'uuid': op, 'stationCall': 'N0PE', 'updatedAtMillis': 1 << 50}),
+          ('qso', _contact('late', op, call: 'W1AW', at: 200, createdBy: _memberDevice, dev: _memberDevice)),
+          ('qso', _contact('known', op, call: 'K1XYZ', at: 200, createdBy: _memberDevice, dev: _memberDevice)),
+        ]);
+        expect((await contact(owner, 'late'))?.theirCall, 'W1AW');
+        expect((await contact(owner, 'known'))?.theirCall, 'K1ABC');
+        expect((await owner.operations.get(op))!.data['stationCall'], 'K1HQ');
+      });
+
+      test("a deletion, or a contact LoFi holds, is not taken even where its devices never held the contact", () async {
+        // Stored, either would go up as the owner's own: a member's late
+        // deletion would delete the contact on LoFi, after the end.
+        final (_, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: _memberAccount);
+        await feed(
+          links,
+          [
+            ('qso', {..._contact('gone', op, call: 'W1AW', at: 200, createdBy: _memberDevice, dev: _memberDevice), 'deleted': true}),
+            ('qso', _contact('on-lofi', op, call: 'K1ABC', at: 200, createdBy: _memberDevice, dev: _memberDevice)),
+            ('qso', _contact('late', op, call: 'K1XYZ', at: 200, createdBy: _memberDevice, dev: _memberDevice)),
+          ],
+          held: {'on-lofi'},
+        );
+        expect([for (final row in await owner.db.select(owner.db.qsos).get()) row.uuid], ['late']);
+      });
+
+      test('a past member that does not carry the operation waits to pair, as any stranger', () async {
+        // Its row is kept for good: admitted by it alone, everyone ever in a
+        // shared operation would be let in from then on.
+        final links = MemoryLinkPair();
+        links.b.inbound.listen((_) {});
+        final session = owner.session(links.a, op);
+        await session.start();
+        links.b.send(PeerMessage.hello(deviceId: 'peer', deviceName: 'Peer', accountTag: _memberAccount, deviceTag: _memberDevice).encode());
+        await settle();
+        expect(session.admitted, isFalse);
+        expect(session.state, PeerSessionState.needsPairing);
+      });
+
+      test('a device never in the operation hands over nothing', () async {
+        final (session, links) = await handDriven(owner, deviceTag: _otherDevice, accountTag: _strangerAccount);
+        expect(session.admitted, isFalse);
+        await feed(links, [('qso', _contact('late', op, call: 'W1AW', at: 100, createdBy: _otherDevice, dev: _otherDevice))]);
+        expect(await contact(owner, 'late'), isNull);
+      });
     });
 
     test('a member approved while the session is up is admitted then, with no pairing prompt left standing', () async {
@@ -932,6 +1122,17 @@ void main() {
       await settle();
       return (session, links);
     }
+
+    test('from a member that is out by now, brings the operation with its contacts', () async {
+      // Contacts alone would hang on an operation the replacement never got,
+      // listed nowhere, and the recovery would never end.
+      await member.holds(op, role: 'member', status: 'left');
+      await meet();
+      await replacement.shared.confirmRecovery(op, _ownerAccount);
+      await settle();
+      expect(await contact(replacement, 'logged-here'), isNotNull);
+      expect(await replacement.operations.get(op), isNotNull);
+    });
 
     test('it asks its operator before it takes anything, and not to pair', () async {
       final session = await meet();

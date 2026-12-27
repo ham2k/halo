@@ -29,8 +29,46 @@ class _Roster {
   final bool keeper;
 }
 
+/// A shared operation this device is out of, holding contacts LoFi never
+/// had, which it hands to one of the operation's devices (§5).
+class _HandOff {
+  _HandOff(this.uuid);
+
+  final String uuid;
+  String? ownerTag;
+
+  /// The device tags that may take them: the operation's active members.
+  /// Empty once the sharing ended, when only the owner's devices still do.
+  Set<String> active = const {};
+
+  /// The contacts LoFi has never held, and those of them a device that
+  /// counts has taken.
+  Set<String> lacking = const {};
+  final Set<String> taken = {};
+
+  bool get done => taken.containsAll(lacking);
+
+  /// Whether what [peer] took is on its way to LoFi: it is still in.
+  bool counts(PeerHello? peer) => active.contains(peer?.deviceTag) || (ownerTag != null && peer?.accountTag == ownerTag);
+
+  /// Devices passed over for the next until every one has been, and when
+  /// each was first linked for this or last took a contact, on the real
+  /// clock (docs/design/time.md §1). Kept across links: a device that takes
+  /// nothing and keeps dropping its link would otherwise start afresh on
+  /// each and never be passed over.
+  final Set<String> passed = {};
+  final Map<String, int> since = {};
+}
+
 class _PeerRings {
   List<_Roster> rosters = const [];
+
+  /// By operation uuid.
+  final Map<String, _HandOff> handOffs = {};
+
+  /// The account each device's last hello named: no beacon says it, and a
+  /// hand-off knows an owner's device by nothing else once the link drops.
+  final Map<String, String?> accounts = {};
 
   /// Since when each link this device dialled has gone unwanted, on the
   /// real clock (docs/design/time.md §1), by the peer's id.
@@ -48,6 +86,31 @@ typedef _KnownDevice = ({String? tag, String? account, Set<String> carries, Stri
 typedef _RingPlan = ({Set<String> placed, Set<String> wanted});
 
 extension _PeerRingLinks on PeerService {
+  /// What this device carries: every shared operation it holds, open or
+  /// not, those it still hands contacts over from, and the [open] one
+  /// (peer-network.md §5).
+  Future<Set<String>> _carriedWith(String? open) async {
+    final repository = SharedOperationsRepository(db);
+    return {...await repository.carried(), ...(await repository.handingOff()).keys, ?open};
+  }
+
+  /// [peer] said hello: its wait to be passed over starts here, not at the
+  /// next beacon tick, which a link that drops at once is never up for.
+  void _handOffHeard(PeerHello peer) {
+    _rings.accounts[peer.deviceId] = peer.accountTag;
+    for (final handOff in _rings.handOffs.values) {
+      if (handOff.counts(peer)) handOff.since.putIfAbsent(peer.deviceId, realNowMillis);
+    }
+  }
+
+  void _onTaken(PeerSession session, String operationUuid, Set<String> contacts) {
+    final handOff = _rings.handOffs[operationUuid];
+    if (handOff == null || !handOff.counts(session.peer) || handOff.taken.containsAll(contacts)) return;
+    handOff.taken.addAll(contacts);
+    handOff.since[session.peer!.deviceId] = realNowMillis();
+    if (handOff.done) debugPrint('[peer] handed over what LoFi lacks of $operationUuid');
+  }
+
   /// Reads the member rows of every carried shared operation, then dials
   /// any ring neighbour that is not linked and not already being dialled.
   Future<void> _refreshRings() async {
@@ -70,6 +133,21 @@ extension _PeerRingLinks on PeerService {
         }
         final keeper = row.role == 'owner' || (ownTag != null && managers.contains(ownTag));
         rosters.add(_Roster(row.uuid, ownerTag: await repository.ownerTagOf(row.uuid), active: active, managers: managers, keeper: keeper));
+      }
+      final handingOff = await repository.handingOff();
+      _rings.handOffs.removeWhere((uuid, _) => !handingOff.containsKey(uuid));
+      for (final MapEntry(key: uuid, value: lacking) in handingOff.entries) {
+        final row = await repository.get(uuid);
+        if (row == null) continue;
+        final active = {
+          if (row.state == 'shared')
+            for (final member in await repository.members(uuid))
+              if (member case {'status': 'active', 'deviceTag': final String tag} when member['removed'] != true) tag,
+        };
+        _rings.handOffs.putIfAbsent(uuid, () => _HandOff(uuid))
+          ..ownerTag = await repository.ownerTagOf(uuid)
+          ..active = active
+          ..lacking = lacking;
       }
       if (_disposed) return;
       _rings.rosters = rosters;
@@ -95,8 +173,9 @@ extension _PeerRingLinks on PeerService {
   /// it is answered.
   void _dialRing() {
     if (!_running) return;
-    final plan = _ringPlan();
     final now = realNowMillis();
+    _passHandOffs(now);
+    final plan = _ringPlan();
     final unwanted = <String>{};
     for (final runtime in _peers.values.toList()) {
       final id = runtime.beacon.deviceId;
@@ -117,6 +196,45 @@ extension _PeerRingLinks on PeerService {
       unawaited(_maybeDial(runtime));
     }
     _rings.unwantedSince.removeWhere((id, _) => !unwanted.contains(id));
+  }
+
+  /// Moves each hand-off on from a device that took nothing for
+  /// [PeerService.dialFallback] since it was first linked: its operator may
+  /// have left the operation too, or it may fail to store what it is sent,
+  /// and this device can know neither. Once every device has been passed
+  /// over it starts again.
+  void _passHandOffs(int now) {
+    for (final handOff in _rings.handOffs.values) {
+      if (handOff.done) continue;
+      final target = _handOffTarget(handOff);
+      if (target == null) {
+        handOff.passed.clear();
+        handOff.since.clear();
+        continue;
+      }
+      if (_peers[target]?.isConnected ?? false) handOff.since.putIfAbsent(target, () => now);
+      final since = handOff.since[target];
+      if (since != null && now - since >= dialFallback.inMilliseconds) handOff.passed.add(target);
+    }
+  }
+
+  /// The device [handOff] goes to next: the first of the operation's devices
+  /// in ring order after this one that can be reached and was not passed
+  /// over, or null. Whether a device carries the operation is not asked:
+  /// it names it to no device it does not serve.
+  String? _handOffTarget(_HandOff handOff) {
+    final ownKey = db.recordMaker?.call()?.deviceTag ?? localDeviceId;
+    final seats = <(String, String)>[];
+    for (final id in {..._peers.keys, ..._book.leads.keys}) {
+      if (id == localDeviceId || handOff.passed.contains(id) || !_ringReachable(id)) continue;
+      final device = _knownOf(id);
+      final tag = device.tag;
+      if (tag == null) continue;
+      final account = device.account ?? _rings.accounts[id];
+      if (handOff.active.contains(tag) || (handOff.ownerTag != null && account == handOff.ownerTag)) seats.add((tag, id));
+    }
+    seats.sort((a, b) => a.$1 == b.$1 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1));
+    return (seats.where((seat) => seat.$1.compareTo(ownKey) > 0).firstOrNull ?? seats.firstOrNull)?.$2;
   }
 
   /// A group question is open on [session], from either end, or its answer
@@ -207,6 +325,12 @@ extension _PeerRingLinks on PeerService {
           }
         }
       }
+    }
+
+    // Wanted and not placed: no ring includes this device, and the links it
+    // has already are left alone.
+    for (final handOff in _rings.handOffs.values) {
+      if (!handOff.done) wanted.addAll({?_handOffTarget(handOff)});
     }
 
     // An unshared operation does not cross accounts: its ring is this

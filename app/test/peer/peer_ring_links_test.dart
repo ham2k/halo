@@ -6,6 +6,7 @@
 // services, beacons and sessions over the in-memory LAN of
 // `peer_network_fakes.dart`.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -33,7 +34,7 @@ class _Device {
       db: db,
       outbox: outbox,
       operations: operations,
-      qsos: QsosRepository(db, onChange: outbox.notifyChanged),
+      qsos: qsos,
       localDeviceId: 'device-$index',
       localDeviceName: 'Device $index',
       beaconPort: fakeBeaconPort,
@@ -55,6 +56,7 @@ class _Device {
   late final HaLoDatabase db;
   late final PeerOutbox outbox;
   late final OperationsRepository operations;
+  late final qsos = QsosRepository(db, onChange: outbox.notifyChanged);
   late final PeerService service;
 
   Set<String> get linked => {
@@ -80,6 +82,20 @@ void main() {
     }
   });
 
+  /// Puts a contact LoFi never had on [device], logged there.
+  Future<void> lacking(_Device device, String operationUuid) => device.qsos.mergeFromPeer([
+    {
+      'uuid': 'lacking',
+      'operation': operationUuid,
+      'their': {'call': 'K1ABC'},
+      'band': '20m',
+      'mode': 'SSB',
+      'startAtMillis': 1000,
+      'updatedAtMillis': 1000,
+      'createdBy': _tag(device.index),
+    },
+  ]);
+
   /// [count] devices on one LAN, every one hearing every other: device 0
   /// owns a shared operation, and the rest are its active members. Device
   /// 0 has the lowest id, so no device dials it before its link says whose
@@ -89,7 +105,21 @@ void main() {
   /// though all hear its beacons.
   ///
   /// [oneAccount]: members signed in to one account together.
-  Future<void> startRoom(int count, {int? offLink, Set<int> managers = const {}, bool paired = false, Set<int> oneAccount = const {}}) async {
+  ///
+  /// [out]: a member removed from the operation, whose device no other can
+  /// dial, holding one contact LoFi never had: `lacking`. [left]: a member
+  /// that left, which only its own device knows, linked to none still in:
+  /// its address book would name them to the one out, which dials whatever a
+  /// book names, and hide whether the hand-off itself moves on.
+  Future<void> startRoom(
+    int count, {
+    int? offLink,
+    Set<int> managers = const {},
+    bool paired = false,
+    Set<int> oneAccount = const {},
+    int? out,
+    int? left,
+  }) async {
     lan = FakeLan();
     devices = [for (var i = 0; i < count; i++) _Device(i, lan.host(), sharedAccount: oneAccount.contains(i) ? 'member-shared' : null)];
     if (offLink != null) {
@@ -97,6 +127,12 @@ void main() {
         if (device.index != offLink) device.host.unreachable.add(devices[offLink].host.address);
       }
       devices[offLink].host.dialFailure = const SocketException('blocked');
+    }
+    for (final device in devices) {
+      if (out != null && device.index != out) device.host.unreachable.add(devices[out].host.address);
+      if (left == null || device.index == left || device.index == out) continue;
+      device.host.unreachable.add(devices[left].host.address);
+      devices[left].host.unreachable.add(device.host.address);
     }
     final op = await devices[0].operations.create(stationCall: 'W1AW', userTitle: 'Field Day');
     for (final device in devices) {
@@ -114,11 +150,20 @@ void main() {
           learnedFrom: 'lofi',
           ownerTag: const Value(_owner),
           level: Value(device.index == 0 ? null : 'log'),
-          status: Value(device.index == 0 ? null : 'active'),
+          status: Value(device.index == 0 ? null : (device.index == left ? 'left' : 'active')),
+          removed: Value(device.index == out),
         ),
       );
       for (var i = 1; i < count; i++) {
-        await repository.putMember(op.uuid, {'deviceTag': _tag(i), 'status': 'active', 'level': managers.contains(i) ? 'manage' : 'log'}, synced: true);
+        await repository.putMember(op.uuid, {
+          'deviceTag': _tag(i),
+          'status': 'active',
+          'level': managers.contains(i) ? 'manage' : 'log',
+          'removed': i == out,
+        }, synced: true);
+      }
+      if (device.index == out) {
+        await lacking(device, op.uuid);
       }
     }
     for (final device in devices) {
@@ -129,7 +174,10 @@ void main() {
       await device.service.refreshLinkedDevices();
     }
     for (final device in devices) {
-      await device.service.setOpenOperation(op.uuid);
+      // The one out has it closed: what it hands over must not need the
+      // operator to have the operation on screen.
+      if (device.index != out) await device.service.setOpenOperation(op.uuid);
+      if (device.index == out) await device.service.setEnabled(true);
     }
   }
 
@@ -216,7 +264,12 @@ void main() {
     // apart and not yet wanted, neither would dial, and no hello would come
     // to say so.
     await startRoom(7, oneAccount: {1, 4});
-    await waitFor('the two linked', () => devices[1].linked.contains('device-4'));
+    // Established, not only linked: a hello still crossing would bring the
+    // other back after accountChanged forgot it.
+    await waitFor(
+      'the two to know each other',
+      () => devices[1].service.accountDeviceIds.contains('device-4') && devices[4].service.accountDeviceIds.contains('device-1'),
+    );
     await devices[1].service.accountChanged();
     await devices[4].service.accountChanged();
     expect(devices[1].service.accountDeviceIds, isEmpty, reason: 'precondition: neither remembers the other');
@@ -231,5 +284,82 @@ void main() {
     await startRoom(7, offLink: 4);
     await waitFor('device 3 to reach past device 4', () => devices[3].linked.contains('device-6'), timeout: const Duration(seconds: 40));
     expect(devices[3].linked, ids([1, 2, 5, 6]));
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  Future<bool> tookIt(_Device device) async => (await device.qsos.byUuids(['lacking'])).isNotEmpty;
+
+  test("a removed member's device hands a contact LoFi lacks to the operation's devices, dialling them itself", () async {
+    // The highest id of the room, no other able to dial it: left to wait for
+    // a dial, as the higher id of a pair does, its contact would never leave
+    // it.
+    await startRoom(4, out: 3);
+    await waitFor('a device to take the contact', () async {
+      for (final device in devices.take(3)) {
+        if (await tookIt(device)) return true;
+      }
+      return false;
+    }, timeout: const Duration(seconds: 30));
+    expect(devices[3].linked, hasLength(1), reason: 'it dials one, not the room');
+    // Long enough for the next device to be passed on to, and dialled.
+    await Future<void>.delayed(const Duration(seconds: 9));
+    expect(devices[3].linked, hasLength(1), reason: 'and no other once one took it');
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  test('a device that takes nothing is passed over for the next', () async {
+    // Device 1 left too, and the one out has not heard: it links, asks for
+    // nothing, and would hold the hand-off for good.
+    await startRoom(4, out: 3, left: 1);
+    // Well inside the 30 seconds after which a device in the address book is
+    // dialled as any never met, which would bring the contact over too.
+    await waitFor('the next device to take it', () => tookIt(devices[2]), timeout: const Duration(seconds: 18));
+    expect(await tookIt(devices[1]), isFalse);
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  test('a device that takes nothing and keeps dropping the link is passed over too', () async {
+    // Each link would start the wait afresh, and no other device would ever
+    // be tried.
+    await startRoom(4, out: 3, left: 1);
+    final cut = Timer.periodic(const Duration(milliseconds: 300), (_) {
+      final session = devices[3].service.peers['device-1']?.session;
+      if (session?.peer != null) unawaited(session!.close());
+    });
+    addTearDown(cut.cancel);
+    await waitFor('the next device to take it', () => tookIt(devices[2]), timeout: const Duration(seconds: 22));
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  test("after an end, the owner's device is dialled again once its link dropped, with no beacon naming its account", () async {
+    await startRoom(2);
+    await waitFor('the two linked', () => devices[1].linked.contains('device-0') && devices[0].linked.contains('device-1'));
+    final op = (await SharedOperationsRepository(devices[1].db).all()).single.uuid;
+    // The owner's device cannot dial the member's, whose id is higher.
+    devices[0].host.unreachable.add(devices[1].host.address);
+    for (final device in devices) {
+      await device.service.setOpenOperation(null);
+      await SharedOperationsRepository(device.db).patch(op, const SharedOperationsCompanion(state: Value('ended')));
+    }
+    await devices[1].service.peers['device-0']!.session!.link.close();
+    await waitFor('the link to drop', () => devices[1].linked.isEmpty && devices[0].linked.isEmpty);
+    await lacking(devices[1], op);
+    await waitFor("the owner's device to take it", () => tookIt(devices[0]), timeout: const Duration(seconds: 18));
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  test("after an end, what another member's device took still goes to the owner's", () async {
+    // Device 1 has not heard of the end, and takes the contact: it may be as
+    // long as this device in reaching LoFi. The owner's device cannot dial
+    // the one that is out, so any link to it is the hand-off's.
+    await startRoom(3);
+    await waitFor('all linked', () => devices.every((d) => d.linked.length == 2));
+    final op = (await SharedOperationsRepository(devices[2].db).all()).single.uuid;
+    devices[0].host.unreachable.add(devices[2].host.address);
+    await devices[2].service.setOpenOperation(null);
+    for (final i in [0, 2]) {
+      await SharedOperationsRepository(devices[i].db).patch(op, const SharedOperationsCompanion(state: Value('ended')));
+    }
+    await devices[2].service.peers['device-0']!.session!.link.close();
+    await waitFor("the owner's link to drop", () => !devices[2].linked.contains('device-0'));
+    await lacking(devices[2], op);
+    await devices[2].service.pushLocal();
+    await waitFor("the member's device to take it", () => tookIt(devices[1]));
+    await waitFor("the owner's device to be linked again", () => devices[2].linked.contains('device-0'), timeout: const Duration(seconds: 18));
   }, timeout: const Timeout(Duration(minutes: 1)));
 }

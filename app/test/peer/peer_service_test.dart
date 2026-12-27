@@ -524,44 +524,54 @@ void main() {
     await waitFor("B listed as A's guest", () async => deviceA.service.groups.lists('device-b'));
   });
 
-  test("a member's device carries the shared operation with its own log open, until the sharing ends (peer-network.md §5)", () async {
-    // Carried only while open, contacts logged on the shared operation would
-    // stay on the member's phone as soon as its operator opened another log.
-    final op = await sharedOperation();
-    deviceA.accountTag = 'owner-account';
-    deviceB.accountTag = 'member-account';
-    deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
-    deviceB.db.recordMaker = () => (deviceTag: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', accountTag: 'member-account');
-    for (final (device, role) in [(deviceA, 'owner'), (deviceB, 'member')]) {
-      await SharedOperationsRepository(device.db).put(
-        SharedOperationsCompanion.insert(
-          uuid: op,
-          role: role,
-          state: 'shared',
-          learnedFrom: 'lofi',
-          ownerTag: const Value('owner-account'),
-          level: Value(role == 'member' ? 'log' : null),
-          status: Value(role == 'member' ? 'active' : null),
-        ),
-      );
-      await SharedOperationsRepository(
-        device.db,
-      ).putMember(op, {'deviceTag': 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', 'status': 'active', 'level': 'log'}, synced: true);
-    }
-    final own = await deviceB.operations.create(stationCall: 'K2AA');
-    final logged = await deviceB.qsos.add(op, {
-      'their': {'call': 'W1AW'},
-    });
-    await deviceA.service.setOpenOperation(op);
-    await deviceB.service.setOpenOperation(own.uuid);
-    expect(deviceB.outbox.carried, {op, own.uuid});
+  test(
+    "a member's device carries the shared operation with its own log open, until the sharing ends and LoFi holds its contacts (peer-network.md §5)",
+    () async {
+      // Carried only while open, contacts logged on the shared operation would
+      // stay on the member's phone as soon as its operator opened another log.
+      final op = await sharedOperation();
+      deviceA.accountTag = 'owner-account';
+      deviceB.accountTag = 'member-account';
+      deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
+      deviceB.db.recordMaker = () => (deviceTag: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', accountTag: 'member-account');
+      for (final (device, role) in [(deviceA, 'owner'), (deviceB, 'member')]) {
+        await SharedOperationsRepository(device.db).put(
+          SharedOperationsCompanion.insert(
+            uuid: op,
+            role: role,
+            state: 'shared',
+            learnedFrom: 'lofi',
+            ownerTag: const Value('owner-account'),
+            level: Value(role == 'member' ? 'log' : null),
+            status: Value(role == 'member' ? 'active' : null),
+          ),
+        );
+        await SharedOperationsRepository(
+          device.db,
+        ).putMember(op, {'deviceTag': 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0', 'status': 'active', 'level': 'log'}, synced: true);
+      }
+      final own = await deviceB.operations.create(stationCall: 'K2AA');
+      final logged = await deviceB.qsos.add(op, {
+        'their': {'call': 'W1AW'},
+      });
+      await deviceA.service.setOpenOperation(op);
+      await deviceB.service.setOpenOperation(own.uuid);
+      expect(deviceB.outbox.carried, {op, own.uuid});
 
-    await waitFor('the contact to reach the owner', () async => (await deviceA.qsos.byUuids([logged.uuid])).isNotEmpty);
-    expect(await deviceA.operations.get(own.uuid), isNull, reason: 'an unshared operation does not cross accounts');
+      await waitFor('the contact to reach the owner', () async => (await deviceA.qsos.byUuids([logged.uuid])).isNotEmpty);
+      expect(await deviceA.operations.get(own.uuid), isNull, reason: 'an unshared operation does not cross accounts');
 
-    await SharedOperationsRepository(deviceB.db).patch(op, const SharedOperationsCompanion(state: Value('ended')));
-    await waitFor('the ended sharing no longer carried', () => !deviceB.outbox.carried.contains(op));
-  });
+      // LoFi lacks its contact: still carried, to hand it to a device that may
+      // reach LoFi first (§5).
+      await SharedOperationsRepository(deviceB.db).patch(op, const SharedOperationsCompanion(state: Value('ended')));
+      await deviceB.service.setOpenOperation(own.uuid);
+      expect(deviceB.outbox.carried, {op, own.uuid});
+
+      await (deviceB.db.update(deviceB.db.qsos)..where((q) => q.uuid.equals(logged.uuid))).write(const QsosCompanion(synced: Value(true)));
+      await deviceB.service.setOpenOperation(own.uuid);
+      await waitFor('the ended sharing no longer carried', () => !deviceB.outbox.carried.contains(op));
+    },
+  );
 
   test("a shared operation's join code goes on the air from the owner's device, and a new code follows it", () async {
     // A stranger's device nearby reads it to ask to join (shared-operations.md

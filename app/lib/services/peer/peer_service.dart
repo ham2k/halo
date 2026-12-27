@@ -608,9 +608,7 @@ class PeerService extends ChangeNotifier {
     final shared = _enabled ? _openOperationUuid : null;
     _openShare = shared == null ? null : await shareOnAir(db, shared);
     _follow(_openShare == null ? null : shared);
-    // Every shared operation this device holds, open or not, and the open
-    // one (peer-network.md §5).
-    _carried = _enabled ? {...await SharedOperationsRepository(db).carried(), ?shared} : const {};
+    _carried = _enabled ? await _carriedWith(shared) : const {};
     await _refreshRings();
     final before = outbox.carried;
     if (!before.containsAll(_carried) || !_carried.containsAll(before)) {
@@ -1275,6 +1273,7 @@ class PeerService extends ChangeNotifier {
       onRecordsSkipped: _onRecordsSkipped,
       onMerged: (_) => unawaited(outbox.scanNow()),
       onGroupsChanged: (session) => unawaited(_onGroupsChanged(session)),
+      onTaken: _onTaken,
       onChanged: _onSessionChanged,
       onPeers: (session, entries) => _onPeers(session, entries),
       onEphemeral: (session, message) {
@@ -1341,6 +1340,7 @@ class PeerService extends ChangeNotifier {
     }
     if (peer != null) {
       _leadAnswered(session, peer);
+      _handOffHeard(peer);
       // File an inbound session under its peer once it says who it is. A
       // runtime may not exist yet if this device heard the link before the
       // beacon — the peer is real either way.

@@ -1,8 +1,7 @@
 # Peer network
 
 > Status: **proposal.** §1–§5 describe what is built, except §5's ring of
-> a group's devices (they stay linked to each other until then), §5's
-> hand-off of what LoFi lacks,
+> a group's devices (they stay linked to each other until then)
 > and §5.1's relaying of ephemeral messages. Those, and §6, are the next
 > stages, in build order. §7–§9 are deferred until those land.
 
@@ -370,7 +369,17 @@ device (`peer_ring.dart`, `peer_ring_links.dart`).
     (removed, departed, or the sharing ended) dials X's devices in ring
     order until one takes it, and sends what LoFi lacks. It takes nothing.
     No ring includes it, and its contacts must not wait for it to reach the
-    internet (shared-operations.md §6.4). Not built yet;
+    internet (shared-operations.md §6.4). X's devices are its active members
+    and the owner's devices; once the sharing ended, only the owner's, since
+    a member's takes nothing after an end. One that has taken nothing for
+    30 seconds since it was first linked, however often its link dropped, is
+    passed over for the next, and when all have been, it starts again. Only
+    what such a device acked counts as handed over. A hand-off's batches say
+    so (`handOff`), and so do their acks: they move no cursor, since they
+    leave out most of the log, and the rest is owed if the device is let
+    back in. An owner's device is known by its account, which a beacon does
+    not carry, so one this device has not linked to since the app started,
+    nor seen in an address book, is met only as any device never met is;
   - a device on X's owner's account that does not carry X yet, such as a
     replacement for a lost one, is offered X over its first link, and its
     operator is asked to recover it (shared-operations.md §6.6). No ring

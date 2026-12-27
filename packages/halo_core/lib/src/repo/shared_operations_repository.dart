@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 import '../app_clock.dart';
 import '../db/database.dart';
 import 'member_rows.dart';
+import 'qsos_repository.dart';
 
 class SharedOperationsRepository {
   SharedOperationsRepository(this.db);
@@ -66,6 +67,19 @@ class SharedOperationsRepository {
     for (final row in await all())
       if (row.state == 'shared' && (row.role == 'owner' || (row.status == 'active' && !row.removed))) row.uuid,
   };
+
+  /// The operations of others this device is out of, by its own row or by
+  /// the end of the sharing, and that hold contacts LoFi never had: it
+  /// hands those to a device still in (peer-network.md §5). With the
+  /// contacts, by the operation's uuid.
+  Future<Map<String, Set<String>>> handingOff() async {
+    final carried = await this.carried();
+    return {
+      for (final row in await all())
+        if (row.role == 'member' && !carried.contains(row.uuid))
+          if (await QsosRepository(db).neverHeldInOperation(row.uuid) case final contacts when contacts.isNotEmpty) row.uuid: contacts.toSet(),
+    };
+  }
 
   /// Every member row of operation [operationUuid], as the wire carries it.
   Future<List<Map<String, dynamic>>> members(String operationUuid) async {

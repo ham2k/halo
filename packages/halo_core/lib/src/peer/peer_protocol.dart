@@ -426,16 +426,17 @@ class PeerMessage {
   /// still in flight when [sharing] moves the session must land against the
   /// cursor it was requested for, never whichever operation is current by
   /// the time it arrives.
-  static PeerMessage catchUp(String operationUuid, int sinceSeq) =>
-      PeerMessage(PeerMessageType.catchUp, {'operationUuid': operationUuid, 'sinceSeq': sinceSeq});
+  static PeerMessage catchUp(String operationUuid, int sinceSeq, {bool whole = false}) =>
+      PeerMessage(PeerMessageType.catchUp, {'operationUuid': operationUuid, 'sinceSeq': sinceSeq, if (whole) 'whole': true});
 
   /// [events] entries are `{seq, kind, data}` — `kind` naming which
   /// repository's `mergeFromPeer` applies `data`, exactly as `PeerEvents`
   /// stores them.
-  static PeerMessage eventsBatch(String operationUuid, List<Map<String, dynamic>> events, {required bool hasMore}) =>
-      PeerMessage(PeerMessageType.events, {'operationUuid': operationUuid, 'events': events, 'hasMore': hasMore});
+  static PeerMessage eventsBatch(String operationUuid, List<Map<String, dynamic>> events, {required bool hasMore, bool handOff = false}) =>
+      PeerMessage(PeerMessageType.events, {'operationUuid': operationUuid, 'events': events, 'hasMore': hasMore, if (handOff) 'handOff': true});
 
-  static PeerMessage ack(String operationUuid, int seq) => PeerMessage(PeerMessageType.ack, {'operationUuid': operationUuid, 'seq': seq});
+  static PeerMessage ack(String operationUuid, int seq, {bool handOff = false}) =>
+      PeerMessage(PeerMessageType.ack, {'operationUuid': operationUuid, 'seq': seq, if (handOff) 'handOff': true});
 
   static PeerMessage position({required double latitude, required double longitude, double? accuracyMeters, required int atMillis}) =>
       PeerMessage(PeerMessageType.position, {'lat': latitude, 'lon': longitude, 'acc': ?accuracyMeters, 'at': atMillis});
@@ -654,6 +655,14 @@ class PeerMessage {
   int? get intSeq => (fields['seq'] as num?)?.toInt();
   int? get intSinceSeq => (fields['sinceSeq'] as num?)?.toInt();
   bool get hasMore => fields['hasMore'] == true;
+
+  /// A `catchUp` asks for the whole log even of a device that is out of the
+  /// operation, to recover it.
+  bool get whole => fields['whole'] == true;
+
+  /// An `events` batch holds only the contacts LoFi lacks, from a device out
+  /// of the operation, and moves no cursor. Its `ack` says so back.
+  bool get handOff => fields['handOff'] == true;
   String? get reason => fields['reason'] as String?;
 
   /// Null both when absent and when blank: an empty operation uuid means

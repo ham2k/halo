@@ -19,7 +19,7 @@ import 'peer_protocol.dart';
 
 /// What a session may do with one operation and one peer.
 class PeerOperationAccess {
-  const PeerOperationAccess({required this.serve, required this.intake, this.recovery = false});
+  const PeerOperationAccess({required this.serve, required this.intake, this.recovery = false, this.ended = false, this.handOff = false});
 
   static const none = PeerOperationAccess(serve: false, intake: null);
 
@@ -33,6 +33,15 @@ class PeerOperationAccess {
   /// The intake comes only from a recovery (§6.6), which takes from no peer
   /// but one that carries the operation ([PeerSession]).
   final bool recovery;
+
+  /// This device is the owner's and the sharing ended: the intake is only of
+  /// contacts it has never held (§6.6), and no member row crosses, since
+  /// none changes after an end.
+  final bool ended;
+
+  /// This device is out of the operation: what it serves is only the
+  /// contacts LoFi has never held (§6.7).
+  final bool handOff;
 }
 
 class PeerAdmission {
@@ -51,9 +60,10 @@ class PeerAdmission {
   /// What counts is served X and taken from; a peer with a row at any other
   /// status hands over only records this device has never held. A member's
   /// device whose own row is not active, or whose sharing ended, still
-  /// serves what counts, so what LoFi lacks reaches it (§6.7), and takes
-  /// nothing. On the owner's devices an ended sharing makes X an unshared
-  /// operation again.
+  /// serves what counts the contacts LoFi lacks (§6.7), and takes nothing.
+  /// On the owner's devices an ended sharing makes X an unshared operation
+  /// again, except that a peer with a row in it still hands over contacts
+  /// this device has never held.
   ///
   /// On a device signed in to X's owner's account whose operator said to
   /// recover X, and that holds no row of X yet, any peer is taken from for
@@ -70,7 +80,10 @@ class PeerAdmission {
         ? PeerOperationAccess(serve: false, intake: PeerIntake(changes: false, shared: true, ownerTag: localAccountTag), recovery: true)
         : PeerOperationAccess.none;
     if (row == null || (owner && row.state != 'shared')) {
-      if (!confirmed) return recovery;
+      final unpaired = row != null && await _memberRow(operationUuid, peer.deviceTag) != null
+          ? PeerOperationAccess(serve: false, intake: PeerIntake(changes: false, shared: true, ownerTag: row.ownerTag ?? localAccountTag), ended: true)
+          : recovery;
+      if (!confirmed) return unpaired;
       if (peer.sameAccountAs(localAccountTag)) return const PeerOperationAccess(serve: true, intake: PeerIntake.unshared);
       // A device signed in to nothing cannot show it is the same operator's
       // as its peer, nor claim another account, so a pair where either side
@@ -79,7 +92,7 @@ class PeerAdmission {
       if ((localAccountTag == null || peer.accountTag == null) && await _holds(operationUuid)) {
         return const PeerOperationAccess(serve: true, intake: PeerIntake.unshared);
       }
-      return recovery;
+      return unpaired;
     }
     final takes = owner || (row.status == 'active' && !row.removed && row.state == 'shared');
     final ownerTag = await shared.ownerTagOf(operationUuid) ?? (owner ? localAccountTag : null);
@@ -87,7 +100,7 @@ class PeerAdmission {
     final memberRow = await _memberRow(operationUuid, peer.deviceTag);
     final activeMember = memberRow != null && memberRow['status'] == 'active' && memberRow['removed'] != true;
     final counts = ownersDevice || activeMember;
-    if (!takes) return PeerOperationAccess(serve: counts, intake: null);
+    if (!takes) return PeerOperationAccess(serve: counts, intake: null, handOff: true);
     if (!counts && memberRow == null) return PeerOperationAccess.none;
     return PeerOperationAccess(
       serve: counts,
@@ -109,11 +122,13 @@ class PeerAdmission {
 
   /// Whether [peer] has a part in some shared operation this device holds,
   /// so the session carries those operations with no pairing prompt: served
-  /// where it counts, and taken from where it has any row at all.
+  /// where it counts, and taken from where it has any row at all. A row in
+  /// an operation whose sharing ended is no such part: it admits the peer
+  /// only while it carries that operation, which the session judges.
   Future<bool> admitsWithoutPairing(PeerHello peer, {required String? localAccountTag}) async {
     for (final row in await SharedOperationsRepository(db).all()) {
       final access = await this.access(peer, row.uuid, localAccountTag: localAccountTag, confirmed: false);
-      if (access.serve || access.intake != null) return true;
+      if (access.serve || (access.intake != null && !access.ended)) return true;
     }
     return false;
   }

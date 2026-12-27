@@ -389,12 +389,26 @@ class PeerOutbox {
   /// `OperationsRepository.mergeFromPeer`/`QsosRepository.mergeFromPeer`
   /// expect as one entry of their input list — a catch-up reply hands this
   /// straight to whichever repository [PeerEventRow.kind] names.
-  Future<List<PeerEventRow>> eventsSince(String operationUuid, int sinceSeq, {int limit = 500}) {
+  ///
+  /// [contacts]: only the events of these contacts, and none of the
+  /// operation's own. Chosen here, not from the rows a [limit] let through:
+  /// a batch emptied afterwards is never acked, and what follows it would
+  /// not be asked for.
+  Future<List<PeerEventRow>> eventsSince(String operationUuid, int sinceSeq, {int limit = 500, List<String>? contacts}) {
     return (db.select(db.peerEvents)
           ..where((e) => e.operationUuid.equals(operationUuid) & e.seq.isBiggerThanValue(sinceSeq))
+          ..where((e) => contacts == null ? const Constant(true) : e.kind.equals('qso') & e.recordUuid.isIn(contacts))
           ..orderBy([(e) => OrderingTerm(expression: e.seq)])
           ..limit(limit))
         .get();
+  }
+
+  /// Which of [contacts] this outbox has an event for, at or before [seq].
+  Future<Set<String>> recordedThrough(String operationUuid, int seq, List<String> contacts) async {
+    final rows = await (db.select(
+      db.peerEvents,
+    )..where((e) => e.operationUuid.equals(operationUuid) & e.seq.isSmallerOrEqualValue(seq) & e.kind.equals('qso') & e.recordUuid.isIn(contacts))).get();
+    return {for (final row in rows) row.recordUuid};
   }
 
   /// The highest `seq` this device has ever recorded for [operationUuid], or
