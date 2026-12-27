@@ -4275,6 +4275,8 @@ Three choices the layer makes for every amplifier:
   HIGH" and presses until it arrives. The next report says where a press landed, and a
   loop that pressed toward a target would press again on a report that came before the
   amplifier acted.
+  Each driver says which keys its amplifier has (`EquipmentDriver.amplifierKeys`): the
+  editor shows only those, and any other is `unsupported`.
 - **The band is the amplifier's.** It follows the radio's CAT or band data by itself, as it
   does with no computer at all, so nothing here sets it from the app's VFO. Band Down and
   Band Up are offered as the keys they are.
@@ -4331,6 +4333,57 @@ hardware.
   power-on sequence does.
 - **Not here:** the display mirror SPE's own program draws, from undocumented `0x80`/`0x81`
   commands and `0x6A` frames. The framer skips such a frame should a port carry one.
+
+### Elecraft KPA500 and KPA1500
+
+`elecraft_amp_codec.dart` and `elecraft_amp_driver.dart`, from Elecraft's KPA500
+Programmer's Reference rev A2 and the KPA1500 Programming Reference revised 5/5/2024 for
+firmware 03.02. Nothing has been verified on hardware.
+
+- **One command set, two entries.** `^` and two or three letters, data, `;`. A GET is the
+  letters alone and is answered in the SET's format; a SET is answered by nothing. Each model
+  is its own catalogue entry, since neither names itself in what it reports: the KPA1500
+  over its USB port or its TCP server (port 1500, one client at a time), the KPA500 over its
+  PC serial port.
+- **One GET at a time.** Neither has flow control, and the KPA1500's reference warns its
+  input buffer is small, so the session sends a GET only once the last is answered, or a
+  second has passed without an answer. Keys and power commands go ahead of the round's reads,
+  but never over a GET still out. A round reads operate, band, forward power and SWR,
+  temperature and the fault, and on a KPA1500 first whether it is on (`^ON`) and then its
+  antenna and whether the tuner is in line. A round is one report, every second; on the air,
+  every quarter second, and only power and SWR, operate, volts and amps, temperature and the
+  fault. Volts and amps are read only there, and report zero while receiving, as
+  `AmplifierStatus` says. It transmits when its forward power is above zero: neither says so
+  otherwise.
+- **A sleeping KPA1500.** Switched off, its processor stays up on a small supply and wakes for
+  characters at its USB port, so it may answer the polls. An `^ON0` ends the round there,
+  sends no report, and does not count as an answer: it reads as off, not as standby.
+- **The same fields read differently.** `^WS` is watts and the SWR in tenths on both, three
+  digits of watts on a KPA500 and four on a KPA1500. `^VI` is tenths of a volt on both, but
+  tenths of an amp on a KPA500 and whole amps on a KPA1500.
+- **The SPE's shape.** Neither has an output level or a second input: each reports `level`
+  as high and `input` 1, so the status extensions read keeps its shape, and the editor leaves
+  the level out. A KPA1500's antenna numbers past 2, for an external switch, name no port:
+  which connector carries one is per band, and not read here.
+- **Faults.** A KPA1500's `^FL` codes map onto the alarm kinds from its reference's table. A
+  KPA500's reference lists none, so any fault there is `other`.
+- **Keys.** Operate is `^OS` set to the other of what it was last read or set to; Band Down
+  and Band Up set `^BN` one either way from there, stopping at 160 m and 6 m. Stepping from
+  the last SET, not the last read, is what makes a second press before the first is read
+  back a second step. On a KPA1500, Antenna is `^AN0`, the
+  panel's ANTENNA (the next antenna enabled on the band), and Tune is `^FT`, a full-search
+  tune for which the radio has to send the carrier. Each is followed by the GET that reads
+  where it landed, and the report comes once that is in.
+- **Power.** Off is `^ON0`. On is over a serial port only, since a switched-off amplifier
+  answers nothing on the network: a KPA1500 wakes on characters at its USB port, so `;;;;`
+  goes first and `^ON1` a moment later, whatever it last said, since one already on ignores
+  it. A KPA500 waits in its boot block for `P`, but a `P` reaching the running firmware is
+  the start of a garbled command, so it is asked `^ON` first and sent `P` only when that
+  goes unanswered. The session decides this itself rather than from the service's
+  `answering`, whose stale mark still says answering for half a minute after the amplifier
+  goes off. Nothing holds it on, so no DTR hold is stored, and a DTR high set by hand in the
+  Advanced settings stays the operator's: `EquipmentDriver.powerHeldByLine` is false, and
+  neither `heldOn` nor Power Off reads or touches it.
 
 ## Green Heron Everyware
 

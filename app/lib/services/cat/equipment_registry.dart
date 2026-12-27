@@ -692,6 +692,8 @@ const _defaultModels = [
   ...sdrModels,
   ...greenHeronModels,
   speExpertModel,
+  kpa1500Model,
+  kpa500Model,
 ];
 
 /// What `EXP 500MP` holds back from the catalogue: the Lab599 radios, and

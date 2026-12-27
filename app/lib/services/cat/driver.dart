@@ -1436,6 +1436,14 @@ abstract class EquipmentDriver {
   /// wins, and this is only what a first-time setup is offered.
   int get devicePortCount => 0;
 
+  /// The front-panel keys an amplifier has, of those [AmplifierSession.pressKey] presses: its
+  /// editor shows these, and a key outside them is `unsupported`.
+  Set<AmplifierKey> get amplifierKeys => const {...AmplifierKey.values};
+
+  /// Whether an amplifier's Power On holds it on by the port's DTR line, which the node then stores
+  /// for every connect to raise again (an SPE Expert); false where a command switches it on.
+  bool get powerHeldByLine => false;
+
   /// The device ports a switch configured as [config] reports, before it has: the keys its
   /// wiring is stored against. Numbered from 1 unless the driver says otherwise.
   List<({String key, String label})> devicePorts(Map<String, dynamic> config) => [

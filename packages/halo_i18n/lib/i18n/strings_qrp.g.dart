@@ -3512,6 +3512,8 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get tagInvalid => 'a tag starts with a letter and has only letters, digits and _, up to 32';
 	@override String get transport => 'connection';
 	@override String get transportOther => 'other…';
+	@override String get kpa1500Notes => '- **one program at a time on the network.** the amplifier\'s tcp server takes a single client, so close the kpa1500 utility, or another logger connected over the network, first. its usb port is separate, and can be in use at the same time.\n- **speed must match** the amplifier\'s serial speed host menu, over usb. with a mismatch, it answers nothing.\n- **power on works over usb only.** a switched-off amplifier wakes on characters arriving at its usb port, and answers nothing on the network until it is on.\n- **the amplifier picks its own band** from the radio, as it does without the app. band down and band up only step it by hand, and tune needs the radio to send a carrier.\n- this entry was written from elecraft\'s kpa1500 programming reference and has not been run against an amplifier yet. if something reads wrong, please tell us.';
+	@override String get kpa500Notes => '- **use the pc port.** the amplifier ignores commands on its xcvr port.\n- **speed must match** the amplifier\'s pc serial speed. with a mismatch, it answers nothing.\n- **the amplifier picks its own band** from the radio, as it does without the app. band down and band up only step it by hand.\n- this entry was written from elecraft\'s kpa500 programmer\'s reference and has not been run against an amplifier yet. if something reads wrong, please tell us.';
 	@override String get speExpertNotes => '- **close spe\'s term program first.** the amplifier\'s port takes one program at a time, and its usb and rs-232 ports cannot be used at once.\n- **power on holds the amplifier on.** it raises the port\'s dtr line and keeps it up, as spe\'s own program does, and this amplifier remembers it, so every connect raises it again. while it is up, the amplifier\'s own power switch cannot turn it off. power off lowers it and switches the amplifier off. quitting the app or unplugging the cable may switch it off too.\n- **the amplifier picks its own band** from the radio\'s cat or band data, as it does without the app. band down and band up only step it by hand.';
 	@override String get serialTcpNotes => 'a network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a tcp socket, and the app talks to it through the bridge as through a cable. enter the bridge\'s address and port, not the equipment\'s.\n\n- **raw mode only.** a bridge in telnet or rfc 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. in ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **the bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. set speed under advanced settings to the same, so the app paces itself for that wire. a line the equipment needs held, such as rts on a kenwood or dtr on an spe amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **one client at a time.** most bridges take one connection per port and hang up on any other at once. the connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, wsjt-x or rigctld at the station.\n- **the app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.';
 	@override String get serialTcpBaudRateDescription => 'the speed the bridge runs the radio\'s serial port at: the radio\'s cat rate. the bridge\'s own setting is what sets it; this tells the app how fast that wire is.';
@@ -6585,6 +6587,8 @@ class _Translations$settings$station$models$qrp extends Translations$settings$st
 	@override String get spyServer => 'spyserver (any receiver)';
 	@override String get speExpert => 'spe expert 1.3k-fa, 1.5k-fa, 2k-fa';
 	@override String get speExpertNode => 'spe expert';
+	@override String get kpa1500 => 'elecraft kpa1500';
+	@override String get kpa500 => 'elecraft kpa500';
 }
 
 // Path: settings.station.transports
@@ -9031,6 +9035,8 @@ extension on TranslationsQrp {
 			'settings.station.tagInvalid' => 'a tag starts with a letter and has only letters, digits and _, up to 32',
 			'settings.station.transport' => 'connection',
 			'settings.station.transportOther' => 'other…',
+			'settings.station.kpa1500Notes' => '- **one program at a time on the network.** the amplifier\'s tcp server takes a single client, so close the kpa1500 utility, or another logger connected over the network, first. its usb port is separate, and can be in use at the same time.\n- **speed must match** the amplifier\'s serial speed host menu, over usb. with a mismatch, it answers nothing.\n- **power on works over usb only.** a switched-off amplifier wakes on characters arriving at its usb port, and answers nothing on the network until it is on.\n- **the amplifier picks its own band** from the radio, as it does without the app. band down and band up only step it by hand, and tune needs the radio to send a carrier.\n- this entry was written from elecraft\'s kpa1500 programming reference and has not been run against an amplifier yet. if something reads wrong, please tell us.',
+			'settings.station.kpa500Notes' => '- **use the pc port.** the amplifier ignores commands on its xcvr port.\n- **speed must match** the amplifier\'s pc serial speed. with a mismatch, it answers nothing.\n- **the amplifier picks its own band** from the radio, as it does without the app. band down and band up only step it by hand.\n- this entry was written from elecraft\'s kpa500 programmer\'s reference and has not been run against an amplifier yet. if something reads wrong, please tell us.',
 			'settings.station.speExpertNotes' => '- **close spe\'s term program first.** the amplifier\'s port takes one program at a time, and its usb and rs-232 ports cannot be used at once.\n- **power on holds the amplifier on.** it raises the port\'s dtr line and keeps it up, as spe\'s own program does, and this amplifier remembers it, so every connect raises it again. while it is up, the amplifier\'s own power switch cannot turn it off. power off lowers it and switches the amplifier off. quitting the app or unplugging the cable may switch it off too.\n- **the amplifier picks its own band** from the radio\'s cat or band data, as it does without the app. band down and band up only step it by hand.',
 			'settings.station.serialTcpNotes' => 'a network serial bridge (ser2net, a serial device server, socat) hands the equipment\'s serial port to a tcp socket, and the app talks to it through the bridge as through a cable. enter the bridge\'s address and port, not the equipment\'s.\n\n- **raw mode only.** a bridge in telnet or rfc 2217 mode adds its own bytes to the stream, which the equipment reads as garbage. in ser2net, make the connection\'s accepter plain `tcp`, with no `telnet`.\n- **the bridge sets the speed**, and it must match the equipment\'s own rate, as with a cable. set speed under advanced settings to the same, so the app paces itself for that wire. a line the equipment needs held, such as rts on a kenwood or dtr on an spe amplifier, is the bridge\'s to hold too: the app cannot move it.\n- **one client at a time.** most bridges take one connection per port and hang up on any other at once. the connection then fails with the bridge\'s reason, or, when it gives none, says that something else may have the port, such as a logger, wsjt-x or rigctld at the station.\n- **the app waits half a second after connecting** before it sends anything, while the bridge opens the serial port: a bridge drops what arrives before then.',
 			'settings.station.serialTcpBaudRateDescription' => 'the speed the bridge runs the radio\'s serial port at: the radio\'s cat rate. the bridge\'s own setting is what sets it; this tells the app how fast that wire is.',
@@ -9444,10 +9450,12 @@ extension on TranslationsQrp {
 			'settings.station.models.spyServer' => 'spyserver (any receiver)',
 			'settings.station.models.speExpert' => 'spe expert 1.3k-fa, 1.5k-fa, 2k-fa',
 			'settings.station.models.speExpertNode' => 'spe expert',
-			'settings.station.transports.network' => 'network/wifi',
-			'settings.station.transports.networkListen' => 'network/wifi (incoming)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.models.kpa1500' => 'elecraft kpa1500',
+			'settings.station.models.kpa500' => 'elecraft kpa500',
+			'settings.station.transports.network' => 'network/wifi',
+			'settings.station.transports.networkListen' => 'network/wifi (incoming)',
 			'settings.station.transports.tci' => 'tci',
 			'settings.station.transports.secureNetwork' => 'secure network/wifi',
 			'settings.station.transports.usbSerial' => 'usb serial',
@@ -9956,12 +9964,12 @@ extension on TranslationsQrp {
 			'settings.offlineData.refresh' => 'refresh',
 			'settings.offlineData.refreshing' => 'refreshing…',
 			'settings.offlineData.updateAll' => 'update all',
+			_ => null,
+		} ?? switch (path) {
 			'settings.offlineData.updatingAll' => 'updating all data files…',
 			'settings.offlineData.neverDownloaded' => 'never downloaded',
 			'settings.offlineData.updatedJustNow' => 'updated just now',
 			'settings.offlineData.updatedDaysAgo' => ({required Object days}) => 'updated ${days}d ago',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.updatedDaysHoursAgo' => ({required Object days, required Object hours}) => 'updated ${days}d ${hours}h ago',
 			'settings.offlineData.updatedHoursAgo' => ({required Object hours}) => 'updated ${hours}h ago',
 			'settings.offlineData.updatedHoursMinutesAgo' => ({required Object hours, required Object minutes}) => 'updated ${hours}h ${minutes}m ago',
@@ -10470,12 +10478,12 @@ extension on TranslationsQrp {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} set ${setting} to ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
 			'extensionService.addedLayout' => ({required Object name, required Object layout}) => '${name} added the ${layout} layout',
 			'extensionService.changedLayout' => ({required Object name, required Object layout}) => '${name} changed the ${layout} layout',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.removedLayout' => ({required Object name, required Object layout}) => '${name} removed the ${layout} layout',
 			'extensionService.changedTheme' => ({required Object name}) => '${name} changed the colors',
 			'extensionService.restoredTheme' => ({required Object name}) => '${name} put your colors back',

@@ -438,17 +438,23 @@ a second heatsink and a combiner.
 A key is one press of the amplifier's own front-panel key. `operate` toggles
 operate and standby; `antenna`, `input` and `level` step to the next; the
 amplifier's next report says where it landed. Pass `key` or `power`, never
-both; either alone with any other value is `invalid`. A key while the
-amplifier does not answer is `disconnected`.
+both; either alone with any other value is `invalid`. A key the amplifier
+does not have on its panel is `unsupported`: an Elecraft KPA500 has only
+`operate`, `bandDown` and `bandUp`, and a KPA1500 adds `tune` and `antenna`.
+Neither has an output level, and both report `level` as `high`. A key while
+the amplifier does not answer is `disconnected`.
 
-`power: true` switches the amplifier on by holding its port's DTR line high,
-and the app raises it again at every connect. While it is held, `heldOn` is
-`true` and the amplifier's own power switch cannot turn it off.
-`power: false` lowers the line and presses OFF. Only a serial port the app
-opens itself, on a computer or in a browser, can hold the line:
-`canPowerOn` says whether this one can, and `power: true` where it cannot is
-`unsupported`. Both answer once the port has the level, half a second or so
-for `true`.
+`power: true` switches the amplifier on. An SPE Expert is switched on by
+holding its port's DTR line high, and the app raises it again at every
+connect. While it is held, `heldOn` is `true` and the amplifier's own power
+switch cannot turn it off; `power: false` lowers the line and presses OFF.
+Only a serial port the app opens itself, on a computer or in a browser, can
+hold the line. An Elecraft amplifier is switched on and off by a command,
+which only its serial port takes while it is off. `canPowerOn` says whether
+this connection can switch it on, and `power: true` where it cannot is
+`unsupported`. Both answer once the command is sent: half a second or so
+for `true`, or up to a few seconds on a KPA500, which is first asked
+whether it is on.
 
 Commands to an amplifier are paced and queued as a switch's are, and answer
 `{ accepted, reason?, state }` the same way. `setEquipmentConnection`

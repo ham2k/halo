@@ -571,7 +571,9 @@ extension _EditorAnnotations on StationPanel {
     if (vfo.freqKHz != null || vfo.mode != null) return [?vfo.mode, if (vfo.freqKHz case final khz?) fmtFreq(khz)].join('  ');
     if (state.rotator case final position?) return _rotatorReading(st, position, elevation: rotatorHasElevation(node.config), short: false);
     if (state.gps case final gps?) return gpsReadingText(context, gps);
-    if (state.amplifier case final amplifier?) return _amplifierSummary(st, amplifier);
+    if (state.amplifier case final amplifier?) {
+      return _amplifierSummary(st, amplifier, level: _cat.typeFor(node)?.driver.amplifierKeys.contains(AmplifierKey.level) ?? true);
+    }
     if (state.switchPorts.isNotEmpty) {
       return [
         for (final port in state.switchPorts)

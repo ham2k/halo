@@ -50,6 +50,9 @@ class SpeExpertDriver extends EquipmentDriver {
   @override
   int get antennaPortCount => 6;
 
+  @override
+  bool get powerHeldByLine => true;
+
   /// The ports of the model it reports, where the guide says how many that one has.
   @override
   int antennaPortCountFor(EquipmentState state) => speAntennaPorts[state.amplifier?.model] ?? antennaPortCount;

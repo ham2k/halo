@@ -361,6 +361,9 @@ void main() {
       'gh-everyware-switch',
       'gh-everyware-directional',
       'spe-expert-serial',
+      'elecraft-kpa1500-serial',
+      'elecraft-kpa1500-tcp',
+      'elecraft-kpa500-serial',
       'otrsp-serial',
       'otrsp-tcp',
       'rigselect-pro-serial',
@@ -558,6 +561,8 @@ void main() {
       'winkeyer-serial-tcp',
       'nmea-gps-serial-tcp',
       'spe-expert-serial-tcp',
+      'elecraft-kpa1500-serial-tcp',
+      'elecraft-kpa500-serial-tcp',
     });
   });
 

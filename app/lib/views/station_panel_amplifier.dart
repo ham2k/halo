@@ -22,7 +22,13 @@ extension _AmplifierEditor on StationPanel {
     final connected = state.status == EquipmentStatus.connected;
     final live = connected && !state.stale;
     final status = live ? state.amplifier : null;
+    final keys = _cat.typeFor(node)?.driver.amplifierKeys ?? const {...AmplifierKey.values};
     Map<String, dynamic> key(AmplifierKey key, String label) => {'type': 'action', 'key': _amplifierKeyAction(key), 'label': label, 'disabled': status == null};
+    // Only the keys this amplifier has, in the panel's order.
+    List<Map<String, dynamic>> row(List<(AmplifierKey, String)> entries) => [
+      for (final (k, label) in entries)
+        if (keys.contains(k)) key(k, label),
+    ];
     return [
       {
         'type': 'header',
@@ -35,25 +41,28 @@ extension _AmplifierEditor on StationPanel {
             ? st.amplifierWaiting
             // The model leads, since one catalogue entry covers several: it
             // says which amplifier answered.
-            : st.amplifierModelLine(model: status.modelName ?? status.model, reading: _amplifierSummary(st, status)),
+            : st.amplifierModelLine(
+                model: status.modelName ?? status.model,
+                reading: _amplifierSummary(st, status, level: keys.contains(AmplifierKey.level)),
+              ),
       },
       if (_cat.amplifierHeldOn(node.uuid)) {'type': 'markdown', 'text': st.amplifierHeldOn},
       {
         'type': 'row',
-        'elements': [
-          key(AmplifierKey.operate, status?.operate == true ? st.amplifierKeyStandby : st.amplifierKeyOperate),
-          key(AmplifierKey.tune, st.amplifierKeyTune),
-          key(AmplifierKey.antenna, st.amplifierKeyAntenna),
-          key(AmplifierKey.level, st.amplifierKeyLevel),
-        ],
+        'elements': row([
+          (AmplifierKey.operate, status?.operate == true ? st.amplifierKeyStandby : st.amplifierKeyOperate),
+          (AmplifierKey.tune, st.amplifierKeyTune),
+          (AmplifierKey.antenna, st.amplifierKeyAntenna),
+          (AmplifierKey.level, st.amplifierKeyLevel),
+        ]),
       },
       {
         'type': 'row',
-        'elements': [
-          key(AmplifierKey.input, st.amplifierKeyInput),
-          key(AmplifierKey.bandDown, st.amplifierKeyBandDown),
-          key(AmplifierKey.bandUp, st.amplifierKeyBandUp),
-        ],
+        'elements': row([
+          (AmplifierKey.input, st.amplifierKeyInput),
+          (AmplifierKey.bandDown, st.amplifierKeyBandDown),
+          (AmplifierKey.bandUp, st.amplifierKeyBandUp),
+        ]),
       },
       {
         'type': 'row',
@@ -94,19 +103,20 @@ extension _AmplifierEditor on StationPanel {
 }
 
 /// What an amplifier reports, in a line: its alarm when one has tripped,
-/// else operate or standby, band, antenna, level, its output while on the
-/// air, its temperature, and what it warns of.
-String _amplifierSummary(Translations$settings$station$en st, AmplifierStatus status) {
+/// else operate or standby, band, antenna, its [level] where it has one, its
+/// output while on the air, its temperature, and what it warns of.
+String _amplifierSummary(Translations$settings$station$en st, AmplifierStatus status, {required bool level}) {
   if (status.alarm case final alarm?) return st.amplifierAlarmLine(alarm: amplifierAlarmText(st, alarm));
   return [
     status.operate ? st.amplifierOperate : st.amplifierStandby,
     status.band ?? st.amplifierNoBand,
     if (status.antenna case final port?) st.amplifierAntenna(port: port),
-    switch (status.level) {
-      AmplifierLevel.low => st.amplifierLevelLow,
-      AmplifierLevel.mid => st.amplifierLevelMid,
-      AmplifierLevel.high => st.amplifierLevelHigh,
-    },
+    if (level)
+      switch (status.level) {
+        AmplifierLevel.low => st.amplifierLevelLow,
+        AmplifierLevel.mid => st.amplifierLevelMid,
+        AmplifierLevel.high => st.amplifierLevelHigh,
+      },
     if (status.transmitting) st.amplifierOnAir(watts: status.outputWatts, swr: status.antennaSwr.toStringAsFixed(2)),
     st.amplifierTemperature(degrees: status.temperature),
     if (status.warning case final warning?) _amplifierWarningText(st, warning),
