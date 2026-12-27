@@ -7,6 +7,7 @@
 // A reader that got a sample out of order, or half of one written, would
 // draw a carrier smeared across the sweep.
 
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -104,5 +105,14 @@ void main() {
     expect(device.streaming, SdrUsbStreaming.lost);
     expect(device.read(0, 16, Float32List(32), 0), 0);
     await closing;
+  });
+
+  // Left to itself, Windows also searches the folder the app was started in:
+  // after a double click, whatever came with the file that was opened. Read
+  // from the source, since no host build has the Windows branch.
+  test('on Windows each library load names the folders to search', () {
+    final loads = RegExp(r'LoadLibrary[^;]*;').allMatches(File('src/sdrplay.c').readAsStringSync()).map((load) => load[0]);
+    expect(loads, isNotEmpty);
+    expect(loads, everyElement(matches(RegExp(r'^LoadLibraryEx[AW]\(.*LOAD_LIBRARY_SEARCH_'))));
   });
 }

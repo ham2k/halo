@@ -255,7 +255,12 @@ static void* sdrp_symbol(const char* name) {
 
 static sdrp_lib sdrp_load(void) {
 #if defined(_WIN32)
-  // Where SDRplay's installer puts it, then wherever the DLL search finds one.
+  // Where SDRplay's installer puts it, then beside the app or in Windows' own
+  // folder. The folders are named for each load: the search Windows makes
+  // otherwise, for a library or for what one given by its path needs, goes on
+  // to the folder the app was started in, which after a double click is the
+  // folder of the file opened, and to PATH, and what it finds runs inside the
+  // app.
   char path[MAX_PATH];
   DWORD size = sizeof(path);
   if (RegGetValueA(HKEY_LOCAL_MACHINE, "SOFTWARE\\SDRplay\\Service\\API", "Install_Dir", RRF_RT_REG_SZ, NULL, path, &size) == ERROR_SUCCESS) {
@@ -266,11 +271,11 @@ static sdrp_lib sdrp_load(void) {
 #endif
     if (strlen(path) + strlen(arch) < sizeof(path)) {
       strcat(path, arch);
-      HMODULE lib = LoadLibraryA(path);
+      HMODULE lib = LoadLibraryExA(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
       if (lib != NULL) return lib;
     }
   }
-  return LoadLibraryA("sdrplay_api.dll");
+  return LoadLibraryExA("sdrplay_api.dll", NULL, LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
 #else
   void* lib = dlopen("libsdrplay_api.so.3", RTLD_NOW);
   if (lib == NULL) lib = dlopen("libsdrplay_api.so", RTLD_NOW);
