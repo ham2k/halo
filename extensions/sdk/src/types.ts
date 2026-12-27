@@ -5306,9 +5306,11 @@ export interface PanelRadioState {
   /**
    * The radio's clarifiers: whether RIT (where it listens) and XIT (where it transmits) are on, and
    * each one's offset in Hz from the tuned frequency. `shared`: one offset serves both, and
-   * `ritHz` and `xitHz` are the same. Null where its driver cannot read them (extension API 36).
+   * `ritHz` and `xitHz` are the same. `canSwitchRit` and `canSwitchXit`: the app can switch each
+   * one through `setRadio`; a switch the radio's CAT cannot throw is shown as the radio reports it.
+   * Null where its driver cannot read them (extension API 36).
    */
-  ritXit?: { rit: boolean; xit: boolean; ritHz: number; xitHz: number; shared: boolean } | null
+  ritXit?: { rit: boolean; xit: boolean; ritHz: number; xitHz: number; shared: boolean; canSwitchRit: boolean; canSwitchXit: boolean } | null
   /**
    * The radio's own antenna ports, by the radio's names, and which it uses — or null where its driver
    * cannot read them. `separate`: it picks receive and transmit antennas independently, as a FlexRadio
@@ -5429,6 +5431,14 @@ export interface PanelRadioSet extends PanelRadioTarget {
   passband?: { lowHz: number; highHz: number }
   /** Ports from `antennas`; refused as `unsupported` where that is null. Without `separate`, either names the one port. */
   antenna?: { rx?: string; tx?: string }
+  /**
+   * The clarifiers, any of their four parts: `rit` and `xit` switch each one, `ritHz` and `xitHz`
+   * are offsets in whole Hz from the tuned frequency, up to ±9999. Refused as `unsupported` where
+   * `ritXit` is null, and a switch where its `canSwitch` is false. Where `shared`, either offset sets
+   * the one the radio has, and two different ones are `invalid`. A radio with less range clamps to
+   * its own; read the result back from `ritXit` (extension API 36).
+   */
+  ritXit?: { rit?: boolean; xit?: boolean; ritHz?: number; xitHz?: number }
 }
 /** @deprecated `setRadio`'s argument through extension API 6. */
 export type PanelRadioTune = PanelRadioSet

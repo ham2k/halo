@@ -610,6 +610,14 @@ export function createHost(
     async stopRadioTransmit(args: PanelRadioTarget): Promise<PanelRadioResult> {
       return (await hostCallFn()("stopRadioTransmit", { ...args })) as PanelRadioResult
     },
+    /**
+     * Opens the logging radio's settings dialog, its CAT control among them, as the app's Radio panel's tune icon does;
+     * any other radio answers `unsupported`. Only while `panel.onEvent` answers a click. Needs `requiresRadioWrite`
+     * and extension API 36.
+     */
+    async showRadioSettings(args: PanelRadioTarget): Promise<PanelRadioResult> {
+      return (await hostCallFn()("showRadioSettings", { ...args })) as PanelRadioResult
+    },
     /** The station's antenna switches and rotators, and from extension API 32 its amplifiers. `requiresRadioRead`; extension API 23. */
     async listEquipment(): Promise<StationEquipment[]> {
       return (await hostCallFn()("listEquipment", {})) as StationEquipment[]

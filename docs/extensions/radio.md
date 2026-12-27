@@ -66,6 +66,8 @@ Extension API 7 adds to the answer:
   clarifiers: whether RIT (where it listens) and XIT (where it transmits)
   are on, and each one's offset in Hz from the tuned frequency. `shared`
   means one offset serves both, as on most radios, and the two are the same.
+  `canSwitchRit` and `canSwitchXit` say whether the app can switch each one;
+  a switch the radio's CAT cannot throw shows as the radio reports it.
   `null` where its driver cannot read them.
 - `antennas`: `{ rxPorts, txPorts, rx, tx, separate }`, the radio's ports by
   its own names and which it uses, or `null` where its driver cannot read
@@ -191,6 +193,12 @@ the app's own radio service. API 7.
   either names the one port and two different ones are `invalid`. An `rx`
   naming the `tx` asked for in the same call is taken even where `rxPorts`
   does not list it yet.
+- `ritXit` (API 36): `{ rit?, xit?, ritHz?, xitHz? }`, any of the four:
+  `rit` and `xit` switch each clarifier, `ritHz` and `xitHz` are offsets in
+  whole Hz, up to ±9999. Where `shared`, either offset sets the radio's one,
+  and two different ones are `invalid`. A switch whose `canSwitchRit` or
+  `canSwitchXit` is false is `unsupported`. A radio with less range clamps
+  to its own; read the result back from `ritXit`.
 
 Omitting `selection` follows the designated logging radio; an explicit
 `selection` pins the command to that local radio without changing the
@@ -199,8 +207,8 @@ designation.
 **Answers.** The host rejects a changed designation (`changed`), a
 disconnected or stale radio (`disconnected`), a transmission in progress
 (`transmitting`), and a malformed command or a value out of range
-(`invalid`); a setting this radio cannot take (a tuner, passband or antenna
-its readout has as `null`, a keyer speed without `keying.canKeyCw`) answers
+(`invalid`); a setting this radio cannot take (a tuner, passband, antenna or
+clarifiers its readout has as `null`, a keyer speed without `keying.canKeyCw`) answers
 `unsupported`. An accepted result means **requested, not confirmed**; only
 the state the radio reports afterwards confirms it, as `reportedFrequencyHz`
 (API 19) does for a tune. Drivers keep their own
@@ -220,6 +228,17 @@ sending, so a panel told so sends its latest value again once an earlier
 call answers, and a dragged control lands where it is rather than
 everywhere it has been. A call that cannot go out within **two seconds** of
 being made answers `expired` and sends nothing.
+
+## The radio's settings
+
+`host.showRadioSettings({ id, selection? })` (API 36) opens the dialog the
+app's own Radio panel opens from its tune icon: the settings of the radio
+the app follows, its CAT control among them. It is for the logging radio
+alone, since what the dialog sets is what the app does with that radio, and
+any other answers `unsupported`; it opens whether or not the radio is
+connected. Like `host.showPanel`, it puts something in front of the
+operator, so it works only while the panel's `onEvent` answers a click, and
+throws otherwise.
 
 ## Keying
 

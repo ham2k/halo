@@ -128,7 +128,15 @@ class PanelRadioService {
         null => null,
       },
       'ritXit': switch (live ? state.ritXit : null) {
-        final r? => {'rit': r.rit, 'xit': r.xit, 'ritHz': r.ritHz, 'xitHz': r.xitHz, 'shared': r.shared},
+        final r? => {
+          'rit': r.rit,
+          'xit': r.xit,
+          'ritHz': r.ritHz,
+          'xitHz': r.xitHz,
+          'shared': r.shared,
+          'canSwitchRit': r.ritSwitches,
+          'canSwitchXit': r.xitSwitches,
+        },
         null => null,
       },
       'antennas': switch (live ? state.antennas : null) {
@@ -384,7 +392,9 @@ class PanelRadioService {
     final startTune = args['startTune'];
     final antenna = args['antenna'];
     final antennas = state['antennas'] as Map<String, dynamic>?;
-    final asked = [frequency, mode, power, wpm, tunerInline, startTune, args['passband'], antenna].nonNulls.length;
+    final clarifiers = args['ritXit'];
+    final ritXit = state['ritXit'] as Map<String, dynamic>?;
+    final asked = [frequency, mode, power, wpm, tunerInline, startTune, args['passband'], antenna, clarifiers].nonNulls.length;
     // A port this radio names for that direction, or nothing asked of it. A radio that lists
     // only the transmit port and its receive-only input for receive also takes a receive
     // antenna moved along with the transmit one.
@@ -396,6 +406,7 @@ class PanelRadioService {
       {'lowHz': final int low, 'highHz': final int high} when low < high && low.abs() <= 20000 && high.abs() <= 20000 => Passband(low, high),
       _ => null,
     };
+    bool offset(Object? hz) => hz == null || (hz is int && hz.abs() <= RitXit.maxHz);
     final maxWatts = state['maxWatts'] as num?;
     final keying = state['keying'] as Map<String, dynamic>?;
     if (args['id'] == null || args['id'] != state['id']) {
@@ -404,7 +415,7 @@ class PanelRadioService {
       reason = 'disconnected';
     } else if (state['transmitting'] == true) {
       reason = 'transmitting';
-    } else if (antenna != null && antennas == null) {
+    } else if ((antenna != null && antennas == null) || (clarifiers != null && ritXit == null)) {
       reason = 'unsupported';
     } else if (asked == 0 ||
         // A tune is a carrier on the air, tuned for where the radio is: alone, so it never goes out
@@ -418,6 +429,16 @@ class PanelRadioService {
                 // One port serves both: two different ones cannot both be had.
                 (antennas?['separate'] != true && antenna['rx'] != null && antenna['tx'] != null && antenna['rx'] != antenna['tx']))) ||
         (args['passband'] != null && passband == null) ||
+        (clarifiers != null &&
+            (clarifiers is! Map ||
+                !clarifiers.keys.every(const {'rit', 'xit', 'ritHz', 'xitHz'}.contains) ||
+                clarifiers.isEmpty ||
+                (clarifiers['rit'] != null && clarifiers['rit'] is! bool) ||
+                (clarifiers['xit'] != null && clarifiers['xit'] is! bool) ||
+                !offset(clarifiers['ritHz']) ||
+                !offset(clarifiers['xitHz']) ||
+                // One offset serves both: two different ones cannot both be had.
+                (ritXit?['shared'] == true && clarifiers['ritHz'] != null && clarifiers['xitHz'] != null && clarifiers['ritHz'] != clarifiers['xitHz']))) ||
         // A driver reads edges against the mode the radio reports, which a mode set in the same
         // call has not changed yet: the filter would land as the old mode's.
         (args['passband'] != null && mode != null && mode != state['mode']) ||
@@ -434,6 +455,9 @@ class PanelRadioService {
     } else if (startTune != null && state['canStartTune'] != true) {
       reason = 'unsupported';
     } else if (passband != null && state['passband'] == null) {
+      reason = 'unsupported';
+    } else if (clarifiers is Map &&
+        ((clarifiers['rit'] != null && ritXit?['canSwitchRit'] != true) || (clarifiers['xit'] != null && ritXit?['canSwitchXit'] != true))) {
       reason = 'unsupported';
     }
     if (reason != null) return {'accepted': false, 'reason': reason, 'state': state};
@@ -469,9 +493,41 @@ class PanelRadioService {
     if (startTune == true) cat.startNodeTune(id);
     if (passband != null) cat.setNodePassband(id, passband);
     if (antenna is Map) cat.setNodeAntenna(id, rx: antenna['rx'] as String?, tx: antenna['tx'] as String?);
+    if (clarifiers is Map) {
+      cat.changeNodeRitXit(
+        id,
+        (now) => now.copyWith(
+          rit: clarifiers['rit'] as bool?,
+          xit: clarifiers['xit'] as bool?,
+          ritHz: clarifiers['ritHz'] as int?,
+          xitHz: clarifiers['xitHz'] as int?,
+        ),
+      );
+    }
     // Acceptance is not an acknowledgement: read()'s frequencyHz already shows the tune, and only
     // reportedFrequencyHz, the radio's own report, says it arrived.
     return {'accepted': true, 'state': read(selection)};
+  }
+
+  /// Opens the settings dialog of the radio the app follows, the one the Radio panel's tune icon
+  /// opens; set by the app, which has the screen to open it on. Null where there is none.
+  void Function()? openSettings;
+
+  /// `host.showRadioSettings`: the dialog for the logging radio only, since it sets what the app
+  /// does with the radio it follows; any other is `unsupported`. Open whether or not the radio is
+  /// connected: its connection is among what the dialog sets.
+  Map<String, dynamic> showSettings(Map<String, dynamic> args) {
+    final state = read(args['selection'] as String?);
+    final id = state['id'];
+    final String? reason = switch (openSettings) {
+      _ when args['id'] == null || args['id'] != id => 'changed',
+      null => 'unsupported',
+      _ when !cat.isRadio1(id as String) => 'unsupported',
+      _ => null,
+    };
+    if (reason != null) return {'accepted': false, 'reason': reason, 'state': state};
+    openSettings!();
+    return {'accepted': true, 'state': state};
   }
 
   /// The longest reply window and the largest command `sendRadioRaw` takes,

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
+import 'package:halo_extension_host/halo_extension_host.dart' show ExtensionHostException;
 import 'package:ham2k_logger/services/cat/cat_ptt.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
@@ -13,6 +14,8 @@ import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 import 'package:ham2k_logger/services/cat/operating_style.dart';
 import 'package:ham2k_logger/services/cat/spectrum.dart';
+import 'package:ham2k_logger/services/extensions/extension_info.dart';
+import 'package:ham2k_logger/services/extensions/radio_host_calls.dart';
 import 'package:ham2k_logger/services/panel_radio_service.dart';
 import 'package:ham2k_logger/services/radio_service.dart';
 
@@ -173,6 +176,13 @@ class TestCat extends Fake implements CatService {
   final passbands = <String, Passband>{};
   @override
   void setNodePassband(String uuid, Passband passband) => passbands[uuid] = passband;
+
+  /// Applied as the radio would take it, so a test reads the result back from `ritXit`.
+  @override
+  void changeNodeRitXit(String uuid, RitXit Function(RitXit now) change) {
+    final now = state.ritXit;
+    if (now != null) state = state.copyWith(ritXit: change(now));
+  }
 
   final antennas = <String, (String?, String?)>{};
   @override
@@ -601,9 +611,73 @@ void main() {
     final cat = TestCat(), bridge = PanelRadioService(cat, TestRadio());
     expect(bridge.read()['ritXit'], isNull);
     cat.state = cat.state.copyWith(ritXit: const RitXit(rit: true, ritHz: -120, xitHz: -120, shared: true));
-    expect(bridge.read()['ritXit'], {'rit': true, 'xit': false, 'ritHz': -120, 'xitHz': -120, 'shared': true});
+    expect(bridge.read()['ritXit'], {'rit': true, 'xit': false, 'ritHz': -120, 'xitHz': -120, 'shared': true, 'canSwitchRit': true, 'canSwitchXit': true});
     cat.state = cat.state.copyWith(status: EquipmentStatus.disconnected);
     expect(bridge.read()['ritXit'], isNull);
+  });
+
+  // A panel's RIT and XIT controls go through here: a malformed call must never reach a radio as a
+  // change, and a switch the radio's CAT cannot throw must be refused rather than look taken.
+  test('the clarifiers are set only where the radio reads them, as the radio can take them', () async {
+    final cat = TestCat(), bridge = PanelRadioService(cat, TestRadio());
+    Future<Object?> set(Map<String, dynamic> ritXit) async {
+      final answer = await bridge.set({'id': 'a', 'ritXit': ritXit});
+      return answer['accepted'] == true ? true : answer['reason'];
+    }
+
+    expect(await set({'rit': true}), 'unsupported');
+    cat.state = cat.state.copyWith(ritXit: const RitXit(ritHz: 0, xitHz: 0, shared: true));
+    expect(await set({}), 'invalid');
+    expect(await set({'ritOn': true}), 'invalid');
+    expect(await set({'rit': 1}), 'invalid');
+    expect(await set({'ritHz': 12.5}), 'invalid');
+    expect(await set({'ritHz': 10000}), 'invalid');
+    // One offset: two different ones cannot both be had.
+    expect(await set({'ritHz': 100, 'xitHz': -100}), 'invalid');
+    expect(cat.state.ritXit, const RitXit(ritHz: 0, xitHz: 0, shared: true));
+
+    // Either offset moves the radio's one.
+    expect(await set({'rit': true, 'xitHz': -250}), true);
+    expect(bridge.read()['ritXit'], containsPair('ritHz', -250));
+    expect(bridge.read()['ritXit'], containsPair('xitHz', -250));
+    expect(bridge.read()['ritXit'], containsPair('rit', true));
+
+    cat.state = cat.state.copyWith(ritXit: const RitXit(ritHz: 30, xitHz: 400, xitSwitches: false));
+    expect(bridge.read()['ritXit'], containsPair('canSwitchXit', false));
+    expect(await set({'xit': true}), 'unsupported');
+    // Two offsets: each one moves alone.
+    expect(await set({'xitHz': -9999}), true);
+    expect(cat.state.ritXit, const RitXit(ritHz: 30, xitHz: -9999, xitSwitches: false));
+  });
+
+  // The dialog sets what the app does with the radio it follows: opened for another radio it would
+  // change the logging radio's settings under that radio's name. And it puts itself in front of the
+  // operator, so a call from a timer or a render must never open it.
+  test("the radio's settings open only for the logging radio, and only from a click", () async {
+    final cat = TestCat(), bridge = PanelRadioService(cat, TestRadio());
+    var opened = 0;
+    final calls = RadioHostCalls()
+      ..radio = bridge
+      ..allow(const [ExtensionInfo(key: 'panel', file: 'panel.js', source: ExtensionSource.dev, core: false, name: 'panel', requiresRadioWrite: true)]);
+    Future<Object?> show(String id, {bool click = true}) async {
+      final answer = (await calls.handle('showRadioSettings', {'extensionKey': 'panel', 'id': id, 'duringPanelEvent': click})) as Map;
+      return answer['accepted'] == true ? true : answer['reason'];
+    }
+
+    expect(await show('a'), 'unsupported', reason: 'an app with no screen to open it on');
+    bridge.openSettings = () => opened++;
+    expect(await show('a'), isTrue);
+    expect(opened, 1);
+    await expectLater(show('a', click: false), throwsA(isA<ExtensionHostException>()));
+    expect(
+      await calls.handle('showRadioSettings', {'extensionKey': 'panel', 'id': 'b', 'selection': 'b', 'duringPanelEvent': true}),
+      containsPair('reason', 'unsupported'),
+    );
+    expect(await show('b'), 'changed');
+    // Disconnected is when its CAT settings are wanted most.
+    cat.state = cat.state.copyWith(status: EquipmentStatus.disconnected);
+    expect(await show('a'), isTrue);
+    expect(opened, 2);
   });
 
   test('the passband is reported and set only where the radio reads one', () async {

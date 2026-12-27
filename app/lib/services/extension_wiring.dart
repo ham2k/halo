@@ -8,10 +8,13 @@
 import 'dart:async';
 
 import 'package:halo_core/halo_core.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart' show HaloTokens;
 
+import '../config/navigation.dart' show navigatorKey;
 import '../settings/cluster_settings_group.dart';
 import '../settings/settings_command.dart';
+import '../settings/settings_target_dialog.dart';
 import '../settings/spotting_settings_group.dart';
 import '../views/dock_host.dart' show DockLayoutControl, DockPanelModals;
 import '../views/settings/accounts_panel.dart';
@@ -48,6 +51,11 @@ void wireExtensions(HaLoServices services) {
   extensions.qsos = services.qsos;
   extensions.location = services.location;
   extensions.radioCalls.radio = services.panelRadio;
+  services.panelRadio.openSettings = () {
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+    unawaited(showSettingsForTarget(context, services: services, target: 'current-radio', title: t.settings.station.currentRadioSettings));
+  };
   extensions.radioCalls.equipment = PanelEquipmentService(services.cat);
   extensions.radioCalls.resolve = services.cat.resolveAddress;
   extensions.radioCalls.modems

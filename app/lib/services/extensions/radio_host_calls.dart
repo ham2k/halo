@@ -47,6 +47,7 @@ class RadioHostCalls {
     'stopRotator',
     'setEquipmentConnection',
     'setAmplifier',
+    'showRadioSettings',
   };
 
   static const _raw = 'sendRadioRaw';
@@ -159,9 +160,20 @@ class RadioHostCalls {
       'playRadioVoice' => radio?.playVoice(args) ?? unavailable,
       'setRadioPtt' => radio?.setPtt(args) ?? unavailable,
       'stopRadioTransmit' => radio?.stopTransmit(args) ?? unavailable,
+      'showRadioSettings' => _showSettings(extensionKey, params, args),
       _raw => await radio?.sendRaw(args) ?? unavailable,
       _ => await radio?.set(args) ?? unavailable,
     };
+  }
+
+  /// `host.showRadioSettings`: it puts a dialog in front of the operator, so only while the caller's
+  /// `panel.onEvent` answers a click (`duringPanelEvent`, the kernel's stamp); from a timer or a
+  /// render it would open over whatever the operator is doing with nothing on screen asking for it.
+  Map<String, dynamic> _showSettings(String? extensionKey, Map<String, dynamic> params, Map<String, dynamic> args) {
+    if (params['duringPanelEvent'] != true) {
+      throw ExtensionHostException("showRadioSettings blocked: extension '$extensionKey' called it outside its panel's onEvent");
+    }
+    return radio?.showSettings(args) ?? const {'accepted': false, 'reason': 'disconnected', 'state': null};
   }
 
   /// [params] with its `id`, `selection` and `scope` physical: a logical address

@@ -598,6 +598,7 @@ for (const method of [
   "playRadioVoice",
   "setRadioPtt",
   "stopRadioTransmit",
+  "showRadioSettings",
   "sendRadioRaw",
   "listEquipment",
   "setAntenna",
@@ -688,7 +689,7 @@ const panelEventsRunning: Record<string, number> = Object.create(null)
 /// ([answeringClick]): each puts a pane in front of the operator, which only their own click
 /// asks for. A prototype-less object, as above.
 const OPERATOR_CLICK_HOST_METHODS: Record<string, true> = Object.create(null)
-for (const method of ["showPanel", "showFullSize"]) OPERATOR_CLICK_HOST_METHODS[method] = true
+for (const method of ["showPanel", "showFullSize", "showRadioSettings"]) OPERATOR_CLICK_HOST_METHODS[method] = true
 
 /// How long the host waits for a `panel.onEvent` (extension_panels.dart `panelEvent`): a click
 /// is answered no longer than that, however long the hook's promise stays unsettled.
