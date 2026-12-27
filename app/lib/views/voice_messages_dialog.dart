@@ -365,6 +365,22 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
     setState(() => _listening = null);
   }
 
+  /// Opens the folder the message's file is in. One that will not open is said
+  /// in the status bar, under the button's own [label]: nothing in the dialog
+  /// shows it.
+  Future<void> _openFolder(String label) async {
+    try {
+      await widget.services.cat.keyer(widget.radio).revealVoiceMessage(widget.n);
+    } catch (e, st) {
+      reportVoiceFailure(
+        'reveal',
+        e,
+        st,
+        notice: ErrorNotice(widget.services.statusBar, key: 'voice:reveal', title: label),
+      );
+    }
+  }
+
   /// The template said for the draft as it is, on the computer's own
   /// speakers.
   AudioPlayback? _listeningToWords;
@@ -659,7 +675,7 @@ class _VoiceMessageDialogState extends State<_VoiceMessageDialog> {
           // on whatever the system plays sound files with, and the folder is
           // where a sound file is put in or taken out.
           secondary: keyer.voiceMessagesFromComputer && !_offered
-              ? TextButton(onPressed: () => keyer.revealVoiceMessage(widget.n), child: Text(m.openFileButton))
+              ? TextButton(onPressed: () => unawaited(_openFolder(m.openFileButton)), child: Text(m.openFileButton))
               : null,
           help: _voiceable
               ? TextButton(

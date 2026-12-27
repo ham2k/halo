@@ -400,10 +400,10 @@ extension ComputerVoiceKeying on CatKeying {
   }
 
   /// Opens the folder radio1's message [n] is in, for the operator to put a
-  /// sound file there or take one out.
-  void revealVoiceMessage(int n) {
+  /// sound file there or take one out. Throws what kept it from opening.
+  Future<void> revealVoiceMessage(int n) async {
     if (!voiceMessagesFromComputer) return;
-    voiceAudio!.reveal(_voiceFile(n));
+    await voiceAudio!.reveal(_voiceFile(n));
   }
 
   /// Whether radio1 takes a recording over its own network link

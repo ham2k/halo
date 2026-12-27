@@ -136,6 +136,9 @@ class FakeVoiceAudio implements VoiceAudio {
   final replaced = <(String, String)>[];
   final copied = <(String, String)>[];
   final revealed = <String>[];
+
+  /// What keeps a folder from opening.
+  Exception? failingReveal;
   final normalized = <String>[];
   bool failingNormalize = false;
 
@@ -253,7 +256,10 @@ class FakeVoiceAudio implements VoiceAudio {
   }
 
   @override
-  void reveal(String path) => revealed.add(path);
+  Future<void> reveal(String path) async {
+    if (failingReveal case final failure?) throw failure;
+    revealed.add(path);
+  }
 
   /// What a file decodes to, where it matters what it says; silence of its
   /// length otherwise.

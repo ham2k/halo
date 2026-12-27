@@ -210,7 +210,7 @@ mixin _KeyingSurface on ChangeNotifier implements KeyingStation {
   // [RadioKeyer].
   bool get voiceMessagesFromComputer => _keying.voiceMessagesFromComputer;
   AudioPlayback? listenToVoiceMessage(int n) => _keying.listenToVoiceMessage(n);
-  void revealVoiceMessage(int n) => _keying.revealVoiceMessage(n);
+  Future<void> revealVoiceMessage(int n) => _keying.revealVoiceMessage(n);
   bool get computerVoiceSwitchesAudio => _keying.computerVoiceSwitchesAudio;
   bool get computerVoicePlaysToRadio => _keying.computerVoicePlaysToRadio;
   ComputerVoiceProblem? get computerVoiceProblem => _keying.computerVoiceProblem;
@@ -625,7 +625,7 @@ class RadioKeyer {
   String voiceMessageTemplate(int n) => _k.settings.activeVoiceMessageSet.template(n);
   Future<void> setVoiceMessageTemplate(int n, String template) => _k.setVoiceMessageTemplate(n, template);
   AudioPlayback? listenToVoiceMessage(int n) => _k.listenToVoiceMessage(n);
-  void revealVoiceMessage(int n) => _k.revealVoiceMessage(n);
+  Future<void> revealVoiceMessage(int n) => _k.revealVoiceMessage(n);
 
   /// A memory asked for and not yet heard starting — on the air for the app.
   ValueListenable<bool> get voiceStarting => _k.voiceStarting;
