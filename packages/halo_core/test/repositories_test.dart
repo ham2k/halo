@@ -143,6 +143,48 @@ void main() {
     expect(list.first.receivedRST, '57');
   });
 
+  // The home list, the operation's panels and the dialog that deletes it all
+  // make dates of these, and a time past what a date can hold throws there.
+  // Another device can send one, as an extension on this one can log one.
+  test('a contact timed past what a date can hold leaves its operation the dates of the others', () async {
+    final op = await operations.create(stationCall: 'KI2D');
+    await qsos.mergeFromPeer([
+      for (final (uuid, start) in [('good', 1000), ('late', 9000000000000000), ('early', -9000000000000000)])
+        {
+          'uuid': uuid,
+          'operation': op.uuid,
+          'their': {'call': 'W1AW'},
+          'startAtMillis': start,
+          'updatedAtMillis': 1000,
+        },
+    ]);
+
+    final read = (await operations.get(op.uuid))!;
+    expect((read.qsoCount, read.startAtMillisMin, read.startAtMillisMax), (3, 1000, 1000));
+    expect((await qsos.get('late'))!.startAt, isNull);
+
+    // Handed on as it is stored, which is not as it is read.
+    final outbox = PeerOutbox(db)..activeOperationUuid = op.uuid;
+    addTearDown(outbox.dispose);
+    await outbox.scanNow();
+    final handedOn = {for (final event in await outbox.eventsSince(op.uuid, 0)) event.recordUuid: jsonDecode(event.data) as Map};
+    expect(handedOn['good'], containsPair('startAtMillis', 1000));
+    expect(handedOn['late'], isNot(contains('startAtMillis')));
+  });
+
+  test('an operation that already holds such a time is read without it', () async {
+    final op = await operations.create(stationCall: 'KI2D');
+    await (db.update(db.operations)..where((row) => row.uuid.equals(op.uuid))).write(
+      OperationsCompanion(
+        startAtMillisMin: const Value(-9000000000000000),
+        startAtMillisMax: const Value(9000000000000000),
+        data: Value(jsonEncode({...op.data, 'processedAtMillis': 9000000000000000})),
+      ),
+    );
+    final read = (await operations.get(op.uuid))!;
+    expect((read.startAtMillisMin, read.startAtMax, read.processedAtMillis), (null, null, null));
+  });
+
   // `NOT (band = 'event')` is NULL, not true, for a contact logged without a
   // band. A filter written that way drops the contact from the first-contact
   // time — so the start marker `addStart` places just before it lands AFTER

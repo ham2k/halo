@@ -746,6 +746,20 @@ void main() {
       expect(tester.getTopLeft(lotw).dx, lessThan(tester.getTopLeft(qrz).dx));
       await _unmount(tester);
     });
+
+    testWidgets('one dated past what a date can hold is listed without its day', (tester) async {
+      final h = await _harness();
+      final operation = await h.services.operations.create(stationCall: 'K1ABC');
+      await confirmed(h.services, operation, 'W1AW', _utc(20, 10), {
+        'lotw': {'received': true, 'receivedOn': 9000000000000000},
+        'received': true,
+      });
+      await _pumpLogs(tester, h);
+      await _tapRow(tester, 'W1AW');
+
+      expect(find.text('LoTW'), findsOneWidget);
+      await _unmount(tester);
+    });
   });
 
   // The Logs table is a log like an operation's: a theme that sets a list

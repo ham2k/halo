@@ -283,6 +283,16 @@ void main() {
     expect(delivered.single.patch['startAtMillis'], isA<int>().having((v) => v, 'value', 1731600000000));
   });
 
+  test('a start past what a date can hold is refused: the logging fields could not show it', () async {
+    await expectLater(
+      call(harness(), {
+        'patch': {'startAtMillis': 9000000000000000},
+      }),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', 'updateDraft: `startAtMillis` must be a number of milliseconds a Date can hold')),
+    );
+    expect(delivered, isEmpty);
+  });
+
   test('a number written as text arrives as the number, and a field the app does not know goes on as it is', () async {
     await call(harness(radioWrite: true), {
       'patch': {'freq': '14074.5', 'k1abcCoach': 42},
