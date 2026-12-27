@@ -134,8 +134,8 @@ class PanelRadioService {
           'ritHz': r.ritHz,
           'xitHz': r.xitHz,
           'shared': r.shared,
-          'canSwitchRit': r.ritSwitches,
-          'canSwitchXit': r.xitSwitches,
+          'canSwitchRit': commandable && r.ritSwitches,
+          'canSwitchXit': commandable && r.xitSwitches,
         },
         null => null,
       },
@@ -510,7 +510,8 @@ class PanelRadioService {
   }
 
   /// Opens the settings dialog of the radio the app follows, the one the Radio panel's tune icon
-  /// opens; set by the app, which has the screen to open it on. Null where there is none.
+  /// opens; set by the app, which has the screen to open it on. Null where there is none. Throws
+  /// where it cannot open the dialog, so that the call never answers `accepted` for one not shown.
   void Function()? openSettings;
 
   /// `host.showRadioSettings`: the dialog for the logging radio only, since it sets what the app

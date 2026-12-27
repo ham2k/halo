@@ -216,7 +216,8 @@ protocol and echo handling.
 
 **A device only to look at.** An operator can leave the app out for visitors
 who may look but not log ([kiosk mode](commands.md#in-kiosk-mode)). A radio
-then reads `canTune: false` and `keying: null`, and every command on this
+then reads `canTune: false`, `keying: null`, and `canSwitchRit` and
+`canSwitchXit` false, and every command on this
 page answers `disconnected`, except changing the scope and the ones that
 stop something. A modem's `transmit()` answers `refused`.
 

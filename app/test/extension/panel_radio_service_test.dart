@@ -619,7 +619,7 @@ void main() {
   // A panel's RIT and XIT controls go through here: a malformed call must never reach a radio as a
   // change, and a switch the radio's CAT cannot throw must be refused rather than look taken.
   test('the clarifiers are set only where the radio reads them, as the radio can take them', () async {
-    final cat = TestCat(), bridge = PanelRadioService(cat, TestRadio());
+    final cat = TestCat(), radio = TestRadio(), bridge = PanelRadioService(cat, radio);
     Future<Object?> set(Map<String, dynamic> ritXit) async {
       final answer = await bridge.set({'id': 'a', 'ritXit': ritXit});
       return answer['accepted'] == true ? true : answer['reason'];
@@ -648,6 +648,10 @@ void main() {
     // Two offsets: each one moves alone.
     expect(await set({'xitHz': -9999}), true);
     expect(cat.state.ritXit, const RitXit(ritHz: 30, xitHz: -9999, xitSwitches: false));
+
+    // A view-only app switches nothing, so a panel offering the switch would only be refused.
+    radio.viewOnly = () => true;
+    expect(bridge.read()['ritXit'], allOf(containsPair('canSwitchRit', false), containsPair('canSwitchXit', false)));
   });
 
   // The dialog sets what the app does with the radio it follows: opened for another radio it would

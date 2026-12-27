@@ -53,7 +53,7 @@ void wireExtensions(HaLoServices services) {
   extensions.radioCalls.radio = services.panelRadio;
   services.panelRadio.openSettings = () {
     final context = navigatorKey.currentContext;
-    if (context == null) return;
+    if (context == null) throw StateError('No active navigation context found');
     unawaited(showSettingsForTarget(context, services: services, target: 'current-radio', title: t.settings.station.currentRadioSettings));
   };
   extensions.radioCalls.equipment = PanelEquipmentService(services.cat);
