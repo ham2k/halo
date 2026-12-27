@@ -17,6 +17,7 @@ import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:halo_audio/halo_audio.dart';
 
 import '../error_reporting_service.dart';
+import '../windows_programs.dart';
 import 'driver.dart';
 
 /// A message made for one play ([ComputerVoiceKeyer.prepare]): the file,
@@ -477,7 +478,7 @@ class HaloVoiceAudio implements VoiceAudio {
     final (command, arguments) = Platform.isMacOS
         ? ('open', exists ? ['-R', path] : [folder.path])
         : Platform.isWindows
-        ? ('explorer.exe', exists ? ['/select,', path] : [folder.path])
+        ? (windowsProgram('explorer.exe'), exists ? ['/select,', path] : [folder.path])
         // No file manager on Linux that every desktop agrees selects a file.
         : ('xdg-open', [folder.path]);
     unawaited(
