@@ -41,7 +41,7 @@ code through the SDK.
 | Board scripts (the JS subset) | Isolated context, §6 | Operator-written code must not see the extension's own globals |
 | Per-placement parameter form | Host, API 23 | A board's parameters differ per placement, and a descriptor's `form` is fixed |
 | Embedded panels | Host | They are the views' own widgets |
-| Editor | Host (Flutter) | HTML panels are unavailable on web and Linux, and the editor needs real drag and drop |
+| Editor | Host (Flutter) | HTML panels are unavailable on web, Windows and Linux, and the editor needs real drag and drop |
 
 The host contract stays one thing: a scene. A board is never a new content kind.
 

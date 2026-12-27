@@ -83,11 +83,10 @@ void main() {
   test('the guard sits ahead of the web view widget, not inside it', () {
     // Placement is the half a "does it mention kIsWeb" scan would miss. The
     // check belongs at the `case 'html'` branch, BEFORE _HtmlPanelView is
-    // constructed: that widget's own probe answers a different question (does
-    // a web view exist), and `probeWebviewSupport` deliberately answers yes on
-    // the web because the Web Site pane shares it and legitimately runs there.
-    // A guard that drifted inside _HtmlPanelView would either be dead or would
-    // take the Web Site pane down with it.
+    // constructed: that widget goes by `defaultTargetPlatform`, which in a
+    // browser is the system the browser runs on. Nor does it belong in
+    // `probeWebviewSupport`, which deliberately answers yes on the web because
+    // the Web Site pane asks it and legitimately runs there.
     final lines = _codeLines();
     final guard = lines.indexWhere((l) => l.contains('kIsWeb'));
     final htmlPanelView = lines.indexWhere((l) => l.contains('_HtmlPanelView(html:'));

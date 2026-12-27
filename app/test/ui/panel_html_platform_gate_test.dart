@@ -45,6 +45,8 @@
 // message (docs/backlog.md). Its guards are written against
 // `defaultTargetPlatform` so that exclusion is a rule a test can hold down.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -65,7 +67,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/fake_panel_extensions.dart';
 import '../support/map_tile_cache.dart';
 
-/// A Windows probe that answers, and answers no.
+/// A Windows probe that answers no: at once, or when [after] completes.
 ///
 /// Two things make this the right harness rather than a convenience. The probe
 /// caches for the whole session, so "before it answers" only exists while
@@ -75,10 +77,13 @@ import '../support/map_tile_cache.dart';
 /// true off Windows and, on a Windows host, spawn a real browser process.
 /// Supplying the environment factory bypasses that short-circuit, so the same
 /// answer arrives on every machine the suite runs on.
-void _failingWindowsProbe() {
+void _failingWindowsProbe({Future<void>? after}) {
   WindowsWebView.debugReset();
   addTearDown(WindowsWebView.debugReset);
-  WindowsWebView.debugCreateEnvironment = () async => throw StateError('no WebView2 environment in tests');
+  WindowsWebView.debugCreateEnvironment = () async {
+    if (after != null) await after;
+    throw StateError('no WebView2 environment in tests');
+  };
 }
 
 /// Stands in for a created WebView2 environment, same shell as
@@ -212,7 +217,7 @@ void main() {
   testWidgets('a web-view platform is NOT diverted', (tester) async {
     // The counterpart matters as much: a gate that refused everywhere would
     // pass the test above while silently removing HTML panels from macOS,
-    // Windows, iOS and Android too.
+    // iOS and Android too.
     await on(TargetPlatform.macOS, () async {
       await _pumpHtmlPanel(tester);
 
@@ -233,54 +238,39 @@ void main() {
     });
   });
 
-  testWidgets('Windows shows nothing until the WebView2 probe has answered', (tester) async {
-    // Windows is the branch that cannot be settled from the platform alone: a
-    // machine that fails to create a WebView2 environment renders a
-    // permanently blank web view, so the pane must stay on the unsupported
-    // message until [WindowsWebView] says otherwise. A bare `true` here is
-    // the regression this half catches.
-    _failingWindowsProbe();
+  testWidgets('Windows is diverted too, on a machine that can host a web view', (tester) async {
+    // Nothing in the Windows web view keeps a panel's document off the
+    // network, so a panel drawn there could send what its extension read to
+    // any host, past the domains the operator agreed to. The probe answers
+    // yes: a refusal for want of WebView2 is a different one, and would leave
+    // every machine that has it showing the panel.
+    _succeedingWindowsProbe();
 
     await on(TargetPlatform.windows, () async {
       await _pumpHtmlPanel(tester);
-
-      // While the probe is out the pane says nothing — no web view, and no
-      // verdict either. Asserting "unsupported" here would be the regression:
-      // the first probe of a session spawns a browser process and is allowed
-      // 30 seconds, and an operator reading a definite refusal for that long
-      // closes the pane rather than waiting out an answer that was going to
-      // be yes.
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text(t.operation.layout.htmlPanelUnsupported), findsNothing);
-      expect(tester.takeException(), isNull);
-
-      // ASKED, not merely read. `WindowsWebView.resolved` stays null until
-      // something calls `isAvailable()`, so a pane that only reads it never
-      // leaves the frame above. The transition IS the proof: a pane that
-      // never asks has nothing to transition on and sits on the spinner.
       await tester.pump();
-      expect(
-        WindowsWebView.resolved,
-        isNotNull,
-        reason:
-            'the pane has to ask, not just read the cached answer, or a capable '
-            'Windows machine sits here until some other pane happens to probe first',
-      );
-      // The probe said no, so now — and only now — the refusal is earned. A
-      // real Windows outcome rather than a harness artefact: an environment
-      // that cannot be created is the case WindowsWebView exists to detect.
-      expect(find.text(t.operation.layout.htmlPanelUnsupported), findsOneWidget);
+
+      expect(find.text(t.operation.layout.htmlPanelUnsupportedOnWindows), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 
-  testWidgets('the Web Site pane asks the WebView2 probe too', (tester) async {
-    // The Web Site pane carries its own copy of the same probe, so it needs
-    // its own copy of the same assertion: a copy is exactly what goes stale.
-    _failingWindowsProbe();
+  testWidgets('the Web Site pane gives no verdict until the WebView2 probe has answered', (tester) async {
+    // The first probe of a session starts a browser process and may take half
+    // a minute. An operator who reads a refusal meanwhile closes a pane that
+    // was about to work.
+    final probed = Completer<void>();
+    _failingWindowsProbe(after: probed.future);
     final service = _websiteService();
 
     await on(TargetPlatform.windows, () async {
       await _pumpWebsitePanel(tester, service);
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text(t.operation.layout.panels.websiteUnsupported), findsNothing);
+
+      probed.complete();
       await tester.pump();
 
       expect(
@@ -441,7 +431,7 @@ void main() {
     // Regression in the fix above: `initState` still stamps the pessimistic
     // Windows default into `_webviewSupported` while hidden, so the pane must
     // re-ask on reveal even if `WindowsWebView.resolved` is already set —
-    // some other pane (Web Site, an extension's html panel, account login)
+    // some other pane (Web Site, account login)
     // can resolve it first while the Map tab sits behind another tab. Bailing
     // out early just because `resolved != null` leaves that stale `false`
     // in place forever.

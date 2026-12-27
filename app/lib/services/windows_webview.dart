@@ -166,9 +166,9 @@ class WindowsWebView {
 /// to be yes.
 enum WebviewSupport { pending, yes, no }
 
-/// The platform rule every pane with no fallback of its own follows: the web
-/// has an iframe, Linux has nothing, everything else but Windows is fine, and
-/// Windows has to be asked.
+/// The platform rule of a pane that shows any page, with no fallback of its
+/// own: the web has an iframe, Linux has nothing, everything else but Windows
+/// is fine, and Windows has to be asked.
 ///
 /// Returns the answer available synchronously. [onResolved] fires later ONLY
 /// when that answer is [WebviewSupport.pending] — a caller must still check
@@ -177,7 +177,8 @@ enum WebviewSupport { pending, yes, no }
 /// Deliberately not used by the Map tab, which has a real fallback map and so
 /// answers a different question: OSM is a worse map, not an absent one, and
 /// showing it while the probe runs beats showing a spinner over a map the
-/// operator could already be reading.
+/// operator could already be reading. Nor by an extension's HTML panel, which
+/// needs a web view that holds it to its sandbox and not any there is.
 WebviewSupport probeWebviewSupport(void Function(bool) onResolved) {
   if (kIsWeb) return WebviewSupport.yes;
   if (defaultTargetPlatform == TargetPlatform.linux) return WebviewSupport.no;

@@ -20,7 +20,7 @@ import 'panel_scene/scene_rotator.dart';
 import 'panel_scene/scene_spectrum.dart';
 import 'panel_scene/scene_view.dart';
 
-import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -32,7 +32,6 @@ import '../../services/error_reporting_service.dart';
 import '../../services/link_opener.dart';
 import '../../services/panel_content_budgets.dart';
 import '../../services/panel_menu.dart';
-import '../../services/windows_webview.dart';
 
 /// What a scene's patch says when the pane does not show the scene it was
 /// taken from: a render dropped as stale, a pane rebuilt, an update that
@@ -305,12 +304,6 @@ class PanelContentView extends StatelessWidget {
         // The web has a web view — an iframe — and that is precisely why it
         // is refused here rather than routed to [_HtmlPanelView].
         //
-        // NOT for the missing network block on its own: Windows lacks that
-        // too (`blockNetworkLoads`/`blockNetworkImage`/`contentBlockers` have
-        // no Windows implementation either) and still renders panels, which
-        // is the case the sandbox comment below calls a rule your panel must
-        // follow rather than one it is held to.
-        //
         // What is web-only is the NAVIGATION half, and it is the half
         // [_SandboxedHtmlView] relies on most. `flutter_inappwebview_web`
         // honours `javaScriptEnabled: false` by dropping `allow-scripts`, but
@@ -322,8 +315,7 @@ class PanelContentView extends StatelessWidget {
         // web view's. That is strictly worse than any platform we do render
         // on, and it is a hijack rather than a leak.
         if (kIsWeb) return _message(context, context.t.operation.layout.htmlPanelUnsupportedOnWeb);
-        // Behind a platform gate, and a stateful one because the Windows half
-        // of the answer arrives late — see [_HtmlPanelView].
+        // The native platforms that cannot show it say so there.
         return _HtmlPanelView(html: content.content);
       default:
         return _message(context, 'Unsupported panel content: ${content.kind}', isError: true);
@@ -355,24 +347,21 @@ Widget _message(BuildContext context, String text, {bool isError = false, VoidCa
   );
 }
 
-/// An extension's HTML, or the reason this machine cannot show it.
+/// An extension's HTML, or the reason this platform cannot show it.
 ///
-/// Every other webview in this app checks first, and for two different
-/// reasons: Linux registers no web view implementation at all, so
+/// Linux registers no web view implementation at all, so
 /// `InAppWebViewPlatform.instance` is null and building the widget dies on its
 /// null check — an assertion in debug, a `TypeError` in release, never a
 /// MissingPluginException, because no method channel is reached (see
-/// docs/quirks.md). And a Windows machine that cannot create a WebView2
-/// environment renders a permanently blank one — see map_panel.dart, which
-/// keeps a fallback map for exactly that. A panel has no fallback, so it says
-/// so instead.
+/// docs/quirks.md).
 ///
-/// Stateful for Windows alone: [WindowsWebView] resolves once per session and
-/// the first answer costs a cold browser-process spawn, so it lands after this
-/// pane is on screen and has to reach `setState`. Reading
-/// `WindowsWebView.resolved` without ever asking [WindowsWebView.isAvailable]
-/// leaves a panel claiming "unsupported" on a machine WebView2 runs fine on,
-/// for as long as no map pane and no login happen to ask first.
+/// Windows has a web view, and nothing in it that holds a document to the
+/// no-network half of the sandbox below: the plugin implements none of
+/// `blockNetworkLoads`, `blockNetworkImage` and `contentBlockers` there. An
+/// `<img>` in a panel would reach a host the operator was never told about,
+/// with whatever the extension wrote into its address. Neither a content
+/// policy in the document nor refusing each request the plugin shows stands in
+/// for them: not all that a document can make a web view send is a request.
 ///
 /// `defaultTargetPlatform`, not `dart:io`'s Platform: this file is compiled
 /// into the web build too, and the platform check that works on every target
@@ -380,62 +369,20 @@ Widget _message(BuildContext context, String text, {bool isError = false, VoidCa
 ///
 /// The web never arrives here — it is refused at the `case 'html'` above, for
 /// a reason that is about the sandbox rather than about whether a web view
-/// exists. Do not fold that check into [probeWebviewSupport]: the Web Site
-/// pane shares that probe and legitimately runs on the web, because it loads
-/// the OPERATOR's own URL under no sandbox at all.
-class _HtmlPanelView extends StatefulWidget {
+/// exists. Do not fold these checks into `probeWebviewSupport`: the Web Site
+/// pane asks that and legitimately runs on Windows and the web, because it
+/// loads the OPERATOR's own URL under no sandbox at all.
+class _HtmlPanelView extends StatelessWidget {
   final String html;
 
   const _HtmlPanelView({required this.html});
 
   @override
-  State<_HtmlPanelView> createState() => _HtmlPanelViewState();
-}
-
-class _HtmlPanelViewState extends State<_HtmlPanelView> {
-  /// Whether this platform can host a web view at all. Never optimistic: a web
-  /// view built where the platform cannot host one takes the pane — and on
-  /// Linux the app — down, so [WebviewSupport.pending] waits rather than
-  /// guessing in either direction.
-  WebviewSupport _support = WebviewSupport.pending;
-
-  @override
-  void initState() {
-    super.initState();
-    _support = probeWebviewSupport((ok) {
-      if (mounted) setState(() => _support = ok ? WebviewSupport.yes : WebviewSupport.no);
-    });
-  }
-
-  @override
-  void dispose() {
-    // The last thing this app's own code knows before the native platform
-    // view underneath actually tears down (HALO-290) — a subsequent native
-    // crash carries no Dart stack of its own to say so. Gated on _support:
-    // an unsupported/pending pane never built _SandboxedHtmlView, and a
-    // breadcrumb claiming otherwise would misinform the very crash trail
-    // this exists to keep trustworthy.
-    if (_support == WebviewSupport.yes) {
-      ErrorReportingService.breadcrumb('html extension panel webview disposing', category: 'webview');
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    switch (_support) {
-      // The same spinner an unanswered panel shows, and for the same reason:
-      // the pane has nothing to say yet. Saying "unsupported" here instead
-      // would be a verdict delivered before the question was answered, and on
-      // Windows the answer can be half a minute away.
-      case WebviewSupport.pending:
-        return const Center(child: CircularProgressIndicator());
-      case WebviewSupport.no:
-        return _message(context, context.t.operation.layout.htmlPanelUnsupported);
-      case WebviewSupport.yes:
-        return _SandboxedHtmlView(html: themedPanelHtml(widget.html, HaloTokens.of(context)));
-    }
-  }
+  Widget build(BuildContext context) => switch (defaultTargetPlatform) {
+    TargetPlatform.linux => _message(context, context.t.operation.layout.htmlPanelUnsupported),
+    TargetPlatform.windows => _message(context, context.t.operation.layout.htmlPanelUnsupportedOnWindows),
+    _ => _SandboxedHtmlView(html: themedPanelHtml(html, HaloTokens.of(context))),
+  };
 }
 
 /// [html] with the theme's colors as CSS custom properties on its root:
@@ -473,7 +420,7 @@ final _doctype = RegExp(r'\uFEFF?(?:\s|<!--[\s\S]*?-->|<\?xml[^>]*>)*<!doctype[^
 ///   past the allowlist. Anything it wants to show travels inside the
 ///   document as a `data:` URI. Enforced by content blockers on Apple
 ///   platforms and by `blockNetworkLoads` on Android; a platform whose web
-///   view honours neither still gets no scripts and no navigation.
+///   view honours neither shows no HTML panel ([_HtmlPanelView]).
 /// - **No navigation.** Every load attempt but the panel's own documents is
 ///   cancelled. An `http`/`https`/`mailto` link opens in the OS browser
 ///   instead — the same scheme list a status-bar notice's link action
@@ -510,6 +457,15 @@ class _SandboxedHtmlViewState extends State<_SandboxedHtmlView> {
     _load();
   }
 
+  @override
+  void dispose() {
+    // The last thing this app's own code knows before the native platform
+    // view underneath actually tears down (HALO-290) — a subsequent native
+    // crash carries no Dart stack of its own to say so.
+    ErrorReportingService.breadcrumb('html extension panel webview disposing', category: 'webview');
+    super.dispose();
+  }
+
   static final _blockEverything = [
     ContentBlocker(
       trigger: ContentBlockerTrigger(urlFilter: '.*'),
@@ -520,11 +476,6 @@ class _SandboxedHtmlViewState extends State<_SandboxedHtmlView> {
   @override
   Widget build(BuildContext context) {
     return InAppWebView(
-      // Null off Windows; on Windows the app's own environment, without
-      // which the plugin builds one next to the exe — which fails where that
-      // isn't writable, and where it succeeds gives WebView2 a second
-      // environment whose options don't match ours (see WindowsWebView).
-      webViewEnvironment: WindowsWebView.environment,
       // No baseUrl: the document loads from an opaque origin, so even a
       // relative URL has nothing to resolve against.
       initialData: InAppWebViewInitialData(data: _loaded),

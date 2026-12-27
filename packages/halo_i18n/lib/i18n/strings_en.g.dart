@@ -5080,6 +5080,9 @@ class Translations$operation$layout$en {
 
 	/// en: 'This panel needs a sandbox the web version cannot provide'
 	String get htmlPanelUnsupportedOnWeb => 'This panel needs a sandbox the web version cannot provide';
+
+	/// en: 'This panel needs a sandbox the Windows version cannot provide'
+	String get htmlPanelUnsupportedOnWindows => 'This panel needs a sandbox the Windows version cannot provide';
 }
 
 // Path: operation.export
@@ -15231,6 +15234,7 @@ extension on Translations {
 			'operation.layout.panels.rotatorWest' => 'W',
 			'operation.layout.htmlPanelUnsupported' => 'This panel needs a web view, which this platform does not provide',
 			'operation.layout.htmlPanelUnsupportedOnWeb' => 'This panel needs a sandbox the web version cannot provide',
+			'operation.layout.htmlPanelUnsupportedOnWindows' => 'This panel needs a sandbox the Windows version cannot provide',
 			'operation.export.title' => 'Operation Exports',
 			'operation.export.titleWithCount' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: 'Operation Exports: ${n} QSO', other: 'Operation Exports: ${n} QSOs', ), 
 			'operation.export.logTitle' => 'Log Exports',
@@ -15470,9 +15474,9 @@ extension on Translations {
 			'map.postcard.saved' => ({required Object path}) => 'Saved to ${path}',
 			'map.postcard.downloaded' => ({required Object name}) => 'Downloaded ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => 'Saved ${count} images to ${path}',
-			'map.postcard.savedFiles' => ({required Object names}) => 'Saved ${names}',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savedFiles' => ({required Object names}) => 'Saved ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} — ${names} had already been saved',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${error} — the first page had already been saved', other: '${error} — the first ${count} pages had already been saved', ), 
 			'map.postcard.saveToPhotos' => 'Save to Photos',
@@ -15984,9 +15988,9 @@ extension on Translations {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => 'Not sent: ${command} (${reason})',
 			'settings.cluster.server' => 'Cluster Server',
 			'settings.cluster.selectServer' => 'Select Server',
-			'settings.cluster.serverOther' => 'Other',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.serverOther' => 'Other',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => 'No host entered yet, so spots go to ${node}',
 			'settings.cluster.customHost' => 'Server',
 			'settings.cluster.customPort' => 'Port',
@@ -16498,9 +16502,9 @@ extension on Translations {
 			'settings.accounts.relayLoginUnavailable' => 'Couldn\'t reach the sync server needed to complete this login. Check your connection and try again.',
 			'settings.accounts.loginIncompleteResponse' => 'That login attempt didn\'t complete correctly. Please try connecting again.',
 			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => 'the sign-in service would not exchange the code (HTTP ${status})',
-			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => 'the sign-in service would not exchange the code (HTTP ${status}: ${code})',
 			'settings.accounts.tokenReplyUnreadable' => 'the sign-in service answered without the tokens',
 			'settings.accounts.noKeyringTitle' => 'Account logins can’t be saved',
 			'settings.accounts.noKeyringText' => 'Ham2K Power Logger can’t reach a keyring service on this computer, so account logins can’t be stored or read — connecting an account will fail until this is sorted. Install and start **gnome-keyring**, **KWallet** or **KeePassXC**, or unlock the keyring you already have, then restart. Logging, exports and data files are unaffected; log sync stays off while this lasts.',
@@ -17012,9 +17016,9 @@ extension on Translations {
 			'settings.station.secondReceiverFollowsReceive' => 'The receive frequency',
 			'settings.station.secondReceiverFollowsTransmit' => 'The transmit frequency',
 			'settings.station.keyInUse' => 'CW Keying',
-			'settings.station.phoneKeying' => 'Phone Keying',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.phoneKeying' => 'Phone Keying',
 			'settings.station.phoneKeyingNone' => 'None',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => 'Memories in ${radio}',
 			'settings.station.phoneKeyingComputer' => 'Audio from this computer',
@@ -17526,9 +17530,9 @@ extension on Translations {
 			'settings.gridPrecisionOpts.six' => '6 digits (FN31pr)',
 			'settings.gridPrecisionOpts.eight' => '8 digits (FN31pr55)',
 			'settings.gridPrecisionDescription.six' => '6 digits',
-			'settings.gridPrecisionDescription.eight' => '8 digits',
 			_ => null,
 		} ?? switch (path) {
+			'settings.gridPrecisionDescription.eight' => '8 digits',
 			'settings.systemLists.currentRadio' => 'Current Radio',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => 'Radio for Position ${position}',
 			'settings.systemLists.currentRadioPhrase' => 'the main configured radio',
@@ -18040,9 +18044,9 @@ extension on Translations {
 			'qsonImport.title' => 'Import QSON Operation',
 			'qsonImport.description' => 'Create a new operation from a QSON file, as Developer Mode exports one here or in PoLo.',
 			'qsonImport.importing' => ({required Object filename}) => 'Importing ${filename}…',
-			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'qsonImport.failed' => ({required Object filename, required Object error}) => 'Could not import ${filename}: ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => 'Could not open a file to import: ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} is not UTF-8 text, so it is not a QSON file',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} is not a JSON file, so it is not a QSON file',

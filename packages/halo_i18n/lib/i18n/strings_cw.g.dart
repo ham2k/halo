@@ -2308,6 +2308,7 @@ class _Translations$operation$layout$cw extends Translations$operation$layout$en
 	@override late final _Translations$operation$layout$panels$cw panels = _Translations$operation$layout$panels$cw._(_root);
 	@override String get htmlPanelUnsupported => '— ···· ·· ··· / ·——· ·— —· · ·—·· / —· · · —·· ··· / ·— / ·—— · —··· / ···— ·· · ·—— ——··—— / ·—— ···· ·· —·—· ···· / — ···· ·· ··· / ·——· ·—·· ·— — ··—· ——— ·—· —— / —·· ——— · ··· / —· ——— — / ·——· ·—· ——— ···— ·· —·· ·';
 	@override String get htmlPanelUnsupportedOnWeb => '— ···· ·· ··· / ·——· ·— —· · ·—·· / —· · · —·· ··· / ·— / ··· ·— —· —·· —··· ——— —··— / — ···· · / ·—— · —··· / ···— · ·—· ··· ·· ——— —· / —·—· ·— —· —· ——— — / ·——· ·—· ——— ···— ·· —·· ·';
+	@override String get htmlPanelUnsupportedOnWindows => '— ···· ·· ··· / ·——· ·— —· · ·—·· / —· · · —·· ··· / ·— / ··· ·— —· —·· —··· ——— —··— / — ···· · / ·—— ·· —· —·· ——— ·—— ··· / ···— · ·—· ··· ·· ——— —· / —·—· ·— —· —· ——— — / ·——· ·—· ——— ···— ·· —·· ·';
 }
 
 // Path: operation.export
@@ -7384,6 +7385,7 @@ extension on TranslationsCw {
 			'operation.layout.panels.rotatorWest' => '·——',
 			'operation.layout.htmlPanelUnsupported' => '— ···· ·· ··· / ·——· ·— —· · ·—·· / —· · · —·· ··· / ·— / ·—— · —··· / ···— ·· · ·—— ——··—— / ·—— ···· ·· —·—· ···· / — ···· ·· ··· / ·——· ·—·· ·— — ··—· ——— ·—· —— / —·· ——— · ··· / —· ——— — / ·——· ·—· ——— ···— ·· —·· ·',
 			'operation.layout.htmlPanelUnsupportedOnWeb' => '— ···· ·· ··· / ·——· ·— —· · ·—·· / —· · · —·· ··· / ·— / ··· ·— —· —·· —··· ——— —··— / — ···· · / ·—— · —··· / ···— · ·—· ··· ·· ——— —· / —·—· ·— —· —· ——— — / ·——· ·—· ——— ···— ·· —·· ·',
+			'operation.layout.htmlPanelUnsupportedOnWindows' => '— ···· ·· ··· / ·——· ·— —· · ·—·· / —· · · —·· ··· / ·— / ··· ·— —· —·· —··· ——— —··— / — ···· · / ·—— ·· —· —·· ——— ·—— ··· / ···— · ·—· ··· ·· ——— —· / —·—· ·— —· —· ——— — / ·——· ·—· ——— ···— ·· —·· ·',
 			'operation.export.title' => '——— ·——· · ·—· ·— — ·· ——— —· / · —··— ·——· ——— ·—· — ···',
 			'operation.export.titleWithCount' => ({required num count, required Object n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '——— ·——· · ·—· ·— — ·· ——— —· / · —··— ·——· ——— ·—· — ··· ———··· / ${n} / ——·— ··· ———', other: '——— ·——· · ·—· ·— — ·· ——— —· / · —··— ·——· ——— ·—· — ··· ———··· / ${n} / ——·— ··· ——— ···', ), 
 			'operation.export.logTitle' => '·—·· ——— ——· / · —··— ·——· ——— ·—· — ···',
@@ -7623,9 +7625,9 @@ extension on TranslationsCw {
 			'map.postcard.saved' => ({required Object path}) => '··· ·— ···— · —·· / — ——— / ${path}',
 			'map.postcard.downloaded' => ({required Object name}) => '—·· ——— ·—— —· ·—·· ——— ·— —·· · —·· / ${name}',
 			'map.postcard.savedMany' => ({required Object count, required Object path}) => '··· ·— ···— · —·· / ${count} / ·· —— ·— ——· · ··· / — ——— / ${path}',
-			'map.postcard.savedFiles' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			_ => null,
 		} ?? switch (path) {
+			'map.postcard.savedFiles' => ({required Object names}) => '··· ·— ···— · —·· / ${names}',
 			'map.postcard.savePartial' => ({required Object error, required Object names}) => '${error} / — / ${names} / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··',
 			'map.postcard.savePartialFirst' => ({required num count, required Object error}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('cw'))(count, one: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ·——· ·— ——· · / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', other: '${error} / — / — ···· · / ··—· ·· ·—· ··· — / ${count} / ·——· ·— ——· · ··· / ···· ·— —·· / ·— ·—·· ·—· · ·— —·· —·—— / —··· · · —· / ··· ·— ···— · —··', ), 
 			'map.postcard.saveToPhotos' => '··· ·— ···— · / — ——— / ·——· ···· ——— — ——— ···',
@@ -8137,9 +8139,9 @@ extension on TranslationsCw {
 			'settings.cluster.consoleGaveUp' => ({required Object command, required Object reason}) => '—· ——— — / ··· · —· — ———··· / ${command} / —·——· ${reason} —·——·—',
 			'settings.cluster.server' => '—·—· ·—·· ··— ··· — · ·—· / ··· · ·—· ···— · ·—·',
 			'settings.cluster.selectServer' => '··· · ·—·· · —·—· — / ··· · ·—· ···— · ·—·',
-			'settings.cluster.serverOther' => '——— — ···· · ·—·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cluster.serverOther' => '——— — ···· · ·—·',
 			'settings.cluster.serverOtherIncomplete' => ({required Object node}) => '—· ——— / ···· ——— ··· — / · —· — · ·—· · —·· / —·—— · — ——··—— / ··· ——— / ··· ·——· ——— — ··· / ——· ——— / — ——— / ${node}',
 			'settings.cluster.customHost' => '··· · ·—· ···— · ·—·',
 			'settings.cluster.customPort' => '·——· ——— ·—· —',
@@ -8651,9 +8653,9 @@ extension on TranslationsCw {
 			'settings.accounts.relayLoginUnavailable' => '—·—· ——— ··— ·—·· —·· —· ·————· — / ·—· · ·— —·—· ···· / — ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / —· · · —·· · —·· / — ——— / —·—· ——— —— ·——· ·—·· · — · / — ···· ·· ··· / ·—·· ——— ——· ·· —· ·—·—·— / —·—· ···· · —·—· —·— / —·—— ——— ··— ·—· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·— —· —·· / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
 			'settings.accounts.loginIncompleteResponse' => '— ···· ·— — / ·—·· ——— ——· ·· —· / ·— — — · —— ·——· — / —·· ·· —·· —· ·————· — / —·—· ——— —— ·——· ·—·· · — · / —·—· ——— ·—· ·—· · —·—· — ·—·· —·—— ·—·—·— / ·——· ·—·· · ·— ··· · / — ·—· —·—— / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— ——· ·— ·· —· ·—·—·—',
 			'settings.accounts.tokenExchangeFailed' => ({required Object status}) => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·—— ——— ··— ·—·· —·· / —· ——— — / · —··— —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —·· · / —·——· ···· — — ·——· / ${status} —·——·—',
-			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·—— ——— ··— ·—·· —·· / —· ——— — / · —··— —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —·· · / —·——· ···· — — ·——· / ${status} ———··· / ${code} —·——·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.accounts.tokenExchangeFailedCode' => ({required Object status, required Object code}) => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·—— ——— ··— ·—·· —·· / —· ——— — / · —··— —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —·· · / —·——· ···· — — ·——· / ${status} ———··· / ${code} —·——·—',
 			'settings.accounts.tokenReplyUnreadable' => '— ···· · / ··· ·· ——· —· —····— ·· —· / ··· · ·—· ···— ·· —·—· · / ·— —· ··· ·—— · ·—· · —·· / ·—— ·· — ···· ——— ··— — / — ···· · / — ——— —·— · —· ···',
 			'settings.accounts.noKeyringTitle' => '·— —·—· —·—· ——— ··— —· — / ·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· ·— ···— · —··',
 			'settings.accounts.noKeyringText' => '···· ·— —— ··——— —·— / ·——· ——— ·—— · ·—· / ·—·· ——— ——· ——· · ·—· / —·—· ·— —· ’ — / ·—· · ·— —·—· ···· / ·— / —·— · —·—— ·—· ·· —· ——· / ··· · ·—· ···— ·· —·—· · / ——— —· / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—· ——··—— / ··· ——— / ·— —·—· —·—· ——— ··— —· — / ·—·· ——— ——· ·· —· ··· / —·—· ·— —· ’ — / —··· · / ··· — ——— ·—· · —·· / ——— ·—· / ·—· · ·— —·· / — / —·—· ——— —· —· · —·—· — ·· —· ——· / ·— —· / ·— —·—· —·—· ——— ··— —· — / ·—— ·· ·—·· ·—·· / ··—· ·— ·· ·—·· / ··— —· — ·· ·—·· / — ···· ·· ··· / ·· ··· / ··· ——— ·—· — · —·· ·—·—·— / ·· —· ··· — ·— ·—·· ·—·· / ·— —· —·· / ··· — ·— ·—· — / ** ——· —· ——— —— · —····— —·— · —·—— ·—· ·· —· ——· ** ——··—— / ** —·— ·—— ·— ·—·· ·—·· · — ** / ——— ·—· / ** —·— · · ·——· ·— ··· ··· —··— —·—· ** ——··—— / ——— ·—· / ··— —· ·—·· ——— —·—· —·— / — ···· · / —·— · —·—— ·—· ·· —· ——· / —·—— ——— ··— / ·— ·—·· ·—· · ·— —·· —·—— / ···· ·— ···— · ——··—— / — ···· · —· / ·—· · ··· — ·— ·—· — ·—·—·— / ·—·· ——— ——· ——· ·· —· ——· ——··—— / · —··— ·——· ——— ·—· — ··· / ·— —· —·· / —·· ·— — ·— / ··—· ·· ·—·· · ··· / ·— ·—· · / ··— —· ·— ··—· ··—· · —·—· — · —·· —·—·—· / ·—·· ——— ——· / ··· —·—— —· —·—· / ··· — ·— —·—— ··· / ——— ··—· ··—· / ·—— ···· ·· ·—·· · / — ···· ·· ··· / ·—·· ·— ··· — ··· ·—·—·—',
@@ -9165,9 +9167,9 @@ extension on TranslationsCw {
 			'settings.station.secondReceiverFollowsReceive' => '— ···· · / ·—· · —·—· · ·· ···— · / ··—· ·—· · ——·— ··— · —· —·—· —·——',
 			'settings.station.secondReceiverFollowsTransmit' => '— ···· · / — ·—· ·— —· ··· —— ·· — / ··—· ·—· · ——·— ··— · —· —·—· —·——',
 			'settings.station.keyInUse' => '—·—· ·—— / —·— · —·—— ·· —· ——·',
-			'settings.station.phoneKeying' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.phoneKeying' => '·——· ···· ——— —· · / —·— · —·—— ·· —· ——·',
 			'settings.station.phoneKeyingNone' => '—· ——— —· ·',
 			'settings.station.phoneKeyingRadio' => ({required Object radio}) => '—— · —— ——— ·—· ·· · ··· / ·· —· / ${radio}',
 			'settings.station.phoneKeyingComputer' => '·— ··— —·· ·· ——— / ··—· ·—· ——— —— / — ···· ·· ··· / —·—· ——— —— ·——· ··— — · ·—·',
@@ -9679,9 +9681,9 @@ extension on TranslationsCw {
 			'settings.gridPrecisionOpts.six' => '—···· / —·· ·· ——· ·· — ··· / —·——· ··—· —· ···—— ·———— ·——· ·—· —·——·—',
 			'settings.gridPrecisionOpts.eight' => '———·· / —·· ·· ——· ·· — ··· / —·——· ··—· —· ···—— ·———— ·——· ·—· ····· ····· —·——·—',
 			'settings.gridPrecisionDescription.six' => '—···· / —·· ·· ——· ·· — ···',
-			'settings.gridPrecisionDescription.eight' => '———·· / —·· ·· ——· ·· — ···',
 			_ => null,
 		} ?? switch (path) {
+			'settings.gridPrecisionDescription.eight' => '———·· / —·· ·· ——· ·· — ···',
 			'settings.systemLists.currentRadio' => '—·—· ··— ·—· ·—· · —· — / ·—· ·— —·· ·· ———',
 			'settings.systemLists.radioForPosition' => ({required Object position}) => '·—· ·— —·· ·· ——— / ··—· ——— ·—· / ·——· ——— ··· ·· — ·· ——— —· / ${position}',
 			'settings.systemLists.currentRadioPhrase' => '— ···· · / —— ·— ·· —· / —·—· ——— —· ··—· ·· ——· ··— ·—· · —·· / ·—· ·— —·· ·· ———',
@@ -10193,9 +10195,9 @@ extension on TranslationsCw {
 			'qsonImport.title' => '·· —— ·——· ——— ·—· — / ——·— ··· ——— —· / ——— ·——· · ·—· ·— — ·· ——— —·',
 			'qsonImport.description' => '—·—· ·—· · ·— — · / ·— / —· · ·—— / ——— ·——· · ·—· ·— — ·· ——— —· / ··—· ·—· ——— —— / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ·— ··· / —·· · ···— · ·—·· ——— ·——· · ·—· / —— ——— —·· · / · —··— ·——· ——— ·—· — ··· / ——— —· · / ···· · ·—· · / ——— ·—· / ·· —· / ·——· ——— ·—·· ——— ·—·—·—',
 			'qsonImport.importing' => ({required Object filename}) => '·· —— ·——· ——— ·—· — ·· —· ——· / ${filename} …',
-			'qsonImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			_ => null,
 		} ?? switch (path) {
+			'qsonImport.failed' => ({required Object filename, required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ·· —— ·——· ——— ·—· — / ${filename} ———··· / ${error}',
 			'qsonImport.pickerFailed' => ({required Object error}) => '—·—· ——— ··— ·—·· —·· / —· ——— — / ——— ·——· · —· / ·— / ··—· ·· ·—·· · / — ——— / ·· —— ·——· ——— ·—· — ———··· / ${error}',
 			'qsonImport.notUtf8' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ··— — ··—· —····— ———·· / — · —··— — ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',
 			'qsonImport.notJson' => ({required Object filename}) => '${filename} / ·· ··· / —· ——— — / ·— / ·——— ··· ——— —· / ··—· ·· ·—·· · ——··—— / ··· ——— / ·· — / ·· ··· / —· ——— — / ·— / ——·— ··· ——— —· / ··—· ·· ·—·· ·',

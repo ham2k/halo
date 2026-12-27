@@ -189,8 +189,8 @@ line passes everything and breaks `flutter build macos`.
   OSM backend rather than the MapLibre webview one — see the Linux entry in
   [backlog.md](backlog.md).
 - **HTML extension panels** (`app/lib/views/operation/panel_content_view.dart`).
-  The pane's own probe returns early for Linux, so it stays on the
-  `htmlPanelUnsupported` message and never constructs a web view.
+  `_HtmlPanelView` answers Linux with the `htmlPanelUnsupported` message and
+  never constructs a web view.
 - **The Web Site panel** (`app/lib/views/operation/website/website_panel.dart`).
   Its probe returns early for Linux, so the pane shows `websiteUnsupported`
   and offers the site to the OS browser instead of showing a page. This is the
@@ -219,11 +219,13 @@ Which platform enforces what (checked against the pinned 6.2.0-beta.3 family):
 Two things follow, and it is worth keeping them apart.
 
 **The network gap is not web-specific.** Windows has no implementation of
-`blockNetworkLoads`, `blockNetworkImage` or `contentBlockers` either, and still
-renders panels. That is the case `docs/extensions/hooks.md` already describes:
-no-network is a rule a panel author must follow, not one they are held to
-everywhere. Do not cite it as the reason the web is refused — it would argue
-just as well for refusing Windows.
+`blockNetworkLoads`, `blockNetworkImage` or `contentBlockers` either, so an
+image in a panel's document reaches any host, whatever `domains` its extension
+declared and the operator read at install. `_HtmlPanelView` refuses panels
+there for it, with `htmlPanelUnsupportedOnWindows`. What the plugin does offer
+does not close it. `shouldInterceptRequest` sees requests, and a content policy
+written into the document stops them, but not all that a document can make a
+web view send is a request.
 
 **The navigation gap is.** The web package honours `javaScriptEnabled: false`
 by removing `allow-scripts`, but the sandbox attribute it then writes is every

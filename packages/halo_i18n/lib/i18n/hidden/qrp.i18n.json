@@ -904,7 +904,8 @@
         "rotatorWest": "w"
       },
       "htmlPanelUnsupported": "this panel needs a web view, which this platform does not provide",
-      "htmlPanelUnsupportedOnWeb": "this panel needs a sandbox the web version cannot provide"
+      "htmlPanelUnsupportedOnWeb": "this panel needs a sandbox the web version cannot provide",
+      "htmlPanelUnsupportedOnWindows": "this panel needs a sandbox the windows version cannot provide"
     },
     "export": {
       "title": "operation exports",

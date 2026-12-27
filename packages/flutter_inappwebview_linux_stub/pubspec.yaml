@@ -24,9 +24,8 @@
 # which returns TRUE off Windows:
 #
 #   - app/lib/views/operation/panel_content_view.dart, the HTML extension
-#     panel — guarded in place: the pane's own probe returns early for Linux,
-#     leaving it on the `htmlPanelUnsupported` message and never constructing
-#     a view.
+#     panel — guarded in place: `_HtmlPanelView` answers Linux with the
+#     `htmlPanelUnsupported` message and never constructs a view.
 #   - app/lib/views/operation/website/website_panel.dart, the Web Site pane —
 #     guarded in place: the probe returns early for Linux, so the pane shows
 #     `websiteUnsupported` and offers the site to the OS browser instead.

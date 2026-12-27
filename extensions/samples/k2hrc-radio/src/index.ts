@@ -14,8 +14,8 @@
 //     inlined, as text or as `data:` URIs.
 //   * No navigation. A link the operator taps opens in their browser; one the
 //     document triggers itself is blocked.
-//   * It does not render at all where there is no web view — Linux, Windows
-//     without WebView2, and the web build. The pane says so, which is a worse
+//   * It does not render at all where no web view can keep those rules —
+//     Linux, Windows and the web build. The pane says so, which is a worse
 //     experience than markdown that simply works.
 //
 // So reach for `markdown` first: it renders with the app's own typography,
