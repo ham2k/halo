@@ -591,6 +591,7 @@ class _HostCore {
             params,
             allowlist: _allowlistFor(webSocketAllowlists, params['extensionKey'] as String?) ?? const [],
             matches: allowlistAllows,
+            developerMode: developerMode,
             bundle: slot,
           );
         case 'webSocketSend':

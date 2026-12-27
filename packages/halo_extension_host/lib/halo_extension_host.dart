@@ -264,7 +264,7 @@ class ExtensionHost {
     ClockTravelState clock = const ClockTravelState.real(),
 
     /// Whether the app is in developer mode at boot: the one state that lets
-    /// a wildcard `domains` grant reach the local network — see
+    /// a wildcard in `domains` or `webSockets` reach the local network — see
     /// [setDeveloperMode].
     bool developerMode = false,
   }) async {
@@ -750,8 +750,8 @@ class ExtensionHost {
   void setAppVisible(bool visible) => _dispatch({'type': 'setAppVisible', 'visible': visible});
 
   /// Tells the host whether the app is in developer mode: the one state that
-  /// lets a wildcard `domains` grant reach the local network, for a server of
-  /// the developer's own. Main-isolate state, so it is pushed — send it
+  /// lets a wildcard in `domains` or `webSockets` reach the local network, for
+  /// a server of the developer's own. Main-isolate state, so it is pushed — send it
   /// whenever it changes; [start] takes it for the boot.
   void setDeveloperMode(bool on) => _dispatch({'type': 'setDeveloperMode', 'on': on});
 

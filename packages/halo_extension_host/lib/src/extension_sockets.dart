@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'engine_runtime.dart';
+import 'fetch_policy.dart' show allowlistNamesHost;
 import 'host_budgets.dart';
 import 'local_network.dart';
 import 'socket_connect.dart' if (dart.library.io) 'socket_connect_io.dart';
@@ -37,7 +38,7 @@ const maxWebSocketFrameSize = 1024 * 1024;
 
 /// The `webSockets` entry that admits every [isLocalNetworkHost] address, over
 /// `ws://` or `wss://`: an extension for gear in the shack cannot know the
-/// operator's addresses, and `*` would grant the whole internet to reach them.
+/// operator's addresses, and a wildcard does not reach them.
 const localNetworkEntry = 'local';
 
 /// Every socket one runtime's extensions hold, by the kernel-allocated id
@@ -59,15 +60,20 @@ class ExtensionSockets {
 
   /// Opens the socket `host.webSocket` asked for, once the caller's
   /// `webSockets` grant admits its host: [matches] applies the same rule as
-  /// host.fetch to [allowlist], and [localNetworkEntry] admits local addresses
-  /// besides. Returns once the request is accepted, not once connected:
-  /// everything after — the open, each frame, the failure to connect —
-  /// arrives as a socket event, as it does in a browser. [bundle] is the
-  /// caller's bundle as the host resolves it, whose opens a minute this is.
+  /// host.fetch to [allowlist]. As there, a wildcard means the internet, and
+  /// reaches the local network only in [developerMode]: what answers on the
+  /// operator's own machine, a radio's control port among it, rarely asks who
+  /// is calling. An entry naming the host reaches it, and [localNetworkEntry]
+  /// all of it, which the install screen says in words. Returns once the
+  /// request is accepted, not once connected: everything after — the open,
+  /// each frame, the failure to connect, a name found to lead to the local
+  /// network — arrives as a socket event, as it does in a browser. [bundle] is
+  /// the caller's bundle as the host resolves it, whose opens a minute this is.
   void open(
     Map<String, dynamic> params, {
     required List<String> allowlist,
     required bool Function(List<String> allowlist, String host) matches,
+    required bool developerMode,
     required String bundle,
   }) {
     final extensionKey = params['extensionKey'] as String?;
@@ -75,12 +81,18 @@ class ExtensionSockets {
     if (extensionKey == null || socketId is! int) throw ExtensionHostException('webSocket: malformed open request');
     if (_open.containsKey(socketId)) throw ExtensionHostException('webSocket: socket $socketId is already open');
     final uri = Uri.parse(params['url'] as String);
-    final declared = matches(allowlist, uri.host) || (allowlist.contains(localNetworkEntry) && isLocalNetworkHost(uri.host));
-    if (!declared) {
+    final local = isLocalNetworkHost(uri.host);
+    final mayReachLocal = developerMode || allowlist.contains(localNetworkEntry) || allowlistNamesHost(allowlist, uri.host);
+    if (!matches(allowlist, uri.host) && !(local && allowlist.contains(localNetworkEntry))) {
       throw ExtensionHostException("webSocket blocked: '${uri.host}' is not in extension '$extensionKey's declared webSockets");
     }
+    if (local && !mayReachLocal) {
+      throw ExtensionHostException(
+        "webSocket blocked: '${uri.host}' is on the local network, which extension '$extensionKey' reaches only by naming it or '$localNetworkEntry' in its declared webSockets, or in developer mode",
+      );
+    }
     if (uri.scheme == 'ws') {
-      if (!isLocalNetworkHost(uri.host)) throw ExtensionHostException('webSocket blocked: plain ws:// is only allowed to a local-network address');
+      if (!local) throw ExtensionHostException('webSocket blocked: plain ws:// is only allowed to a local-network address');
     } else if (uri.scheme != 'wss') {
       throw ExtensionHostException('webSocket blocked: only ws:// and wss:// URLs are allowed');
     }
@@ -96,6 +108,7 @@ class ExtensionSockets {
       uri,
       protocols: (params['protocols'] as List?)?.cast<String>(),
       userAgent: userAgent,
+      guarded: !mayReachLocal,
       extensionKey: extensionKey,
       onEvent: (event) {
         if (event['type'] == 'close') _open.remove(socketId);
@@ -160,8 +173,8 @@ class _ExtensionSocket {
   /// asked for would report 1006 — abnormal — to the extension that asked.
   (int, String)? _localClose;
 
-  _ExtensionSocket.connect(Uri uri, {List<String>? protocols, String? userAgent, required this.extensionKey, required this.onEvent})
-    : _channel = connectExtensionSocket(uri, protocols: protocols, userAgent: userAgent) {
+  _ExtensionSocket.connect(Uri uri, {List<String>? protocols, String? userAgent, required bool guarded, required this.extensionKey, required this.onEvent})
+    : _channel = connectExtensionSocket(uri, protocols: protocols, userAgent: userAgent, guarded: guarded) {
     _channel.ready.then((_) {
       // A close asked for while connecting must not be followed by an
       // `open`. Natively the stream finishes before `ready` completes in that

@@ -19,7 +19,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
-import 'package:halo_extension_host/src/socket_connect_io.dart' show handshakePort;
+import 'package:halo_extension_host/src/socket_connect_io.dart' show handshakeConnection, handshakePort;
 
 import 'support/bundles.dart';
 
@@ -157,6 +157,7 @@ void main() {
     Map<String, List<String>> webSockets = const {},
     Map<String, List<String>> domains = const {},
     String? userAgent,
+    bool developerMode = false,
   }) async {
     final host = await ExtensionHost.start(
       kernelSource: bundleSource('kernel'),
@@ -164,6 +165,7 @@ void main() {
       fetchAllowlists: domains,
       webSocketAllowlists: webSockets,
       userAgent: userAgent,
+      developerMode: developerMode,
       useIsolate: false,
     );
     addTearDown(host.dispose);
@@ -446,6 +448,21 @@ void main() {
     expect(handshakePort(Uri.parse('wss://feed.example.com:8443/x')), 8443);
   });
 
+  test('and so does one whose address is judged as it connects', () async {
+    final dialled = <(Object?, int)>[];
+    await IOOverrides.runZoned(
+      () async {
+        final connecting = await handshakeConnection(Uri.parse('ws://192.0.2.7/x'), Uri.parse('http://192.0.2.7:0/x'), null, null, guarded: true);
+        await expectLater(connecting.socket, throwsA(isA<SocketException>()));
+      },
+      socketConnect: (host, port, {sourceAddress, sourcePort = 0, timeout}) {
+        dialled.add(((host as InternetAddress).address, port));
+        throw const SocketException('nothing is dialled here');
+      },
+    );
+    expect(dialled, [('192.0.2.7', 80)]);
+  });
+
   group('the local entry', () {
     test('admits a local address the manifest never names', () async {
       final host = await hostWith(
@@ -468,6 +485,80 @@ void main() {
       );
 
       expect(await call(host, 'socks', 'open', {'name': 'a', 'url': 'wss://stream.example.com/feed'}), contains('is not in extension'));
+    });
+  });
+
+  // What listens on the operator's own machine and network, a radio's control
+  // port among it, takes orders from whoever connects. The install screen
+  // shows an entry, not that it reaches there.
+  group('a wildcard', () {
+    test('does not reach the local network by an address or a name of its own', () async {
+      final host = await hostWith(
+        [ExtensionBundle(key: 'socks', source: _socketExtension('socks'))],
+        webSockets: {
+          'socks': ['*', '*.local'],
+        },
+      );
+
+      for (final url in [server.url, 'ws://radio.local:50001/', 'wss://192.168.1.50/', 'ws://[::1]/']) {
+        expect(await call(host, 'socks', 'open', {'name': 'a', 'url': url}), contains('is on the local network'), reason: url);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(server.connections, isEmpty);
+    });
+
+    // The spelling is judged before the socket opens, and does not show where a
+    // name leads. A multicast address stands in for such a name: the spelling
+    // rule has no range for it, and it needs no resolver.
+    test('is judged again by the address it comes to', () async {
+      Future<String> failure(List<String> entries, {bool developerMode = false}) async {
+        final host = await hostWith(
+          [ExtensionBundle(key: 'socks', source: _socketExtension('socks'))],
+          webSockets: {'socks': entries},
+          developerMode: developerMode,
+        );
+        expect(await call(host, 'socks', 'open', {'name': 'a', 'url': 'wss://224.0.0.251/'}), 'accepted');
+        await until(() => sawEvent(host, 'socks', 'close'), reason: 'close');
+        return (await events(host, 'socks')).firstWhere((e) => e['type'] == 'error')['message'] as String;
+      }
+
+      final refused = contains('resolves to the local network');
+      // Past any proxy this machine is behind: the address is the proxy's to judge there.
+      await HttpOverrides.runZoned(findProxyFromEnvironment: (_, _) => 'DIRECT', () async {
+        expect(await failure(['*']), refused);
+        expect(await failure(['224.0.0.251']), isNot(refused), reason: 'an entry naming it');
+        expect(await failure(['*', localNetworkEntry]), isNot(refused), reason: 'the local entry beside a wildcard');
+        expect(await failure(['*'], developerMode: true), isNot(refused), reason: 'developer mode');
+      });
+    });
+
+    test('admits every host off it', () async {
+      final host = await hostWith(
+        [ExtensionBundle(key: 'socks', source: _socketExtension('socks'))],
+        webSockets: {
+          'socks': ['*'],
+        },
+      );
+
+      // Refused for its scheme alone, which is judged once the host has
+      // passed: an address that opened would connect.
+      expect(await call(host, 'socks', 'open', {'name': 'a', 'url': 'ws://stream.example.com/feed'}), contains('plain ws:// is only allowed'));
+    });
+
+    test('reaches it beside the local entry, and in developer mode', () async {
+      for (final (entries, developerMode) in [
+        (['*', localNetworkEntry], false),
+        (['*'], true),
+      ]) {
+        final host = await hostWith(
+          [ExtensionBundle(key: 'socks', source: _socketExtension('socks'))],
+          webSockets: {'socks': entries},
+          developerMode: developerMode,
+        );
+
+        expect(await call(host, 'socks', 'open', {'name': 'a', 'url': server.url}), 'accepted', reason: '$entries, developer mode $developerMode');
+        await until(() => sawEvent(host, 'socks', 'open'), reason: 'open');
+      }
     });
   });
 

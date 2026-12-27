@@ -86,7 +86,8 @@ ws.onclose = (e) => host.setTimeout(connect, nextBackoff())
   host; plain `ws://` only to a local-network address, by the same
   definition the fetch rule uses, judged by the name's spelling and not by
   what it resolves to; `"local"` admits every local-network address over
-  either scheme.
+  either scheme. A wildcard reaches none except in developer mode, and
+  natively is refused a name that resolves to one too.
 - **At most 4 sockets per extension, 1 MiB per frame** either way. An
   oversized `send` throws; an oversized inbound frame closes the socket with
   1009.
