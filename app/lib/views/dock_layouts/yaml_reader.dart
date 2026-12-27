@@ -5,6 +5,12 @@
 // shortcuts — without letting a hostile one stall it: the reading half of
 // yaml_writer.dart.
 
+// The package keeps its parser to itself, and its loader cannot be asked what
+// a document's keys are before it hashes them.
+// ignore: implementation_imports
+import 'package:yaml/src/event.dart';
+// ignore: implementation_imports
+import 'package:yaml/src/parser.dart';
 import 'package:yaml/yaml.dart';
 
 /// A document refused for its size or its nesting, before or while it was
@@ -28,8 +34,8 @@ const maxLayoutValues = 100000;
 const maxLayoutDepth = 200;
 
 /// [text] as plain maps, lists and scalars. Throws [YamlException] for text
-/// that is not YAML, and [YamlTooLargeException] for a document over the
-/// caps above.
+/// that is not YAML or has anything but a scalar as a key, and
+/// [YamlTooLargeException] for a document over the caps above.
 ///
 /// Block nesting is not counted: one line of `- - - …` a hundred thousand deep
 /// runs the parser out of stack, and the [StackOverflowError] is the caller's
@@ -37,7 +43,35 @@ const maxLayoutDepth = 200;
 /// deep.
 Object? loadPlainYaml(String text) {
   if (_nestsTooDeep(text)) throw const YamlTooLargeException('nested more than $maxLayoutDepth deep');
+  _refuseNestedKeys(text);
   return _plainJson(loadYaml(text), _NodeBudget());
+}
+
+/// Throws [YamlException] for a key that is a list, a mapping or an alias. The
+/// loader hashes each key as it reads it, an alias as deep as it expands, all
+/// before there is a document for [_NodeBudget] to count: a key of ten levels
+/// of ten aliases each holds the app for hours.
+void _refuseNestedKeys(String text) {
+  final parser = Parser(text);
+  // For each collection still open, whether its next node is a key: null in a
+  // list, which has none.
+  final open = <bool?>[];
+  while (!parser.isDone) {
+    final event = parser.parse();
+    switch (event.type) {
+      case EventType.sequenceEnd || EventType.mappingEnd:
+        open.removeLast();
+      case EventType.scalar || EventType.alias || EventType.sequenceStart || EventType.mappingStart:
+        if (open.lastOrNull case final isKey?) {
+          if (isKey && event.type != EventType.scalar) throw YamlException('A key cannot be a list, a mapping or an alias.', event.span);
+          open.last = !isKey;
+        }
+        if (event.type == EventType.sequenceStart) open.add(null);
+        if (event.type == EventType.mappingStart) open.add(true);
+      case _:
+        break;
+    }
+  }
 }
 
 class _NodeBudget {
