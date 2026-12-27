@@ -16,6 +16,8 @@
 
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:test/test.dart';
@@ -34,15 +36,36 @@ Future<void> nextMillisecond() async {
   }
 }
 
+/// The contacts a scan reads.
+class _ScanReads extends QueryInterceptor {
+  final uuids = <Object?>[];
+
+  /// Done once, between a scan's read of the contacts and what it makes of it.
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
+    final rows = await super.runSelect(executor, statement, args);
+    if (!statement.startsWith('SELECT * FROM "qsos" WHERE "operation" = ?')) return rows;
+    uuids.addAll([for (final row in rows) row['uuid']]);
+    final step = meanwhile;
+    meanwhile = null;
+    await step?.call();
+    return rows;
+  }
+}
+
 void main() {
   group('PeerOutbox', () {
     late HaLoDatabase db;
     late OperationsRepository operations;
     late QsosRepository qsos;
     late PeerOutbox outbox;
+    late _ScanReads read;
 
     setUp(() {
-      db = HaLoDatabase(NativeDatabase.memory());
+      read = _ScanReads();
+      db = HaLoDatabase(NativeDatabase.memory().interceptWith(read));
       outbox = PeerOutbox(db);
       operations = OperationsRepository(db);
       qsos = QsosRepository(db);
@@ -179,6 +202,93 @@ void main() {
 
       final inserted = events.singleWhere((e) => e.data.contains('K1ABC'));
       expect(inserted.kind, 'qso');
+    });
+
+    test('a contact another device stamped in the future holds back nothing logged here', () async {
+      final op = await operations.create(stationCall: 'KI2D');
+      outbox.activeOperationUuid = op.uuid;
+      await qsos.mergeFromPeer([
+        {
+          'uuid': 'ahead',
+          'operation': op.uuid,
+          'their': {'call': 'W1AW'},
+          'updatedAtMillis': realNowMillis() + const Duration(days: 365).inMilliseconds,
+        },
+      ]);
+      await outbox.scanNow();
+
+      final logged = await qsos.add(op.uuid, {
+        'their': {'call': 'K1ABC'},
+      });
+      await outbox.scanNow();
+      await outbox.scanNow();
+
+      final sent = (await outbox.eventsSince(op.uuid, 0)).where((e) => e.kind == 'qso').map((e) => e.recordUuid);
+      expect(sent, ['ahead', logged.uuid]);
+
+      // Every scan reads the one ahead until its time comes, and not the
+      // whole log with it.
+      await nextMillisecond();
+      final last = await qsos.add(op.uuid, {
+        'their': {'call': 'N0CALL'},
+      });
+      await outbox.scanNow();
+      read.uuids.clear();
+      await outbox.scanNow();
+      expect(read.uuids, unorderedEquals(['ahead', last.uuid]));
+    });
+
+    test("what is logged once this device's clock is set back is handed on too", () async {
+      followFakeClock();
+      var now = DateTime.utc(2026, 12, 13, 12);
+      await withClock(Clock(() => now), () async {
+        for (final (setBack, notified) in [
+          (const Duration(hours: 1), false),
+          // A step so short that the clock is past the mark again before the
+          // scan: a time-sync tool sets a laptop right by a second or two.
+          (const Duration(seconds: 2), true),
+        ]) {
+          final op = await operations.create(stationCall: 'KI2D');
+          outbox.activeOperationUuid = op.uuid;
+          await outbox.scanNow();
+          now = now.subtract(setBack);
+          final logged = await qsos.add(op.uuid, {
+            'their': {'call': 'K1ABC'},
+          });
+          if (notified) outbox.notifyChanged();
+          now = now.add(const Duration(seconds: 3));
+          await outbox.scanNow();
+          expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(logged.uuid), reason: 'set back by $setBack');
+        }
+      });
+    });
+
+    test('what is logged while a scan reads is left to the next one, whatever that scan read', () async {
+      followFakeClock();
+      var now = DateTime.utc(2026, 12, 13, 12);
+      await withClock(Clock(() => now), () async {
+        final op = await operations.create(stationCall: 'KI2D');
+        outbox.activeOperationUuid = op.uuid;
+        await qsos.mergeFromPeer([
+          {
+            'uuid': 'ahead',
+            'operation': op.uuid,
+            'their': {'call': 'W1AW'},
+            'updatedAtMillis': now.add(const Duration(milliseconds: 20)).millisecondsSinceEpoch,
+          },
+        ]);
+        late final Qso logged;
+        read.meanwhile = () async {
+          now = now.add(const Duration(milliseconds: 10));
+          logged = await qsos.add(op.uuid, {
+            'their': {'call': 'K1ABC'},
+          });
+          now = now.add(const Duration(milliseconds: 20));
+        };
+        await outbox.scanNow();
+        await outbox.scanNow();
+        expect((await outbox.eventsSince(op.uuid, 0)).map((e) => e.recordUuid), contains(logged.uuid));
+      });
     });
 
     test('an operation title change appends a fresh "operation" event', () async {

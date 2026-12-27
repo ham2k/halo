@@ -35,6 +35,7 @@ class PeerOutbox {
   String? _activeOperationUuid;
 
   /// The highest `updatedAtMillis` already scanned for [activeOperationUuid],
+  /// leaving out any this device's clock has yet to reach.
   /// Reset whenever sharing (re)starts — see [activeOperationUuid]'s setter
   /// for why a reset rather than a value carried across.
   int _watermarkMillis = 0;
@@ -106,6 +107,7 @@ class PeerOutbox {
   void notifyChanged() {
     if (_activeOperationUuid == null) return;
     final now = realNowUtc();
+    _dropMarkPast(now.millisecondsSinceEpoch);
     _debounceStartedAt ??= now;
     _debounceTimer?.cancel();
 
@@ -120,14 +122,22 @@ class PeerOutbox {
     });
   }
 
+  /// Has the next scan read the whole operation again when the mark is past
+  /// this device's clock, which says [nowMillis]: the clock was set back, and
+  /// what is written here until it catches up sits below the mark.
+  void _dropMarkPast(int nowMillis) {
+    if (_watermarkMillis > nowMillis) _watermarkMillis = 0;
+  }
+
   /// Runs the scan immediately, bypassing the debounce. [notifyChanged] is
   /// the real trigger; callers (and tests) that need the outbox caught up
   /// deterministically call this directly instead of waiting on a timer.
   ///
   /// Known gap, bounded rather than closed: within one share session a
-  /// record whose stamp sits BELOW the running watermark is not re-read, so a
-  /// record carrying a faster peer's stamp can gate local writes until that
-  /// clock catches up. Sharing the boundary millisecond exactly IS handled —
+  /// record whose stamp sits BELOW the running watermark is not re-read, so
+  /// one that arrives late from another device can wait. One written here
+  /// does not: this device's clock stamps it, and a mark past that clock is
+  /// dropped. Sharing the boundary millisecond exactly IS handled —
   /// the filter is `>=`, and [_alreadyRecorded] suppresses the duplicates
   /// that admits. The miss is never permanent: the watermark resets whenever
   /// sharing restarts, and the record's next edit re-stamps it past the mark.
@@ -147,6 +157,10 @@ class PeerOutbox {
     // check above and the guard protects nothing.
     _scanning = true;
     try {
+      // Read before the rows: what is written here while they load is stamped
+      // at or past it, where the next scan reads it.
+      final now = realNowMillis();
+      _dropMarkPast(now);
       final since = _watermarkMillis;
       // `>=`, not `>`. Two records can share a millisecond — a batch import,
       // or simply two writes landing inside one tick — and a strict `>` drops
@@ -185,8 +199,12 @@ class PeerOutbox {
       // cloud sync applying records for other operations, so that repeats
       // indefinitely until something in THIS operation is edited.
       var newWatermark = since;
+      // Another device's stamp can be any time at all. One this device's
+      // clock has yet to reach is left out: what is written here until then
+      // would sit below it, or every scan would drop the mark for it and
+      // read the whole operation.
       void includeInWatermark(int? updatedAtMillis) {
-        if (updatedAtMillis != null && updatedAtMillis > newWatermark) newWatermark = updatedAtMillis;
+        if (updatedAtMillis != null && updatedAtMillis > newWatermark && updatedAtMillis <= now) newWatermark = updatedAtMillis;
       }
 
       for (final row in opRows) {
