@@ -27,7 +27,10 @@
 #                            when extensions/ is newer than the built ones.
 #   test.sh --changed        subset derived from the git diff against the
 #                            merge-base with origin/main (committed +
-#                            uncommitted + untracked).
+#                            uncommitted + untracked): the test files
+#                            scripts/changed-tests.mjs picks for it, the
+#                            guards, and analyze + the format check for the
+#                            packages it touches.
 #   test.sh --list [group]   list the groups, or one group's files.
 #   test.sh --guards        the source-scanning guards alone: the clock grep,
 #                            and the convention tests under app/test that read
@@ -42,10 +45,11 @@
 #                            scoring timings through the real JS engine,
 #                            with fresh bundles; outside the correctness gate.
 #
-# Subset runs trade coverage for speed on purpose: they do not run analyze,
-# do not run dependent packages (a halo_core change can break app tests that
-# only the full gate would catch), and skip the browser-platform step. They
-# always end with a reminder that the full gate is still owed.
+# Subset runs trade coverage for speed on purpose: naming groups does not run
+# analyze or any other package's tests, --changed runs the tests most likely
+# to notice the change rather than all that could, and both skip the
+# browser-platform step. They always end with a reminder that the full gate is
+# still owed.
 set -euo pipefail
 
 ROOT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
@@ -515,7 +519,14 @@ run_browser_tests() { # <app | packages> [extra flutter test flags…]
 # `ℹ tests N` (or TAP `# tests N`) line.
 TESTS_TOTAL=0
 APP_FILES_COUNT=0
-EXTRA_APP_FILES=""
+# What --changed adds to run_subset's groups: single test files, by their path
+# from the repository root, one per line, what to analyze and format-check, and
+# what the summary has to say was left out.
+CHANGED_RUN=0
+EXTRA_FILES=""
+CHANGED_NOTES=""
+ANALYZE_PKGS=""
+ANALYZE_EXTENSIONS=0
 
 # The test runner for a package: `dart test` for one whose pubspec never names
 # the Flutter SDK, `flutter test` for the rest. A pure-Dart package runs on the
@@ -559,13 +570,53 @@ run_npm_counted() {
   TESTS_TOTAL=$((TESTS_TOTAL + ${n:-0}))
 }
 
+print_changed_notes() { [[ -z "$CHANGED_NOTES" ]] || sed 's/^/⚠️  /' <<< "$CHANGED_NOTES"; }
+
+count_or_all() { # <test files, one per line>
+  if [[ -z "$1" ]]; then echo "all tests"; else echo "$(echo "$1" | wc -l | tr -d ' ') test files"; fi
+}
+
+# App test files that wait on real timers for half a minute or more. The runner
+# starts files in the order it is given them, so one near the end of a subset
+# is a wait with nothing running beside it; at the front, the rest hide it.
+SLOW_APP_FILES="peer/peer_service_test.dart
+peer/peer_ring_links_test.dart
+cat/modem_service_test.dart
+operation/adif_import_records_test.dart
+extension/modem_host_calls_test.dart
+extension/transfer_push_test.dart"
+
+slow_first() { # <test files, one per line>
+  echo "$1" | grep -xF "$SLOW_APP_FILES" || true
+  echo "$1" | grep -vxF "$SLOW_APP_FILES" || true
+}
+
+# The EXTRA_FILES inside a package, relative to it.
+extra_files_in() { # <pkg dir>
+  echo "$EXTRA_FILES" | sed -n "s|^$1/test/|test/|p"
+}
+
+# The package groups EXTRA_FILES reaches into. A package is only ever there by
+# files or by group, not both: changed-tests.mjs drops the files a group covers.
+extra_file_groups() {
+  local g dir
+  for g in $PKG_GROUP_NAMES; do
+    dir=$(pkg_group_dir "$g")
+    [[ -n "$dir" && -n "$(extra_files_in "$dir")" ]] && echo "$g"
+  done
+  [[ -n "$(extra_files_in app_dist)$(extra_files_in app_dist/halo_dist_tools)" ]] && echo dist
+  return 0
+}
+
 run_subset() {
   # $@: validated group names (deduped by the caller)
   local g run_extensions=0 run_dist=0 run_all_app=0
   local need_bundles=0 need_hostlib=0 need_i18n=0
-  local pkg_dirs="" app_files="" files empty_groups=""
+  local pkg_dirs="" app_files="" files empty_groups="" partial_groups
+  partial_groups=$(extra_file_groups)
 
-  for g in "$@"; do
+  # shellcheck disable=SC2086
+  for g in "$@" $partial_groups; do
     case "$g" in
       extensions) run_extensions=1 ;;
       # app_dist path-depends on the app package, whose pubspec declares the
@@ -602,15 +653,11 @@ $files"
     esac
   done
 
-  # --changed hands over specific files outside any named group
-  if [[ -n "${EXTRA_APP_FILES// /}" ]]; then
-    app_files="$app_files
-$(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
-  fi
+  app_files="$app_files
+$(extra_files_in app | sed 's|^test/||')"
 
   # Guards read source and preloaded catalog assets, never the built bundles
-  # or native engine. Keep their localized-label check's strings fresh even
-  # when --changed selects a guard by filename rather than by group.
+  # or native engine. Keep their localized-label check's strings fresh.
   local app_file
   for app_file in $app_files; do
     need_i18n=1
@@ -629,32 +676,51 @@ $(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
   [[ "$need_hostlib" == "1" ]] && ensure_hostlib
   [[ "$need_i18n" == "1" ]] && ensure_i18n
 
+  local pkg
+  if [[ "$ANALYZE_EXTENSIONS" == "1" ]]; then
+    ensure_node_modules
+    step "extensions: typecheck, format check"
+    (cd "$ROOT_DIR/extensions" && npm run typecheck && npm run format:check)
+  fi
+  if [[ -n "$ANALYZE_PKGS" ]]; then
+    # An app without its bundles' directory fails to analyze.
+    mkdir -p "$ROOT_DIR/app/assets/extensions"
+    ensure_secrets
+    # All of them first: one can hold another (app_dist does).
+    for pkg in $ANALYZE_PKGS; do ensure_pub "$pkg"; done
+    for pkg in $ANALYZE_PKGS; do
+      step "$pkg: analyze"
+      (cd "$ROOT_DIR/$pkg" && flutter analyze)
+    done
+    # shellcheck disable=SC2086
+    check_dart_format $ANALYZE_PKGS
+  fi
+
   if [[ "$run_extensions" == "1" ]]; then
     ensure_node_modules
-    step "extensions: unit tests (typecheck skipped in subset mode)"
+    step "extensions: unit tests"
     run_npm_counted
   fi
 
-  local pkg
   for pkg in $pkg_dirs; do
     ensure_pub "$pkg"
-    step "$pkg: test (analyze skipped in subset mode)"
-    run_tests_counted "$pkg"
+    files=$(extra_files_in "$pkg")
+    step "$pkg: $(count_or_all "$files")"
+    # shellcheck disable=SC2086
+    run_tests_counted "$pkg" $files
   done
 
-  # dedupe: --changed can hand over guards/x_test.dart as a file AND append
-  # the guards group, so the same path can arrive twice.
-  files=$(echo "$app_files" | sed '/^$/d' | sort -u)
+  files=$(slow_first "$(echo "$app_files" | sed '/^$/d' | sort -u)")
   if [[ "$run_all_app" == "1" || -n "$files" ]]; then
     ensure_secrets
     ensure_pub app
     if [[ "$run_all_app" == "1" ]]; then
       APP_FILES_COUNT=$(find "$ROOT_DIR/app/test" -name '*_test.dart' | wc -l | tr -d ' ')
-      step "app: all tests (analyze skipped in subset mode)"
+      step "app: all tests"
       run_tests_counted app
     else
       APP_FILES_COUNT=$(echo "$files" | wc -l | tr -d ' ')
-      step "app: $APP_FILES_COUNT test files (analyze skipped in subset mode)"
+      step "app: $(count_or_all "$files")"
       # shellcheck disable=SC2046
       run_tests_counted app $(echo "$files" | sed 's|^|test/|')
     fi
@@ -664,9 +730,13 @@ $(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
     if [[ -d "$ROOT_DIR/app_dist" ]]; then
       ensure_secrets
       for pkg in app_dist/halo_dist_tools app_dist; do
+        files=$(extra_files_in "$pkg")
+        # Reached by files alone, and none of them here.
+        case " $* " in *" dist "*) ;; *) [[ -z "$files" ]] && continue ;; esac
         ensure_pub "$pkg"
-        step "$pkg: test (analyze skipped in subset mode)"
-        run_tests_counted "$pkg"
+        step "$pkg: $(count_or_all "$files")"
+        # shellcheck disable=SC2086
+        run_tests_counted "$pkg" $files
       done
     else
       echo "⚠️  group 'dist' skipped: no app_dist/ in this checkout" >&2
@@ -693,15 +763,45 @@ $(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
   if [[ "$APP_FILES_COUNT" -eq 1 ]]; then detail=" in 1 app test file"
   elif [[ "$APP_FILES_COUNT" -gt 1 ]]; then detail=" in $APP_FILES_COUNT app test files"; fi
   echo "✅ subset passed: ${*:-changed files} — $TESTS_TOTAL tests$detail"
-  echo "⚠️  Subset run — no analyze, no dependent packages, no browser step."
+  if [[ "$CHANGED_RUN" == "1" ]]; then
+    echo "⚠️  Subset run — the tests likeliest to notice this change, not all that could; no browser step."
+  else
+    echo "⚠️  Subset run — no analyze, no dependent packages, no browser step."
+  fi
+  print_changed_notes
   echo "⚠️  Run the full ./scripts/test.sh before merging."
 }
 
 # ---------------------------------------------------------------------------
-# --changed: map the diff vs merge-base(origin/main) to groups / test files
+# --changed: the tests for the diff vs merge-base(origin/main)
 # ---------------------------------------------------------------------------
 
+# The packages to analyze and format-check for the changed paths on stdin: each
+# one with a changed Dart file, pubspec or analysis options, and `app` with any
+# under packages/, since the app is what most of them can break.
+changed_packages() {
+  local path dir pkgs=""
+  while IFS= read -r path; do
+    case "$path" in
+      app/*.dart | app/pubspec.* | app/*analysis_options.yaml) dir=app ;;
+      app_dist/halo_dist_tools/*.dart | app_dist/halo_dist_tools/pubspec.* | app_dist/halo_dist_tools/*analysis_options.yaml)
+        dir=app_dist/halo_dist_tools ;;
+      # Analyzing app_dist reads the package inside it, which must be resolved.
+      app_dist/*.dart | app_dist/pubspec.* | app_dist/*analysis_options.yaml)
+        dir=app_dist; pkgs="$pkgs app_dist/halo_dist_tools" ;;
+      packages/halo_*/*.dart | packages/halo_*/pubspec.* | packages/halo_*/*analysis_options.yaml | packages/halo_i18n/lib/i18n/*.json)
+        dir="${path#packages/}"; dir="packages/${dir%%/*}"
+        pkgs="$pkgs app" ;;
+      *) continue ;;
+    esac
+    # A deleted package leaves only its old paths behind.
+    [[ -f "$ROOT_DIR/$dir/pubspec.yaml" ]] && pkgs="$pkgs $dir"
+  done
+  echo "$pkgs" | tr ' ' '\n' | sed '/^$/d' | sort -u
+}
+
 changed_subset() {
+  CHANGED_RUN=1
   local base
   base=$(git -C "$ROOT_DIR" merge-base HEAD origin/main 2>/dev/null || true)
   if [[ -z "$base" ]]; then
@@ -716,137 +816,52 @@ changed_subset() {
     exit 2
   fi
 
+  # --no-renames: a moved file's old path is what the history knows.
   local changed
-  changed=$( (git -C "$ROOT_DIR" diff --name-only "$base"; \
+  changed=$( (git -C "$ROOT_DIR" diff --name-only --no-renames "$base"; \
               git -C "$ROOT_DIR" ls-files --others --exclude-standard) | sort -u)
   if [[ -z "$changed" ]]; then
     echo "No changes vs merge-base with origin/main — nothing to run."
     return 0
   fi
 
-  local groups="" app_test_files="" whole_app=0 infra=0 path stem candidates
-  while IFS= read -r path; do
-    case "$path" in
-      docs/* | *.md | .agents/* | .claude/*) ;;
-      scripts/* | .github/* | mise.toml | codemagic.yaml) infra=1 ;;
-      # A lockfile bump is what core's generated-table stamp test watches.
-      extensions/package.json | extensions/package-lock.json) groups="$groups extensions extension-host extension core" ;;
-      extensions/*) groups="$groups extensions extension-host extension" ;;
-      packages/halo_core/*) groups="$groups core" ;;
-      packages/halo_build_tools/*) groups="$groups build-tools" ;;
-      packages/halo_mcp/*) groups="$groups mcp extension" ;;
-      packages/halo_extension_host/*) groups="$groups extension-host" ;;
-      packages/halo_quickjs/*) groups="$groups quickjs" ;;
-      packages/halo_audio/*) groups="$groups audio cat" ;;
-      packages/halo_sdr_usb/*) groups="$groups sdr-usb cat" ;;
-      packages/halo_tls_psk/*) groups="$groups tls-psk cat" ;;
-      # Its other consumer is the app's entrypoint, which `errors` boots.
-      packages/halo_windows_tls/*) groups="$groups windows-tls extension-host errors" ;;
-      packages/halo_widgets/*) groups="$groups widgets" ;;
-      # A string reaches every widget and every view.
-      packages/halo_i18n/*) groups="$groups i18n widgets app" ;;
-      packages/halo_cli/*) groups="$groups cli" ;;
-      # None has tests of its own; app/test/platform/webview_plugin_overrides_test
-      # is what covers them, so `platform` is the group (plus the guards every
-      # scoped run carries, for webview_call_sites_test): that the overrides
-      # still resolve where they should, that the stub still registers
-      # nothing, that the vendored macOS Package.swift still carries the
-      # .macOS("10.15") line without which `flutter build macos` fails, and
-      # that the vendored Windows custom_platform_view.cc still carries its
-      # patched destructor without which the plugin reintroduces the native
-      # crash on window close (HALO-290). Nothing here compiles Swift, C++ or
-      # configures CMake, so those last two are checks on the SOURCE LINE —
-      # the build itself is never exercised.
-      packages/flutter_inappwebview_linux_stub/*) groups="$groups platform" ;;
-      packages/flutter_inappwebview_macos_patched/*) groups="$groups platform" ;;
-      packages/flutter_inappwebview_windows_patched/*) groups="$groups platform" ;;
-      # serial_plugin_override_test: that flutter_libserialport still resolves
-      # to the vendored copy, and that the copy still has no Android platform.
-      packages/flutter_libserialport_patched/*) groups="$groups platform" ;;
-      # A package this mapping doesn't know (new or renamed) must not fall
-      # into the silent catch-all and read as "docs".
-      packages/*)
-        echo "❌ --changed has no mapping for '$path' — add one to changed_subset, or name groups explicitly." >&2
-        exit 2
-        ;;
-      app_dist/*) groups="$groups dist" ;;
-      # The harness, the fakes and the fixtures — can't tell who uses them.
-      # Before the file arm: bash's `*` matches `/`, so a test file under
-      # support/ would otherwise be scoped to itself.
-      app/test/support/* | app/test/fixtures/*) whole_app=1 ;;
-      app/test/*/*_test.dart)
-        # deleted test files have nothing to run
-        [[ -f "$ROOT_DIR/$path" ]] && app_test_files="$app_test_files ${path#app/test/}" ;;
-      app/test/*) whole_app=1 ;;  # a non-test file inside a group directory, or the test config
-      app/lib/*.dart)
-        # Progressively trim `_token`s off the stem until some test file's
-        # name starts with it (spots_service → spots_service_test.dart;
-        # command_engine → command_*). Over-matching is safe; no match at
-        # all means we can't scope it, so the whole app runs.
-        stem=$(basename "$path" .dart)
-        candidates=""
-        while [[ -n "$stem" ]]; do
-          candidates=$(cd "$ROOT_DIR/app/test" && ls */"${stem}"*_test.dart 2>/dev/null || true)
-          [[ -n "$candidates" ]] && break
-          [[ "$stem" == *_* ]] || { stem=""; break; }
-          stem="${stem%_*}"
-        done
-        if [[ -n "$candidates" ]]; then
-          app_test_files="$app_test_files $(echo "$candidates" | tr '\n' ' ')"
-        else
-          whole_app=1
-        fi
-        ;;
-      # The `dependency_overrides` block here and the one in
-      # app_dist/pubspec.yaml must stay identical, and the test that asserts
-      # that lives in app_dist's suite — each root is only checked by the
-      # other side's tests, so an override dropped from the app side goes
-      # uncaught unless `dist` runs too. whole_app as well: a dependency
-      # change can reach any app test.
-      app/pubspec.yaml | app/pubspec.lock) groups="$groups dist"; whole_app=1 ;;
-      app/*) whole_app=1 ;;
-      workers/* | assets/*) ;;
-      *) ;;
+  if ! command -v node >/dev/null 2>&1; then
+    echo "❌ --changed needs node to choose the tests (\`mise install\`), or name groups explicitly (see --list)." >&2
+    exit 2
+  fi
+  local selection groups
+  selection=$(echo "$changed" | node "$ROOT_DIR/scripts/changed-tests.mjs" "$base") || exit 2
+  groups=$(echo "$selection" | sed -n 's/^group //p' | tr '\n' ' ')
+  EXTRA_FILES=$(echo "$selection" | sed -n 's/^file //p')
+  CHANGED_NOTES=$(echo "$selection" | sed -n 's/^note //p')
+  ANALYZE_PKGS=$(echo "$changed" | changed_packages)
+  if grep -q '^extensions/' <<< "$changed"; then ANALYZE_EXTENSIONS=1; fi
+
+  local infra=0
+  if grep -qE '^(scripts/|\.github/|mise\.toml$|codemagic\.yaml$)' <<< "$changed"; then
+    infra=1
+    CHANGED_NOTES="Build/CI infrastructure changed (scripts/, .github/, mise.toml…), which --changed can't scope.${CHANGED_NOTES:+
+$CHANGED_NOTES}"
+  fi
+  # Here for a run that fails, and in the summary for one that passes.
+  print_changed_notes
+
+  # Never a green exit: something reading only $? would see a change to the gate
+  # itself pass with nothing run but the guards, which a design doc brings.
+  if [[ "$infra" == "1" && -z "$EXTRA_FILES$ANALYZE_PKGS" ]]; then
+    case "${groups// /}" in "" | guards)
+      echo "❌ build/CI infrastructure changed, and nothing else --changed can test — run the full ./scripts/test.sh." >&2
+      exit 2 ;;
     esac
-  done <<< "$changed"
-
-  if [[ "$infra" == "1" ]]; then
-    echo "⚠️  Build/CI infrastructure changed (scripts/, .github/, mise.toml…) —"
-    echo "⚠️  --changed can't scope that; run the full ./scripts/test.sh."
   fi
-
-  [[ "$whole_app" == "1" ]] && { groups="$groups app"; app_test_files=""; }
-  groups=$(echo "$groups" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')
-  # A whole-app run subsumes every app group.
-  if echo " $groups " | grep -q " app "; then
-    groups=$(echo "$groups" | tr ' ' '\n' | while IFS= read -r g; do
-      is_app_group "$g" && [[ "$g" != "app" ]] || echo "$g"
-    done | tr '\n' ' ')
-  fi
-
-  if [[ -z "${groups// /}" && -z "${app_test_files// /}" ]]; then
-    if [[ "$infra" == "1" ]]; then
-      # Never a green exit: something reading only $? would see a change to
-      # the gate itself pass with zero tests run.
-      echo "❌ only build/CI infrastructure changed — nothing was scoped or run; run the full ./scripts/test.sh." >&2
-      exit 2
-    fi
+  if [[ -z "${groups// /}" && -z "$EXTRA_FILES" ]]; then
     echo "Changes found, but none map to tests (docs only). Nothing to run."
     return 0
   fi
 
-  # Every scoped run carries the guards: a convention broken by the change
-  # under test is exactly what a subset that never runs them would miss, and
-  # they cost seconds. Not for a whole-app run, which has them already.
-  if ! echo " $groups " | grep -q " app "; then
-    groups="$groups guards"
-  fi
+  echo "▶ --changed selection: ${groups}${EXTRA_FILES:++ $(echo "$EXTRA_FILES" | wc -l | tr -d ' ') test files}"
 
-  echo "▶ --changed selection: ${groups:-–}${app_test_files:+ + files:$app_test_files}"
-
-  # The specific files run directly rather than as their whole groups; one
-  # run_subset call keeps a single summary with one total.
-  EXTRA_APP_FILES="$app_test_files"
+  # One run_subset call keeps a single summary with one total.
   # shellcheck disable=SC2086
   run_subset $groups
 }
@@ -985,6 +1000,8 @@ npm run format:check
 if [[ "$QUICK" -eq 0 ]]; then
   step "extensions: unit tests"
   npm test
+  step "scripts: unit tests (what --changed selects)"
+  node --test "$ROOT_DIR"/scripts/*.test.mjs
 fi
 
 # The bundles are needed even in quick mode: app/pubspec.yaml declares

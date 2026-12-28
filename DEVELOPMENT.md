@@ -199,7 +199,7 @@ existed needs a rebase first.
 
 For the inner loop, the same script runs **subsets** — it handles the
 stale-bundle problem itself (rebuilding only when `extensions/` is newer than
-the built bundles) and skips `npm ci` / `pub get` / `analyze`:
+the built bundles) and skips `npm ci` and `pub get`:
 
 ```sh
 ./scripts/test.sh --list            # see the groups (packages + one directory each under app/test/)
@@ -208,12 +208,20 @@ the built bundles) and skips `npm ci` / `pub get` / `analyze`:
 ./scripts/test.sh --changed         # derive the subset from the diff vs origin/main
 ```
 
-`--changed` maps changed package paths to their package, and `app/lib` files to
-test files sharing their name prefix in any group directory; what it can't scope (helpers, pubspecs,
-assets) widens to the whole app suite, and build/CI infrastructure changes get
-a loud "run the full gate". Subset runs are a convenience, **not** the gate:
-they skip analyze, dependent packages, and the browser-platform step. The full
-`./scripts/test.sh` is still what counts before a merge.
+`--changed` runs what `scripts/changed-tests.mjs` picks for the diff: the whole
+suite of each changed package, and the single test files that import a changed
+file themselves, that changed in the same commits as one before, or that name a
+changed asset or an English string that changed. With them go the guards, and
+analyze and the format check for the packages the diff touches. A dependency
+change widens to the whole app suite, a change to the build or this script gets
+a loud "run the full gate", and a changed file it finds no test for is named at
+the end.
+
+It is a good guess and no more: over 180 past commits it picked 431 of the 440
+tests those commits went on to edit, for about a sixth of the test files at the
+median. Subset runs are a convenience, **not** the gate: naming groups skips
+analyze and every package not named, and no subset runs the browser-platform
+step. The full `./scripts/test.sh` is still what counts before a merge.
 
 The `guards` subset, including guards selected by `--changed`, keeps the
 localized-label check's strings fresh without building extension bundles or

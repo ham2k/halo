@@ -67,9 +67,11 @@ This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (o
   through the same script: `./scripts/test.sh <group>...` (see `--list`) or
   `./scripts/test.sh --changed` — it keeps the extension bundles and the
   generated strings fresh (the stale-artifact trap raw `flutter test` falls
-  into) while skipping npm ci / pub get / analyze. Subset runs are NOT the
-  gate: no analyze, no extensions typecheck, no dependent packages, no browser
-  step — the full no-arg run is still required before a merge is pushed. `--quick` for
+  into) while skipping npm ci / pub get. `--changed` picks the tests likeliest
+  to notice the diff and analyzes the packages it touches. Subset runs are NOT the
+  gate: named groups get no analyze and no dependent packages, `--changed` is a
+  guess, and neither has the browser step — the full no-arg run is still required
+  before a merge is pushed. `--quick` for
   analyze+typecheck only. See DEVELOPMENT.md.
 
 - On the development environment, we use `mise` to manage dependencies and tool versions.
