@@ -18,14 +18,15 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   /// The actions that write a setting, which need `requiresSettingsWrite`;
   /// the ones that drive the radio, which need `requiresRadioWrite`; the ones
   /// that change the contact being logged, `requiresDraftWrite`; the ones that
-  /// write to the log or its operation, `requiresLogWrite`; the ones that spot
-  /// in the operator's name, `requiresClusterSpot`; and [_openActions], which
-  /// any command may carry. `setCallField` is one of those, though it changes
-  /// the contact: extensions that turn what was typed into a call declare
-  /// nothing, and the operator still has to log it. An action not listed here
-  /// runs only for the app's own extensions: the developer's, the app's own
-  /// upkeep (UPDATE, PURGETESTS), DIAGINFO's report, Wrapped, and JOIN, which
-  /// sends the operator's call to whoever holds a code.
+  /// write to the log or its operation, `requiresLogWrite`, but for an `addQso`
+  /// that only adds a note ([_isNote]); the ones that spot in the operator's
+  /// name, `requiresClusterSpot`; and [_openActions], which any command may
+  /// carry. `setCallField` is one of those, though it changes the contact:
+  /// extensions that turn what was typed into a call declare nothing, and the
+  /// operator still has to log it. An action not listed here runs only for the
+  /// app's own extensions: the developer's, the app's own upkeep (UPDATE,
+  /// PURGETESTS), DIAGINFO's report, Wrapped, and JOIN, which sends the
+  /// operator's call to whoever holds a code.
   static const _settingsActions = {
     'updateSetting',
     'updateSettings',
@@ -97,7 +98,9 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     final actions = <String>{
       if (interpretation['commands'] case final List<dynamic> commands)
         for (final command in commands)
-          if (command is Map) ...command.keys.whereType<String>(),
+          if (command is Map)
+            for (final MapEntry(:key, :value) in command.entries)
+              if (key is String && !(key == 'addQso' && _isNote(value))) key,
     };
     String? refusal;
     if (inKioskMode && (actions.any(_kioskRefusedActions.contains) || _leavesKiosk(interpretation['commands']))) {
@@ -127,6 +130,15 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
       if (describe is String && describe.isNotEmpty) 'describe': _describedBy(describe, info, name),
       if (commands is List) 'commands': _stampedActions(commands, extensionKey),
     };
+  }
+
+  /// Whether the row an `addQso` adds is a note or a to-do on the timeline,
+  /// which any command may leave: it is no contact, and unlike a `start` or a
+  /// `break` it changes nothing about the operation.
+  static bool _isNote(Object? row) {
+    if (row is! Map || row['band'] != 'event') return false;
+    final event = row['event'];
+    return event is Map && eventKindIsNote(asQsonString(event['event']));
   }
 
   /// Whether [commands] move this device to another position of the

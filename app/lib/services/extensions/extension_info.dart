@@ -390,9 +390,9 @@ class ExtensionInfo with ExtensionSearchable {
 
   /// Whether this extension may log contacts into the operation in front
   /// on its own (the manifest's `requiresLogWrite`): `host.logQso`; and, from
-  /// a command, write to the log and its operation: `addQso`,
-  /// `updateOperation`, `markSegment`. Off by default; a call or a command
-  /// from an extension without it is refused.
+  /// a command, write to the log and its operation: `addQso` of anything but
+  /// a note or a to-do, `updateOperation`, `markSegment`. Off by default; a
+  /// call or a command from an extension without it is refused.
   final bool requiresLogWrite;
 
   /// Whether this extension may switch the layouts the app's views draw and

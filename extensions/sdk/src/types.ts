@@ -3741,8 +3741,9 @@ export interface ExtensionManifest {
   /// Declares this extension may log contacts into the operation in front
   /// with `host.logQso`, on its own, as the operator's Log button does; and
   /// write to the log and its operation with the `addQso`, `updateOperation`
-  /// and `markSegment` actions of its `command` hooks. Shown to the operator
-  /// at install. Extension API 35.
+  /// and `markSegment` actions of its `command` hooks; an `addQso` that adds a
+  /// note or a to-do needs no grant. Shown to the operator at install.
+  /// Extension API 35.
   requiresLogWrite?: boolean
   /// Declares this extension may switch the layouts the app's views draw,
   /// bring a panel to the front, and read layouts and write its own, with

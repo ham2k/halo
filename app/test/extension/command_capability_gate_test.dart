@@ -78,6 +78,18 @@ String hook() => '''
                 return { describe: 'Sets the time', confirm: 'Set', commands: [{ setTime: { hour: 1 } }] };
               case 'ADDPROBE':
                 return { describe: 'Logs W1AW', confirm: 'Logged', commands: [{ addQso: { their: { call: 'W1AW' } } }] };
+              case 'NOTEPROBE':
+                return { describe: 'Notes', confirm: 'Noted', commands: [{ addQso: { band: 'event', event: { event: 'note', note: 'hi' } } }] };
+              case 'TODOPROBE':
+                return { describe: 'Notes a to-do', confirm: 'Noted', commands: [{ addQso: { band: 'event', event: { event: 'todo', note: 'hi' } } }] };
+              case 'EVENTPROBE':
+                return { describe: 'Starts', confirm: 'Started', commands: [{ addQso: { band: 'event', event: { event: 'start', operation: {} } } }] };
+              case 'ONAIRPROBE':
+                return { describe: 'Notes', confirm: 'Noted', commands: [{ addQso: { band: '20m', their: { call: 'W1AW' }, event: { event: 'note' } } }] };
+              case 'NOTEANDLOGPROBE':
+                return { describe: 'Notes', confirm: 'Noted', commands: [{ addQso: { band: 'event', event: { event: 'note' } } }, { addQso: { their: { call: 'W1AW' } } }] };
+              case 'NOTEANDOPERPROBE':
+                return { describe: 'Notes', confirm: 'Noted', commands: [{ addQso: { band: 'event', event: { event: 'note' } }, updateOperation: { operatorCall: 'K1ZZ' } }] };
               case 'OPERPROBE':
                 return { describe: 'Changes the operator', confirm: 'Changed', commands: [{ updateOperation: { operatorCall: 'K1ZZ' } }] };
               case 'BREAKPROBE':
@@ -237,6 +249,22 @@ void main() {
       expect((await interpret(word, execute: true))?['commands'], hasLength(1), reason: word);
     }
   }, timeout: const Timeout(Duration(seconds: 90)));
+
+  test('a note or a to-do on the timeline needs no grant, and lets nothing else through with it', () async {
+    await load(bundle('plain', core: false));
+    for (final word in ['NOTEPROBE', 'TODOPROBE']) {
+      final result = await interpret(word, execute: true);
+      expect(result?['error'], isNull, reason: word);
+      expect(result?['commands'], hasLength(1), reason: word);
+    }
+    // A row that starts a stretch of the operation, a contact dressed as a
+    // note, and a note beside a write that needs the grant, in one map or two.
+    for (final word in ['EVENTPROBE', 'ONAIRPROBE', 'NOTEANDLOGPROBE', 'NOTEANDOPERPROBE']) {
+      final result = await interpret(word, execute: true);
+      expect(result?['error'], t.extensionService.commandMayNotWriteLog(name: 'plain probe'), reason: word);
+      expect(result?['commands'], isNull, reason: word);
+    }
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   test("an action the gate does not list is the app's own, and one that only moves the operator is anyone's", () async {
     await load(bundle('plain', core: false, settingsWrite: true, radioWrite: true, draftWrite: true, logWrite: true, clusterSpot: true));

@@ -150,6 +150,10 @@ const _noteEvents = {'note', 'todo'};
 /// Whether an event row of [kind] is the owner's alone to write.
 bool eventKindIsOwners(String? kind) => _ownedEvents.contains(kind);
 
+/// Whether an event row of [kind] only says something: it neither runs the
+/// operation nor ends it.
+bool eventKindIsNote(String? kind) => _noteEvents.contains(kind);
+
 /// The statuses on the far side of the end event, the owner's to write.
 const _ownedStatuses = {OperationStatus.completed, OperationStatus.processed, OperationStatus.archived};
 
