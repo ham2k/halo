@@ -9,7 +9,7 @@
 part of '../halo_extension_host.dart';
 
 /// The params a host call carries that say who is calling, set by the kernel.
-const kCallerIdentityParams = ['extensionKey', 'ns', 'kvKey', 'duringPanelEvent'];
+const kCallerIdentityParams = ['extensionKey', 'ns', 'kvKey', 'duringPanelEvent', 'heardFrom'];
 
 /// The params of the host call [msg], with the caller's identity
 /// ([kCallerIdentityParams]) taken from the kernel's envelope (`caller`) and

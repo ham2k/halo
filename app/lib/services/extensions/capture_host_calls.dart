@@ -29,15 +29,17 @@ abstract interface class CaptureSink {
   /// is taken, otherwise why not, worded for the extension's author.
   Future<String?> capture(WatcherDefinition listener, Map<String, dynamic> qso, {String? dedupeKey, String? sender});
 
-  /// The program changed the contact [listener] captured under [dedupeKey]
-  /// to [qso], or the app captured under that key when it listened for a
-  /// protocol in [following] itself. False when neither captured one.
-  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following});
+  /// The program at [sender] changed the contact [listener] captured under
+  /// [dedupeKey] to [qso], or the app captured under that key when it
+  /// listened for a protocol in [following] itself. False when neither
+  /// captured one, or [sender] may not change it.
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following, String? sender});
 
-  /// The program deleted the contact [listener] captured under [dedupeKey],
-  /// or the app captured under that key when it listened for a protocol in
-  /// [following] itself. False when neither captured one.
-  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following});
+  /// The program at [sender] deleted the contact [listener] captured under
+  /// [dedupeKey], or the app captured under that key when it listened for a
+  /// protocol in [following] itself. False when neither captured one, or
+  /// [sender] may not delete it.
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following, String? sender});
 
   /// [listener] cannot hear its program, for [error], or can again, for
   /// null.
@@ -103,9 +105,12 @@ class CaptureHostCalls {
       final dedupeKey = params['dedupeKey'];
       if (dedupeKey is! String || dedupeKey.isEmpty) throw ExtensionHostException('$method: dedupeKey must be a non-empty string');
       final following = _listensTo[owner] ?? const <String>{};
-      if (method == 'captureDelete') return sink.delete(listener, dedupeKey, following: following);
+      // The kernel's stamp, whose message the extension is handling, and not
+      // the caller's word for it (kernel.ts `heardFrom`).
+      final from = params['heardFrom'] as String?;
+      if (method == 'captureDelete') return sink.delete(listener, dedupeKey, following: following, sender: from);
       final qso = _qso(method, params);
-      return sink.replace(listener, dedupeKey, qso, following: following);
+      return sink.replace(listener, dedupeKey, qso, following: following, sender: from);
     }
 
     final qso = _qso(method, params);

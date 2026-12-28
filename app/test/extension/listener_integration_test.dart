@@ -335,6 +335,15 @@ void main() {
       expect(captured, ['replace known W1AW following n1mm', 'delete known following n1mm']);
     });
 
+    test('an edit carries the sender the kernel stamped, never one the caller names', () async {
+      Future<dynamic> call(String method, Map<String, dynamic> extra) =>
+          calls.handle(method, {'extensionKey': 'ham2k-listen', 'integrationKey': 'n1mm', 'dedupeKey': 'known', ...extra});
+      await call('captureReplace', {'qso': qso, 'heardFrom': '10.0.0.5'});
+      await call('captureDelete', {'heardFrom': '10.0.0.5'});
+      await call('captureDelete', {'sender': '10.0.0.5'});
+      expect(captured, ['replace known W1AW from 10.0.0.5', 'delete known from 10.0.0.5', 'delete known']);
+    });
+
     // A status without `error` says nothing: taken as null, it would clear
     // the error the row shows.
     test('a status clears an error only when it names one', () async {
@@ -377,16 +386,19 @@ class _Sink implements CaptureSink {
   }
 
   @override
-  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}}) async {
-    captured.add('replace $dedupeKey ${(qso['their'] as Map)['call']}${following.isEmpty ? '' : ' following ${following.join(',')}'}');
+  Future<bool> replace(WatcherDefinition listener, String dedupeKey, Map<String, dynamic> qso, {Set<String> following = const {}, String? sender}) async {
+    captured.add('replace $dedupeKey ${(qso['their'] as Map)['call']}${_with(following, sender)}');
     return dedupeKey == 'known';
   }
 
   @override
-  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following = const {}}) async {
-    captured.add('delete $dedupeKey${following.isEmpty ? '' : ' following ${following.join(',')}'}');
+  Future<bool> delete(WatcherDefinition listener, String dedupeKey, {Set<String> following = const {}, String? sender}) async {
+    captured.add('delete $dedupeKey${_with(following, sender)}');
     return dedupeKey == 'known';
   }
+
+  static String _with(Set<String> following, String? sender) =>
+      [if (following.isNotEmpty) ' following ${following.join(',')}', if (sender != null) ' from $sender'].join();
 
   @override
   void status(WatcherDefinition listener, {String? error}) => statuses.add('$error');

@@ -667,6 +667,8 @@ for (const method of [
   "modemSetHints",
   "modemStop",
   "modemKindFor",
+  "captureReplace",
+  "captureDelete",
   "suggestQso",
   "updateScene",
   "showPanel",
@@ -706,9 +708,15 @@ function answeringClick(extensionKey: string): boolean {
   return (panelClicksRunning[extensionKey] ?? []).some((began) => now - began < PANEL_EVENT_MILLIS)
 }
 
+/// The address the message being handled came from, while its listener runs: `captureReplace` and
+/// `captureDelete` are stamped with it, since a contact in the log follows its own program's
+/// computer and not whoever on the network names it. Null outside a listener, so also once the
+/// listener has awaited anything.
+let heardFrom: string | null = null
+
 /// Internal, trusted dispatch — everything on the wire goes through here.
 ///
-/// [caller], [ns], [kvKey] and [duringPanelEvent] are the caller's identity,
+/// [caller], [ns], [kvKey], [duringPanelEvent] and [sender] are the caller's identity,
 /// and travel beside [params], never inside them: the params are the caller's
 /// own object, and whatever it holds — a `toJSON` that rewrites the whole
 /// object as it is written out included — must not decide who is calling. The
@@ -720,6 +728,7 @@ function dispatchHostCall(
   ns: string | null = null,
   kvKey: string | null = null,
   duringPanelEvent: boolean | null = null,
+  sender: string | null = null,
 ): Promise<unknown> {
   // An extension writing its own session must see it on its very next hook
   // call, not after the context cache's TTL (see getAccountContext).
@@ -749,6 +758,8 @@ function dispatchHostCall(
         JSON.stringify(kvKey) +
         ',"duringPanelEvent":' +
         JSON.stringify(duringPanelEvent) +
+        ',"heardFrom":' +
+        JSON.stringify(sender) +
         '},"params":' +
         (typeof paramsJson === "string" ? paramsJson : "{}") +
         "}",
@@ -840,7 +851,8 @@ function boundHostCallFor(extensionKey: string) {
       cachedKeychains.delete(extensionKey)
       return dispatchHostCall(method, params, extensionKey, extensionKey).finally(() => cachedKeychains.delete(extensionKey))
     }
-    return dispatchHostCall(method, params, extensionKey, extensionKey, kvKey, duringPanelEvent)
+    const sender = method === "captureReplace" || method === "captureDelete" ? heardFrom : null
+    return dispatchHostCall(method, params, extensionKey, extensionKey, kvKey, duringPanelEvent, sender)
   }
 }
 
@@ -2165,10 +2177,13 @@ const kernelEntries = {
     // next event from being delivered — or take the kernel with it.
     const report = (e: unknown) => log(`ERROR ${socket.owner ?? "unknown"} socket ${event.type} handler: ${describeError(e)}`)
     try {
+      heardFrom = typeof event.sender === "string" ? event.sender : null
       const result = socket.listener(event)
       if (result instanceof Promise) result.catch(report)
     } catch (e) {
       report(e)
+    } finally {
+      heardFrom = null
     }
   },
 
