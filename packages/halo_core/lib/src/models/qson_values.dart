@@ -48,6 +48,19 @@ num? asQsonNum(Object? value) {
   return null;
 }
 
+/// A time as a `*Millis` field holds one, milliseconds since the epoch, or
+/// null.
+///
+/// Null too past what a [DateTime] can hold, where its constructor throws:
+/// one contact timed there would take down every view that says when its
+/// operation was on the air, the one that deletes the operation among them.
+int? asQsonMillis(Object? value) {
+  final millis = asQsonNum(value)?.toInt();
+  return millis == null || millis < -_maxMillis || millis > _maxMillis ? null : millis;
+}
+
+const _maxMillis = 8640000000000000;
+
 /// A string-keyed map, or null.
 ///
 /// Accepts a `Map` with any key type and re-casts it: `jsonDecode` yields
@@ -131,7 +144,9 @@ void Function(String context, QsonTypeViolation violation)? onQsonTypeViolation;
 /// field it would be DROPPED — a well-formed coordinate lost, and a
 /// malformed-data report filed for it. The axis matters: a latitude signed
 /// E/W is refused, the same as on an ADIF import.
-enum QsonFieldType { string, number, latitude, longitude, map, list }
+///
+/// [millis] is a number a date can hold ([asQsonMillis]).
+enum QsonFieldType { string, number, millis, latitude, longitude, map, list }
 
 /// One field [normalizeQsoQson] could not use and dropped, for a caller that
 /// wants to report it. [path] is dotted from the record root (`their.guess.grid`), so
@@ -160,7 +175,7 @@ const _qsoFields = <String, QsonFieldType>{
   'notes': QsonFieldType.string,
   'freq': QsonFieldType.number,
   'power': QsonFieldType.number,
-  'startAtMillis': QsonFieldType.number,
+  'startAtMillis': QsonFieldType.millis,
   'updatedAtMillis': QsonFieldType.number,
   'lat': QsonFieldType.latitude,
   'lon': QsonFieldType.longitude,
@@ -292,6 +307,7 @@ const _operationFields = <String, QsonFieldType>{
 Object? _coerce(Object? value, QsonFieldType type) => switch (type) {
   QsonFieldType.string => asQsonString(value),
   QsonFieldType.number => asQsonNum(value),
+  QsonFieldType.millis => asQsonMillis(value) == null ? null : asQsonNum(value),
   QsonFieldType.latitude => asQsonCoordinate(value, latitude: true),
   QsonFieldType.longitude => asQsonCoordinate(value, latitude: false),
   QsonFieldType.map => asQsonMap(value),
@@ -315,6 +331,7 @@ num? asQsonCoordinate(Object? value, {required bool latitude}) => asQsonNum(valu
 bool _isClean(Object? value, QsonFieldType type) => switch (type) {
   QsonFieldType.string => value is String,
   QsonFieldType.number || QsonFieldType.latitude || QsonFieldType.longitude => value is num,
+  QsonFieldType.millis => value is num && asQsonMillis(value) != null,
   QsonFieldType.map => value is Map,
   QsonFieldType.list => value is List,
 };

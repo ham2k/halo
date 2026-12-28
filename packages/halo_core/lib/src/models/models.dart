@@ -247,7 +247,7 @@ class Operation {
   ///
   /// Survives a revert to [OperationStatus.completed], so a later comparison
   /// can still ask what changed since the log was sent.
-  int? get processedAtMillis => asQsonNum(data['processedAtMillis'])?.toInt();
+  int? get processedAtMillis => asQsonMillis(data['processedAtMillis']);
 }
 
 /// The callsigns in one operation's `stationCall` field — see
@@ -573,7 +573,7 @@ class Qso {
   /// [asQsonNum] parses rather than rejecting.
   num? get power => asQsonNum(data['power']);
 
-  int? get startAtMillis => asQsonNum(data['startAtMillis'])?.toInt();
+  int? get startAtMillis => asQsonMillis(data['startAtMillis']);
   DateTime? get startAt => startAtMillis == null ? null : DateTime.fromMillisecondsSinceEpoch(startAtMillis!, isUtc: true);
 
   /// See `Operation.updatedAtMillis`.

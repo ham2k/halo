@@ -664,6 +664,7 @@ class _ExtensionHostCalls {
   static String _kindName(QsonFieldType type) => switch (type) {
     QsonFieldType.string => 'text',
     QsonFieldType.number || QsonFieldType.latitude || QsonFieldType.longitude => 'a number',
+    QsonFieldType.millis => 'a number of milliseconds a Date can hold',
     QsonFieldType.map => 'an object',
     QsonFieldType.list => 'a list',
   };

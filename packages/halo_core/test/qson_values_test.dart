@@ -41,6 +41,17 @@ void main() {
       expect(asQsonNum(double.infinity), isNull);
     });
 
+    // DateTime's constructor throws past these, in whatever view reads the
+    // time. The least int is its own test: `abs()` of it is negative.
+    test('a time past what a date can hold is no time at all', () {
+      for (final millis in [8640000000000000, -8640000000000000, '1721736000000']) {
+        expect(DateTime.fromMillisecondsSinceEpoch(asQsonMillis(millis)!), isNotNull);
+      }
+      for (final millis in [8640000000000001, -8640000000000001, -9223372036854775808, 1e300, '9e15', 'noon', true, null]) {
+        expect(asQsonMillis(millis), isNull, reason: '$millis');
+      }
+    });
+
     test('a map field accepts a dynamically-keyed map, which a cast rejects', () {
       // jsonDecode yields Map<String, dynamic>, but a map built in Dart or
       // handed over the extension bridge is Map<dynamic, dynamic> — and
@@ -103,6 +114,13 @@ void main() {
       }, violations: violations);
       expect(normalized.containsKey('history'), isFalse);
       expect(violations.single.path, 'history');
+    });
+
+    test('drops a start no date can hold, and reports it', () {
+      final violations = <QsonTypeViolation>[];
+      final normalized = normalizeQsoQson({'startAtMillis': 9000000000000000, 'mode': 'CW'}, violations: violations);
+      expect(normalized, {'mode': 'CW'});
+      expect(violations.single.path, 'startAtMillis');
     });
 
     test('normalizes inside our/their, and inside their.guess', () {

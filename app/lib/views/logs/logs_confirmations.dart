@@ -29,7 +29,7 @@ List<_QslConfirmation> _qslConfirmationsOf(Qso qso) {
   final confirmations = <_QslConfirmation>[
     for (final MapEntry(key: medium, value: value) in qsl.entries)
       if (asQsonMap(value) case final details? when details['received'] == true)
-        (medium: medium, receivedOn: asQsonNum(details['receivedOn'])?.toInt(), sentOn: asQsonNum(details['sentOn'])?.toInt()),
+        (medium: medium, receivedOn: asQsonMillis(details['receivedOn']), sentOn: asQsonMillis(details['sentOn'])),
   ];
   confirmations.sort((a, b) {
     final byRank = _qslTrustRank(a.medium).compareTo(_qslTrustRank(b.medium));
