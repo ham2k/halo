@@ -23,13 +23,16 @@ import 'status_bar_service.dart';
 /// Asks the operator whether to recover each time a device
 /// nearby offers one of this account's shared operations. Recover is kept
 /// for the operation, and the meeting under way brings the log; Not now
-/// leaves the question for the next meeting.
+/// leaves the question for the next meeting. So does an offer that finds
+/// [_maxAsked] others waiting: any device on the network can make them, and
+/// each would push the notices the operator needs out of the way.
 void listenForRecoveryOffers(HaLoServices services, [Stream<PeerRecoveryOffer>? offers]) {
   (offers ?? services.peerService.recoveryOffers).listen((offer) {
     final account = offer.accountTag;
     if (account == null || !services.settings.experimentEnabled(kSharedOperationsExperiment)) return;
     final strings = t.sharedOperations;
     final key = '$_keyPrefix${offer.operation}';
+    if (services.statusBar.activeNotices.where((n) => n.key.startsWith(_keyPrefix) && n.key != key).length >= _maxAsked) return;
     final title = offer.title;
     services.statusBar.showNotice(
       key: key,
@@ -58,6 +61,7 @@ void listenForRecoveryOffers(HaLoServices services, [Stream<PeerRecoveryOffer>? 
 }
 
 const _keyPrefix = 'sharing:recover:';
+const _maxAsked = 3;
 
 /// Asks the operator to review each operation of this account that
 /// members' devices kept while its devices were away and this one does not
