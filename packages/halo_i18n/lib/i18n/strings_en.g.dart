@@ -7102,8 +7102,8 @@ class Translations$settings$peers$en {
 	/// en: 'Connect to other devices'
 	String get enable => 'Connect to other devices';
 
-	/// en: 'Allow sharing operations, logging, CAT and GPS with other devices over the local network'
-	String get enableDescription => 'Allow sharing operations, logging, CAT and GPS with other devices over the local network';
+	/// en: 'Allow sharing operations, logging, CAT and GPS with other devices over the local network. These connections aren't encrypted, and another device could pose as one of yours, so use this on a network you trust.'
+	String get enableDescription => 'Allow sharing operations, logging, CAT and GPS with other devices over the local network. These connections aren\'t encrypted, and another device could pose as one of yours, so use this on a network you trust.';
 
 	/// en: 'Connect over Bluetooth'
 	String get bleEnable => 'Connect over Bluetooth';
@@ -17107,7 +17107,7 @@ extension on Translations {
 			'settings.sync.deviceKey' => 'Device Key',
 			'settings.peers.title' => 'Peer Devices',
 			'settings.peers.enable' => 'Connect to other devices',
-			'settings.peers.enableDescription' => 'Allow sharing operations, logging, CAT and GPS with other devices over the local network',
+			'settings.peers.enableDescription' => 'Allow sharing operations, logging, CAT and GPS with other devices over the local network. These connections aren\'t encrypted, and another device could pose as one of yours, so use this on a network you trust.',
 			'settings.peers.bleEnable' => 'Connect over Bluetooth',
 			'settings.peers.bleDescription' => 'Use Bluetooth LE to connect even if there is no local network',
 			'settings.peers.thisDevice' => 'This Device',

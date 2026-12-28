@@ -3279,7 +3279,7 @@ class _Translations$settings$peers$qrp extends Translations$settings$peers$en {
 	// Translations
 	@override String get title => 'peer devices';
 	@override String get enable => 'connect to other devices';
-	@override String get enableDescription => 'allow sharing operations, logging, cat and gps with other devices over the local network';
+	@override String get enableDescription => 'allow sharing operations, logging, cat and gps with other devices over the local network. these connections aren\'t encrypted, and another device could pose as one of yours, so use this on a network you trust.';
 	@override String get bleEnable => 'connect over bluetooth';
 	@override String get bleDescription => 'use bluetooth le to connect even if there is no local network';
 	@override String get thisDevice => 'this device';
@@ -8856,7 +8856,7 @@ extension on TranslationsQrp {
 			'settings.sync.deviceKey' => 'device key',
 			'settings.peers.title' => 'peer devices',
 			'settings.peers.enable' => 'connect to other devices',
-			'settings.peers.enableDescription' => 'allow sharing operations, logging, cat and gps with other devices over the local network',
+			'settings.peers.enableDescription' => 'allow sharing operations, logging, cat and gps with other devices over the local network. these connections aren\'t encrypted, and another device could pose as one of yours, so use this on a network you trust.',
 			'settings.peers.bleEnable' => 'connect over bluetooth',
 			'settings.peers.bleDescription' => 'use bluetooth le to connect even if there is no local network',
 			'settings.peers.thisDevice' => 'this device',

@@ -2411,7 +2411,7 @@
     "peers": {
       "title": "peer devices",
       "enable": "connect to other devices",
-      "enableDescription": "allow sharing operations, logging, cat and gps with other devices over the local network",
+      "enableDescription": "allow sharing operations, logging, cat and gps with other devices over the local network. these connections aren't encrypted, and another device could pose as one of yours, so use this on a network you trust.",
       "bleEnable": "connect over bluetooth",
       "bleDescription": "use bluetooth le to connect even if there is no local network",
       "thisDevice": "this device",

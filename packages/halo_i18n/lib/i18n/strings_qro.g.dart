@@ -3279,7 +3279,7 @@ class _Translations$settings$peers$qro extends Translations$settings$peers$en {
 	// Translations
 	@override String get title => 'PEER DEVICES';
 	@override String get enable => 'CONNECT TO OTHER DEVICES';
-	@override String get enableDescription => 'ALLOW SHARING OPERATIONS, LOGGING, CAT AND GPS WITH OTHER DEVICES OVER THE LOCAL NETWORK';
+	@override String get enableDescription => 'ALLOW SHARING OPERATIONS, LOGGING, CAT AND GPS WITH OTHER DEVICES OVER THE LOCAL NETWORK. THESE CONNECTIONS AREN\'T ENCRYPTED, AND ANOTHER DEVICE COULD POSE AS ONE OF YOURS, SO USE THIS ON A NETWORK YOU TRUST.';
 	@override String get bleEnable => 'CONNECT OVER BLUETOOTH';
 	@override String get bleDescription => 'USE BLUETOOTH LE TO CONNECT EVEN IF THERE IS NO LOCAL NETWORK';
 	@override String get thisDevice => 'THIS DEVICE';
@@ -8856,7 +8856,7 @@ extension on TranslationsQro {
 			'settings.sync.deviceKey' => 'DEVICE KEY',
 			'settings.peers.title' => 'PEER DEVICES',
 			'settings.peers.enable' => 'CONNECT TO OTHER DEVICES',
-			'settings.peers.enableDescription' => 'ALLOW SHARING OPERATIONS, LOGGING, CAT AND GPS WITH OTHER DEVICES OVER THE LOCAL NETWORK',
+			'settings.peers.enableDescription' => 'ALLOW SHARING OPERATIONS, LOGGING, CAT AND GPS WITH OTHER DEVICES OVER THE LOCAL NETWORK. THESE CONNECTIONS AREN\'T ENCRYPTED, AND ANOTHER DEVICE COULD POSE AS ONE OF YOURS, SO USE THIS ON A NETWORK YOU TRUST.',
 			'settings.peers.bleEnable' => 'CONNECT OVER BLUETOOTH',
 			'settings.peers.bleDescription' => 'USE BLUETOOTH LE TO CONNECT EVEN IF THERE IS NO LOCAL NETWORK',
 			'settings.peers.thisDevice' => 'THIS DEVICE',
