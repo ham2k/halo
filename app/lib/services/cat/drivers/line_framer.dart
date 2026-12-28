@@ -44,6 +44,10 @@ class LineFramer {
   /// Bytes received since the last complete line.
   final _residual = <int>[];
 
+  /// Far past any real line; reached only when the peer never ends one, and
+  /// holding what it sends would only grow.
+  static const maxResidual = 64 * 1024;
+
   /// The complete lines in [chunk], with any partial tail retained.
   ///
   /// Decoded with `allowMalformed`, so one corrupt byte costs a replacement
@@ -60,6 +64,7 @@ class LineFramer {
         _residual.add(byte);
       }
     }
+    if (_residual.length > maxResidual) _residual.clear();
     return lines;
   }
 
