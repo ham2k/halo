@@ -204,6 +204,23 @@ void main() {
       );
     });
 
+    test('a key that is a list, a mapping or an alias is refused, by its line', () {
+      // The parser hashes a key in full as it reads it, before any value is
+      // counted: the nested aliases above, as a key, hold the app for hours.
+      for (final key in ['[x]', '{x: y}', '*list']) {
+        expect(
+          () => LayoutFile.parse('ham2k-layout: 1\nlist: &list [x]\n? $key\n: y'),
+          throwsA(isA<LayoutFileException>().having((e) => e.problem, 'problem', LayoutFileProblem.notYaml).having((e) => e.line, 'line', 3)),
+          reason: key,
+        );
+      }
+    });
+
+    test('an arrangement written once and named again by an alias is read in both places', () {
+      final file = LayoutFile.parse('ham2k-layout: 1\nwide: &same {root: {tabs: [{panel: map}, {panel: spots}]}}\nnarrow: *same');
+      expect(file.arrangements.keys, [DockLayoutClass.wide, DockLayoutClass.narrow]);
+    });
+
     test('a file nested past any layout is refused before it is parsed', () {
       // The parser's time grows with the square of the depth: this line of
       // brackets, handed to it, holds the app for about fifteen seconds. Left

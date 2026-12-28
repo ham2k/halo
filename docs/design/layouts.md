@@ -1490,6 +1490,8 @@ a few lines of nested aliases would otherwise expand to billions and freeze
 the app. It also caps bracket nesting at 200, counted before the parser
 runs, since the parser's time grows with the square of the depth. Block
 nesting deep enough to run the parser out of stack is refused the same way.
+A key that is a list, a mapping or an alias counts as not YAML, whatever its
+size: the parser hashes a key in full before any value is counted.
 
 A file exported from another view still imports, and the dialog says which
 view it came from: the panels the two views share come across. A class whose
