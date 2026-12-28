@@ -405,11 +405,11 @@ class Translations$extensionsPanel$en {
 	/// en: 'The DX cluster, logged in as you, to read what it sends'
 	String get canReadCluster => 'The DX cluster, logged in as you, to read what it sends';
 
-	/// en: 'The DX cluster, logged in as you, to post spots in your name'
-	String get canSpotCluster => 'The DX cluster, logged in as you, to post spots in your name';
+	/// en: 'The DX cluster, logged in as you, and your other spotting services, to post spots in your name'
+	String get canSpotCluster => 'The DX cluster, logged in as you, and your other spotting services, to post spots in your name';
 
-	/// en: 'The DX cluster, logged in as you, to send it any command in your name'
-	String get canCommandCluster => 'The DX cluster, logged in as you, to send it any command in your name';
+	/// en: 'The DX cluster, logged in as you, to send it any command in your name, and your other spotting services, to post spots'
+	String get canCommandCluster => 'The DX cluster, logged in as you, to send it any command in your name, and your other spotting services, to post spots';
 
 	/// en: 'Identify itself to servers under its own name'
 	String get canSetUserAgent => 'Identify itself to servers under its own name';
@@ -429,8 +429,8 @@ class Translations$extensionsPanel$en {
 	/// en: 'The contact you are logging, to change any of its fields, the call included, as you type'
 	String get canChangeDraft => 'The contact you are logging, to change any of its fields, the call included, as you type';
 
-	/// en: 'Your log, to add contacts to the operation you are in, on its own'
-	String get canLogQsos => 'Your log, to add contacts to the operation you are in, on its own';
+	/// en: 'Your log, to add contacts to the operation you are in, on its own, and to change that operation'
+	String get canLogQsos => 'Your log, to add contacts to the operation you are in, on its own, and to change that operation';
 
 	/// en: 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do'
 	String get canCapture => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do';
@@ -3152,6 +3152,15 @@ class Translations$extensionService$en {
 
 	/// en: '${name} can’t control the radio: it didn’t ask to at install'
 	String commandMayNotControlRadio({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install';
+
+	/// en: '${name} can’t change the contact you are logging: it didn’t ask to at install'
+	String commandMayNotChangeDraft({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install';
+
+	/// en: '${name} can’t write to your log: it didn’t ask to at install'
+	String commandMayNotWriteLog({required Object name}) => '${name} can’t write to your log: it didn’t ask to at install';
+
+	/// en: '${name} can’t post spots in your name: it didn’t ask to at install'
+	String commandMayNotSpot({required Object name}) => '${name} can’t post spots in your name: it didn’t ask to at install';
 
 	/// en: '${name} can’t run that: it’s one of the app’s own developer commands'
 	String commandDeveloperOnly({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands';
@@ -15227,15 +15236,15 @@ extension on Translations {
 			'extensionsPanel.canControlRadio' => 'Your radio, antenna switches and rotators, to control them and to transmit — tuning, power, CW, voice memories, PTT, antennas and headings',
 			'extensionsPanel.canCommandRadioRaw' => 'Your radio, to send it any command in its own protocol — including ones that transmit or change its settings',
 			'extensionsPanel.canReadCluster' => 'The DX cluster, logged in as you, to read what it sends',
-			'extensionsPanel.canSpotCluster' => 'The DX cluster, logged in as you, to post spots in your name',
-			'extensionsPanel.canCommandCluster' => 'The DX cluster, logged in as you, to send it any command in your name',
+			'extensionsPanel.canSpotCluster' => 'The DX cluster, logged in as you, and your other spotting services, to post spots in your name',
+			'extensionsPanel.canCommandCluster' => 'The DX cluster, logged in as you, to send it any command in your name, and your other spotting services, to post spots',
 			'extensionsPanel.canSetUserAgent' => 'Identify itself to servers under its own name',
 			'extensionsPanel.canChangeSettings' => 'Your settings, to change any of them, through its commands or on its own; through its commands, developer mode and experiments too',
 			'extensionsPanel.canControlLayouts' => 'Your layouts, to switch between them, bring a panel to the front, and add layouts of its own',
 			'extensionsPanel.canControlTheme' => 'The app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'Data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'The contact you are logging, to change any of its fields, the call included, as you type',
-			'extensionsPanel.canLogQsos' => 'Your log, to add contacts to the operation you are in, on its own',
+			'extensionsPanel.canLogQsos' => 'Your log, to add contacts to the operation you are in, on its own, and to change that operation',
 			'extensionsPanel.canCapture' => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'It asks for nothing outside the app.',
 			'extensionsPanel.alwaysCan' => 'Like every extension, it can also use',
@@ -18742,6 +18751,9 @@ extension on Translations {
 			'extensionService.commandFailed' => 'The command failed to run',
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
+			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install',
+			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} can’t write to your log: it didn’t ask to at install',
+			'extensionService.commandMayNotSpot' => ({required Object name}) => '${name} can’t post spots in your name: it didn’t ask to at install',
 			'extensionService.commandDeveloperOnly' => ({required Object name}) => '${name} can’t run that: it’s one of the app’s own developer commands',
 			'extensionService.changedSetting' => ({required Object name, required Object setting, required Object value}) => '${name} set ${setting} to ${value}',
 			'extensionService.switchedLayout' => ({required Object name, required Object layout}) => '${name} switched to the ${layout} layout',
@@ -19243,11 +19255,11 @@ extension on Translations {
 			'wrapped.support.relyOnYou' => 'We rely on the support of users like you to keep this project going!',
 			'wrapped.support.sharingHelps' => 'Not today? Sharing your Wrapped helps too.',
 			'wrapped.support.become' => ({required Object year}) => 'Become a ${year} Supporter',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.support.contributeMore' => 'Contribute more',
 			'wrapped.notice.title' => 'It\'s time to reflect',
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.notice.go' => 'Let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} Wrapped',
 			'wrapped.settingsRow.description' => 'Your year in ham radio!',

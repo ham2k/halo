@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MPL-2.0
 //
 // What a command's actions need of the extension whose hook answered — the
-// operator's consent to settings writes or to radio control, or the app's
-// own authorship for a developer's tool — and whose name a command from an
-// extension that is not the app's own is shown under.
+// operator's consent, as the host call that does the same needs it, or the
+// app's own authorship — and whose name a command from an extension that is
+// not the app's own is shown under.
 
 part of 'extension_service.dart';
 
@@ -16,12 +16,16 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   RadioHostCalls get radioCalls;
 
   /// The actions that write a setting, which need `requiresSettingsWrite`;
-  /// the ones that drive the radio, which need `requiresRadioWrite`; and the
-  /// developer's, the app's own upkeep (UPDATE), DIAGINFO's report, Wrapped, and
-  /// JOIN, which sends the operator's call to whoever holds a code, which run
-  /// only for the app's own extensions. An action not listed here is one any command may
-  /// carry; list it here when it writes a setting, drives the radio, or
-  /// belongs to the developer or the app.
+  /// the ones that drive the radio, which need `requiresRadioWrite`; the ones
+  /// that change the contact being logged, `requiresDraftWrite`; the ones that
+  /// write to the log or its operation, `requiresLogWrite`; the ones that spot
+  /// in the operator's name, `requiresClusterSpot`; and [_openActions], which
+  /// any command may carry. `setCallField` is one of those, though it changes
+  /// the contact: extensions that turn what was typed into a call declare
+  /// nothing, and the operator still has to log it. An action not listed here
+  /// runs only for the app's own extensions: the developer's, the app's own
+  /// upkeep (UPDATE, PURGETESTS), DIAGINFO's report, Wrapped, and JOIN, which
+  /// sends the operator's call to whoever holds a code.
   static const _settingsActions = {
     'updateSetting',
     'updateSettings',
@@ -32,7 +36,15 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     'showKeyer',
     'setAudioMuted',
   };
-  static const _radioActions = {'setPower', 'swapRadios', 'setAntenna'};
+  static const _radioActions = {'setVfo', 'setPower', 'swapRadios', 'setAntenna'};
+  static const _draftActions = {'updateQso', 'setTime'};
+  static const _logActions = {'addQso', 'updateOperation', 'markSegment'};
+  static const _spotActions = {'sendSpots', 'autoRespot'};
+  static const _openActions = {'setCallField', 'findInLog', 'navigate', 'openSettings', 'syncAll'};
+  static const _listedActions = {..._settingsActions, ..._radioActions, ..._draftActions, ..._logActions, ..._spotActions, ..._openActions};
+
+  /// The developer's actions and the app's own upkeep, for kiosk mode, which
+  /// refuses them from the app's own extensions too.
   static const _developerActions = {
     'reloadDataFiles',
     'updateDataFiles',
@@ -78,6 +90,10 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   Map<String, dynamic> _attributedCommand(Map<String, dynamic> interpretation, String? extensionKey) {
     final settingsGrant = CapabilityGrant.among(availableExtensions, (info) => info.requiresSettingsWrite);
     final (info, name) = _commandSource(extensionKey);
+    // The app's own need not declare the three below: `requiresClusterSpot`
+    // alone would put the cluster's section in everyone's Settings.
+    final own = info?.core ?? false;
+    bool granted(bool Function(ExtensionInfo info) declares) => own || CapabilityGrant.among(availableExtensions, declares).allows(extensionKey);
     final actions = <String>{
       if (interpretation['commands'] case final List<dynamic> commands)
         for (final command in commands)
@@ -90,7 +106,13 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
       refusal = t.extensionService.commandMayNotChangeSettings(name: name);
     } else if (actions.any(_radioActions.contains) && !radioCalls.canWrite(extensionKey)) {
       refusal = t.extensionService.commandMayNotControlRadio(name: name);
-    } else if (actions.any(_developerActions.contains) && !(info?.core ?? false)) {
+    } else if (actions.any(_draftActions.contains) && !granted((info) => info.requiresDraftWrite)) {
+      refusal = t.extensionService.commandMayNotChangeDraft(name: name);
+    } else if (actions.any(_logActions.contains) && !granted((info) => info.requiresLogWrite)) {
+      refusal = t.extensionService.commandMayNotWriteLog(name: name);
+    } else if (actions.any(_spotActions.contains) && !granted((info) => info.requiresClusterSpot || info.requiresClusterCommand)) {
+      refusal = t.extensionService.commandMayNotSpot(name: name);
+    } else if (!own && !_listedActions.containsAll(actions)) {
       refusal = t.extensionService.commandDeveloperOnly(name: name);
     }
     if (refusal != null) {
