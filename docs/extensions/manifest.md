@@ -217,9 +217,10 @@ The rules the host enforces:
   local-network address, since gear in the shack rarely has a certificate
   and anything past the router has no such excuse. `"local"` admits every
   local-network address over either scheme, for gear whose address only the
-  operator knows, so you need not declare `*`. A name counts by its
-  spelling, not by what it resolves to. `webSockets` needs `api` 2 or later,
-  and the packer enforces it.
+  operator knows; a wildcard reaches none of them, as for `domains`. For
+  `ws://` and `"local"` a name counts by its spelling, not by what it
+  resolves to. `webSockets` needs `api` 2 or later, and the packer enforces
+  it.
 - **Protocols** reach only the local network, and only in the directions
   listed. `protocols` needs `api` 31 or later, `hdxip` 35 or later, and the
   packer enforces both. The one exception is an `hdxip` transmit to a `url`

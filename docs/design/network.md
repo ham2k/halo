@@ -96,15 +96,16 @@ The host is in the extension's `domains`; the local network only when
 `domains` names the host exactly or carries the `local` entry, or in
 developer mode; and https, or a plain-http host the Ham2K proxy fronts.
 Natively a host reached through a wildcard is also judged by what its name
-resolves to (`guardedFetchClient`), unless the extension declared `local`:
+resolves to (`guardedConnection`), unless the extension declared `local`:
 the guard would have nothing left to refuse it.
 
 Who applies it:
 
 - **`host.fetch`**: the host core, on every hop.
-- **`host.webSocket`**: the allowlist on the URL given; the handshake's
-  connections are pinned to that host and port, so a redirect fails to
-  connect (`socket_connect_io.dart`).
+- **`host.webSocket`**: `webSockets` in the place of `domains`, on the URL
+  given, with a `local` entry that admits the whole local network; the
+  handshake's connections are pinned to that host and port, so a redirect
+  fails to connect (`socket_connect_io.dart`).
 - **Data files, Ham2K data files and reference outlines**: the app, through
   `ExtensionClient`
   ([`extension_requests.dart`](../../app/lib/services/extensions/extension_requests.dart)),

@@ -415,8 +415,8 @@ class ExtensionService
     host.setClockTravel(anchorRealMillis: clock.anchorRealMillis, anchorVirtualMillis: clock.anchorVirtualMillis, speed: clock.speed);
   }
 
-  /// Developer mode as the runtime was last told it: the one state that lets
-  /// a wildcard `domains` grant reach the local network. A boot reads it for
+  /// Developer mode as the runtime was last told it: the one state that lets a
+  /// wildcard of an extension's reach the local network. A boot reads it for
   /// itself ([_start]); this covers a change after that. Settings notify on
   /// every write, so only a change crosses to the runtime.
   bool _developerModeTold = false;

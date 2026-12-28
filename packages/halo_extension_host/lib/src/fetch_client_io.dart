@@ -1,9 +1,9 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The guarded `host.fetch` transport where the platform lets the host own the
-// socket: the name is resolved here, every answer is judged, and the
-// connection goes to an address that was judged.
+// The guarded transport of `host.fetch` and `host.webSocket` where the
+// platform lets the host own the socket: the name is resolved here, every
+// answer is judged, and the connection goes to an address that was judged.
 
 import 'dart:async';
 import 'dart:io';
@@ -32,7 +32,8 @@ const kConnectStagger = Duration(milliseconds: 250);
 /// build behind a proxy fetches through it on both transports.
 http.Client guardedFetchClient() => IOClient(HttpClient()..connectionFactory = guardedConnection);
 
-/// `HttpClient.connectionFactory` for [guardedFetchClient]: resolve, judge,
+/// `HttpClient.connectionFactory` for [guardedFetchClient], and for the
+/// handshake of a guarded socket (socket_connect_io.dart): resolve, judge,
 /// connect to what was judged. Judging the spelling alone (fetch_policy.dart)
 /// leaves two ways in — a name that resolves to a local address, by a DNS
 /// answer that changes between the check and the connect, and a literal in a
@@ -81,7 +82,7 @@ Future<ConnectionTask<Socket>> guardedConnectionWith(
         // an answer the spelling rule has no range for must still not get
         // through.
         if (address.isLoopback || address.isLinkLocal || address.isMulticast || isLocalNetworkHost(address.address)) {
-          throw SocketException("fetch refused: '${url.host}' resolves to the local network (${address.address})");
+          throw SocketException("refused: '${url.host}' resolves to the local network (${address.address})");
         }
       }
     }

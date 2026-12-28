@@ -3678,8 +3678,8 @@ export interface ExtensionManifest {
   domains?: string[]
   /// host.webSocket allowlist — a separate grant from `domains`, same entry
   /// shape, plus `"local"` for any local-network address (loopback, private
-  /// ranges, `.local` names). `wss://` to any listed host; plain `ws://` only
-  /// to a local-network one.
+  /// ranges, `.local` names), which a wildcard does not reach. `wss://` to any
+  /// listed host; plain `ws://` only to a local-network one.
   webSockets?: string[]
   /// The network protocols `host.protocols` may use, and in which
   /// directions: `{ "n1mm": ["listen", "transmit"] }`. Extension API 31.
