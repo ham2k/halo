@@ -113,6 +113,7 @@ part 'extension_agent_link.dart';
 part 'extension_accounts.dart';
 part 'extension_installs.dart';
 part 'extension_host_calls.dart';
+part 'extension_held_writes.dart';
 part 'extension_draft_calls.dart';
 part 'extension_command_gate.dart';
 part 'extension_resolve_calls.dart';
