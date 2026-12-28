@@ -1067,14 +1067,16 @@ void main() {
       }
     });
 
-    test("an operation of this device's own stays its own, and the operator hears that it is", () async {
-      // Held as a member's, the log is served to whoever the answer names as
-      // its owner, and leaves account sync.
-      final own = await joiner.operations.createFromData({'stationCall': 'N0CALL'});
-      expect((await joinedWith(joiner, own.uuid))?.fields['code'], 'own_operation');
-      expect(await joiner.shared.get(own.uuid), isNull);
+    test('a copy held under no sharing does not keep the device from joining', () async {
+      // Two accounts can hold one log from before it was shared. Refused as
+      // this device's own, the join would be possible only through LoFi.
+      final copy = await joiner.operations.createFromData({'stationCall': 'N0CALL'});
+      expect((await joinedWith(joiner, copy.uuid))?.fields['shared_operation'], isNotNull);
+      expect((await joiner.shared.get(copy.uuid))?.ownerTag, _ownerAccount);
+    });
 
-      // One LoFi has not brought here yet, by an answer naming this account.
+    test("an operation of this account's stays its own, and the operator hears that it is", () async {
+      // Held as a member's, it would leave account sync.
       expect((await joinedWith(joiner, 'on-another-device', sharing: {'ownerTag': _strangerAccount}))?.fields['code'], 'own_operation');
       expect(await joiner.shared.get('on-another-device'), isNull);
     });

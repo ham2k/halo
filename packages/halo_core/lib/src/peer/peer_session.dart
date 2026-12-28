@@ -1149,10 +1149,9 @@ class PeerSession {
     final said = membership.ownerTag.value;
     final known = await SharedOperationsRepository(db).ownerTagOf(uuid);
     if (held?.role == 'owner' || localAccountTag != null && (said == localAccountTag || known == localAccountTag)) return 'own_operation';
-    if (known != null) return said == known ? null : 'unexpected';
-    // One held under no sharing is this device's own.
-    final own = held == null && await (db.select(db.operations)..where((o) => o.uuid.equals(uuid))).getSingleOrNull() != null;
-    return own ? 'own_operation' : null;
+    // One held under no sharing names no owner, so the answer stands: two
+    // accounts can hold copies of one log, and joining makes it one again.
+    return known == null || said == known ? null : 'unexpected';
   }
 
   void _setPeerShare(PeerShare? share) {
