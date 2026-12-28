@@ -73,6 +73,79 @@ extension PeerGroups on PeerService {
     _changed();
   }
 
+  Future<void> acceptPairing(String peerDeviceId) async {
+    _book.declined.remove(peerDeviceId);
+    final runtime = _peers[peerDeviceId];
+    if (runtime?.session == null) return;
+    runtime!.promptDismissed = false;
+    await runtime.session!.acceptPairing();
+    // Guarded: the service can be disposed while the session answers.
+    if (!_disposed) _changed();
+  }
+
+  /// The operator tapped Add ([join] false: offer [peerDeviceId] a place in
+  /// this device's group) or Join (ask it for a place in its group) on the
+  /// Peers panel: the tap is this side's answer, so only the far operator
+  /// is asked (peer-network.md §5.2).
+  ///
+  /// This side dials whichever id is lower. Waiting for the lower one is not
+  /// enough: it dials only a device whose beacon it hears, and announcements
+  /// can reach one way only, which leaves a device listed here that nothing
+  /// will ever dial. It also clears [PeerRuntime.promptDismissed], which must
+  /// not be permanent: without that, a device the operator forgot or declined
+  /// could not be paired again short of restarting the app.
+  void requestLink(String peerDeviceId, {bool join = false}) {
+    _book.declined.remove(peerDeviceId);
+    final runtime = _peers[peerDeviceId];
+    if (runtime == null) return;
+    runtime.linkJoins = join;
+    final session = runtime.session;
+    // A session carrying logs by membership is answered here too: the tap is
+    // this side's Allow, and it is what asks the far operator.
+    if (session != null && session.pairable) {
+      // Only the device the row names. A dial to its address that another
+      // device answered is filed under this row too, and accepting it would
+      // trust whichever device that was.
+      if (session.peer?.deviceId != peerDeviceId) return;
+      runtime.linkRequested = true;
+      unawaited(_answerForLink(runtime));
+    } else if (!runtime.isConnected) {
+      runtime.promptDismissed = false;
+      runtime.linkRequested = true;
+      // Now, not after whatever backoff earlier failures built up: the
+      // operator is watching the row.
+      runtime.retryTimer?.cancel();
+      runtime.failures = 0;
+      unawaited(_maybeDial(runtime));
+    }
+    _changed();
+  }
+
+  /// This side's offer or ask, on the session filed under [runtime], for an
+  /// Add or a Join tap. An Add from a device that may approve nobody (a
+  /// guest of an account's group) offers nothing, and the tap is let go.
+  Future<void> _answerForLink(PeerRuntime runtime) async {
+    runtime.promptDismissed = false;
+    final session = runtime.session;
+    if (session == null) return;
+    if (runtime.linkJoins) {
+      await session.ask();
+    } else if (!await session.offer()) {
+      runtime.linkRequested = false;
+    }
+    if (!_disposed) _changed();
+  }
+
+  Future<void> rejectPairing(String peerDeviceId) async {
+    final runtime = _peers[peerDeviceId];
+    if (runtime == null) return;
+    runtime.promptDismissed = true;
+    runtime.linkRequested = false;
+    _book.declined.add(peerDeviceId);
+    await runtime.session?.rejectPairing();
+    _changed();
+  }
+
   /// Removes [peerDeviceId] from every group it is a guest of with this
   /// device, tells the devices concerned, and lets it go ([_letGo]).
   Future<void> removeFromGroup(String peerDeviceId) async {
@@ -133,6 +206,7 @@ extension PeerGroups on PeerService {
         _accountDevices[peer.deviceId] = (name: peer.deviceName, account: peer.accountTag);
       }
     }
+    _retryRefused();
     for (final runtime in _peers.values.toList()) {
       if (!runtime.isConnected) unawaited(_maybeDial(runtime));
     }

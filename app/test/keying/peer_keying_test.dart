@@ -398,6 +398,18 @@ void main() {
       expect(cat.designatedKeyerNode, isNull);
     });
 
+    test('a radio with no direct link to it cannot be keyed, and can be again once there is one', () async {
+      // Its offer comes by other devices too, and is not said again when the
+      // link is back.
+      await followPeerRadio();
+      cat.notePeerLink(pick.deviceId, linked: false);
+      expect(cat.canKeyCw, isFalse);
+      cat.noteOffer(pick.deviceId, pick.deviceName, [keyingOffer], linked: false);
+      expect(cat.canKeyCw, isFalse);
+      cat.notePeerLink(pick.deviceId, linked: true);
+      expect(cat.canKeyCw, isTrue);
+    });
+
     test('a peer walking away leaves a LOCAL keyer\'s message on the strip', () async {
       // The scenario is the one above it: a peer radio drives the VFO and a
       // key of this operator's own keys for it. The peer leaving takes its

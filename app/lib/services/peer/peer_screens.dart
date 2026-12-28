@@ -334,20 +334,15 @@ class PeerScreens extends ChangeNotifier {
     }
   }
 
-  /// Re-reads the OS's source list and announces the result if what is on
-  /// offer actually changed.
+  /// Re-reads the OS's source list, and announces what is on offer if it
+  /// changed.
   ///
   /// Nothing else populates [availableSources], and [offeredSources] is the
   /// intersection of it with what the operator picked — so without this, a
   /// device that restarts offers NOTHING until someone opens the settings
   /// panel, however many sources are ticked. It runs whenever sharing is
   /// switched on, not only when a human is looking.
-  Future<void> ensureSourcesFresh() async {
-    final before = offeredSources.map((s) => s.id).toList();
-    await refreshSources();
-    final after = offeredSources.map((s) => s.id).toList();
-    if (!listEquals(before, after)) announceOffers();
-  }
+  Future<void> ensureSourcesFresh() => refreshSources();
 
   /// Re-reads what the OS can offer. Cheap enough to call whenever the
   /// panel opens, and NOT called on a timer: enumeration is the call that
@@ -363,6 +358,7 @@ class PeerScreens extends ChangeNotifier {
       if (_availability != ScreenCaptureAvailability.available) {
         _available = const [];
         _error = null;
+        announceIfMoved();
         notifyListeners();
         return;
       }
@@ -373,6 +369,7 @@ class PeerScreens extends ChangeNotifier {
       _available = const [];
       _error = e.message;
     }
+    announceIfMoved();
     notifyListeners();
   }
 
@@ -634,19 +631,25 @@ class PeerScreens extends ChangeNotifier {
     await removeAllFor(peerDeviceId);
   }
 
-  /// Tells [peerDeviceId] — or every LAN peer, when it is null — what is on
-  /// offer. An EMPTY list is sent as readily as a full one: it is how this
-  /// device says it has stopped sharing.
-  void announceOffers({String? to}) {
-    final message = PeerMessage.screenSources(offeredSources);
-    if (to != null) {
-      peers.sendEphemeralTo(to, message);
-      return;
-    }
-    for (final deviceId in peers.peers.keys) {
-      peers.sendEphemeralTo(deviceId, message);
-    }
+  /// Tells this device's groups what is on offer. An EMPTY list is sent as
+  /// readily as a full one: it is how this device says it has stopped
+  /// sharing.
+  void announceOffers() {
+    final offer = PeerMessage.screenSources(offeredSources);
+    _announced = jsonEncode(offer.fields);
+    peers.publish(offer);
   }
+
+  /// [announceOffers], unless it is what was last said. A window opened,
+  /// closed or renamed moves what is on offer with nobody touching the list
+  /// of what is shared, and the last thing said is what every new link is
+  /// handed.
+  void announceIfMoved() {
+    if (jsonEncode(PeerMessage.screenSources(offeredSources).fields) != _announced) announceOffers();
+  }
+
+  /// What was last announced, encoded; at first what silence says, nothing.
+  late String _announced = jsonEncode(PeerMessage.screenSources(const []).fields);
 
   void _refuse(String peerDeviceId, String sourceId, String reason) {
     // Answered rather than ignored: a viewer whose request vanishes cannot

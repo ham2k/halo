@@ -33,6 +33,7 @@ import 'peer_network.dart';
 part 'peer_address_book.dart';
 part 'peer_discovery.dart';
 part 'peer_groups.dart';
+part 'peer_information.dart';
 part 'peer_ring_links.dart';
 
 /// How often this device says it is here. Frequent enough that opening the
@@ -65,6 +66,7 @@ class PeerService extends ChangeNotifier {
     this.bleHeadStart = const Duration(seconds: 5),
     this.bleJitter = true,
     this.dialFallback = const Duration(seconds: 30),
+    this.presenceTimeout = const Duration(seconds: 30),
     this.network = const RealPeerNetwork(),
   }) : cursors = PeerCursorStore(db),
        groups = PeerGroupStore(db, localDeviceId: localDeviceId) {
@@ -151,6 +153,10 @@ class PeerService extends ChangeNotifier {
   /// a pair that both dial at once settles on the lower id's next attempt.
   final Duration dialFallback;
 
+  /// How long a device reached only through others is taken to be here with
+  /// nothing of it passed on: several times `_hereEvery`.
+  final Duration presenceTimeout;
+
   /// Whether this platform has a BLE transport at all — what the panel
   /// keys the sub-switch row on, so web never shows a switch that would
   /// silently do nothing.
@@ -177,6 +183,7 @@ class PeerService extends ChangeNotifier {
   /// The address book's state (peer_address_book.dart).
   final _PeerBook _book = _PeerBook();
   final _PeerRings _rings = _PeerRings();
+  late final _PeerInformationState _information = _PeerInformationState(localDeviceId);
 
   /// The addresses and hostnames the operator typed on the Peers panel
   /// (peer-network.md §4.3), each sent a beacon every beacon interval while
@@ -266,6 +273,7 @@ class PeerService extends ChangeNotifier {
     final Set<String> ids;
     try {
       final rows = await groups.all();
+      _information.guests = rows;
       final account = localAccountTag?.call();
       final mine = PeerGroupStore.groupsOf(rows, localDeviceId, account);
       _hostAccounts = {
@@ -285,7 +293,9 @@ class PeerService extends ChangeNotifier {
       ErrorReportingService.report(e, st, context: 'PeerService:refreshLinkedDevices');
       return;
     }
-    if (_disposed || setEquals(ids, _linkedDeviceIds)) return;
+    if (_disposed) return;
+    _pruneInformation();
+    if (setEquals(ids, _linkedDeviceIds)) return;
     _linkedDeviceIds = ids;
     notifyListeners();
   }
@@ -301,19 +311,28 @@ class PeerService extends ChangeNotifier {
   /// traffic with nothing shared at all.
   String? get sharedOperationUuid => _openOperationUuid;
 
-  /// Ephemeral traffic from any established session — GPS fixes, CAT status,
-  /// tune requests — with the sending peer's claimed device id. Set by the
+  /// Ephemeral traffic with the id of the device that said it: information
+  /// from any device in a group with this one, linked or not ([publish]),
+  /// and requests from a linked one. Set by the
   /// app layer; per-concern routing lives there, not here, so this service
   /// does not grow a dependency on every feature that rides the channel.
   void Function(String peerDeviceId, PeerMessage message)? onEphemeral;
 
-  /// Fired when a session becomes established — the moment to send that
-  /// peer the current latest-value snapshots (position, VFO), which it
-  /// missed by not being there when they were last broadcast.
+  /// Everything the device last said is void: it went on purpose, its app
+  /// restarted, or it is no longer in a group with this one.
+  void Function(String deviceId)? onInformationVoid;
+
+  /// The devices the app needs a direct link to: one whose radio or screen
+  /// is in use here, or that claims serials on the same label. Read again on
+  /// [directDevicesChanged].
+  Set<String> Function()? directDevices;
+
+  /// Fired when a session becomes established, before it is handed the
+  /// information held.
   void Function(PeerSession session)? onSessionEstablished;
 
-  /// Fired when a peer connection is made, and again when an established one
-  /// ends for a reason the operator did not cause — [left] when the peer said
+  /// Fired when a device is first linked, or heard through another, and again
+  /// when it is neither, for a reason the operator did not cause — [left] when the peer said
   /// it was going ([PeerMessageType.bye]), rather than the link failing. What the app layer
   /// turns into status messages — a peer link is expected to come and go,
   /// and the operator's answer to "is my other device on?" is the only
@@ -346,14 +365,13 @@ class PeerService extends ChangeNotifier {
     _contactsSkippedEvents.add((deviceId: peer.deviceId, deviceName: peer.deviceName, contacts: total));
   }
 
-  /// Peers reported connected and not yet reported lost. Doubles as the
+  /// Devices reported connected and not yet reported lost ([_presenceMoved]). Doubles as the
   /// suppression: an operator-caused disconnection takes the peer OUT of
   /// here before closing its session, so the close finds nothing to report.
   final Set<String> _announcedConnections = {};
 
-  /// Sends [message] to every established session. Lossy by design: a peer
-  /// mid-handshake simply misses it and is caught up by its establish-time
-  /// snapshot.
+  /// Sends [message] to every linked device, and no further: for what only a
+  /// device with a direct link acts on. Information goes by [publish].
   void broadcastEphemeral(PeerMessage message) {
     for (final runtime in _peers.values.toList()) {
       runtime.session?.sendEphemeral(message);
@@ -366,11 +384,10 @@ class PeerService extends ChangeNotifier {
   /// out to every session, and the BLE conduit chunks at a few hundred bytes
   /// behind a 32 KiB credit window — a stream of anything sizeable there is
   /// tens of seconds of head-of-line blocking with every GPS fix and tune
-  /// request stuck behind it. Screen sharing and drafts are LAN-only for
+  /// request stuck behind it. Screen sharing is LAN-only for
   /// that reason, and this is where it is enforced rather than at each call
   /// site. [allowBle] is for a message that is small AND that a peer on
-  /// Bluetooth must not miss — a contest serial claim, where a position left
-  /// out of the round is a duplicate number on the air.
+  /// Bluetooth must not miss — the ack of a contest serial claim.
   ///
   /// Returns whether it went anywhere. Lossy like the broadcast: a peer
   /// mid-handshake, on Bluetooth without [allowBle], or gone simply does not
@@ -745,16 +762,6 @@ class PeerService extends ChangeNotifier {
     }
   }
 
-  Future<void> acceptPairing(String peerDeviceId) async {
-    _book.declined.remove(peerDeviceId);
-    final runtime = _peers[peerDeviceId];
-    if (runtime?.session == null) return;
-    runtime!.promptDismissed = false;
-    await runtime.session!.acceptPairing();
-    // Guarded: the service can be disposed while the session answers.
-    if (!_disposed) notifyListeners();
-  }
-
   /// The shares devices nearby put on the air (shared-operations.md §7.3),
   /// one per operation: from a live link where there is one, as the newer
   /// word, and from a beacon otherwise. A device whose beacons stopped drops
@@ -849,69 +856,6 @@ class PeerService extends ChangeNotifier {
     }
   }
 
-  /// The operator tapped Add ([join] false: offer [peerDeviceId] a place in
-  /// this device's group) or Join (ask it for a place in its group) on the
-  /// Peers panel: the tap is this side's answer, so only the far operator
-  /// is asked (peer-network.md §5.2).
-  ///
-  /// This side dials whichever id is lower. Waiting for the lower one is not
-  /// enough: it dials only a device whose beacon it hears, and announcements
-  /// can reach one way only, which leaves a device listed here that nothing
-  /// will ever dial. It also clears [PeerRuntime.promptDismissed], which must
-  /// not be permanent: without that, a device the operator forgot or declined
-  /// could not be paired again short of restarting the app.
-  void requestLink(String peerDeviceId, {bool join = false}) {
-    _book.declined.remove(peerDeviceId);
-    final runtime = _peers[peerDeviceId];
-    if (runtime == null) return;
-    runtime.linkJoins = join;
-    final session = runtime.session;
-    // A session carrying logs by membership is answered here too: the tap is
-    // this side's Allow, and it is what asks the far operator.
-    if (session != null && session.pairable) {
-      // Only the device the row names. A dial to its address that another
-      // device answered is filed under this row too, and accepting it would
-      // trust whichever device that was.
-      if (session.peer?.deviceId != peerDeviceId) return;
-      runtime.linkRequested = true;
-      unawaited(_answerForLink(runtime));
-    } else if (!runtime.isConnected) {
-      runtime.promptDismissed = false;
-      runtime.linkRequested = true;
-      // Now, not after whatever backoff earlier failures built up: the
-      // operator is watching the row.
-      runtime.retryTimer?.cancel();
-      runtime.failures = 0;
-      unawaited(_maybeDial(runtime));
-    }
-    notifyListeners();
-  }
-
-  /// This side's offer or ask, on the session filed under [runtime], for an
-  /// Add or a Join tap. An Add from a device that may approve nobody (a
-  /// guest of an account's group) offers nothing, and the tap is let go.
-  Future<void> _answerForLink(PeerRuntime runtime) async {
-    runtime.promptDismissed = false;
-    final session = runtime.session;
-    if (session == null) return;
-    if (runtime.linkJoins) {
-      await session.ask();
-    } else if (!await session.offer()) {
-      runtime.linkRequested = false;
-    }
-    if (!_disposed) notifyListeners();
-  }
-
-  Future<void> rejectPairing(String peerDeviceId) async {
-    final runtime = _peers[peerDeviceId];
-    if (runtime == null) return;
-    runtime.promptDismissed = true;
-    runtime.linkRequested = false;
-    _book.declined.add(peerDeviceId);
-    await runtime.session?.rejectPairing();
-    notifyListeners();
-  }
-
   /// Drops every live session that claims [peerDeviceId], no longer in a
   /// group with this device — one that stays connected would keep syncing
   /// until it happened to disconnect. That includes sessions not filed under
@@ -925,6 +869,8 @@ class PeerService extends ChangeNotifier {
     // Before the close, so the drop this causes is not reported back to the
     // operator who just asked for it.
     _announcedConnections.remove(peerDeviceId);
+    _information.relay.prune((id, _) => id != peerDeviceId);
+    onInformationVoid?.call(peerDeviceId);
     // First, so the teardown below cancels what their closes set in motion:
     // a closed session that names its peer is filed under it, which makes a
     // runtime for a device never heard announcing and schedules a redial.
@@ -1076,6 +1022,7 @@ class PeerService extends ChangeNotifier {
     if (port != null) {
       _beaconSocket?.announce(PeerBeacon(deviceId: localDeviceId, deviceName: localDeviceName, port: port, leaving: true));
     }
+    _informationStopped();
     // Snapshotted: a session identifying itself can putIfAbsent into
     // _peers while this awaits a close (see _pushToPeers). Left, not closed:
     // this device is going on purpose, and saying so is what keeps each
@@ -1125,6 +1072,7 @@ class PeerService extends ChangeNotifier {
     _clearRecoveredDiscoveryError();
     // First: a device that cannot listen depends on dialling its leads most.
     unawaited(_bookTick());
+    _informationTick();
     final port = _linkServer?.port;
     // Nothing to advertise without somewhere to dial back to. A device whose
     // listen bind failed stays silent rather than announcing a port it isn't
@@ -1138,7 +1086,7 @@ class PeerService extends ChangeNotifier {
   Future<void> _maybeDial(PeerRuntime runtime, {bool fallback = false}) async {
     if (!_running) return;
     final peerId = runtime.beacon.deviceId;
-    final asked = runtime.linkRequested || runtime.joinWanted || runtime.addressTyped;
+    final asked = runtime.linkRequested || runtime.joinWanted || runtime.addressTyped || _information.direct.contains(peerId);
     final plan = _ringPlan();
     if (!asked && !_ringLets(peerId, plan)) return;
     if (!_weDial(peerId)) {
@@ -1276,25 +1224,22 @@ class PeerService extends ChangeNotifier {
       onTaken: _onTaken,
       onChanged: _onSessionChanged,
       onPeers: (session, entries) => _onPeers(session, entries),
-      onEphemeral: (session, message) {
-        final deviceId = session.peer?.deviceId;
-        if (deviceId != null) onEphemeral?.call(deviceId, message);
-      },
+      onEphemeral: _onSessionEphemeral,
       onEstablished: (session) {
         onSessionEstablished?.call(session);
         final peer = session.peer;
         if (peer == null) return;
         _groupEstablished(session);
+        unawaited(_informationEstablished(session));
         // Every runtime holding the session, not only the one its hello
         // names: a Link on a row whose address answered as another device
         // is done too, or it would redial that address after every drop.
         for (final runtime in _peers.values) {
           if (identical(runtime.session, session) || runtime.beacon.deviceId == peer.deviceId) runtime.linkRequested = false;
         }
-        // A second session for a peer that already has one — a BLE link
-        // racing an established LAN session — reaches here before
-        // _onSessionChanged closes it, and the operator must not be told
-        // twice about one connection.
+        // Told once: a second session for a peer that already has one, or one
+        // heard through others already, is the same presence. Not
+        // [_presenceMoved]: this session is not filed under its peer yet.
         if (!_announcedConnections.add(peer.deviceId)) return;
         onPeerConnectionChanged?.call(peer.deviceId, peer.deviceName, connected: true);
       },
@@ -1399,10 +1344,7 @@ class PeerService extends ChangeNotifier {
         // Only for the session this peer is actually filed under, so the
         // duplicate-link teardown above — which closes a session nothing
         // tracks — never reads as the peer going away.
-        // A link the ring closed is no news: the device is still here.
-        if (peer != null && !session.ringClosed && _announcedConnections.remove(peer.deviceId)) {
-          onPeerConnectionChanged?.call(peer.deviceId, peer.deviceName, connected: false, left: session.peerLeft);
-        }
+        _linkEnded(session);
         // Gone on purpose: nothing to redial, and nothing to list until it
         // is heard announcing again. By the runtime's own key: a `bye` can
         // overtake the hello still queued behind it, leaving [peer] null.
@@ -1445,7 +1387,9 @@ class PeerService extends ChangeNotifier {
     runtime?.attemptSeq++;
     runtime?.retryTimer?.cancel();
     unawaited(runtime?.session?.close());
-    _announcedConnections.remove(deviceId);
+    // One still heard through others is told as gone when they say so.
+    if (!isPresent(deviceId)) _announcedConnections.remove(deviceId);
+    _information.heldBy.remove(deviceId);
     _dropListing(deviceId);
   }
 

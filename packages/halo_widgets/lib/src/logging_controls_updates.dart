@@ -152,12 +152,12 @@ extension _WidgetUpdates on _LoggingControlsState {
     // swapped out (sharing switched off) or an operation swapped under the
     // panel would otherwise leave that number held with nothing left to
     // release it — and served again the moment the source came back.
+    final left = oldWidget.log.serialNumbers != widget.log.serialNumbers || oldWidget.log.operation.uuid != widget.log.operation.uuid;
     if (widget.session.editingQso == null &&
-        (oldWidget.log.serialNumbers != widget.log.serialNumbers ||
-            oldWidget.log.operation.uuid != widget.log.operation.uuid ||
-            // A second set appearing ends solo: an idle number goes back.
-            (oldWidget.so2r == null) != (widget.so2r == null))) {
-      oldWidget.log.serialNumbers?.release(oldWidget.log.operation.uuid);
+        // A second set appearing ends solo: an idle number goes back.
+        (left || (oldWidget.so2r == null) != (widget.so2r == null))) {
+      final source = oldWidget.log.serialNumbers;
+      left ? source?.leave(oldWidget.log.operation.uuid) : source?.release(oldWidget.log.operation.uuid);
       _exchange.forgetSerialState();
       unawaited(_exchange.refreshSerialPreviews());
     }

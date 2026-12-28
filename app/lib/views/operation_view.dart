@@ -849,6 +849,9 @@ class _OperationViewState extends State<OperationView>
     // Nothing else says so: a peer learns a position is gone from its session
     // dropping, and this device's session is still up.
     widget.services.peerDrafts.clearLocalFor(widget.operationUuid);
+    // Nor on a serial series there. The logging panel gives its place up
+    // only with no logged contact open in it, and this view closes on either.
+    if (_peerSharingDrafts) widget.services.serialClaims.leave(widget.operationUuid);
     _assistantFeed.close();
     _integrationFeed.close();
     widget.services.assistants.removeListener(_onAssistantsChanged);

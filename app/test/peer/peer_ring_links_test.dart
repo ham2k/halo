@@ -24,12 +24,12 @@ const _owner = 'owner-account';
 String _tag(int i) => '$i' * 32;
 
 class _Device {
-  _Device(this.index, this.host, {String? sharedAccount}) {
+  _Device(this.index, this.host, {String? sharedAccount, bool signedIn = true}) {
     db = HaLoDatabase(NativeDatabase.memory());
     outbox = PeerOutbox(db);
     operations = OperationsRepository(db, onChange: outbox.notifyChanged);
-    final account = sharedAccount ?? (index == 0 ? _owner : 'member-$index');
-    db.recordMaker = () => (deviceTag: _tag(index), accountTag: account);
+    final account = signedIn ? sharedAccount ?? (index == 0 ? _owner : 'member-$index') : null;
+    if (account != null) db.recordMaker = () => (deviceTag: _tag(index), accountTag: account);
     service = PeerService(
       db: db,
       outbox: outbox,
@@ -104,6 +104,11 @@ void main() {
   /// [offLink]: a device no other can open a link to, nor it to them,
   /// though all hear its beacons.
   ///
+  /// [cannotDial]: the first cannot open a link to the second.
+  ///
+  /// [reachesOnly]: the first and any device but the second cannot open a
+  /// link to each other.
+  ///
   /// [oneAccount]: members signed in to one account together.
   ///
   /// [out]: a member removed from the operation, whose device no other can
@@ -114,6 +119,8 @@ void main() {
   Future<void> startRoom(
     int count, {
     int? offLink,
+    (int, int)? cannotDial,
+    (int, int)? reachesOnly,
     Set<int> managers = const {},
     bool paired = false,
     Set<int> oneAccount = const {},
@@ -127,6 +134,14 @@ void main() {
         if (device.index != offLink) device.host.unreachable.add(devices[offLink].host.address);
       }
       devices[offLink].host.dialFailure = const SocketException('blocked');
+    }
+    if (cannotDial case (final from, final to)?) devices[from].host.unreachable.add(devices[to].host.address);
+    if (reachesOnly case (final far, final near)?) {
+      for (final device in devices) {
+        if (device.index == far || device.index == near) continue;
+        device.host.unreachable.add(devices[far].host.address);
+        devices[far].host.unreachable.add(device.host.address);
+      }
     }
     for (final device in devices) {
       if (out != null && device.index != out) device.host.unreachable.add(devices[out].host.address);
@@ -229,24 +244,118 @@ void main() {
     }
   });
 
-  test('members paired with each other stay linked to every other, whatever the ring', () async {
-    // Serial-number claims, drafts and remote radios travel only over a
-    // direct link until they are relayed: two contest positions the ring
-    // kept apart could hand out the same serial.
-    await startRoom(7, paired: true);
-    await waitFor('every pair linked', () => devices.every((d) => d.linked.length == 6));
+  test('the devices of a group link to two neighbours each way, and all hear all; one needing another keeps a link to it', () async {
+    // 0 and 3 are seated three apart. Their link is needed by 3 alone, and
+    // opened by 0, the end that would close it for the ring and so the one
+    // that has to be told. 3 cannot dial it back, or it would hide a close.
+    await startRoom(7, paired: true, cannotDial: (3, 0));
+    devices[3].service.directDevices = () => const {'device-0'};
+    final heard = [for (final _ in devices) <String>[]];
+    for (final device in devices) {
+      device.service.onEphemeral = (from, message) {
+        if (message.qsoDraftOrNull?.position case final position?) heard[device.index].add('$from $position');
+      };
+    }
+    final expected = {
+      for (var i = 0; i < 7; i++) i: ids([(i + 5) % 7, (i + 6) % 7, (i + 1) % 7, (i + 2) % 7, if (i == 0) 3, if (i == 3) 0]),
+    };
+    bool settled() => devices.every((d) => setEquals(d.linked, expected[d.index]));
+    await waitFor('the ring settled', settled);
     // Long enough for a ring close to come due, were one going to.
     await Future<void>.delayed(const Duration(seconds: 4));
     for (final device in devices) {
-      expect(device.linked, hasLength(6), reason: 'device ${device.index}');
+      expect(device.linked, expected[device.index], reason: 'device ${device.index}');
+      expect(
+        devices.where((d) => d != device).every((d) => device.service.isPresent(d.service.localDeviceId)),
+        isTrue,
+        reason: 'device ${device.index} hears all',
+      );
     }
-    expect([for (final device in devices) ...device.lost], isEmpty);
+    expect([for (final device in devices) ...device.lost], isEmpty, reason: 'a link the ring closed is no loss');
+
+    devices[1].service.publish(PeerMessage.qsoDraft(qso: const {}, operationUuid: 'op', fields: const [], position: '1', operatorCall: ''));
+    await waitFor('the draft all round', () => heard.indexed.every((e) => e.$1 == 1 || e.$2.isNotEmpty));
+    // Every copy that came by a second path is dropped, not told again.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    for (final (i, drafts) in heard.indexed) {
+      expect(drafts, i == 1 ? isEmpty : ['device-1 1'], reason: 'device $i');
+    }
+
+    await devices[5].service.setEnabled(false);
+    await waitFor('every other told', () => devices.every((d) => d.index == 5 || d.lost.isNotEmpty));
+    for (final device in devices) {
+      if (device.index != 5) expect(device.lost, ['device-5'], reason: 'device ${device.index}');
+    }
   });
 
+  test('a device that can reach only one other keeps its link, though the other does not need it', () async {
+    // Device 6 is seated apart from device 3, which would close the link for
+    // its own ring each time it came due, and cut 6 off until it was back.
+    // 6 cannot dial 3, or the link it opened would hide the close: only the
+    // end that opened one closes it.
+    await startRoom(7, paired: true, reachesOnly: (6, 3), cannotDial: (6, 3));
+    // The two are first in the room, when 3 has nobody better to link to.
+    final others = [
+      for (final device in devices)
+        if (device.index != 3 && device.index != 6) device,
+    ];
+    for (final device in others) {
+      await device.service.setEnabled(false);
+    }
+    await waitFor('the one link', () => devices[6].service.hasSession('device-3'), timeout: const Duration(seconds: 20));
+    final session = devices[6].service.peers['device-3']!.session;
+    for (final device in others) {
+      await device.service.setEnabled(true);
+    }
+    await waitFor('3 to have its own neighbours', () => devices[3].linked.containsAll(ids([1, 2, 4, 5])), timeout: const Duration(seconds: 20));
+    // Several times over what it takes for a close to come due.
+    await Future<void>.delayed(const Duration(seconds: 10));
+    expect(session!.state, isNot(PeerSessionState.closed));
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  for (final account in ['shared', null]) {
+    test('an unshared operation open on one device reaches all the others ${account == null ? 'of a group with no account' : 'of its account'}', () async {
+      // Idle, they pass it to nobody: one seated apart from the device that
+      // has it open in the group's ring would never see a contact.
+      lan = FakeLan();
+      devices = [for (var i = 0; i < 8; i++) _Device(i, lan.host(), sharedAccount: account, signedIn: account != null)];
+      for (final device in devices) {
+        if (account != null) continue;
+        for (final other in devices) {
+          if (other != device) await device.service.groups.groupWith('device-${other.index}', name: 'Device ${other.index}');
+        }
+        await device.service.refreshLinkedDevices();
+      }
+      final op = await devices[0].operations.create(stationCall: 'W1AW', userTitle: 'Home');
+      for (final device in devices.skip(1)) {
+        // With no account, devices carry only what both already hold.
+        if (account != null) continue;
+        await device.operations.mergeFromPeer([
+          {'uuid': op.uuid, 'stationCall': 'W1AW', 'updatedAtMillis': op.updatedAtMillis},
+        ]);
+      }
+      for (final device in devices) {
+        await device.service.setEnabled(true);
+      }
+      await devices[0].service.setOpenOperation(op.uuid);
+      // Past the ring closing the links a room coming up starts with.
+      await Future<void>.delayed(const Duration(seconds: 6));
+      await devices[0].qsos.add(op.uuid, {
+        'their': {'call': 'K1ABC'},
+      });
+      await devices[0].service.pushLocal();
+      await waitFor('the contact on every device', () async {
+        for (final device in devices) {
+          if ((await device.qsos.watchForOperation(op.uuid).first).isEmpty) return false;
+        }
+        return true;
+      }, timeout: const Duration(seconds: 15));
+    }, timeout: const Timeout(Duration(minutes: 1)));
+  }
+
   test("two members on one account stay linked to each other, though the ring puts them apart", () async {
-    // They are in one group (peer-network.md §5.2), so their radios and
-    // serial claims cross with no pairing, and only over a direct link
-    // until they are relayed.
+    // They are a group of two (peer-network.md §5.2), with a ring of its
+    // own: their radios and serial claims are nobody else's to relay.
     await startRoom(7, oneAccount: {1, 4});
     final expected = {
       1: ids([6, 0, 2, 3, 4]),

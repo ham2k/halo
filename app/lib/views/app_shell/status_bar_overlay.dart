@@ -328,7 +328,7 @@ class _StatusBarOverlayState extends State<StatusBarOverlay> {
           if (!widget.services.settings.experimentEnabled('p2p') /* stored key, see experiments.yaml */ ) return null;
           final linked = widget.services.peerService.groupDeviceIds;
           if (linked.isEmpty) return null;
-          final connected = linked.where(widget.services.peerService.hasSession).length;
+          final connected = linked.where(widget.services.peerService.isPresent).length;
           return StatusBarPermaData(
             key: 'peers',
             icon: MdiIcons.lanConnect,

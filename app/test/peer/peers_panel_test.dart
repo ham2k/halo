@@ -282,6 +282,62 @@ void main() {
     }
   });
 
+  testWidgets('a device of the group heard only through another reads as linked indirectly, by name', (tester) async {
+    // The ring links a device to four others: read as "Not connected", every
+    // further one would look like a fault, with its radio on the list.
+    final lan = FakeLan();
+    final (dbB, dbC) = (HaLoDatabase(NativeDatabase.memory()), HaLoDatabase(NativeDatabase.memory()));
+    final hosts = [lan.host(), lan.host(), lan.host()];
+    hosts[0].unreachable.add(hosts[2].address);
+    hosts[2].unreachable.add(hosts[0].address);
+    final started = <PeerService>[];
+    try {
+      await tester.runAsync(() async {
+        for (final (i, db) in [db, dbB, dbC].indexed) {
+          started.add(
+            PeerService(
+              db: db,
+              outbox: PeerOutbox(db),
+              operations: OperationsRepository(db),
+              qsos: QsosRepository(db),
+              localDeviceId: 'device-$i',
+              localDeviceName: 'Device $i',
+              beaconPort: fakeBeaconPort,
+              network: hosts[i].network,
+            ),
+          );
+          for (var other = 0; other < 3; other++) {
+            if (other != i) await started[i].groups.groupWith('device-$other', name: 'Device $other');
+          }
+        }
+        services = HaLoServices(db, settings, extensions: ExtensionServiceWithFakeHost()..settings = settings, peerService: started.first);
+        await settings.setExperimentEnabled('p2p', true);
+        await settings.setPeerSyncEnabled(true);
+        services.openOperationContext('op-1');
+        await started[1].setEnabled(true);
+        await started[2].setEnabled(true);
+        await waitFor('the far one to be heard', () => started.first.isPresent('device-2'));
+        await waitFor('the near one', () => started.first.peers['device-1']?.session?.established ?? false);
+      });
+      await pump(tester);
+      expect(find.descendant(of: find.widgetWithText(ListTile, 'Device 2'), matching: find.textContaining(t.settings.peers.linkedIndirectly)), findsOneWidget);
+      expect(find.textContaining(t.settings.peers.linkedIndirectly), findsOneWidget, reason: 'the near one has a link of its own');
+    } finally {
+      try {
+        await unmount(tester);
+      } finally {
+        await tester.runAsync(() async {
+          for (final service in started) {
+            await service.setEnabled(false);
+            service.dispose();
+          }
+          await dbB.close();
+          await dbC.close();
+        });
+      }
+    }
+  });
+
   group('the nearby group', () {
     test('a linked device that is also beaconing is not listed a second time', () {
       // It belongs to the linked group, which carries its live status.

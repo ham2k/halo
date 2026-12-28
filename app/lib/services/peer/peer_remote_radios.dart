@@ -71,6 +71,23 @@ class PeerRemoteRadios extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The devices offering a radio that no direct link leads to yet: theirs
+  /// can be picked, but nothing asked of it would arrive.
+  Set<String> _unlinked = const {};
+
+  bool isLinked(String deviceId) => !_unlinked.contains(deviceId);
+
+  /// Says which of the offering devices [linked] holds for.
+  void noteLinks(bool Function(String deviceId) linked) {
+    final unlinked = {
+      for (final id in _byDevice.keys)
+        if (!linked(id)) id,
+    };
+    if (setEquals(unlinked, _unlinked)) return;
+    _unlinked = unlinked;
+    notifyListeners();
+  }
+
   void forgetPeer(String deviceId) {
     if (_byDevice.remove(deviceId) == null) return;
     notifyListeners();

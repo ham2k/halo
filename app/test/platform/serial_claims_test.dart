@@ -24,29 +24,59 @@ SequenceRequest _request({String band = '20m'}) => _descriptor.requestFor(Qso(uu
 
 SequenceRequest _bandRequest(String band) => _perBand.requestFor(Qso(uuid: '', operationUuid: _op, data: {'band': band, 'mode': 'CW'}));
 
-/// A LAN of [SerialClaims], delivering with a one-turn delay — or holding a
-/// device's outbound traffic back entirely, for the straggler cases.
+/// A group of [SerialClaims], delivering with a one-turn delay — or holding a
+/// device's outbound traffic back entirely, for the straggler cases. Claims
+/// reach every device in it; acks need a direct link, which every pair has
+/// but those in [unlinked].
 class _Lan {
   final Map<String, SerialClaims> devices = {};
   final Set<String> offline = {};
+  final Set<(String, String)> unlinked = {};
+
+  bool _linked(String a, String b) => !offline.contains(b) && !unlinked.contains((a, b)) && !unlinked.contains((b, a));
+
+  /// The group hands a new arrival what each other device last said of
+  /// each operation, as the relay does.
+  void hand(String from, String to) {
+    final last = <String, PeerMessage>{
+      for (final (sender, _, message) in log)
+        if (sender == from && message.serialClaimsOrNull?.ack == null) message.serialClaimsOrNull!.operationUuid: message,
+    };
+    for (final message in last.values) {
+      _deliver(from, to, message);
+    }
+  }
 
   /// Messages parked instead of delivered, per sender — released by [flush].
   final Map<String, List<(String, PeerMessage)>> held = {};
   final Set<String> holding = {};
 
-  /// What crossed the wire, for assertions on traffic.
-  final List<(String from, String to, PeerMessage message)> log = [];
+  /// What was sent, for assertions on traffic: to one device, or to the
+  /// group (null).
+  final List<(String from, String? to, PeerMessage message)> log = [];
 
   SerialClaims add(String deviceId, {int next = 1, Duration ackTimeout = const Duration(milliseconds: 50)}) {
     var counter = next;
     final service = SerialClaims(
       localDeviceId: deviceId,
       peek: (_, _) async => counter,
-      livePeers: () => [
+      linkedPeers: () => [
         for (final id in devices.keys)
-          if (id != deviceId && !offline.contains(id)) id,
+          if (id != deviceId && _linked(deviceId, id)) id,
       ],
-      send: (to, message) => _send(deviceId, to, message),
+      isPresent: (id) => !offline.contains(id),
+      publish: (message) {
+        log.add((deviceId, null, message));
+        for (final id in devices.keys.toList()) {
+          if (id != deviceId) _carry(deviceId, id, message);
+        }
+      },
+      send: (to, message) {
+        if (!_linked(deviceId, to)) return false;
+        log.add((deviceId, to, message));
+        _carry(deviceId, to, message);
+        return true;
+      },
       ackTimeout: ackTimeout,
       committedGrace: const Duration(milliseconds: 200),
     );
@@ -54,15 +84,13 @@ class _Lan {
     return service;
   }
 
-  bool _send(String from, String to, PeerMessage message) {
-    if (offline.contains(to)) return false;
-    log.add((from, to, message));
+  void _carry(String from, String to, PeerMessage message) {
+    if (offline.contains(to)) return;
     if (holding.contains(from)) {
       (held[from] ??= []).add((to, message));
-      return true;
+    } else {
+      _deliver(from, to, message);
     }
-    _deliver(from, to, message);
-    return true;
   }
 
   void _deliver(String from, String to, PeerMessage message) {
@@ -166,7 +194,7 @@ void main() {
     lan.holding.add('b');
     a.markQuiet('b');
     expect(await a.claim(_op, _request()), 1);
-    expect(lan.log.where((m) => m.$1 == 'a' && m.$2 == 'b'), isNotEmpty, reason: 'still told, so it skips 1 on waking');
+    expect(lan.log.where((m) => m.$1 == 'a' && m.$2 == null), isNotEmpty, reason: 'still told, so it skips 1 on waking');
   });
 
   test('a committed number stands against a lower device id', () async {
@@ -302,7 +330,7 @@ void main() {
     final a = lan.add('a');
     expect(await a.claim(_op, _request()), 1);
     final b = lan.add('b');
-    a.snapshotTo('b');
+    lan.hand('a', 'b');
     await lan.settle();
     expect(await b.claim(_op, _request()), 2);
     expect(b.peerClaimsFor(_op, _request().label), {
@@ -320,24 +348,23 @@ void main() {
     await lan.settle();
     // The phone went to sleep mid-contact. Its operator read 1 aloud.
     lan.offline.add('b');
-    a.forgetPeer('b');
+    a.linkLost('b');
     expect(await pending, 2, reason: 'not waited on, but 1 is still theirs');
     a.release(_op);
     expect(await a.claim(_op, _request()), 2, reason: 'still theirs until they come back and say otherwise');
   });
 
-  test('a peer coming back is taken at its word — the snapshot replaces what it held', () async {
+  test('a peer coming back is taken at its word — what it says replaces what it held', () async {
     final a = lan.add('a');
     final b = lan.add('b');
     expect(await b.claim(_op, _request()), 1);
     await lan.settle();
-    lan.offline.add('b');
-    a.forgetPeer('b');
-    // b wiped while apart, then reconnects: its snapshot for op-1 is empty.
+    lan.offline.addAll(['a', 'b']);
+    a.linkLost('b');
+    // b wiped while apart, then reconnects: its last word on op-1 is empty.
     b.release(_op);
-    lan.offline.remove('b');
-    a.peerEstablished('b');
-    b.peerEstablished('a');
+    lan.offline.clear();
+    lan.hand('b', 'a');
     await lan.settle();
     expect(a.peerClaimsFor(_op, _request().label), isEmpty);
     expect(await a.claim(_op, _request()), 1);
@@ -363,7 +390,9 @@ void main() {
     final a = SerialClaims(
       localDeviceId: 'a',
       peek: (_, _) async => 1,
-      livePeers: () => const ['b'],
+      linkedPeers: () => const ['b'],
+      isPresent: (_) => true,
+      publish: (_) {},
       send: (_, _) => true,
       onCommittedConflict: (op, request, number) => marked.add((op, request.label, number)),
     );
@@ -381,6 +410,46 @@ void main() {
       ),
     );
     expect(marked, [(_op, _request().label, 1)]);
+  });
+
+  test('switching sharing off takes back what was last said, for when it is on again', () async {
+    // What this device last said is handed to every link it makes later: a
+    // hold in it would be kept against the others from then on.
+    final a = lan.add('a');
+    final b = lan.add('b');
+    await a.claim(_op, _request());
+    a.releaseAll();
+    lan.hand('a', 'b');
+    await lan.settle();
+    expect(b.peerClaimsFor(_op, _request().label), isEmpty);
+    expect(b.competitors, isEmpty);
+  });
+
+  test('a claim still being drawn when the position leaves takes no number', () async {
+    for (final leave in <void Function(SerialClaims)>[(a) => a.leave(_op), (a) => a.releaseAll()]) {
+      final a = lan.add('a');
+      final drawn = a.claim(_op, _request());
+      leave(a);
+      await drawn;
+      expect(a.localClaimsFor(_op), isEmpty);
+      expect(a.idleLabels(_op), isEmpty, reason: 'nor a place on the label');
+      a.dispose();
+    }
+    lan.devices.clear();
+  });
+
+  test('an ack for a later round answers the ones before it', () async {
+    // Only the latest set goes to a link that comes up, and one ack comes
+    // back for it, whichever labels were claimed on.
+    final a = lan.add('a', ackTimeout: const Duration(seconds: 30));
+    lan.add('b');
+    lan.holding.add('a');
+    final first = a.claim(_op, _bandRequest('20m'));
+    final second = a.claim(_op, _bandRequest('40m'));
+    await lan.settle();
+    lan.held['a']!.removeAt(0);
+    await lan.flush('a');
+    expect(await Future.wait([first, second]).timeout(const Duration(seconds: 5)), [1, 1]);
   });
 
   test('switching sharing off lets every hold go', () async {
@@ -406,5 +475,102 @@ void main() {
     await lan.settle();
     expect(await b.claim(_op, _request()), 1);
     expect(b.peerClaimsFor(_op, _request().label), isEmpty);
+  });
+
+  test('a device linked but not on the label is not waited on after the first claim there', () async {
+    final a = lan.add('a', ackTimeout: const Duration(hours: 1));
+    lan.add('b');
+    // The first claim asks everyone: b may be starting on it this moment.
+    expect(await a.claim(_op, _request()), 1);
+    a.release(_op, committed: {_request(): 1});
+    await lan.settle();
+    // b never claimed here, so its silence holds nothing up.
+    lan.holding.add('b');
+    expect(await a.claim(_op, _request()), 2);
+    expect(a.competitors, isEmpty);
+  });
+
+  test('two positions on a label name each other, held numbers or not, until one leaves', () async {
+    final a = lan.add('a');
+    final b = lan.add('b');
+    await a.claim(_op, _request());
+    await b.claim(_op, _request());
+    a.release(_op);
+    b.release(_op);
+    await lan.settle();
+    // A quiet minute: neither holds a number, and both still compete.
+    expect(a.competitors, {'b'});
+    expect(b.competitors, {'a'});
+    b.leave(_op);
+    await lan.settle();
+    expect(a.competitors, isEmpty);
+    expect(b.competitors, isEmpty);
+  });
+
+  test('a competitor with no link yet is waited on, and answers once it has one', () async {
+    // The hour's cap: only the owed ack can settle this inside the test.
+    final a = lan.add('a', ackTimeout: const Duration(hours: 1));
+    final b = lan.add('b');
+    lan.unlinked.add(('a', 'b'));
+    await b.claim(_op, _request());
+    await lan.settle();
+    var settled = false;
+    final claim = a.claim(_op, _request())..then((_) => settled = true).ignore();
+    await lan.settle();
+    expect(settled, isFalse, reason: 'b may be claiming the same number');
+    lan.unlinked.clear();
+    b.linked('a');
+    expect(await claim, 2);
+  });
+
+  test('a relayed claim does not have a quiet peer waited on again', () async {
+    final a = lan.add('a');
+    final b = lan.add('b');
+    lan.unlinked.add(('a', 'b'));
+    a.markQuiet('b');
+    await b.claim(_op, _request());
+    await lan.settle();
+    expect(a.isQuiet('b'), isTrue, reason: 'it could not have answered: no link leads there');
+    a.linked('b');
+    expect(a.isQuiet('b'), isFalse);
+  });
+
+  test('a position comes off a label it holds nothing on, and only such labels are offered', () async {
+    final a = lan.add('a');
+    final b = lan.add('b');
+    await b.claim(_op, _bandRequest('2m'));
+    await b.claim(_op, _bandRequest('70cm'));
+    await a.claim(_op, _bandRequest('2m'));
+    await lan.settle();
+    b.release(_op, labels: {_bandRequest('2m').label});
+    expect(b.idleLabels(_op), [_bandRequest('2m').label]);
+    b.leaveLabel(_op, _bandRequest('2m').label);
+    await lan.settle();
+    expect(b.idleLabels(_op), isEmpty);
+    expect(a.competitors, isEmpty);
+    expect(b.localClaimsFor(_op).single.label, _bandRequest('70cm').label);
+  });
+
+  test("a change to the sequence's scopes starts the position's labels afresh", () async {
+    final a = lan.add('a');
+    await a.claim(_op, _bandRequest('2m'));
+    await a.claim(_op, _bandRequest('70cm'));
+    a.release(_op);
+    const single = SequenceDescriptor(refType: 'r1vhf', field: 'serial', key: 'r1vhf/serial');
+    final now = single.requestFor(Qso(uuid: '', operationUuid: _op, data: {'band': '2m'}));
+    await a.claim(_op, now);
+    a.release(_op);
+    expect(a.idleLabels(_op), [now.label], reason: 'the per-band series no longer exist');
+  });
+
+  test('a peer that left or restarted holds nothing', () async {
+    final a = lan.add('a');
+    final b = lan.add('b');
+    await b.claim(_op, _request());
+    await lan.settle();
+    lan.offline.add('b');
+    a.forgetPeer('b');
+    expect(a.competitors, isEmpty);
+    expect(await a.claim(_op, _request()), 1);
   });
 }

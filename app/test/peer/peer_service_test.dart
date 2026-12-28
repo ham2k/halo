@@ -1413,7 +1413,7 @@ void main() {
     await deviceA.service.resume();
     expect(deviceA.service.running, isTrue, reason: 'a quit that turned out not to be one must not leave peer sync off for good');
     await waitFor('the pair to reconnect', () => events.length > 2);
-    expect(events.last, 'connected');
+    expect(events, ['connected', 'left', 'connected']);
   });
 
   test('switched off while paused, it stays off on resume', () async {

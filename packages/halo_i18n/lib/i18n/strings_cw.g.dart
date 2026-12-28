@@ -694,6 +694,7 @@ class _Translations$loggingControls$cw extends Translations$loggingControls$en {
 	@override String get todoField => '— ——— —·· ———';
 	@override String get sent => '··· · —· —';
 	@override String get rcvd => '·—· —·—· ···— —··';
+	@override String leaveSerials({required Object series}) => '··· — ——— ·——· / ··— ··· ·· —· ——· / ${series} / ··· · ·—· ·· ·— ·—·· ···';
 	@override String get more => '—— ——— ·—· ·';
 	@override String get revert => '·—· · ···— · ·—· —';
 	@override String get undoDelete => '··— —· —·· ——— / —·· · ·—·· · — ·';
@@ -8147,6 +8148,7 @@ extension on TranslationsCw {
 			'loggingControls.todoField' => '— ——— —·· ———',
 			'loggingControls.sent' => '··· · —· —',
 			'loggingControls.rcvd' => '·—· —·—· ···— —··',
+			'loggingControls.leaveSerials' => ({required Object series}) => '··· — ——— ·——· / ··— ··· ·· —· ——· / ${series} / ··· · ·—· ·· ·— ·—·· ···',
 			'loggingControls.more' => '—— ——— ·—· ·',
 			'loggingControls.revert' => '·—· · ···— · ·—· —',
 			'loggingControls.undoDelete' => '··— —· —·· ——— / —·· · ·—·· · — ·',
@@ -8436,9 +8438,9 @@ extension on TranslationsCw {
 			'settings.logging.defaultReport.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ·——· ···· ——— —· ·',
 			'settings.logging.defaultReport.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / ··· ··· —··· ——··—— / ··—· —— / ——— ·—· / ·— ——',
 			'settings.logging.defaultReportCW.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / —·—· ·—— / ·— —· —·· / —·· ·— — ·—',
-			'settings.logging.defaultReportCW.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / —·—· ·—— ——··—— / ·—· — — —·—— / ·— —· —·· / ——— — ···· · ·—· / —·· ·— — ·— / —— ——— —·· · ···',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.defaultReportCW.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / —·—· ·—— ——··—— / ·—· — — —·—— / ·— —· —·· / ——— — ···· · ·—· / —·· ·— — ·— / —— ——— —·· · ···',
 			'settings.logging.invalidReport' => ({required Object example}) => '—· ——— — / ·— / ··—· ··— ·—·· ·—·· / ·—· · ·——· ——— ·—· — ———··· / ——· ·· ···— · / ——— —· · / ·· —· / —·· ·· ——· ·· — ··· ——··—— / ·—·· ·· —·— · / ${example}',
 			'settings.logging.defaultReportFT8.title' => '—·· · ··—· ·— ··— ·—·· — / ·—· · ·——· ——— ·—· — / — / ··—· — ———·· / ·— —· —·· / ·—— · ·— —·— —····— ··· ·· ——· —· ·— ·—·· / —— ——— —·· · ···',
 			'settings.logging.defaultReportFT8.description' => '··— ··· · —·· / ·—— ···· · —· / ··· · —· — / ——— ·—· / ·—· —·—· ···— —·· / ·· ··· / ·—·· · ··—· — / · —— ·——· — —·—— / ——— —· / ··—· — ———·· ——··—— / ··—· — ····— ——··—— / ·——— ··· ———·· ——··—— / ——·— —···· ····· / ·— —· —·· / — ···· · / ·——— — / —— ——— —·· · ···',
@@ -8950,9 +8952,9 @@ extension on TranslationsCw {
 			'settings.supporter.isSupporter' => ({required Object call}) => '${call} / ·· ··· / ·— / ··· ··— ·——· ·——· ——— ·—· — · ·—· / ——— ··—· / ···· ·— —— ··——— —·—',
 			'settings.supporter.couldBeSupporter' => ({required Object call}) => '${call} / —·—· ——— ··— ·—·· —·· / —··· · / ·— / ··· ··— ·——· ·——· ——— ·—· — · ·—· / ——— ··—· / ···· ·— —— ··——— —·—',
 			'settings.supporter.contribute' => '—·—· ——— —· — ·—· ·· —··· ··— — ·',
-			'settings.supporter.badge' => ({required Object year}) => '${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—· / —··· ·— —·· ——· ·',
 			_ => null,
 		} ?? switch (path) {
+			'settings.supporter.badge' => ({required Object year}) => '${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—· / —··· ·— —·· ——· ·',
 			'settings.syncPanel.subscription' => '··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —·',
 			'settings.syncPanel.subscribe' => '··· ··— —··· ··· —·—· ·—· ·· —··· ·',
 			'settings.syncPanel.subscribeDescription' => '— ···· · / ··—· ·—· · · / ·——· ·—·· ·— —· / ··· —·—— —· —·—· ··· / —·—— ——— ··— ·—· / ·—·· ·— ··· — / ——··· / —·· ·— —·—— ··· / —··· · — ·—— · · —· / — ·—— ——— / —·· · ···— ·· —·—· · ··· / ·— — / ·—·· ·· —— ·· — · —·· / ··· ·——· · · —·· ·—·—·— / ·— / ··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —· / ··· —·—— —· —·—· ··· / ·— ·—·· ·—·· / —·—— ——— ··— ·—· / ——— ·——· · ·—· ·— — ·· ——— —· ··· / ·— —·—· ·—· ——— ··· ··· / ·— ·—·· ·—·· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·— — / ··—· ··— ·—·· ·—·· / ··· ·——· · · —·· ·—·—·—',
@@ -9464,9 +9466,9 @@ extension on TranslationsCw {
 			'settings.station.models.sierraCoax' => '··· ·· · ·—· ·—· ·— / ·—· ·— —·· ·· ——— / —·—· —··— —····— ·———— / —·—· ——— ·— —··— / ··· ·—— ·· — —·—· ····',
 			'settings.station.models.gs232a' => '—·—— ·— · ··· ··— / ——· ··· —····— ··——— ···—— ··——— ·— / ·—· ——— — ·— — ——— ·—· / ·· —· — · ·—· ··—· ·— —·—· ·',
 			'settings.station.models.pstRotator' => '·——· ··· — ·—· ——— — ·— — ——— ·—· / —·——· ··— —·· ·——· / —·—· ——— —· — ·—· ——— ·—·· —·——·—',
-			'settings.station.models.buddihex' => '—··· ··— —·· —·· ·· ···· · —··— / —— ·— ··· — / ·—· ——— — ·— — ——— ·—· / —·——· —— ·— ··· — ·—— · ·—· —·— ··· —·——·—',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.models.buddihex' => '—··· ··— —·· —·· ·· ···· · —··— / —— ·— ··· — / ·—· ——— — ·— — ——— ·—· / —·——· —— ·— ··· — ·—— · ·—· —·— ··· —·——·—',
 			'settings.station.models.rotctld' => '···· ·— —— ·—·· ·· —··· / ·—· ——— — —·—· — ·—·· —··',
 			'settings.station.models.everywareServer' => '——· ·—· · · —· / ···· · ·—· ——— —· / · ···— · ·—· —·—— ·—— ·— ·—· · / ··· · ·—· ···— · ·—·',
 			'settings.station.models.everywareRotor' => '——· ·—· · · —· / ···· · ·—· ——— —· / · ···— · ·—· —·—— ·—— ·— ·—· · / ·—· ——— — ·— — ——— ·—·',
@@ -9978,9 +9980,9 @@ extension on TranslationsCw {
 			'settings.offlineData.title' => '——— ··—· ··—· ·—·· ·· —· · / —·· ·— — ·—',
 			'settings.offlineData.noFiles' => '—· ——— / —·· ·— — ·— / ··—· ·· ·—·· · ···',
 			'settings.offlineData.noFilesDescription' => '· —· ·— —··· ·—·· · / ·— —·—· — ·· ···— ·· — —·—— / ——— ·—· / ·—·· ——— ——— —·— ··— ·——· / · —··— — · —· ··· ·· ——— —· ··· / — ——— / —·· ——— ·—— —· ·—·· ——— ·— —·· / — ···· · ·· ·—· / ——— ··—· ··—· ·—·· ·· —· · / —·· ·— — ·— / ···· · ·—· · ·—·—·—',
-			'settings.offlineData.refresh' => '·—· · ··—· ·—· · ··· ····',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.refresh' => '·—· · ··—· ·—· · ··· ····',
 			'settings.offlineData.refreshing' => '·—· · ··—· ·—· · ··· ···· ·· —· ——· …',
 			'settings.offlineData.updateAll' => '··— ·——· —·· ·— — · / ·— ·—·· ·—··',
 			'settings.offlineData.updatingAll' => '··— ·——· —·· ·— — ·· —· ——· / ·— ·—·· ·—·· / —·· ·— — ·— / ··—· ·· ·—·· · ··· …',
@@ -10492,9 +10494,9 @@ extension on TranslationsCw {
 			'extensionService.validationError' => ({required Object error}) => '···— ·— ·—·· ·· —·· ·— — ·· ——— —· / · ·—· ·—· ——— ·—· ———··· / ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => '·— —·—· — ·· ——— —· / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'extensionService.commandFailed' => '— ···· · / —·—· ——— —— —— ·— —· —·· / ··—· ·— ·· ·—·· · —·· / — ——— / ·—· ··— —·',
-			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ···· ·— —· ——· · / ··· · — — ·· —· ——· ··· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ···· ·— —· ——· · / ··· · — — ·· —· ——· ··· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ——— —· — ·—· ——— ·—·· / — ···· · / ·—· ·— —·· ·· ——— ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —· — ·— —·—· — / —·—— ——— ··— / ·— ·—· · / ·—·· ——— ——· ——· ·· —· ——· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / ·—— ·—· ·· — · / — ——— / —·—— ——— ··— ·—· / ·—·· ——— ——· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',

@@ -82,7 +82,9 @@ class StationCatServerRig implements CatServerRig {
   @override
   bool get available => switch (cat.radio1) {
     LocalRadio(:final uuid) => cat.stateFor(uuid).status == EquipmentStatus.connected && !cat.stateFor(uuid).stale,
-    PeerRadio(:final selection) => peerRadios.find(selection.deviceId, selection.radioId) != null,
+    // Offered through another device, it is on the list, but nothing asked
+    // of it would arrive.
+    PeerRadio(:final selection) => peerRadios.isLinked(selection.deviceId) && peerRadios.find(selection.deviceId, selection.radioId) != null,
     null => false,
   };
 

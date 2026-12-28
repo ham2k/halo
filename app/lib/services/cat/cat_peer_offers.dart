@@ -52,7 +52,8 @@ mixin _PeerOffers on ChangeNotifier implements PeerStationRadios {
   bool get _peerKeyable => operationOnScreen();
 
   @override
-  void noteOffer(String deviceId, String deviceName, List<PeerRadioOffer> radios) {
+  void noteOffer(String deviceId, String deviceName, List<PeerRadioOffer> radios, {bool linked = true}) {
+    linked ? _unlinkedPeers.remove(deviceId) : _unlinkedPeers.add(deviceId);
     // Kept for every radio that device offers, picked or not — see
     // [_adoptPeerKeying]. The whole of that device's offer replaces what it
     // last said, absences included: an offer that stops naming a radio is
@@ -111,6 +112,22 @@ mixin _PeerOffers on ChangeNotifier implements PeerStationRadios {
   /// answers, so a peer that walks off mid-message leaves them empty rather
   /// than addressing a device that is not there.
   final _peerKeying = PeerKeying();
+
+  /// The devices offering radios that no direct link leads to: nothing asked
+  /// of theirs would arrive, so none is adopted.
+  final Set<String> _unlinkedPeers = {};
+
+  @override
+  void notePeerLink(String deviceId, {required bool linked}) {
+    if (linked) {
+      _unlinkedPeers.remove(deviceId);
+      _adoptPeerKeying();
+      return;
+    }
+    _unlinkedPeers.add(deviceId);
+    _peerKeying.forgetStatuses(deviceId);
+    if (followedPeerRadio?.deviceId == deviceId && _keying.forgetPeer()) notifyListeners();
+  }
 
   @override
   Listenable get keyingChanges => _keying.keyingChanges;
@@ -180,7 +197,7 @@ mixin _PeerOffers on ChangeNotifier implements PeerStationRadios {
   /// about it — on a new pick, and on a fresh offer. What it remembers, and
   /// why it has to, is [PeerKeying]'s.
   void _adoptPeerKeying() {
-    final selection = followedPeerRadio;
+    final selection = _unlinkedPeers.contains(followedPeerRadio?.deviceId) ? null : followedPeerRadio;
     final deviceId = selection?.deviceId;
     final radioId = selection?.radioId;
     if (!_keying.adoptPeer(_peerKeying.offerFor(deviceId, radioId), _peerKeying.statusFor(deviceId, radioId))) {

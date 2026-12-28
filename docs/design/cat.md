@@ -1746,6 +1746,14 @@ offer, and — because only connected radios are offered — a tune to a rig
 whose link is down, which would otherwise move app state and reach the
 asker looking exactly like the rig confirming.
 
+An offer and each `catStatus` go round the whole group, by way of whichever
+devices are linked, so the picker lists radios no direct link leads to
+([peer-network.md](peer-network.md) §5.1). A tune and a key request go only
+over a direct link: picking a radio opens one and keeps it, and until it is
+up the radio's frequency is not followed and `radio1IsLive` is false.
+Followed sooner, the main VFO would read as live over a dial this operator
+cannot turn.
+
 The pick also decides what KEYS — see § Keying a peer's radio, where the same
 offer says whether that station will key a message for its controller.
 

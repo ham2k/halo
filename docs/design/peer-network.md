@@ -1,9 +1,10 @@
 # Peer network
 
-> Status: **proposal.** §1–§5 describe what is built, except §5's ring of
-> a group's devices (they stay linked to each other until then)
-> and §5.1's relaying of ephemeral messages. Those, and §6, are the next
-> stages, in build order. §7–§9 are deferred until those land.
+> Status: **proposal.** §1–§5 describe what is built. Of §5.1's
+> information, only what travels in a group two devices trust each other in
+> is relayed; between members of a shared operation it is not sent yet
+> (shared-operations.md §6.9). §6 is the next stage. §7–§9 are deferred
+> until it lands.
 
 How HaLo devices find each other and which links they keep. What travels
 over a link once it is up, and who may receive it, is
@@ -30,7 +31,8 @@ app.
   (`peer_link_io.dart`). BLE is a second transport with its own discovery
   (`peer_ble_transport.dart`).
 - **Each device links to its neighbours** in the ring of each operation it
-  carries, two each way, and to every device in a group with it (§5); a
+  carries and of each group it is in, two each way, and to a device whose
+  radio or screen it uses or whose serial numbers it competes with (§5); a
   device no ring speaks for yet is linked as before, which is how an
   Add, a Join or an operation join starts. Of a pair, the lower device id
   dials. The higher id dials too: at once a device its operator taps Add
@@ -352,13 +354,20 @@ device (`peer_ring.dart`, `peer_ring_links.dart`).
   a device with no account, the devices of its group (§5.2); never a guest
   from another account, since an unshared operation does not cross
   accounts (shared-operations.md §6.6). A device with no account has no
-  device tag, so this ring is sorted by device id.
-- **The devices in a group with this one,** paired or on its account,
-  stay linked to it, every one, until §5.1's relay of ephemeral messages: a
-  serial-number claim, a draft or a remote radio travels only over a
-  direct link, and two contest positions the ring kept apart could hand
-  out the same serial.
+  device tag, so this ring is sorted by device id. The others among those
+  devices receive the operation too, but pass it to nobody: each links to
+  the devices that would be its neighbours were it in that ring.
+- **Each group this device is in (§5.2) has a ring** of its own: the
+  account's devices and its guests, or the devices of a group with no
+  account. It carries the group's information (§5.1), whatever operations
+  its devices have open. Sorted by device id, since a device with no
+  account has no device tag. A group of five or fewer is linked throughout,
+  as an operation's is.
 - **Besides the ring:**
+  - a device keeps a direct link to each device it needs one with (§5.1):
+    the one whose radio it follows, those whose screens it shows or wants
+    stills of, and those claiming serial numbers on a label it claims on.
+    It dials such a device at once, whichever id is lower;
   - a device asking to join gets a direct link to the device whose code it
     holds;
   - the owner's and managers' devices of X keep direct links to each other,
@@ -388,6 +397,12 @@ device (`peer_ring.dart`, `peer_ring_links.dart`).
     would need to know who else hears it.
 - **A neighbour that cannot be reached is skipped** for the next tag in the
   ring, so a pair that cannot connect costs nothing.
+- **Neither end closes a link the other wants.** Each tells the other
+  whether it wants the link (`hold`), for its rings or for control, when it
+  comes up and whenever that changes. The two ends' rings may differ: a
+  device that reaches only one other wants that link, though to the other
+  it is a link to spare. Until one it wants is up, a device wants every link
+  it has: which neighbours it can reach it learns only by dialling them.
 - **BLE links count** toward the four. A BLE-only device links to whoever it
   can reach.
 
@@ -408,22 +423,50 @@ device (`peer_ring.dart`, `peer_ring_links.dart`).
   each device would keep whichever reached it first and the room would stay
   split. Those rules are peer protocol v4; relaying is v5
   (shared-operations.md §6.6).
-- **Ephemeral messages split in two.** Information (a GPS fix, where each
-  radio is, a draft, a serial-number claim) is relayed within the group it
-  belongs to (§5.2), since every device in it trusts every other: each
-  message carries its origin and a sequence number, and a device passes on
-  only what is newer than what it last passed on from that origin. The
-  sequence starts from the time the app started, in millis, so an origin
-  that restarts is never taken for an old one. A new link is handed the
-  latest message held from each origin, and what a device holds from an
-  origin is dropped when the origin leaves its groups' rings or says `bye`. Drafts
-  are never relayed over BLE, where a few hundred bytes per keystroke would
-  hold everything else up. The ack round for serial-number claims runs
-  over direct links between the positions claiming on the same label,
-  not through the ring ([contests.md](contests.md) §5.8.1). Control (a
-  tune request, radio control, screen sharing) goes from the device using
-  a resource straight to the device that has it, over a link opened when needed, as media links are today,
-  and only where the resource's rules allow (§5.2).
+- **Ephemeral messages split in two.** Information (a GPS fix, the radios
+  on offer and where each is, the screens on offer, a draft, a
+  serial-number claim) is relayed within the group it belongs to (§5.2),
+  since every device in it trusts every other. Control (a tune request,
+  radio control, screen sharing, the acks of a serial-number claim) goes
+  from the device using a resource straight to the device that has it, over
+  a link kept for it (§5), and only where the resource's rules allow
+  (§5.2). What a radio is keying goes to the linked devices alone: only the
+  one controlling it shows it.
+- **Each piece of information names its origin, the origin's run and a
+  sequence number** (`information`, peer protocol v9; the rules are
+  `PeerRelay`). The run is the time the origin's app started, in millis: a
+  later one makes everything of the earlier void, so an origin that
+  restarts is never taken for an old one. One whose clock was set back
+  between the two is told of the later run by the first device it links to,
+  and says its word again under a run past it. A device takes and passes on only
+  what is newer than what it has of the same **kind** from that origin: a
+  kind is the message's type, with the radio or the operation it speaks of.
+  Judged by origin alone, a draft kept off a Bluetooth link would come by
+  the longer way behind the fix sent after it, and be dropped as old.
+- **What a device's guest lists refuse is held aside,** and judged again
+  when they change: a device's word can overtake the list that puts it in
+  the group, and is not sent twice.
+- **The latest of each kind is held,** and a new link is handed all of it,
+  with how long ago its origin was last heard of: what is held of a device
+  just gone must not bring it back on every new link.
+  Drafts and screen lists never cross BLE, where a few hundred bytes per
+  keystroke would hold everything else up.
+- **Presence.** Each device says `here` round its groups every 9 s, with
+  the account it is signed in to. Its name is on everything it says, so the
+  first thing heard of a device names it. A device is present while a link to it is up, or for 30 s after
+  another device last passed on something of it; a serial-number claim does
+  not count, since those are held for devices long gone. The status bar's
+  connected and disconnected notices, and its count, follow presence: a
+  link the ring opens or closes says nothing. Of a device out of reach,
+  nothing it said stands but its serial-number claims
+  (contests.md §5.8.1). The rest is kept, and stands again once the device
+  is heard from: it may never have known it was lost, and says nothing
+  twice. A device that was itself asleep gives the others 30 s from when it
+  woke. One switched off or closed says `gone`, which drops everything, its
+  claims too, as does a restart, or the device leaving the group.
+- **The ack round for serial-number claims** runs over direct links between
+  the positions claiming on the same label, not through the ring
+  ([contests.md](contests.md) §5.8.1).
 - **Delay.** A version written on a device waits for the outbox's debounce;
   one merged from a peer is passed on without it. Each hop then adds a pull
   round trip. With two neighbours each way, 20 devices is up to five hops.

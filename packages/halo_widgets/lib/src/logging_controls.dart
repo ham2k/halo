@@ -941,9 +941,9 @@ class _LoggingControlsState extends State<LoggingControls> with WidgetsBindingOb
     // control before it is disposed.
     _detachSo2r(widget.so2r);
     // Leaving the operation lets its number go (docs/design/contests.md
-    // §5.8.1): a hold with no panel behind it would block the other
-    // positions for as long as the operator stays away.
-    if (widget.session.editingQso == null) widget.log.serialNumbers?.release(widget.log.operation.uuid);
+    // §5.8.1), and its place on every series: a hold with no panel behind it
+    // would block the other positions for as long as the operator stays away.
+    if (widget.session.editingQso == null) widget.log.serialNumbers?.leave(widget.log.operation.uuid);
     // A published row would otherwise outlive this panel, hanging over
     // whatever replaced it with a handler that types into nothing. The
     // controller defers the write when the tree is locked, which it is here

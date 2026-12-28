@@ -694,6 +694,7 @@ class _Translations$loggingControls$qrp extends Translations$loggingControls$en 
 	@override String get todoField => 'todo';
 	@override String get sent => 'sent';
 	@override String get rcvd => 'rcvd';
+	@override String leaveSerials({required Object series}) => 'stop using ${series} serials';
 	@override String get more => 'more';
 	@override String get revert => 'revert';
 	@override String get undoDelete => 'undo delete';
@@ -8147,6 +8148,7 @@ extension on TranslationsQrp {
 			'loggingControls.todoField' => 'todo',
 			'loggingControls.sent' => 'sent',
 			'loggingControls.rcvd' => 'rcvd',
+			'loggingControls.leaveSerials' => ({required Object series}) => 'stop using ${series} serials',
 			'loggingControls.more' => 'more',
 			'loggingControls.revert' => 'revert',
 			'loggingControls.undoDelete' => 'undo delete',
@@ -8436,9 +8438,9 @@ extension on TranslationsQrp {
 			'settings.logging.defaultReport.title' => 'default report — phone',
 			'settings.logging.defaultReport.description' => 'used when sent or rcvd is left empty on ssb, fm or am',
 			'settings.logging.defaultReportCW.title' => 'default report — cw and data',
-			'settings.logging.defaultReportCW.description' => 'used when sent or rcvd is left empty on cw, rtty and other data modes',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.defaultReportCW.description' => 'used when sent or rcvd is left empty on cw, rtty and other data modes',
 			'settings.logging.invalidReport' => ({required Object example}) => 'not a full report: give one in digits, like ${example}',
 			'settings.logging.defaultReportFT8.title' => 'default report — ft8 and weak-signal modes',
 			'settings.logging.defaultReportFT8.description' => 'used when sent or rcvd is left empty on ft8, ft4, js8, q65 and the jt modes',
@@ -8950,9 +8952,9 @@ extension on TranslationsQrp {
 			'settings.supporter.isSupporter' => ({required Object call}) => '${call} is a supporter of ham2k',
 			'settings.supporter.couldBeSupporter' => ({required Object call}) => '${call} could be a supporter of ham2k',
 			'settings.supporter.contribute' => 'contribute',
-			'settings.supporter.badge' => ({required Object year}) => '${year} supporter badge',
 			_ => null,
 		} ?? switch (path) {
+			'settings.supporter.badge' => ({required Object year}) => '${year} supporter badge',
 			'settings.syncPanel.subscription' => 'subscription',
 			'settings.syncPanel.subscribe' => 'subscribe',
 			'settings.syncPanel.subscribeDescription' => 'the free plan syncs your last 7 days between two devices at limited speed. a subscription syncs all your operations across all your devices at full speed.',
@@ -9464,9 +9466,9 @@ extension on TranslationsQrp {
 			'settings.station.models.sierraCoax' => 'sierra radio cx-1 coax switch',
 			'settings.station.models.gs232a' => 'yaesu gs-232a rotator interface',
 			'settings.station.models.pstRotator' => 'pstrotator (udp control)',
-			'settings.station.models.buddihex' => 'buddihex mast rotator (mastwerks)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.models.buddihex' => 'buddihex mast rotator (mastwerks)',
 			'settings.station.models.rotctld' => 'hamlib rotctld',
 			'settings.station.models.everywareServer' => 'green heron everyware server',
 			'settings.station.models.everywareRotor' => 'green heron everyware rotator',
@@ -9978,9 +9980,9 @@ extension on TranslationsQrp {
 			'settings.offlineData.title' => 'offline data',
 			'settings.offlineData.noFiles' => 'no data files',
 			'settings.offlineData.noFilesDescription' => 'enable activity or lookup extensions to download their offline data here.',
-			'settings.offlineData.refresh' => 'refresh',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.refresh' => 'refresh',
 			'settings.offlineData.refreshing' => 'refreshing…',
 			'settings.offlineData.updateAll' => 'update all',
 			'settings.offlineData.updatingAll' => 'updating all data files…',
@@ -10492,9 +10494,9 @@ extension on TranslationsQrp {
 			'extensionService.validationError' => ({required Object error}) => 'validation error: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'action failed: ${error}',
 			'extensionService.commandFailed' => 'the command failed to run',
-			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install',
 			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} can’t write to your log: it didn’t ask to at install',

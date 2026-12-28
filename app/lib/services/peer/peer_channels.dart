@@ -54,6 +54,9 @@ class PeerChannels {
     station?.addListener(_onStationChanged);
     station?.keyingChanges.addListener(_onKeyingChanged);
     station?.sendPeerKeyRequest = _sendKeyRequest;
+    peers.onInformationVoid = _onInformationVoid;
+    peers.directDevices = _directDevices;
+    claims?.onCompetitorsChanged = peers.directDevicesChanged;
   }
 
   final PeerService peers;
@@ -76,11 +79,13 @@ class PeerChannels {
   /// both are the live-logging half of peer sync.
   final SerialClaims? claims;
 
-  /// Peers that had an established session when this last looked — the
-  /// before-picture a loss is spotted against. `PeerService` reports
-  /// connection changes through a single callback slot that the status bar
-  /// already holds, so a second consumer reconciles rather than subscribes.
-  final Set<String> _establishedPeers = {};
+  /// The devices linked, and those here at all (`PeerService.isPresent`),
+  /// when this last looked: the before-picture a loss is spotted against.
+  /// `PeerService` reports connection changes through a single callback slot
+  /// that the status bar already holds, so a second consumer reconciles
+  /// rather than subscribes.
+  Set<String> _linked = {};
+  Set<String> _present = {};
 
   /// This device's own radios, as the bridge sees them — what it offers,
   /// where those radios are sitting, how to tune one, and which peer radio
@@ -133,6 +138,8 @@ class PeerChannels {
     if (peers.onSessionEstablished == _onSessionEstablished) {
       peers.onSessionEstablished = null;
     }
+    if (peers.onInformationVoid == _onInformationVoid) peers.onInformationVoid = null;
+    if (peers.directDevices == _directDevices) peers.directDevices = null;
     peers.removeListener(_onPeersChanged);
     location.removeListener(_onLocationChanged);
     radio?.removeListener(_onRadioChanged);
@@ -177,16 +184,16 @@ class PeerChannels {
       }
       _lastSentLat = null;
       _lastSentLon = null;
+      peers.retract(PeerMessageType.position);
     }
 
-    _reconcileDepartedPeers();
+    _reconcilePeers();
 
     // A peer that dropped must not keep standing in for this device's
     // location: its last fix could be hours old by the time anyone looks.
     final providerId = location.peerPositionProviderId;
     if (providerId != null) {
-      final providing = peers.peers[providerId]?.session;
-      if (providing == null || !providing.established) {
+      if (!peers.isPresent(providerId)) {
         location.setPeerPosition(null, deviceId: providerId);
       }
     }
@@ -217,46 +224,39 @@ class PeerChannels {
     _broadcastOwnFix();
   }
 
-  void _broadcastOwnFix({PeerSession? to}) {
-    // Never relay: a fix this device is merely displaying on a peer's behalf
-    // is not this device's to share, and two devices both relaying would
-    // bounce one fix between them forever.
-    if (location.positionIsFromPeer) return;
-    if (location.status != LocationStatus.available) return;
-    final position = location.position;
-    if (position == null) return;
-
-    if (to == null) {
-      // The stream's own 50 m distance filter throttles real movement; this
-      // dedupe is for the notifications that carry no new fix at all.
-      if (position.latitude == _lastSentLat && position.longitude == _lastSentLon) return;
-      _lastSentLat = position.latitude;
-      _lastSentLon = position.longitude;
+  void _broadcastOwnFix() {
+    // Never as its own: a fix this device is merely displaying on a peer's
+    // behalf is that peer's, which its group hears from it.
+    final position = location.positionIsFromPeer || location.status != LocationStatus.available ? null : location.position;
+    if (position == null) {
+      // Nor handed on once it is no longer this device's fix: a device that
+      // links hours later would take it for where this one is.
+      if (_lastSentLat != null) peers.retract(PeerMessageType.position);
+      _lastSentLat = null;
+      _lastSentLon = null;
+      return;
     }
 
-    final message = PeerMessage.position(
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracyMeters: position.accuracy,
-      atMillis: position.timestamp.millisecondsSinceEpoch,
+    // The stream's own 50 m distance filter throttles real movement; this
+    // dedupe is for the notifications that carry no new fix at all.
+    if (position.latitude == _lastSentLat && position.longitude == _lastSentLon) return;
+    _lastSentLat = position.latitude;
+    _lastSentLon = position.longitude;
+
+    peers.publish(
+      PeerMessage.position(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyMeters: position.accuracy,
+        atMillis: position.timestamp.millisecondsSinceEpoch,
+      ),
     );
-    if (to != null) {
-      to.sendEphemeral(message);
-    } else {
-      peers.broadcastEphemeral(message);
-    }
   }
 
   /// The last offer and the last VFO reported for each radio, so an
   /// unchanged station is silent. Latest-value-wins does not mean chatty:
-  /// `_onStationChanged` fires on every reading from every rig.
-  ///
-  /// A snapshot to one arriving session records here too, even though it went
-  /// to that session alone. What these hold is what every ESTABLISHED peer
-  /// has, and a snapshot is precisely what brings the new arrival up to it —
-  /// leaving them behind instead would let the next real change match the
-  /// stale entry and be deduped into silence, which is a withdrawal nobody
-  /// ever hears.
+  /// `_onStationChanged` fires on every reading from every rig. A link that
+  /// comes up later is handed the last of each by the relay.
   List<PeerRadioOffer> _lastOffered = const [];
   final Map<String, VfoReading> _lastSentVfo = {};
 
@@ -277,6 +277,11 @@ class PeerChannels {
   /// the cached VFO on all of them would overwrite what the operator is
   /// typing.
   PeerRadioSelection? _appliedSelection;
+  String? _followedDevice;
+
+  /// The devices something here needs a direct link to (§5.1): control goes
+  /// straight to the device it is for, and is never relayed.
+  Set<String> _directDevices() => {?station?.followedPeerRadio?.deviceId, ...?views?.directDevices, ...?claims?.competitors};
 
   /// This device's own equipment moved — a radio connected or dropped, one of
   /// them reported where it is sitting, or its operator picked a different
@@ -294,8 +299,16 @@ class PeerChannels {
     _followNewSelection();
   }
 
+  /// Only once a direct link leads to the radio: shown before, its frequency
+  /// would be one this device's operator cannot move, over a dial that reads
+  /// as theirs.
   void _followNewSelection() {
-    final selection = station?.followedPeerRadio;
+    var selection = station?.followedPeerRadio;
+    if (selection?.deviceId != _followedDevice) {
+      _followedDevice = selection?.deviceId;
+      peers.directDevicesChanged();
+    }
+    if (selection != null && !_linked.contains(selection.deviceId)) selection = null;
     if (selection == _appliedSelection) return;
     _appliedSelection = selection;
     if (selection == null) return;
@@ -309,11 +322,11 @@ class PeerChannels {
     );
   }
 
-  void _announceOffers({PeerSession? to}) {
+  void _announceOffers() {
     final station = this.station;
     if (station == null) return;
     final offers = station.offeredRadios;
-    if (to == null && listEquals(offers, _lastOffered)) return;
+    if (listEquals(offers, _lastOffered)) return;
     _lastOffered = offers;
     // A radio that stopped being offered forgets what it last reported, so
     // re-offering it re-states where it is instead of being deduped into
@@ -321,35 +334,24 @@ class PeerChannels {
     final ids = {for (final offer in offers) offer.id};
     _lastSentVfo.removeWhere((id, _) => !ids.contains(id));
     _lastSentKeying.removeWhere((id, _) => !ids.contains(id));
-    final message = PeerMessage.catOffer(offers);
-    if (to != null) {
-      to.sendEphemeral(message);
-    } else {
-      peers.broadcastEphemeral(message);
-    }
+    peers.publish(PeerMessage.catOffer(offers));
   }
 
-  void _reportOfferedVfos({PeerSession? to}) {
+  void _reportOfferedVfos() {
     final station = this.station;
     if (station == null) return;
     for (final offer in station.offeredRadios) {
       final vfo = station.vfoForOfferedRadio(offer.id);
-      if (vfo == null || vfo.isEmpty) continue;
-      if (to == null && _lastSentVfo[offer.id] == vfo) continue;
+      if (vfo == null || vfo.isEmpty || _lastSentVfo[offer.id] == vfo) continue;
       _lastSentVfo[offer.id] = vfo;
-      final message = PeerMessage.catStatus(radioId: offer.id, freqKHz: vfo.freqKHz, mode: vfo.mode);
-      if (to != null) {
-        to.sendEphemeral(message);
-      } else {
-        peers.broadcastEphemeral(message);
-      }
+      peers.publish(PeerMessage.catStatus(radioId: offer.id, freqKHz: vfo.freqKHz, mode: vfo.mode));
     }
   }
 
   /// What this device's own radios are keying, so a peer driving one can
-  /// watch its message go out. Broadcast like [_reportOfferedVfos] and read
-  /// by the one controller that picked the radio — a status nobody picked
-  /// costs a reader one comparison.
+  /// watch its message go out. To the linked devices only, not round the
+  /// group: the one controller that picked the radio keeps a direct link,
+  /// and a status nobody picked costs a reader one comparison.
   ///
   /// Deduped per radio like [_reportOfferedVfos], against the whole encoded
   /// status: keying changes fire on every character a WinKeyer echoes, and
@@ -423,62 +425,74 @@ class PeerChannels {
   }
 
   void _onSessionEstablished(PeerSession session) {
-    // The snapshots: latest-value state the new arrival missed. Sent to just
-    // this session — the others already have it.
-    _broadcastOwnFix(to: session);
-    _announceOffers(to: session);
-    _reportOfferedVfos(to: session);
+    // What this device's own services held before anything here was told of
+    // a change; the relay then hands the session all of it.
+    _broadcastOwnFix();
+    _announceOffers();
+    _reportOfferedVfos();
+    screens?.announceIfMoved();
     // Including what is keying right now: a controller that engages
     // mid-message otherwise shows a quiet strip over a transmitter that is
     // on the air, and hears nothing more about it until the NEXT message.
     _reportKeying(to: session);
-    final peerDeviceId = session.peer?.deviceId;
-    if (peerDeviceId != null) {
-      _establishedPeers.add(peerDeviceId);
-      // The offer is latest-value-wins like the rest, so an arrival that
-      // missed the last announcement is caught up here rather than waiting
-      // for the operator to change something.
-      screens?.announceOffers(to: peerDeviceId);
-      // And anything a pane on THIS device still wants from that peer is
-      // asked for again — a producer that restarted remembers no
-      // subscriptions.
-      views?.onPeerAvailable(peerDeviceId);
-      // A peer that arrives between two keystrokes would otherwise show an
-      // empty block for this device until the operator next types.
-      drafts?.snapshotTo(session);
-      // Same reasoning for the numbers this device is holding: a position
-      // that arrives mid-contact must skip them from its first keystroke.
-      claims?.peerEstablished(peerDeviceId);
-    }
   }
 
-  void _reconcileDepartedPeers() {
-    if (screens == null && views == null && drafts == null && remoteRadios == null && station == null) {
-      return;
-    }
-    final live = <String>{
-      for (final entry in peers.peers.entries)
-        if (entry.value.session?.established ?? false) entry.key,
+  void _reconcilePeers() {
+    final linked = {
+      for (final id in peers.peers.keys)
+        if (peers.hasSession(id)) id,
     };
-    for (final gone in _establishedPeers.difference(live)) {
-      unawaited(screens?.forgetPeer(gone) ?? Future<void>.value());
-      views?.forgetPeer(gone);
-      drafts?.forgetPeer(gone);
-      claims?.forgetPeer(gone);
+    final present = {
+      ...linked,
+      for (final id in _present)
+        if (peers.isPresent(id)) id,
+      for (final id in peers.relayedDevices) id,
+    };
+    final lost = _linked.difference(linked);
+    final gone = _present.difference(present);
+    final added = linked.difference(_linked);
+    // Before anything below, which may notify and land here again.
+    _linked = linked;
+    _present = present;
+    for (final id in lost) {
+      unawaited(screens?.forgetPeer(id) ?? Future<void>.value());
+      if (present.contains(id)) views?.forgetPeer(id, present: true);
+      claims?.linkLost(id);
+      // What it could be asked to KEY goes with its link: a strip left
+      // showing that peer's last message, over buttons addressing a device
+      // that is not there, is worse than a strip that has gone quiet.
+      station?.notePeerLink(id, linked: false);
+    }
+    for (final id in gone) {
+      views?.forgetPeer(id);
+      drafts?.forgetPeer(id);
       // The selection itself is NOT cleared — a peer walking away must not
       // undo the operator's pick (`PeerStationRadios.followedPeerRadio`). What goes is
       // only what it is offering, so the picker says unavailable rather
       // than listing a radio nobody can reach.
-      remoteRadios?.forgetPeer(gone);
-      // Nor what it could be asked to KEY: a strip left showing that peer's
-      // last message, over buttons addressing a device that is not there,
-      // is worse than a strip that has gone quiet.
-      station?.forgetPeerRadios(gone);
-      _peerVfos.removeWhere((key, _) => key.startsWith('$gone/'));
+      remoteRadios?.forgetPeer(id);
+      station?.forgetPeerRadios(id);
+      _peerVfos.removeWhere((key, _) => key.startsWith('$id/'));
     }
-    _establishedPeers
-      ..clear()
-      ..addAll(live);
+    for (final id in added) {
+      // Anything a pane on THIS device still wants from that peer is asked
+      // for again — a producer that restarted remembers no subscriptions.
+      views?.onPeerAvailable(id);
+      claims?.linked(id);
+      station?.notePeerLink(id, linked: true);
+    }
+    remoteRadios?.noteLinks(linked.contains);
+    _followNewSelection();
+  }
+
+  /// Everything [deviceId] last said is void, its serial claims included.
+  void _onInformationVoid(String deviceId) {
+    views?.setOffer(deviceId, const []);
+    drafts?.forgetPeer(deviceId);
+    claims?.forgetPeer(deviceId);
+    remoteRadios?.forgetPeer(deviceId);
+    station?.forgetPeerRadios(deviceId);
+    _peerVfos.removeWhere((key, _) => key.startsWith('$deviceId/'));
   }
 
   /// Returns whether [message] belonged to screen sharing — true even when
@@ -527,12 +541,13 @@ class PeerChannels {
     if (message.type == PeerMessageType.catOffer) {
       final radios = message.catOffersOrNull;
       if (radios != null) {
-        final deviceName = peers.peers[peerDeviceId]?.beacon.deviceName ?? peerDeviceId;
+        final deviceName = peers.nameOf(peerDeviceId) ?? peerDeviceId;
         remoteRadios?.setOffers(peerDeviceId, deviceName, radios);
+        remoteRadios?.noteLinks(_linked.contains);
         // The station hears it too, so a pick can keep the names it shows
         // while the peer is away up to date. This is the only place a fresh
         // one arrives without the operator picking again.
-        station?.noteOffer(peerDeviceId, deviceName, radios);
+        station?.noteOffer(peerDeviceId, deviceName, radios, linked: _linked.contains(peerDeviceId));
       }
       return;
     }
@@ -547,7 +562,7 @@ class PeerChannels {
       // snapshot is the only time most of these are heard, and a radio
       // picked afterwards has to have something to show. See [_peerVfos].
       _peerVfos['$peerDeviceId/${vfo.radioId}'] = VfoReading(freqKHz: vfo.freqKHz, mode: vfo.mode);
-      if (station?.followedPeerRadio?.matches(peerDeviceId, vfo.radioId) ?? false) {
+      if (_linked.contains(peerDeviceId) && (station?.followedPeerRadio?.matches(peerDeviceId, vfo.radioId) ?? false)) {
         _appliedSelection = station?.followedPeerRadio;
         radio?.setVfo(
           'vfoA',
@@ -622,7 +637,6 @@ class PeerChannels {
 
     final fix = message.positionOrNull;
     if (fix != null) {
-      final peerName = peers.peers[peerDeviceId]?.beacon.deviceName;
       location.setPeerPosition(
         Position(
           latitude: fix.latitude,
@@ -639,7 +653,7 @@ class PeerChannels {
           speedAccuracy: 0,
         ),
         deviceId: peerDeviceId,
-        deviceName: (peerName == null || peerName.isEmpty) ? peerDeviceId : peerName,
+        deviceName: peers.nameOf(peerDeviceId) ?? peerDeviceId,
       );
       return;
     }

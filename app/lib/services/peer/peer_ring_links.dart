@@ -81,9 +81,10 @@ typedef _KnownDevice = ({String? tag, String? account, Set<String> carries, Stri
 
 /// [placed]: the devices some ring or link rule here speaks for. Any other
 /// device is dialled as one never met, since a first link is what an approval,
-/// admission and a recovery offer all start from. [wanted]: those of them
-/// this device dials.
-typedef _RingPlan = ({Set<String> placed, Set<String> wanted});
+/// admission and a recovery offer all start from. [own]: those of them this
+/// device wants a link to. [wanted]: those, and the ones that want a link to
+/// it (`hold`): the devices it dials, and closes no link to.
+typedef _RingPlan = ({Set<String> placed, Set<String> own, Set<String> wanted});
 
 extension _PeerRingLinks on PeerService {
   /// What this device carries: every shared operation it holds, open or
@@ -230,7 +231,7 @@ extension _PeerRingLinks on PeerService {
       final device = _knownOf(id);
       final tag = device.tag;
       if (tag == null) continue;
-      final account = device.account ?? _rings.accounts[id];
+      final account = device.account;
       if (handOff.active.contains(tag) || (handOff.ownerTag != null && account == handOff.ownerTag)) seats.add((tag, id));
     }
     seats.sort((a, b) => a.$1 == b.$1 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1));
@@ -334,28 +335,37 @@ extension _PeerRingLinks on PeerService {
     }
 
     // An unshared operation does not cross accounts: its ring is this
-    // account's devices that have it open.
-    final open = _openOperationUuid;
-    if (open != null && ownAccount != null && !_rings.rosters.any((roster) => roster.uuid == open)) {
+    // account's devices that have it open, or, with no account, the group's.
+    // The others take it too but pass it to nobody, so each links to its own
+    // neighbours in that ring, as if it were in it, and has them keep the
+    // link (`_tellHold`).
+    final accountless = _myGroups.where(isAccountlessGroup).toSet();
+    bool mate(String id, _KnownDevice device) => ownAccount != null
+        ? device.account == ownAccount
+        : device.account == null && PeerGroupStore.groupsOf(_information.guests, id, null).any(accountless.contains);
+    final opens = <String, Set<String>>{};
+    for (final MapEntry(key: id, value: device) in known.entries) {
+      if (device.open case final uuid? when mate(id, device)) (opens[uuid] ??= {}).add(id);
+    }
+    for (final MapEntry(key: uuid, value: holders) in opens.entries) {
+      if (_rings.rosters.any((roster) => roster.uuid == uuid)) continue;
       ring([
-        (key: ownKey, deviceId: localDeviceId),
-        for (final MapEntry(key: id, value: device) in known.entries)
-          if (device.open == open && device.account == ownAccount && device.tag != null) (key: device.tag!, deviceId: id),
+        for (final id in {localDeviceId, ...holders}) (key: id, deviceId: id),
       ]);
     }
-    // Every device in a group with this one, by the guest lists or by an
-    // account (its own, or one it is a guest of), stays linked to it: serial-number claims, drafts and remote radios
-    // travel only over a direct link until they are relayed (§5.1), and a
-    // contest position cut off from another would hand out the serial that
-    // one holds. One on such an account that no link has confirmed yet is
-    // known so from a book entry: wanted, it is dialled, and its hello
-    // confirms it.
-    wanted.addAll(groupDeviceIds);
-    final accounts = {?ownAccount, ..._hostAccounts};
-    for (final MapEntry(key: id, value: device) in known.entries) {
-      if (accounts.contains(device.account)) wanted.add(id);
+    // Each group has a ring too, whatever its devices have open: the
+    // information sent round it (§5.1) reaches every one. By device id,
+    // since a device with no account has no tag.
+    for (final group in _myGroups) {
+      ring([
+        (key: localDeviceId, deviceId: localDeviceId),
+        for (final MapEntry(key: id, value: device) in known.entries)
+          if (PeerGroupStore.groupsOf(_information.guests, id, device.account).contains(group)) (key: id, deviceId: id),
+      ]);
     }
-    return (placed: placed, wanted: wanted);
+    // And the direct links in use.
+    wanted.addAll(_information.direct.where(known.containsKey));
+    return (placed: placed, own: wanted, wanted: {...wanted, ..._information.heldBy.where(known.containsKey)});
   }
 
   _KnownDevice _knownOf(String deviceId) {
@@ -364,7 +374,10 @@ extension _PeerRingLinks on PeerService {
     final entries = _book.leads[deviceId]?.via.values ?? const <PeerBookEntry>[];
     return (
       tag: session?.peer?.deviceTag ?? runtime?.beacon.deviceTag ?? entries.map((entry) => entry.deviceTag).nonNulls.firstOrNull,
-      account: session?.peer?.accountTag ?? entries.map((entry) => entry.accountTag).nonNulls.firstOrNull,
+      // What its last hello said, when nothing newer does: taken for a device
+      // of no known account, it would be redialled as one never met after
+      // every close by the ring.
+      account: session != null ? session.peer?.accountTag : entries.map((entry) => entry.accountTag).nonNulls.firstOrNull ?? _rings.accounts[deviceId],
       carries: session?.peerCarries ?? {for (final entry in entries) ...entry.operations},
       open: session != null ? session.peerOpen : runtime?.beacon.operationUuid,
     );

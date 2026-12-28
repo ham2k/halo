@@ -157,10 +157,22 @@ abstract class SerialNumberSource {
   /// Whether [number] on [request]'s label is known to have been shown on
   /// another device too, so the QSO carrying it must say so.
   bool isConflicted(String operationUuid, SequenceRequest request, int number);
+
+  /// The operator left [operationUuid]: [release], and this position stops
+  /// competing on every label it claimed there.
+  void leave(String operationUuid) => release(operationUuid);
+
+  /// The labels this position competes on in [operationUuid] but holds no
+  /// number of now: the ones [leaveLabel] can take it off. One it is
+  /// composing on it would only join again with its next number.
+  List<String> idleLabels(String operationUuid) => const [];
+
+  /// Takes this position off [label]: it was put there by mistake.
+  void leaveLabel(String operationUuid, String label) {}
 }
 
 /// The panel's source when nothing coordinates: `peek`, straight away.
-class LocalSerialNumberSource implements SerialNumberSource {
+class LocalSerialNumberSource extends SerialNumberSource {
   final SequencesRepository sequences;
 
   LocalSerialNumberSource(this.sequences);
@@ -232,7 +244,7 @@ class LocalSetSerialNumbers {
   }
 }
 
-class _SetSerialNumberSource implements SerialNumberSource {
+class _SetSerialNumberSource extends SerialNumberSource {
   final LocalSetSerialNumbers _sets;
   final String _set;
 

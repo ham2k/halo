@@ -318,7 +318,7 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   /// Reads [cat], which builds CatService on first touch.
   bool get radio1IsLive => switch (cat.radio1) {
     LocalRadio(:final uuid) => cat.stateFor(uuid).status == EquipmentStatus.connected,
-    PeerRadio(:final selection) => peerRemoteRadios.find(selection.deviceId, selection.radioId) != null,
+    PeerRadio(:final selection) => peerRemoteRadios.find(selection.deviceId, selection.radioId) != null && peerRemoteRadios.isLinked(selection.deviceId),
     null => false,
   };
 
@@ -361,10 +361,9 @@ class HaLoServices with _ExitClosers, _Realtime, _SharedSync, _TimeTravel, _Sync
   late final SerialClaims serialClaims = SerialClaims(
     localDeviceId: peerService.localDeviceId,
     peek: sequences.peek,
-    livePeers: () => [
-      for (final deviceId in peerService.peers.keys)
-        if (peerService.hasSession(deviceId)) deviceId,
-    ],
+    linkedPeers: () => peerService.peers.keys.where(peerService.hasSession),
+    isPresent: peerService.isPresent,
+    publish: peerService.publish,
     send: (deviceId, message) => peerService.sendEphemeralTo(deviceId, message, allowBle: true),
     onCommittedConflict: (operationUuid, request, number) => unawaited(qsos.markSerialConflict(operationUuid, request, number)),
   );

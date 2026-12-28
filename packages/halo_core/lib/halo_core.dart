@@ -60,6 +60,7 @@ export 'src/peer/peer_join.dart';
 export 'src/peer/peer_link.dart';
 export 'src/peer/peer_outbox.dart';
 export 'src/peer/peer_protocol.dart';
+export 'src/peer/peer_relay.dart';
 export 'src/peer/peer_ring.dart';
 export 'src/peer/peer_screen.dart';
 export 'src/peer/peer_session.dart';

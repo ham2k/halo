@@ -141,6 +141,12 @@ abstract class PeerStationRadios implements Listenable {
   /// device that offers radios hears its own controllers' reports too.
   void notePeerKeyStatus(String deviceId, PeerKeyStatusPayload status);
 
+  /// A direct link to that peer came up, or dropped with the peer still
+  /// here. Its radios can be keyed only over one, so without it they are as
+  /// good as away; what they offer stands, and is not said again when the
+  /// link is back.
+  void notePeerLink(String deviceId, {required bool linked});
+
   /// That peer's radios are out of reach. The PICK stands — the same rule
   /// the offer follows — and what goes is only what it could be asked to do.
   void forgetPeerRadios(String deviceId);
@@ -167,6 +173,7 @@ abstract class PeerStationRadios implements Listenable {
   /// here, and only for the one radio this device picked: they are what
   /// [PeerRadioSelection.deviceName] shows once that peer is gone, and this
   /// is the only place a renamed device or radio is heard about without the
-  /// operator picking again.
-  void noteOffer(String deviceId, String deviceName, List<PeerRadioOffer> radios);
+  /// operator picking again. [linked]: a direct link leads to it
+  /// ([notePeerLink]).
+  void noteOffer(String deviceId, String deviceName, List<PeerRadioOffer> radios, {bool linked = true});
 }

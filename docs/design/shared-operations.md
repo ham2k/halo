@@ -1132,7 +1132,9 @@ device takes for the device leaving. An account's devices trusting each
 other with no pairing is v7 (peer-network.md §5.2), where a v6 device would
 still ask its operator. Guests and groups of devices with no account, with
 `groupOffer`, `groupAsk` and the guest list in place of per-pair pairing,
-are v8. A device refuses a peer on any other
+are v8. Information relayed round a group (peer-network.md §5.1), and a ring
+per group in place of a link to each of its devices, is v9: a v8 device
+passes nothing on. A device refuses a peer on any other
 version, as today, so devices of two versions never link.
 
 ### 6.7 Ending, removal and the copy

@@ -1939,7 +1939,7 @@ machinery.
   out on the keystroke, the claim only once the database has answered, so
   they cannot share a message. Every message carries the sender's whole
   current claim set, versioned, so a missed one costs nothing and the
-  establish-time snapshot is the same message again. Peers skip claimed
+  one a new link is handed is the same message again. Peers skip claimed
   numbers when choosing their own — and a number just **committed** stays in
   the sender's set for a minute, flagged as such, since the QSO carrying it
   reaches the peers through the durable sync a moment later than the release
@@ -1958,13 +1958,13 @@ machinery.
 - **Survives sleep.** A claim stands as long as the draft does: the phone that
   slept mid-QSO usually wakes up and logs it. A claim whose position drops
   stays blocked on the other devices until the position is back: its claims
-  are relayed state, dropped only when it leaves the group's ring or says
-  `bye` ([peer-network.md](peer-network.md) §5.1), and when it is back its
-  snapshot — one message per operation it has ever held in, an empty set
-  included — replaces whatever was on its books. Switching sharing off lets
-  every hold go locally without telling anyone: the sessions drop with it,
-  and a hold the peers keep for a device that left costs a gap, never a
-  duplicate. A number logged late (an `042` at the end of the log) is not an
+  are relayed state, dropped only when it leaves the group, restarts, or
+  says `gone`, by quitting or by switching peer sync off
+  ([peer-network.md](peer-network.md) §5.1). When it is back, its latest
+  word — one message per operation it has ever held in, an empty set
+  included — replaces whatever was on its books. Switching peer sync off
+  lets every hold go, and says so: what a device said last is what it is
+  taken at once it is back on. A number logged late (an `042` at the end of the log) is not an
   error if that is what went out on the air, and a gap is never an error.
 
 **Crossing claims.** Claims are announcements, not requests. Two devices that
@@ -1980,8 +1980,12 @@ the only thing the pre-display wait is for.
   the call, and nobody reads the number aloud before finishing the call and
   reaching for the exchange. On a LAN the acks arrive in tens of milliseconds
   and the blank is never seen.
-- **Live** means an established session on any transport that has been
-  answering — a position on Bluetooth is in the round like one on the LAN. A
+- **Live** means here at all, linked or heard through another device
+  (peer-network.md §5.1), on any transport, and answering — a position on
+  Bluetooth is in the round like one on the LAN. A round heard from a
+  device with no direct link to it yet is owed its ack, sent when the link
+  comes up. An ack answers every round up to the one it names, whichever
+  labels they were on, since each set lists all that the position holds. A
   peer that lets one round run to the cap — a phone asleep in a pocket behind
   a session TCP has not yet closed, a build predating the message, which never
   answers, or a BLE link whose credit window is momentarily full of a sync
@@ -2004,11 +2008,14 @@ the only thing the pre-display wait is for.
   **A position that has claimed on a label stays a competitor there** until
   it leaves the operation: its claim set lists the labels it competes on,
   held numbers or not, so a quiet minute does not let two positions skip
-  each other. Only the very first claims on a label can still cross, and
-  those are flagged as duplicates (below). A position put on the wrong label
+  each other. The very first claims on a label know of no competitor yet, so
+  **a position's first claim on a label waits on every linked device**
+  besides, competing or not. Only two that start on a label together while
+  not linked can still cross, and those are flagged as duplicates (below). A position put on the wrong label
   by a setup mistake comes off it: its operator takes it off from the
-  serial field's menu, and a change to the operation's sequence or its
-  scopes starts every position's list afresh. That is
+  serial field's menu (right-click or long press), which names each series
+  the position competes on and holds no number of now, and a change to the
+  operation's sequence or its scopes starts every position's list afresh. That is
   usually two devices, a run and a mult position: sponsors that allow
   several transmitters at once mostly give each band or transmitter its own
   sequence, which the scopes above make separate labels. A position whose
@@ -2044,10 +2051,11 @@ still declares `{ kind: 'serial', field, sequence }` and never sees a claim,
 which is the test §5.8 set for any v2.
 
 **As built.** `SerialNumberSource` (halo_core, beside `SequencesRepository`)
-is the panel's seam: `claim`, `release(committed:)`, `isConflicted`. The app's
+is the panel's seam: `claim`, `release(committed:)`, `isConflicted`, and for
+the labels competed on `leave`, `idleLabels` and `leaveLabel`. The app's
 `SerialClaims` (`app/lib/services/peer/serial_claims.dart`) implements it over
-`PeerService.sendEphemeralTo` with `allowBle` — the one ephemeral sender that
-crosses Bluetooth links — and `LocalSerialNumberSource` is the fallback
+`PeerService.publish` for the claims, relayed round the group, and
+`PeerService.sendEphemeralTo` with `allowBle` for the acks — and `LocalSerialNumberSource` is the fallback
 when nothing is wired (tests, tooling) — `peek`, straight away. `LoggingControls`
 takes the number from the source once the draft has content (a call, or a
 touched exchange field), releases it on wipe, and hands the committed numbers

@@ -526,7 +526,7 @@ class _VfoWatcherState extends State<VfoWatcher> {
 
 /// A number source that answers from the sequence and records what the panel
 /// asked of it — the seam the peer claims plug into in the app.
-class RecordingSerialSource implements SerialNumberSource {
+class RecordingSerialSource extends SerialNumberSource {
   RecordingSerialSource(this.sequences, {this.conflicted = const {}, this.gate});
 
   final SequencesRepository sequences;
@@ -537,7 +537,23 @@ class RecordingSerialSource implements SerialNumberSource {
   final Completer<void>? gate;
   int claims = 0;
   int releases = 0;
+  int leaves = 0;
   Map<SequenceRequest, int> committed = const {};
+
+  /// What [idleLabels] answers, less what [leaveLabel] took off.
+  List<String> idle = [];
+
+  @override
+  void leave(String operationUuid) {
+    leaves++;
+    super.leave(operationUuid);
+  }
+
+  @override
+  List<String> idleLabels(String operationUuid) => idle;
+
+  @override
+  void leaveLabel(String operationUuid, String label) => idle = [...idle]..remove(label);
 
   @override
   Future<int> claim(String operationUuid, SequenceRequest request) async {

@@ -311,26 +311,19 @@ List<PeerGuestRow> _membershipsOf(PeerService peers, List<PeerGuestRow> rows) =>
     if (row.deviceId == peers.localDeviceId && row.status == PeerGuestStatus.active && row.groupId != peers.localAccountTag?.call()) row,
 ];
 
+String _accountDeviceName(PeerService peers, String deviceId) => peers.nameOf(deviceId) ?? shortPeerDeviceId(deviceId);
+
 /// The devices on the network that this operator has no group with.
 ///
 /// A device in a group that is also beaconing belongs to that section, which
 /// carries its live status — listing it here as well would show one box as
 /// two.
-
-/// Its beacon's name while it is heard, and the name its last hello gave
-/// once it is gone.
-String _accountDeviceName(PeerService peers, String deviceId) {
-  final heard = peers.peers[deviceId]?.beacon.deviceName ?? '';
-  if (heard.isNotEmpty) return heard;
-  return peers.accountDeviceName(deviceId) ?? shortPeerDeviceId(deviceId);
-}
-
 List<String> unlinkedPeerDeviceIds(Set<String> linked, Iterable<String> present) => [
   for (final id in present)
     if (!linked.contains(id)) id,
 ];
 
-String _statusLabel(BuildContext context, PeerRuntime? runtime) {
+String _statusLabel(BuildContext context, PeerRuntime? runtime, {bool present = false}) {
   final t = context.t.settings.peers;
   final session = runtime?.session;
   final name = runtime?.beacon.deviceName ?? '';
@@ -366,9 +359,9 @@ String _statusLabel(BuildContext context, PeerRuntime? runtime) {
           _ =>
             runtime?.linkRequested == true
                 ? t.connecting
-                // Present, its link closed because the devices between carry
-                // its log: "Not connected" would read as a fault to fix.
-                : runtime?.indirect == true
+                // Here with no link of its own, heard through the devices
+                // between: "Not connected" would read as a fault to fix.
+                : present || runtime?.indirect == true
                 ? t.linkedIndirectly
                 : t.notConnected,
         };
@@ -384,19 +377,19 @@ String _statusLabel(BuildContext context, PeerRuntime? runtime) {
 /// The app's established "is it connected" affordance — a small filled
 /// circle with a semantics label, never a tooltip (a source-scanning test
 /// forbids those outright).
-Widget _statusDot(BuildContext context, PeerRuntime? runtime) {
+Widget _statusDot(BuildContext context, PeerRuntime? runtime, {bool present = false}) {
   final theme = Theme.of(context);
   final live = runtime?.session?.state == PeerSessionState.live || runtime?.session?.state == PeerSessionState.connected;
   final busy = runtime?.session?.state == PeerSessionState.syncing || runtime?.session?.state == PeerSessionState.handshaking;
   final color = live
       ? HaloTokens.fromTheme(theme)['connected']
-      : runtime?.session == null && runtime?.indirect == true
+      : runtime?.session == null && (present || runtime?.indirect == true)
       ? HaloTokens.fromTheme(theme)['connected'].withValues(alpha: 0.4)
       : busy
       ? HaloTokens.fromTheme(theme)['pending']
       : theme.disabledColor;
   return Semantics(
-    label: _statusLabel(context, runtime),
+    label: _statusLabel(context, runtime, present: present),
     child: Container(
       width: 12,
       height: 12,
@@ -483,13 +476,15 @@ class _DeviceListState extends State<_DeviceList> {
                 name: peerDisplayName(row, peers[row.deviceId], row.deviceId),
                 runtime: peers[row.deviceId],
                 linked: true,
+                present: service.isPresent(row.deviceId),
                 addedBy: row.approvedByName,
                 // Removed, one on this account is in the group again by its
                 // hello: only signing out takes it out.
                 onRemove: service.accountDeviceIds.contains(row.deviceId) ? null : widget.onRemove,
                 onAllow: widget.onAllow,
               ),
-            for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(service, id), runtime: peers[id], linked: true),
+            for (final id in account)
+              _DeviceRow(deviceId: id, name: _accountDeviceName(service, id), runtime: peers[id], linked: true, present: service.isPresent(id)),
             if (nearby.isNotEmpty) ...[
               SectionHeader(t.nearby),
               for (final id in nearby)
@@ -537,6 +532,9 @@ class _DeviceRow extends StatelessWidget {
   final PeerRuntime? runtime;
   final bool linked;
 
+  /// Here, linked or heard through other devices (`PeerService.isPresent`).
+  final bool present;
+
   /// Who approved it, for a guest.
   final String? addedBy;
 
@@ -551,6 +549,7 @@ class _DeviceRow extends StatelessWidget {
     required this.name,
     required this.runtime,
     required this.linked,
+    this.present = false,
     this.addedBy,
     this.mayAdd = true,
     this.onRemove,
@@ -583,10 +582,10 @@ class _DeviceRow extends StatelessWidget {
         // tap asks the far operator over the link that is already there.
         (session?.pairable == true && session?.peer?.deviceId == deviceId ||
             !runtime!.isConnected && runtime!.beacon.address != null && runtime!.beacon.port != 0);
-    final status = _statusLabel(context, runtime);
+    final status = _statusLabel(context, runtime, present: present);
     final offered = session?.peerOffer != null;
     return ListTile(
-      leading: _statusDot(context, runtime),
+      leading: _statusDot(context, runtime, present: present),
       title: Row(
         children: [
           Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
@@ -682,9 +681,11 @@ class _LinkedDevicesListState extends State<LinkedDevicesList> {
                 name: peerDisplayName(row, peers[row.deviceId], row.deviceId),
                 runtime: peers[row.deviceId],
                 linked: true,
+                present: _peers.isPresent(row.deviceId),
                 addedBy: row.approvedByName,
               ),
-            for (final id in account) _DeviceRow(deviceId: id, name: _accountDeviceName(_peers, id), runtime: peers[id], linked: true),
+            for (final id in account)
+              _DeviceRow(deviceId: id, name: _accountDeviceName(_peers, id), runtime: peers[id], linked: true, present: _peers.isPresent(id)),
           ],
         );
       },

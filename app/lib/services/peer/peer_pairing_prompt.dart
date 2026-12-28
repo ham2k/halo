@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'ble/peer_ble_transport.dart';
+import 'peer_service.dart';
 import '../../views/peer_pairing_dialog.dart';
 
 import '../../config/navigation.dart';

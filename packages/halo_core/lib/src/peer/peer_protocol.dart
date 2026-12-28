@@ -91,7 +91,12 @@ import 'peer_screen.dart';
 /// and [PeerMessageType.groupAsk], and the group's devices learn of it
 /// through [PeerMessageType.guests]. A v7 device trusts only its pairings,
 /// which v8 no longer keeps, and would ask to pair with every one.
-const int peerProtocolVersion = 8;
+///
+/// v9: information is relayed within a group (peer-network.md §5.1), in
+/// [PeerMessageType.information], and a group's devices link in a ring. A v8
+/// device neither reads the envelope nor passes it on, and holds a link to
+/// every other: a claim it does not see is a serial number sent twice.
+const int peerProtocolVersion = 9;
 
 /// Message types. `t` on every envelope.
 abstract final class PeerMessageType {
@@ -179,6 +184,27 @@ abstract final class PeerMessageType {
   /// changes. Crosses before any confirmation, so what it holds for a
   /// stranger is only what a beacon puts on the air anyway.
   static const peers = 'peers';
+
+  /// One of the ephemeral messages below, passed round a group by its
+  /// devices (`PeerInformation`): which device said it, and its place among
+  /// all it has said. The types that inform go only this way; those that
+  /// control a device, and the ack of a [serialClaims], go bare over a
+  /// direct link.
+  static const information = 'info';
+
+  /// "I am here", every few seconds, as [information]: how a device knows of
+  /// one it reaches only through others. Carries the `account` the sender is
+  /// signed in to, if any: its groups name the ones it is a guest of too.
+  static const here = 'here';
+
+  /// "I am going, on purpose", as [information]: what [bye] is to a linked
+  /// device, for the rest of the group.
+  static const gone = 'gone';
+
+  /// Whether the sender wants its direct link to the receiver (`on`), for a
+  /// radio, a screen or a claim round, or as its own ring's neighbour: while
+  /// it does, the receiver keeps a link its own ring would let go.
+  static const hold = 'hold';
 
   /// Ephemeral, latest-value-wins, never persisted (HALO-310's data-class
   /// model): the sender's current GPS fix. A missed one costs nothing — the
@@ -438,6 +464,21 @@ class PeerMessage {
   static PeerMessage ack(String operationUuid, int seq, {bool handOff = false}) =>
       PeerMessage(PeerMessageType.ack, {'operationUuid': operationUuid, 'seq': seq, if (handOff) 'handOff': true});
 
+  static PeerMessage here({String? accountTag}) => PeerMessage(PeerMessageType.here, {'account': ?accountTag});
+
+  static PeerMessage gone() => const PeerMessage(PeerMessageType.gone);
+
+  static PeerMessage hold({required bool on}) => PeerMessage(PeerMessageType.hold, {'on': on});
+
+  /// The `account` of a [PeerMessageType.here], null when it names none.
+  String? get hereAccount => switch (fields['account']) {
+    final String tag when tag.isNotEmpty => tag,
+    _ => null,
+  };
+
+  /// The `on` of a [PeerMessageType.hold].
+  bool get holds => fields['on'] == true;
+
   static PeerMessage position({required double latitude, required double longitude, double? accuracyMeters, required int atMillis}) =>
       PeerMessage(PeerMessageType.position, {'lat': latitude, 'lon': longitude, 'acc': ?accuracyMeters, 'at': atMillis});
 
@@ -513,13 +554,19 @@ class PeerMessage {
 
   /// See [PeerMessageType.serialClaims]. [seq] numbers the sender's claim
   /// rounds; [ack] names the receiver's round being acknowledged, if any.
-  static PeerMessage serialClaims({required String operationUuid, required int seq, required List<PeerSerialClaim> claims, int? ack}) =>
-      PeerMessage(PeerMessageType.serialClaims, {
-        'opUuid': operationUuid,
-        'seq': seq,
-        'claims': [for (final claim in claims) claim.toJson()],
-        'ack': ?ack,
-      });
+  static PeerMessage serialClaims({
+    required String operationUuid,
+    required int seq,
+    required List<PeerSerialClaim> claims,
+    Iterable<String> labels = const [],
+    int? ack,
+  }) => PeerMessage(PeerMessageType.serialClaims, {
+    'opUuid': operationUuid,
+    'seq': seq,
+    'claims': [for (final claim in claims) claim.toJson()],
+    if (labels.isNotEmpty) 'labels': labels.toList(),
+    'ack': ?ack,
+  });
 
   /// Null unless this is a well-formed [PeerMessageType.serialClaims]. An
   /// empty claim set is well-formed — it is how a position says it holds
@@ -531,10 +578,12 @@ class PeerMessage {
     if (operationUuid is! String || operationUuid.isEmpty || seq is! int) return null;
     final raw = fields['claims'];
     final ack = fields['ack'];
+    final labels = fields['labels'];
     return PeerSerialClaimsPayload(
       operationUuid: operationUuid,
       seq: seq,
       claims: raw is List ? [for (final entry in raw) ?PeerSerialClaim.from(entry)] : const [],
+      labels: labels is List ? labels.whereType<String>().toSet() : const {},
       ack: ack is int ? ack : null,
     );
   }
@@ -938,9 +987,13 @@ class PeerSerialClaimsPayload {
   final String operationUuid;
   final int seq;
   final List<PeerSerialClaim> claims;
+
+  /// The labels the sender competes on in this operation, held numbers or
+  /// not (docs/design/contests.md §5.8.1).
+  final Set<String> labels;
   final int? ack;
 
-  const PeerSerialClaimsPayload({required this.operationUuid, required this.seq, required this.claims, this.ack});
+  const PeerSerialClaimsPayload({required this.operationUuid, required this.seq, required this.claims, this.labels = const {}, this.ack});
 }
 
 /// One control from the sender's main logging row.

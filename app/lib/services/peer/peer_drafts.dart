@@ -5,13 +5,12 @@
 // (HALO-395) — one entry per device, this one included.
 //
 // Latest-value-wins and lossy, like the rest of the ephemeral channel: a
-// missed draft costs nothing, because the next one supersedes it and a
-// newly established session is sent a snapshot.
+// missed draft costs nothing, because the next one supersedes it and a new
+// link is handed the latest (`PeerService.publish`).
 
 import 'package:flutter/foundation.dart';
 import 'package:halo_core/halo_core.dart';
 
-import 'ble/peer_ble_transport.dart';
 import 'peer_service.dart';
 
 /// The device id this device's OWN block is filed under. Not a real peer id
@@ -44,8 +43,8 @@ class PeerDrafts extends ChangeNotifier {
 
   final PeerService peers;
 
-  /// Keyed by peer device id. A peer's draft stands until its session goes
-  /// away: a position that has stopped typing is still at that frequency,
+  /// Keyed by peer device id. A peer's draft stands until it is out of
+  /// reach: a position that has stopped typing is still at that frequency,
   /// and blanking it on silence would say otherwise.
   final Map<String, PeerQsoDraftPayload> _drafts = {};
 
@@ -54,21 +53,12 @@ class PeerDrafts extends ChangeNotifier {
   /// This device's own draft, as its peers were last told it.
   PeerQsoDraftPayload? get localDraft => _local;
 
-  /// Publishes this device's draft to every LAN peer, and files it as this
-  /// device's own block.
-  ///
-  /// LAN only, and deliberately: [PeerService.broadcastEphemeral] would
-  /// include a BLE session, where a few hundred bytes per keystroke sit
-  /// behind a 32 KiB credit window and put every GPS fix and tune request
-  /// behind tens of seconds of head-of-line blocking. That is the same
-  /// reason screen sharing is LAN-only, and a draft is a stream in the same
-  /// sense — a contact being typed is not worth delaying a tune request for.
+  /// Publishes this device's draft to its groups, and files it as this
+  /// device's own block. The relay keeps drafts off Bluetooth links
+  /// (`PeerInformation.crossesBle`).
   void publishLocal(PeerQsoDraftPayload draft) {
     _local = draft;
-    final message = _messageFor(draft);
-    for (final deviceId in peers.peers.keys.toList()) {
-      peers.sendEphemeralTo(deviceId, message);
-    }
+    peers.publish(_messageFor(draft));
     notifyListeners();
   }
 
@@ -87,6 +77,7 @@ class PeerDrafts extends ChangeNotifier {
     if (_local == null && _drafts.isEmpty) return;
     _local = null;
     _drafts.clear();
+    peers.retract(PeerMessageType.qsoDraft);
     notifyListeners();
   }
 
@@ -98,18 +89,15 @@ class PeerDrafts extends ChangeNotifier {
   /// published, and clearing unconditionally there would retract a block that
   /// is currently correct.
   ///
-  /// Without this the block never goes away — [snapshotTo] keeps seeding a
-  /// half-typed contact to every peer that connects afterwards, which is the
+  /// Without this the block never goes away — the relay keeps handing a
+  /// half-typed contact to every device that links afterwards, which is the
   /// same "still working that station" lie [forgetPeer] exists to prevent, on
   /// the one device that cannot be told by a session dropping.
   void clearLocalFor(String operationUuid) {
     final draft = _local;
     if (draft == null || draft.operationUuid != operationUuid) return;
     _local = null;
-    final message = PeerMessage.qsoDraft(qso: const {}, operationUuid: operationUuid, left: true);
-    for (final deviceId in peers.peers.keys.toList()) {
-      peers.sendEphemeralTo(deviceId, message);
-    }
+    peers.publish(PeerMessage.qsoDraft(qso: const {}, operationUuid: operationUuid, left: true));
     notifyListeners();
   }
 
@@ -128,23 +116,6 @@ class PeerDrafts extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Re-sends this device's block to a peer that has just established — the
-  /// establish-time snapshot every ephemeral type gets, since a peer arriving
-  /// between two keystrokes would otherwise see nothing until the next one.
-  ///
-  /// Takes the SESSION rather than a device id, like the GPS and CAT
-  /// snapshots beside it: at the moment a session establishes it is not yet
-  /// reachable through [PeerService.peers], so an id-keyed send finds nothing
-  /// and the arriving position sits blank until someone types.
-  ///
-  /// The LAN-only rule from [publishLocal] still applies, checked on the link
-  /// here since there is no id to ask [PeerService.sendEphemeralTo] about.
-  void snapshotTo(PeerSession session) {
-    final draft = _local;
-    if (draft == null || session.link is PeerBleLink) return;
-    session.sendEphemeral(_messageFor(draft));
-  }
-
   /// Every position working [operationUuid], in the order the panel shows
   /// them: numbered positions ascending, then everything without a number.
   ///
@@ -156,8 +127,7 @@ class PeerDrafts extends ChangeNotifier {
     final blocks = <PeerDraftBlock>[
       if (_local != null && _local!.operationUuid == operationUuid) PeerDraftBlock(deviceId: localDraftPeerId, deviceName: '', draft: _local!),
       for (final entry in _drafts.entries)
-        if (entry.value.operationUuid == operationUuid)
-          PeerDraftBlock(deviceId: entry.key, deviceName: peers.peers[entry.key]?.beacon.deviceName ?? '', draft: entry.value),
+        if (entry.value.operationUuid == operationUuid) PeerDraftBlock(deviceId: entry.key, deviceName: peers.nameOf(entry.key) ?? '', draft: entry.value),
     ];
     blocks.sort((a, b) {
       final byPosition = _comparePositions(a.positionNumber, b.positionNumber);

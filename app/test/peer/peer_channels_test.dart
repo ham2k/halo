@@ -81,7 +81,7 @@ class _FakeStation extends ChangeNotifier implements PeerStationRadios {
   final List<({String deviceId, String deviceName, List<PeerRadioOffer> radios})> notedOffers = [];
 
   @override
-  void noteOffer(String deviceId, String deviceName, List<PeerRadioOffer> radios) =>
+  void noteOffer(String deviceId, String deviceName, List<PeerRadioOffer> radios, {bool linked = true}) =>
       notedOffers.add((deviceId: deviceId, deviceName: deviceName, radios: radios));
 
   @override
@@ -131,6 +131,11 @@ class _FakeStation extends ChangeNotifier implements PeerStationRadios {
 
   @override
   void notePeerKeyStatus(String deviceId, PeerKeyStatusPayload status) => notedKeyStatus.add(status);
+
+  final Map<String, bool> notedLinks = {};
+
+  @override
+  void notePeerLink(String deviceId, {required bool linked}) => notedLinks[deviceId] = linked;
 
   @override
   void forgetPeerRadios(String deviceId) => forgottenPeers.add(deviceId);
@@ -199,7 +204,15 @@ class _FakeGpsLocation extends LocationService {
 }
 
 class _Device {
-  _Device(this.deviceId, this.name, FakeHost host, {LocationService? locationOverride, required SharedPreferences prefs, bool ownsRadio = false}) {
+  _Device(
+    this.deviceId,
+    this.name,
+    this.host, {
+    LocationService? locationOverride,
+    required SharedPreferences prefs,
+    bool ownsRadio = false,
+    Duration presenceTimeout = const Duration(seconds: 30),
+  }) {
     db = HaLoDatabase(NativeDatabase.memory());
     outbox = PeerOutbox(db);
     operations = OperationsRepository(db, onChange: outbox.notifyChanged);
@@ -219,16 +232,16 @@ class _Device {
       localDeviceId: deviceId,
       localDeviceName: name,
       beaconPort: fakeBeaconPort,
+      presenceTimeout: presenceTimeout,
       network: host.network,
     );
     drafts = PeerDrafts(peers: service);
     claims = SerialClaims(
       localDeviceId: deviceId,
       peek: (_, _) async => 1,
-      livePeers: () => [
-        for (final id in service.peers.keys)
-          if (service.hasSession(id)) id,
-      ],
+      linkedPeers: () => service.peers.keys.where(service.hasSession),
+      isPresent: service.isPresent,
+      publish: service.publish,
       send: (id, message) => service.sendEphemeralTo(id, message, allowBle: true),
     );
     channels = PeerChannels(peers: service, location: location, radio: radio, drafts: drafts, claims: claims, station: station, remoteRadios: remoteRadios);
@@ -252,6 +265,7 @@ class _Device {
 
   final String deviceId;
   final String name;
+  final FakeHost host;
   late final HaLoDatabase db;
   late final PeerOutbox outbox;
   late final OperationsRepository operations;
@@ -871,8 +885,8 @@ void main() {
     });
 
     // A position that leaves the operation is gone, not blank. Its session is
-    // still up, so nothing else would ever say so — and snapshotTo would keep
-    // seeding the stale contact to peers connecting afterwards.
+    // still up, so nothing else would ever say so — and the relay would keep
+    // handing the stale contact to peers connecting afterwards.
     test('a position that leaves the operation takes its block with it', () async {
       await paired();
       phone.drafts.publishLocal(draftOf());
@@ -935,20 +949,240 @@ void main() {
       await waitFor('the claim to arrive', () => phone.claims.peerClaimsFor('op-1', request.label)['device-a']?.contains(1) ?? false);
       await waitFor('the phone\'s claim to arrive', () => laptop.claims.peerClaimsFor('op-1', request.label)['device-b']?.contains(2) ?? false);
 
-      // The phone drops: its hold stays on the laptop's books (its operator
-      // may be mid-contact). It wipes while away and comes back: the
-      // establish-time snapshot says so, and the laptop's hold reaches it
+      // The phone drops out of reach: its hold stays on the laptop's books
+      // (its operator may be mid-contact). It wipes while away and comes
+      // back: the new link is handed that, and the laptop's hold reaches it
       // the same way, with no keystroke to wait for.
-      await phone.service.setEnabled(false);
-      await waitFor('the pair to drop', () => !(laptop.service.peers['device-b']?.session?.established ?? false));
+      laptop.host.unreachable.add(phone.host.address);
+      phone.host.unreachable.add(laptop.host.address);
+      await laptop.service.peers['device-b']!.session!.link.close();
+      await waitFor('the pair to drop', () => !laptop.service.hasSession('device-b') && !phone.service.hasSession('device-a'));
       expect(laptop.claims.peerClaimsFor('op-1', request.label), {
         'device-b': {2},
       }, reason: 'a dropped peer still holds its number');
       phone.claims.release('op-1');
-      await phone.service.setEnabled(true);
-      await waitFor('the pair to re-establish', () => phone.service.peers['device-a']?.session?.established ?? false);
+      laptop.host.unreachable.clear();
+      phone.host.unreachable.clear();
+      await waitFor('the pair to re-establish', () => phone.service.hasSession('device-a'), timeout: const Duration(seconds: 20));
       await waitFor('the snapshot to arrive', () => phone.claims.peerClaimsFor('op-1', request.label)['device-a']?.contains(1) ?? false);
       await waitFor('the phone\'s empty snapshot to arrive', () => laptop.claims.peerClaimsFor('op-1', request.label).isEmpty);
+    });
+
+    test('switching peer sync off lets its numbers go everywhere', () async {
+      await paired();
+      expect(await phone.claims.claim('op-1', request), 1);
+      await waitFor('the claim to arrive', () => laptop.claims.peerClaimsFor('op-1', request.label).isNotEmpty);
+      await phone.service.setEnabled(false);
+      await waitFor('the hold to go', () => laptop.claims.peerClaimsFor('op-1', request.label).isEmpty);
+    });
+  });
+
+  /// The laptop and the tablet each linked to the phone and never to each
+  /// other: what a ring does to two of its devices that are not neighbours.
+  group('two devices linked only through a third (peer-network.md §5.1)', () {
+    late _Device tablet;
+    late _FakeGpsLocation tabletGps;
+
+    setUp(() async {
+      tabletGps = _FakeGpsLocation();
+      tablet = _Device('device-c', 'Tablet', lan.host(), locationOverride: tabletGps, prefs: prefs);
+      laptop.host.unreachable.add(tablet.host.address);
+      tablet.host.unreachable.add(laptop.host.address);
+      final all = [laptop, phone, tablet];
+      for (final device in all) {
+        for (final other in all) {
+          if (other != device) await device.service.groups.groupWith(other.deviceId, name: other.name);
+        }
+      }
+    });
+    tearDown(() => tablet.dispose());
+
+    Future<void> up() async {
+      for (final device in [laptop, phone, tablet]) {
+        await device.service.setEnabled(true);
+      }
+      await waitFor('the line to form', () => phone.service.hasSession('device-a') && phone.service.hasSession('device-c'));
+      await waitFor('the ends to hear of each other', () => laptop.service.isPresent('device-c') && tablet.service.isPresent('device-a'));
+      expect(laptop.service.hasSession('device-c'), isFalse, reason: 'precondition: only the phone is between them');
+    }
+
+    /// Starts the tablet in a group with the phone that the laptop is not in.
+    Future<void> inASecondGroup() async {
+      const second = '${peerGroupPrefix}second';
+      for (final (device, other) in [(phone, tablet), (tablet, phone)]) {
+        await device.service.groups.remove('${peerGroupPrefix}test', other.deviceId);
+        await device.service.groups.groupWith(other.deviceId, name: other.name, groupId: second);
+      }
+      await tablet.service.setEnabled(true);
+    }
+
+    void meet() {
+      laptop.host.unreachable.clear();
+      tablet.host.unreachable.clear();
+    }
+
+    PeerQsoDraftPayload draft(String call) => PeerQsoDraftPayload(
+      qso: {
+        'their': {'call': call},
+      },
+      operationUuid: 'op-1',
+      fields: [PeerDraftFieldPayload(key: 'call', value: call)],
+      position: '2',
+      operatorCall: '',
+    );
+
+    test('hear each other whole: drafts, a fix under its own name, and the radios on offer', () async {
+      tablet.drafts.publishLocal(draft('KN2X'));
+      await up();
+      await waitFor('the draft held for a new link', () => laptop.drafts.blocksFor('op-1').isNotEmpty);
+      expect(laptop.drafts.blocksFor('op-1').single.deviceId, 'device-c');
+      tablet.drafts.publishLocal(draft('W1AW'));
+      await waitFor('the live keystroke', () => (laptop.drafts.blocksFor('op-1').single.draft.qso['their'] as Map)['call'] == 'W1AW');
+
+      tabletGps.setFix(fixAt(40.7, -74.0));
+      await waitFor('the fix', () => laptop.location.peerPositionProviderId == 'device-c');
+      await laptop.location.start();
+      expect(laptop.location.peerPositionDeviceName, 'Tablet');
+
+      await waitFor("the laptop's radio on the tablet's list", () => tablet.remoteRadios.find('device-a', laptop.radioId) != null);
+      expect(tablet.remoteRadios.isLinked('device-a'), isFalse);
+      expect(tablet.remoteRadios.all.single.deviceName, 'Laptop');
+    });
+
+    test('losing the direct link to one still here keeps what its radios offer', () async {
+      // Nothing says the offer again when the link is back: it has not
+      // changed, so a radio picked before would stay unkeyable.
+      meet();
+      for (final device in [laptop, phone, tablet]) {
+        await device.service.setEnabled(true);
+      }
+      await waitFor('all linked', () => tablet.service.hasSession('device-a') && phone.service.hasSession('device-a') && phone.service.hasSession('device-c'));
+      await waitFor('the tablet to hear the laptop through the phone', () => tablet.service.relayedDevices.contains('device-a'));
+      await waitFor('the link to be noted', () => tablet.station.notedLinks['device-a'] == true);
+      laptop.host.unreachable.add(tablet.host.address);
+      tablet.host.unreachable.add(laptop.host.address);
+      await tablet.service.peers['device-a']!.session!.link.close();
+      await waitFor('the link to drop', () => tablet.station.notedLinks['device-a'] == false);
+      expect(tablet.station.forgottenPeers, isNot(contains('device-a')));
+      expect(tablet.remoteRadios.find('device-a', laptop.radioId), isNotNull);
+    });
+
+    test('a guest with no account is not taken for a device of the account', () async {
+      for (final device in [laptop, phone]) {
+        device.service.localAccountTag = () => 'acct';
+        await device.service.accountChanged();
+        await device.service.groups.approve('acct', deviceId: 'device-c', name: 'Tablet', localName: device.name);
+      }
+      await tablet.service.groups.approve('acct', deviceId: 'device-c', name: 'Tablet', localName: 'Tablet');
+      await tablet.service.refreshLinkedDevices();
+      await up();
+      await waitFor('its name, which its word brings', () => laptop.service.nameOf('device-c') == 'Tablet');
+      await waitFor('the phone to be known by its account', () => laptop.service.accountDeviceIds.contains('device-b'));
+      expect(laptop.service.accountDeviceIds, isNot(contains('device-c')));
+    });
+
+    test('what the guest lists had refused stands once they allow it', () async {
+      // The tablet's word comes by the relay, and its place in the group by
+      // the lists: refused before they agree, it is not sent again.
+      await up();
+      const group = '${peerGroupPrefix}test';
+      await laptop.service.groups.remove(group, 'device-c');
+      await laptop.service.refreshLinkedDevices();
+      tablet.drafts.publishLocal(draft('KN2X'));
+      await waitFor('the draft on the phone', () => phone.drafts.blocksFor('op-1').isNotEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(laptop.drafts.blocksFor('op-1'), isEmpty, reason: 'precondition: it was removed here');
+      await laptop.service.groups.groupWith('device-c', name: 'Tablet');
+      // Any change to the lists comes through here.
+      await laptop.service.removeFromGroup('nobody');
+      await waitFor('the draft', () => laptop.drafts.blocksFor('op-1').isNotEmpty);
+    });
+
+    test('what a device said reaches one it is put in a second group with', () async {
+      phoneGps.setFix(fixAt(40.7, -74.0));
+      await laptop.service.setEnabled(true);
+      await phone.service.setEnabled(true);
+      await waitFor('the fix, in the first group', () => laptop.location.peerPositionProviderId == 'device-b');
+      await inASecondGroup();
+      await waitFor('the fix, in the second', () => tablet.location.peerPositionProviderId == 'device-b');
+    });
+
+    test('a fix no longer this device\'s own is not handed to a later link', () async {
+      phoneGps.setFix(fixAt(40.7, -74.0));
+      await laptop.service.setEnabled(true);
+      await phone.service.setEnabled(true);
+      await waitFor('the fix', () => laptop.location.peerPositionProviderId == 'device-b');
+      phoneGps.setFix(null);
+      await inASecondGroup();
+      await waitFor('the phone to be linked', () => tablet.service.hasSession('device-b'));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(tablet.location.peerPositionProviderId, isNull);
+    });
+
+    test("skip each other's serial numbers", () async {
+      await up();
+      const descriptor = SequenceDescriptor(refType: 'cqwpx', field: 'ourSerial', key: 'cqwpx/serial');
+      final request = descriptor.requestFor(Qso(uuid: '', operationUuid: 'op-1', data: const {'band': '20m'}));
+      expect(await laptop.claims.claim('op-1', request), 1);
+      await waitFor('the claim to arrive', () => tablet.claims.peerClaimsFor('op-1', request.label).isNotEmpty);
+      expect(await tablet.claims.claim('op-1', request), 2);
+      expect(tablet.service.directDevices!(), {'device-a'}, reason: 'the two compete, so the acks need a link');
+      meet();
+      await waitFor('the link for the acks', () => tablet.service.hasSession('device-a'), timeout: const Duration(seconds: 20));
+    });
+
+    test('a radio picked over the relay is followed only once a link to it is up', () async {
+      laptop.radio.setVfo('vfoA', freq: 14285.0, mode: 'USB');
+      await up();
+      await waitFor('the offer', () => tablet.remoteRadios.find('device-a', laptop.radioId) != null);
+      tablet.control(laptop);
+      tablet.station.notifyPick();
+      laptop.radio.setVfo('vfoA', freq: 14290.0, mode: 'USB');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Shown now, it would be a dial its operator cannot turn.
+      expect(tablet.radio.vfoA.freq, isNot(14290.0));
+
+      meet();
+      await waitFor('the radio to be followed', () => tablet.radio.vfoA.freq == 14290.0, timeout: const Duration(seconds: 20));
+      expect(tablet.remoteRadios.isLinked('device-a'), isTrue);
+    });
+
+    test('one switched off is gone from both, told once as having left', () async {
+      final events = <String>[];
+      laptop.service.onPeerConnectionChanged = (id, name, {required connected, left = false}) =>
+          events.add('$name ${connected ? 'connected' : (left ? 'left' : 'lost')}');
+      tablet.drafts.publishLocal(draft('KN2X'));
+      await up();
+      await waitFor('the draft', () => laptop.drafts.blocksFor('op-1').isNotEmpty);
+
+      await tablet.service.setEnabled(false);
+      await waitFor('the draft to go', () => laptop.drafts.blocksFor('op-1').isEmpty);
+      expect(events, unorderedEquals(['Phone connected', 'Tablet connected', 'Tablet left']));
+    });
+
+    test('losing the one between loses the other once nothing is heard of it, but not its serial numbers', () async {
+      const descriptor = SequenceDescriptor(refType: 'cqwpx', field: 'ourSerial', key: 'cqwpx/serial');
+      final request = descriptor.requestFor(Qso(uuid: '', operationUuid: 'op-1', data: const {'band': '20m'}));
+      final host = laptop.host;
+      await laptop.dispose();
+      laptop = _Device('device-a', 'Laptop', host, prefs: prefs, presenceTimeout: const Duration(seconds: 2));
+      await laptop.service.groups.groupWith('device-b', name: 'Phone');
+      await laptop.service.groups.groupWith('device-c', name: 'Tablet');
+      tablet.drafts.publishLocal(draft('KN2X'));
+      await up();
+      await tablet.claims.claim('op-1', request);
+      await waitFor('both to arrive', () => laptop.drafts.blocksFor('op-1').isNotEmpty && laptop.claims.peerClaimsFor('op-1', request.label).isNotEmpty);
+
+      await phone.service.setEnabled(false);
+      await waitFor('the tablet to be out of reach', () => !laptop.service.isPresent('device-c'), timeout: const Duration(seconds: 20));
+      expect(laptop.drafts.blocksFor('op-1'), isEmpty);
+      expect(laptop.claims.peerClaimsFor('op-1', request.label), {
+        'device-c': {1},
+      }, reason: 'its operator may have read the number out');
+
+      // The tablet never knew, and has nothing new to say.
+      await phone.service.setEnabled(true);
+      await waitFor('its draft to stand again', () => laptop.drafts.blocksFor('op-1').isNotEmpty, timeout: const Duration(seconds: 20));
     });
   });
 }

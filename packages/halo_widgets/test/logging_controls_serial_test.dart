@@ -7,11 +7,14 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
+import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_widgets/src/logging_controls_info_frame.dart' show LoggingActionButton;
+import 'package:halo_widgets/src/serial_field_menu.dart' show serialSeriesName;
 
 import 'support/logging_controls_harness.dart';
 
@@ -242,6 +245,47 @@ void main() {
       await tester.pump();
       expect(source.releases, greaterThanOrEqualTo(1), reason: 'the hold goes with the draft');
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Our #')).controller?.text, '');
+    });
+
+    testWidgets("the serial field's menu takes the position off a series it holds nothing on", (tester) async {
+      final repo = allocating();
+      final source = RecordingSerialSource(repo.sequences!)..idle = ['cqwpx/serial|2m', 'cqwpx/serial|70cm'];
+      Widget panel(Operation operation) => TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(
+            body: LoggingControls(
+              log: LogHooks(operation: operation, qsosRepository: repo, serialNumbers: source),
+              radio: baseRadio(),
+              activities: ActivityHooks(activityControls: controls),
+            ),
+          ),
+        ),
+      );
+      final contest = running(['cqwpx']);
+      await tester.pumpWidget(panel(contest));
+      Future<void> openMenu(String field) async {
+        await tester.tap(find.widgetWithText(TextField, field), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+      }
+
+      await openMenu('Our #');
+      expect(find.text('Stop using 70cm serials'), findsOneWidget);
+      await tester.tap(find.text('Stop using 2m serials'));
+      await tester.pumpAndSettle();
+      expect(source.idle, ['cqwpx/serial|70cm']);
+      expect(find.text('Stop using 70cm serials'), findsNothing, reason: 'the menu closes on a pick');
+
+      // A wipe and a band change only release; the position is still on the
+      // operation. Closing the panel is what leaves it.
+      expect(source.leaves, 0);
+      await tester.pumpWidget(const SizedBox());
+      expect(source.leaves, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    test('a series is named by what sets it apart, or by its contest', () {
+      expect(serialSeriesName('r1vhf/serial|2m'), '2m');
+      expect(serialSeriesName('r1vhf/serial|20m|CW'), '20m CW');
+      expect(serialSeriesName('cqwpx/serial'), 'CQWPX');
     });
 
     testWidgets('Enter inside the claim window waits for the number rather than logging a blank', (tester) async {

@@ -27,6 +27,7 @@ import 'logging_controls_metrics.dart';
 import 'option_matching.dart';
 import 'panel_model.dart';
 import 'ref_text_input.dart';
+import 'serial_field_menu.dart';
 import 'spacing.dart';
 import 'text_formatters.dart';
 import 'theme.dart';
@@ -1263,6 +1264,7 @@ class ExchangeField extends StatelessWidget {
             selectAllOnFocus: false,
             enabled: enabled,
             readOnly: isSerial && input['editable'] == false,
+            contextMenuBuilder: isSerial ? (context, state) => serialFieldMenu(context, state, model.config()) : plainFieldMenu,
             style: style,
             cursorHeight: mainFieldCursorHeight(context),
             keyboardType: numeric ? numericKeyboardType : null,

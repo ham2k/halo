@@ -47,7 +47,7 @@ import '../support/wait_for.dart';
 class _FakeCapture extends ScreenCaptureService {
   _FakeCapture(this.sources);
 
-  final List<PeerScreenSource> sources;
+  List<PeerScreenSource> sources;
   final _frames = StreamController<Uint8List>.broadcast();
   final _stopped = StreamController<ScreenCaptureStopped>.broadcast();
 
@@ -462,6 +462,26 @@ void main() {
     await shack.screens.ensureSourcesFresh();
 
     await waitFor('the tablet is told, with nobody having opened settings', () => tablet.views.offers['device-b']?.length == 1);
+  });
+
+  test('a window that closed leaves the offer as soon as the list is read again', () async {
+    // What was last announced is what a device that links later is handed.
+    await paired();
+    await sharing([_display.id]);
+    await waitFor('offered', () => tablet.views.offers['device-b']?.isNotEmpty ?? false);
+    shack.capture.sources = const [];
+    await shack.screens.refreshSources();
+    await waitFor('withdrawn', () => tablet.views.offers['device-b']?.isEmpty ?? true);
+  });
+
+  test('stills of a device that only lost its link are kept', () async {
+    // The picker would show blank tiles for screens still on offer, each
+    // asked for again over a link made for nothing else.
+    tablet.views.onThumb('device-b', 'display:1', Uint8List.fromList([1]));
+    tablet.views.forgetPeer('device-b', present: true);
+    expect(tablet.views.thumbnailFor('device-b', 'display:1'), isNotNull);
+    tablet.views.forgetPeer('device-b');
+    expect(tablet.views.thumbnailFor('device-b', 'display:1'), isNull);
   });
 
   test('a capture that will not start is refused, not granted', () async {

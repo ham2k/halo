@@ -1542,6 +1542,7 @@
     "todoField": "TODO",
     "sent": "SENT",
     "rcvd": "RCVD",
+    "leaveSerials": "STOP USING ${series} SERIALS",
     "more": "MORE",
     "revert": "REVERT",
     "undoDelete": "UNDO DELETE",

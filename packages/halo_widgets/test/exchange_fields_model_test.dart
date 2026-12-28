@@ -57,7 +57,7 @@ const _county = {
 };
 
 /// A number source that says what it was asked to let go of.
-class _Source implements SerialNumberSource {
+class _Source extends SerialNumberSource {
   _Source(this.sequences);
   final SequencesRepository sequences;
   int claims = 0;

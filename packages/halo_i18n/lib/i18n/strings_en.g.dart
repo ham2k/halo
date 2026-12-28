@@ -1595,6 +1595,9 @@ class Translations$loggingControls$en {
 	/// en: 'Rcvd'
 	String get rcvd => 'Rcvd';
 
+	/// en: 'Stop using ${series} serials'
+	String leaveSerials({required Object series}) => 'Stop using ${series} serials';
+
 	/// en: 'More'
 	String get more => 'More';
 
@@ -16384,6 +16387,7 @@ extension on Translations {
 			'loggingControls.todoField' => 'Todo',
 			'loggingControls.sent' => 'Sent',
 			'loggingControls.rcvd' => 'Rcvd',
+			'loggingControls.leaveSerials' => ({required Object series}) => 'Stop using ${series} serials',
 			'loggingControls.more' => 'More',
 			'loggingControls.revert' => 'Revert',
 			'loggingControls.undoDelete' => 'Undo delete',
@@ -16673,9 +16677,9 @@ extension on Translations {
 			'settings.logging.defaultReport.title' => 'Default report — Phone',
 			'settings.logging.defaultReport.description' => 'Used when Sent or Rcvd is left empty on SSB, FM or AM',
 			'settings.logging.defaultReportCW.title' => 'Default report — CW and data',
-			'settings.logging.defaultReportCW.description' => 'Used when Sent or Rcvd is left empty on CW, RTTY and other data modes',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.defaultReportCW.description' => 'Used when Sent or Rcvd is left empty on CW, RTTY and other data modes',
 			'settings.logging.invalidReport' => ({required Object example}) => 'Not a full report: give one in digits, like ${example}',
 			'settings.logging.defaultReportFT8.title' => 'Default report — FT8 and weak-signal modes',
 			'settings.logging.defaultReportFT8.description' => 'Used when Sent or Rcvd is left empty on FT8, FT4, JS8, Q65 and the JT modes',
@@ -17187,9 +17191,9 @@ extension on Translations {
 			'settings.supporter.isSupporter' => ({required Object call}) => '${call} is a Supporter of Ham2K',
 			'settings.supporter.couldBeSupporter' => ({required Object call}) => '${call} could be a Supporter of Ham2K',
 			'settings.supporter.contribute' => 'Contribute',
-			'settings.supporter.badge' => ({required Object year}) => '${year} Supporter badge',
 			_ => null,
 		} ?? switch (path) {
+			'settings.supporter.badge' => ({required Object year}) => '${year} Supporter badge',
 			'settings.syncPanel.subscription' => 'Subscription',
 			'settings.syncPanel.subscribe' => 'Subscribe',
 			'settings.syncPanel.subscribeDescription' => 'The free plan syncs your last 7 days between two devices at limited speed. A subscription syncs all your operations across all your devices at full speed.',
@@ -17701,9 +17705,9 @@ extension on Translations {
 			'settings.station.models.sierraCoax' => 'Sierra Radio CX-1 Coax Switch',
 			'settings.station.models.gs232a' => 'Yaesu GS-232A Rotator Interface',
 			'settings.station.models.pstRotator' => 'PstRotator (UDP Control)',
-			'settings.station.models.buddihex' => 'BuddiHex Mast Rotator (MastWerks)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.models.buddihex' => 'BuddiHex Mast Rotator (MastWerks)',
 			'settings.station.models.rotctld' => 'Hamlib rotctld',
 			'settings.station.models.everywareServer' => 'Green Heron Everyware server',
 			'settings.station.models.everywareRotor' => 'Green Heron Everyware rotator',
@@ -18215,9 +18219,9 @@ extension on Translations {
 			'settings.offlineData.title' => 'Offline Data',
 			'settings.offlineData.noFiles' => 'No data files',
 			'settings.offlineData.noFilesDescription' => 'Enable activity or lookup extensions to download their offline data here.',
-			'settings.offlineData.refresh' => 'Refresh',
 			_ => null,
 		} ?? switch (path) {
+			'settings.offlineData.refresh' => 'Refresh',
 			'settings.offlineData.refreshing' => 'Refreshing…',
 			'settings.offlineData.updateAll' => 'Update All',
 			'settings.offlineData.updatingAll' => 'Updating all data files…',
@@ -18729,9 +18733,9 @@ extension on Translations {
 			'extensionService.validationError' => ({required Object error}) => 'Validation error: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'Action failed: ${error}',
 			'extensionService.commandFailed' => 'The command failed to run',
-			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install',
 			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} can’t write to your log: it didn’t ask to at install',

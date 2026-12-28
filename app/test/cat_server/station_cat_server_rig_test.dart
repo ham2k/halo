@@ -84,6 +84,10 @@ void main() {
     peers.setOffers('dev', 'Shack', [const PeerRadioOffer(id: 'r1', name: 'IC-705')]);
     expect(rig.available, isTrue);
 
+    peers.noteLinks((_) => false);
+    expect(rig.available, isFalse, reason: 'offered through another device: a tune would move vfoA and no radio');
+    peers.noteLinks((_) => true);
+
     peers.forgetPeer('dev');
     expect(rig.available, isFalse);
   });

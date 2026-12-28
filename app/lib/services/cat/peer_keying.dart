@@ -75,10 +75,13 @@ class PeerKeying {
 
   /// That peer is out of reach — everything it said goes with it.
   void forgetDevice(String deviceId) {
-    final prefix = '$deviceId/';
-    _offers.removeWhere((key, _) => key.startsWith(prefix));
-    _statuses.removeWhere((key, _) => key.startsWith(prefix));
+    _offers.removeWhere((key, _) => key.startsWith('$deviceId/'));
+    forgetStatuses(deviceId);
   }
+
+  /// The link that carries what that peer's radios are keying dropped. What
+  /// they offer comes by others too, and stands.
+  void forgetStatuses(String deviceId) => _statuses.removeWhere((key, _) => key.startsWith('$deviceId/'));
 
   PeerRadioOffer? offerFor(String? deviceId, String? radioId) => deviceId == null || radioId == null ? null : _offers[_key(deviceId, radioId)];
 

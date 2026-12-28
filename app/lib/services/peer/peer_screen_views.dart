@@ -186,14 +186,31 @@ class PeerScreenViews extends ChangeNotifier {
     }
     final key = _thumbKey(peerDeviceId, sourceId);
     if (_thumbnails.containsKey(key) || !_thumbnailsAsked.add(key)) return;
-    peers.sendEphemeralTo(peerDeviceId, PeerMessage.screenThumbRequest(sourceId));
+    _askForStill(PeerScreenTarget(peerDeviceId, sourceId));
   }
+
+  /// Stills asked for and not answered: each needs a direct link to the
+  /// device it is on.
+  final Set<PeerScreenTarget> _stillsWanted = {};
+
+  void _askForStill(PeerScreenTarget target) {
+    if (_stillsWanted.add(target)) peers.directDevicesChanged();
+    peers.sendEphemeralTo(target.peerDeviceId, PeerMessage.screenThumbRequest(target.sourceId));
+  }
+
+  /// The devices whose screen a pane or the picker needs a direct link to.
+  Set<String> get directDevices => {
+    for (final target in _subscribers.values)
+      if (target.peerDeviceId != localScreenPeerId) target.peerDeviceId,
+    for (final target in _stillsWanted) target.peerDeviceId,
+  };
 
   /// Drops every still so the next look re-asks — what the picker's refresh
   /// does. A thumbnail is a photograph, and what it shows has moved on.
   void clearThumbnails() {
     _thumbnails.clear();
     _thumbnailsAsked.clear();
+    _stillsWanted.clear();
     screens?.clearThumbnails();
     notifyListeners();
   }
@@ -215,6 +232,7 @@ class PeerScreenViews extends ChangeNotifier {
   }
 
   void onThumb(String peerDeviceId, String sourceId, Uint8List? image) {
+    _stillsWanted.remove(PeerScreenTarget(peerDeviceId, sourceId));
     if (image != null) _thumbnails[_thumbKey(peerDeviceId, sourceId)] = image;
     notifyListeners();
   }
@@ -568,8 +586,7 @@ class PeerScreenViews extends ChangeNotifier {
   ];
 
   String _nameOf(String peerDeviceId) {
-    final name = peers.peers[peerDeviceId]?.beacon.deviceName;
-    return (name == null || name.isEmpty) ? peerDeviceId : name;
+    return peers.nameOf(peerDeviceId) ?? peerDeviceId;
   }
 
   /// Records a peer's offer. Called from the ephemeral router.
@@ -596,6 +613,7 @@ class PeerScreenViews extends ChangeNotifier {
     final previous = _subscribers[subscriberId];
     if (previous == target) return;
     _subscribers[subscriberId] = target;
+    peers.directDevicesChanged();
     // The CROP goes with the picture it was measured against — it says which
     // part of THAT screen the pane could see, and against another one it
     // asks the far device to capture the top-left quarter of something the
@@ -630,6 +648,7 @@ class PeerScreenViews extends ChangeNotifier {
     final target = _subscribers.remove(subscriberId);
     if (target != null) {
       _releaseIfUnwanted(target);
+      peers.directDevicesChanged();
       // Still watched by someone else, whose own terms may now be all that
       // has to be served.
       if (_views.containsKey(target)) _scheduleReterm(target);
@@ -647,14 +666,20 @@ class PeerScreenViews extends ChangeNotifier {
 
   /// A peer went away. Its views keep their last frame and say why — a blank
   /// pane and a broken feature look identical, so the picture stays with the
-  /// reason written over it.
-  void forgetPeer(String peerDeviceId) {
+  /// reason written over it. [present]: only the direct link to it is gone,
+  /// and what it offers still stands.
+  void forgetPeer(String peerDeviceId, {bool present = false}) {
     _retries.remove(peerDeviceId)?.cancel();
     _lastSeq.removeWhere((target, _) => target.peerDeviceId == peerDeviceId);
     _recent.removeWhere((target, _) => target.peerDeviceId == peerDeviceId);
-    _offers.remove(peerDeviceId);
-    _thumbnails.removeWhere((key, _) => key.startsWith('$peerDeviceId/'));
-    _thumbnailsAsked.removeWhere((key) => key.startsWith('$peerDeviceId/'));
+    if (!present) {
+      _offers.remove(peerDeviceId);
+      _stillsWanted.removeWhere((target) => target.peerDeviceId == peerDeviceId);
+      _thumbnails.removeWhere((key, _) => key.startsWith('$peerDeviceId/'));
+    }
+    // One asked for and not here yet will not come: the answer went with the
+    // link.
+    _thumbnailsAsked.removeWhere((key) => key.startsWith('$peerDeviceId/') && !_thumbnails.containsKey(key));
     unawaited(_mediaSubscriptions.remove(peerDeviceId)?.cancel());
     unawaited(_mediaLinks.remove(peerDeviceId)?.close());
     _dialling.remove(peerDeviceId);
@@ -689,6 +714,9 @@ class PeerScreenViews extends ChangeNotifier {
   void onPeerAvailable(String peerDeviceId) {
     _retries.remove(peerDeviceId)?.cancel();
     _resubscribeWanted(peerDeviceId);
+    for (final target in _stillsWanted.where((target) => target.peerDeviceId == peerDeviceId).toList()) {
+      _askForStill(target);
+    }
   }
 
   /// Re-asks [peerDeviceId] for whatever panes still want, once, after

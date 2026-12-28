@@ -164,6 +164,24 @@ void main() {
     expect(deviceB.gateway.connectCalls, 0, reason: 'the connected-peer hint exists so the pair does not chew the radio with duplicate dials');
   });
 
+  test('what a device said before Bluetooth was switched off here stands again once it is back on', () async {
+    await deviceA.service.groups.groupWith(deviceB.deviceId, name: 'Phone');
+    await deviceB.service.groups.groupWith(deviceA.deviceId, name: 'Laptop');
+    var fixes = 0;
+    deviceA.service.onEphemeral = (_, message) {
+      if (message.positionOrNull != null) fixes++;
+    };
+    deviceB.service.publish(PeerMessage.position(latitude: 1, longitude: 1, atMillis: 1));
+    await bleOn(deviceA);
+    await bleOn(deviceB);
+    await waitFor('the fix', () => fixes == 1);
+    await deviceA.service.setBleEnabled(false);
+    expect(deviceA.service.isPresent(deviceB.deviceId), isFalse);
+    await deviceA.service.setBleEnabled(true);
+    // The very same message: the phone has nothing newer to say.
+    await waitFor('the fix again', () => fixes == 2);
+  });
+
   test('a serial claim crosses a BLE link, where a stream still does not', () async {
     // A position on Bluetooth left out of the claim round shows the same
     // number as one on the LAN — a duplicate serial on the air. So the
@@ -188,6 +206,14 @@ void main() {
     expect(deviceA.service.sendEphemeralTo(deviceB.deviceId, claim), isFalse, reason: 'the default send is the LAN-only guard for streams');
     expect(deviceA.service.sendEphemeralTo(deviceB.deviceId, claim, allowBle: true), isTrue);
     await waitFor('the claim to arrive over BLE', () => received.any((m) => m.serialClaimsOrNull?.claims.single.number == 7));
+
+    // Sent round the group, the same holds: the draft goes first and never
+    // arrives, whether live or held for the link.
+    received.clear();
+    deviceA.service.publish(PeerMessage.qsoDraft(qso: const {}, operationUuid: 'op-1', fields: const [], position: '', operatorCall: ''));
+    deviceA.service.publish(claim);
+    await waitFor('the claim to arrive round the group', () => received.isNotEmpty);
+    expect([for (final message in received) message.type], [PeerMessageType.serialClaims]);
   });
 
   test('a claim round runs across a BLE link, wired the way the app wires it', () async {
@@ -199,10 +225,9 @@ void main() {
     SerialClaims claimsFor(_Device device) => SerialClaims(
       localDeviceId: device.deviceId,
       peek: (_, _) async => 1,
-      livePeers: () => [
-        for (final id in device.service.peers.keys)
-          if (device.service.hasSession(id)) id,
-      ],
+      linkedPeers: () => device.service.peers.keys.where(device.service.hasSession),
+      isPresent: device.service.isPresent,
+      publish: device.service.publish,
       send: (id, message) => device.service.sendEphemeralTo(id, message, allowBle: true),
     );
     final claimsA = claimsFor(deviceA);
