@@ -19,6 +19,7 @@ import 'package:flutter/services.dart' show ServicesBinding;
 
 import 'error_reporting_service.dart';
 import 'kiosk/kiosk_mode.dart' show refusedInKiosk;
+import 'windows_programs.dart';
 
 class RestartService {
   const RestartService();
@@ -60,7 +61,7 @@ class RestartService {
           await Process.start('sh', ['-c', 'while kill -0 $me 2>/dev/null; do sleep 0.1; done; exec "$exe"'], mode: ProcessStartMode.detached);
         case TargetPlatform.windows:
           final exe = Platform.resolvedExecutable;
-          await Process.start('powershell', [
+          await Process.start(windowsProgram(r'System32\WindowsPowerShell\v1.0\powershell.exe'), [
             '-NoProfile',
             '-Command',
             "while (Get-Process -Id $me -ErrorAction SilentlyContinue) "

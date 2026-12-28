@@ -22,6 +22,8 @@
 
 import 'dart:io';
 
+import 'windows_programs.dart';
+
 /// One registry value to write: `HKCU\Software\Classes\<key>`, `name` empty
 /// for the key's default value.
 typedef SchemeRegistryValue = ({String key, String name, String data});
@@ -118,7 +120,7 @@ Future<String?> registerWindowsUrlSchemes({required String edition}) async {
   final values = schemeRegistryValues(exePath: Platform.resolvedExecutable, edition: edition);
   try {
     for (final value in values) {
-      final result = await Process.run('reg.exe', regAddArguments(value));
+      final result = await Process.run(windowsProgram(r'System32\reg.exe'), regAddArguments(value));
       if (result.exitCode != 0) return _failureMessage(result);
     }
     // A copy that registered before HALO-526 wrote com.ham2k.polo* under HKCU
@@ -131,7 +133,7 @@ Future<String?> registerWindowsUrlSchemes({required String edition}) async {
       // An absent key exits non-zero, which is the ordinary case and not a
       // failure: the delete is a repair, and reporting "not found" as an error
       // would fail a registration that fully succeeded.
-      await Process.run('reg.exe', regDeleteArguments(scheme));
+      await Process.run(windowsProgram(r'System32\reg.exe'), regDeleteArguments(scheme));
     }
   } catch (e) {
     return e.toString();
