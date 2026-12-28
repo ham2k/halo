@@ -6772,6 +6772,7 @@ class Translations$settings$radio$en {
 
 	late final Translations$settings$radio$units$en units = Translations$settings$radio$units$en.internal(_root);
 	late final Translations$settings$radio$pttKey$en pttKey = Translations$settings$radio$pttKey$en.internal(_root);
+	late final Translations$settings$radio$modeFollowsFrequency$en modeFollowsFrequency = Translations$settings$radio$modeFollowsFrequency$en.internal(_root);
 	late final Translations$settings$radio$smartVfoSnap$en smartVfoSnap = Translations$settings$radio$smartVfoSnap$en.internal(_root);
 	late final Translations$settings$radio$snapDebounce$en snapDebounce = Translations$settings$radio$snapDebounce$en.internal(_root);
 	late final Translations$settings$radio$snapLongMove$en snapLongMove = Translations$settings$radio$snapLongMove$en.internal(_root);
@@ -13346,6 +13347,24 @@ class Translations$settings$radio$pttKey$en {
 	String get transmitting => 'Transmitting';
 }
 
+// Path: settings.radio.modeFollowsFrequency
+class Translations$settings$radio$modeFollowsFrequency$en {
+	Translations$settings$radio$modeFollowsFrequency$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Mode Follows Frequency'
+	String get title => 'Mode Follows Frequency';
+
+	/// en: 'Tuning into another part of the band plan, with the radio’s dial or on screen, changes the mode to match.'
+	String get descriptionOn => 'Tuning into another part of the band plan, with the radio’s dial or on screen, changes the mode to match.';
+
+	/// en: 'Tuning leaves the mode as it is. Typing a frequency still sets it.'
+	String get descriptionOff => 'Tuning leaves the mode as it is. Typing a frequency still sets it.';
+}
+
 // Path: settings.radio.smartVfoSnap
 class Translations$settings$radio$smartVfoSnap$en {
 	Translations$settings$radio$smartVfoSnap$en.internal(this._root);
@@ -16805,6 +16824,9 @@ extension on Translations {
 			'settings.radio.pttKey.key' => 'PTT Key',
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'Transmitting',
+			'settings.radio.modeFollowsFrequency.title' => 'Mode Follows Frequency',
+			'settings.radio.modeFollowsFrequency.descriptionOn' => 'Tuning into another part of the band plan, with the radio’s dial or on screen, changes the mode to match.',
+			'settings.radio.modeFollowsFrequency.descriptionOff' => 'Tuning leaves the mode as it is. Typing a frequency still sets it.',
 			'settings.radio.smartVfoSnap.title' => 'Smart VFO Snap',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'Staying exactly where you tuned it.',
@@ -17196,11 +17218,11 @@ extension on Translations {
 			'settings.syncPanel.subscribe' => 'Subscribe',
 			'settings.syncPanel.subscribeDescription' => 'The free plan syncs your last 7 days between two devices at limited speed. A subscription syncs all your operations across all your devices at full speed.',
 			'settings.syncPanel.subscribed' => 'Subscribed',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.subscribedDescription' => 'Thank you for subscribing! Everything syncs at full speed between all your devices. Tap to manage.',
 			'settings.syncPanel.purchasePending' => 'Finish the purchase in your browser. It will show up here once it\'s done.',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => 'The sync server did not accept the subscription: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => 'Purchases go to your sync account, and it couldn\'t be reached. Try again once you\'re online.',
 			'settings.syncPanel.manageUnavailable' => 'Your subscription\'s management page can\'t be opened right now. One bought on a phone is managed in that phone\'s app store.',
 			'settings.syncPanel.configuration' => 'Sync Configuration',
@@ -17710,11 +17732,11 @@ extension on Translations {
 			'settings.station.models.everywareRotor' => 'Green Heron Everyware rotator',
 			'settings.station.models.everywareSwitch' => 'Green Heron Everyware switch',
 			'settings.station.models.everywareDirectional' => 'Green Heron Everyware directional switch',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.otrsp' => 'SO2R Switcher (OTRSP)',
 			'settings.station.models.rigSelectPro' => 'DX Engineering RigSelect Pro',
 			'settings.station.models.ycccSo2r' => 'YCCC SO2R Box',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.so2rduino' => 'SO2Rduino',
 			'settings.station.models.rtlSdr' => 'RTL-SDR',
 			'settings.station.models.nesdr' => 'Nooelec NESDR',
@@ -18224,11 +18246,11 @@ extension on Translations {
 			'settings.station.amplifierAlarms.protection' => 'Protection tripped',
 			'settings.station.amplifierAlarms.overdrive' => 'Input overdriven',
 			'settings.station.amplifierAlarms.overheating' => 'Overheating',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.amplifierAlarms.combinerFault' => 'Combiner fault',
 			'settings.station.amplifierAlarms.generic' => 'Tripped',
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
@@ -18738,11 +18760,11 @@ extension on Translations {
 			'updates.upToDate' => 'Up to date',
 			'updates.checkFailed' => 'Couldn’t check for updates',
 			'updates.automaticChecks' => 'Check automatically',
+			_ => null,
+		} ?? switch (path) {
 			'updates.automaticChecksDescription' => 'Look for new versions in the background, from the next time you start the app',
 			'extensionService.runtimeNotReady' => 'Extension runtime not ready.',
 			'extensionService.testFailed' => ({required Object error}) => 'Test failed: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => 'Connected as ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'Invalid field configuration',
 			'extensionService.invalidValue' => 'Invalid value',
@@ -19252,11 +19274,11 @@ extension on Translations {
 			'wrapped.support.badgeToo' => ({required Object year}) => 'Want the ${year} badge too?',
 			'wrapped.support.lastChance' => ({required Object year}) => 'This is your last chance to get the ${year} badge',
 			'wrapped.support.openSource' => 'This app is free and open source.',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.support.relyOnYou' => 'We rely on the support of users like you to keep this project going!',
 			'wrapped.support.sharingHelps' => 'Not today? Sharing your Wrapped helps too.',
 			'wrapped.support.become' => ({required Object year}) => 'Become a ${year} Supporter',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.support.contributeMore' => 'Contribute more',
 			'wrapped.notice.title' => 'It\'s time to reflect',
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',

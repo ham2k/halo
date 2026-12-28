@@ -3090,6 +3090,7 @@ class _Translations$settings$radio$qro extends Translations$settings$radio$en {
 	@override String get moreSettings => 'MORE STATION CONFIGURATION SETTINGS';
 	@override late final _Translations$settings$radio$units$qro units = _Translations$settings$radio$units$qro._(_root);
 	@override late final _Translations$settings$radio$pttKey$qro pttKey = _Translations$settings$radio$pttKey$qro._(_root);
+	@override late final _Translations$settings$radio$modeFollowsFrequency$qro modeFollowsFrequency = _Translations$settings$radio$modeFollowsFrequency$qro._(_root);
 	@override late final _Translations$settings$radio$smartVfoSnap$qro smartVfoSnap = _Translations$settings$radio$smartVfoSnap$qro._(_root);
 	@override late final _Translations$settings$radio$snapDebounce$qro snapDebounce = _Translations$settings$radio$snapDebounce$qro._(_root);
 	@override late final _Translations$settings$radio$snapLongMove$qro snapLongMove = _Translations$settings$radio$snapLongMove$qro._(_root);
@@ -6071,6 +6072,18 @@ class _Translations$settings$radio$pttKey$qro extends Translations$settings$radi
 	@override String get transmitting => 'TRANSMITTING';
 }
 
+// Path: settings.radio.modeFollowsFrequency
+class _Translations$settings$radio$modeFollowsFrequency$qro extends Translations$settings$radio$modeFollowsFrequency$en {
+	_Translations$settings$radio$modeFollowsFrequency$qro._(TranslationsQro root) : this._root = root, super.internal(root);
+
+	final TranslationsQro _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'MODE FOLLOWS FREQUENCY';
+	@override String get descriptionOn => 'TUNING INTO ANOTHER PART OF THE BAND PLAN, WITH THE RADIO’S DIAL OR ON SCREEN, CHANGES THE MODE TO MATCH.';
+	@override String get descriptionOff => 'TUNING LEAVES THE MODE AS IT IS. TYPING A FREQUENCY STILL SETS IT.';
+}
+
 // Path: settings.radio.smartVfoSnap
 class _Translations$settings$radio$smartVfoSnap$qro extends Translations$settings$radio$smartVfoSnap$en {
 	_Translations$settings$radio$smartVfoSnap$qro._(TranslationsQro root) : this._root = root, super.internal(root);
@@ -8554,6 +8567,9 @@ extension on TranslationsQro {
 			'settings.radio.pttKey.key' => 'PTT KEY',
 			'settings.radio.pttKey.pill' => 'TX',
 			'settings.radio.pttKey.transmitting' => 'TRANSMITTING',
+			'settings.radio.modeFollowsFrequency.title' => 'MODE FOLLOWS FREQUENCY',
+			'settings.radio.modeFollowsFrequency.descriptionOn' => 'TUNING INTO ANOTHER PART OF THE BAND PLAN, WITH THE RADIO’S DIAL OR ON SCREEN, CHANGES THE MODE TO MATCH.',
+			'settings.radio.modeFollowsFrequency.descriptionOff' => 'TUNING LEAVES THE MODE AS IT IS. TYPING A FREQUENCY STILL SETS IT.',
 			'settings.radio.smartVfoSnap.title' => 'SMART VFO SNAP',
 			'settings.radio.smartVfoSnap.descriptionOn' => 'AFTER YOU STOP TURNING THE DIAL, ROUNDING THE FREQUENCY TO A SENSIBLE STEP. VOICE MODES ONLY.',
 			'settings.radio.smartVfoSnap.descriptionOff' => 'STAYING EXACTLY WHERE YOU TUNED IT.',
@@ -8945,11 +8961,11 @@ extension on TranslationsQro {
 			'settings.syncPanel.subscribe' => 'SUBSCRIBE',
 			'settings.syncPanel.subscribeDescription' => 'THE FREE PLAN SYNCS YOUR LAST 7 DAYS BETWEEN TWO DEVICES AT LIMITED SPEED. A SUBSCRIPTION SYNCS ALL YOUR OPERATIONS ACROSS ALL YOUR DEVICES AT FULL SPEED.',
 			'settings.syncPanel.subscribed' => 'SUBSCRIBED',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.subscribedDescription' => 'THANK YOU FOR SUBSCRIBING! EVERYTHING SYNCS AT FULL SPEED BETWEEN ALL YOUR DEVICES. TAP TO MANAGE.',
 			'settings.syncPanel.purchasePending' => 'FINISH THE PURCHASE IN YOUR BROWSER. IT WILL SHOW UP HERE ONCE IT\'S DONE.',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => 'THE SYNC SERVER DID NOT ACCEPT THE SUBSCRIPTION: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => 'PURCHASES GO TO YOUR SYNC ACCOUNT, AND IT COULDN\'T BE REACHED. TRY AGAIN ONCE YOU\'RE ONLINE.',
 			'settings.syncPanel.manageUnavailable' => 'YOUR SUBSCRIPTION\'S MANAGEMENT PAGE CAN\'T BE OPENED RIGHT NOW. ONE BOUGHT ON A PHONE IS MANAGED IN THAT PHONE\'S APP STORE.',
 			'settings.syncPanel.configuration' => 'SYNC CONFIGURATION',
@@ -9459,11 +9475,11 @@ extension on TranslationsQro {
 			'settings.station.models.everywareRotor' => 'GREEN HERON EVERYWARE ROTATOR',
 			'settings.station.models.everywareSwitch' => 'GREEN HERON EVERYWARE SWITCH',
 			'settings.station.models.everywareDirectional' => 'GREEN HERON EVERYWARE DIRECTIONAL SWITCH',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.otrsp' => 'SO2R SWITCHER (OTRSP)',
 			'settings.station.models.rigSelectPro' => 'DX ENGINEERING RIGSELECT PRO',
 			'settings.station.models.ycccSo2r' => 'YCCC SO2R BOX',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.so2rduino' => 'SO2RDUINO',
 			'settings.station.models.rtlSdr' => 'RTL-SDR',
 			'settings.station.models.nesdr' => 'NOOELEC NESDR',
@@ -9973,11 +9989,11 @@ extension on TranslationsQro {
 			'settings.station.amplifierAlarms.protection' => 'PROTECTION TRIPPED',
 			'settings.station.amplifierAlarms.overdrive' => 'INPUT OVERDRIVEN',
 			'settings.station.amplifierAlarms.overheating' => 'OVERHEATING',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.amplifierAlarms.combinerFault' => 'COMBINER FAULT',
 			'settings.station.amplifierAlarms.generic' => 'TRIPPED',
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.',
 			'settings.station.transportUnavailableHere' => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.',
 			'settings.station.autoConnectHeld' => 'THIS APP STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.',
@@ -10487,11 +10503,11 @@ extension on TranslationsQro {
 			'updates.upToDate' => 'UP TO DATE',
 			'updates.checkFailed' => 'COULDN’T CHECK FOR UPDATES',
 			'updates.automaticChecks' => 'CHECK AUTOMATICALLY',
+			_ => null,
+		} ?? switch (path) {
 			'updates.automaticChecksDescription' => 'LOOK FOR NEW VERSIONS IN THE BACKGROUND, FROM THE NEXT TIME YOU START THE APP',
 			'extensionService.runtimeNotReady' => 'EXTENSION RUNTIME NOT READY.',
 			'extensionService.testFailed' => ({required Object error}) => 'TEST FAILED: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => 'CONNECTED AS ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'INVALID FIELD CONFIGURATION',
 			'extensionService.invalidValue' => 'INVALID VALUE',
@@ -11001,11 +11017,11 @@ extension on TranslationsQro {
 			'wrapped.support.badgeToo' => ({required Object year}) => 'WANT THE ${year} BADGE TOO?',
 			'wrapped.support.lastChance' => ({required Object year}) => 'THIS IS YOUR LAST CHANCE TO GET THE ${year} BADGE',
 			'wrapped.support.openSource' => 'THIS APP IS FREE AND OPEN SOURCE.',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.support.relyOnYou' => 'WE RELY ON THE SUPPORT OF USERS LIKE YOU TO KEEP THIS PROJECT GOING!',
 			'wrapped.support.sharingHelps' => 'NOT TODAY? SHARING YOUR WRAPPED HELPS TOO.',
 			'wrapped.support.become' => ({required Object year}) => 'BECOME A ${year} SUPPORTER',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.support.contributeMore' => 'CONTRIBUTE MORE',
 			'wrapped.notice.title' => 'IT\'S TIME TO REFLECT',
 			'wrapped.notice.text' => ({required Object year}) => 'ON YOUR ${year}',

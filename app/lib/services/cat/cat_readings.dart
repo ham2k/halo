@@ -214,6 +214,9 @@ extension _Readings on CatService {
     final vfoKey = _vfoKeyOf(uuid);
     final report = _asReport(vfoKeyFor(uuid), reading, merged);
     if (vfoKey == null) {
+      for (final watch in _modeWatches.values) {
+        if (identical(watch.heard, runtime.session)) watch.heard = null;
+      }
       _radio?.setVfo(
         uuid,
         freq: report.freqKHz,
@@ -236,6 +239,9 @@ extension _Readings on CatService {
     }
     if (_heldByBandPick(runtime, reading)) return;
     _followRadio(vfoKey, report, splits: splits);
+    // Heard here rather than from the VFO, which a report of the place already shown does not change.
+    // Not one a tune is holding back: the VFO takes it later, and that is the radio's first word.
+    if (reading.freqKHz != null && _radio?.unconfirmed(vfoKey).freq != true) _modeWatches[vfoKey]?.heard = runtime.session;
     _keepUnconfirmedSent(runtime, vfoKey, sent, merged);
     // Smart VFO Snap is radio1's, and measures the knob by [merged]: the radio's frequency, where
     // [report] may leave it out.

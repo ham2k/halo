@@ -168,8 +168,11 @@ the app's own radio service. API 7.
 
 - `frequencyHz`; `dial: true` says it comes from an on-screen dial turning
   rather than a typed target, and on the logging radio the app settles it as
-  it would the radio's own knob.
-- `mode`: one of `modes`.
+  it would the radio's own knob. Sent without a `mode`, a move into another
+  part of the band plan may change the mode to match, as the operator's
+  settings say.
+- `mode`: one of `modes`. Send it beside a frequency that has a mode of its
+  own, such as a spot's, even when the radio is in it already.
 - `powerWatts`: up to `maxWatts` where stated. On the logging radio it goes
   through the app's VFO, so it is the power the next contact logs.
 - `keyerSpeedWpm`: the logging radio's keyer, which clamps to its range;

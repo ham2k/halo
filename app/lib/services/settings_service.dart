@@ -1037,6 +1037,13 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
 
   Future<void> setSmartVfoSnap(bool value) => setSettingValue(radioGroup, 'smartVfoSnap', value);
 
+  /// Whether tuning into another part of the band plan changes the mode to
+  /// match (app/lib/services/cat/cat_mode_follow.dart). A typed frequency
+  /// brings its mode either way.
+  bool get modeFollowsFrequency => (settingValue(radioGroup, 'modeFollowsFrequency') as bool?) ?? true;
+
+  Future<void> setModeFollowsFrequency(bool value) => setSettingValue(radioGroup, 'modeFollowsFrequency', value);
+
   /// How the PTT key keys radio1 in a Phone mode (cat_ptt.dart). Off by
   /// default: it puts the operator's transmitter on the air.
   ///

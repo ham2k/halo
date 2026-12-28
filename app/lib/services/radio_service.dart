@@ -150,6 +150,8 @@ class RadioService extends ChangeNotifier implements VfoStore {
 
   VfoOrigin _lastOrigin = VfoOrigin.user;
   String _lastKey = 'vfoA';
+  Vfo _lastBefore = const Vfo();
+  bool _lastKeepsMode = false;
 
   /// Who made the change listeners are currently being told about. Only
   /// meaningful inside a notification.
@@ -158,6 +160,15 @@ class RadioService extends ChangeNotifier implements VfoStore {
   /// Which VFO the change listeners are currently being told about moved.
   /// Only meaningful inside a notification, like [lastVfoOrigin].
   String get lastVfoKey => _lastKey;
+
+  /// That VFO as it was before the change. Only meaningful inside a
+  /// notification, like [lastVfoOrigin].
+  Vfo get lastVfoBefore => _lastBefore;
+
+  /// Whether that change settled the mode as well: it named one, even the one
+  /// already in force, or another program or device made it. Only meaningful
+  /// inside a notification of a change the radio did not report.
+  bool get lastVfoKeepsMode => _lastKeepsMode;
 
   /// Where a relative tune of [key] (a step key, a knob) steps from: the transmit frequency while
   /// [setVfo] takes a frequency as one, the dial otherwise. Stepped from the dial while split, a
@@ -267,6 +278,8 @@ class RadioService extends ChangeNotifier implements VfoStore {
     _vfos[key] = updated;
     _lastOrigin = origin;
     _lastKey = key;
+    _lastBefore = current;
+    _lastKeepsMode = mode != null || elsewhere;
     notifyListeners();
     if (_appVfos.contains(key)) _scheduleWrite();
   }

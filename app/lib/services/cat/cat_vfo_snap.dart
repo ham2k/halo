@@ -22,6 +22,10 @@ mixin _VfoSnap {
   final _snapper = VfoSnapper();
   Timer? _snapTimer;
 
+  /// True while the VFO change being notified is [_settleSnap]'s own: to the
+  /// mode's watch, the end of the knob's move rather than a tune (cat_mode_follow.dart).
+  bool _snapping = false;
+
   /// Feeds `radio1`'s reading to the snapper and re-arms the quiet period.
   ///
   /// Phone only, and checked on every reading rather than once: a radio
@@ -102,6 +106,11 @@ mixin _VfoSnap {
     // it `radio` would leave the app showing a frequency the rig is not on.
     // The radio's own dial, settled: stated with the split it has, so it is not taken for a
     // transmit frequency asked for (RadioService.setVfo).
-    _radio?.setVfo('vfoA', freq: target, txFreq: _radio.vfoA.txFreq, elsewhere: true);
+    _snapping = true;
+    try {
+      _radio?.setVfo('vfoA', freq: target, txFreq: _radio.vfoA.txFreq, elsewhere: true);
+    } finally {
+      _snapping = false;
+    }
   }
 }

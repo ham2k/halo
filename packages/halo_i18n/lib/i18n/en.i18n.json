@@ -2045,6 +2045,11 @@
         "pill": "TX",
         "transmitting": "Transmitting"
       },
+      "modeFollowsFrequency": {
+        "title": "Mode Follows Frequency",
+        "descriptionOn": "Tuning into another part of the band plan, with the radio’s dial or on screen, changes the mode to match.",
+        "descriptionOff": "Tuning leaves the mode as it is. Typing a frequency still sets it."
+      },
       "smartVfoSnap": {
         "title": "Smart VFO Snap",
         "descriptionOn": "After you stop turning the dial, rounding the frequency to a sensible step. Voice modes only.",

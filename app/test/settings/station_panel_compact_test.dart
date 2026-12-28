@@ -649,7 +649,8 @@ void main() {
     await tester.tap(find.text('2 transceivers'));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(MdiIcons.powerPlugOff), findsOneWidget, reason: 'the current row only');
+    // Wherever the page is scrolled to: opening the inventory can take the current row off screen.
+    expect(find.byIcon(MdiIcons.powerPlugOff, skipOffstage: false), findsOneWidget, reason: 'the current row only');
   });
 
   testWidgets('Power field persists to the VFO on submit', (tester) async {

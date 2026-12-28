@@ -921,6 +921,14 @@ class RadioSettingsGroup extends SettingsGroup {
           ),
         ],
         _toggle(
+          key: 'modeFollowsFrequency',
+          label: s.modeFollowsFrequency.title,
+          icon: 'swap-horizontal',
+          description: settings.modeFollowsFrequency ? s.modeFollowsFrequency.descriptionOn : s.modeFollowsFrequency.descriptionOff,
+          value: settings.modeFollowsFrequency,
+          target: 'current-radio',
+        ),
+        _toggle(
           key: 'avoidZeroBeat',
           aliases: const ['zeroBeat'],
           label: s.avoidZeroBeat.title,

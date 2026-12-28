@@ -109,6 +109,7 @@ part 'cat_node_runtime.dart';
 part 'cat_radio_controls.dart';
 part 'cat_discovery.dart';
 part 'cat_vfo_snap.dart';
+part 'cat_mode_follow.dart';
 part 'cat_connection.dart';
 part 'cat_readings.dart';
 part 'cat_node_vfos.dart';
@@ -264,7 +265,7 @@ String uniqueEquipmentName(String base, Iterable<String> taken) {
 }
 
 class CatService extends ChangeNotifier
-    with _NodeVfos, _RadioControls, _Discovery, _VfoSnap, _PeerOffers, _KeyingSurface, _So2r, _So2rAudio, _Positions, _Capabilities, _Gps
+    with _NodeVfos, _RadioControls, _Discovery, _VfoSnap, _PeerOffers, _KeyingSurface, _So2r, _ModeFollow, _So2rAudio, _Positions, _Capabilities, _Gps
     implements PeerStationRadios, KeyingStation {
   @override
   final SettingsService _settings;
@@ -392,14 +393,14 @@ class CatService extends ChangeNotifier
   /// reading path.
   void Function(EquipmentNode node)? onRadioProven;
 
-  /// DEVLOGCAT's recorder (cat_traffic_log.dart), handed every byte each way
-  /// and the moments that explain them. Owned by HaLoServices, which starts
-  /// and stops it; null in a service built without one.
+  /// DEVLOGCAT's recorder (cat_traffic_log.dart), handed every byte each way and the moments that
+  /// explain them. Owned by HaLoServices, which starts and stops it; null in a service built without one.
+  @override
   CatTrafficLog? trafficLog;
 
-  /// How the log names a node: its pairing, which says what protocol the
-  /// bytes on that line are in, and the head of its uuid, which tells two
-  /// radios of the same model apart.
+  /// How the log names a node: its pairing, which says what protocol the bytes on that line are in,
+  /// and the head of its uuid, which tells two radios of the same model apart.
+  @override
   String _logLabel(String uuid) => '${_nodes[uuid]?.typeKey ?? 'node'}#${uuid.length > 4 ? uuid.substring(0, 4) : uuid}';
 
   /// Nodes [onRadioProven] has fired for this session, so a reconnect does
@@ -439,6 +440,7 @@ class CatService extends ChangeNotifier
     _lastSeenVfoPower = _radio?.vfoA.power;
     _radio?.addListener(_onVfoChanged);
     _startSo2r();
+    _startModeFollow();
     addListener(_scheduleFlexFollows);
     addListener(_antennaChangesHeard);
     _ptt.held.addListener(_restartSilentDrops);
@@ -819,11 +821,7 @@ class CatService extends ChangeNotifier
 
   /// Whether the radio driving `vfoA` is keyed RIGHT NOW: it says so, or the app
   /// holds its PTT key — unconfirmed, or the radio gone stale (RF in its CAT cable).
-  ///
-  /// False when nothing knows — a driver that cannot read TX state never
-  /// reports one, and both callers want "go ahead unless the radio has said
-  /// otherwise" — a shack whose rigs cannot answer must keep working exactly
-  /// as it did before there was any telemetry at all.
+  /// False when nothing knows, as with a driver that cannot read TX state.
   @override
   bool get radio1IsTransmitting => _nodeTransmitting(_localRadio1);
 
@@ -1255,6 +1253,7 @@ class CatService extends ChangeNotifier
     if (radio == null) return;
     if (radio.lastVfoOrigin == VfoOrigin.radio) _sentFollowsRelease(radio, radio.lastVfoKey);
     _setVfoMoved(radio, radio.lastVfoKey);
+    _noteModeMove(radio, snapped: _snapping);
     if (radio.lastVfoKey case final key when key != 'vfoA' && key != 'vfoB') return _onNodeVfoChanged(radio, key);
     // Ahead of the echo check below: the radio's own knob moving off the CQ
     // frequency ends a repeat as surely as a frequency typed in the app. But
@@ -1458,6 +1457,7 @@ class CatService extends ChangeNotifier
     _idleRetryTimer = null;
     _handBackFlexFollows();
     _cancelSnap(null);
+    _stopModeFollow();
     stopDiscovery();
     for (final runtime in _runtimes.values) {
       runtime.cancel?.cancel();

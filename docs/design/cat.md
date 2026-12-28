@@ -1253,7 +1253,8 @@ writer of the VFO goes through: a tapped spot, the `setVfo` command, the mode pi
 already stored is still a derived value, so **moving band re-derives it** unless the write states a
 mode of its own: a band pick carries no mode at all, and carrying USB from 20 m onto 40 m would log
 and transmit the wrong sideband. A mode named in the write is taken as stated — an operator
-deliberately on the far sideband keeps it, and a rig reporting its own mode is never second-guessed. `SSB` is what
+deliberately on the far sideband keeps it, and a sideband the rig reports is never second-guessed (its mode may be, where the operator
+tunes into another part of the band: § The mode follows the frequency). `SSB` is what
 those say; it is not a mode a radio can be put in, and it is not what an operator on 40 m is running,
 so the panel, the logged QSO and the rig all name the same sideband. Resolving it only at the CAT
 boundary left a shack with no radio attached resolving nothing at all, and logging "SSB" for a spot
@@ -1877,6 +1878,51 @@ and this runs on every spot tap.
 Smart VFO Snap does not undo it: the snapper only reacts to readings from the radio, app writes
 arrive as `VfoOrigin.user` and rebase it, and its smallest-move rule leaves anything under 200 Hz
 where it is regardless.
+
+### The mode follows the frequency
+
+A typed frequency has always brought the band plan's mode with it (`modeForFrequency`), at once and
+wherever it lands. Every other tune names only a frequency — the radio's own knob, a click or drag on
+a scope, a step key, a MIDI knob, an extension's dial — and **Mode Follows Frequency** (Radio
+settings, on by default) gives those the same answer more carefully. `modeToFollow` in
+`app/lib/services/cat/cat_mode_follow.dart` is the rule; `_noteModeMove`, in the same file, is when
+it is asked.
+
+- **Only a move into another segment.** The mode the band plan gives where the VFO last rested is
+  compared with the one it gives where it settles. Within a segment the operator's choice stands: CW
+  at 14.250 survives a nudge of the dial, which guessing at every move would undo.
+- **Only once settled**: a second for a knob or an on-screen dial, plus a polled radio's interval as
+  for Smart VFO Snap, so a sweep does not pick up FT8 on its way past 14.074; 300 ms for a click or a
+  step key, which has arrived but may be one of several.
+- **A mode named is an answer.** A write that states its mode, even the one already in force, leaves
+  nothing to follow: a tapped spot, the logging panel, the mode picker. So does a mode that changed
+  during the move, by the radio or the operator, and a tune from another program or a paired device.
+- **Never while split**: the listening side crossing a segment says nothing of the mode the
+  transmitting side is in. A driver that cannot read a split cannot say so. What the app can tell is
+  that its radio went to the transmit frequency for an over and came back, which is no move.
+- **Never on the air**, then or after: a move the radio transmits during is dropped, however short the
+  over, since the contact began in that mode. A driver that cannot read the transmit state is only
+  known to be on the air while the app keys it.
+- **A radio is not told what it just said.** Its first report of a frequency on connecting, or on
+  becoming the radio of a VFO, is where it is and not a move, and a move is dropped if another radio
+  drives the VFO by the time it settles.
+- **Only with the operator's region known**, which it is once an operation has been opened: the
+  worldwide plan puts phone where some may not transmit it.
+- **Tuned from the app, the frequency is sent again after the mode**, for a radio that shifts it as the
+  mode changes. A shift of up to 1.5 kHz that the radio reports in the minute after is not taken for a
+  move, or one across a segment's edge would change the mode back and forth for good.
+
+Two moves only the radio reported keep its mode, since a knob looks the same as a memory or another
+program's tune. One is **to another band**, which radios recall with a mode of their own. The other is
+**in a data mode**: WSJT-X going from FT8 to WSPR on 14.0956 lands in the CW segment, and must not
+find its radio in CW. The exception is a data mode this put the radio in within the last minute, or
+an operator who paused on 14.074 would be in FT8 for the rest of the band. After that minute they
+have gone to work there, maybe with a program the app cannot see.
+
+Smart VFO Snap's write is the end of the knob's move, not a tune of its own: the move goes on being
+the radio's, and settles as it would have.
+
+It covers `vfoA` and `vfoB`; a radio no logging set works keeps the mode it is put in.
 
 ## Picking a band
 

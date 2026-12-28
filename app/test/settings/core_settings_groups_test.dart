@@ -253,7 +253,7 @@ void main() {
 
     /// Everything except the feature toggles — i.e. the values that must
     /// stay out of the way until someone goes looking for them.
-    const toggles = {'pttKeyMode', 'smartVfoSnap', 'avoidZeroBeat'};
+    const toggles = {'pttKeyMode', 'smartVfoSnap', 'modeFollowsFrequency', 'avoidZeroBeat'};
 
     /// The CW messages live in this group too, but under their own dialog
     /// (`cw-messages`) — they are not tuning knobs. Kept out of the knob

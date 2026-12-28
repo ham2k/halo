@@ -11,6 +11,7 @@ upcoming:
     - "New RIT and XIT controls on the Radio panel, keys and MIDI (tell us how your radio behaves)"
     - "New: Elecraft KPA500 and KPA1500 amplifiers (untested on hardware, tell us how yours does)"
     - "New: Settings › Developer runs a hand-written extension from a linked folder"
+    - "New: tuning by dial or on screen changes the mode to match the band plan"
 
 "203":
   changes:

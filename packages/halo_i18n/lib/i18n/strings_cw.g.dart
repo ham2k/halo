@@ -3090,6 +3090,7 @@ class _Translations$settings$radio$cw extends Translations$settings$radio$en {
 	@override String get moreSettings => '—— ——— ·—· · / ··· — ·— — ·· ——— —· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —· / ··· · — — ·· —· ——· ···';
 	@override late final _Translations$settings$radio$units$cw units = _Translations$settings$radio$units$cw._(_root);
 	@override late final _Translations$settings$radio$pttKey$cw pttKey = _Translations$settings$radio$pttKey$cw._(_root);
+	@override late final _Translations$settings$radio$modeFollowsFrequency$cw modeFollowsFrequency = _Translations$settings$radio$modeFollowsFrequency$cw._(_root);
 	@override late final _Translations$settings$radio$smartVfoSnap$cw smartVfoSnap = _Translations$settings$radio$smartVfoSnap$cw._(_root);
 	@override late final _Translations$settings$radio$snapDebounce$cw snapDebounce = _Translations$settings$radio$snapDebounce$cw._(_root);
 	@override late final _Translations$settings$radio$snapLongMove$cw snapLongMove = _Translations$settings$radio$snapLongMove$cw._(_root);
@@ -6071,6 +6072,18 @@ class _Translations$settings$radio$pttKey$cw extends Translations$settings$radio
 	@override String get transmitting => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·';
 }
 
+// Path: settings.radio.modeFollowsFrequency
+class _Translations$settings$radio$modeFollowsFrequency$cw extends Translations$settings$radio$modeFollowsFrequency$en {
+	_Translations$settings$radio$modeFollowsFrequency$cw._(TranslationsCw root) : this._root = root, super.internal(root);
+
+	final TranslationsCw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '—— ——— —·· · / ··—· ——— ·—·· ·—·· ——— ·—— ··· / ··—· ·—· · ——·— ··— · —· —·—· —·——';
+	@override String get descriptionOn => '— ··— —· ·· —· ——· / ·· —· — ——— / ·— —· ——— — ···· · ·—· / ·——· ·— ·—· — / ——— ··—· / — ···· · / —··· ·— —· —·· / ·——· ·—·· ·— —· ——··—— / ·—— ·· — ···· / — ···· · / ·—· ·— —·· ·· ——— ’ ··· / —·· ·· ·— ·—·· / ——— ·—· / ——— —· / ··· —·—· ·—· · · —· ——··—— / —·—· ···· ·— —· ——· · ··· / — ···· · / —— ——— —·· · / — ——— / —— ·— — —·—· ···· ·—·—·—';
+	@override String get descriptionOff => '— ··— —· ·· —· ——· / ·—·· · ·— ···— · ··· / — ···· · / —— ——— —·· · / ·— ··· / ·· — / ·· ··· ·—·—·— / — —·—— ·——· ·· —· ——· / ·— / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ··· — ·· ·—·· ·—·· / ··· · — ··· / ·· — ·—·—·—';
+}
+
 // Path: settings.radio.smartVfoSnap
 class _Translations$settings$radio$smartVfoSnap$cw extends Translations$settings$radio$smartVfoSnap$en {
 	_Translations$settings$radio$smartVfoSnap$cw._(TranslationsCw root) : this._root = root, super.internal(root);
@@ -8554,6 +8567,9 @@ extension on TranslationsCw {
 			'settings.radio.pttKey.key' => '·——· — — / —·— · —·——',
 			'settings.radio.pttKey.pill' => '— —··—',
 			'settings.radio.pttKey.transmitting' => '— ·—· ·— —· ··· —— ·· — — ·· —· ——·',
+			'settings.radio.modeFollowsFrequency.title' => '—— ——— —·· · / ··—· ——— ·—·· ·—·· ——— ·—— ··· / ··—· ·—· · ——·— ··— · —· —·—· —·——',
+			'settings.radio.modeFollowsFrequency.descriptionOn' => '— ··— —· ·· —· ——· / ·· —· — ——— / ·— —· ——— — ···· · ·—· / ·——· ·— ·—· — / ——— ··—· / — ···· · / —··· ·— —· —·· / ·——· ·—·· ·— —· ——··—— / ·—— ·· — ···· / — ···· · / ·—· ·— —·· ·· ——— ’ ··· / —·· ·· ·— ·—·· / ——— ·—· / ——— —· / ··· —·—· ·—· · · —· ——··—— / —·—· ···· ·— —· ——· · ··· / — ···· · / —— ——— —·· · / — ——— / —— ·— — —·—· ···· ·—·—·—',
+			'settings.radio.modeFollowsFrequency.descriptionOff' => '— ··— —· ·· —· ——· / ·—·· · ·— ···— · ··· / — ···· · / —— ——— —·· · / ·— ··· / ·· — / ·· ··· ·—·—·— / — —·—— ·——· ·· —· ——· / ·— / ··—· ·—· · ——·— ··— · —· —·—· —·—— / ··· — ·· ·—·· ·—·· / ··· · — ··· / ·· — ·—·—·—',
 			'settings.radio.smartVfoSnap.title' => '··· —— ·— ·—· — / ···— ··—· ——— / ··· —· ·— ·——·',
 			'settings.radio.smartVfoSnap.descriptionOn' => '·— ··—· — · ·—· / —·—— ——— ··— / ··· — ——— ·——· / — ··— ·—· —· ·· —· ——· / — ···· · / —·· ·· ·— ·—·· ——··—— / ·—· ——— ··— —· —·· ·· —· ——· / — ···· · / ··—· ·—· · ——·— ··— · —· —·—· —·—— / — ——— / ·— / ··· · —· ··· ·· —··· ·—·· · / ··· — · ·——· ·—·—·— / ···— ——— ·· —·—· · / —— ——— —·· · ··· / ——— —· ·—·· —·—— ·—·—·—',
 			'settings.radio.smartVfoSnap.descriptionOff' => '··· — ·— —·—— ·· —· ——· / · —··— ·— —·—· — ·—·· —·—— / ·—— ···· · ·—· · / —·—— ——— ··— / — ··— —· · —·· / ·· — ·—·—·—',
@@ -8945,11 +8961,11 @@ extension on TranslationsCw {
 			'settings.syncPanel.subscribe' => '··· ··— —··· ··· —·—· ·—· ·· —··· ·',
 			'settings.syncPanel.subscribeDescription' => '— ···· · / ··—· ·—· · · / ·——· ·—·· ·— —· / ··· —·—— —· —·—· ··· / —·—— ——— ··— ·—· / ·—·· ·— ··· — / ——··· / —·· ·— —·—— ··· / —··· · — ·—— · · —· / — ·—— ——— / —·· · ···— ·· —·—· · ··· / ·— — / ·—·· ·· —— ·· — · —·· / ··· ·——· · · —·· ·—·—·— / ·— / ··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —· / ··· —·—— —· —·—· ··· / ·— ·—·· ·—·· / —·—— ——— ··— ·—· / ——— ·——· · ·—· ·— — ·· ——— —· ··· / ·— —·—· ·—· ——— ··· ··· / ·— ·—·· ·—·· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· / ·— — / ··—· ··— ·—·· ·—·· / ··· ·——· · · —·· ·—·—·—',
 			'settings.syncPanel.subscribed' => '··· ··— —··· ··· —·—· ·—· ·· —··· · —··',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.subscribedDescription' => '— ···· ·— —· —·— / —·—— ——— ··— / ··—· ——— ·—· / ··· ··— —··· ··· —·—· ·—· ·· —··· ·· —· ——· —·—·—— / · ···— · ·—· —·—— — ···· ·· —· ——· / ··· —·—— —· —·—· ··· / ·— — / ··—· ··— ·—·· ·—·· / ··· ·——· · · —·· / —··· · — ·—— · · —· / ·— ·—·· ·—·· / —·—— ——— ··— ·—· / —·· · ···— ·· —·—· · ··· ·—·—·— / — ·— ·——· / — ——— / —— ·— —· ·— ——· · ·—·—·—',
 			'settings.syncPanel.purchasePending' => '··—· ·· —· ·· ··· ···· / — ···· · / ·——· ··— ·—· —·—· ···· ·— ··· · / ·· —· / —·—— ——— ··— ·—· / —··· ·—· ——— ·—— ··· · ·—· ·—·—·— / ·· — / ·—— ·· ·—·· ·—·· / ··· ···· ——— ·—— / ··— ·——· / ···· · ·—· · / ——— —· —·—· · / ·· — ·————· ··· / —·· ——— —· · ·—·—·—',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => '— ···· · / ··· —·—— —· —·—· / ··· · ·—· ···— · ·—· / —·· ·· —·· / —· ——— — / ·— —·—· —·—· · ·——· — / — ···· · / ··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —· ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.purchaseUnavailable' => '·——· ··— ·—· —·—· ···· ·— ··· · ··· / ——· ——— / — ——— / —·—— ——— ··— ·—· / ··· —·—— —· —·—· / ·— —·—· —·—· ——— ··— —· — ——··—— / ·— —· —·· / ·· — / —·—· ——— ··— ·—·· —·· —· ·————· — / —··· · / ·—· · ·— —·—· ···· · —·· ·—·—·— / — ·—· —·—— / ·— ——· ·— ·· —· / ——— —· —·—· · / —·—— ——— ··— ·————· ·—· · / ——— —· ·—·· ·· —· · ·—·—·—',
 			'settings.syncPanel.manageUnavailable' => '—·—— ——— ··— ·—· / ··· ··— —··· ··· —·—· ·—· ·· ·——· — ·· ——— —· ·————· ··· / —— ·— —· ·— ——· · —— · —· — / ·——· ·— ——· · / —·—· ·— —· ·————· — / —··· · / ——— ·——· · —· · —·· / ·—· ·· ——· ···· — / —· ——— ·—— ·—·—·— / ——— —· · / —··· ——— ··— ——· ···· — / ——— —· / ·— / ·——· ···· ——— —· · / ·· ··· / —— ·— —· ·— ——· · —·· / ·· —· / — ···· ·— — / ·——· ···· ——— —· · ·————· ··· / ·— ·——· ·——· / ··· — ——— ·—· · ·—·—·—',
 			'settings.syncPanel.configuration' => '··· —·—— —· —·—· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —·',
@@ -9459,11 +9475,11 @@ extension on TranslationsCw {
 			'settings.station.models.everywareRotor' => '——· ·—· · · —· / ···· · ·—· ——— —· / · ···— · ·—· —·—— ·—— ·— ·—· · / ·—· ——— — ·— — ——— ·—·',
 			'settings.station.models.everywareSwitch' => '——· ·—· · · —· / ···· · ·—· ——— —· / · ···— · ·—· —·—— ·—— ·— ·—· · / ··· ·—— ·· — —·—· ····',
 			'settings.station.models.everywareDirectional' => '——· ·—· · · —· / ···· · ·—· ——— —· / · ···— · ·—· —·—— ·—— ·— ·—· · / —·· ·· ·—· · —·—· — ·· ——— —· ·— ·—·· / ··· ·—— ·· — —·—· ····',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.otrsp' => '··· ——— ··——— ·—· / ··· ·—— ·· — —·—· ···· · ·—· / —·——· ——— — ·—· ··· ·——· —·——·—',
 			'settings.station.models.rigSelectPro' => '—·· —··— / · —· ——· ·· —· · · ·—· ·· —· ——· / ·—· ·· ——· ··· · ·—·· · —·—· — / ·——· ·—· ———',
 			'settings.station.models.ycccSo2r' => '—·—— —·—· —·—· —·—· / ··· ——— ··——— ·—· / —··· ——— —··—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.so2rduino' => '··· ——— ··——— ·—· —·· ··— ·· —· ———',
 			'settings.station.models.rtlSdr' => '·—· — ·—·· —····— ··· —·· ·—·',
 			'settings.station.models.nesdr' => '—· ——— ——— · ·—·· · —·—· / —· · ··· —·· ·—·',
@@ -9973,11 +9989,11 @@ extension on TranslationsCw {
 			'settings.station.amplifierAlarms.protection' => '·——· ·—· ——— — · —·—· — ·· ——— —· / — ·—· ·· ·——· ·——· · —··',
 			'settings.station.amplifierAlarms.overdrive' => '·· —· ·——· ··— — / ——— ···— · ·—· —·· ·—· ·· ···— · —·',
 			'settings.station.amplifierAlarms.overheating' => '——— ···— · ·—· ···· · ·— — ·· —· ——·',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.amplifierAlarms.combinerFault' => '—·—· ——— —— —··· ·· —· · ·—· / ··—· ·— ··— ·—·· —',
 			'settings.station.amplifierAlarms.generic' => '— ·—· ·· ·——· ·——· · —··',
 			'settings.station.configUnreadable' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·— ···— · —·· / ··· · — — ·· —· ——· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· ·—·—·— / ——— ·——· · —· / ·· — ··· / ··· · — — ·· —· ——· ··· / ·— —· —·· / · —· — · ·—· / — ···· · —— / ·— ——· ·— ·· —· ——··—— / ——— ·—· / ·—· · —— ——— ···— · / ·· — / ·— —· —·· / ·— —·· —·· / ·· — / —··· ·— —·—· —·— ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.serialUnavailableHere' => '··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·— ·—· · —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / ·· ·——· ···· ——— —· · / ——— ·—· / ·· ·——· ·— —·· ·—·—·— / —·—· ——— —· —· · —·—· — / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ——— ···— · ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ——— ·—· / — ···· · / —· · — ·—— ——— ·—· —·— ·—·—·—',
 			'settings.station.transportUnavailableHere' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· ··· —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·—',
 			'settings.station.autoConnectHeld' => '— ···· ·· ··· / ·— ·——· ·——· / ··· — ——— ·——· ·——· · —·· / ·—· · ··· ·——· ——— —· —·· ·· —· ——· / — ···· · / ·—·· ·— ··· — / — ·· —— · / ·· — / —·—· ——— —· —· · —·—· — · —·· / — ——— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ——··—— / ··· ——— / ·· — / —·· ·· —·· / —· ——— — / —·—· ——— —· —· · —·—· — / ——— —· / ·· — ··· / ——— ·—— —· / — ···· ·· ··· / — ·· —— · ·—·—·— / ·——· ·—· · ··· ··· / —·—· ——— —· —· · —·—· — / — ——— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
@@ -10487,11 +10503,11 @@ extension on TranslationsCw {
 			'updates.upToDate' => '··— ·——· / — ——— / —·· ·— — ·',
 			'updates.checkFailed' => '—·—· ——— ··— ·—·· —·· —· ’ — / —·—· ···· · —·—· —·— / ··—· ——— ·—· / ··— ·——· —·· ·— — · ···',
 			'updates.automaticChecks' => '—·—· ···· · —·—· —·— / ·— ··— — ——— —— ·— — ·· —·—· ·— ·—·· ·—·· —·——',
+			_ => null,
+		} ?? switch (path) {
 			'updates.automaticChecksDescription' => '·—·· ——— ——— —·— / ··—· ——— ·—· / —· · ·—— / ···— · ·—· ··· ·· ——— —· ··· / ·· —· / — ···· · / —··· ·— —·—· —·— ——· ·—· ——— ··— —· —·· ——··—— / ··—· ·—· ——— —— / — ···· · / —· · —··— — / — ·· —— · / —·—— ——— ··— / ··· — ·— ·—· — / — ···· · / ·— ·——· ·——·',
 			'extensionService.runtimeNotReady' => '· —··— — · —· ··· ·· ——— —· / ·—· ··— —· — ·· —— · / —· ——— — / ·—· · ·— —·· —·—— ·—·—·—',
 			'extensionService.testFailed' => ({required Object error}) => '— · ··· — / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.connectedAs' => ({required Object identity}) => '—·—· ——— —· —· · —·—· — · —·· / ·— ··· / ${identity}',
 			'extensionService.invalidFieldConfiguration' => '·· —· ···— ·— ·—·· ·· —·· / ··—· ·· · ·—·· —·· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —·',
 			'extensionService.invalidValue' => '·· —· ···— ·— ·—·· ·· —·· / ···— ·— ·—·· ··— ·',
@@ -11001,11 +11017,11 @@ extension on TranslationsCw {
 			'wrapped.support.badgeToo' => ({required Object year}) => '·—— ·— —· — / — ···· · / ${year} / —··· ·— —·· ——· · / — ——— ——— ··——··',
 			'wrapped.support.lastChance' => ({required Object year}) => '— ···· ·· ··· / ·· ··· / —·—— ——— ··— ·—· / ·—·· ·— ··· — / —·—· ···· ·— —· —·—· · / — ——— / ——· · — / — ···· · / ${year} / —··· ·— —·· ——· ·',
 			'wrapped.support.openSource' => '— ···· ·· ··· / ·— ·——· ·——· / ·· ··· / ··—· ·—· · · / ·— —· —·· / ——— ·——· · —· / ··· ——— ··— ·—· —·—· · ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.support.relyOnYou' => '·—— · / ·—· · ·—·· —·—— / ——— —· / — ···· · / ··· ··— ·——· ·——· ——— ·—· — / ——— ··—· / ··— ··· · ·—· ··· / ·—·· ·· —·— · / —·—— ——— ··— / — ——— / —·— · · ·——· / — ···· ·· ··· / ·——· ·—· ——— ·——— · —·—· — / ——· ——— ·· —· ——· —·—·——',
 			'wrapped.support.sharingHelps' => '—· ——— — / — ——— —·· ·— —·—— ··——·· / ··· ···· ·— ·—· ·· —· ——· / —·—— ——— ··— ·—· / ·—— ·—· ·— ·——· ·——· · —·· / ···· · ·—·· ·——· ··· / — ——— ——— ·—·—·—',
 			'wrapped.support.become' => ({required Object year}) => '—··· · —·—· ——— —— · / ·— / ${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—·',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.support.contributeMore' => '—·—· ——— —· — ·—· ·· —··· ··— — · / —— ——— ·—· ·',
 			'wrapped.notice.title' => '·· — ·————· ··· / — ·· —— · / — ——— / ·—· · ··—· ·—·· · —·—· —',
 			'wrapped.notice.text' => ({required Object year}) => '——— —· / —·—— ——— ··— ·—· / ${year}',
