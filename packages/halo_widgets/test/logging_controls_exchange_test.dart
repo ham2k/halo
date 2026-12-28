@@ -149,18 +149,17 @@ void main() {
     // An activity's last chance to project data it owns into generic QSON
     // fields. It has to run on EVERY save path — a QSO decorated only when
     // logged one way would export differently depending on how it was typed.
-    Widget hostWith(Future<Map<String, dynamic>> Function(Map<String, dynamic>, Map<String, dynamic>) decorate, {Qso? editing, List<Qso> log = const []}) =>
-        MaterialApp(
-          home: Scaffold(
-            body: LoggingControls(
-              log: LogHooks(operation: operation, qsos: log, qsosRepository: qsos, decorateQsoBeforeSave: decorate),
-              session: LoggingSession(editingQso: editing),
-              radio: baseRadio(),
-            ),
-          ),
-        );
+    Widget hostWith(QsoSaveDecorator decorate, {Qso? editing, List<Qso> log = const []}) => MaterialApp(
+      home: Scaffold(
+        body: LoggingControls(
+          log: LogHooks(operation: operation, qsos: log, qsosRepository: qsos, decorateQsoBeforeSave: decorate),
+          session: LoggingSession(editingQso: editing),
+          radio: baseRadio(),
+        ),
+      ),
+    );
 
-    Future<Map<String, dynamic>> addExchange(Map<String, dynamic> qso, Map<String, dynamic> _) async => {
+    Future<Map<String, dynamic>> addExchange(Map<String, dynamic> qso, Map<String, dynamic> _, {required bool fromEntry}) async => {
       ...qso,
       'their': {...(qso['their'] as Map?)?.cast<String, dynamic>() ?? {}, 'exchange': 'ZN5'},
     };
@@ -204,6 +203,39 @@ void main() {
       expect(logged.single.theirExchange, 'ZN5');
     });
 
+    // The trap: the added call's copy has no uuid either, so taken for a new contact it has its
+    // power, already an amplifier's output, amplified again.
+    testWidgets('a call added to an edited contact is not a new contact from the entry', (tester) async {
+      final seen = <(String?, bool)>[];
+      Future<Map<String, dynamic>> record(Map<String, dynamic> qso, Map<String, dynamic> _, {required bool fromEntry}) async {
+        seen.add(((qso['their'] as Map?)?['call'] as String?, fromEntry));
+        return qso;
+      }
+
+      final existing = await qsos.add(operation.uuid, {
+        'their': {'call': 'W1AW'},
+        'band': '20m',
+        'mode': 'CW',
+        'power': 300,
+      });
+      await tester.pumpWidget(hostWith(record, editing: existing));
+      await tester.pump();
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'W1AW,K1ABC');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await waitForQsos(tester, 2);
+      expect(seen, [('W1AW', false), ('K1ABC', false)]);
+
+      seen.clear();
+      await tester.pumpWidget(hostWith(record));
+      await tester.pump();
+      await tester.enterText(find.widgetWithText(TextField, 'Their call'), 'N1XYZ');
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await waitForQsos(tester, 3);
+      expect(seen, [('N1XYZ', true)]);
+    });
+
     testWidgets('the hook is handed the operation that was true when the contact was made', (tester) async {
       // A rover changes county at a `break`; a hook that projects "our county"
       // onto a contact has to see the segment the contact falls in, or an
@@ -234,7 +266,7 @@ void main() {
         'startAtMillis': 1000,
       });
       final seen = <String?>[];
-      Future<Map<String, dynamic>> record(Map<String, dynamic> qso, Map<String, dynamic> op) async {
+      Future<Map<String, dynamic>> record(Map<String, dynamic> qso, Map<String, dynamic> op, {required bool fromEntry}) async {
         final refs = (op['refs'] as List?) ?? const [];
         seen.add(refs.isEmpty ? null : (refs.first as Map)['location'] as String?);
         return qso;

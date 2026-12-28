@@ -420,7 +420,7 @@ void main() {
     await tester.pumpWidget(
       host(
         log: baseLog().copyWith(
-          decorateQsoBeforeSave: (data, _) async {
+          decorateQsoBeforeSave: (data, _, {required fromEntry}) async {
             await Future<void>.delayed(const Duration(milliseconds: 60));
             return data;
           },

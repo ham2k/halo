@@ -129,10 +129,11 @@ class CurrentTransceiverTile extends StatelessWidget {
         transportType: transportType,
         details: connection,
         unconfigured: unconfigured,
-        link: deviceLinkOf(state),
+        link: deviceLinkOf(state, category: category),
         status: deviceStatusLine(
           context,
           state,
+          category: category,
           reading: switch (reading) {
             final reading? => Text(
               reading,
@@ -247,12 +248,13 @@ class TransceiverRow extends StatelessWidget {
       transportIcon: connectionIcon,
       details: connection,
       unconfigured: unconfigured,
-      link: unavailable ? DeviceLink.failed : deviceLinkOf(live),
+      link: unavailable ? DeviceLink.failed : deviceLinkOf(live, category: category),
       status: live == null
           ? null
           : deviceStatusLine(
               context,
               live,
+              category: category,
               reading: category == kCategoryTransceiver
                   ? RadioReading(state: live)
                   : switch (deviceReadingText(context, category, live)) {
@@ -460,10 +462,11 @@ class EquipmentTile extends StatelessWidget {
       details: resolvedType.describeTarget(node.config),
       detailsAreAddress: true,
       unconfigured: unconfigured,
-      link: deviceLinkOf(state),
+      link: deviceLinkOf(state, category: resolvedType.category),
       status: deviceStatusLine(
         context,
         state,
+        category: resolvedType.category,
         reading: resolvedType.category == kCategoryTransceiver
             ? RadioReading(state: state)
             : switch (deviceReadingText(context, resolvedType.category, state, so2rAudio: so2rAudio)) {

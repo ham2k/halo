@@ -3939,7 +3939,6 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Ha de ser de 0 a 180';
 	@override String get rotatorTurn => 'Gira';
 	@override String get rotatorStop => 'Atura';
-	@override String get amplifierDisconnected => 'Desconnectat';
 	@override String get amplifierOperate => 'Operant';
 	@override String get amplifierStandby => 'En espera';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3952,21 +3951,6 @@ class _Translations$settings$station$ca extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarma: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Apagat, o no respon';
-	@override String get amplifierWaiting => 'Esperant que l\'amplificador informi…';
-	@override String get amplifierHeldOn => 'Aquest ordinador el manté encès. Mentre duri, el seu propi interruptor no el pot apagar: utilitza Apaga.';
-	@override String get amplifierKeyOperate => 'Operar';
-	@override String get amplifierKeyStandby => 'Espera';
-	@override String get amplifierKeyTune => 'Sintonitza';
-	@override String get amplifierKeyAntenna => 'Antena';
-	@override String get amplifierKeyInput => 'Entrada';
-	@override String get amplifierKeyLevel => 'Nivell de potència';
-	@override String get amplifierKeyBandDown => 'Banda avall';
-	@override String get amplifierKeyBandUp => 'Banda amunt';
-	@override String get amplifierPowerOn => 'Encén';
-	@override String get amplifierPowerOff => 'Apaga';
-	@override String get amplifierPowerUnsupported => 'Aquesta connexió no pot encendre l\'amplificador. Cal la línia DTR del port propi de l\'amplificador, en un ordinador.';
-	@override String get amplifierPowerFailed => 'El port no ha canviat la seva línia DTR.';
-	@override String get amplifierPowerDisconnected => 'Sense connexió, així que no s\'ha enviat res a l\'amplificador.';
 	@override late final _Translations$settings$station$amplifierWarnings$ca amplifierWarnings = _Translations$settings$station$amplifierWarnings$ca._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$ca amplifierAlarms = _Translations$settings$station$amplifierAlarms$ca._(_root);
 	@override String get configUnreadable => 'No s\'ha pogut llegir la configuració desada d\'aquesta ràdio. Obre\'n la configuració i torna-la a introduir, o elimina-la i torna-la a afegir.';
@@ -9302,7 +9286,6 @@ extension on TranslationsCa {
 			'settings.station.rotatorElevationInvalid' => 'Ha de ser de 0 a 180',
 			'settings.station.rotatorTurn' => 'Gira',
 			'settings.station.rotatorStop' => 'Atura',
-			'settings.station.amplifierDisconnected' => 'Desconnectat',
 			'settings.station.amplifierOperate' => 'Operant',
 			'settings.station.amplifierStandby' => 'En espera',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9315,21 +9298,6 @@ extension on TranslationsCa {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarma: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Apagat, o no respon',
-			'settings.station.amplifierWaiting' => 'Esperant que l\'amplificador informi…',
-			'settings.station.amplifierHeldOn' => 'Aquest ordinador el manté encès. Mentre duri, el seu propi interruptor no el pot apagar: utilitza Apaga.',
-			'settings.station.amplifierKeyOperate' => 'Operar',
-			'settings.station.amplifierKeyStandby' => 'Espera',
-			'settings.station.amplifierKeyTune' => 'Sintonitza',
-			'settings.station.amplifierKeyAntenna' => 'Antena',
-			'settings.station.amplifierKeyInput' => 'Entrada',
-			'settings.station.amplifierKeyLevel' => 'Nivell de potència',
-			'settings.station.amplifierKeyBandDown' => 'Banda avall',
-			'settings.station.amplifierKeyBandUp' => 'Banda amunt',
-			'settings.station.amplifierPowerOn' => 'Encén',
-			'settings.station.amplifierPowerOff' => 'Apaga',
-			'settings.station.amplifierPowerUnsupported' => 'Aquesta connexió no pot encendre l\'amplificador. Cal la línia DTR del port propi de l\'amplificador, en un ordinador.',
-			'settings.station.amplifierPowerFailed' => 'El port no ha canviat la seva línia DTR.',
-			'settings.station.amplifierPowerDisconnected' => 'Sense connexió, així que no s\'ha enviat res a l\'amplificador.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Alarma de l\'amplificador',
 			'settings.station.amplifierWarnings.noAntenna' => 'Cap antena seleccionada',
 			'settings.station.amplifierWarnings.antennaSwr' => 'ROE d\'antena alta',
@@ -9557,8 +9525,6 @@ extension on TranslationsCa {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'No s\'ha enviat res: la Ràdio ${radio} no pot manipular això',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'No és un estil d\'operació: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'El seguiment de Run/S&P està desactivat: activa\'l a Configuració › Registre',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Obre una operació per establir Run o S&P',
 			'commands.so2rNoRadioB' => 'No s\'ha enviat res: tria una Ràdio B a Configuració de l\'estació per manipular des d\'aquest conjunt',
 			'commands.swapExperimentOff' => 'SO2R està desactivat: activa\'l amb EXP SO2R',
@@ -9575,6 +9541,8 @@ extension on TranslationsCa {
 			'commands.swapSplitOnAir' => 'No s\'ha intercanviat res: la ràdio està a l\'aire',
 			'commands.swapNothing' => 'No hi ha res per intercanviar: el split està desactivat',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” no ha acceptat aquest valor',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Busca indicatius o escriu una ordre',
 			'commandDialog.noResults' => ({required Object text}) => 'No hi ha res que coincideixi amb “${text}”',
 			'commandDialog.sectionCommands' => 'Ordres',
@@ -10071,8 +10039,6 @@ extension on TranslationsCa {
 			'exportSettings.customTemplatesDescriptionOn' => 'Les teves plantilles personalitzades estan actives i es poden editar a sota.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Les plantilles per defecte estan actives. Les teves plantilles personalitzades es conserven per a més endavant.',
 			'exportSettings.type' => 'Tipus d\'exportació',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Valors per defecte',
 			'exportSettings.includeLookupData' => 'Inclou dades de consulta',
 			'exportSettings.customTemplates' => 'Plantilles personalitzades',
@@ -10089,6 +10055,8 @@ extension on TranslationsCa {
 			'templateEditor.preview' => 'Previsualització d\'exemple',
 			'templateEditor.reference' => 'Referència de plantilles',
 			'templateEditor.attributes' => 'Atributs disponibles',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtres',
 			'templateEditor.flowControl' => 'Control de flux',
 			'templateEditor.unavailable' => 'La previsualització no està disponible fins que les extensions estiguin a punt.',

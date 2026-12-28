@@ -30,6 +30,7 @@ import '../peer/peer_station_radios.dart';
 import '../radio_service.dart';
 import '../settings_service.dart';
 import '../../tools/backoff.dart';
+import 'cat_amplifier.dart';
 import 'auto_connect_guard.dart';
 import 'capability.dart';
 import 'capability_offers.dart';
@@ -488,16 +489,15 @@ class CatService extends ChangeNotifier
   ];
 
   /// The nodes an automatic reconnect aims at: radio1 and radio2, the key in use when it is a
-  /// device of its own, the GPS receiver, the switches and rotators the sets' antennas depend on.
-  /// All the app needs, and none should wait for a button. A K4 also restores the logical
-  /// receivers sharing either radio's physical connection.
+  /// device of its own, the GPS receiver, and what the sets' antennas depend on. None should wait
+  /// for a button. A K4 also restores the receivers sharing either radio's connection.
   Set<String> get _autoConnectTargets {
     return {
       ?_localRadio1,
       ?radio2,
       ?_so2rSwitchNode,
       ?gpsReceiver,
-      ...antennaEquipmentInUse,
+      ..._antennaEquipmentToConnect,
       ..._k4SiblingIds(_localRadio1),
       ..._k4SiblingIds(radio2),
       for (final keyer in {designatedFor(kCategoryKey), if (radio2 != null) designatedFor(kCategoryKey, radio: radio2)})
@@ -1141,6 +1141,7 @@ class CatService extends ChangeNotifier
   final _equipmentTag = EquipmentTag();
 
   Future<void> connect(String uuid) async {
+    _broughtUp.remove(uuid);
     if (_everywareServerOf(uuid) case final server? when !_everywareServerAnnounced(server)) return _connectEverywareServer(server);
     // Asking for it back cancels a previous Disconnect, so the idle retry may
     // resume looking after this node.
@@ -1174,9 +1175,7 @@ class CatService extends ChangeNotifier
     await HangWatchdog.guard(() => _connect(uuid));
   }
 
-  /// Reconnects the designated radio at launch — radio1, and the key in use
-  /// when it is a device of its own: both are what the app depends on, and
-  /// neither should wait for a button.
+  /// Reconnects the [_autoConnectTargets] at launch.
   ///
   /// Retried a couple of times because the radio may still be powering up,
   /// or the WiFi still associating — but it gives up quietly rather than
@@ -1199,6 +1198,7 @@ class CatService extends ChangeNotifier
     // has no other way to tell this from a radio that vanished.
     if (byUser) {
       runtime.userDisconnected = true;
+      _broughtUp.remove(uuid);
       runtime.sdrPinned = false;
     }
     runtime.cancelSdrTimers();

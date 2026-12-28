@@ -471,10 +471,13 @@ what the user configured; everything about a connection is rebuilt at runtime.
    to an operator naming a rig, not to a developer; the **Simulated Rotator**
    (`simulated_rotator_driver.dart`) turns 6°/s the shorter way to wherever it is sent; the
    **Simulated Antenna Switch** (`simulated_switch_driver.dart`) has as many antennas and radio
-   ports as its settings say, 8 × 2 unless told otherwise, and takes every selection at once. They
+   ports as its settings say, 8 × 2 unless told otherwise, and takes every selection at once; the
+   **Simulated Amplifier** (`simulated_amplifier_driver.dart`) comes up in standby, with two inputs
+   and two antennas, makes 20 times the drive up to 250, 500 or 1000 W by its level, and has no
+   band, since it hears no radio. They
    prove nothing about any driver — what they make reachable is everything *above* one, on a build
    where §Platforms leaves no other equipment connectable: the Station panel, Smart VFO Snap, zero
-   beat, the radio1/radio2 assignment, power, the rotator map, the switch's ports. The transport's
+   beat, the radio1/radio2 assignment, power, the rotator map, the switch's ports, an amplifier's output. The transport's
    knobs (connect delay, drop-after, refuse to connect) and the radio's reply delay are there
    because the states worth checking by hand are the slow and failing ones. A protocol emulator —
    real driver bytes parsed and answered — would live at the transport and is a different thing;
@@ -2003,6 +2006,9 @@ battery-derated *display* value (`icom_civ_driver`) would come back out as a rea
 A cleared power (`clearPower: true`) is the operator saying they don't know it, not a command to run
 the radio at nothing: nothing is sent to the rig, and a QSO logged with the field empty carries no
 `power` at all.
+
+With an amplifier in line, the pill and the contact carry its output instead (§ Amplifiers, "Output is
+estimated"); everything in this section is still the radio's own power.
 
 Every driver's protocol represents power differently, and confidence differs between reading and
 writing it:
@@ -3935,8 +3941,9 @@ routed, and the antenna read is the set's pick, as for any silent switch. It is
 no setting a route holds either, so its receive antenna never conflicts with the
 transmit route through the same input. An amplifier that starts
 reporting, or moves (a band change), is where the set is, and the pick follows
-it. Walked through, never listed among the switches in use: an amplifier is no
-auto-connect target, and opening its port can switch it on. Its editor offers
+it. Walked through, never one of the switches the app sets, but listed
+under Current Configuration and connected with the radio as they are
+(`amplifiersInUse`). Its editor offers
 the antenna ports of the model it reports, four on a 1.3K-FA and six on a
 2K-FA by the programmer's guide, and six on a 1.5K-FA or before it reports,
 since the guide gives no count for it; two inputs on each.
@@ -4314,25 +4321,72 @@ A linear amplifier read and worked over its own control port: `kCategoryAmplifie
 state an `AmplifierStatus` that lives in `EquipmentState.amplifier` and is never persisted.
 The models are in `equipment_models_amplifiers.dart`.
 
-Three choices the layer makes for every amplifier:
+The choices the layer makes for every amplifier:
 
 - **Keys, not settings.** The commands are the amplifier's own front-panel keys, one press
   each: `operate` toggles, `antenna`, `input` and `level` step. Nothing here asks for "level
   HIGH" and presses until it arrives. The next report says where a press landed, and a
   loop that pressed toward a target would press again on a report that came before the
   amplifier acted.
-  Each driver says which keys its amplifier has (`EquipmentDriver.amplifierKeys`): the
-  editor shows only those, and any other is `unsupported`.
+  Each driver says which keys its amplifier has (`EquipmentDriver.amplifierKeys`), and
+  any other is `unsupported`. The equipment editor has none of them, nor Power On and Off: it is
+  for setting the amplifier up, and its connection line reads what the amplifier reports. The app's
+  one key is Operate, beside the Power fields; extensions reach the rest.
 - **The band is the amplifier's.** It follows the radio's CAT or band data by itself, as it
   does with no computer at all, so nothing here sets it from the app's VFO. Band Down and
-  Band Up are offered as the keys they are.
+  Band Up are the keys they are.
 - **Its antenna ports are read, not routed.** Where it has them, they are in the station's
   wiring (§ The antenna graph), and the antenna it is on is the set's.
 - **Silence is "off".** A switched-off amplifier on its own USB port still enumerates (the
   port's bridge is powered by the cable) and answers nothing. The stale mark therefore
   clears the report, as a GPS receiver's fix is cleared, and the row reads "Off, or not
-  answering" rather than "Not responding". An amplifier is no auto-connect target and gets
-  no silent drop: an amplifier that is off is not a dead link to retry.
+  answering", not in red, rather than "Not responding". A polled amplifier is marked after five
+  polls, and never under 5 s, rather than after the 30 s of everything else: contacts are logged
+  at the output its last report makes. A session told that its amplifier is off
+  (a KPA1500's `^ON0`) clears the report at once, with `reportAmplifier(null)`.
+- **It connects with its radio.** One on a set's wiring is an auto-connect target
+  (§ The antenna graph), since a contact is logged at its output only while it is connected. Not
+  one held on by its DTR line (`amplifierHeldOn`): connecting that one switches it on, which is
+  the operator's to do, never a launch's or a retry's. Whether merely opening an SPE's port
+  switches it on is unverified. It gets no silent drop: an amplifier that is off is not a dead
+  link to reconnect. Taken out of the wiring, it is let go only if the app connected it, as a
+  rotator is, since closing the port may switch it off; a Connect or Disconnect the operator
+  presses makes it theirs. One that cannot be reached holds the retry loop's shared backoff at its
+  ceiling, so a logging radio that drops starts the backoff over.
+- **Output is estimated.** `Vfo.power` and every Power field stay the radio's. Where the
+  station's wiring puts an amplifier on a set's live transmit route (`amplifierInLine`), the
+  Power pill shows what the amplifier makes of that power, and a new contact logs it as `power`,
+  so ADIF's `TX_PWR` carries it, with the radio's own and the amplifier's name beside it as
+  `our.drivePower` and `our.amplifier`. The estimate never enters a field, the entry or the
+  VFO, since any of those would send it to the radio as its own power: it is worked out for
+  display, and at the save (`_withAmplifier`). An edited contact already has its output and is
+  left alone, as is a call added to one, and a contact a command or another program logs keeps the
+  power it states: only the entry's own (`fromEntry`), and a power just captured from the radio, are
+  the radio's.
+  The Power logging control and Station Configuration's Radio Controls show the same
+  `AmplifierControls`: the amplifier's name, its output as the field is typed, and its Operate
+  key. Radio Controls has Radio A's alone, as its Power field is.
+  - A driver that knows its amplifier implements `AmplifierOutput`: drive times a nominal gain,
+    up to a limit, rounded (to 5 W under 100, 50 W under 500, 100 W above), because the gain is
+    a published figure and not a measurement. Measured forward power is not used: it is there
+    only while keyed, and on SSB it follows the voice.
+  - In standby, with an alarm tripped (both makers' manuals say one puts the amplifier in standby),
+    on a band it does not cover (`AmplifierOutput.covers`: a radio with no jacks named may send VHF
+    out of another connector), and while it is not connected or not answering, the radio's power
+    stands, as it does for a driver with no figures. One reporting that it is on another of its
+    inputs is amplifying some other radio, and is not in line. Only the first amplifier on the
+    route counts.
+
+  | | Gain | Limit |
+  |---|---|---|
+  | KPA500 | 15 | 500 W |
+  | KPA1500 | 30 | 1500 W |
+  | SPE 1.3K-FA | 40 | LOW 500, MID 900, MAX 1300 W (1100 W on 6 m) |
+  | SPE 1.5K-FA | 30 | LOW 500, MID 1000, MAX 1500 W |
+  | SPE 2K-FA | 30 | LOW 500, MID 1000, MAX 2000 W |
+
+  Each driver's `outputFor` says where its figures come from. The gains of the 1.5K-FA and
+  2K-FA are the least certain: SPE states only "up to 15 dB".
 
 ### SPE Expert
 
@@ -4367,9 +4421,8 @@ hardware.
   power command per amplifier at a time, line and stored hold together, so an Off pressed
   during On's half second lands after it.
   Off clears a stored hold over any connection, since one left on a node moved to a bridge
-  would raise the line again once moved back. The editor puts the stored value back into its
-  form after each command: it opened with the one before, which a Save would otherwise
-  write back. A port that refuses the line is reported (`cat:amplifier-power`). The
+  would raise the line again once moved back. The editor says when a hold is stored, and an
+  amplifier with one waits for the operator's Connect. A port that refuses the line is reported (`cat:amplifier-power`). The
   sequence is the SPE session's (`powerOn`, `powerOff`), and it moves the line on the open
   port through `ControlLinesSink`, which hands it a `ControlLinesConnection`: the desktop
   and Web Serial connections are one, Android's and a Serial over TCP bridge's are not, so

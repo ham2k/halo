@@ -967,6 +967,38 @@ void main() {
     /// other side.
     final tuningDeadline = idleRetryFloor * _tuningDeadlineFactor;
 
+    // The trap: one backoff for all the loop brings back, held at its ceiling by an amplifier
+    // or key that is switched off, so a radio power cycled waits it out too.
+    test(
+      'a radio that drops is retried at the floor, whatever else has been failing',
+      () => runOnFakeClock((_) async {
+        final node = await addRadio();
+        await cat.addNode(typeKey: 'keyer-type', name: 'WK', config: {'host': 'wk.local'});
+        final connection = await connectAndLand(node);
+        final boot = cat.reconnectDesignatedRadio();
+        await pumpEventQueue();
+        await backOffUntilLong(until: tuningDeadline * 2);
+        await boot;
+        expect(cat.stateFor(node.uuid).status, EquipmentStatus.connected, reason: 'precondition: only the key is failing');
+
+        Iterable<_Attempt> toRadio() => transport.attempts.where((attempt) => attempt.target['host'] == 'radio.local');
+        connection.dropRemotely();
+        await pumpEventQueue();
+        // The burst's own tries, spent at once.
+        for (var i = 0; i < 6; i++) {
+          await failEveryPendingAttempt();
+        }
+        final (spentAt, burst) = (clock.now(), toRadio().length);
+        while (toRadio().length == burst && clock.now().difference(spentAt) < const Duration(seconds: 5)) {
+          await failEveryPendingAttempt();
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        expect(toRadio().length, greaterThan(burst));
+        expect(toRadio().last.at.difference(spentAt), lessThan(tuningDeadline));
+        await failEveryPendingAttempt();
+      }),
+    );
+
     test(
       'working the VFO of an absent radio pulls the retry off its ceiling',
       () => runOnFakeClock((_) async {

@@ -1,7 +1,7 @@
 // Copyright ©️ 2026 Sebastian Delmont <sd@ham2k.com>
 // SPDX-License-Identifier: MPL-2.0
 //
-// The simulated rotator and antenna switch: development tools that stand in
+// The simulated rotator, antenna switch and amplifier: development tools that stand in
 // for equipment nobody has on the bench, so what they must get right is
 // behaving the way the panels above them expect a real one to.
 
@@ -9,12 +9,18 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/cw_send_queue.dart';
+import 'package:ham2k_logger/services/cat/drivers/simulated_amplifier_driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/simulated_rotator_driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/simulated_switch_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
 
-class _FakeSink implements EquipmentSink, RotatorSink {
+class _FakeSink implements EquipmentSink, RotatorSink, AmplifierSink {
+  final amplifier = <AmplifierStatus>[];
+
+  @override
+  void reportAmplifier(AmplifierStatus? status) => amplifier.add(status!);
+
   final positions = <int>[];
   final switchStates = <(List<SwitchAntenna>, List<SwitchPort>)>[];
 
@@ -59,7 +65,7 @@ void main() {
   // The placeholder transport rejects a blank number, so a default left out
   // is a node the Add dialog saves and that then refuses to connect.
   test('each connects as added, on its defaults alone', () {
-    for (final key in ['simulated-rotator', 'simulated-switch']) {
+    for (final key in ['simulated-rotator', 'simulated-switch', 'simulated-amplifier']) {
       final type = registry.typeFor(key)!;
       expect(type.validate(type.variant.defaultConfig), isNull, reason: key);
     }
@@ -141,6 +147,44 @@ void main() {
       expect(driver.validateField(simulatedSwitchAntennasConfigKey, 0, const {}), isNotNull);
       expect(driver.validateField(simulatedSwitchAntennasConfigKey, simulatedSwitchMaxAntennas + 1, const {}), isNotNull);
       expect(driver.validateField(simulatedSwitchRadiosConfigKey, 4, const {}), isNull);
+    });
+  });
+
+  group('the simulated amplifier', () {
+    test('comes up in standby, and each key moves what the panels read', () {
+      final sink = _FakeSink();
+      final session = SimulatedAmplifierSession(sink)..startUpdates();
+      expect((sink.amplifier.single.operate, sink.amplifier.single.input, sink.amplifier.single.antenna), (false, 1, 1));
+      session.pressKey(AmplifierKey.operate);
+      expect(sink.amplifier.last.operate, isTrue);
+      // The other input is how a panel's "amplifies some other radio" is reached.
+      session.pressKey(AmplifierKey.input);
+      expect(sink.amplifier.last.input, 2);
+      session.pressKey(AmplifierKey.input);
+      expect(sink.amplifier.last.input, 1);
+      const driver = SimulatedAmplifierDriver();
+      expect(driver.outputFor(30, sink.amplifier.last), 600);
+      session.pressKey(AmplifierKey.level);
+      expect(driver.outputFor(30, sink.amplifier.last), 250, reason: 'high steps round to low');
+      session.teardown();
+    });
+
+    // Silence is all an amplifier that is off has: one still reporting could never read as off.
+    test('switched off it says nothing, and comes back in standby', () {
+      fakeAsync((async) {
+        final sink = _FakeSink();
+        final session = SimulatedAmplifierSession(sink)
+          ..startUpdates()
+          ..pressKey(AmplifierKey.operate)
+          ..powerOff();
+        final reported = sink.amplifier.length;
+        session.pressKey(AmplifierKey.operate);
+        async.elapse(const Duration(minutes: 1));
+        expect(sink.amplifier.length, reported);
+        session.powerOn();
+        expect(sink.amplifier.last.operate, isFalse);
+        session.teardown();
+      });
     });
   });
 }

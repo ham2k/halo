@@ -49,7 +49,7 @@ extension CatAntennas on CatService {
   static final _wiringRoutedOf = Expando<List<WiringEdge>>();
   static final _jacksNamedOf = Expando<Map<String, List<String>>>();
   static final _rotationsOf = Expando<Map<String, String>>();
-  static final _rotatorsBroughtUpOf = Expando<Set<String>>();
+  static final _broughtUpOf = Expando<Set<String>>();
 
   List<WiringEdge> get _wiring => _wiringOf[this] ??= [];
 
@@ -240,6 +240,21 @@ extension CatAntennas on CatService {
     return graph.antennaAt(jacks, kCapabilityTransmitter) ?? pick;
   }
 
+  /// The amplifier the set whose radio is [radio] transmits through now, by its node, and the
+  /// input it is on: the first on the way, whether it answers or not. Null where the wiring has
+  /// none there.
+  ({String uuid, String input})? amplifierFedBy({String? radio}) {
+    final uuid = radio ?? _localRadio1;
+    if (uuid == null) return null;
+    for (final at in _graphFor(uuid).outputsFrom(_jacksOf(uuid), kCapabilityTransmitter)) {
+      if (at.address.key != amplifierSwitchKey) continue;
+      for (final node in _nodes.values) {
+        if (_amplifierAddressOf(node) == at.address) return (uuid: node.uuid, input: at.output);
+      }
+    }
+    return null;
+  }
+
   /// The antennas the wiring connects [radio] to, or null while it says nothing of that radio.
   Set<String>? antennasReachable({String? radio}) {
     final uuid = radio ?? _localRadio1;
@@ -388,12 +403,11 @@ extension CatAntennas on CatService {
 
   /// The antenna switches the wiring runs through from each set's radio: what the sets' antennas
   /// depend on, so shown with the radio in use and kept connected as it is. An amplifier on the
-  /// way is walked through and never listed: one is no auto-connect target (§ Amplifiers), and
-  /// opening its port can switch it on.
+  /// way is walked through: it is one of [amplifiersInUse].
   Set<String> get antennaSwitchesInUse => _wiredInUse().switches;
 
-  /// The amplifiers the wiring runs through from each set's radio: in the station, though never
-  /// connected for it ([antennaSwitchesInUse]).
+  /// The amplifiers the wiring runs through from each set's radio, shown and connected as
+  /// [antennaSwitchesInUse] are.
   Set<String> get amplifiersInUse => _wiredInUse().amplifiers;
 
   ({Set<String> switches, Set<String> amplifiers}) _wiredInUse() {
@@ -454,30 +468,40 @@ extension CatAntennas on CatService {
   /// the one on its antenna ([rotatorInUse]).
   bool get rotationsDescribed => _turned.isNotEmpty;
 
-  /// What the sets' antennas depend on: the switches they are wired through
-  /// ([antennaSwitchesInUse]) and the rotators turning the antennas they transmit and receive on.
-  /// Shown with the radio in use, and kept connected as it is. A set with no local radio has
+  /// What the sets' antennas depend on: the switches and amplifiers they are wired through
+  /// ([antennaSwitchesInUse], [amplifiersInUse]) and the rotators turning the antennas they
+  /// transmit and receive on. Shown with the radio in use, and kept connected as it is. A set with no local radio has
   /// none, as it has no switches in use.
   Set<String> get antennaEquipmentInUse {
-    final switches = antennaSwitchesInUse;
+    final wired = _wiredInUse();
+    final along = {...wired.switches, ...wired.amplifiers};
     // Run on every change the service announces: a station with no rotations walks no graph for them.
-    if (_rotations.isEmpty) return switches;
+    if (_rotations.isEmpty) return along;
     final turned = _turned;
     return {
-      ...switches,
+      ...along,
       for (final radio in _setRadios)
         if (radio != null || _localRadio1 != null) ...[?turned[antennaInUse(radio: radio)], ?turned[receiveAntennaInUse(radio: radio)]],
     };
   }
 
-  /// The rotators the app connected for coming into use. Only these are let go when the set's
-  /// antenna leaves them: a rotator the operator had connected already, to turn a mast ahead of
+  /// The rotators and amplifiers the app connected for coming into use. Only these are let go when
+  /// the set's antenna leaves them: an amplifier the operator connected may go off as its port
+  /// closes; a rotator the operator had connected already, to turn a mast ahead of
   /// switching to it, is theirs, and one whose port resets its controller on opening would be
-  /// reset at every step through the antennas.
-  Set<String> get _rotatorsBroughtUp => _rotatorsBroughtUpOf[this] ??= {};
+  /// reset at every step through the antennas. A Connect or Disconnect they press makes it theirs.
+  Set<String> get _broughtUp => _broughtUpOf[this] ??= {};
 
-  /// Run on every change the service announces: a switch or rotator a radio picked, or wiring
-  /// saved, brings into use is connected then, as picking the radio connects it, and one it takes
+  /// [antennaEquipmentInUse] less an amplifier held on by its DTR line
+  /// ([CatAmplifiers.amplifierHeldOn]): connecting that one switches it on, which is the
+  /// operator's to do and never a launch's.
+  Iterable<String> get _antennaEquipmentToConnect => antennaEquipmentInUse.where((uuid) => !amplifierHeldOn(uuid));
+
+  /// Whether [uuid] stays connected out of use unless it is one of [_broughtUp].
+  bool _operatorsToKeep(String uuid) => _isOfCategory(uuid, kCategoryRotator) || _isOfCategory(uuid, kCategoryAmplifier);
+
+  /// Run on every change the service announces: a switch, amplifier or rotator a radio picked, or
+  /// wiring saved, brings into use is connected then, as picking the radio connects it, and one it takes
   /// out of use is let go, as nothing the sets use any more. Only on the change: the reconnect loop is what
   /// keeps trying one that did not answer, and a switch the operator connects by hand stays so.
   /// Wiring saved also routes each set's picks again: a new way to the antenna picked is one the
@@ -493,12 +517,13 @@ extension CatAntennas on CatService {
     final before = _switchesInUseOf[this] ?? const <String>{};
     _switchesInUseOf[this] = now;
     for (final uuid in now.difference(before)) {
+      if (amplifierHeldOn(uuid)) continue;
       final down = const {EquipmentStatus.disconnected, EquipmentStatus.error}.contains(stateFor(uuid).status);
-      if (down && _isOfCategory(uuid, kCategoryRotator)) _rotatorsBroughtUp.add(uuid);
+      if (down && _operatorsToKeep(uuid)) _broughtUp.add(uuid);
       unawaited(Future<void>.microtask(() => _reconnectWithRetries(uuid)));
     }
     for (final uuid in before.difference(now)) {
-      if (_isOfCategory(uuid, kCategoryRotator) && !_rotatorsBroughtUp.remove(uuid)) continue;
+      if (_operatorsToKeep(uuid) && (!_broughtUp.remove(uuid) || amplifierHeldOn(uuid))) continue;
       if (!_stillWanted(uuid, now)) unawaited(Future<void>.microtask(() => disconnect(uuid, byUser: false)));
     }
   }

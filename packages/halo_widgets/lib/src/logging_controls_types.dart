@@ -228,7 +228,7 @@ class LogHooks {
   /// `break` projects the county, call and setup that were true when it was
   /// made, so a hook need not stamp anything onto a contact to keep a later
   /// edit from moving it.
-  final Future<Map<String, dynamic>> Function(Map<String, dynamic> qso, Map<String, dynamic> operation)? decorateQsoBeforeSave;
+  final QsoSaveDecorator? decorateQsoBeforeSave;
 
   /// A write failed — a contact's, or the Operator control's to the
   /// operation. This is the host's hook to report the error (Sentry/console):
@@ -275,7 +275,7 @@ class LogHooks {
     void Function(Qso qso)? onQsoDeleted,
     void Function(Qso qso)? onQsoUndeleted,
     VoidCallback? onCallListLogged,
-    Future<Map<String, dynamic>> Function(Map<String, dynamic> qso, Map<String, dynamic> operation)? decorateQsoBeforeSave,
+    QsoSaveDecorator? decorateQsoBeforeSave,
     WriteErrorHandler? onWriteError,
     OperationsRepository? operationsRepository,
     MemberAccess? member,
@@ -565,6 +565,50 @@ class LoggingSession {
   final LoggingControlsController? controller;
 }
 
+/// See [LogHooks.decorateQsoBeforeSave]. [fromEntry] is true for a new contact composed in the
+/// entry, whose power is the radio's own; a record edited, copied from one edited, or added by a
+/// command states the power it was made at.
+typedef QsoSaveDecorator = Future<Map<String, dynamic>> Function(Map<String, dynamic> qso, Map<String, dynamic> operation, {required bool fromEntry});
+
+/// The amplifier a radio transmits through, as the Power control shows it. The Power field stays
+/// the radio's own power: this is what becomes of it.
+@immutable
+class AmplifierHookup {
+  const AmplifierHookup({
+    required this.name,
+    required this.connected,
+    required this.operating,
+    required this.setting,
+    required this.outputFor,
+    required this.onOperate,
+  });
+
+  final String name;
+
+  /// Whether the app has it connected at all, which one that is off can also be.
+  final bool connected;
+
+  /// In operate rather than standby; null while the amplifier is not answering.
+  final bool? operating;
+
+  /// What [outputFor] depends on besides the drive, compared in place of the function: a hookup
+  /// equal to the last one is not worth a rebuild.
+  final Object setting;
+
+  /// Watts to the antenna for these watts from the radio on this band, null for one not known.
+  final num Function(num drive, String? band) outputFor;
+
+  /// Presses the amplifier's Operate key, which toggles.
+  final VoidCallback onOperate;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AmplifierHookup && other.name == name && other.connected == connected && other.operating == operating && other.setting == setting;
+
+  @override
+  int get hashCode => Object.hash(name, connected, operating, setting);
+}
+
 /// The rig the panel mirrors: the VFO store and its notifications, the
 /// transceiver's status as the app resolves it, the operator's own region for
 /// the band plan, and which bands and modes the dropdowns offer.
@@ -584,6 +628,7 @@ class RadioHookup {
     this.enabledBands,
     this.enabledModes,
     this.trackingPower = false,
+    this.amplifier,
     this.splitRunning,
   });
 
@@ -680,6 +725,9 @@ class RadioHookup {
   /// be visible and editable whether or not the Power control is in the row.
   final bool trackingPower;
 
+  /// The amplifier this radio transmits through, for the Power control; null for none.
+  final AmplifierHookup? amplifier;
+
   /// Whether the operator runs split (Radio Controls' Running mode): a frequency asked for while
   /// split moves the dial and leaves the transmit side, where otherwise it moves the transmit side
   /// (docs/design/logging-fields.md § Split). Null reads false.
@@ -707,6 +755,7 @@ class RadioHookup {
     List<String>? enabledBands,
     List<String>? enabledModes,
     bool? trackingPower,
+    AmplifierHookup? amplifier,
     bool Function()? splitRunning,
   }) => RadioHookup(
     radioService: radioService ?? this.radioService,
@@ -723,6 +772,7 @@ class RadioHookup {
     enabledBands: enabledBands ?? this.enabledBands,
     enabledModes: enabledModes ?? this.enabledModes,
     trackingPower: trackingPower ?? this.trackingPower,
+    amplifier: amplifier ?? this.amplifier,
     splitRunning: splitRunning ?? this.splitRunning,
   );
 
@@ -743,6 +793,7 @@ class RadioHookup {
     enabledBands: enabledBands,
     enabledModes: enabledModes,
     trackingPower: trackingPower,
+    amplifier: amplifier,
     splitRunning: splitRunning,
   );
 }

@@ -682,6 +682,7 @@ const _defaultModels = [
   buddihexModel,
   simulatedRotatorModel,
   simulatedSwitchModel,
+  simulatedAmplifierModel,
   ...so2rSwitchModels,
   antennaModel,
   keyModel,

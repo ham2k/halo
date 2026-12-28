@@ -477,7 +477,7 @@ extension _Connection on CatService {
       onAmplifier: (status) {
         // Not _noteAlive: the session reports each answer alive itself.
         if (runtime.connection != connection || stateFor(uuid).amplifier == status) return;
-        _setState(uuid, stateFor(uuid).copyWith(amplifier: status));
+        _setState(uuid, stateFor(uuid).copyWith(amplifier: status, clearAmplifier: status == null));
       },
       onTuner: (status) {
         if (runtime.connection != connection || stateFor(uuid).tuner == status) return;
@@ -604,6 +604,7 @@ extension _Connection on CatService {
           refused == null ? const EquipmentState(status: EquipmentStatus.disconnected) : EquipmentState(status: EquipmentStatus.error, error: refused),
         );
         _autoReconnectAfterDrop(uuid);
+        _restartBackoffFor(uuid);
         // An SDR comes back for the display still waiting on it.
         _retrySdr(runtime);
         // And keep trying slowly afterwards, in case that burst is spent before
@@ -792,6 +793,13 @@ extension _Connection on CatService {
         _scheduleIdleRetry();
       }),
     );
+  }
+
+  /// A logging radio that was connected and dropped starts the backoff over. The loop has one for
+  /// everything it brings back, and an amplifier or rotator left switched off holds it at its
+  /// ceiling: the radio would otherwise wait that long too.
+  void _restartBackoffFor(String uuid) {
+    if (isRadio1(uuid) || isRadio2(uuid)) _idleRetryDelay = idleRetryFirst;
   }
 
   /// Whether [uuid] is a key device of its own (a keyer node, not a radio

@@ -3857,7 +3857,6 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => '0〜180で入力してください';
 	@override String get rotatorTurn => '回転';
 	@override String get rotatorStop => '停止';
-	@override String get amplifierDisconnected => '切断';
 	@override String get amplifierOperate => 'オペレート';
 	@override String get amplifierStandby => 'スタンバイ';
 	@override String amplifierAntenna({required Object port}) => 'ANT ${port}';
@@ -3870,21 +3869,6 @@ class _Translations$settings$station$ja extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'アラーム: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => '電源オフ、または応答なし';
-	@override String get amplifierWaiting => 'リニアアンプからの報告を待っています…';
-	@override String get amplifierHeldOn => 'このパソコンが電源オンの状態を保持しています。その間は本体の電源スイッチでは切れません。「電源オフ」を使ってください。';
-	@override String get amplifierKeyOperate => 'オペレート';
-	@override String get amplifierKeyStandby => 'スタンバイ';
-	@override String get amplifierKeyTune => 'チューン';
-	@override String get amplifierKeyAntenna => 'アンテナ';
-	@override String get amplifierKeyInput => '入力';
-	@override String get amplifierKeyLevel => '出力レベル';
-	@override String get amplifierKeyBandDown => 'バンドダウン';
-	@override String get amplifierKeyBandUp => 'バンドアップ';
-	@override String get amplifierPowerOn => '電源オン';
-	@override String get amplifierPowerOff => '電源オフ';
-	@override String get amplifierPowerUnsupported => 'この接続ではリニアアンプの電源を入れられません。電源を入れるには、パソコンでリニアアンプ自身のポートのDTR線を使う必要があります。';
-	@override String get amplifierPowerFailed => 'ポートのDTR線を切り替えられませんでした。';
-	@override String get amplifierPowerDisconnected => '未接続のため、リニアアンプには何も送信されませんでした。';
 	@override late final _Translations$settings$station$amplifierWarnings$ja amplifierWarnings = _Translations$settings$station$amplifierWarnings$ja._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$ja amplifierAlarms = _Translations$settings$station$amplifierAlarms$ja._(_root);
 	@override String get configUnreadable => 'この無線機の保存済み設定を読み取れませんでした。設定を開いて再入力するか、削除して追加し直してください。';
@@ -9159,7 +9143,6 @@ extension on TranslationsJa {
 			'settings.station.rotatorElevationInvalid' => '0〜180で入力してください',
 			'settings.station.rotatorTurn' => '回転',
 			'settings.station.rotatorStop' => '停止',
-			'settings.station.amplifierDisconnected' => '切断',
 			'settings.station.amplifierOperate' => 'オペレート',
 			'settings.station.amplifierStandby' => 'スタンバイ',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'ANT ${port}',
@@ -9172,21 +9155,6 @@ extension on TranslationsJa {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'アラーム: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => '電源オフ、または応答なし',
-			'settings.station.amplifierWaiting' => 'リニアアンプからの報告を待っています…',
-			'settings.station.amplifierHeldOn' => 'このパソコンが電源オンの状態を保持しています。その間は本体の電源スイッチでは切れません。「電源オフ」を使ってください。',
-			'settings.station.amplifierKeyOperate' => 'オペレート',
-			'settings.station.amplifierKeyStandby' => 'スタンバイ',
-			'settings.station.amplifierKeyTune' => 'チューン',
-			'settings.station.amplifierKeyAntenna' => 'アンテナ',
-			'settings.station.amplifierKeyInput' => '入力',
-			'settings.station.amplifierKeyLevel' => '出力レベル',
-			'settings.station.amplifierKeyBandDown' => 'バンドダウン',
-			'settings.station.amplifierKeyBandUp' => 'バンドアップ',
-			'settings.station.amplifierPowerOn' => '電源オン',
-			'settings.station.amplifierPowerOff' => '電源オフ',
-			'settings.station.amplifierPowerUnsupported' => 'この接続ではリニアアンプの電源を入れられません。電源を入れるには、パソコンでリニアアンプ自身のポートのDTR線を使う必要があります。',
-			'settings.station.amplifierPowerFailed' => 'ポートのDTR線を切り替えられませんでした。',
-			'settings.station.amplifierPowerDisconnected' => '未接続のため、リニアアンプには何も送信されませんでした。',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'リニアアンプのアラーム',
 			'settings.station.amplifierWarnings.noAntenna' => 'アンテナが選択されていません',
 			'settings.station.amplifierWarnings.antennaSwr' => 'アンテナのSWRが高い',
@@ -9414,8 +9382,6 @@ extension on TranslationsJa {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '送信されませんでした: 無線機${radio}はそれをキーイングできません',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '運用スタイルではありません: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&Pの追跡はオフです。設定 › ロギングでオンにしてください',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'RunまたはS&Pを設定するには、オペレーションを開いてください',
 			'commands.so2rNoRadioB' => '送信されませんでした: このセットからキーイングするには、ステーション設定で無線機Bを選択してください',
 			'commands.swapExperimentOff' => 'SO2Rはオフです。EXP SO2Rでオンにしてください',
@@ -9432,6 +9398,8 @@ extension on TranslationsJa {
 			'commands.swapSplitOnAir' => '入れ替えませんでした: 無線機が送信中です',
 			'commands.swapNothing' => '入れ替えるものがありません: スプリットはオフです',
 			'commands.settingNotStored' => ({required Object label}) => '「${label}」はその値を受け付けませんでした',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'コールサインを検索、またはコマンドを入力',
 			'commandDialog.noResults' => ({required Object text}) => '「${text}」に一致するものはありません',
 			'commandDialog.sectionCommands' => 'コマンド',
@@ -9928,8 +9896,6 @@ extension on TranslationsJa {
 			'exportSettings.customTemplatesDescriptionOn' => 'カスタムテンプレートが有効で、下で編集できます。',
 			'exportSettings.customTemplatesDescriptionOff' => 'デフォルトテンプレートが有効です。カスタムテンプレートは後で使えるよう保持されています。',
 			'exportSettings.type' => 'エクスポート種別',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'デフォルト',
 			'exportSettings.includeLookupData' => '検索データを含める',
 			'exportSettings.customTemplates' => 'カスタムテンプレート',
@@ -9946,6 +9912,8 @@ extension on TranslationsJa {
 			'templateEditor.preview' => 'サンプルプレビュー',
 			'templateEditor.reference' => 'テンプレートリファレンス',
 			'templateEditor.attributes' => '利用可能な属性',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'フィルター',
 			'templateEditor.flowControl' => 'フロー制御',
 			'templateEditor.unavailable' => '拡張機能の準備ができるまでプレビューは利用できません。',

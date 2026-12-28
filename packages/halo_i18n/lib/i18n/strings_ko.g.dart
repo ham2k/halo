@@ -3857,7 +3857,6 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => '0에서 180 사이여야 합니다';
 	@override String get rotatorTurn => '회전';
 	@override String get rotatorStop => '정지';
-	@override String get amplifierDisconnected => '연결 끊김';
 	@override String get amplifierOperate => '오퍼레이트';
 	@override String get amplifierStandby => '스탠바이';
 	@override String amplifierAntenna({required Object port}) => '안테나 ${port}';
@@ -3870,21 +3869,6 @@ class _Translations$settings$station$ko extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => '알람: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => '꺼져 있거나 응답 없음';
-	@override String get amplifierWaiting => '앰프의 보고를 기다리는 중…';
-	@override String get amplifierHeldOn => '이 컴퓨터가 켜진 상태로 유지하고 있습니다. 그동안에는 앰프의 전원 스위치로 끌 수 없으니 전원 끄기를 사용하세요.';
-	@override String get amplifierKeyOperate => '오퍼레이트';
-	@override String get amplifierKeyStandby => '스탠바이';
-	@override String get amplifierKeyTune => '튜닝';
-	@override String get amplifierKeyAntenna => '안테나';
-	@override String get amplifierKeyInput => '입력';
-	@override String get amplifierKeyLevel => '출력 레벨';
-	@override String get amplifierKeyBandDown => '밴드 내리기';
-	@override String get amplifierKeyBandUp => '밴드 올리기';
-	@override String get amplifierPowerOn => '전원 켜기';
-	@override String get amplifierPowerOff => '전원 끄기';
-	@override String get amplifierPowerUnsupported => '이 연결로는 앰프를 켤 수 없습니다. 컴퓨터에서 앰프 자체 포트의 DTR 라인을 써야 합니다.';
-	@override String get amplifierPowerFailed => '포트가 DTR 라인을 변경하지 못했습니다.';
-	@override String get amplifierPowerDisconnected => '연결되어 있지 않아 앰프로 아무것도 보내지 않았습니다.';
 	@override late final _Translations$settings$station$amplifierWarnings$ko amplifierWarnings = _Translations$settings$station$amplifierWarnings$ko._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$ko amplifierAlarms = _Translations$settings$station$amplifierAlarms$ko._(_root);
 	@override String get configUnreadable => '이 무전기의 저장된 설정을 읽을 수 없습니다. 설정을 열어 다시 입력하거나, 제거한 후 다시 추가하세요.';
@@ -9159,7 +9143,6 @@ extension on TranslationsKo {
 			'settings.station.rotatorElevationInvalid' => '0에서 180 사이여야 합니다',
 			'settings.station.rotatorTurn' => '회전',
 			'settings.station.rotatorStop' => '정지',
-			'settings.station.amplifierDisconnected' => '연결 끊김',
 			'settings.station.amplifierOperate' => '오퍼레이트',
 			'settings.station.amplifierStandby' => '스탠바이',
 			'settings.station.amplifierAntenna' => ({required Object port}) => '안테나 ${port}',
@@ -9172,21 +9155,6 @@ extension on TranslationsKo {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => '알람: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => '꺼져 있거나 응답 없음',
-			'settings.station.amplifierWaiting' => '앰프의 보고를 기다리는 중…',
-			'settings.station.amplifierHeldOn' => '이 컴퓨터가 켜진 상태로 유지하고 있습니다. 그동안에는 앰프의 전원 스위치로 끌 수 없으니 전원 끄기를 사용하세요.',
-			'settings.station.amplifierKeyOperate' => '오퍼레이트',
-			'settings.station.amplifierKeyStandby' => '스탠바이',
-			'settings.station.amplifierKeyTune' => '튜닝',
-			'settings.station.amplifierKeyAntenna' => '안테나',
-			'settings.station.amplifierKeyInput' => '입력',
-			'settings.station.amplifierKeyLevel' => '출력 레벨',
-			'settings.station.amplifierKeyBandDown' => '밴드 내리기',
-			'settings.station.amplifierKeyBandUp' => '밴드 올리기',
-			'settings.station.amplifierPowerOn' => '전원 켜기',
-			'settings.station.amplifierPowerOff' => '전원 끄기',
-			'settings.station.amplifierPowerUnsupported' => '이 연결로는 앰프를 켤 수 없습니다. 컴퓨터에서 앰프 자체 포트의 DTR 라인을 써야 합니다.',
-			'settings.station.amplifierPowerFailed' => '포트가 DTR 라인을 변경하지 못했습니다.',
-			'settings.station.amplifierPowerDisconnected' => '연결되어 있지 않아 앰프로 아무것도 보내지 않았습니다.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => '앰프 알람',
 			'settings.station.amplifierWarnings.noAntenna' => '선택된 안테나 없음',
 			'settings.station.amplifierWarnings.antennaSwr' => '안테나 SWR 높음',
@@ -9414,8 +9382,6 @@ extension on TranslationsKo {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '보내지 않음: 무전기 ${radio}는 이 메시지를 키잉할 수 없습니다',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '운용 방식이 아님: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P 추적이 꺼져 있습니다. 설정 › 로깅에서 켜세요',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Run 또는 S&P를 설정하려면 운용을 여세요',
 			'commands.so2rNoRadioB' => '보내지 않음: 이 세트로 키잉하려면 무선국 구성에서 무전기 B를 선택하세요',
 			'commands.swapExperimentOff' => 'SO2R이 꺼져 있습니다. EXP SO2R로 켜세요',
@@ -9432,6 +9398,8 @@ extension on TranslationsKo {
 			'commands.swapSplitOnAir' => '맞바꾸지 않음: 무전기가 송신 중입니다',
 			'commands.swapNothing' => '맞바꿀 것이 없음: 스플릿이 꺼져 있습니다',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}”이(가) 해당 값을 받아들이지 않았습니다',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => '콜사인을 검색하거나 명령을 입력하세요',
 			'commandDialog.noResults' => ({required Object text}) => '“${text}”과(와) 일치하는 항목 없음',
 			'commandDialog.sectionCommands' => '명령',
@@ -9928,8 +9896,6 @@ extension on TranslationsKo {
 			'exportSettings.customTemplatesDescriptionOn' => '사용자 정의 템플릿을 사용 중이며 아래에서 편집할 수 있습니다.',
 			'exportSettings.customTemplatesDescriptionOff' => '기본 템플릿을 사용 중입니다. 사용자 정의 템플릿은 나중에 쓸 수 있도록 그대로 남아 있습니다.',
 			'exportSettings.type' => '내보내기 유형',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => '기본값',
 			'exportSettings.includeLookupData' => '조회 데이터 포함',
 			'exportSettings.customTemplates' => '사용자 정의 템플릿',
@@ -9946,6 +9912,8 @@ extension on TranslationsKo {
 			'templateEditor.preview' => '샘플 미리보기',
 			'templateEditor.reference' => '템플릿 참조',
 			'templateEditor.attributes' => '사용 가능한 속성',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => '필터',
 			'templateEditor.flowControl' => '흐름 제어',
 			'templateEditor.unavailable' => '확장 기능이 준비될 때까지 미리보기를 사용할 수 없습니다.',

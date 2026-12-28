@@ -14,6 +14,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../amplifier_output.dart';
 import '../driver.dart';
 import '../equipment.dart' show AmplifierLevel, AmplifierStatus, AmplifierTuner, AmplifierAlarm;
 import 'elecraft_amp_codec.dart';
@@ -43,7 +44,7 @@ const elecraftAmpAnswerTimeout = Duration(seconds: 1);
 /// reference says it may miss the first few characters while waking.
 const elecraftAmpWakeTime = Duration(milliseconds: 300);
 
-class ElecraftAmpDriver extends EquipmentDriver {
+class ElecraftAmpDriver extends EquipmentDriver implements AmplifierOutput {
   final ElecraftAmp amp;
 
   /// Reached over its TCP server rather than a serial port: a sleeping amplifier answers
@@ -69,6 +70,15 @@ class ElecraftAmpDriver extends EquipmentDriver {
 
   @override
   Set<AmplifierKey> get amplifierKeys => amp == ElecraftAmp.kpa1500 ? _kpa1500Keys : _kpa500Keys;
+
+  /// Elecraft's figures: 30 to 40 W in for 500 W out of a KPA500, and typically 50 W for 1500 W
+  /// out of a KPA1500, each rated the same from 160 m to 6 m.
+  @override
+  num outputFor(num drive, AmplifierStatus status) =>
+      amp == ElecraftAmp.kpa1500 ? amplifiedPower(drive, gain: 30, limit: 1500) : amplifiedPower(drive, gain: 15, limit: 500);
+
+  @override
+  bool covers(String band, AmplifierStatus status) => elecraftAmpBands.contains(band);
 
   static const _kpa500Keys = {AmplifierKey.operate, AmplifierKey.bandDown, AmplifierKey.bandUp};
   static const _kpa1500Keys = {AmplifierKey.operate, AmplifierKey.tune, AmplifierKey.antenna, AmplifierKey.bandDown, AmplifierKey.bandUp};
@@ -305,6 +315,7 @@ class ElecraftAmpSession implements AmplifierSession {
         // The rest of the round would read a sleeping amplifier's leftovers; a SET queued
         // behind it (Power On's `^ON1;`) still goes.
         if (_asleep) {
+          if (_sink case final AmplifierSink amplifier) amplifier.reportAmplifier(null);
           _operate = null;
           _watts = 0;
           final dropped = [for (final item in _outbox) ?item.get];

@@ -273,8 +273,8 @@ extension _SetRows on StationPanel {
     return inset == null ? row : Padding(padding: EdgeInsets.fromLTRB(inset.left, 0, inset.right, Space.md), child: row);
   }
 
-  /// The antenna switches the sets' radios are wired through, and the rotators turning the sets'
-  /// antennas, under the radio in use: what the antennas depend on, connected with the radio, and
+  /// The antenna switches and amplifiers the sets' radios are wired through, and the rotators
+  /// turning the sets' antennas, under the radio in use: what the antennas depend on, connected with the radio, and
   /// where it is seen when one is not.
   List<Widget> _antennaSwitchRows(BuildContext context, {required Color ground}) {
     final inUse = _cat.antennaEquipmentInUse;

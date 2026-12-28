@@ -157,6 +157,9 @@ class SpeFramer {
 /// The band codes, `00` for 160 m up to `11` for 4 m; a 2K-FA stops at 6 m.
 const _speBands = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '4m'];
 
+/// The bands [model] covers.
+Iterable<String> speBandsOf(String model) => model == _speTwoHeatsinkModel ? _speBands.where((band) => band != '4m') : _speBands;
+
 const _speWarnings = {
   'M': AmplifierWarning.amplifierAlarm,
   'A': AmplifierWarning.noAntenna,

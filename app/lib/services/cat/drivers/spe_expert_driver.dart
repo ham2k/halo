@@ -11,8 +11,9 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../amplifier_output.dart';
 import '../driver.dart';
-import '../equipment.dart' show EquipmentState;
+import '../equipment.dart' show AmplifierLevel, AmplifierStatus, EquipmentState;
 import '../transport.dart' show ControlLinesConnection;
 import 'poll_config.dart';
 import 'spe_expert_codec.dart';
@@ -35,7 +36,7 @@ const speAfterKeyPoll = Duration(milliseconds: 150);
 /// rise even when the line was already high.
 const spePowerOnEdge = Duration(milliseconds: 500);
 
-class SpeExpertDriver extends EquipmentDriver {
+class SpeExpertDriver extends EquipmentDriver implements AmplifierOutput {
   const SpeExpertDriver();
 
   @override
@@ -52,6 +53,31 @@ class SpeExpertDriver extends EquipmentDriver {
 
   @override
   bool get powerHeldByLine => true;
+
+  /// LOW, MID and MAX are SPE's own figures. Its manuals give no drive for full output. For the
+  /// 1.3K-FA, the gain and the 6 m limit are QST's measurements (July 2016: 30 to 35 W for full
+  /// output, 1100 W on 6 m); for the others, the "up to 15 dB" SPE states.
+  @override
+  num outputFor(num drive, AmplifierStatus status) {
+    final small = status.model == '13K';
+    final rated = switch (status.model) {
+      '13K' => status.band == '6m' ? 1100 : 1300,
+      '20K' => 2000,
+      _ => 1500,
+    };
+    return amplifiedPower(
+      drive,
+      gain: small ? 40 : 30,
+      limit: switch (status.level) {
+        AmplifierLevel.low => 500,
+        AmplifierLevel.mid => small ? 900 : 1000,
+        AmplifierLevel.high => rated,
+      },
+    );
+  }
+
+  @override
+  bool covers(String band, AmplifierStatus status) => speBandsOf(status.model).contains(band);
 
   /// The ports of the model it reports, where the guide says how many that one has.
   @override

@@ -408,6 +408,8 @@ class PowerControlFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labelColor = LoggingColors.of(context).text;
+    // The expanded row is an accent fill; labelColor is for the field's own.
+    final rowColor = LoggingColors.of(context).onAccent;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -434,7 +436,21 @@ class PowerControlFields extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Space.sm),
-        Text(t.loggingControls.powerUnit, style: TextStyle(color: labelColor)),
+        Text(t.loggingControls.powerUnit, style: TextStyle(color: rowColor)),
+        if (model.amplifier case final amplifier?) ...[
+          const SizedBox(width: Space.lg),
+          Flexible(
+            // As the Radio control's buttons: a switch that took the focus would lose Tab its place.
+            child: AmplifierControls(
+              amplifier: amplifier,
+              power: model.powerController,
+              band: model.transmitBand,
+              color: rowColor,
+              fill: LoggingColors.of(context).accent,
+              canRequestFocus: false,
+            ),
+          ),
+        ],
       ],
     );
   }

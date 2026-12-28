@@ -3939,7 +3939,6 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Moet tussen 0 en 180 liggen';
 	@override String get rotatorTurn => 'Draaien';
 	@override String get rotatorStop => 'Stoppen';
-	@override String get amplifierDisconnected => 'Niet verbonden';
 	@override String get amplifierOperate => 'Operate';
 	@override String get amplifierStandby => 'Standby';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3952,21 +3951,6 @@ class _Translations$settings$station$nl extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarm: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Uit, of reageert niet';
-	@override String get amplifierWaiting => 'Wachten tot de eindtrap zich meldt…';
-	@override String get amplifierHeldOn => 'Deze computer houdt hem aan. Zolang dat duurt, kan zijn eigen aan/uit-schakelaar hem niet uitzetten: gebruik Uitzetten.';
-	@override String get amplifierKeyOperate => 'Operate';
-	@override String get amplifierKeyStandby => 'Standby';
-	@override String get amplifierKeyTune => 'Afstemmen';
-	@override String get amplifierKeyAntenna => 'Antenne';
-	@override String get amplifierKeyInput => 'Ingang';
-	@override String get amplifierKeyLevel => 'Vermogensniveau';
-	@override String get amplifierKeyBandDown => 'Band omlaag';
-	@override String get amplifierKeyBandUp => 'Band omhoog';
-	@override String get amplifierPowerOn => 'Aanzetten';
-	@override String get amplifierPowerOff => 'Uitzetten';
-	@override String get amplifierPowerUnsupported => 'Deze verbinding kan de eindtrap niet aanzetten. Daarvoor is de DTR-lijn van de eigen poort van de eindtrap nodig, op een computer.';
-	@override String get amplifierPowerFailed => 'De poort wilde zijn DTR-lijn niet wijzigen.';
-	@override String get amplifierPowerDisconnected => 'Niet verbonden, dus er is niets naar de eindtrap verzonden.';
 	@override late final _Translations$settings$station$amplifierWarnings$nl amplifierWarnings = _Translations$settings$station$amplifierWarnings$nl._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$nl amplifierAlarms = _Translations$settings$station$amplifierAlarms$nl._(_root);
 	@override String get configUnreadable => 'De opgeslagen instellingen van deze radio konden niet worden gelezen. Open de instellingen en voer ze opnieuw in, of verwijder de radio en voeg hem opnieuw toe.';
@@ -9302,7 +9286,6 @@ extension on TranslationsNl {
 			'settings.station.rotatorElevationInvalid' => 'Moet tussen 0 en 180 liggen',
 			'settings.station.rotatorTurn' => 'Draaien',
 			'settings.station.rotatorStop' => 'Stoppen',
-			'settings.station.amplifierDisconnected' => 'Niet verbonden',
 			'settings.station.amplifierOperate' => 'Operate',
 			'settings.station.amplifierStandby' => 'Standby',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9315,21 +9298,6 @@ extension on TranslationsNl {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarm: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Uit, of reageert niet',
-			'settings.station.amplifierWaiting' => 'Wachten tot de eindtrap zich meldt…',
-			'settings.station.amplifierHeldOn' => 'Deze computer houdt hem aan. Zolang dat duurt, kan zijn eigen aan/uit-schakelaar hem niet uitzetten: gebruik Uitzetten.',
-			'settings.station.amplifierKeyOperate' => 'Operate',
-			'settings.station.amplifierKeyStandby' => 'Standby',
-			'settings.station.amplifierKeyTune' => 'Afstemmen',
-			'settings.station.amplifierKeyAntenna' => 'Antenne',
-			'settings.station.amplifierKeyInput' => 'Ingang',
-			'settings.station.amplifierKeyLevel' => 'Vermogensniveau',
-			'settings.station.amplifierKeyBandDown' => 'Band omlaag',
-			'settings.station.amplifierKeyBandUp' => 'Band omhoog',
-			'settings.station.amplifierPowerOn' => 'Aanzetten',
-			'settings.station.amplifierPowerOff' => 'Uitzetten',
-			'settings.station.amplifierPowerUnsupported' => 'Deze verbinding kan de eindtrap niet aanzetten. Daarvoor is de DTR-lijn van de eigen poort van de eindtrap nodig, op een computer.',
-			'settings.station.amplifierPowerFailed' => 'De poort wilde zijn DTR-lijn niet wijzigen.',
-			'settings.station.amplifierPowerDisconnected' => 'Niet verbonden, dus er is niets naar de eindtrap verzonden.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Eindtrapalarm',
 			'settings.station.amplifierWarnings.noAntenna' => 'Geen antenne gekozen',
 			'settings.station.amplifierWarnings.antennaSwr' => 'Hoge antenne-SWR',
@@ -9557,8 +9525,6 @@ extension on TranslationsNl {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Niets verzonden: Radio ${radio} kan dat niet sleutelen',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Geen werkwijze: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Het bijhouden van Run/S&P staat uit — zet het aan in Instellingen › Loggen',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Open een activatie om Run of S&P in te stellen',
 			'commands.so2rNoRadioB' => 'Niets verzonden: kies een Radio B in Stationsconfiguratie om vanuit deze set te sleutelen',
 			'commands.swapExperimentOff' => 'SO2R staat uit — zet het aan met EXP SO2R',
@@ -9575,6 +9541,8 @@ extension on TranslationsNl {
 			'commands.swapSplitOnAir' => 'Niets gewisseld: de radio is aan het zenden',
 			'commands.swapNothing' => 'Niets te wisselen: split staat uit',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” accepteerde die waarde niet',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Zoek roepnamen of typ een commando',
 			'commandDialog.noResults' => ({required Object text}) => 'Niets gevonden voor “${text}”',
 			'commandDialog.sectionCommands' => 'Commando\'s',
@@ -10071,8 +10039,6 @@ extension on TranslationsNl {
 			'exportSettings.customTemplatesDescriptionOn' => 'Je aangepaste sjablonen zijn actief en kunnen hieronder worden bewerkt.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Standaardsjablonen zijn actief. Je aangepaste sjablonen worden bewaard voor later.',
 			'exportSettings.type' => 'Exporttype',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Standaardwaarden',
 			'exportSettings.includeLookupData' => 'Opzoekgegevens opnemen',
 			'exportSettings.customTemplates' => 'Aangepaste sjablonen',
@@ -10089,6 +10055,8 @@ extension on TranslationsNl {
 			'templateEditor.preview' => 'Voorbeeldweergave',
 			'templateEditor.reference' => 'Sjabloonreferentie',
 			'templateEditor.attributes' => 'Beschikbare attributen',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filters',
 			'templateEditor.flowControl' => 'Programmaverloop',
 			'templateEditor.unavailable' => 'Voorbeeld is niet beschikbaar tot de extensies klaar zijn.',

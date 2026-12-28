@@ -22,7 +22,27 @@ class _PowerField extends StatefulWidget {
   final TextStyle style;
   final ValueChanged<num?> onCommit;
 
-  const _PowerField({required this.power, required this.label, required this.wattsLabel, required this.width, required this.style, required this.onCommit});
+  /// What the radio's power goes out through, after the unit, following the field as it is
+  /// typed.
+  final AmplifierHookup? amplifier;
+
+  /// The band the radio is on, for [amplifier].
+  final String? band;
+
+  /// Before the field, on its row; null for nothing there.
+  final Widget? leading;
+
+  const _PowerField({
+    required this.power,
+    required this.label,
+    required this.wattsLabel,
+    required this.width,
+    required this.style,
+    required this.onCommit,
+    required this.amplifier,
+    required this.band,
+    required this.leading,
+  });
 
   @override
   State<_PowerField> createState() => _PowerFieldState();
@@ -69,7 +89,8 @@ class _PowerFieldState extends State<_PowerField> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final field = Row(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
@@ -85,6 +106,16 @@ class _PowerFieldState extends State<_PowerField> {
         ),
         const SizedBox(width: Space.md),
         Text(widget.wattsLabel, style: widget.style),
+      ],
+    );
+    return Wrap(
+      spacing: Space.xxl,
+      runSpacing: Space.md,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ?widget.leading,
+        field,
+        if (widget.amplifier case final amplifier?) AmplifierControls(amplifier: amplifier, power: _controller, band: widget.band),
       ],
     );
   }

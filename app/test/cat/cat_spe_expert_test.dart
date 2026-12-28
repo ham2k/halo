@@ -57,13 +57,14 @@ String _withField(int index, String value) {
 class _FakeSink implements EquipmentSink, AmplifierSink {
   final sent = <List<int>>[];
   final statuses = <AmplifierStatus>[];
+  var offs = 0;
   final diagnostics = <String?>[];
   var alive = 0;
 
   @override
   void send(List<int> bytes) => sent.add(bytes);
   @override
-  void reportAmplifier(AmplifierStatus status) => statuses.add(status);
+  void reportAmplifier(AmplifierStatus? status) => status == null ? offs++ : statuses.add(status);
   @override
   void reportAlive() => alive++;
   @override
@@ -445,6 +446,23 @@ void main() {
       expect(cat.nodeFor(node.uuid)!.config[serialDtrHighConfigKey], isNot(isTrue), reason: 'nothing was held');
       expect(await cat.setAmplifierPower(node.uuid, on: false), 'failed');
       expect(line.sent.last, speCommand(speSwitchOffCode));
+    });
+
+    // The trap: contacts worked barefoot for half a minute after it is switched off are logged at a
+    // kilowatt, from a report nothing has confirmed.
+    test('one that stops answering is believed for a few polls, not for half a minute', () {
+      fakeAsync((async) {
+        connected();
+        async.flushMicrotasks();
+        line.say(_statusFrame(_withField(1, 'O')));
+        async.elapse(const Duration(seconds: 3));
+        expect(cat.stateFor(node.uuid).amplifier?.operate, isTrue, reason: 'an answer or two lost is not a silence');
+        async.elapse(const Duration(seconds: 3));
+        expect(cat.stateFor(node.uuid).amplifier, isNull);
+        expect(cat.stateFor(node.uuid).stale, isTrue);
+        cat.disconnect(node.uuid);
+        async.flushMicrotasks();
+      });
     });
 
     test('off forgets a hold stored on a node now reached without live lines', () async {

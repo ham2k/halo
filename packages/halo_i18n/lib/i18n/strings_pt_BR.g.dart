@@ -3940,7 +3940,6 @@ class _Translations$settings$station$pt_BR extends Translations$settings$station
 	@override String get rotatorElevationInvalid => 'Deve ser de 0 a 180';
 	@override String get rotatorTurn => 'Girar';
 	@override String get rotatorStop => 'Parar';
-	@override String get amplifierDisconnected => 'Desconectado';
 	@override String get amplifierOperate => 'Operar';
 	@override String get amplifierStandby => 'Standby';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3953,21 +3952,6 @@ class _Translations$settings$station$pt_BR extends Translations$settings$station
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarme: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Desligado, ou sem resposta';
-	@override String get amplifierWaiting => 'Aguardando informações do amplificador…';
-	@override String get amplifierHeldOn => 'Mantido ligado por este computador. A chave de energia dele não consegue desligá-lo enquanto isso durar: use Desligar.';
-	@override String get amplifierKeyOperate => 'Operar';
-	@override String get amplifierKeyStandby => 'Standby';
-	@override String get amplifierKeyTune => 'Sintonizar';
-	@override String get amplifierKeyAntenna => 'Antena';
-	@override String get amplifierKeyInput => 'Entrada';
-	@override String get amplifierKeyLevel => 'Nível de Potência';
-	@override String get amplifierKeyBandDown => 'Banda Abaixo';
-	@override String get amplifierKeyBandUp => 'Banda Acima';
-	@override String get amplifierPowerOn => 'Ligar';
-	@override String get amplifierPowerOff => 'Desligar';
-	@override String get amplifierPowerUnsupported => 'Esta conexão não consegue ligar o amplificador. Para isso é preciso a linha DTR da porta do próprio amplificador, em um computador.';
-	@override String get amplifierPowerFailed => 'A porta não deixou mudar a linha DTR.';
-	@override String get amplifierPowerDisconnected => 'Não conectado, então nada foi enviado ao amplificador.';
 	@override late final _Translations$settings$station$amplifierWarnings$pt_BR amplifierWarnings = _Translations$settings$station$amplifierWarnings$pt_BR._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$pt_BR amplifierAlarms = _Translations$settings$station$amplifierAlarms$pt_BR._(_root);
 	@override String get configUnreadable => 'Não foi possível ler as configurações salvas deste rádio. Abra as configurações dele e insira-as novamente, ou remova-o e adicione-o de novo.';
@@ -9303,7 +9287,6 @@ extension on TranslationsPtBr {
 			'settings.station.rotatorElevationInvalid' => 'Deve ser de 0 a 180',
 			'settings.station.rotatorTurn' => 'Girar',
 			'settings.station.rotatorStop' => 'Parar',
-			'settings.station.amplifierDisconnected' => 'Desconectado',
 			'settings.station.amplifierOperate' => 'Operar',
 			'settings.station.amplifierStandby' => 'Standby',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9316,21 +9299,6 @@ extension on TranslationsPtBr {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarme: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Desligado, ou sem resposta',
-			'settings.station.amplifierWaiting' => 'Aguardando informações do amplificador…',
-			'settings.station.amplifierHeldOn' => 'Mantido ligado por este computador. A chave de energia dele não consegue desligá-lo enquanto isso durar: use Desligar.',
-			'settings.station.amplifierKeyOperate' => 'Operar',
-			'settings.station.amplifierKeyStandby' => 'Standby',
-			'settings.station.amplifierKeyTune' => 'Sintonizar',
-			'settings.station.amplifierKeyAntenna' => 'Antena',
-			'settings.station.amplifierKeyInput' => 'Entrada',
-			'settings.station.amplifierKeyLevel' => 'Nível de Potência',
-			'settings.station.amplifierKeyBandDown' => 'Banda Abaixo',
-			'settings.station.amplifierKeyBandUp' => 'Banda Acima',
-			'settings.station.amplifierPowerOn' => 'Ligar',
-			'settings.station.amplifierPowerOff' => 'Desligar',
-			'settings.station.amplifierPowerUnsupported' => 'Esta conexão não consegue ligar o amplificador. Para isso é preciso a linha DTR da porta do próprio amplificador, em um computador.',
-			'settings.station.amplifierPowerFailed' => 'A porta não deixou mudar a linha DTR.',
-			'settings.station.amplifierPowerDisconnected' => 'Não conectado, então nada foi enviado ao amplificador.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Alarme do amplificador',
 			'settings.station.amplifierWarnings.noAntenna' => 'Nenhuma antena selecionada',
 			'settings.station.amplifierWarnings.antennaSwr' => 'ROE alta na antena',
@@ -9558,8 +9526,6 @@ extension on TranslationsPtBr {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nada enviado: o Rádio ${radio} não consegue manipular isso',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Não é um estilo de operação: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'O acompanhamento de Run/S&P está desligado — ligue em Configurações › Registro',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Abra uma operação para definir Run ou S&P',
 			'commands.so2rNoRadioB' => 'Nada enviado: escolha um Rádio B em Configuração da Estação para manipular a partir deste conjunto',
 			'commands.swapExperimentOff' => 'SO2R está desligado — ligue com EXP SO2R',
@@ -9576,6 +9542,8 @@ extension on TranslationsPtBr {
 			'commands.swapSplitOnAir' => 'Nada trocado: o rádio está no ar',
 			'commands.swapNothing' => 'Nada para trocar: o split está desligado',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” não aceitou esse valor',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Pesquise indicativos ou digite um comando',
 			'commandDialog.noResults' => ({required Object text}) => 'Nada corresponde a “${text}”',
 			'commandDialog.sectionCommands' => 'Comandos',
@@ -10072,8 +10040,6 @@ extension on TranslationsPtBr {
 			'exportSettings.customTemplatesDescriptionOn' => 'Seus modelos personalizados estão ativos e podem ser editados abaixo.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Os modelos padrão estão ativos. Seus modelos personalizados ficam guardados para depois.',
 			'exportSettings.type' => 'Tipo de exportação',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Padrões',
 			'exportSettings.includeLookupData' => 'Incluir dados de consulta',
 			'exportSettings.customTemplates' => 'Modelos personalizados',
@@ -10090,6 +10056,8 @@ extension on TranslationsPtBr {
 			'templateEditor.preview' => 'Pré-visualização de exemplo',
 			'templateEditor.reference' => 'Referência de modelos',
 			'templateEditor.attributes' => 'Atributos Disponíveis',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtros',
 			'templateEditor.flowControl' => 'Controle de Fluxo',
 			'templateEditor.unavailable' => 'A pré-visualização fica indisponível até as extensões estarem prontas.',

@@ -28,6 +28,7 @@ import 'package:flutter/services.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 
+import 'amplifier_controls.dart';
 import 'color_math.dart';
 import 'keyboard_accessory.dart' show NumbersRowExtraKey;
 import 'logging_colors.dart';
@@ -218,6 +219,9 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
   /// the VFO's; editing a contact, the contact's.
   double? txFreq;
   String? get band => freq != null ? bandForFrequency(freq!) : manualBand;
+
+  /// The band the contact goes out and is logged on: split can put it on another.
+  String? get transmitBand => txFreq != null ? bandForFrequency(txFreq!) : band;
 
   /// See [_freqTouched].
   bool get freqTouched => _freqTouched;
@@ -508,9 +512,22 @@ class RadioControlModel extends ChangeNotifier with PanelModel {
   /// something that is not a number).
   num? get powerWatts => num.tryParse(powerController.text.trim());
 
-  /// The chip's summary: the field's watts, or a dash.
+  /// The amplifier this entry goes out through; none for a contact already logged, whose power is
+  /// its own.
+  AmplifierHookup? get amplifier => switch (config()) {
+    (editingQso: null, :final radio, powerInPlay: _) => radio.amplifier,
+    _ => null,
+  };
+
+  /// The watts to the antenna, which is what gets logged: [powerWatts] through [amplifier].
+  num? get outputWatts => switch (powerWatts) {
+    final watts? => amplifier?.outputFor(watts, transmitBand) ?? watts,
+    null => null,
+  };
+
+  /// The chip's summary: the watts to the antenna, or a dash.
   String get powerSummary {
-    final watts = powerWatts;
+    final watts = outputWatts;
     return watts == null ? '—' : '$watts ${t.loggingControls.powerUnit}';
   }
 

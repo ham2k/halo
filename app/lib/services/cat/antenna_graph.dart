@@ -104,18 +104,28 @@ class AntennaGraph {
   /// The antenna on [output] of [address] now, walking the switches' live routes back through the
   /// edges: with [receive], each switch's receive side. Null where a switch has not said where it
   /// is, or an input is fed by nothing.
-  String? antennaAt(CapabilityAddress address, String output, {bool receive = false}) {
+  String? antennaAt(CapabilityAddress address, String output, {bool receive = false}) => switch (outputsFrom(address, output, receive: receive).last.fedBy) {
+    final fed? when fed.isDevice => fed.device,
+    _ => null,
+  };
+
+  /// The outputs the signal passes now, from [output] of [address] on, and what feeds each: an
+  /// antenna, or the next output. The last has none where its switch has not said where it is, or
+  /// its input is fed by nothing.
+  Iterable<({CapabilityAddress address, String output, CapabilityAddress? fedBy})> outputsFrom(
+    CapabilityAddress address,
+    String output, {
+    bool receive = false,
+  }) sync* {
     final seen = <CapabilityAddress>{};
     var at = (address: address, output: output);
     while (seen.add(CapabilityAddress.output(at.address.device, kCapabilitySwitch, at.address.key!, at.output))) {
       final input = _switches[at.address]?.routeOf(at.output, receive: receive);
-      if (input == null) return null;
-      final fed = _feeds[CapabilityAddress.input(at.address.device, kCapabilitySwitch, at.address.key!, input)];
-      if (fed == null) return null;
-      if (fed.isDevice) return fed.device;
+      final fed = input == null ? null : _feeds[CapabilityAddress.input(at.address.device, kCapabilitySwitch, at.address.key!, input)];
+      yield (address: at.address, output: at.output, fedBy: fed);
+      if (fed == null || fed.isDevice) return;
       at = (address: fed.capability, output: fed.port!);
     }
-    return null;
   }
 
   /// Every antenna some setting of the switches connects to [output] of [address].

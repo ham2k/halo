@@ -114,6 +114,20 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
     );
   }
 
+  /// Each set's amplifier as its Power control shows it, compared whole by _onCatChanged.
+  late ({AmplifierHookup? a, AmplifierHookup? b}) _amplifiers = _amplifiersInLine();
+
+  ({AmplifierHookup? a, AmplifierHookup? b}) _amplifiersInLine() => (a: _amplifierHookup('A'), b: _amplifierHookup('B'));
+
+  AmplifierHookup? _amplifierHookup(String radio) => amplifierHookup(widget.services.cat, _amplifierOf(radio));
+
+  AmplifierInLine? _amplifierOf(String radio) {
+    final cat = widget.services.cat;
+    final radioB = cat.radio2;
+    if (radio == 'B') return radioB == null ? null : cat.amplifierInLine(radio: radioB);
+    return cat.amplifierInLine();
+  }
+
   /// What each set hears of the VFOs under SO2R: its own alone.
   late final _vfoUpdates = {
     for (final radio in ['A', 'B']) radio: RadioVfoUpdates(widget.services.radio, 'vfo$radio'),
@@ -308,6 +322,7 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
       ourItuRegion: widget.ourItuRegion,
       ourCountryCode: widget.ourCountryCode,
       trackingPower: _trackingPower,
+      amplifier: _amplifiers.b,
     );
   }
 
@@ -380,6 +395,33 @@ mixin _LoggingPanelSo2r on State<LoggingPanel> {
     }
     return {...qso, 'our': our, 'power': ?power};
   }
+
+  /// [_withStationInfo], then [_withAmplifier] where the power is the radio's own: the entry's, or
+  /// one just captured from the radio. Any other record states what it was made at, a call added
+  /// to an edited contact among them.
+  Map<String, dynamic> _withStationPower(Map<String, dynamic> qso, String radio, {required bool fromEntry}) {
+    final stationed = _withStationInfo(qso, radio: radio);
+    return fromEntry || qso['power'] == null ? _withAmplifier(stationed, radio) : stationed;
+  }
+
+  /// A new contact worked through an amplifier that amplifies it: its power is what the amplifier puts
+  /// out, and the radio's own goes beside it with the amplifier's name. Here, at the save, and
+  /// not in the entry, whose power is the radio's: an entry carrying the output would send it to
+  /// the radio once wiped and brought back. A saved contact already has its output.
+  Map<String, dynamic> _withAmplifier(Map<String, dynamic> qso, String radio) {
+    final drive = asQsonNum(qso['power']);
+    if (drive == null || qso['band'] == 'event' || (asQsonString(qso['uuid']) ?? '').isNotEmpty) return qso;
+    final cat = widget.services.cat;
+    final amplifier = _amplifierOf(radio);
+    final node = amplifier == null ? null : cat.nodeFor(amplifier.uuid);
+    final band = asQsonString(qso['band']);
+    if (node == null || !cat.amplifies(amplifier, band: band)) return qso;
+    return {
+      ...qso,
+      'our': {...?asQsonMap(qso['our']), 'amplifier': cat.displayNameFor(node), 'drivePower': drive},
+      'power': cat.outputPower(drive, amplifier, band: band),
+    };
+  }
 }
 
 /// What the Radio control's plug does: connect the main radio while it is
@@ -449,5 +491,6 @@ extension _RadioAHookup on _LoggingPanelState {
     ourItuRegion: widget.ourItuRegion,
     ourCountryCode: widget.ourCountryCode,
     trackingPower: _trackingPower,
+    amplifier: _amplifiers.a,
   );
 }

@@ -12,6 +12,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/cat/antenna_route_watch.dart';
+import 'package:ham2k_logger/services/cat/amplifier_output.dart';
+import 'package:ham2k_logger/services/cat/cat_amplifier.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
 import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
@@ -165,11 +167,23 @@ class _AmplifierSession with _Quiet implements AmplifierSession {
   _AmplifierSession(this.sink);
 
   int antenna = 1;
+  int input = 1;
+  bool operate = true;
+  AmplifierAlarm? alarm;
   int? receiveAntenna;
   final keys = <AmplifierKey>[];
 
   void report() => (sink as AmplifierSink).reportAmplifier(
-    AmplifierStatus(model: '15K', operate: true, transmitting: false, input: 1, level: AmplifierLevel.low, antenna: antenna, receiveAntenna: receiveAntenna),
+    AmplifierStatus(
+      model: '15K',
+      operate: operate,
+      transmitting: false,
+      input: input,
+      level: AmplifierLevel.low,
+      antenna: antenna,
+      receiveAntenna: receiveAntenna,
+      alarm: alarm,
+    ),
   );
 
   @override
@@ -184,8 +198,14 @@ class _AmplifierSession with _Quiet implements AmplifierSession {
   Future<bool> powerOff() async => false;
 }
 
-class _AmplifierDriver extends EquipmentDriver {
+class _AmplifierDriver extends EquipmentDriver implements AmplifierOutput {
   final sessions = <_AmplifierSession>[];
+  @override
+  num outputFor(num drive, AmplifierStatus status) => drive * 10;
+  @override
+  bool covers(String band, AmplifierStatus status) => band == '20m';
+  @override
+  bool get powerHeldByLine => true;
   @override
   String get key => 'wired-amp';
   @override
@@ -825,6 +845,69 @@ void main() {
     expect(cat.antennaRoute(at.dipole), [(port: 'ANT1', label: 'ANT1'), (port: '2', label: null)]);
   });
 
+  group("the amplifier a set transmits through", () {
+    // The trap: any amplifier in the station taken as this radio's, so a contact on an antenna
+    // that bypasses it is logged at a kilowatt.
+    test('is the one on the route the radio is on now', () async {
+      final at = await ampShack();
+      expect(cat.amplifierInLine(), isNull, reason: 'the radio is on ANT2, straight to the vertical');
+      await cat.setDesignated(kCategoryAntenna, at.yagi);
+      final amplifier = cat.amplifierInLine();
+      expect(amplifier?.uuid, at.amp);
+      expect(cat.outputPower(20, amplifier, band: '20m'), 200);
+    });
+
+    test('adds nothing in standby, and nothing while it does not answer', () async {
+      final at = await ampShack();
+      await cat.setDesignated(kCategoryAntenna, at.yagi);
+      ampDriver.sessions.last
+        ..operate = false
+        ..report();
+      expect(cat.outputPower(20, cat.amplifierInLine(), band: '20m'), 20);
+      ampDriver.sessions.last
+        ..operate = true
+        ..report();
+      expect(cat.outputPower(20, cat.amplifierInLine(), band: '20m'), 200);
+      await cat.disconnect(at.amp);
+      final silent = cat.amplifierInLine();
+      expect(silent?.uuid, at.amp, reason: 'still in line, so the Power control can say it is not answering');
+      expect(silent?.status, isNull);
+      expect(cat.outputPower(20, silent, band: '20m'), 20);
+    });
+
+    // The trap: a radio that names no jacks counts as going through the amplifier on every band,
+    // and a tripped amplifier can still say it is in operate.
+    test('adds nothing on a band it does not cover, or once it has tripped', () async {
+      final at = await ampShack();
+      await cat.setDesignated(kCategoryAntenna, at.yagi);
+      expect(cat.outputPower(20, cat.amplifierInLine(), band: '2m'), 20);
+      expect(cat.outputPower(20, cat.amplifierInLine(), band: null), 200, reason: 'no band said rules nothing out');
+      ampDriver.sessions.last
+        ..alarm = AmplifierAlarm.swr
+        ..report();
+      expect(cat.outputPower(20, cat.amplifierInLine(), band: '20m'), 20);
+    });
+
+    // The trap: an amplifier shared by two radios on its two inputs, amplifying the other one.
+    test('is none while it is switched to its other input', () async {
+      final at = await ampShack();
+      await cat.setDesignated(kCategoryAntenna, at.yagi);
+      ampDriver.sessions.last
+        ..input = 2
+        ..report();
+      expect(cat.amplifierInLine(), isNull);
+    });
+
+    // The amplifier's own load is not what makes it one: with no antenna wired beyond it, its
+    // output is as real.
+    test('is there with nothing wired to its antenna ports', () async {
+      final at = await ampShack();
+      await cat.setDesignated(kCategoryAntenna, at.yagi);
+      await cat.removeNode(at.yagi);
+      expect(cat.amplifierInLine()?.uuid, at.amp);
+    });
+  });
+
   // Waited on, a route only the amplifier's own keys could take would hold the pick on an antenna
   // nothing is going to connect.
   test('a pick behind another amplifier port is refused at once, and nothing is pressed', () async {
@@ -855,24 +938,73 @@ void main() {
     expect(cat.resolveAddress('set:A/rx/antenna'), at.dipole);
   });
 
-  // Opening an amplifier's port can switch it on, and an amplifier that is off is no dead link:
-  // being on the wiring brings a switch beyond it into use, never the amplifier.
-  test('an amplifier on the wiring is walked through, and never connected for it', () async {
+  // The radio's power is logged as the amplifier's only while it is connected: left for the operator
+  // to connect at each launch, contacts go out as the bare radio's.
+  test('an amplifier on the wiring is connected for it, as a switch beyond it is', () async {
     final at = await ampShack();
     final switchNode = await cat.addNode(typeKey: 'wired-switch-type', config: {'host': 'switch.local'});
-    await cat.disconnect(at.amp);
+    final amp = await cat.addNode(typeKey: 'wired-amp-type', config: {'host': 'other-amp.local'});
+    await cat.updateNode(cat.nodeFor(at.amp)!.copyWith(config: {...cat.nodeFor(at.amp)!.config, 'portFeeds_1': ''}));
     Future<void> wire(String radioPort) async {
-      final amp = cat.nodeFor(at.amp)!;
-      await cat.updateNode(amp.copyWith(config: {...amp.config, 'portFeeds_1': radioPort, 'antennaNode_2': '${switchNode.uuid}/switch:main/out:1'}));
+      final node = cat.nodeFor(amp.uuid)!;
+      await cat.updateNode(node.copyWith(config: {...node.config, 'portFeeds_1': radioPort, 'antennaNode_2': '${switchNode.uuid}/switch:main/out:1'}));
       await pumpEventQueue();
     }
 
-    // Out of the sets' wiring and back into it: what comes into use is connected then.
-    await wire('');
     await wire('${at.radio}/switch:ant/in:ANT1');
     expect(cat.antennaSwitchesInUse, {switchNode.uuid});
-    expect(cat.stateFor(switchNode.uuid).status, isNot(EquipmentStatus.disconnected), reason: 'the switch beyond it is in use');
+    expect(cat.stateFor(switchNode.uuid).status, EquipmentStatus.connected);
+    expect(cat.stateFor(amp.uuid).status, EquipmentStatus.connected);
+    // Out of the wiring, what the app connected it lets go.
+    await wire('');
+    expect(cat.stateFor(amp.uuid).status, EquipmentStatus.disconnected);
+
+    // One the operator connected is theirs: closing its port may switch it off.
+    await cat.connect(amp.uuid);
+    await wire('${at.radio}/switch:ant/in:ANT1');
+    await wire('');
+    expect(cat.stateFor(amp.uuid).status, EquipmentStatus.connected);
+
+    // And one they disconnected stays so, whatever the wiring does.
+    await cat.disconnect(amp.uuid);
+    await wire('${at.radio}/switch:ant/in:ANT1');
+    expect(cat.stateFor(amp.uuid).status, EquipmentStatus.disconnected);
+  });
+
+  // Connected for being in use, then disconnected and connected again by the operator: still
+  // counted as the app's, its port would be closed, and it switched off, on a change of radio.
+  test('a Connect the operator presses makes an amplifier the app connected theirs', () async {
+    final at = await ampShack();
+    Future<void> wire(String radioPort) async {
+      final node = cat.nodeFor(at.amp)!;
+      await cat.updateNode(node.copyWith(config: {...node.config, 'portFeeds_1': radioPort}));
+      await pumpEventQueue();
+    }
+
+    await wire('');
+    await cat.disconnect(at.amp, byUser: false);
+    await wire('${at.radio}/switch:ant/in:ANT1');
+    expect(cat.stateFor(at.amp).status, EquipmentStatus.connected, reason: 'precondition: the app connected it');
+    await cat.disconnect(at.amp);
+    await cat.connect(at.amp);
+    await wire('');
+    expect(cat.stateFor(at.amp).status, EquipmentStatus.connected);
+  });
+
+  // Connecting an amplifier held on by its DTR line switches a kilowatt on, with nobody there.
+  test('an amplifier held on by its DTR line waits for the operator', () async {
+    final at = await ampShack();
+    await cat.disconnect(at.amp, byUser: false);
+    final node = cat.nodeFor(at.amp)!;
+    await cat.updateNode(node.copyWith(config: {...node.config, 'dtrHigh': true, 'portFeeds_1': ''}));
+    await cat.updateNode(node.copyWith(config: {...node.config, 'dtrHigh': true, 'portFeeds_1': '${at.radio}/switch:ant/in:ANT1'}));
+    await pumpEventQueue();
+    expect(cat.amplifiersInUse, {at.amp}, reason: 'still in the station, and in its row');
+    await cat.reconnectDesignatedRadio();
+    expect(cat.stateFor(at.radio).status, EquipmentStatus.connected);
     expect(cat.stateFor(at.amp).status, EquipmentStatus.disconnected);
+    await cat.connect(at.amp);
+    expect(cat.stateFor(at.amp).status, EquipmentStatus.connected);
   });
 
   // An amplifier that is off says nothing, and is no reason the switch beyond it cannot move:

@@ -3857,7 +3857,6 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => '必须在 0 到 180 之间';
 	@override String get rotatorTurn => '转动';
 	@override String get rotatorStop => '停止';
-	@override String get amplifierDisconnected => '已断开连接';
 	@override String get amplifierOperate => '工作';
 	@override String get amplifierStandby => '待机';
 	@override String amplifierAntenna({required Object port}) => '天线 ${port}';
@@ -3870,21 +3869,6 @@ class _Translations$settings$station$zh extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => '告警：${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => '已关机或无应答';
-	@override String get amplifierWaiting => '正在等待功放报告…';
-	@override String get amplifierHeldOn => '由此电脑保持开机。在此期间，功放自身的电源开关无法将其关闭：请使用“关机”。';
-	@override String get amplifierKeyOperate => '工作';
-	@override String get amplifierKeyStandby => '待机';
-	@override String get amplifierKeyTune => '调谐';
-	@override String get amplifierKeyAntenna => '天线';
-	@override String get amplifierKeyInput => '输入';
-	@override String get amplifierKeyLevel => '功率等级';
-	@override String get amplifierKeyBandDown => '波段下调';
-	@override String get amplifierKeyBandUp => '波段上调';
-	@override String get amplifierPowerOn => '开机';
-	@override String get amplifierPowerOff => '关机';
-	@override String get amplifierPowerUnsupported => '此连接无法开启功放。开机需要在电脑上使用功放自身端口的 DTR 线。';
-	@override String get amplifierPowerFailed => '端口未能更改其 DTR 线。';
-	@override String get amplifierPowerDisconnected => '未连接，因此没有向功放发送任何内容。';
 	@override late final _Translations$settings$station$amplifierWarnings$zh amplifierWarnings = _Translations$settings$station$amplifierWarnings$zh._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$zh amplifierAlarms = _Translations$settings$station$amplifierAlarms$zh._(_root);
 	@override String get configUnreadable => '无法读取此电台保存的设置。请打开其设置并重新输入，或将其移除后重新添加。';
@@ -9159,7 +9143,6 @@ extension on TranslationsZh {
 			'settings.station.rotatorElevationInvalid' => '必须在 0 到 180 之间',
 			'settings.station.rotatorTurn' => '转动',
 			'settings.station.rotatorStop' => '停止',
-			'settings.station.amplifierDisconnected' => '已断开连接',
 			'settings.station.amplifierOperate' => '工作',
 			'settings.station.amplifierStandby' => '待机',
 			'settings.station.amplifierAntenna' => ({required Object port}) => '天线 ${port}',
@@ -9172,21 +9155,6 @@ extension on TranslationsZh {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => '告警：${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => '已关机或无应答',
-			'settings.station.amplifierWaiting' => '正在等待功放报告…',
-			'settings.station.amplifierHeldOn' => '由此电脑保持开机。在此期间，功放自身的电源开关无法将其关闭：请使用“关机”。',
-			'settings.station.amplifierKeyOperate' => '工作',
-			'settings.station.amplifierKeyStandby' => '待机',
-			'settings.station.amplifierKeyTune' => '调谐',
-			'settings.station.amplifierKeyAntenna' => '天线',
-			'settings.station.amplifierKeyInput' => '输入',
-			'settings.station.amplifierKeyLevel' => '功率等级',
-			'settings.station.amplifierKeyBandDown' => '波段下调',
-			'settings.station.amplifierKeyBandUp' => '波段上调',
-			'settings.station.amplifierPowerOn' => '开机',
-			'settings.station.amplifierPowerOff' => '关机',
-			'settings.station.amplifierPowerUnsupported' => '此连接无法开启功放。开机需要在电脑上使用功放自身端口的 DTR 线。',
-			'settings.station.amplifierPowerFailed' => '端口未能更改其 DTR 线。',
-			'settings.station.amplifierPowerDisconnected' => '未连接，因此没有向功放发送任何内容。',
 			'settings.station.amplifierWarnings.amplifierAlarm' => '功放告警',
 			'settings.station.amplifierWarnings.noAntenna' => '未选择天线',
 			'settings.station.amplifierWarnings.antennaSwr' => '天线 SWR 过高',
@@ -9414,8 +9382,6 @@ extension on TranslationsZh {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => '未发送：电台 ${radio} 无法键控该内容',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => '不是有效的通联方式：${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P 跟踪已关闭——请在 设置 › 日志 中开启',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => '请打开一个操作以设置 Run 或 S&P',
 			'commands.so2rNoRadioB' => '未发送：请先在台站配置中选择电台 B，才能从此消息组键控',
 			'commands.swapExperimentOff' => 'SO2R 已关闭——使用 EXP SO2R 开启',
@@ -9432,6 +9398,8 @@ extension on TranslationsZh {
 			'commands.swapSplitOnAir' => '未交换：电台正在发射',
 			'commands.swapNothing' => '无可交换：异频已关闭',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}”不接受该值',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => '搜索呼号或输入命令',
 			'commandDialog.noResults' => ({required Object text}) => '没有与“${text}”匹配的内容',
 			'commandDialog.sectionCommands' => '命令',
@@ -9928,8 +9896,6 @@ extension on TranslationsZh {
 			'exportSettings.customTemplatesDescriptionOn' => '当前使用您的自定义模板，可在下方编辑。',
 			'exportSettings.customTemplatesDescriptionOff' => '当前使用默认模板。您的自定义模板会保留以备后用。',
 			'exportSettings.type' => '导出类型',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => '默认',
 			'exportSettings.includeLookupData' => '包含查询数据',
 			'exportSettings.customTemplates' => '自定义模板',
@@ -9946,6 +9912,8 @@ extension on TranslationsZh {
 			'templateEditor.preview' => '示例预览',
 			'templateEditor.reference' => '模板参考',
 			'templateEditor.attributes' => '可用属性',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => '过滤器',
 			'templateEditor.flowControl' => '流程控制',
 			'templateEditor.unavailable' => '扩展就绪之前无法预览。',

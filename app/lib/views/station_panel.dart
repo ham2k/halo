@@ -23,6 +23,7 @@ import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../services/halo_services.dart';
 import 'add_equipment_dialog.dart';
+import 'amplifier_hookup.dart';
 import 'midi_controller_pane.dart';
 import 'package:halo_audio/halo_audio.dart' show AudioChannel, AudioDevice;
 
@@ -47,6 +48,7 @@ import '../services/cat/drivers/everyware_devices.dart'
 import '../services/cat/drivers/everyware_server.dart';
 import '../services/cat/equipment_registry.dart';
 import '../services/cat/cat_service.dart';
+import '../services/cat/radio_modes.dart';
 import '../services/error_reporting_service.dart' show ErrorNotice, ErrorReportingService;
 import '../services/audio/radio_audio.dart' show radioAudioAvailable;
 import '../services/cat/station_positions.dart'
@@ -546,7 +548,7 @@ class StationPanel extends StatelessWidget {
         if (model.category == kCategoryRotator) ...[..._rotatorCurrentState(context, node), ..._rotatorAntennas(context)],
         if (model.category == kCategoryAntenna) ..._antennaRotator(context),
         if (model.category == kCategoryAmplifier) ...[
-          ..._amplifierCurrentState(context, node),
+          if (_cat.amplifierHeldOn(node.uuid)) {'type': 'markdown', 'text': st.amplifierHeldByDtr},
           if (type.driver.antennaPortCount > 0) ..._switchWiring(context, type, node),
         ],
         ..._everywareElements(context, model, node),
@@ -738,8 +740,6 @@ class StationPanel extends StatelessWidget {
         if (await _receiverActionPicked(context, node, actionKey, buildElements) case final picked?) return picked;
         if (!context.mounted) return null;
         if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
-        if (await _runAmplifierAction(context, node, actionKey) case final amplified?) return amplified;
-        if (!context.mounted) return null;
         if (await _runAddNewAction(context, actionKey, state, buildElements) case final added?) {
           if (added.fieldUpdates case final updates?) save({...state, ...updates});
           return added;
@@ -1211,8 +1211,8 @@ class StationPanel extends StatelessWidget {
                 Padding(padding: EdgeInsets.fromLTRB(rowInset.left, Space.md, rowInset.right, Space.md), child: _antennaPickers(context, antennas)),
                 if (radio2 != null) _antennaPickers(context, antennas, radio: radio2, inset: rowInset),
               ],
-              // The mix's levels first, as Audio Mixing has them without its devices; then power and
-              // mode, then split, a gap between each.
+              // The mix's levels first, as Audio Mixing has them without its devices; then mode,
+              // power and its amplifier, then split, a gap between each.
               if (compact && AudioMixingRow.shows(services)) ...[
                 ...AudioMixingRow.details(context, services, inset: rowInset, pickers: false),
                 const SizedBox(height: Space.md),
@@ -1263,7 +1263,8 @@ class StationPanel extends StatelessWidget {
   /// Sized to 4 digits (no legal amateur power runs to 5) rather than
   /// stretching the row, with "Watts" after it — baseline-aligned with the
   /// field's own text, not merely centered beside it — standing in for the
-  /// unit label a bare number field doesn't carry.
+  /// unit label a bare number field doesn't carry. The mode comes before it, and an
+  /// amplifier in line after, as the Power logging control shows it, wrapping where they don't fit.
   Widget _powerField(BuildContext context, {required EdgeInsets inset}) {
     final st = context.t.settings.station;
     final style = Theme.of(context).textTheme.titleMedium ?? const TextStyle();
@@ -1274,20 +1275,16 @@ class StationPanel extends StatelessWidget {
     final fieldWidth = textWidth(context, '0000', style) + 8 * scale + 3 * scale;
     return Padding(
       padding: EdgeInsets.fromLTRB(inset.left, Space.md, inset.right, Space.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _PowerField(
-            power: _cat.displayedPower,
-            label: st.trackFieldPower,
-            wattsLabel: st.watts,
-            width: fieldWidth,
-            style: style,
-            onCommit: (watts) => services.radio.setVfo('vfoA', power: watts, clearPower: watts == null),
-          ),
-          const SizedBox(width: Space.xxl),
-          RadioModeField(cat: _cat),
-        ],
+      child: _PowerField(
+        power: _cat.displayedPower,
+        label: st.trackFieldPower,
+        wattsLabel: st.watts,
+        width: fieldWidth,
+        style: style,
+        onCommit: (watts) => services.radio.setVfo('vfoA', power: watts, clearPower: watts == null),
+        amplifier: amplifierHookup(_cat, _cat.amplifierInLine()),
+        band: services.radio.vfoA.band,
+        leading: _cat.radio1SettableModes.isEmpty ? null : RadioModeField(cat: _cat),
       ),
     );
   }

@@ -3939,7 +3939,6 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Må være 0 til 180';
 	@override String get rotatorTurn => 'Drei';
 	@override String get rotatorStop => 'Stopp';
-	@override String get amplifierDisconnected => 'Frakoblet';
 	@override String get amplifierOperate => 'Operate';
 	@override String get amplifierStandby => 'Standby';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3952,21 +3951,6 @@ class _Translations$settings$station$nb extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarm: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Av, eller svarer ikke';
-	@override String get amplifierWaiting => 'Venter på at forsterkeren skal rapportere…';
-	@override String get amplifierHeldOn => 'Holdes på av denne datamaskinen. Forsterkerens egen strømbryter kan ikke slå den av så lenge dette varer: bruk Slå av.';
-	@override String get amplifierKeyOperate => 'Operate';
-	@override String get amplifierKeyStandby => 'Standby';
-	@override String get amplifierKeyTune => 'Avstem';
-	@override String get amplifierKeyAntenna => 'Antenne';
-	@override String get amplifierKeyInput => 'Inngang';
-	@override String get amplifierKeyLevel => 'Effektnivå';
-	@override String get amplifierKeyBandDown => 'Bånd ned';
-	@override String get amplifierKeyBandUp => 'Bånd opp';
-	@override String get amplifierPowerOn => 'Slå på';
-	@override String get amplifierPowerOff => 'Slå av';
-	@override String get amplifierPowerUnsupported => 'Denne tilkoblingen kan ikke slå på forsterkeren. Det krever DTR-linjen på forsterkerens egen port, på en datamaskin.';
-	@override String get amplifierPowerFailed => 'Porten ville ikke endre DTR-linjen sin.';
-	@override String get amplifierPowerDisconnected => 'Ikke tilkoblet, så ingenting ble sendt til forsterkeren.';
 	@override late final _Translations$settings$station$amplifierWarnings$nb amplifierWarnings = _Translations$settings$station$amplifierWarnings$nb._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$nb amplifierAlarms = _Translations$settings$station$amplifierAlarms$nb._(_root);
 	@override String get configUnreadable => 'De lagrede innstillingene for denne radioen kunne ikke leses. Åpne innstillingene og oppgi dem på nytt, eller fjern radioen og legg den til igjen.';
@@ -9302,7 +9286,6 @@ extension on TranslationsNb {
 			'settings.station.rotatorElevationInvalid' => 'Må være 0 til 180',
 			'settings.station.rotatorTurn' => 'Drei',
 			'settings.station.rotatorStop' => 'Stopp',
-			'settings.station.amplifierDisconnected' => 'Frakoblet',
 			'settings.station.amplifierOperate' => 'Operate',
 			'settings.station.amplifierStandby' => 'Standby',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9315,21 +9298,6 @@ extension on TranslationsNb {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarm: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Av, eller svarer ikke',
-			'settings.station.amplifierWaiting' => 'Venter på at forsterkeren skal rapportere…',
-			'settings.station.amplifierHeldOn' => 'Holdes på av denne datamaskinen. Forsterkerens egen strømbryter kan ikke slå den av så lenge dette varer: bruk Slå av.',
-			'settings.station.amplifierKeyOperate' => 'Operate',
-			'settings.station.amplifierKeyStandby' => 'Standby',
-			'settings.station.amplifierKeyTune' => 'Avstem',
-			'settings.station.amplifierKeyAntenna' => 'Antenne',
-			'settings.station.amplifierKeyInput' => 'Inngang',
-			'settings.station.amplifierKeyLevel' => 'Effektnivå',
-			'settings.station.amplifierKeyBandDown' => 'Bånd ned',
-			'settings.station.amplifierKeyBandUp' => 'Bånd opp',
-			'settings.station.amplifierPowerOn' => 'Slå på',
-			'settings.station.amplifierPowerOff' => 'Slå av',
-			'settings.station.amplifierPowerUnsupported' => 'Denne tilkoblingen kan ikke slå på forsterkeren. Det krever DTR-linjen på forsterkerens egen port, på en datamaskin.',
-			'settings.station.amplifierPowerFailed' => 'Porten ville ikke endre DTR-linjen sin.',
-			'settings.station.amplifierPowerDisconnected' => 'Ikke tilkoblet, så ingenting ble sendt til forsterkeren.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Forsterkeralarm',
 			'settings.station.amplifierWarnings.noAntenna' => 'Ingen antenne valgt',
 			'settings.station.amplifierWarnings.antennaSwr' => 'Høy SWR på antennen',
@@ -9557,8 +9525,6 @@ extension on TranslationsNb {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Ingenting sendt: Radio ${radio} kan ikke nøkle det',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Ikke en kjørestil: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P-sporing er av — slå den på i Innstillinger › Logging',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Åpne en operasjon for å angi Run eller S&P',
 			'commands.so2rNoRadioB' => 'Ingenting sendt: velg en Radio B i Stasjonsoppsett for å nøkle fra dette settet',
 			'commands.swapExperimentOff' => 'SO2R er av — slå det på med EXP SO2R',
@@ -9575,6 +9541,8 @@ extension on TranslationsNb {
 			'commands.swapSplitOnAir' => 'Ingenting byttet: radioen er på lufta',
 			'commands.swapNothing' => 'Ingenting å bytte: split er av',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” godtok ikke den verdien',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Søk etter kallesignaler eller skriv en kommando',
 			'commandDialog.noResults' => ({required Object text}) => 'Ingen treff på “${text}”',
 			'commandDialog.sectionCommands' => 'Kommandoer',
@@ -10071,8 +10039,6 @@ extension on TranslationsNb {
 			'exportSettings.customTemplatesDescriptionOn' => 'De egendefinerte malene dine er aktive og kan redigeres nedenfor.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Standardmalene er aktive. De egendefinerte malene dine beholdes til senere.',
 			'exportSettings.type' => 'Eksporttype',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Standardinnstillinger',
 			'exportSettings.includeLookupData' => 'Inkluder oppslagsdata',
 			'exportSettings.customTemplates' => 'Egendefinerte maler',
@@ -10089,6 +10055,8 @@ extension on TranslationsNb {
 			'templateEditor.preview' => 'Eksempelvisning',
 			'templateEditor.reference' => 'Malreferanse',
 			'templateEditor.attributes' => 'Tilgjengelige attributter',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtre',
 			'templateEditor.flowControl' => 'Flytkontroll',
 			'templateEditor.unavailable' => 'Forhåndsvisning er utilgjengelig til utvidelsene er klare.',

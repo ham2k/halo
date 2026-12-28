@@ -3939,7 +3939,6 @@ class _Translations$settings$station$de extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Muss zwischen 0 und 180 liegen';
 	@override String get rotatorTurn => 'Drehen';
 	@override String get rotatorStop => 'Stopp';
-	@override String get amplifierDisconnected => 'Nicht verbunden';
 	@override String get amplifierOperate => 'Operate';
 	@override String get amplifierStandby => 'Standby';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3952,21 +3951,6 @@ class _Translations$settings$station$de extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarm: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Aus oder antwortet nicht';
-	@override String get amplifierWaiting => 'Warte auf Meldung der Endstufe…';
-	@override String get amplifierHeldOn => 'Wird von diesem Computer eingeschaltet gehalten. Solange das so ist, kann ihr eigener Netzschalter sie nicht ausschalten: Verwende „Ausschalten“.';
-	@override String get amplifierKeyOperate => 'Operate';
-	@override String get amplifierKeyStandby => 'Standby';
-	@override String get amplifierKeyTune => 'Abstimmen';
-	@override String get amplifierKeyAntenna => 'Antenne';
-	@override String get amplifierKeyInput => 'Eingang';
-	@override String get amplifierKeyLevel => 'Leistungsstufe';
-	@override String get amplifierKeyBandDown => 'Band runter';
-	@override String get amplifierKeyBandUp => 'Band hoch';
-	@override String get amplifierPowerOn => 'Einschalten';
-	@override String get amplifierPowerOff => 'Ausschalten';
-	@override String get amplifierPowerUnsupported => 'Über diese Verbindung lässt sich die Endstufe nicht einschalten. Dafür wird die DTR-Leitung am eigenen Port der Endstufe gebraucht, an einem Computer.';
-	@override String get amplifierPowerFailed => 'Der Port hat seine DTR-Leitung nicht umgeschaltet.';
-	@override String get amplifierPowerDisconnected => 'Nicht verbunden, daher wurde nichts an die Endstufe gesendet.';
 	@override late final _Translations$settings$station$amplifierWarnings$de amplifierWarnings = _Translations$settings$station$amplifierWarnings$de._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$de amplifierAlarms = _Translations$settings$station$amplifierAlarms$de._(_root);
 	@override String get configUnreadable => 'Die gespeicherten Einstellungen dieses Funkgeräts konnten nicht gelesen werden. Öffne seine Einstellungen und gib sie erneut ein, oder entferne es und füge es wieder hinzu.';
@@ -9302,7 +9286,6 @@ extension on TranslationsDe {
 			'settings.station.rotatorElevationInvalid' => 'Muss zwischen 0 und 180 liegen',
 			'settings.station.rotatorTurn' => 'Drehen',
 			'settings.station.rotatorStop' => 'Stopp',
-			'settings.station.amplifierDisconnected' => 'Nicht verbunden',
 			'settings.station.amplifierOperate' => 'Operate',
 			'settings.station.amplifierStandby' => 'Standby',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9315,21 +9298,6 @@ extension on TranslationsDe {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarm: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Aus oder antwortet nicht',
-			'settings.station.amplifierWaiting' => 'Warte auf Meldung der Endstufe…',
-			'settings.station.amplifierHeldOn' => 'Wird von diesem Computer eingeschaltet gehalten. Solange das so ist, kann ihr eigener Netzschalter sie nicht ausschalten: Verwende „Ausschalten“.',
-			'settings.station.amplifierKeyOperate' => 'Operate',
-			'settings.station.amplifierKeyStandby' => 'Standby',
-			'settings.station.amplifierKeyTune' => 'Abstimmen',
-			'settings.station.amplifierKeyAntenna' => 'Antenne',
-			'settings.station.amplifierKeyInput' => 'Eingang',
-			'settings.station.amplifierKeyLevel' => 'Leistungsstufe',
-			'settings.station.amplifierKeyBandDown' => 'Band runter',
-			'settings.station.amplifierKeyBandUp' => 'Band hoch',
-			'settings.station.amplifierPowerOn' => 'Einschalten',
-			'settings.station.amplifierPowerOff' => 'Ausschalten',
-			'settings.station.amplifierPowerUnsupported' => 'Über diese Verbindung lässt sich die Endstufe nicht einschalten. Dafür wird die DTR-Leitung am eigenen Port der Endstufe gebraucht, an einem Computer.',
-			'settings.station.amplifierPowerFailed' => 'Der Port hat seine DTR-Leitung nicht umgeschaltet.',
-			'settings.station.amplifierPowerDisconnected' => 'Nicht verbunden, daher wurde nichts an die Endstufe gesendet.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Endstufenalarm',
 			'settings.station.amplifierWarnings.noAntenna' => 'Keine Antenne ausgewählt',
 			'settings.station.amplifierWarnings.antennaSwr' => 'Hohes SWR an der Antenne',
@@ -9557,8 +9525,6 @@ extension on TranslationsDe {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nichts gesendet: Funkgerät ${radio} kann das nicht tasten',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Kein Betriebsstil: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P-Verfolgung ist aus – schalte sie unter Einstellungen › Logging ein',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Öffne einen Betrieb, um Run oder S&P festzulegen',
 			'commands.so2rNoRadioB' => 'Nichts gesendet: Wähle in der Stationskonfiguration ein Funkgerät B, um aus diesem Satz zu tasten',
 			'commands.swapExperimentOff' => 'SO2R ist aus – schalte es mit EXP SO2R ein',
@@ -9575,6 +9541,8 @@ extension on TranslationsDe {
 			'commands.swapSplitOnAir' => 'Nichts getauscht: Das Funkgerät ist auf Sendung',
 			'commands.swapNothing' => 'Nichts zu tauschen: Split ist aus',
 			'commands.settingNotStored' => ({required Object label}) => '„${label}“ hat diesen Wert nicht angenommen',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Rufzeichen suchen oder Befehl eingeben',
 			'commandDialog.noResults' => ({required Object text}) => 'Nichts passt zu „${text}“',
 			'commandDialog.sectionCommands' => 'Befehle',
@@ -10071,8 +10039,6 @@ extension on TranslationsDe {
 			'exportSettings.customTemplatesDescriptionOn' => 'Deine eigenen Vorlagen sind aktiv und können unten bearbeitet werden.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Standardvorlagen sind aktiv. Deine eigenen Vorlagen bleiben für später erhalten.',
 			'exportSettings.type' => 'Exportart',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Standardwerte',
 			'exportSettings.includeLookupData' => 'Abfragedaten einbeziehen',
 			'exportSettings.customTemplates' => 'Eigene Vorlagen',
@@ -10089,6 +10055,8 @@ extension on TranslationsDe {
 			'templateEditor.preview' => 'Beispielvorschau',
 			'templateEditor.reference' => 'Vorlagenreferenz',
 			'templateEditor.attributes' => 'Verfügbare Attribute',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filter',
 			'templateEditor.flowControl' => 'Ablaufsteuerung',
 			'templateEditor.unavailable' => 'Die Vorschau ist erst verfügbar, wenn die Erweiterungen bereit sind.',

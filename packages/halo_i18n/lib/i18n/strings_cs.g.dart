@@ -4021,7 +4021,6 @@ class _Translations$settings$station$cs extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Musí být 0 až 180';
 	@override String get rotatorTurn => 'Otočit';
 	@override String get rotatorStop => 'Zastavit';
-	@override String get amplifierDisconnected => 'Odpojeno';
 	@override String get amplifierOperate => 'Provoz';
 	@override String get amplifierStandby => 'Standby';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -4034,21 +4033,6 @@ class _Translations$settings$station$cs extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarm: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Vypnuto, nebo neodpovídá';
-	@override String get amplifierWaiting => 'Čekání, až se zesilovač ozve…';
-	@override String get amplifierHeldOn => 'Tento počítač ho drží zapnutý. Dokud to trvá, jeho vlastním vypínačem ho vypnout nelze: použijte Vypnout.';
-	@override String get amplifierKeyOperate => 'Provoz';
-	@override String get amplifierKeyStandby => 'Standby';
-	@override String get amplifierKeyTune => 'Ladit';
-	@override String get amplifierKeyAntenna => 'Anténa';
-	@override String get amplifierKeyInput => 'Vstup';
-	@override String get amplifierKeyLevel => 'Úroveň výkonu';
-	@override String get amplifierKeyBandDown => 'Pásmo dolů';
-	@override String get amplifierKeyBandUp => 'Pásmo nahoru';
-	@override String get amplifierPowerOn => 'Zapnout';
-	@override String get amplifierPowerOff => 'Vypnout';
-	@override String get amplifierPowerUnsupported => 'Toto připojení zesilovač zapnout neumí. Je k tomu potřeba linka DTR na vlastním portu zesilovače, a to na počítači.';
-	@override String get amplifierPowerFailed => 'Port odmítl změnit stav své linky DTR.';
-	@override String get amplifierPowerDisconnected => 'Nepřipojeno, takže zesilovači nebylo nic odesláno.';
 	@override late final _Translations$settings$station$amplifierWarnings$cs amplifierWarnings = _Translations$settings$station$amplifierWarnings$cs._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$cs amplifierAlarms = _Translations$settings$station$amplifierAlarms$cs._(_root);
 	@override String get configUnreadable => 'Uložené nastavení tohoto rádia se nepodařilo přečíst. Otevřete jeho nastavení a zadejte je znovu, nebo rádio odstraňte a přidejte zpět.';
@@ -9445,7 +9429,6 @@ extension on TranslationsCs {
 			'settings.station.rotatorElevationInvalid' => 'Musí být 0 až 180',
 			'settings.station.rotatorTurn' => 'Otočit',
 			'settings.station.rotatorStop' => 'Zastavit',
-			'settings.station.amplifierDisconnected' => 'Odpojeno',
 			'settings.station.amplifierOperate' => 'Provoz',
 			'settings.station.amplifierStandby' => 'Standby',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9458,21 +9441,6 @@ extension on TranslationsCs {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarm: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Vypnuto, nebo neodpovídá',
-			'settings.station.amplifierWaiting' => 'Čekání, až se zesilovač ozve…',
-			'settings.station.amplifierHeldOn' => 'Tento počítač ho drží zapnutý. Dokud to trvá, jeho vlastním vypínačem ho vypnout nelze: použijte Vypnout.',
-			'settings.station.amplifierKeyOperate' => 'Provoz',
-			'settings.station.amplifierKeyStandby' => 'Standby',
-			'settings.station.amplifierKeyTune' => 'Ladit',
-			'settings.station.amplifierKeyAntenna' => 'Anténa',
-			'settings.station.amplifierKeyInput' => 'Vstup',
-			'settings.station.amplifierKeyLevel' => 'Úroveň výkonu',
-			'settings.station.amplifierKeyBandDown' => 'Pásmo dolů',
-			'settings.station.amplifierKeyBandUp' => 'Pásmo nahoru',
-			'settings.station.amplifierPowerOn' => 'Zapnout',
-			'settings.station.amplifierPowerOff' => 'Vypnout',
-			'settings.station.amplifierPowerUnsupported' => 'Toto připojení zesilovač zapnout neumí. Je k tomu potřeba linka DTR na vlastním portu zesilovače, a to na počítači.',
-			'settings.station.amplifierPowerFailed' => 'Port odmítl změnit stav své linky DTR.',
-			'settings.station.amplifierPowerDisconnected' => 'Nepřipojeno, takže zesilovači nebylo nic odesláno.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Alarm zesilovače',
 			'settings.station.amplifierWarnings.noAntenna' => 'Není vybrána žádná anténa',
 			'settings.station.amplifierWarnings.antennaSwr' => 'Vysoké PSV antény',
@@ -9700,8 +9668,6 @@ extension on TranslationsCs {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nic neodesláno: rádio ${radio} to klíčovat neumí',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Toto není styl provozu: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Sledování Run/S&P je vypnuté — zapněte ho v Nastavení › Logování',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Chcete-li nastavit Run nebo S&P, otevřete operaci',
 			'commands.so2rNoRadioB' => 'Nic neodesláno: chcete-li klíčovat z této sady, vyberte rádio B v Konfiguraci stanice',
 			'commands.swapExperimentOff' => 'SO2R je vypnuté — zapněte ho příkazem EXP SO2R',
@@ -9718,6 +9684,8 @@ extension on TranslationsCs {
 			'commands.swapSplitOnAir' => 'Nic neprohozeno: rádio právě vysílá',
 			'commands.swapNothing' => 'Není co prohodit: split je vypnutý',
 			'commands.settingNotStored' => ({required Object label}) => 'Nastavení „${label}“ tuto hodnotu nepřijalo',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Hledejte značky nebo zadejte příkaz',
 			'commandDialog.noResults' => ({required Object text}) => 'Výrazu „${text}“ nic neodpovídá',
 			'commandDialog.sectionCommands' => 'Příkazy',
@@ -10214,8 +10182,6 @@ extension on TranslationsCs {
 			'exportSettings.customTemplatesDescriptionOn' => 'Vaše vlastní šablony jsou aktivní a lze je upravit níže.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Aktivní jsou výchozí šablony. Vaše vlastní šablony zůstávají uloženy na později.',
 			'exportSettings.type' => 'Typ exportu',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Výchozí',
 			'exportSettings.includeLookupData' => 'Zahrnout data z vyhledávání',
 			'exportSettings.customTemplates' => 'Vlastní šablony',
@@ -10232,6 +10198,8 @@ extension on TranslationsCs {
 			'templateEditor.preview' => 'Ukázkový náhled',
 			'templateEditor.reference' => 'Nápověda k šablonám',
 			'templateEditor.attributes' => 'Dostupné atributy',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtry',
 			'templateEditor.flowControl' => 'Řízení toku',
 			'templateEditor.unavailable' => 'Náhled není k dispozici, dokud nejsou rozšíření připravena.',

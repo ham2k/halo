@@ -318,8 +318,8 @@ abstract class GpsSink {
 /// Where an amplifier's session reports its status — a sink of its own, as
 /// [RotatorSink] is.
 abstract class AmplifierSink {
-  /// What the amplifier said about itself, each time it says it.
-  void reportAmplifier(AmplifierStatus status);
+  /// What the amplifier said about itself, each time it says it; null once it says it is off.
+  void reportAmplifier(AmplifierStatus? status);
 }
 
 /// The front-panel keys an amplifier's session presses for the operator.

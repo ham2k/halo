@@ -80,6 +80,73 @@ void main() {
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Power')).controller!.text, '100');
     });
 
+    group('with an amplifier in line', () {
+      AmplifierHookup amplifier({bool? operating = true, bool connected = true, VoidCallback? onOperate}) => AmplifierHookup(
+        name: 'Big Amp',
+        connected: connected,
+        operating: operating,
+        setting: 0,
+        outputFor: (drive, band) => operating == true && band == '20m' ? drive * 10 : drive,
+        onOperate: onOperate ?? () {},
+      );
+      Widget shack(AmplifierHookup amplifier) => host(
+        radio: baseRadio().copyWith(
+          radioService: FakeVfoStore()
+            ..setVfo('vfoA', freq: 14285, mode: 'SSB')
+            ..setVfo('vfoA', power: 20),
+          amplifier: amplifier,
+        ),
+        strip: ControlStripSettings(controlOrder: const ['time', 'radio', 'power']),
+      );
+
+      testWidgets("the pill says what goes to the antenna, and the field stays the radio's", (tester) async {
+        await tester.pumpWidget(shack(amplifier()));
+        await tester.pump();
+        expect(find.text('200 W'), findsOneWidget);
+        await openControl(tester, MdiIcons.flash);
+        // The trap: the output in the field, which leaving it would send to the radio.
+        final field = find.widgetWithText(TextField, 'Power');
+        expect(tester.widget<TextField>(field).controller!.text, '20');
+        expect(find.text('Big Amp'), findsOneWidget);
+        await tester.enterText(field, '30');
+        await tester.pump();
+        expect(find.text('About 300 W'), findsOneWidget, reason: 'follows the field as it is typed');
+      });
+
+      testWidgets('the switch presses Operate, and leaves the keyboard where it was', (tester) async {
+        var pressed = 0;
+        await tester.pumpWidget(shack(amplifier(operating: false, onOperate: () => pressed++)));
+        await tester.pump();
+        expect(find.text('20 W'), findsOneWidget, reason: "in standby the radio's own power goes out");
+        await openControl(tester, MdiIcons.flash);
+        await tester.tap(find.widgetWithText(TextField, 'Power'));
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus;
+        await tester.tap(find.byKey(const ValueKey('amplifierOperateSwitch')));
+        await tester.pump();
+        expect(pressed, 1);
+        expect(FocusManager.instance.primaryFocus, focused);
+      });
+
+      testWidgets('one that is not answering says so, with nothing to press', (tester) async {
+        await tester.pumpWidget(shack(amplifier(operating: null)));
+        await tester.pump();
+        await openControl(tester, MdiIcons.flash);
+        expect(find.text('Not answering'), findsOneWidget);
+        expect(find.byKey(const ValueKey('amplifierOperateSwitch')), findsNothing);
+      });
+
+      // "Not answering" would send the operator looking for a fault in an amplifier they
+      // disconnected.
+      testWidgets('one that is not connected says that instead', (tester) async {
+        await tester.pumpWidget(shack(amplifier(operating: null, connected: false)));
+        await tester.pump();
+        await openControl(tester, MdiIcons.flash);
+        expect(find.text('Not connected'), findsOneWidget);
+        expect(find.text('Not answering'), findsNothing);
+      });
+    });
+
     testWidgets('a logged QSO carries the power while the control is shown', (tester) async {
       await tester.pumpWidget(host(strip: ControlStripSettings(controlOrder: const ['time', 'radio', 'power'])));
       await tester.pump();

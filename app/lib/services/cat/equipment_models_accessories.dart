@@ -20,6 +20,7 @@ import 'drivers/gpsd_driver.dart';
 import 'drivers/nmea_gps_driver.dart';
 import 'drivers/otrsp_driver.dart';
 import 'drivers/sierra_coax_driver.dart';
+import 'drivers/simulated_amplifier_driver.dart';
 import 'drivers/simulated_rotator_driver.dart';
 import 'drivers/simulated_switch_driver.dart';
 import 'equipment.dart';
@@ -82,6 +83,26 @@ const simulatedSwitchModel = EquipmentModel(
 );
 
 String _simulatedSwitchName() => t.settings.station.models.simulatedSwitch;
+
+/// An amplifier that isn't there — see simulated_amplifier_driver.dart. A
+/// development tool, offered only in developer mode
+/// ([developmentToolModelKeys]).
+const simulatedAmplifierModel = EquipmentModel(
+  key: 'simulated-amplifier',
+  category: kCategoryAmplifier,
+  name: _simulatedAmplifierName,
+  suggestedName: _simulatedAmplifierName,
+  variants: [
+    EquipmentVariant(
+      key: 'simulated-amplifier',
+      driver: SimulatedAmplifierDriver(),
+      transport: PlaceholderTransport(),
+      defaultConfig: _placeholderLinkDefaults,
+    ),
+  ],
+);
+
+String _simulatedAmplifierName() => t.settings.station.models.simulatedAmplifier;
 
 /// A 4O3A Antenna Genius, over the TCP protocol its Genius series shares.
 ///

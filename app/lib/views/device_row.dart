@@ -22,11 +22,13 @@ enum DeviceLink { idle, up, failed }
 
 /// [state]'s link, as its row colours it. A radio connected but no longer answering has failed:
 /// what the row shows of it may be minutes old.
-DeviceLink deviceLinkOf(EquipmentState? state) {
+DeviceLink deviceLinkOf(EquipmentState? state, {String? category}) {
   if (state == null) return DeviceLink.idle;
   if (deviceTrouble(state) != null) return DeviceLink.failed;
   return switch (state.status) {
     EquipmentStatus.error => DeviceLink.failed,
+    // One that is only switched off is no failure.
+    EquipmentStatus.connected when state.stale && category == kCategoryAmplifier => DeviceLink.idle,
     // An amplifier's alarm is the amplifier refusing to amplify: a failure, however well the link is.
     EquipmentStatus.connected => state.stale || state.amplifier?.alarm != null ? DeviceLink.failed : DeviceLink.up,
     _ => DeviceLink.idle,
@@ -214,7 +216,7 @@ TextStyle? liveReadingStyle(BuildContext context, {bool stale = false}) {
 ///
 /// The failure is the row's to say: ErrorPolicy keeps an unreachable device off the screen
 /// because its row says so.
-Widget? deviceStatusLine(BuildContext context, EquipmentState state, {Widget? reading}) {
+Widget? deviceStatusLine(BuildContext context, EquipmentState state, {String? category, Widget? reading}) {
   final theme = Theme.of(context);
   final st = context.t.settings.station;
   final red = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error);
@@ -222,6 +224,8 @@ Widget? deviceStatusLine(BuildContext context, EquipmentState state, {Widget? re
   final grey = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
   return switch (state.status) {
     EquipmentStatus.error => Text(st.statusError, overflow: TextOverflow.ellipsis, style: red),
+    // An amplifier that has gone quiet has most often been switched off, which is no fault.
+    EquipmentStatus.connected when state.stale && category == kCategoryAmplifier => Text(st.amplifierOff, overflow: TextOverflow.ellipsis, style: grey),
     EquipmentStatus.connected when state.stale => Text(st.statusStale, overflow: TextOverflow.ellipsis, style: red),
     EquipmentStatus.connected when state.amplifier?.alarm != null => Text(
       st.amplifierAlarmLine(alarm: amplifierAlarmText(st, state.amplifier!.alarm!)),
@@ -297,8 +301,7 @@ String gpsReadingText(BuildContext context, GpsReading gps) {
 }
 
 /// Whether [uuid] has a place in the station as it stands: a logging set's radio, a pick of
-/// either set (antenna, key, scope), equipment the sets' antennas depend on, the amplifiers they
-/// run through, the SO2R box, the keyer in use, or where the location comes from. An inventory
+/// either set (antenna, key, scope), equipment the sets' antennas depend on, the SO2R box, the keyer in use, or where the location comes from. An inventory
 /// row greys the glyph of everything else.
 bool inStation(CatService cat, String uuid) {
   final node = cat.nodeFor(uuid);
@@ -314,11 +317,7 @@ bool inStation(CatService cat, String uuid) {
   for (final radio in [null, ?radio2]) {
     if (cat.antennaInUse(radio: radio) == uuid || cat.receiveAntennaInUse(radio: radio) == uuid) return true;
   }
-  return cat.antennaEquipmentInUse.contains(uuid) ||
-      cat.amplifiersInUse.contains(uuid) ||
-      cat.so2rSwitch == uuid ||
-      cat.designatedKeyerNode?.uuid == uuid ||
-      cat.gpsReceiver == uuid;
+  return cat.antennaEquipmentInUse.contains(uuid) || cat.so2rSwitch == uuid || cat.designatedKeyerNode?.uuid == uuid || cat.gpsReceiver == uuid;
 }
 
 String amplifierAlarmText(Translations$settings$station$en st, AmplifierAlarm alarm) {

@@ -3939,7 +3939,6 @@ class _Translations$settings$station$fr extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Doit être entre 0 et 180';
 	@override String get rotatorTurn => 'Tourner';
 	@override String get rotatorStop => 'Arrêter';
-	@override String get amplifierDisconnected => 'Déconnecté';
 	@override String get amplifierOperate => 'En service';
 	@override String get amplifierStandby => 'En veille';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3952,21 +3951,6 @@ class _Translations$settings$station$fr extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarme : ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model} : ${reading}';
 	@override String get amplifierOff => 'Éteint, ou ne répond pas';
-	@override String get amplifierWaiting => 'En attente des données de l\'amplificateur…';
-	@override String get amplifierHeldOn => 'Maintenu allumé par cet ordinateur. Son propre interrupteur ne peut pas l\'éteindre tant que cela dure : utilisez Éteindre.';
-	@override String get amplifierKeyOperate => 'En service';
-	@override String get amplifierKeyStandby => 'En veille';
-	@override String get amplifierKeyTune => 'Accorder';
-	@override String get amplifierKeyAntenna => 'Antenne';
-	@override String get amplifierKeyInput => 'Entrée';
-	@override String get amplifierKeyLevel => 'Niveau de puissance';
-	@override String get amplifierKeyBandDown => 'Bande inférieure';
-	@override String get amplifierKeyBandUp => 'Bande supérieure';
-	@override String get amplifierPowerOn => 'Allumer';
-	@override String get amplifierPowerOff => 'Éteindre';
-	@override String get amplifierPowerUnsupported => 'Cette connexion ne peut pas allumer l\'amplificateur. Il faut pour cela la ligne DTR du port propre à l\'amplificateur, sur un ordinateur.';
-	@override String get amplifierPowerFailed => 'Le port a refusé de changer sa ligne DTR.';
-	@override String get amplifierPowerDisconnected => 'Non connecté, donc rien n\'a été envoyé à l\'amplificateur.';
 	@override late final _Translations$settings$station$amplifierWarnings$fr amplifierWarnings = _Translations$settings$station$amplifierWarnings$fr._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$fr amplifierAlarms = _Translations$settings$station$amplifierAlarms$fr._(_root);
 	@override String get configUnreadable => 'Les paramètres enregistrés de cette radio n\'ont pas pu être lus. Ouvrez ses paramètres et entrez-les à nouveau, ou supprimez-la puis ajoutez-la de nouveau.';
@@ -9302,7 +9286,6 @@ extension on TranslationsFr {
 			'settings.station.rotatorElevationInvalid' => 'Doit être entre 0 et 180',
 			'settings.station.rotatorTurn' => 'Tourner',
 			'settings.station.rotatorStop' => 'Arrêter',
-			'settings.station.amplifierDisconnected' => 'Déconnecté',
 			'settings.station.amplifierOperate' => 'En service',
 			'settings.station.amplifierStandby' => 'En veille',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9315,21 +9298,6 @@ extension on TranslationsFr {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarme : ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model} : ${reading}',
 			'settings.station.amplifierOff' => 'Éteint, ou ne répond pas',
-			'settings.station.amplifierWaiting' => 'En attente des données de l\'amplificateur…',
-			'settings.station.amplifierHeldOn' => 'Maintenu allumé par cet ordinateur. Son propre interrupteur ne peut pas l\'éteindre tant que cela dure : utilisez Éteindre.',
-			'settings.station.amplifierKeyOperate' => 'En service',
-			'settings.station.amplifierKeyStandby' => 'En veille',
-			'settings.station.amplifierKeyTune' => 'Accorder',
-			'settings.station.amplifierKeyAntenna' => 'Antenne',
-			'settings.station.amplifierKeyInput' => 'Entrée',
-			'settings.station.amplifierKeyLevel' => 'Niveau de puissance',
-			'settings.station.amplifierKeyBandDown' => 'Bande inférieure',
-			'settings.station.amplifierKeyBandUp' => 'Bande supérieure',
-			'settings.station.amplifierPowerOn' => 'Allumer',
-			'settings.station.amplifierPowerOff' => 'Éteindre',
-			'settings.station.amplifierPowerUnsupported' => 'Cette connexion ne peut pas allumer l\'amplificateur. Il faut pour cela la ligne DTR du port propre à l\'amplificateur, sur un ordinateur.',
-			'settings.station.amplifierPowerFailed' => 'Le port a refusé de changer sa ligne DTR.',
-			'settings.station.amplifierPowerDisconnected' => 'Non connecté, donc rien n\'a été envoyé à l\'amplificateur.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Alarme de l\'amplificateur',
 			'settings.station.amplifierWarnings.noAntenna' => 'Aucune antenne sélectionnée',
 			'settings.station.amplifierWarnings.antennaSwr' => 'ROS d\'antenne élevé',
@@ -9557,8 +9525,6 @@ extension on TranslationsFr {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Rien envoyé : la Radio ${radio} ne peut pas envoyer cela',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Ce n\'est pas un style d\'opération : ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Le suivi Run/S&P est désactivé — activez-le dans Paramètres › Saisie',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Ouvrez une opération pour choisir Run ou S&P',
 			'commands.so2rNoRadioB' => 'Rien envoyé : choisissez une Radio B dans Configuration de la station pour envoyer depuis ce jeu',
 			'commands.swapExperimentOff' => 'SO2R est désactivé — activez-le avec EXP SO2R',
@@ -9575,6 +9541,8 @@ extension on TranslationsFr {
 			'commands.swapSplitOnAir' => 'Rien permuté : la radio est en émission',
 			'commands.swapNothing' => 'Rien à permuter : le split est désactivé',
 			'commands.settingNotStored' => ({required Object label}) => '« ${label} » n\'a pas accepté cette valeur',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Rechercher des indicatifs ou taper une commande',
 			'commandDialog.noResults' => ({required Object text}) => 'Rien ne correspond à « ${text} »',
 			'commandDialog.sectionCommands' => 'Commandes',
@@ -10071,8 +10039,6 @@ extension on TranslationsFr {
 			'exportSettings.customTemplatesDescriptionOn' => 'Vos modèles personnalisés sont actifs et peuvent être modifiés ci-dessous.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Les modèles par défaut sont actifs. Vos modèles personnalisés sont conservés pour plus tard.',
 			'exportSettings.type' => 'Type d\'export',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Défauts',
 			'exportSettings.includeLookupData' => 'Inclure les données de recherche',
 			'exportSettings.customTemplates' => 'Modèles personnalisés',
@@ -10089,6 +10055,8 @@ extension on TranslationsFr {
 			'templateEditor.preview' => 'Aperçu d\'exemple',
 			'templateEditor.reference' => 'Référence des modèles',
 			'templateEditor.attributes' => 'Attributs disponibles',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtres',
 			'templateEditor.flowControl' => 'Contrôle de flux',
 			'templateEditor.unavailable' => 'L\'aperçu est indisponible tant que les extensions ne sont pas prêtes.',

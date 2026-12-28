@@ -156,7 +156,7 @@ void main() {
       List<Map<String, dynamic>>? controls,
       ValueChanged<EsmFacts?>? onEsmFacts,
       _TunedVfoStore? radio,
-      Future<Map<String, dynamic>> Function(Map<String, dynamic> qso, Map<String, dynamic> operation)? decorate,
+      QsoSaveDecorator? decorate,
     }) {
       radio ??= _TunedVfoStore();
       return MaterialApp(
@@ -405,7 +405,7 @@ void main() {
       await tester.pumpWidget(
         host(
           enterSends: () => EnterSends(running: true, send: (_, qso, {logged}) => after = logged),
-          decorate: (qso, _) async => {...qso, 'notes': 'decorated'},
+          decorate: (qso, _, {required fromEntry}) async => {...qso, 'notes': 'decorated'},
         ),
       );
       await tester.pump();

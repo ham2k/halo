@@ -386,7 +386,7 @@ class QsoDraft extends ChangeNotifier with PanelModel {
         if (isIncompleteCall(call)) ...{'guess': null, 'lookups': null},
       },
       'freq': config.radio.txFreq ?? config.radio.freq,
-      'band': config.radio.txFreq != null ? bandForFrequency(config.radio.txFreq!) : config.radio.band,
+      'band': config.radio.transmitBand,
       'mode': config.radio.mode,
       // The field owns the QSO's power whenever power is part of the entry
       // at all ([powerShown]) — which is what keeps a record's own power

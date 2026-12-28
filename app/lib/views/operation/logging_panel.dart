@@ -16,6 +16,7 @@ import '../../services/halo_services.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import '../../services/cat/equipment.dart';
 import '../../services/cat/operating_style.dart';
+import '../../services/cat/cat_amplifier.dart';
 import '../../services/cat/cat_service.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/fyi_service.dart';
@@ -32,6 +33,7 @@ import '../../tools/log_find_query.dart';
 import '../../tools/scoring_labels.dart';
 import '../../tools/scoring_summaries.dart';
 import '../../tools/worked_before_label.dart';
+import '../amplifier_hookup.dart';
 import '../station_config_dialog.dart';
 import '../fyi_area.dart';
 import '../keyer_area.dart';
@@ -977,6 +979,8 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
     final transmitting = widget.services.cat.radio1IsTransmitting || widget.services.cat.pttKeys.held.value;
     final radioB = _radioBSignature();
     if (radioB != _radioB) setState(() => _radioB = radioB);
+    final amplifiers = _amplifiersInLine();
+    if (amplifiers != _amplifiers) setState(() => _amplifiers = amplifiers);
     final hasKeyer = widget.services.cat.hasKeyer;
     if (hasKeyer != _hasKeyer) setState(() => _hasKeyer = hasKeyer);
     if (has != _hasConfiguredRadio || connected != _radioConnected || name != _radioName || transmitting != _radioTransmitting) {
@@ -1078,9 +1082,9 @@ class _LoggingPanelState extends State<LoggingPanel> with _LoggingPanelSo2r, _Lo
         qsosRepository: widget.services.qsos,
         lifecycle: lifecycle,
         qsos: widget.qsos,
-        decorateQsoBeforeSave: (qso, seg) {
+        decorateQsoBeforeSave: (qso, seg, {required fromEntry}) {
           final stamped = qsoWithOperator(
-            _withStyle(_withStationInfo(so2r == null ? qso : _withSo2rRadio(qso, so2r.radio), radio: radio), radio),
+            _withStyle(_withStationPower(so2r == null ? qso : _withSo2rRadio(qso, so2r.radio), radio, fromEntry: fromEntry), radio),
             widget.operation,
             segment: seg,
           );

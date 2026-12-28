@@ -35,13 +35,14 @@ Uint8List _bytes(String text) => Uint8List.fromList(ascii.encode(text));
 class _FakeSink implements EquipmentSink, AmplifierSink {
   final sent = <String>[];
   final statuses = <AmplifierStatus>[];
+  var offs = 0;
   final diagnostics = <String?>[];
   var alive = 0;
 
   @override
   void send(List<int> bytes) => sent.add(ascii.decode(bytes));
   @override
-  void reportAmplifier(AmplifierStatus status) => statuses.add(status);
+  void reportAmplifier(AmplifierStatus? status) => status == null ? offs++ : statuses.add(status);
   @override
   void reportAlive() => alive++;
   @override
@@ -269,6 +270,8 @@ void main() {
         expect(sink.sent, ['^ON;'], reason: 'the rest of the round would read a sleeping amplifier');
         expect(sink.alive, 0);
         expect(sink.statuses, isEmpty);
+        // The report from before it was switched off would go on being logged at.
+        expect(sink.offs, 1);
         async.elapse(elecraftAmpIdlePollInterval);
         sink.sent.clear();
         session.handleData(_bytes('^ON1;'));

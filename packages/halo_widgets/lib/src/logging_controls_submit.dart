@@ -105,14 +105,14 @@ extension _Submit on _LoggingControlsState {
   /// Runs `widget.log.decorateQsoBeforeSave` if wired, so an activity can project
   /// its ref data into generic QSON fields. Identity when no callback is
   /// supplied, which is every test and tooling path.
-  Future<Map<String, dynamic>> _decorated(Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> _decorated(Map<String, dynamic> data, {bool fromEntry = false}) async {
     final decorate = widget.log.decorateQsoBeforeSave;
     if (decorate == null) return data;
     // A new contact has no `startAtMillis` yet (its time is automatic) and
     // belongs to the CURRENT segment — not the base, which is what
     // `effectiveAt(null)` answers.
     final at = data['startAtMillis'] as int?;
-    return decorate(data, at == null ? _segmented.current : _segmented.effectiveAt(at));
+    return decorate(data, at == null ? _segmented.current : _segmented.effectiveAt(at), fromEntry: fromEntry);
   }
 
   void _scheduleSubmitButtonMeasurement() {
@@ -699,7 +699,7 @@ extension _Submit on _LoggingControlsState {
           try {
             qso = await widget.log.qsosRepository.add(
               widget.log.operation.uuid,
-              await _decorated(_exchange.withSerialConflicts(dataFor(calls[i], i))),
+              await _decorated(_exchange.withSerialConflicts(dataFor(calls[i], i)), fromEntry: true),
               serialSequences: _exchange.serialSequences,
             );
           } catch (e, stack) {

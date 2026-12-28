@@ -8,14 +8,53 @@
 import 'dart:async';
 
 import '../error_reporting_service.dart';
+import 'amplifier_output.dart';
 import 'cat_service.dart';
 import 'driver.dart';
+import 'equipment.dart';
 import 'transports/serial_transport_config.dart' show serialDtrHighConfigKey;
 
 /// The power command running for each amplifier, by service.
 final _powerTurns = Expando<Map<String, Future<void>>>();
 
+/// An amplifier a radio transmits through, and what it says of itself now: null while it is not
+/// connected, off, or not answering.
+typedef AmplifierInLine = ({String uuid, AmplifierStatus? status});
+
 extension CatAmplifiers on CatService {
+  /// The amplifier the set whose radio is [radio] (radio1's for null) transmits through. Null for
+  /// one switched to another of its inputs, which amplifies some other radio.
+  AmplifierInLine? amplifierInLine({String? radio}) {
+    final fed = amplifierFedBy(radio: radio);
+    if (fed == null) return null;
+    final state = stateFor(fed.uuid);
+    final status = state.status == EquipmentStatus.connected ? state.amplifier : null;
+    return status != null && '${status.input}' != fed.input ? null : (uuid: fed.uuid, status: status);
+  }
+
+  /// Whether [amplifier] amplifies what its radio sends on [band] now: in operate, on a band it
+  /// covers, and with nothing tripped, since an alarm puts it in standby whatever its operate
+  /// field says yet. A null [band] is one nobody has said, and rules nothing out.
+  bool amplifies(AmplifierInLine? amplifier, {required String? band}) {
+    final status = amplifier?.status;
+    if (status == null || !status.operate || status.alarm != null) return false;
+    final output = _outputOf(amplifier!.uuid);
+    return band == null || output == null || output.covers(band, status);
+  }
+
+  /// What reaches the antenna for [drive] watts from that radio on [band]: [amplifier]'s estimate
+  /// while it [amplifies], else [drive] itself, as if it were not there.
+  num outputPower(num drive, AmplifierInLine? amplifier, {required String? band}) =>
+      amplifies(amplifier, band: band) ? _outputOf(amplifier!.uuid)?.outputFor(drive, amplifier.status!) ?? drive : drive;
+
+  AmplifierOutput? _outputOf(String uuid) {
+    final node = nodeFor(uuid);
+    return switch (node == null ? null : typeFor(node)?.driver) {
+      final AmplifierOutput output => output,
+      _ => null,
+    };
+  }
+
   /// Presses [key] on an amplifier's panel. Answers null once sent, else
   /// why not: `unsupported` (a key this amplifier does not have),
   /// `disconnected` or `failed`. Addressed by node uuid, for
@@ -64,21 +103,20 @@ extension CatAmplifiers on CatService {
   /// to a bridge would raise the line again once moved back. Elsewhere power
   /// is a command, and a stored DTR high is the operator's to keep.
   /// Answers null once done, else why not: `disconnected`, `unsupported` (On
-  /// over a connection with no live line), or `failed`, which is reported —
-  /// [told] when the caller shows the operator a message of its own.
+  /// over a connection with no live line), or `failed`, which is reported.
   ///
   /// One at a time per amplifier, line and stored hold together: an Off
   /// pressed during On's half second otherwise lands first and is undone,
   /// on the line or in the store, by the On that finishes after it.
-  Future<String?> setAmplifierPower(String uuid, {required bool on, bool told = false}) {
+  Future<String?> setAmplifierPower(String uuid, {required bool on}) {
     final turns = _powerTurns[this] ??= {};
-    final result = (turns[uuid] ?? Future<void>.value()).then((_) => _setAmplifierPower(uuid, on: on, told: told));
+    final result = (turns[uuid] ?? Future<void>.value()).then((_) => _setAmplifierPower(uuid, on: on));
     final turn = turns[uuid] = result.then<void>((_) {}, onError: (_) {});
     unawaited(turn.whenComplete(() => turns[uuid] == turn ? turns.remove(uuid) : null));
     return result;
   }
 
-  Future<String?> _setAmplifierPower(String uuid, {required bool on, required bool told}) async {
+  Future<String?> _setAmplifierPower(String uuid, {required bool on}) async {
     final session = connectedSession(uuid);
     if (session is! AmplifierSession || nodeFor(uuid) == null) return 'disconnected';
     if (on && !session.canPowerOn) return 'unsupported';
@@ -86,7 +124,7 @@ extension CatAmplifiers on CatService {
     try {
       if (!await (on ? session.powerOn(answering: !state.stale && state.amplifier != null) : session.powerOff())) return 'disconnected';
     } catch (e, st) {
-      ErrorReportingService.report(e, st, context: 'cat:amplifier-power', told: told);
+      ErrorReportingService.report(e, st, context: 'cat:amplifier-power');
       return 'failed';
     }
     final node = nodeFor(uuid);

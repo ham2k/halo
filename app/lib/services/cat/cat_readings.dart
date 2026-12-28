@@ -6,6 +6,9 @@
 
 part of 'cat_service.dart';
 
+/// The least silence that reads as an amplifier gone: a session waits a second on each answer.
+const _amplifierStaleFloor = Duration(seconds: 5);
+
 extension _Readings on CatService {
   /// The equipment just spoke: restart the silence watch, and drop the stale
   /// mark if it was set.
@@ -31,12 +34,13 @@ extension _Readings on CatService {
   /// is answering.
   void _armStaleWatch(String uuid, _NodeRuntime runtime) {
     runtime.staleTimer?.cancel();
-    runtime.staleTimer = Timer(staleAfter, () {
+    final after = _staleAfterFor(runtime);
+    runtime.staleTimer = Timer(after, () {
       if (_disposed) return;
       final current = _runtimes[uuid];
       if (current == null || current.state.status != EquipmentStatus.connected) return;
       if (current.state.stale) return;
-      trafficLog?.note(_logLabel(uuid), 'nothing heard for ${staleAfter.inSeconds} s: marked not responding');
+      trafficLog?.note(_logLabel(uuid), 'nothing heard for ${after.inSeconds} s: marked not responding');
       // A GPS fix goes with it: when the receiver speaks again, the first
       // sentence back clears the mark, and a fix held from before the
       // silence would be served as a live one from wherever it was taken.
@@ -44,8 +48,21 @@ extension _Readings on CatService {
       // answering has most often been switched off, and its last report
       // would show it on the air or in operate.
       _setState(uuid, current.state.copyWith(stale: true, clearGps: true, clearAmplifier: true));
-      _armSilentDrop(uuid, current, silentDropAfter - staleAfter);
+      _armSilentDrop(uuid, current, silentDropAfter - after);
     });
+  }
+
+  /// [staleAfter], and sooner for an amplifier that is polled: contacts are logged at the output
+  /// its last report makes, so one switched off is not believed for half a minute. Several polls,
+  /// so that one lost answer is not a silence.
+  Duration _staleAfterFor(_NodeRuntime runtime) {
+    final polled = switch (runtime.session) {
+      final AmplifierSession session => session.expectedUpdateInterval,
+      _ => null,
+    };
+    if (polled == null) return staleAfter;
+    final several = polled * 5 < _amplifierStaleFloor ? _amplifierStaleFloor : polled * 5;
+    return several < staleAfter ? several : staleAfter;
   }
 
   /// Drops and reconnects a designated radio that answered and then went
@@ -136,6 +153,7 @@ extension _Readings on CatService {
     await disconnect(uuid, byUser: false);
     if (runtime.attemptSeq != ours) return;
     _autoReconnectAfterDrop(uuid);
+    _restartBackoffFor(uuid);
     _scheduleIdleRetry();
   }
 

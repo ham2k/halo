@@ -518,7 +518,7 @@ extension _EditorAnnotations on StationPanel {
     final state = _cat.stateFor(_connectionEntryOf(node));
     final connected = state.status == EquipmentStatus.connected;
     // The plug and the line beside it in the link's colors, as the station rows draw them.
-    final tone = switch (deviceLinkOf(state)) {
+    final tone = switch (deviceLinkOf(state, category: _cat.typeFor(node)?.category)) {
       DeviceLink.up => 'connected',
       DeviceLink.failed => 'error',
       DeviceLink.idle => 'idle',
@@ -572,7 +572,11 @@ extension _EditorAnnotations on StationPanel {
     if (state.rotator case final position?) return _rotatorReading(st, position, elevation: rotatorHasElevation(node.config), short: false);
     if (state.gps case final gps?) return gpsReadingText(context, gps);
     if (state.amplifier case final amplifier?) {
-      return _amplifierSummary(st, amplifier, level: _cat.typeFor(node)?.driver.amplifierKeys.contains(AmplifierKey.level) ?? true);
+      // The model leads, since one catalogue entry covers several: it says which one answered.
+      return st.amplifierModelLine(
+        model: amplifier.modelName ?? amplifier.model,
+        reading: _amplifierSummary(st, amplifier, level: _cat.typeFor(node)?.driver.amplifierKeys.contains(AmplifierKey.level) ?? true),
+      );
     }
     if (state.switchPorts.isNotEmpty) {
       return [

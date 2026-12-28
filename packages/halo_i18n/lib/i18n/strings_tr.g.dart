@@ -3939,7 +3939,6 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => '0 ile 180 arasında olmalı';
 	@override String get rotatorTurn => 'Döndür';
 	@override String get rotatorStop => 'Durdur';
-	@override String get amplifierDisconnected => 'Bağlı değil';
 	@override String get amplifierOperate => 'Çalışma';
 	@override String get amplifierStandby => 'Bekleme';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -3952,21 +3951,6 @@ class _Translations$settings$station$tr extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarm: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Kapalı veya yanıt vermiyor';
-	@override String get amplifierWaiting => 'Amplifikatörün durumunu bildirmesi bekleniyor…';
-	@override String get amplifierHeldOn => 'Bu bilgisayar tarafından açık tutuluyor. Bu sürdükçe kendi güç anahtarı onu kapatamaz: Gücü Kapat\'ı kullanın.';
-	@override String get amplifierKeyOperate => 'Çalışma';
-	@override String get amplifierKeyStandby => 'Bekleme';
-	@override String get amplifierKeyTune => 'Tune';
-	@override String get amplifierKeyAntenna => 'Anten';
-	@override String get amplifierKeyInput => 'Giriş';
-	@override String get amplifierKeyLevel => 'Güç Seviyesi';
-	@override String get amplifierKeyBandDown => 'Bant Aşağı';
-	@override String get amplifierKeyBandUp => 'Bant Yukarı';
-	@override String get amplifierPowerOn => 'Gücü Aç';
-	@override String get amplifierPowerOff => 'Gücü Kapat';
-	@override String get amplifierPowerUnsupported => 'Bu bağlantı amplifikatörü açamaz. Bunun için bir bilgisayarda amplifikatörün kendi portunun DTR hattı gerekir.';
-	@override String get amplifierPowerFailed => 'Port DTR hattını değiştirmedi.';
-	@override String get amplifierPowerDisconnected => 'Bağlı değil, bu yüzden amplifikatöre hiçbir şey gönderilmedi.';
 	@override late final _Translations$settings$station$amplifierWarnings$tr amplifierWarnings = _Translations$settings$station$amplifierWarnings$tr._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$tr amplifierAlarms = _Translations$settings$station$amplifierAlarms$tr._(_root);
 	@override String get configUnreadable => 'Bu telsizin kayıtlı ayarları okunamadı. Ayarlarını açıp yeniden girin ya da kaldırıp tekrar ekleyin.';
@@ -9302,7 +9286,6 @@ extension on TranslationsTr {
 			'settings.station.rotatorElevationInvalid' => '0 ile 180 arasında olmalı',
 			'settings.station.rotatorTurn' => 'Döndür',
 			'settings.station.rotatorStop' => 'Durdur',
-			'settings.station.amplifierDisconnected' => 'Bağlı değil',
 			'settings.station.amplifierOperate' => 'Çalışma',
 			'settings.station.amplifierStandby' => 'Bekleme',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9315,21 +9298,6 @@ extension on TranslationsTr {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarm: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Kapalı veya yanıt vermiyor',
-			'settings.station.amplifierWaiting' => 'Amplifikatörün durumunu bildirmesi bekleniyor…',
-			'settings.station.amplifierHeldOn' => 'Bu bilgisayar tarafından açık tutuluyor. Bu sürdükçe kendi güç anahtarı onu kapatamaz: Gücü Kapat\'ı kullanın.',
-			'settings.station.amplifierKeyOperate' => 'Çalışma',
-			'settings.station.amplifierKeyStandby' => 'Bekleme',
-			'settings.station.amplifierKeyTune' => 'Tune',
-			'settings.station.amplifierKeyAntenna' => 'Anten',
-			'settings.station.amplifierKeyInput' => 'Giriş',
-			'settings.station.amplifierKeyLevel' => 'Güç Seviyesi',
-			'settings.station.amplifierKeyBandDown' => 'Bant Aşağı',
-			'settings.station.amplifierKeyBandUp' => 'Bant Yukarı',
-			'settings.station.amplifierPowerOn' => 'Gücü Aç',
-			'settings.station.amplifierPowerOff' => 'Gücü Kapat',
-			'settings.station.amplifierPowerUnsupported' => 'Bu bağlantı amplifikatörü açamaz. Bunun için bir bilgisayarda amplifikatörün kendi portunun DTR hattı gerekir.',
-			'settings.station.amplifierPowerFailed' => 'Port DTR hattını değiştirmedi.',
-			'settings.station.amplifierPowerDisconnected' => 'Bağlı değil, bu yüzden amplifikatöre hiçbir şey gönderilmedi.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Amplifikatör alarmı',
 			'settings.station.amplifierWarnings.noAntenna' => 'Anten seçilmedi',
 			'settings.station.amplifierWarnings.antennaSwr' => 'Yüksek anten SWR\'si',
@@ -9557,8 +9525,6 @@ extension on TranslationsTr {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Hiçbir şey gönderilmedi: Telsiz ${radio} bunu anahtarlayamıyor',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Geçerli bir çalışma stili değil: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Run/S&P takibi kapalı — Ayarlar › Loglama\'dan açın',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Run veya S&P ayarlamak için bir operasyon açın',
 			'commands.so2rNoRadioB' => 'Hiçbir şey gönderilmedi: bu setten anahtarlamak için İstasyon Yapılandırması\'nda bir Telsiz B seçin',
 			'commands.swapExperimentOff' => 'SO2R kapalı — EXP SO2R ile açın',
@@ -9575,6 +9541,8 @@ extension on TranslationsTr {
 			'commands.swapSplitOnAir' => 'Hiçbir şey değiştirilmedi: telsiz havada',
 			'commands.swapNothing' => 'Değiştirilecek bir şey yok: split kapalı',
 			'commands.settingNotStored' => ({required Object label}) => '“${label}” bu değeri kabul etmedi',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Çağrı işareti arayın veya bir komut yazın',
 			'commandDialog.noResults' => ({required Object text}) => '“${text}” ile eşleşen bir şey yok',
 			'commandDialog.sectionCommands' => 'Komutlar',
@@ -10071,8 +10039,6 @@ extension on TranslationsTr {
 			'exportSettings.customTemplatesDescriptionOn' => 'Özel şablonlarınız etkin ve aşağıda düzenlenebilir.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Varsayılan şablonlar etkin. Özel şablonlarınız daha sonra için saklanıyor.',
 			'exportSettings.type' => 'Dışa aktarma türü',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Varsayılanlar',
 			'exportSettings.includeLookupData' => 'Sorgu verilerini dahil et',
 			'exportSettings.customTemplates' => 'Özel şablonlar',
@@ -10089,6 +10055,8 @@ extension on TranslationsTr {
 			'templateEditor.preview' => 'Örnek önizleme',
 			'templateEditor.reference' => 'Şablon referansı',
 			'templateEditor.attributes' => 'Mevcut Öznitelikler',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtreler',
 			'templateEditor.flowControl' => 'Akış Kontrolü',
 			'templateEditor.unavailable' => 'Uzantılar hazır olana kadar önizleme kullanılamaz.',

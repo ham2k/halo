@@ -72,7 +72,7 @@ class _NodeSink
   final void Function(RadioAntennas?) onAntennas;
   final void Function(RotatorPosition) onRotator;
   final void Function(GpsReading) onGps;
-  final void Function(AmplifierStatus) onAmplifier;
+  final void Function(AmplifierStatus?) onAmplifier;
   final void Function(So2rAudio) onSo2rAudio;
   final void Function(List<int> bytes) onSend;
 
@@ -256,7 +256,7 @@ class _NodeSink
   void reportGps(GpsReading reading) => onGps(reading);
 
   @override
-  void reportAmplifier(AmplifierStatus status) => onAmplifier(status);
+  void reportAmplifier(AmplifierStatus? status) => onAmplifier(status);
 
   @override
   ControlLinesConnection? get controlLines => switch (connection) {

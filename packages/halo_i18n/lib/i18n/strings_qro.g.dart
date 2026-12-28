@@ -725,6 +725,10 @@ class _Translations$loggingControls$qro extends Translations$loggingControls$en 
 	@override String stationSaveFailed({required Object error}) => 'COULD NOT CHANGE THE OPERATOR OR STATION CALLS: ${error}';
 	@override String get power => 'POWER';
 	@override String get powerUnit => 'W';
+	@override String amplifierOutput({required Object watts}) => 'ABOUT ${watts} W';
+	@override String get amplifierOperate => 'OPERATE';
+	@override String get amplifierNotAnswering => 'NOT ANSWERING';
+	@override String get amplifierNotConnected => 'NOT CONNECTED';
 	@override String get controlSettings => 'LOGGING CONTROLS';
 	@override String get spottingControl => 'SPOTTING';
 	@override String get spottingSelfControl => 'SELF-SPOTTING';
@@ -3525,9 +3529,9 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get tagInvalid => 'A TAG STARTS WITH A LETTER AND HAS ONLY LETTERS, DIGITS AND _, UP TO 32';
 	@override String get transport => 'CONNECTION';
 	@override String get transportOther => 'OTHER…';
-	@override String get kpa1500Notes => '- **ONE PROGRAM AT A TIME ON THE NETWORK.** THE AMPLIFIER\'S TCP SERVER TAKES A SINGLE CLIENT, SO CLOSE THE KPA1500 UTILITY, OR ANOTHER LOGGER CONNECTED OVER THE NETWORK, FIRST. ITS USB PORT IS SEPARATE, AND CAN BE IN USE AT THE SAME TIME.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S SERIAL SPEED HOST MENU, OVER USB. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **POWER ON WORKS OVER USB ONLY.** A SWITCHED-OFF AMPLIFIER WAKES ON CHARACTERS ARRIVING AT ITS USB PORT, AND ANSWERS NOTHING ON THE NETWORK UNTIL IT IS ON.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND, AND TUNE NEEDS THE RADIO TO SEND A CARRIER.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA1500 PROGRAMMING REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.';
-	@override String get kpa500Notes => '- **USE THE PC PORT.** THE AMPLIFIER IGNORES COMMANDS ON ITS XCVR PORT.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S PC SERIAL SPEED. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA500 PROGRAMMER\'S REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.';
-	@override String get speExpertNotes => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.';
+	@override String get kpa1500Notes => '- **ONE PROGRAM AT A TIME ON THE NETWORK.** THE AMPLIFIER\'S TCP SERVER TAKES A SINGLE CLIENT, SO CLOSE THE KPA1500 UTILITY, OR ANOTHER LOGGER CONNECTED OVER THE NETWORK, FIRST. ITS USB PORT IS SEPARATE, AND CAN BE IN USE AT THE SAME TIME.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S SERIAL SPEED HOST MENU, OVER USB. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **SWITCH IT ON AT THE AMPLIFIER.** WHILE IT IS OFF IT ANSWERS NOTHING ON THE NETWORK, AND SHOWS HERE AS OFF.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA1500 PROGRAMMING REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.';
+	@override String get kpa500Notes => '- **USE THE PC PORT.** THE AMPLIFIER IGNORES COMMANDS ON ITS XCVR PORT.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S PC SERIAL SPEED. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA500 PROGRAMMER\'S REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.';
+	@override String get speExpertNotes => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **HOLD DTR HIGH KEEPS THE AMPLIFIER ON.** WITH IT ON, UNDER ADVANCED SETTINGS, CONNECTING SWITCHES THE AMPLIFIER ON, AS SPE\'S OWN PROGRAM DOES, SO THE APP CONNECTS ONLY WHEN YOU PRESS CONNECT. WHILE CONNECTED, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. DISCONNECTING, QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP.';
 	@override String get serialTcpNotes => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE EQUIPMENT\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO IT THROUGH THE BRIDGE AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE EQUIPMENT\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE EQUIPMENT READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE EQUIPMENT\'S OWN RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE EQUIPMENT NEEDS HELD, SUCH AS RTS ON A KENWOOD OR DTR ON AN SPE AMPLIFIER, IS THE BRIDGE\'S TO HOLD TOO: THE APP CANNOT MOVE IT.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE SERIAL PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.';
 	@override String get serialTcpBaudRateDescription => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.';
 	@override String get moreBand => 'MORE';
@@ -4292,7 +4296,6 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get rotatorElevationInvalid => 'MUST BE 0 TO 180';
 	@override String get rotatorTurn => 'TURN';
 	@override String get rotatorStop => 'STOP';
-	@override String get amplifierDisconnected => 'DISCONNECTED';
 	@override String get amplifierOperate => 'OPERATE';
 	@override String get amplifierStandby => 'STANDBY';
 	@override String amplifierAntenna({required Object port}) => 'ANT ${port}';
@@ -4305,21 +4308,7 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String amplifierAlarmLine({required Object alarm}) => 'ALARM: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'OFF, OR NOT ANSWERING';
-	@override String get amplifierWaiting => 'WAITING FOR THE AMPLIFIER TO REPORT…';
-	@override String get amplifierHeldOn => 'HELD ON BY THIS COMPUTER. ITS OWN POWER SWITCH CANNOT TURN IT OFF WHILE THIS LASTS: USE POWER OFF.';
-	@override String get amplifierKeyOperate => 'OPERATE';
-	@override String get amplifierKeyStandby => 'STANDBY';
-	@override String get amplifierKeyTune => 'TUNE';
-	@override String get amplifierKeyAntenna => 'ANTENNA';
-	@override String get amplifierKeyInput => 'INPUT';
-	@override String get amplifierKeyLevel => 'POWER LEVEL';
-	@override String get amplifierKeyBandDown => 'BAND DOWN';
-	@override String get amplifierKeyBandUp => 'BAND UP';
-	@override String get amplifierPowerOn => 'POWER ON';
-	@override String get amplifierPowerOff => 'POWER OFF';
-	@override String get amplifierPowerUnsupported => 'THIS CONNECTION CANNOT SWITCH THE AMPLIFIER ON. IT TAKES THE DTR LINE OF THE AMPLIFIER\'S OWN PORT, ON A COMPUTER.';
-	@override String get amplifierPowerFailed => 'THE PORT WOULD NOT CHANGE ITS DTR LINE.';
-	@override String get amplifierPowerDisconnected => 'NOT CONNECTED, SO NOTHING WAS SENT TO THE AMPLIFIER.';
+	@override String get amplifierHeldByDtr => '**HOLD DTR HIGH**, UNDER ADVANCED SETTINGS, IS ON. CONNECTING SWITCHES THIS AMPLIFIER ON, SO THE APP LEAVES THAT TO YOU, AND ITS OWN POWER SWITCH CANNOT TURN IT OFF WHILE CONNECTED.';
 	@override late final _Translations$settings$station$amplifierWarnings$qro amplifierWarnings = _Translations$settings$station$amplifierWarnings$qro._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$qro amplifierAlarms = _Translations$settings$station$amplifierAlarms$qro._(_root);
 	@override String get configUnreadable => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.';
@@ -6590,6 +6579,7 @@ class _Translations$settings$station$models$qro extends Translations$settings$st
 	@override String get placeholderRadioNodeName => 'SIMULATED RADIO';
 	@override String get simulatedRotator => 'SIMULATED ROTATOR';
 	@override String get simulatedSwitch => 'SIMULATED ANTENNA SWITCH';
+	@override String get simulatedAmplifier => 'SIMULATED AMPLIFIER';
 	@override String get antennaGenius => '4O3A ANTENNA GENIUS';
 	@override String get sierraCoax => 'SIERRA RADIO CX-1 COAX SWITCH';
 	@override String get gs232a => 'YAESU GS-232A ROTATOR INTERFACE';
@@ -8185,6 +8175,10 @@ extension on TranslationsQro {
 			'loggingControls.stationSaveFailed' => ({required Object error}) => 'COULD NOT CHANGE THE OPERATOR OR STATION CALLS: ${error}',
 			'loggingControls.power' => 'POWER',
 			'loggingControls.powerUnit' => 'W',
+			'loggingControls.amplifierOutput' => ({required Object watts}) => 'ABOUT ${watts} W',
+			'loggingControls.amplifierOperate' => 'OPERATE',
+			'loggingControls.amplifierNotAnswering' => 'NOT ANSWERING',
+			'loggingControls.amplifierNotConnected' => 'NOT CONNECTED',
 			'loggingControls.controlSettings' => 'LOGGING CONTROLS',
 			'loggingControls.spottingControl' => 'SPOTTING',
 			'loggingControls.spottingSelfControl' => 'SELF-SPOTTING',
@@ -8443,12 +8437,12 @@ extension on TranslationsQro {
 			'settings.logging.defaultReport.description' => 'USED WHEN SENT OR RCVD IS LEFT EMPTY ON SSB, FM OR AM',
 			'settings.logging.defaultReportCW.title' => 'DEFAULT REPORT — CW AND DATA',
 			'settings.logging.defaultReportCW.description' => 'USED WHEN SENT OR RCVD IS LEFT EMPTY ON CW, RTTY AND OTHER DATA MODES',
+			_ => null,
+		} ?? switch (path) {
 			'settings.logging.invalidReport' => ({required Object example}) => 'NOT A FULL REPORT: GIVE ONE IN DIGITS, LIKE ${example}',
 			'settings.logging.defaultReportFT8.title' => 'DEFAULT REPORT — FT8 AND WEAK-SIGNAL MODES',
 			'settings.logging.defaultReportFT8.description' => 'USED WHEN SENT OR RCVD IS LEFT EMPTY ON FT8, FT4, JS8, Q65 AND THE JT MODES',
 			'settings.logging.numbersRow.title' => 'NUMBERS ROW',
-			_ => null,
-		} ?? switch (path) {
 			'settings.logging.numbersRow.description' => 'SHOW A ROW OF NUMBER KEYS ABOVE THE KEYBOARD WHILE LOGGING',
 			'settings.logging.numbersRowExtra.title' => 'SLASH AND PERIOD KEY',
 			'settings.logging.numbersRowExtra.description' => 'ADDS A CONTEXTUAL KEY: “/” FOR CALLSIGNS, “.” FOR NUMBERS',
@@ -8957,12 +8951,12 @@ extension on TranslationsQro {
 			'settings.supporter.couldBeSupporter' => ({required Object call}) => '${call} COULD BE A SUPPORTER OF HAM2K',
 			'settings.supporter.contribute' => 'CONTRIBUTE',
 			'settings.supporter.badge' => ({required Object year}) => '${year} SUPPORTER BADGE',
+			_ => null,
+		} ?? switch (path) {
 			'settings.syncPanel.subscription' => 'SUBSCRIPTION',
 			'settings.syncPanel.subscribe' => 'SUBSCRIBE',
 			'settings.syncPanel.subscribeDescription' => 'THE FREE PLAN SYNCS YOUR LAST 7 DAYS BETWEEN TWO DEVICES AT LIMITED SPEED. A SUBSCRIPTION SYNCS ALL YOUR OPERATIONS ACROSS ALL YOUR DEVICES AT FULL SPEED.',
 			'settings.syncPanel.subscribed' => 'SUBSCRIBED',
-			_ => null,
-		} ?? switch (path) {
 			'settings.syncPanel.subscribedDescription' => 'THANK YOU FOR SUBSCRIBING! EVERYTHING SYNCS AT FULL SPEED BETWEEN ALL YOUR DEVICES. TAP TO MANAGE.',
 			'settings.syncPanel.purchasePending' => 'FINISH THE PURCHASE IN YOUR BROWSER. IT WILL SHOW UP HERE ONCE IT\'S DONE.',
 			'settings.syncPanel.subscriptionRefused' => ({required Object error}) => 'THE SYNC SERVER DID NOT ACCEPT THE SUBSCRIPTION: ${error}',
@@ -9072,9 +9066,9 @@ extension on TranslationsQro {
 			'settings.station.tagInvalid' => 'A TAG STARTS WITH A LETTER AND HAS ONLY LETTERS, DIGITS AND _, UP TO 32',
 			'settings.station.transport' => 'CONNECTION',
 			'settings.station.transportOther' => 'OTHER…',
-			'settings.station.kpa1500Notes' => '- **ONE PROGRAM AT A TIME ON THE NETWORK.** THE AMPLIFIER\'S TCP SERVER TAKES A SINGLE CLIENT, SO CLOSE THE KPA1500 UTILITY, OR ANOTHER LOGGER CONNECTED OVER THE NETWORK, FIRST. ITS USB PORT IS SEPARATE, AND CAN BE IN USE AT THE SAME TIME.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S SERIAL SPEED HOST MENU, OVER USB. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **POWER ON WORKS OVER USB ONLY.** A SWITCHED-OFF AMPLIFIER WAKES ON CHARACTERS ARRIVING AT ITS USB PORT, AND ANSWERS NOTHING ON THE NETWORK UNTIL IT IS ON.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND, AND TUNE NEEDS THE RADIO TO SEND A CARRIER.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA1500 PROGRAMMING REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.',
-			'settings.station.kpa500Notes' => '- **USE THE PC PORT.** THE AMPLIFIER IGNORES COMMANDS ON ITS XCVR PORT.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S PC SERIAL SPEED. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA500 PROGRAMMER\'S REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.',
-			'settings.station.speExpertNotes' => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **POWER ON HOLDS THE AMPLIFIER ON.** IT RAISES THE PORT\'S DTR LINE AND KEEPS IT UP, AS SPE\'S OWN PROGRAM DOES, AND THIS AMPLIFIER REMEMBERS IT, SO EVERY CONNECT RAISES IT AGAIN. WHILE IT IS UP, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. POWER OFF LOWERS IT AND SWITCHES THE AMPLIFIER OFF. QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF TOO.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP. BAND DOWN AND BAND UP ONLY STEP IT BY HAND.',
+			'settings.station.kpa1500Notes' => '- **ONE PROGRAM AT A TIME ON THE NETWORK.** THE AMPLIFIER\'S TCP SERVER TAKES A SINGLE CLIENT, SO CLOSE THE KPA1500 UTILITY, OR ANOTHER LOGGER CONNECTED OVER THE NETWORK, FIRST. ITS USB PORT IS SEPARATE, AND CAN BE IN USE AT THE SAME TIME.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S SERIAL SPEED HOST MENU, OVER USB. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **SWITCH IT ON AT THE AMPLIFIER.** WHILE IT IS OFF IT ANSWERS NOTHING ON THE NETWORK, AND SHOWS HERE AS OFF.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA1500 PROGRAMMING REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.',
+			'settings.station.kpa500Notes' => '- **USE THE PC PORT.** THE AMPLIFIER IGNORES COMMANDS ON ITS XCVR PORT.\n- **SPEED MUST MATCH** THE AMPLIFIER\'S PC SERIAL SPEED. WITH A MISMATCH, IT ANSWERS NOTHING.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO, AS IT DOES WITHOUT THE APP.\n- THIS ENTRY WAS WRITTEN FROM ELECRAFT\'S KPA500 PROGRAMMER\'S REFERENCE AND HAS NOT BEEN RUN AGAINST AN AMPLIFIER YET. IF SOMETHING READS WRONG, PLEASE TELL US.',
+			'settings.station.speExpertNotes' => '- **CLOSE SPE\'S TERM PROGRAM FIRST.** THE AMPLIFIER\'S PORT TAKES ONE PROGRAM AT A TIME, AND ITS USB AND RS-232 PORTS CANNOT BE USED AT ONCE.\n- **HOLD DTR HIGH KEEPS THE AMPLIFIER ON.** WITH IT ON, UNDER ADVANCED SETTINGS, CONNECTING SWITCHES THE AMPLIFIER ON, AS SPE\'S OWN PROGRAM DOES, SO THE APP CONNECTS ONLY WHEN YOU PRESS CONNECT. WHILE CONNECTED, THE AMPLIFIER\'S OWN POWER SWITCH CANNOT TURN IT OFF. DISCONNECTING, QUITTING THE APP OR UNPLUGGING THE CABLE MAY SWITCH IT OFF.\n- **THE AMPLIFIER PICKS ITS OWN BAND** FROM THE RADIO\'S CAT OR BAND DATA, AS IT DOES WITHOUT THE APP.',
 			'settings.station.serialTcpNotes' => 'A NETWORK SERIAL BRIDGE (SER2NET, A SERIAL DEVICE SERVER, SOCAT) HANDS THE EQUIPMENT\'S SERIAL PORT TO A TCP SOCKET, AND THE APP TALKS TO IT THROUGH THE BRIDGE AS THROUGH A CABLE. ENTER THE BRIDGE\'S ADDRESS AND PORT, NOT THE EQUIPMENT\'S.\n\n- **RAW MODE ONLY.** A BRIDGE IN TELNET OR RFC 2217 MODE ADDS ITS OWN BYTES TO THE STREAM, WHICH THE EQUIPMENT READS AS GARBAGE. IN SER2NET, MAKE THE CONNECTION\'S ACCEPTER PLAIN `tcp`, WITH NO `telnet`.\n- **THE BRIDGE SETS THE SPEED**, AND IT MUST MATCH THE EQUIPMENT\'S OWN RATE, AS WITH A CABLE. SET SPEED UNDER ADVANCED SETTINGS TO THE SAME, SO THE APP PACES ITSELF FOR THAT WIRE. A LINE THE EQUIPMENT NEEDS HELD, SUCH AS RTS ON A KENWOOD OR DTR ON AN SPE AMPLIFIER, IS THE BRIDGE\'S TO HOLD TOO: THE APP CANNOT MOVE IT.\n- **ONE CLIENT AT A TIME.** MOST BRIDGES TAKE ONE CONNECTION PER PORT AND HANG UP ON ANY OTHER AT ONCE. THE CONNECTION THEN FAILS WITH THE BRIDGE\'S REASON, OR, WHEN IT GIVES NONE, SAYS THAT SOMETHING ELSE MAY HAVE THE PORT, SUCH AS A LOGGER, WSJT-X OR RIGCTLD AT THE STATION.\n- **THE APP WAITS HALF A SECOND AFTER CONNECTING** BEFORE IT SENDS ANYTHING, WHILE THE BRIDGE OPENS THE SERIAL PORT: A BRIDGE DROPS WHAT ARRIVES BEFORE THEN.',
 			'settings.station.serialTcpBaudRateDescription' => 'THE SPEED THE BRIDGE RUNS THE RADIO\'S SERIAL PORT AT: THE RADIO\'S CAT RATE. THE BRIDGE\'S OWN SETTING IS WHAT SETS IT; THIS TELLS THE APP HOW FAST THAT WIRE IS.',
 			'settings.station.moreBand' => 'MORE',
@@ -9465,18 +9459,19 @@ extension on TranslationsQro {
 			'settings.station.models.placeholderRadioNodeName' => 'SIMULATED RADIO',
 			'settings.station.models.simulatedRotator' => 'SIMULATED ROTATOR',
 			'settings.station.models.simulatedSwitch' => 'SIMULATED ANTENNA SWITCH',
+			'settings.station.models.simulatedAmplifier' => 'SIMULATED AMPLIFIER',
 			'settings.station.models.antennaGenius' => '4O3A ANTENNA GENIUS',
 			'settings.station.models.sierraCoax' => 'SIERRA RADIO CX-1 COAX SWITCH',
 			'settings.station.models.gs232a' => 'YAESU GS-232A ROTATOR INTERFACE',
 			'settings.station.models.pstRotator' => 'PSTROTATOR (UDP CONTROL)',
 			'settings.station.models.buddihex' => 'BUDDIHEX MAST ROTATOR (MASTWERKS)',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.rotctld' => 'HAMLIB ROTCTLD',
 			'settings.station.models.everywareServer' => 'GREEN HERON EVERYWARE SERVER',
 			'settings.station.models.everywareRotor' => 'GREEN HERON EVERYWARE ROTATOR',
 			'settings.station.models.everywareSwitch' => 'GREEN HERON EVERYWARE SWITCH',
 			'settings.station.models.everywareDirectional' => 'GREEN HERON EVERYWARE DIRECTIONAL SWITCH',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.otrsp' => 'SO2R SWITCHER (OTRSP)',
 			'settings.station.models.rigSelectPro' => 'DX ENGINEERING RIGSELECT PRO',
 			'settings.station.models.ycccSo2r' => 'YCCC SO2R BOX',
@@ -9944,7 +9939,6 @@ extension on TranslationsQro {
 			'settings.station.rotatorElevationInvalid' => 'MUST BE 0 TO 180',
 			'settings.station.rotatorTurn' => 'TURN',
 			'settings.station.rotatorStop' => 'STOP',
-			'settings.station.amplifierDisconnected' => 'DISCONNECTED',
 			'settings.station.amplifierOperate' => 'OPERATE',
 			'settings.station.amplifierStandby' => 'STANDBY',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'ANT ${port}',
@@ -9957,21 +9951,7 @@ extension on TranslationsQro {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'ALARM: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'OFF, OR NOT ANSWERING',
-			'settings.station.amplifierWaiting' => 'WAITING FOR THE AMPLIFIER TO REPORT…',
-			'settings.station.amplifierHeldOn' => 'HELD ON BY THIS COMPUTER. ITS OWN POWER SWITCH CANNOT TURN IT OFF WHILE THIS LASTS: USE POWER OFF.',
-			'settings.station.amplifierKeyOperate' => 'OPERATE',
-			'settings.station.amplifierKeyStandby' => 'STANDBY',
-			'settings.station.amplifierKeyTune' => 'TUNE',
-			'settings.station.amplifierKeyAntenna' => 'ANTENNA',
-			'settings.station.amplifierKeyInput' => 'INPUT',
-			'settings.station.amplifierKeyLevel' => 'POWER LEVEL',
-			'settings.station.amplifierKeyBandDown' => 'BAND DOWN',
-			'settings.station.amplifierKeyBandUp' => 'BAND UP',
-			'settings.station.amplifierPowerOn' => 'POWER ON',
-			'settings.station.amplifierPowerOff' => 'POWER OFF',
-			'settings.station.amplifierPowerUnsupported' => 'THIS CONNECTION CANNOT SWITCH THE AMPLIFIER ON. IT TAKES THE DTR LINE OF THE AMPLIFIER\'S OWN PORT, ON A COMPUTER.',
-			'settings.station.amplifierPowerFailed' => 'THE PORT WOULD NOT CHANGE ITS DTR LINE.',
-			'settings.station.amplifierPowerDisconnected' => 'NOT CONNECTED, SO NOTHING WAS SENT TO THE AMPLIFIER.',
+			'settings.station.amplifierHeldByDtr' => '**HOLD DTR HIGH**, UNDER ADVANCED SETTINGS, IS ON. CONNECTING SWITCHES THIS AMPLIFIER ON, SO THE APP LEAVES THAT TO YOU, AND ITS OWN POWER SWITCH CANNOT TURN IT OFF WHILE CONNECTED.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'AMPLIFIER ALARM',
 			'settings.station.amplifierWarnings.noAntenna' => 'NO ANTENNA SELECTED',
 			'settings.station.amplifierWarnings.antennaSwr' => 'HIGH ANTENNA SWR',
@@ -9989,8 +9969,6 @@ extension on TranslationsQro {
 			'settings.station.amplifierAlarms.protection' => 'PROTECTION TRIPPED',
 			'settings.station.amplifierAlarms.overdrive' => 'INPUT OVERDRIVEN',
 			'settings.station.amplifierAlarms.overheating' => 'OVERHEATING',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.amplifierAlarms.combinerFault' => 'COMBINER FAULT',
 			'settings.station.amplifierAlarms.generic' => 'TRIPPED',
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
@@ -10001,6 +9979,8 @@ extension on TranslationsQro {
 			'settings.offlineData.noFiles' => 'NO DATA FILES',
 			'settings.offlineData.noFilesDescription' => 'ENABLE ACTIVITY OR LOOKUP EXTENSIONS TO DOWNLOAD THEIR OFFLINE DATA HERE.',
 			'settings.offlineData.refresh' => 'REFRESH',
+			_ => null,
+		} ?? switch (path) {
 			'settings.offlineData.refreshing' => 'REFRESHING…',
 			'settings.offlineData.updateAll' => 'UPDATE ALL',
 			'settings.offlineData.updatingAll' => 'UPDATING ALL DATA FILES…',
@@ -10503,8 +10483,6 @@ extension on TranslationsQro {
 			'updates.upToDate' => 'UP TO DATE',
 			'updates.checkFailed' => 'COULDN’T CHECK FOR UPDATES',
 			'updates.automaticChecks' => 'CHECK AUTOMATICALLY',
-			_ => null,
-		} ?? switch (path) {
 			'updates.automaticChecksDescription' => 'LOOK FOR NEW VERSIONS IN THE BACKGROUND, FROM THE NEXT TIME YOU START THE APP',
 			'extensionService.runtimeNotReady' => 'EXTENSION RUNTIME NOT READY.',
 			'extensionService.testFailed' => ({required Object error}) => 'TEST FAILED: ${error}',
@@ -10515,6 +10493,8 @@ extension on TranslationsQro {
 			'extensionService.actionFailed' => ({required Object error}) => 'ACTION FAILED: ${error}',
 			'extensionService.commandFailed' => 'THE COMMAND FAILED TO RUN',
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} CAN’T CHANGE SETTINGS: IT DIDN’T ASK TO AT INSTALL',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} CAN’T CONTROL THE RADIO: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} CAN’T CHANGE THE CONTACT YOU ARE LOGGING: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandMayNotWriteLog' => ({required Object name}) => '${name} CAN’T WRITE TO YOUR LOG: IT DIDN’T ASK TO AT INSTALL',
@@ -11017,8 +10997,6 @@ extension on TranslationsQro {
 			'wrapped.support.badgeToo' => ({required Object year}) => 'WANT THE ${year} BADGE TOO?',
 			'wrapped.support.lastChance' => ({required Object year}) => 'THIS IS YOUR LAST CHANCE TO GET THE ${year} BADGE',
 			'wrapped.support.openSource' => 'THIS APP IS FREE AND OPEN SOURCE.',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.support.relyOnYou' => 'WE RELY ON THE SUPPORT OF USERS LIKE YOU TO KEEP THIS PROJECT GOING!',
 			'wrapped.support.sharingHelps' => 'NOT TODAY? SHARING YOUR WRAPPED HELPS TOO.',
 			'wrapped.support.become' => ({required Object year}) => 'BECOME A ${year} SUPPORTER',

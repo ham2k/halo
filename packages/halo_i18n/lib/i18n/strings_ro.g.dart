@@ -4021,7 +4021,6 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String get rotatorElevationInvalid => 'Trebuie să fie între 0 și 180';
 	@override String get rotatorTurn => 'Rotește';
 	@override String get rotatorStop => 'Stop';
-	@override String get amplifierDisconnected => 'Deconectat';
 	@override String get amplifierOperate => 'Operare';
 	@override String get amplifierStandby => 'Standby';
 	@override String amplifierAntenna({required Object port}) => 'Ant ${port}';
@@ -4034,21 +4033,6 @@ class _Translations$settings$station$ro extends Translations$settings$station$en
 	@override String amplifierAlarmLine({required Object alarm}) => 'Alarmă: ${alarm}';
 	@override String amplifierModelLine({required Object model, required Object reading}) => '${model}: ${reading}';
 	@override String get amplifierOff => 'Oprit sau nu răspunde';
-	@override String get amplifierWaiting => 'Se așteaptă ca amplificatorul să raporteze…';
-	@override String get amplifierHeldOn => 'Ținut pornit de acest calculator. Cât timp durează asta, propriul lui comutator de alimentare nu îl poate opri: folosește butonul Oprește.';
-	@override String get amplifierKeyOperate => 'Operare';
-	@override String get amplifierKeyStandby => 'Standby';
-	@override String get amplifierKeyTune => 'Acord';
-	@override String get amplifierKeyAntenna => 'Antenă';
-	@override String get amplifierKeyInput => 'Intrare';
-	@override String get amplifierKeyLevel => 'Nivel de Putere';
-	@override String get amplifierKeyBandDown => 'Bandă în Jos';
-	@override String get amplifierKeyBandUp => 'Bandă în Sus';
-	@override String get amplifierPowerOn => 'Pornește';
-	@override String get amplifierPowerOff => 'Oprește';
-	@override String get amplifierPowerUnsupported => 'Această conexiune nu poate porni amplificatorul. Pentru asta e nevoie de linia DTR a portului propriu al amplificatorului, pe un calculator.';
-	@override String get amplifierPowerFailed => 'Portul nu și-a schimbat linia DTR.';
-	@override String get amplifierPowerDisconnected => 'Neconectat, așa că nu s-a trimis nimic la amplificator.';
 	@override late final _Translations$settings$station$amplifierWarnings$ro amplifierWarnings = _Translations$settings$station$amplifierWarnings$ro._(_root);
 	@override late final _Translations$settings$station$amplifierAlarms$ro amplifierAlarms = _Translations$settings$station$amplifierAlarms$ro._(_root);
 	@override String get configUnreadable => 'Setările salvate ale acestui radio nu au putut fi citite. Deschide-i setările și introdu-le din nou sau elimină-l și adaugă-l din nou.';
@@ -9445,7 +9429,6 @@ extension on TranslationsRo {
 			'settings.station.rotatorElevationInvalid' => 'Trebuie să fie între 0 și 180',
 			'settings.station.rotatorTurn' => 'Rotește',
 			'settings.station.rotatorStop' => 'Stop',
-			'settings.station.amplifierDisconnected' => 'Deconectat',
 			'settings.station.amplifierOperate' => 'Operare',
 			'settings.station.amplifierStandby' => 'Standby',
 			'settings.station.amplifierAntenna' => ({required Object port}) => 'Ant ${port}',
@@ -9458,21 +9441,6 @@ extension on TranslationsRo {
 			'settings.station.amplifierAlarmLine' => ({required Object alarm}) => 'Alarmă: ${alarm}',
 			'settings.station.amplifierModelLine' => ({required Object model, required Object reading}) => '${model}: ${reading}',
 			'settings.station.amplifierOff' => 'Oprit sau nu răspunde',
-			'settings.station.amplifierWaiting' => 'Se așteaptă ca amplificatorul să raporteze…',
-			'settings.station.amplifierHeldOn' => 'Ținut pornit de acest calculator. Cât timp durează asta, propriul lui comutator de alimentare nu îl poate opri: folosește butonul Oprește.',
-			'settings.station.amplifierKeyOperate' => 'Operare',
-			'settings.station.amplifierKeyStandby' => 'Standby',
-			'settings.station.amplifierKeyTune' => 'Acord',
-			'settings.station.amplifierKeyAntenna' => 'Antenă',
-			'settings.station.amplifierKeyInput' => 'Intrare',
-			'settings.station.amplifierKeyLevel' => 'Nivel de Putere',
-			'settings.station.amplifierKeyBandDown' => 'Bandă în Jos',
-			'settings.station.amplifierKeyBandUp' => 'Bandă în Sus',
-			'settings.station.amplifierPowerOn' => 'Pornește',
-			'settings.station.amplifierPowerOff' => 'Oprește',
-			'settings.station.amplifierPowerUnsupported' => 'Această conexiune nu poate porni amplificatorul. Pentru asta e nevoie de linia DTR a portului propriu al amplificatorului, pe un calculator.',
-			'settings.station.amplifierPowerFailed' => 'Portul nu și-a schimbat linia DTR.',
-			'settings.station.amplifierPowerDisconnected' => 'Neconectat, așa că nu s-a trimis nimic la amplificator.',
 			'settings.station.amplifierWarnings.amplifierAlarm' => 'Alarmă amplificator',
 			'settings.station.amplifierWarnings.noAntenna' => 'Nicio antenă selectată',
 			'settings.station.amplifierWarnings.antennaSwr' => 'SWR mare la antenă',
@@ -9700,8 +9668,6 @@ extension on TranslationsRo {
 			'commands.so2rRadioCannotKey' => ({required Object radio}) => 'Nu s-a trimis nimic: Radio ${radio} nu poate emite asta',
 			'commands.opStyleUnknown' => ({required Object opStyle}) => 'Nu este un stil de operare: ${opStyle}',
 			'commands.opStyleTrackingOff' => 'Urmărirea Run/S&P este dezactivată — activeaz-o în Setări › Logare',
-			_ => null,
-		} ?? switch (path) {
 			'commands.opStyleNeedsOperation' => 'Deschide o operațiune pentru a seta Run sau S&P',
 			'commands.so2rNoRadioB' => 'Nu s-a trimis nimic: alege un Radio B în Configurația Stației pentru a trimite din acest set',
 			'commands.swapExperimentOff' => 'SO2R este oprit — activează-l cu EXP SO2R',
@@ -9718,6 +9684,8 @@ extension on TranslationsRo {
 			'commands.swapSplitOnAir' => 'Nimic inversat: radioul este în emisie',
 			'commands.swapNothing' => 'Nimic de inversat: split-ul este oprit',
 			'commands.settingNotStored' => ({required Object label}) => '„${label}” nu a acceptat această valoare',
+			_ => null,
+		} ?? switch (path) {
 			'commandDialog.hint' => 'Caută indicative sau tastează o comandă',
 			'commandDialog.noResults' => ({required Object text}) => 'Nimic nu se potrivește cu „${text}”',
 			'commandDialog.sectionCommands' => 'Comenzi',
@@ -10214,8 +10182,6 @@ extension on TranslationsRo {
 			'exportSettings.customTemplatesDescriptionOn' => 'Șabloanele tale personalizate sunt active și pot fi editate mai jos.',
 			'exportSettings.customTemplatesDescriptionOff' => 'Șabloanele implicite sunt active. Șabloanele tale personalizate sunt păstrate pentru mai târziu.',
 			'exportSettings.type' => 'Tip de export',
-			_ => null,
-		} ?? switch (path) {
 			'exportSettings.defaults' => 'Setări implicite',
 			'exportSettings.includeLookupData' => 'Include datele de căutare',
 			'exportSettings.customTemplates' => 'Șabloane personalizate',
@@ -10232,6 +10198,8 @@ extension on TranslationsRo {
 			'templateEditor.preview' => 'Previzualizare exemplu',
 			'templateEditor.reference' => 'Referință șabloane',
 			'templateEditor.attributes' => 'Atribute Disponibile',
+			_ => null,
+		} ?? switch (path) {
 			'templateEditor.filters' => 'Filtre',
 			'templateEditor.flowControl' => 'Controlul Fluxului',
 			'templateEditor.unavailable' => 'Previzualizarea nu este disponibilă până când extensiile nu sunt pregătite.',
