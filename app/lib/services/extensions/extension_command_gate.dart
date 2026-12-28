@@ -40,7 +40,7 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   static const _draftActions = {'updateQso', 'setTime'};
   static const _logActions = {'addQso', 'updateOperation', 'markSegment'};
   static const _spotActions = {'sendSpots', 'autoRespot'};
-  static const _openActions = {'setCallField', 'findInLog', 'navigate', 'openSettings', 'syncAll'};
+  static const _openActions = {'setCallField', 'findInLog', 'navigate', 'openSettings', 'syncAll', 'showPanel', 'showFullSize'};
   static const _listedActions = {..._settingsActions, ..._radioActions, ..._draftActions, ..._logActions, ..._spotActions, ..._openActions};
 
   /// The developer's actions and the app's own upkeep, for kiosk mode, which
