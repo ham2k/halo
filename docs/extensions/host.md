@@ -755,7 +755,12 @@ it out.
 `apply` and `remove` refuse `unavailable` on a device that does not offer
 named layouts. A `themeOverride` in a view's or a pane's `options` is kept
 only from an extension that declares `requiresThemeControl` (API 34);
-without it `apply` leaves the overrides out and answers `themeDropped`. `apply` answers `invalid` with a `message` for a document
+without it `apply` leaves the overrides out and answers `themeDropped`. The
+address of a Web Site pane (`website`) is the operator's to type: `apply`
+leaves a document's `url` for one out, and the pane asks for it, unless a pane
+of theirs has that very address already. So start from what `get` answers to
+change a layout and keep the addresses typed in it.
+`apply` answers `invalid` with a `message` for a document
 that is not a layout, and `empty` when it places nothing the view can hold.
 `notOwn` is a layout that is the operator's, or another extension's. The last
 layout a view has is never removed: `remove` refuses it `invalid`. A

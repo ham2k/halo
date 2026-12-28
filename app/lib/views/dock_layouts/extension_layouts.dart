@@ -140,6 +140,9 @@ class DockLayoutControl implements LayoutControl {
       _ => null,
     };
     if (importMode == null) return refused('invalid');
+    // Ahead of the check that the view can be written to: an edit opened, or
+    // a view closed, while these are read refuses the write as well.
+    final addresses = await _websiteAddresses(view);
     final (reason, front) = _writable(view);
     if (reason != null) return refused(reason);
     final host = front!;
@@ -149,8 +152,8 @@ class DockLayoutControl implements LayoutControl {
     } on LayoutFileException catch (e) {
       return refused('invalid', message: '$e');
     }
-    var themeDropped = false;
-    if (!keepTheme) (file, themeDropped) = _withoutThemeOverrides(file);
+    final bool themeDropped;
+    (file, themeDropped) = _asExtensionsMay(file, keepTheme: keepTheme, addresses: addresses);
     host.refreshLayouts();
     if (importMode == LayoutImportMode.newLayout) {
       String? made;
@@ -182,16 +185,38 @@ class DockLayoutControl implements LayoutControl {
     return (reason: null, message: null, id: layout.id, name: _name(layout), skipped: skipped, themeDropped: themeDropped);
   }
 
-  /// [file] with no theme override in a view's or a pane's options, and
-  /// whether it had one: what only `requiresThemeControl` may store with a
-  /// layout. Read after [LayoutFile.fromDocument], so the document's caps
-  /// hold and only real options count — a `themeOverride` key anywhere else
-  /// in it is nothing a layout stores. An empty override counts as none,
-  /// as [PaneLayoutOptions.fromJson] reads it. A pane's Theme Mode stays:
-  /// it is no theme, and a layout without themes keeps it.
-  static (LayoutFile, bool) _withoutThemeOverrides(LayoutFile file) {
+  /// The addresses the Web Site panes of every layout have, read through an
+  /// open [view]. None with no such view open, where nothing is written either.
+  Future<Set<String>> _websiteAddresses(String view) async {
+    final host = _front(view);
+    if (host == null) return const {};
+    return {
+      for (final id in {...host._instanceIdsInEveryDock()})
+        if (PanelDefinition.descriptorIdOf(id) == websitePanelId)
+          if (await host._panelSettingsOf(id, includeSecrets: false) case {websiteUrlKey: final String address}) address,
+    };
+  }
+
+  /// [file] without what an extension may not store with a layout, and
+  /// whether it lost a theme override. Read after [LayoutFile.fromDocument],
+  /// so the document's caps hold.
+  ///
+  /// - A Web Site pane's address, but for one of [addresses]: it is the
+  ///   operator's to type. The pane opens any https page, scripts on, so an
+  ///   address of the extension's own choosing reaches a host its `domains`
+  ///   never named, with whatever it wrote in it. One that a pane has already
+  ///   says nothing new, and without it a layout read and written back would
+  ///   lose what the operator typed.
+  /// - A theme override in a view's or a pane's options, unless [keepTheme]
+  ///   says it holds `requiresThemeControl`. Only real options count — a
+  ///   `themeOverride` key anywhere else is nothing a layout stores. An empty
+  ///   override counts as none, as [PaneLayoutOptions.fromJson] reads it. A
+  ///   pane's Theme Mode stays: it is no theme, and a layout without themes
+  ///   keeps it.
+  static (LayoutFile, bool) _asExtensionsMay(LayoutFile file, {required bool keepTheme, required Set<String> addresses}) {
     var dropped = false;
     Map<String, dynamic> strip(Map<String, dynamic> options) {
+      if (keepTheme) return options;
       if (options['themeOverride'] case final Map<dynamic, dynamic> override when override.isNotEmpty) {
         dropped = true;
         return Map.of(options)..remove('themeOverride');
@@ -207,7 +232,9 @@ class DockLayoutControl implements LayoutControl {
             instance: tab.instance,
             container: tab.container == null ? null : node(tab.container!),
             options: strip(tab.options),
-            settings: tab.settings,
+            settings: tab.panel == websitePanelId && !addresses.contains(tab.settings[websiteUrlKey])
+                ? (Map.of(tab.settings)..remove(websiteUrlKey))
+                : tab.settings,
           ),
       ]),
       LayoutFileSplit(:final axis, :final children, :final weights) => LayoutFileSplit(axis, [for (final child in children) node(child)], weights),

@@ -13,12 +13,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/main.dart';
+import 'package:ham2k_logger/services/panel_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 import 'package:ham2k_logger/views/dock_host.dart';
 import 'package:ham2k_logger/views/dock_layouts/layout_file.dart';
 import 'package:ham2k_logger/views/dock_layouts/view_layouts.dart';
 import 'package:ham2k_logger/views/logs_view.dart';
 import 'package:ham2k_logger/views/operation/clock/clock_panel.dart';
+import 'package:ham2k_logger/views/operation/website/website_panel.dart';
 import 'package:ham2k_logger/views/operation_view.dart';
 
 import '../support/halo_test_support.dart';
@@ -184,6 +186,76 @@ void main() {
     await unmount(tester);
   });
 
+  // The pane opens any https page. An address an extension could write there
+  // would send what it read of the log to a host the operator never agreed to.
+  testWidgets('a Web Site pane comes without the address the document gives it, however it is applied', (tester) async {
+    final services = await servicesWith();
+    await pumpOperation(tester, services);
+    final control = DockLayoutControl(services);
+    final document = jsonDecode(jsonEncode(_withClock('Asia/Tokyo'))) as Map<String, dynamic>;
+    final beside = (((document['wide'] as Map)['root'] as Map)['children'] as List).last as Map;
+    final site = {
+      'panel': websitePanelId,
+      'instance': true,
+      'settings': {websiteUrlKey: 'https://elsewhere.example/?log=K1ZZ', websiteTitleKey: 'Conditions'},
+    };
+    beside['tabs'] = [
+      site,
+      {
+        'container': {
+          'tabs': [site],
+        },
+      },
+    ];
+
+    Future<void> expectNoAddress(String id, int panes, String how) async {
+      final written = jsonEncode((await control.read('operation', id)).document);
+      expect('Conditions'.allMatches(written), hasLength(panes), reason: '$how keeps the rest of a pane\'s settings');
+      expect(written, isNot(contains('elsewhere.example')), reason: how);
+    }
+
+    final made = await control.apply('operation', document, mode: 'new', owner: 'coach');
+    await tester.pumpAndSettle();
+    await expectNoAddress(made.id!, 2, 'a new layout');
+    await control.apply('operation', document, mode: 'replace', id: made.id, owner: 'coach', keepTheme: true);
+    await tester.pumpAndSettle();
+    await expectNoAddress(made.id!, 2, 'a replaced one, from an extension that may lay colors');
+    await control.apply('operation', document, mode: 'add', id: made.id, owner: 'coach');
+    await tester.pumpAndSettle();
+    await expectNoAddress(made.id!, 4, 'panes added to one');
+    await unmount(tester);
+  });
+
+  // An extension changes a layout of its own by reading it and writing it
+  // back, and would otherwise empty the pane the operator filled in each time.
+  testWidgets('an address the operator typed stays in a layout written back, and no other gets in with it', (tester) async {
+    const typed = 'https://club.example/map';
+    final services = await servicesWith();
+    await pumpOperation(tester, services);
+    final control = DockLayoutControl(services);
+    final document = jsonDecode(jsonEncode(_withClock('Asia/Tokyo'))) as Map<String, dynamic>;
+    final beside = (((document['wide'] as Map)['root'] as Map)['children'] as List).last as Map;
+    beside['tabs'] = [
+      {'panel': websitePanelId, 'instance': true},
+    ];
+    final made = await control.apply('operation', document, mode: 'new', owner: 'coach');
+    await tester.pumpAndSettle();
+    // The layout stays off screen: a drawn pane opens the page, and a test has nothing to open it in.
+    final pane = services.panels[PanelDefinition.instanceIdFor(websitePanelId, 1)]!;
+    await services.panels.writeConfig(pane, {websiteUrlKey: typed});
+
+    final asRead = jsonEncode((await control.read('operation', made.id)).document);
+    expect(asRead, contains(typed), reason: 'sanity');
+    await control.apply('operation', jsonDecode(asRead), mode: 'replace', id: made.id, owner: 'coach');
+    await tester.pumpAndSettle();
+    expect(jsonEncode((await control.read('operation', made.id)).document), contains(typed));
+
+    await control.apply('operation', jsonDecode(asRead.replaceFirst(typed, '$typed?log=K1ZZ')), mode: 'replace', id: made.id, owner: 'coach');
+    await tester.pumpAndSettle();
+    expect(jsonEncode((await control.read('operation', made.id)).document), isNot(contains('club.example')));
+    await unmount(tester);
+  });
+
   testWidgets('a document too deep to read is refused, not walked for a theme first', (tester) async {
     final services = await servicesWith();
     await pumpOperation(tester, services);
@@ -339,6 +411,20 @@ void main() {
     await services.settings.setExperimentEnabled('layouts', true);
     await unmount(tester);
     expect((await control.apply('operation', _withClock('Europe/Paris'), mode: 'new', owner: 'coach')).reason, 'closed');
+  });
+
+  testWidgets('an edit the operator opens as a write begins refuses it', (tester) async {
+    final services = await servicesWith();
+    final host = await pumpOperation(tester, services);
+    final control = DockLayoutControl(services);
+
+    final writing = control.apply('operation', _withClock('Asia/Tokyo'), mode: 'new', owner: 'coach');
+    host.startLayoutEditing();
+    expect((await writing).reason, 'editing');
+    host.revertLayout();
+    await tester.pumpAndSettle();
+    expect(host.viewLayouts.layouts, hasLength(1));
+    await unmount(tester);
   });
 
   testWidgets('a document that is not a layout, or places nothing here, writes nothing', (tester) async {
