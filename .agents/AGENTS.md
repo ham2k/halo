@@ -44,7 +44,7 @@ This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (o
 
 - Keep `main` updated. Rebase your branches on top of the latest `main` before finalizing or merging.
 
-- **Work lands on `main` as one squash commit per task, and landing it is the maintainer's decision, every time.** Never land work on `main` on your own initiative. **No test runs anywhere but here** — the Checks workflow re-runs the guards, the extensions' typecheck and `dart analyze` on a push to `main` (and on a pull request), and nothing else, so the local `./scripts/test.sh` run before merging is not merely the first gate for the suite, it is the only one. A green run there is the sole evidence the tests passed; treat a skipped or partial run as shipping untested code.
+- **Work lands on `main` as one squash commit per task, and landing it is the maintainer's decision, every time.** Never land work on `main` on your own initiative. **No test runs anywhere but here** — the Checks workflow re-runs the guards, the extensions' typecheck and `dart analyze` on a push to `main` (and on a pull request), and nothing else, so the local `./scripts/test.sh` run is not merely the first gate for the suite, it is the only one. It has to be green before a merge is *completed*: put the squash commit on the latest `main` locally, run the suite on it, and push only on green; on red, drop the commit and push nothing. A green run there is the sole evidence the tests passed; treat a skipped or partial run as shipping untested code.
 
 - Steps when tackling a new task:
   - Open a new branch, off the latest `main`. Look for updates to AGENTS.md.
@@ -53,7 +53,7 @@ This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (o
   - Iterate with the developer. Don't pile up trivial commits. When iterating on a feature or approach, feel free to amend the commits in the branch if it makes sense to keep work organized and easier to review, and skip running tests for short iterations unless it's useful.
   - If the work gives a Dev/Next tester something new to go and try, add a note under the `upcoming` key of `app/assets/tester-notes.yaml`, in the same commit — about ten words on one line, label first ("New …", "Added …"), one per change and never one per detail. Most changes get no note at all: a new feature or control earns one, bug fixes and refinements to existing behaviour usually don't, and work with no tester-visible surface never does. **Anything behind an experiment never does either** — neither tester notes nor release notes ever mention an experiment, the `EXP` word that toggles it, or the feature it gates; that work earns a note only once it ships without the gate. The release cut renames that key to the build that ships it, so never type a build number there. [releases.md §2.7](../docs/releases.md) is the spec for both these and the public `release-notes.yaml` — the YAML files carry no guidance of their own, so read it before writing a note.
   - Once the work has settled, run a code review, present the results to the developer and ask for followups.
-  - When the followups have been addressed, rebase on top of an updated `main`, run the full suite, and ask the developer to approve the merge.
+  - When the followups have been addressed, rebase on top of an updated `main`, run the test subsets covering what changed since they last passed, and ask the developer to approve the merge. The full suite is part of the merge itself, not a condition for asking.
 
 - Commit messages are read by people who were not there: the title states the outcome in the project's voice (what is now true, not what was done), and the body says why. What a squash message carries is published as-is, so it describes only what a reader of the published repository can see for themselves.
 
@@ -62,14 +62,14 @@ This is a multi-platform app for Amateur Radio Logging, called "Ham2K Logger" (o
 
 ## Tooling
 
-- **Verify with `./scripts/test.sh`** (or `mise run test`) before saying tests
-  pass or merging — it is the whole gate, and the only place the tests run. For the inner loop, run **subsets**
+- **Verify with `./scripts/test.sh`** (or `mise run test`) before saying the
+  suite passes or completing a merge — it is the whole gate, and the only place the tests run. For the inner loop, run **subsets**
   through the same script: `./scripts/test.sh <group>...` (see `--list`) or
   `./scripts/test.sh --changed` — it keeps the extension bundles and the
   generated strings fresh (the stale-artifact trap raw `flutter test` falls
   into) while skipping npm ci / pub get / analyze. Subset runs are NOT the
   gate: no analyze, no extensions typecheck, no dependent packages, no browser
-  step — the full no-arg run is still required before merging. `--quick` for
+  step — the full no-arg run is still required before a merge is pushed. `--quick` for
   analyze+typecheck only. See DEVELOPMENT.md.
 
 - On the development environment, we use `mise` to manage dependencies and tool versions.
