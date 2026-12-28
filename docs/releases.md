@@ -172,7 +172,8 @@ narrowing. `halo-ops release` advances it automatically: it takes the highest
 sequence, so a build number names exactly one build whatever its edition — and
 anything keyed by it, such as a `minCodePush` floor (§4.6), reaches only that
 build's installs. Each tag names its edition, and the prefix is what routes it
-to that edition's builds on Codemagic:
+to that edition's builds: Linux on our own build machine, every other platform
+on Codemagic.
 
 | Tag | Cut from | Starts |
 |---|---|---|
@@ -740,7 +741,7 @@ WinSparkle appcast — Windows's counterpart of the Sparkle feed — and reads i
 startup, so a bad value fails before the build rather than after it.
 
 The same guard also checks the *trigger*: a Next or Regular build publishes
-only when Codemagic set `CM_TAG`, i.e. a release tag started the run. A release
+only when `CM_TAG` is set, i.e. a release tag started the run. A release
 workflow started by hand from a branch still builds, signs and delivers to its
 store, and writes no manifest and no appcast — which is how a pipeline is
 exercised without touching the download that every install of that edition
@@ -748,14 +749,14 @@ points at. Dev is exempt: its workflows have no trigger, so every Dev build is
 started by hand. A run publishes only when both the switch and the trigger
 allow it.
 
-The Regular workflows set it from one anchor per platform group in
-`codemagic.yaml`:
+The Regular workflows on Codemagic set it from one anchor per platform group in
+`codemagic.yaml`; the Linux builds set it in their own job files on our build
+machine, also to `true`:
 
 | Anchor | Workflows | Value |
 |---|---|---|
 | `publish_regular_macos` | `macos-prod-release` | `"true"` |
 | `publish_regular_windows` | `windows-prod-release` | `"true"` |
-| `publish_regular_linux` | `linux-x64-prod-release`, `linux-arm64-prod-release` | `"true"` |
 | `publish_regular_mobile` | `ios-prod-release`, `android-prod-release` | `"false"` |
 
 The desktop builds are public, and each writes its entry. The mobile builds
