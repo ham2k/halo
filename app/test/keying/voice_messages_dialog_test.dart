@@ -7,12 +7,15 @@
 // reports, and with no radio the labels stay editable while the buttons
 // are gone — a label is worth setting before the rig is on the desk.
 
+import 'dart:io' show FileSystemException, OSError, ProcessException;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart';
+import 'package:ham2k_logger/services/cat/computer_voice_keyer.dart' show forgetVoiceFailuresReported;
 import 'package:ham2k_logger/services/cat/driver.dart';
 import 'package:ham2k_logger/services/cat/drivers/placeholder_radio_driver.dart';
 import 'package:ham2k_logger/services/cat/equipment_registry.dart';
@@ -373,6 +376,40 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, 'Open File'));
       expect(audio.revealed, ['/v/s1/2.wav']);
+    });
+
+    // A press that does nothing and says nothing leaves the operator guessing,
+    // and the system's own error quotes the folder: it is under their home, so
+    // it names their account on the computer.
+    testWidgets('a folder that will not open is said, and its path neither said nor sent', (tester) async {
+      const folder = '/home/ada/.local/share/voice/s1';
+      final failures = {
+        const ProcessException('xdg-open', [folder], 'No such file or directory', 2): 'xdg-open: No such file or directory',
+        const FileSystemException('Creation failed', folder, OSError('Permission denied', 13)): 'Permission denied',
+      };
+      forgetVoiceFailuresReported();
+      await fromComputer(tester);
+      await tester.runAsync(() => services.cat.selectVoiceMessageSet(cq.id));
+      await tester.runAsync(pumpEventQueue);
+      await open(tester);
+      await openMemory(tester, 2);
+
+      final backend = FakeErrorReportingBackend();
+      await withErrorHooks(backend: backend, () async {
+        for (final MapEntry(key: failure, value: reason) in failures.entries) {
+          audio.failingReveal = failure;
+          for (var press = 0; press < 2; press++) {
+            await tester.tap(find.widgetWithText(TextButton, 'Open File'));
+            await tester.pumpAndSettle();
+            final notice = services.statusBar.activeNotices.single;
+            expect((notice.title, notice.text), ('Open File', reason));
+            services.statusBar.dismissNotice(notice.key);
+          }
+          expect('${backend.exceptions.last.error}', allOf(contains(reason), isNot(contains('ada'))));
+        }
+      });
+      // Said at every press, sent once for each reason.
+      expect(backend.exceptions, hasLength(failures.length));
     });
 
     // On Windows a file being listened to is held open, and the recording

@@ -13,7 +13,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:halo_audio/halo_audio.dart';
 
 import '../error_reporting_service.dart';
@@ -209,7 +209,11 @@ class VoiceAudioFailure implements Exception {
 
   VoiceAudioFailure(this.doing, Object cause)
     : reason = _withoutPath(cause),
-      detail = cause is FileSystemException ? ErrorReportingService.messageOf(cause) : _withoutPath(cause);
+      detail = switch (cause) {
+        FileSystemException() => ErrorReportingService.messageOf(cause),
+        ProcessException(:final executable, :final message) => '$executable: $message',
+        _ => _withoutPath(cause),
+      };
 
   static String _withoutPath(Object cause) => switch (cause) {
     // The message too: a copy's names the path it was copying to.
@@ -223,26 +227,26 @@ class VoiceAudioFailure implements Exception {
   String toString() => 'VoiceAudioFailure($doing): $reason';
 }
 
-/// Each reason already uploaded this session. A device another program
-/// holds fails the same way on every key pressed, and each upload after the
-/// first says nothing new; the console still has every one.
-final _voiceFailuresReported = <String>{};
+/// Each reason already uploaded this session, as it was reported. A device
+/// another program holds fails the same way on every key pressed, and each
+/// upload after the first says nothing new; the console still has every one.
+final _voiceFailuresReported = <String, (VoiceAudioFailure, StackTrace)>{};
 
-void reportVoiceFailure(String doing, Object cause, StackTrace stack) {
+/// [notice] is shown every time, for a failure no dialog says.
+void reportVoiceFailure(String doing, Object cause, StackTrace stack, {ErrorNotice? notice}) {
   // Only the sound system's own failures are wrapped: the rule that keeps
   // them off the screen (voice-audio-failure) must not hide a bug.
-  if (!isVoiceAudioFailure(cause)) return ErrorReportingService.report(cause, stack, context: 'voice:$doing');
+  if (!isVoiceAudioFailure(cause)) return ErrorReportingService.report(cause, stack, context: 'voice:$doing', notice: notice);
   final failure = VoiceAudioFailure(doing, cause);
-  if (_voiceFailuresReported.add('$failure')) {
-    ErrorReportingService.report(failure, stack, context: 'voice:$doing');
-  } else {
-    debugPrint('[voice] again: $failure');
-  }
+  // The first again, not this one: the service uploads a failure once.
+  final (first, trace) = _voiceFailuresReported.putIfAbsent('$failure', () => (failure, stack));
+  ErrorReportingService.report(first, trace, context: 'voice:$doing', notice: notice);
 }
 
-/// Whether [error] is the sound system's or the file system's — a device,
-/// a file — rather than a bug in the code around them.
-bool isVoiceAudioFailure(Object error) => error is HaloAudioException || error is FileSystemException;
+/// Whether [error] is the sound system's, the file system's or that of a
+/// program that would not start — a device, a file, a file manager — rather
+/// than a bug in the code around them.
+bool isVoiceAudioFailure(Object error) => error is HaloAudioException || error is FileSystemException || error is ProcessException;
 
 /// Forgets which reasons were uploaded: each test starts a session of its own.
 @visibleForTesting
@@ -318,8 +322,9 @@ abstract class VoiceAudio {
 
   /// Opens [path]'s folder in the system's file manager — made first if it
   /// is not there, so a sound file can be put in it — with the file
-  /// selected where the system can and the file exists.
-  void reveal(String path);
+  /// selected where the system can and the file exists. Throws what kept it
+  /// from opening.
+  Future<void> reveal(String path);
 }
 
 class HaloVoiceAudio implements VoiceAudio {
@@ -472,7 +477,7 @@ class HaloVoiceAudio implements VoiceAudio {
   }
 
   @override
-  void reveal(String path) {
+  Future<void> reveal(String path) async {
     // Explorer reads a forward slash in /select as a switch, not a path.
     if (Platform.isWindows) path = path.replaceAll('/', r'\');
     final file = File(path);
@@ -484,13 +489,7 @@ class HaloVoiceAudio implements VoiceAudio {
         ? ('explorer.exe', exists ? ['/select,', path] : [folder.path])
         // No file manager on Linux that every desktop agrees selects a file.
         : ('xdg-open', [folder.path]);
-    unawaited(
-      Process.start(
-        command,
-        arguments,
-        mode: ProcessStartMode.detached,
-      ).then<void>((_) {}, onError: (Object e, StackTrace st) => reportVoiceFailure('reveal', e, st)),
-    );
+    await Process.start(command, arguments, mode: ProcessStartMode.detached);
   }
 }
 
