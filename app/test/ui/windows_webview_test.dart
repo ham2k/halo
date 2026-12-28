@@ -22,6 +22,8 @@ import 'package:ham2k_logger/services/app_storage.dart' show windowsDataFolderNa
 import 'package:ham2k_logger/services/windows_webview.dart';
 import 'package:path/path.dart' as p;
 
+import '../support/fake_clock.dart';
+
 /// Stands in for a created WebView2 environment. The plugin's real one needs
 /// a Windows method channel; nothing here calls into it, so an unimplemented
 /// shell is enough to prove the reference is kept and handed out.
@@ -86,15 +88,16 @@ void main() {
     expect(creations, 1);
   });
 
-  test('a browser process that never comes up is a failure, not a hang', () async {
+  test('a browser process that never comes up is a failure, not a hang', () {
     // Without a deadline the memoized future never settles: every later
     // caller awaits the same dead one, the Connect button does nothing for
     // the rest of the session, and nothing is logged, reported or shown —
     // strictly worse than the blank pane this class replaced.
     WindowsWebView.debugCreateEnvironment = () => Completer<WebViewEnvironment>().future;
 
-    expect(await WindowsWebView.isAvailable(), isFalse);
-  }, timeout: const Timeout(Duration(minutes: 2)));
+    // The deadline is half a minute, too long to sit out on the real clock.
+    runOnFakeClock((_) async => expect(await WindowsWebView.isAvailable(), isFalse));
+  });
 
   group('the user data folder', () {
     // This path IS the fix. WebView2's own default lands next to the exe and

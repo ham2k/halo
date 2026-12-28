@@ -1069,8 +1069,11 @@ void main() {
       final modem = engine.openModem(source, 'cw');
       final stream = modem.track(700);
       final heardAll = collect(modem, (events) => heard(events, stream).endsWith('N0DEV K'));
-      // Seven seconds at once: more than the tap holds.
-      final before = Float32List(rate * 7)..setAll(0, cw('TEST', tail: 0));
+      // Fifteen seconds at once: more than any tap holds, since the engine
+      // makes none over ten (halo_audio_engine_add_tap). One that fitted
+      // would lose nothing, and the times below would hold however the loss
+      // is counted.
+      final before = Float32List(rate * 15)..setAll(0, cw('TEST', tail: 0));
       source.push(before);
       final after = cw('CQ DE N0DEV K');
       for (var at = 0; at < after.length; at += 480) {
@@ -1081,7 +1084,7 @@ void main() {
       expect(texts.first.text, 'T');
       expect(texts.first.frame / rate, closeTo(0.5, 0.03));
       final c = texts.firstWhere((e) => e.text == 'C');
-      expect(c.frame / rate, closeTo(7.5, 0.03));
+      expect(c.frame / rate, closeTo(15.5, 0.03));
     });
 
     test('says it stopped when its source closes', () async {

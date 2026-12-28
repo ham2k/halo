@@ -164,10 +164,10 @@ ones run on the plain Dart VM, where `dart:ui` does not exist, and
 
 Every Dart package is analyzed and format-checked before any Dart test runs
 but the guards, which go first.
-The app suite and then the browser-platform step run beside a second lane
-holding every other package's suite, one after another. The first lane to
-fail stops the other and fails the gate; the side lane's output is printed
-after the app lane's.
+The app suite and then its browser-platform tests run beside a second lane
+holding every other package's suite, one after another, and then their browser
+tests. The first lane to fail stops the other and fails the gate; the side
+lane's output is printed after the app lane's.
 
 CI runs `./scripts/test.sh --quick` on every push to `main` and nothing else
 (`.github/workflows/checks.yml`): the source-scanning guards, the extensions'
@@ -251,10 +251,18 @@ storage, panel extensions, the peer transports, a connected CAT radio) and
 on purpose without the widget binding, which would replace `HttpClient`
 with one answering 400 to the peer transport tests' real sockets.
 
-A full run takes about six minutes on an Apple-silicon Mac (measured
-2026-09-07: 333–386 s, of which the app suite is about four minutes and the
-extension bundle build plus the package suites the rest). A subset run of one
-small app group is about 20 s.
+A full run takes about eleven minutes on an Apple-silicon Mac (measured
+2026-12-28: a minute and a half of guards, analysis and extension tests, eight
+minutes of app suite beside the other packages', then the app's browser
+tests). Each step prints the time it starts at, so `grep '^▶'` on a
+saved log says where a run's time went. A subset run of one small app group is
+about 20 s.
+
+What the app suite costs is mostly how many test files it has: one compiler
+takes them a file at a time, and the runs behind it keep up. A new test in an
+existing file is nearly free, where a new file adds its compile. Waiting out a
+real deadline in a test holds nothing else up, unless its file is among the
+last to finish.
 
 Run pieces directly while iterating:
 

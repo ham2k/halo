@@ -50,6 +50,11 @@ set -euo pipefail
 
 ROOT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 
+# Names the step that starts here, with how long the run has taken so far:
+# `grep '^▶'` on a saved log is the breakdown of where the time went. bash
+# counts SECONDS from the start of the script, in the lanes' subshells too.
+step() { printf '▶ [%d:%02d] %s\n' $((SECONDS / 60)) $((SECONDS % 60)) "$1"; }
+
 # ---------------------------------------------------------------------------
 # Group definitions
 #
@@ -192,7 +197,7 @@ run_guard_tests() {
     echo "❌ app/test/guards/ has no tests — the convention guards are gone, not passing." >&2
     exit 2
   fi
-  echo "▶ app: convention guards ($(echo "$files" | wc -w | tr -d ' ') files)"
+  step "app: convention guards ($(echo "$files" | wc -w | tr -d ' ') files)"
   # The bundles' directory is a declared asset directory, gitignored, and
   # `flutter test` names it an error when it is missing, as it is before the
   # first bundle build. Empty, it still reads as stale to ensure_bundles.
@@ -235,7 +240,7 @@ run_guard_tests() {
 # ---------------------------------------------------------------------------
 
 check_clock_discipline() {
-  echo "▶ clock discipline: every 'now' goes through AppClock (docs/design/time.md)"
+  step "clock discipline: every 'now' goes through AppClock (docs/design/time.md)"
   local dirs=("$ROOT_DIR/app/lib")
   local d
   # Vendored upstream copies are third-party code that happens to live under
@@ -326,7 +331,7 @@ dart_format_files() {
 }
 
 check_dart_format() {
-  echo "▶ dart format: first-party code is formatted at page_width 160"
+  step "dart format: first-party code is formatted at page_width 160"
   local files out
   files=$(dart_format_files "$@")
   # shellcheck disable=SC2086
@@ -345,7 +350,7 @@ check_dart_format() {
 
 ensure_node_modules() {
   if [[ ! -d "$ROOT_DIR/extensions/node_modules" ]]; then
-    echo "▶ extensions: npm ci (node_modules missing)"
+    step "extensions: npm ci (node_modules missing)"
     (cd "$ROOT_DIR/extensions" && npm ci)
   fi
 }
@@ -381,10 +386,10 @@ ensure_bundles() {
   fi
   if [[ "$stale" == "1" ]]; then
     ensure_node_modules
-    echo "▶ extensions: build bundles (extensions/ newer than built bundles)"
+    step "extensions: build bundles (extensions/ newer than built bundles)"
     (cd "$ROOT_DIR/extensions" && npm run build)
   else
-    echo "▶ extensions: bundles up to date, skipping build"
+    step "extensions: bundles up to date, skipping build"
   fi
 }
 
@@ -402,7 +407,7 @@ ensure_bundles() {
 # set, lives on as a committed file that nothing regenerates.
 ensure_i18n() {
   ensure_pub packages/halo_i18n
-  echo "▶ halo_i18n: regenerate the strings"
+  step "halo_i18n: regenerate the strings"
   rm -f "$ROOT_DIR"/packages/halo_i18n/lib/i18n/strings*.g.dart "$ROOT_DIR"/packages/halo_i18n/lib/i18n/hidden/*.json
   (cd "$ROOT_DIR/packages/halo_i18n" && dart run tool/generate_hidden_locales.dart && dart run slang >/dev/null)
 }
@@ -427,7 +432,7 @@ check_i18n_fresh() {
 
 ensure_hostlib() {
   # build_host.sh is incremental; a no-op run costs a couple of seconds.
-  echo "▶ halo_quickjs, halo_audio, halo_sdr_usb: host native libraries (incremental)"
+  step "halo_quickjs, halo_audio, halo_sdr_usb: host native libraries (incremental)"
   "$ROOT_DIR/packages/halo_quickjs/tool/build_host.sh"
   "$ROOT_DIR/packages/halo_audio/tool/build_host.sh"
   "$ROOT_DIR/packages/halo_sdr_usb/tool/build_host.sh"
@@ -435,7 +440,7 @@ ensure_hostlib() {
 
 ensure_secrets() {
   if [[ ! -f "$ROOT_DIR/app/lib/config/secrets.dart" ]]; then
-    echo "▶ app: no secrets present, using the blank template"
+    step "app: no secrets present, using the blank template"
     cp "$ROOT_DIR/app/lib/config/secrets.dart.example" "$ROOT_DIR/app/lib/config/secrets.dart"
   fi
 }
@@ -444,7 +449,7 @@ ensure_pub() {
   # `flutter test` re-resolves stale deps itself; this only covers the
   # fresh-worktree case where .dart_tool doesn't exist at all.
   if [[ ! -f "$ROOT_DIR/$1/.dart_tool/package_config.json" ]]; then
-    echo "▶ $1: pub get (fresh package)"
+    step "$1: pub get (fresh package)"
     (cd "$ROOT_DIR/$1" && flutter pub get)
   fi
 }
@@ -468,7 +473,11 @@ ensure_pub() {
 # But a skip must never be reported as a pass. Nothing else covers web number
 # semantics — no CI runs any test — so a full run that skipped this ends with a
 # verdict that says so rather than "all checks passed" (AGENTS.md Rule 12).
-run_browser_tests() { # [extra flutter test flags…]
+#
+# The app's and the packages' are asked for by name because the gate runs them
+# in different lanes.
+run_browser_tests() { # <app | packages> [extra flutter test flags…]
+  local where="$1"; shift
   # `-x`, not just `-n`: a CHROME_EXECUTABLE left over from an uninstall
   # would otherwise read as "Chrome present" and skip (or fail) for the wrong
   # reason.
@@ -477,10 +486,14 @@ run_browser_tests() { # [extra flutter test flags…]
     || command -v chromium >/dev/null 2>&1 \
     || command -v chromium-browser >/dev/null 2>&1 \
     || [[ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ]]; then
-    echo "▶ app: browser-platform tests (web number semantics, platform-view shields, extension store, spots board, account keys, extension worker, import hashing)"
-    (cd "$ROOT_DIR/app" && flutter test "$@" --platform chrome test/settings/settings_fuzzy_test.dart test/web/platform_view_shield_web_test.dart test/web/bundle_storage_web_test.dart test/web/spots_board_store_web_test.dart test/web/account_keys_web_test.dart)
-    (cd "$ROOT_DIR/packages/halo_extension_host" && flutter test "$@" --platform chrome test/engine_runtime_web_test.dart)
-    (cd "$ROOT_DIR/packages/halo_core" && dart test -p chrome test/imports/sha256_hex_web_test.dart)
+    if [[ "$where" == app ]]; then
+      step "app: browser-platform tests (web number semantics, platform-view shields, extension store, spots board, account keys)"
+      (cd "$ROOT_DIR/app" && flutter test "$@" --platform chrome test/settings/settings_fuzzy_test.dart test/web/platform_view_shield_web_test.dart test/web/bundle_storage_web_test.dart test/web/spots_board_store_web_test.dart test/web/account_keys_web_test.dart)
+    else
+      step "packages: browser-platform tests (extension worker, import hashing)"
+      (cd "$ROOT_DIR/packages/halo_extension_host" && flutter test "$@" --platform chrome test/engine_runtime_web_test.dart)
+      (cd "$ROOT_DIR/packages/halo_core" && dart test -p chrome test/imports/sha256_hex_web_test.dart)
+    fi
   elif [[ "${BROWSER_REQUIRED:-0}" -eq 1 ]]; then
     echo "❌ browser-platform tests: no Chrome found, and this run requires one." >&2
     exit 1
@@ -618,14 +631,14 @@ $(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
 
   if [[ "$run_extensions" == "1" ]]; then
     ensure_node_modules
-    echo "▶ extensions: unit tests (typecheck skipped in subset mode)"
+    step "extensions: unit tests (typecheck skipped in subset mode)"
     run_npm_counted
   fi
 
   local pkg
   for pkg in $pkg_dirs; do
     ensure_pub "$pkg"
-    echo "▶ $pkg: test (analyze skipped in subset mode)"
+    step "$pkg: test (analyze skipped in subset mode)"
     run_tests_counted "$pkg"
   done
 
@@ -637,11 +650,11 @@ $(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
     ensure_pub app
     if [[ "$run_all_app" == "1" ]]; then
       APP_FILES_COUNT=$(find "$ROOT_DIR/app/test" -name '*_test.dart' | wc -l | tr -d ' ')
-      echo "▶ app: all tests (analyze skipped in subset mode)"
+      step "app: all tests (analyze skipped in subset mode)"
       run_tests_counted app
     else
       APP_FILES_COUNT=$(echo "$files" | wc -l | tr -d ' ')
-      echo "▶ app: $APP_FILES_COUNT test files (analyze skipped in subset mode)"
+      step "app: $APP_FILES_COUNT test files (analyze skipped in subset mode)"
       # shellcheck disable=SC2046
       run_tests_counted app $(echo "$files" | sed 's|^|test/|')
     fi
@@ -652,7 +665,7 @@ $(echo "$EXTRA_APP_FILES" | tr ' ' '\n')"
       ensure_secrets
       for pkg in app_dist/halo_dist_tools app_dist; do
         ensure_pub "$pkg"
-        echo "▶ $pkg: test (analyze skipped in subset mode)"
+        step "$pkg: test (analyze skipped in subset mode)"
         run_tests_counted "$pkg"
       done
     else
@@ -894,7 +907,8 @@ case "${1:-}" in
     ensure_secrets
     ensure_bundles
     ensure_pub app
-    BROWSER_REQUIRED=1 run_browser_tests
+    BROWSER_REQUIRED=1 run_browser_tests app
+    BROWSER_REQUIRED=1 run_browser_tests packages
     exit 0
     ;;
   --changed | -c)
@@ -959,32 +973,31 @@ ensure_pub app
 check_i18n_fresh
 run_guard_tests
 
-if [[ "$QUICK" -eq 1 ]]; then
-  echo "▶ extensions: install, typecheck, format check (quick mode: no tests)"
-else
-  echo "▶ extensions: install, typecheck, format check, unit tests"
-fi
 cd "$ROOT_DIR/extensions"
+step "extensions: install"
 npm ci
+step "extensions: typecheck"
 npm run typecheck
 # The pinned Prettier, configured in extensions/.prettierrc.json — the
 # extensions' counterpart of check_dart_format.
+step "extensions: format check"
 npm run format:check
 if [[ "$QUICK" -eq 0 ]]; then
+  step "extensions: unit tests"
   npm test
 fi
 
 # The bundles are needed even in quick mode: app/pubspec.yaml declares
 # app/assets/extensions/ as an asset directory, and `flutter analyze` fails
 # on a fresh checkout (like CI) if it doesn't exist.
-echo "▶ extensions: build bundles (must precede the Dart integration tests)"
+step "extensions: build bundles (must precede the Dart integration tests)"
 npm run build
 
 if [[ "$QUICK" -eq 0 ]]; then
   # `flutter test` runs in the host VM and never performs a platform native
   # build, so there is no plugin library for the tests to load — build one for
   # the host. Incremental: only a source change pays the rebuild.
-  echo "▶ halo_quickjs, halo_audio, halo_sdr_usb: build the host native libraries (needed by their tests)"
+  step "halo_quickjs, halo_audio, halo_sdr_usb: build the host native libraries (needed by their tests)"
   "$ROOT_DIR/packages/halo_quickjs/tool/build_host.sh"
   "$ROOT_DIR/packages/halo_audio/tool/build_host.sh"
   "$ROOT_DIR/packages/halo_sdr_usb/tool/build_host.sh"
@@ -1003,7 +1016,7 @@ if [[ -d "$ROOT_DIR/app_dist" ]]; then
 fi
 
 for pkg in "${PACKAGES[@]}"; do
-  echo "▶ $pkg: pub get, analyze"
+  step "$pkg: pub get, analyze"
   cd "$ROOT_DIR/$pkg"
   flutter pub get
   # Infos are fatal too: the count is zero, and zero is the only number
@@ -1046,15 +1059,20 @@ kill_tree() {
 # real deadlines with the CPU idle. The other packages' suites run BESIDE it
 # rather than after it, one at a time in a second lane, so the machine
 # carries two test runs and never more. The side lane runs at a fixed small
-# concurrency: the app suite already starts a worker per core, and a second
-# full pool would only slow both.
+# concurrency: a second full pool would only slow both.
 #
-# The browser step stays in the app's lane, after its suite: every run in a
+# The app suite keeps the runner's own concurrency, half the processors. More
+# buys next to nothing: one compiler serves the whole run, a file at a time,
+# and extra workers queue behind it. What the app suite costs is mostly how
+# many files it has.
+#
+# The app's browser step stays in its lane, after its suite: every run in a
 # package shares its build/ directory, and `flutter test` deletes and
 # rewrites build/unit_test_assets whenever an asset is newer than its
 # manifest — which the bundle build above makes true on every gate. Both app
 # runs pass --no-pub for the same reason, one file over: the loop above has
-# resolved every package already.
+# resolved every package already. The packages' browser tests end the side
+# lane, which has time to spare.
 #
 # The first lane to fail stops the other, so a red package suite is reported
 # as soon as it fails rather than after the app suite. The side lane's output
@@ -1074,20 +1092,21 @@ run_test_lanes() {
   (
     for pkg in "${PACKAGES[@]}"; do
       [[ "$pkg" == app ]] && continue
-      echo "▶ $pkg: test"
+      step "$pkg: test"
       cd "$ROOT_DIR/$pkg"
       $(test_runner_for "$pkg") --concurrency=4
     done
+    run_browser_tests packages --no-pub
   ) > "$LANE_SIDE_LOG" 2>&1 &
   LANE_SIDE_PID=$!
-  echo "▶ app: test, then the browser-platform step (the other packages' suites run beside it; their output follows)"
+  step "app: test, then the browser-platform step (the other packages' suites run beside it; their output follows)"
   (
     cd "$ROOT_DIR/app"
     # Every test file but the guards', found as the layout check finds them,
     # so the gate runs whatever is on disk rather than what the groups name.
     # shellcheck disable=SC2046
     flutter test --no-pub $(find test -name '*_test.dart' -not -path 'test/guards/*' | sort)
-    run_browser_tests --no-pub
+    run_browser_tests app --no-pub
     # A variable set in this subshell never reaches the verdict below.
     if [[ "${BROWSER_SKIPPED:-0}" -eq 1 ]]; then touch "$LANE_SIDE_LOG.browser-skipped"; fi
   ) &
@@ -1106,7 +1125,7 @@ run_test_lanes() {
     fi
     [[ "${app_status:-0}" -ne 0 || "${side_status:-0}" -ne 0 ]] && break
     if [[ "$app_status" == 0 && -z "$side_status" && "$said_waiting" == 0 ]]; then
-      echo "▶ app lane done; waiting on the side lane, now at: $(grep '^▶' "$LANE_SIDE_LOG" | tail -1) (output so far: $LANE_SIDE_LOG)"
+      step "app lane done; waiting on the side lane, now at: $(grep '^▶' "$LANE_SIDE_LOG" | tail -1) (output so far: $LANE_SIDE_LOG)"
       said_waiting=1
     fi
     sleep 1
@@ -1116,7 +1135,7 @@ run_test_lanes() {
   if [[ -z "$side_status" ]]; then kill_tree "$LANE_SIDE_PID"; wait "$LANE_SIDE_PID" 2>/dev/null || true; fi
 
   echo
-  echo "▶ side lane: the other packages' suites"
+  step "side lane: the other packages' suites"
   cat "$LANE_SIDE_LOG"
   if [[ -f "$LANE_SIDE_LOG.browser-skipped" ]]; then BROWSER_SKIPPED=1; fi
   rm -f "$LANE_SIDE_LOG" "$LANE_SIDE_LOG.browser-skipped"

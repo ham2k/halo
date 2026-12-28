@@ -82,10 +82,15 @@ async function events(url: string) {
       while (queue.length === 0) {
         const remaining = deadline - Date.now()
         if (remaining <= 0) throw new Error(`no event within ${timeoutMs}ms`)
+        let timer: ReturnType<typeof setTimeout> | undefined
+        // Cleared when the read wins: a timer still pending keeps this file's
+        // process alive until it fires, long after its last test.
         const chunk = await Promise.race([
           reader.read(),
-          new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`no event within ${timeoutMs}ms`)), remaining)),
-        ])
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`no event within ${timeoutMs}ms`)), remaining)
+          }),
+        ]).finally(() => clearTimeout(timer))
         if (chunk.done) throw new Error("event stream closed")
         buffer += decoder.decode(chunk.value, { stream: true })
         let at

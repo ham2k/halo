@@ -338,6 +338,8 @@ void main() {
   });
 
   test('an already-trusted pair connects with no prompt at all', () async {
+    // On one account the two would trust each other without the group.
+    strangers();
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');

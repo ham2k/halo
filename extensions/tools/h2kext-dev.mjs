@@ -608,7 +608,13 @@ export async function createDevServer({
       await ctx?.dispose()
       for (const client of clients) client.end()
       clients.clear()
-      await new Promise((r) => server.close(() => r()))
+      // `server.close()` waits for every connection to end, and one a client
+      // left open for its next request lasts until its keep-alive runs out,
+      // seconds later.
+      await new Promise((r) => {
+        server.close(() => r())
+        server.closeAllConnections()
+      })
     },
   }
 }
