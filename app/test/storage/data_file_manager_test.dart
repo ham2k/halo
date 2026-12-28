@@ -1602,6 +1602,26 @@ REF-002,Summit Two,45.56,-122.78
       expect(prefs.getString('data_file_etag_cwops'), isNull);
     });
 
+    test("the site's redirect to the local network is refused, not followed", () async {
+      // A client left to follow redirects itself takes the server's word for
+      // where to, and the address is the operator's router.
+      Future<http.Response> redirecting(http.Request request) async {
+        final response = await site(request);
+        return request.url.path.startsWith('/mmfiles/cwops_') ? http.Response('', 302, headers: {'location': 'http://192.168.1.1/apply.cgi'}) : response;
+      }
+
+      final m = DataFileManager(
+        lookups: lookups,
+        extensions: extensions,
+        prefs: prefs,
+        httpClientFactory: ({required guarded}) => http.MockClient(redirecting),
+        isWeb: false,
+      );
+      await expectLater(m.downloadFile('cwops', 'n1mm-history:CWOPS'), throwsA(isA<ExtensionUrlRefused>()));
+      expect(requests.map((r) => r.url.host).toSet(), {'n1mmwp.hamdocs.com'});
+      expect(requests.map((r) => r.followRedirects), everyElement(isFalse), reason: 'followed by the client, a redirect is never judged');
+    });
+
     test('on web, every request goes through the services proxy, the POST with its form', () async {
       await buildManager(isWeb: true).downloadFile('cwops', 'n1mm-history:CWOPS');
 

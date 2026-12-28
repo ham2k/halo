@@ -193,6 +193,37 @@ void main() {
         throwsA(isA<N1mmCallHistoryUnavailable>()),
       );
     });
+
+    // Sent from inside the operator's network: a page that could name any
+    // address would reach their router, or a service on this device.
+    for (final elsewhere in [
+      'http://192.168.1.1/apply.cgi',
+      'https://192.168.1.1/apply.cgi',
+      'http://n1mmwp.hamdocs.com/mmfile/get/file/CWOPS_4002.txt',
+      'https://n1mmwp.hamdocs.com:8443/mmfile/get/file/CWOPS_4002.txt',
+      'https://n1mmwp.hamdocs.com.example/mmfile/get/file/CWOPS_4002.txt',
+    ]) {
+      test('nothing is sent to $elsewhere, whichever page names it', () async {
+        final sent = <Uri>[];
+        Future<({List<int> bytes, String? contentType})> download(Uri page, String action) => downloadN1mmCallHistoryFile(
+          N1mmCallHistoryFile(name: 'CWOPS_4002.txt', pageUrl: page),
+          'CWOPS',
+          (url) async {
+            sent.add(url);
+            return _detail.replaceFirst('https://n1mmwp.hamdocs.com/mmfile/get/file/CWOPS_4002.txt', action);
+          },
+          (url, fields) async {
+            sent.add(url);
+            return (bytes: [0x21], contentType: 'application/octet-stream');
+          },
+        );
+
+        await expectLater(download(Uri.parse(elsewhere), '/mmfile/get/file/CWOPS_4002.txt'), throwsA(isA<N1mmCallHistoryUnavailable>()));
+        expect(sent, isEmpty, reason: 'the listing named it');
+        await expectLater(download(pageUrl, elsewhere), throwsA(isA<N1mmCallHistoryUnavailable>()));
+        expect(sent, [pageUrl], reason: "the file's page named it");
+      });
+    }
   });
 
   group('n1mmCallHistoryNameMatches', () {

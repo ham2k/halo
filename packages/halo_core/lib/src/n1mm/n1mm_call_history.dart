@@ -25,6 +25,11 @@
 /// The `url` prefix that names an N1MM call history file by stem.
 const n1mmCallHistoryScheme = 'n1mm-history:';
 
+/// N1MM's site, and the only host its pages may name. They say where a
+/// download's next request goes, and this device sends it from inside the
+/// operator's own network.
+const n1mmCallHistoryHost = 'n1mmwp.hamdocs.com';
+
 /// The stem a data-file [url] names, or null when it is an ordinary URL.
 String? n1mmCallHistoryStem(String url) {
   final u = url.trim();
@@ -37,7 +42,7 @@ String? n1mmCallHistoryStem(String url) {
 /// `CWOPSOPEN_2026-002.txt` — so its results go through
 /// [n1mmCallHistoryNameMatches]. A page lists 50 files.
 Uri n1mmCallHistorySearchUrl(String stem, {int page = 1}) => Uri.https(
-  'n1mmwp.hamdocs.com',
+  n1mmCallHistoryHost,
   page == 1 ? '/mmfiles/categories/callhistory/' : '/mmfiles/categories/callhistory/page/$page/',
   {'CMDsearch': stem, 'sort': 'newest'},
 );
@@ -170,6 +175,12 @@ N1mmDownloadForm parseN1mmDownloadForm(String html, String stem, {required Uri p
   return N1mmDownloadForm(pageUrl.resolve(action), fields);
 }
 
+/// [url], where a page of N1MM's leads, when that is on [n1mmCallHistoryHost]
+/// over https. Throws [N1mmCallHistoryUnavailable] for anywhere else.
+Uri _onSite(Uri url, String stem) => url.isScheme('https') && url.host == n1mmCallHistoryHost && url.port == 443
+    ? url
+    : throw N1mmCallHistoryUnavailable(stem, "a page leads off N1MM's site, to ${url.scheme}://${url.host}:${url.port},");
+
 /// [file]'s body as served: its page read through [get], then its form sent
 /// through [post], which answers the body's bytes and Content-Type, or throws.
 Future<({List<int> bytes, String? contentType})> downloadN1mmCallHistoryFile(
@@ -178,8 +189,8 @@ Future<({List<int> bytes, String? contentType})> downloadN1mmCallHistoryFile(
   Future<String> Function(Uri url) get,
   Future<({List<int> bytes, String? contentType})> Function(Uri url, Map<String, String> fields) post,
 ) async {
-  final form = parseN1mmDownloadForm(await get(file.pageUrl), stem, pageUrl: file.pageUrl);
-  final response = await post(form.action, form.fields);
+  final form = parseN1mmDownloadForm(await get(_onSite(file.pageUrl, stem)), stem, pageUrl: file.pageUrl);
+  final response = await post(_onSite(form.action, stem), form.fields);
   // A refused POST redirects to an "access denied" page, which a host's [post]
   // fails on: native clients do not follow a POST's redirect, and the web
   // proxy answers it with a 502. A site that served that page outright would

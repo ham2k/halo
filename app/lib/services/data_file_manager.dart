@@ -584,20 +584,27 @@ class DataFileManager {
   /// in for the ETag N1MM does not send, kept where an ETag is, so every path
   /// that drops a key's ETag to force the next download drops this too.
   Future<String?> _downloadN1mmCallHistory(String key, String stem, {required bool force, String? encoding}) async {
-    Future<http.Response> fetch(http.Request request) async {
+    // No extension's grant: the app names N1MM's site itself. A redirect is
+    // the site's choice, and judged as one from any data file's server is.
+    const grant = ExtensionNetworkGrant(extensionKey: 'n1mm-history', domains: [n1mmCallHistoryHost]);
+    Future<http.Response> fetch(Uri url, http.Request request) async {
       debugPrint('[data-file] Fetching $key: ${request.method} ${redactUrlForLog(request.url.toString())}');
-      final response = await _send(key, request);
+      final response = await _send(
+        key,
+        request,
+        () => ExtensionClient(grant, named: url, followRedirects: request.method == 'GET', clients: httpClientFactory, onWeb: isWeb),
+      );
       if (response.statusCode != 200) throw DataFileUnavailable.status(key, request.url.host, response.statusCode);
       return response;
     }
 
     Future<String> get(Uri url) async {
-      final response = await fetch(http.Request('GET', Uri.parse(_resolveFetchUrl(url.toString()))));
+      final response = await fetch(url, http.Request('GET', Uri.parse(_resolveFetchUrl(url.toString()))));
       return decodeDataFileBody(response.bodyBytes, encoding: resolveDataFileEncoding(null, response.headers['content-type']));
     }
 
     Future<({List<int> bytes, String? contentType})> post(Uri url, Map<String, String> fields) async {
-      final response = await fetch(http.Request('POST', Uri.parse(_resolveFetchUrl(url.toString())))..bodyFields = fields);
+      final response = await fetch(url, http.Request('POST', Uri.parse(_resolveFetchUrl(url.toString())))..bodyFields = fields);
       return (bytes: response.bodyBytes, contentType: response.headers['content-type']);
     }
 
