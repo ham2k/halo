@@ -193,6 +193,20 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   static const _originNameMaxChars = 48;
   static final _whitespace = RegExp(r'\s+');
 
+  /// Whether the extension behind [extensionKey] may read [input] as a
+  /// command of its own. A hook chooses what it matches, and Enter runs a
+  /// command in place of logging, so a callsign is only ever a contact or a
+  /// command of the app's own.
+  @override
+  bool _mayInterpret(String input, String? extensionKey) => !_isForTheLog(input) || (_commandSource(extensionKey).$1?.core ?? false);
+
+  /// [ExtensionHost.interpretationUpdates], less those for a callsign. The
+  /// runtime does not say whose an update is, and none of the app's own
+  /// commands reads a callsign and answers later.
+  static bool _isCommandUpdate(Map<String, dynamic> update) => !_isForTheLog(update['input'] as String);
+
+  static bool _isForTheLog(String input) => CallFieldText(input, cursor: -1, stacking: true).isForTheLog;
+
   String _describedBy(String describe, ExtensionInfo? info, String name) =>
       info != null && !info.core ? t.extensionService.commandDescribeBy(describe: describe, extension: name) : describe;
 }

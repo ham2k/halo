@@ -1495,9 +1495,15 @@ The order on Enter, and why each step is where it is:
    — is this step running before stacking does, not stacking refusing the
    field. A key nothing recognizes falls through and logs as the callsign it
    looks like.
+   An installed extension's answer for a field that holds a call to log is
+   passed over here: a hook chooses what it matches, and this step comes
+   before the log.
 2. **Then the segment under the cursor is offered for expansion**, which is
    the only way a key stacked alongside other calls is ever seen — step 1
-   only ever looks at the whole field.
+   only ever looks at the whole field. An installed extension's answer counts
+   here for a callsign too, since a note is most often kept under one: all it
+   can do is put other text in that segment's place, which the operator sees
+   before the next Enter logs it.
 3. **Then stacking**, which takes priority over the comma list: a field can't
    meaningfully be both, and `//` is the more specific syntax.
 4. **Then the comma list**, which a plain single callsign also travels.

@@ -2971,6 +2971,9 @@ export interface CommandCatalogEntry {
 /// priority order, without the host needing to compile extension-supplied
 /// regex source itself.
 ///
+/// Enter logs a callsign, so what any extension but the app's own answers for
+/// text that is one, or holds one beside others, is passed over.
+///
 /// A hook whose complete interpretation needs a network fetch (SOLAR,
 /// WEATHER) doesn't have to block the returned Promise on it: return
 /// quickly with a `describe` like "Fetching…", kick the fetch off in the

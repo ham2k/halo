@@ -4,6 +4,7 @@
 library;
 
 export 'src/activity_controls.dart';
+export 'src/call_field_text.dart' show CallFieldText;
 export 'src/call_info_summary.dart';
 export 'src/display_regions.dart';
 export 'src/logging_controls_spotting.dart' show spotFailureText, spotSourceMatches, SpottingControlModel;
