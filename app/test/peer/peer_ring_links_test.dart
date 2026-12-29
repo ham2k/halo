@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
 import 'package:ham2k_logger/services/peer/peer_service.dart';
 
+import '../support/fake_clock.dart';
 import '../support/peer_network_fakes.dart';
 import '../support/wait_for.dart';
 
@@ -76,11 +77,22 @@ void main() {
   late FakeLan lan;
   late List<_Device> devices;
 
-  tearDown(() async {
-    for (final device in devices) {
-      await device.dispose();
-    }
-  });
+  /// A test on fake timers (time.md §7), which spares it the seconds a ring
+  /// takes to settle. The body makes [devices], and they are disposed of on
+  /// the same timers.
+  void ringTest(String description, Future<void> Function() body) => test(
+    description,
+    () => runOnFakeTimers(() async {
+      devices = [];
+      try {
+        await body();
+      } finally {
+        for (final device in devices) {
+          await device.dispose();
+        }
+      }
+    }),
+  );
 
   /// Puts a contact LoFi never had on [device], logged there.
   Future<void> lacking(_Device device, String operationUuid) => device.qsos.mergeFromPeer([
@@ -198,7 +210,7 @@ void main() {
 
   Set<String> ids(Iterable<int> indexes) => {for (final i in indexes) 'device-$i'};
 
-  test('seven members link to their two neighbours each way, not to all six others', () async {
+  ringTest('seven members link to their two neighbours each way, not to all six others', () async {
     // A full mesh is 21 links for seven devices, and every change crosses
     // each of them; the ring is 14, and grows as N.
     await startRoom(7);
@@ -227,7 +239,7 @@ void main() {
     expect(indirect, greaterThan(0), reason: 'a room that came up a device at a time had links to close');
   });
 
-  test("the owner's device keeps a direct link to a manager's, which the ring alone would not give it", () async {
+  ringTest("the owner's device keeps a direct link to a manager's, which the ring alone would not give it", () async {
     // The join code and the rows that are not active go only to the owner's
     // and managers' devices (shared-operations.md §6.6): relayed through the
     // ring they would never arrive.
@@ -244,7 +256,7 @@ void main() {
     }
   });
 
-  test('the devices of a group link to two neighbours each way, and all hear all; one needing another keeps a link to it', () async {
+  ringTest('the devices of a group link to two neighbours each way, and all hear all; one needing another keeps a link to it', () async {
     // 0 and 3 are seated three apart. Their link is needed by 3 alone, and
     // opened by 0, the end that would close it for the ring and so the one
     // that has to be told. 3 cannot dial it back, or it would hide a close.
@@ -288,7 +300,7 @@ void main() {
     }
   });
 
-  test('a device that can reach only one other keeps its link, though the other does not need it', () async {
+  ringTest('a device that can reach only one other keeps its link, though the other does not need it', () async {
     // Device 6 is seated apart from device 3, which would close the link for
     // its own ring each time it came due, and cut 6 off until it was back.
     // 6 cannot dial 3, or the link it opened would hide the close: only the
@@ -311,10 +323,10 @@ void main() {
     // Several times over what it takes for a close to come due.
     await Future<void>.delayed(const Duration(seconds: 10));
     expect(session!.state, isNot(PeerSessionState.closed));
-  }, timeout: const Timeout(Duration(minutes: 2)));
+  });
 
   for (final account in ['shared', null]) {
-    test('an unshared operation open on one device reaches all the others ${account == null ? 'of a group with no account' : 'of its account'}', () async {
+    ringTest('an unshared operation open on one device reaches all the others ${account == null ? 'of a group with no account' : 'of its account'}', () async {
       // Idle, they pass it to nobody: one seated apart from the device that
       // has it open in the group's ring would never see a contact.
       lan = FakeLan();
@@ -350,10 +362,10 @@ void main() {
         }
         return true;
       }, timeout: const Duration(seconds: 15));
-    }, timeout: const Timeout(Duration(minutes: 1)));
+    });
   }
 
-  test("two members on one account stay linked to each other, though the ring puts them apart", () async {
+  ringTest("two members on one account stay linked to each other, though the ring puts them apart", () async {
     // They are a group of two (peer-network.md §5.2), with a ring of its
     // own: their radios and serial claims are nobody else's to relay.
     await startRoom(7, oneAccount: {1, 4});
@@ -368,7 +380,7 @@ void main() {
     }
   });
 
-  test('two members on one account that met no hello yet find each other through the book', () async {
+  ringTest('two members on one account that met no hello yet find each other through the book', () async {
     // Each knows the other is on its account only from the book: seated
     // apart and not yet wanted, neither would dial, and no hello would come
     // to say so.
@@ -387,17 +399,17 @@ void main() {
     await waitFor('the two linked again', () => devices[1].linked.contains('device-4'), timeout: const Duration(seconds: 20));
   });
 
-  test('a neighbour that cannot be reached is skipped for the next device in the ring', () async {
+  ringTest('a neighbour that cannot be reached is skipped for the next device in the ring', () async {
     // Without the skip, a device whose neighbour's address is blocked has
     // one link on that side, and one more failure splits the room.
     await startRoom(7, offLink: 4);
     await waitFor('device 3 to reach past device 4', () => devices[3].linked.contains('device-6'), timeout: const Duration(seconds: 40));
     expect(devices[3].linked, ids([1, 2, 5, 6]));
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  });
 
   Future<bool> tookIt(_Device device) async => (await device.qsos.byUuids(['lacking'])).isNotEmpty;
 
-  test("a removed member's device hands a contact LoFi lacks to the operation's devices, dialling them itself", () async {
+  ringTest("a removed member's device hands a contact LoFi lacks to the operation's devices, dialling them itself", () async {
     // The highest id of the room, no other able to dial it: left to wait for
     // a dial, as the higher id of a pair does, its contact would never leave
     // it.
@@ -412,9 +424,9 @@ void main() {
     // Long enough for the next device to be passed on to, and dialled.
     await Future<void>.delayed(const Duration(seconds: 9));
     expect(devices[3].linked, hasLength(1), reason: 'and no other once one took it');
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  });
 
-  test('a device that takes nothing is passed over for the next', () async {
+  ringTest('a device that takes nothing is passed over for the next', () async {
     // Device 1 left too, and the one out has not heard: it links, asks for
     // nothing, and would hold the hand-off for good.
     await startRoom(4, out: 3, left: 1);
@@ -422,9 +434,9 @@ void main() {
     // dialled as any never met, which would bring the contact over too.
     await waitFor('the next device to take it', () => tookIt(devices[2]), timeout: const Duration(seconds: 18));
     expect(await tookIt(devices[1]), isFalse);
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  });
 
-  test('a device that takes nothing and keeps dropping the link is passed over too', () async {
+  ringTest('a device that takes nothing and keeps dropping the link is passed over too', () async {
     // Each link would start the wait afresh, and no other device would ever
     // be tried.
     await startRoom(4, out: 3, left: 1);
@@ -432,11 +444,11 @@ void main() {
       final session = devices[3].service.peers['device-1']?.session;
       if (session?.peer != null) unawaited(session!.close());
     });
-    addTearDown(cut.cancel);
     await waitFor('the next device to take it', () => tookIt(devices[2]), timeout: const Duration(seconds: 22));
-  }, timeout: const Timeout(Duration(minutes: 1)));
+    cut.cancel();
+  });
 
-  test("after an end, the owner's device is dialled again once its link dropped, with no beacon naming its account", () async {
+  ringTest("after an end, the owner's device is dialled again once its link dropped, with no beacon naming its account", () async {
     await startRoom(2);
     await waitFor('the two linked', () => devices[1].linked.contains('device-0') && devices[0].linked.contains('device-1'));
     final op = (await SharedOperationsRepository(devices[1].db).all()).single.uuid;
@@ -450,9 +462,9 @@ void main() {
     await waitFor('the link to drop', () => devices[1].linked.isEmpty && devices[0].linked.isEmpty);
     await lacking(devices[1], op);
     await waitFor("the owner's device to take it", () => tookIt(devices[0]), timeout: const Duration(seconds: 18));
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  });
 
-  test("after an end, what another member's device took still goes to the owner's", () async {
+  ringTest("after an end, what another member's device took still goes to the owner's", () async {
     // Device 1 has not heard of the end, and takes the contact: it may be as
     // long as this device in reaching LoFi. The owner's device cannot dial
     // the one that is out, so any link to it is the hand-off's.
@@ -470,5 +482,5 @@ void main() {
     await devices[2].service.pushLocal();
     await waitFor("the member's device to take it", () => tookIt(devices[1]));
     await waitFor("the owner's device to be linked again", () => devices[2].linked.contains('device-0'), timeout: const Duration(seconds: 18));
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  });
 }

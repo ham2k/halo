@@ -4,6 +4,8 @@
 // A test on one fake clock (docs/design/time.md §7): a driver for an async
 // body, and the follow for a test that pumps or elapses its own.
 
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_core/halo_core.dart';
@@ -61,6 +63,63 @@ void runOnFakeClock(Future<void> Function(FakeAsync async) body, {Duration limit
       }
       if (error != null) Error.throwWithStackTrace(error!, stack!);
     });
+  } finally {
+    AppClock.followZoneClock = followed;
+  }
+}
+
+/// Runs [body] with its timers and the app clock on fake time, and everything
+/// else on the real event loop, which gets a turn after every millisecond
+/// stepped. For a body [runOnFakeClock] hangs on: one that awaits
+/// `subscription.cancel()`, whose shared done future completes only on the
+/// real microtask queue, or a drift stream. The test returns this future.
+///
+/// Microtasks stay on that one real queue, in the order they were scheduled.
+/// With a fake queue beside it, what waits on the real one overtakes what was
+/// scheduled first: a link reports itself closed before the last message sent
+/// down it arrives.
+///
+/// What the body uses is made inside it: a timer started in a `setUp` is a
+/// real one. It is disposed of inside it too, and a periodic timer still
+/// running at the end fails the test: nothing steps it from there on, so what
+/// was not stopped would go unseen. Real I/O has no place here, as no fake
+/// time waits for it.
+Future<void> runOnFakeTimers(Future<void> Function() body, {Duration limit = const Duration(minutes: 2)}) async {
+  final followed = AppClock.followZoneClock;
+  AppClock.followZoneClock = true;
+  try {
+    final real = Zone.current;
+    final async = FakeAsync();
+    var done = false;
+    Object? error;
+    StackTrace? stack;
+    // Not awaited: it completes only as the loop below steps the clock.
+    unawaited(
+      async.run(
+        (_) => runZoned(
+          () => body().then<void>(
+            (_) {
+              done = true;
+            },
+            onError: (Object e, StackTrace s) {
+              error = e;
+              stack = s;
+              done = true;
+            },
+          ),
+          zoneSpecification: ZoneSpecification(scheduleMicrotask: (_, _, zone, task) => real.scheduleMicrotask(zone.bindCallbackGuarded(task))),
+        ),
+      ),
+    );
+    while (!done) {
+      if (async.elapsed > limit) throw StateError('still running after $limit of fake time');
+      async.elapse(const Duration(milliseconds: 1));
+      await Future<void>.delayed(Duration.zero);
+    }
+    if (error != null) Error.throwWithStackTrace(error!, stack!);
+    if (async.periodicTimerCount > 0) {
+      fail('still running at the end:\n${async.pendingTimers.where((timer) => timer.isPeriodic).map((timer) => timer.debugString).join('\n')}');
+    }
   } finally {
     AppClock.followZoneClock = followed;
   }

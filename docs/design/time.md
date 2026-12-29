@@ -437,6 +437,16 @@ stream is not such work: under the Flutter test binding its emissions arrive
 through the real event loop, so a body on the fake clock reads the database
 with a one-off query (`.get()`) rather than a stream's `.first`.
 
+Some code under test needs the real event loop whatever the body does: a
+teardown that awaits `subscription.cancel()` waits on a future only the real
+microtask queue completes. Its test runs on the app's `runOnFakeTimers`, where
+timers and the app clock are fake and the event loop gets a turn after every
+millisecond stepped. Microtasks keep to the one real queue, in the order
+they were scheduled. A second, fake queue beside it lets a closed link be
+reported ahead of the last message sent down it. What the body uses is made
+and disposed of inside it, never in a `setUp`, whose timers would be real
+ones, and a periodic timer it leaves running fails the test.
+
 It is opt-in because `testWidgets` is a `fakeAsync` zone too, with a clock
 fixed at 2015-01-01, while a `tester.runAsync` body reads the real time.
 Followed there, a fixture written in `runAsync` and a save the widgets make

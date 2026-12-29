@@ -579,9 +579,7 @@ count_or_all() { # <test files, one per line>
 # App test files that wait on real timers for half a minute or more. The runner
 # starts files in the order it is given them, so one near the end of a subset
 # is a wait with nothing running beside it; at the front, the rest hide it.
-SLOW_APP_FILES="peer/peer_service_test.dart
-peer/peer_ring_links_test.dart
-cat/modem_service_test.dart
+SLOW_APP_FILES="cat/modem_service_test.dart
 operation/adif_import_records_test.dart
 extension/modem_host_calls_test.dart
 extension/transfer_push_test.dart"

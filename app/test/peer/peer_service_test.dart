@@ -22,6 +22,7 @@ import 'package:ham2k_logger/services/peer/peer_beacon_types.dart';
 import 'package:ham2k_logger/services/peer/peer_link_types.dart' show peerLinkPort;
 import 'package:ham2k_logger/services/peer/peer_service.dart';
 
+import '../support/fake_clock.dart';
 import '../support/peer_network_fakes.dart';
 import '../support/wait_for.dart';
 
@@ -78,17 +79,24 @@ void main() {
   late _Device deviceA;
   late _Device deviceB;
 
-  setUp(() async {
-    lan = FakeLan();
-    // 'device-a' sorts below 'device-b', so A is the side that dials.
-    deviceA = _Device('device-a', 'Laptop', lan.host());
-    deviceB = _Device('device-b', 'Phone', lan.host());
-  });
-
-  tearDown(() async {
-    await deviceA.dispose();
-    await deviceB.dispose();
-  });
+  /// A test of the two devices on fake timers (time.md §7), which spares it the
+  /// seconds they wait. The devices are made and disposed of inside it, not in
+  /// a `setUp`, or their timers would be real ones.
+  void peerTest(String description, Future<void> Function() body, {Duration phoneDialFallback = const Duration(seconds: 30)}) => test(
+    description,
+    () => runOnFakeTimers(() async {
+      lan = FakeLan();
+      // 'device-a' sorts below 'device-b', so A is the side that dials.
+      deviceA = _Device('device-a', 'Laptop', lan.host());
+      deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: phoneDialFallback);
+      try {
+        await body();
+      } finally {
+        await deviceA.dispose();
+        await deviceB.dispose();
+      }
+    }),
+  );
 
   /// Creates one operation on A and hands B a copy, the way LoFi sync or an
   /// earlier peer session would have.
@@ -111,7 +119,7 @@ void main() {
     return op.uuid;
   }
 
-  test('two devices discover each other, one adds the other once, and they sync both ways', () async {
+  peerTest('two devices discover each other, one adds the other once, and they sync both ways', () async {
     strangers();
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {
@@ -151,7 +159,7 @@ void main() {
   });
 
   group('an account\'s group (peer-network.md §5.2)', () {
-    test('two devices on one account link and sync with no prompt, and count as linked', () async {
+    peerTest('two devices on one account link and sync with no prompt, and count as linked', () async {
       final op = await sharedOperation();
       await deviceA.qsos.add(op, {
         'their': {'call': 'W1AW'},
@@ -166,7 +174,7 @@ void main() {
       expect(await deviceA.service.groups.lists('device-b'), isFalse, reason: 'nothing stored: signing out must end it');
     });
 
-    test('a device on this account stays listed when it goes, by the name it gave', () async {
+    peerTest('a device on this account stays listed when it goes, by the name it gave', () async {
       // Dropped with its runtime, the operator's other device switched off
       // would vanish from the panel and the status bar instead of reading
       // "Not connected", as a paired one does.
@@ -181,7 +189,7 @@ void main() {
       expect(deviceA.service.accountDeviceName('device-b'), 'Phone');
     });
 
-    test('forgetting a paired device on this account leaves it linked by the account', () async {
+    peerTest('forgetting a paired device on this account leaves it linked by the account', () async {
       // The pairing goes, the account stays: the panel offers no Forget for
       // it, which would promise an end to syncing that its next hello undoes.
       final op = await sharedOperation();
@@ -196,7 +204,7 @@ void main() {
       expect(deviceA.service.groupDeviceIds, {'device-b'});
     });
 
-    test('Link on a device on this account stores no pairing', () async {
+    peerTest('Link on a device on this account stores no pairing', () async {
       // Stored, the pairing would outlive signing out, and keep trusting it.
       final op = await sharedOperation();
       deviceA.host.deaf = true;
@@ -210,7 +218,7 @@ void main() {
       expect(deviceB.service.peers['device-a']!.linkRequested, isFalse);
     });
 
-    test('a device refused as a stranger links once it signs in to this account', () async {
+    peerTest('a device refused as a stranger links once it signs in to this account', () async {
       // B, the higher id, declined, so A, the one that dials, holds the
       // refusal. It was about B under no account: left latched, nothing would
       // dial either way once B signs in.
@@ -240,7 +248,7 @@ void main() {
       expect(deviceA.service.pendingPairing, isNull);
     });
 
-    test('a device on the account whose build speaks another protocol is not listed as one of your devices', () async {
+    peerTest('a device on the account whose build speaks another protocol is not listed as one of your devices', () async {
       // Its hello carries the account, but the session refuses it before
       // anything is trusted: listed, the panel would show a device that can
       // never sync, and the ring would keep dialling it.
@@ -270,7 +278,7 @@ void main() {
       expect(deviceB.service.groupDeviceIds, isNot(contains('device-c')));
     });
 
-    test("signing out drops the account's guests from the devices this one counts as linked", () async {
+    peerTest("signing out drops the account's guests from the devices this one counts as linked", () async {
       // Counted still, the status bar would number them, and the ring would
       // keep dialling a device that is no longer this one's to sync with.
       await deviceA.service.groups.approve('account-1', deviceId: 'device-g', name: 'Guest', localName: 'Laptop');
@@ -282,7 +290,7 @@ void main() {
       expect(deviceA.service.linkedDeviceIds, isNot(contains('device-g')));
     });
 
-    test('signing in to another account closes the link, and the device comes back a stranger', () async {
+    peerTest('signing in to another account closes the link, and the device comes back a stranger', () async {
       // Left up, the link would keep trusting a device under an account it
       // no longer shares, until it happened to drop.
       final op = await sharedOperation();
@@ -299,7 +307,7 @@ void main() {
     });
   });
 
-  test('a QSO logged while live reaches the peer with NOTHING driving it by hand', () async {
+  peerTest('a QSO logged while live reaches the peer with NOTHING driving it by hand', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -317,7 +325,7 @@ void main() {
     expect((await deviceB.qsos.watchForOperation(op).first).single.theirCall, 'W1AW');
   });
 
-  test('a QSO logged after both are live streams across without a prompt', () async {
+  peerTest('a QSO logged after both are live streams across without a prompt', () async {
     strangers();
     final op = await sharedOperation();
     await deviceA.service.setOpenOperation(op);
@@ -337,7 +345,7 @@ void main() {
     expect((await deviceB.qsos.watchForOperation(op).first).single.theirCall, 'EA4XYZ');
   });
 
-  test('an already-trusted pair connects with no prompt at all', () async {
+  peerTest('an already-trusted pair connects with no prompt at all', () async {
     // On one account the two would trust each other without the group.
     strangers();
     final op = await sharedOperation();
@@ -355,7 +363,7 @@ void main() {
     expect(deviceB.service.pendingPairing, isNull);
   });
 
-  test('an approval puts the device in the linked set on both, and removing it takes it out of both', () async {
+  peerTest('an approval puts the device in the linked set on both, and removing it takes it out of both', () async {
     strangers();
     // The status bar counts [linkedDeviceIds], a cache this service keeps
     // rather than a live query — so what it shows is only ever as true as the
@@ -379,7 +387,7 @@ void main() {
     await waitFor('B to learn it is out', () => !deviceB.service.groupDeviceIds.contains('device-a'));
   });
 
-  test('a guest-list read that fails leaves the count alone instead of escaping', () async {
+  peerTest('a guest-list read that fails leaves the count alone instead of escaping', () async {
     // [refreshLinkedDevices] runs from a fire-and-forget at construction and
     // from the middle of [removeFromGroup]'s teardown — an error thrown out of
     // there would abort the teardown, leaving a device the operator just
@@ -393,7 +401,7 @@ void main() {
     expect(deviceA.service.linkedDeviceIds, {'device-b'}, reason: 'a failed read reports nothing new, it does not empty the set');
   });
 
-  test('devices on DIFFERENT operations each receive the other\'s, kept apart', () async {
+  peerTest('devices on DIFFERENT operations each receive the other\'s, kept apart', () async {
     // Sessions bind to the paired device, and each side receives whatever
     // the other has open — so the operation B has never seen arrives whole,
     // under its own uuid. What must NOT happen is the two logs mixing: a
@@ -414,7 +422,7 @@ void main() {
     expect(await deviceB.qsos.watchForOperation(opB).first, isEmpty, reason: "A's contact must not land under the operation B has open");
   });
 
-  test('an unseen operation does not cross to a device on another account', () async {
+  peerTest('an unseen operation does not cross to a device on another account', () async {
     // The wiring test for the account gate: the session decides, but only
     // because the service hands it this device's account. Without that hand-
     // off every pair reads as account-less and nothing new ever crosses —
@@ -437,7 +445,7 @@ void main() {
     expect(await deviceB.qsos.watchForOperation(opA).first, isEmpty);
   });
 
-  test('switching operations moves the sync without re-pairing or reconnecting', () async {
+  peerTest('switching operations moves the sync without re-pairing or reconnecting', () async {
     // The park flow: the pair is already up when the laptop opens an
     // operation. The session that formed while there was nothing to carry
     // must carry it the instant there is — no new link, no prompt.
@@ -467,7 +475,7 @@ void main() {
     );
   });
 
-  test('accepting stops asking, even while the other side has not answered', () async {
+  peerTest('accepting stops asking, even while the other side has not answered', () async {
     strangers();
     final op = await sharedOperation();
     await deviceA.service.setOpenOperation(op);
@@ -488,7 +496,7 @@ void main() {
     expect(deviceA.service.pendingPairing, isNull, reason: 'beacons keep arriving; an operator who has answered must not be asked again');
   });
 
-  test("devices admitted by a shared operation's member list are asked nothing, until one operator taps Add", () async {
+  peerTest("devices admitted by a shared operation's member list are asked nothing, until one operator taps Add", () async {
     // Membership is the confirmation for the log alone (shared-operations.md
     // §6.6): pairing hands over the radios too, so it starts only from a
     // tap, and the far operator is then asked over the link already up.
@@ -526,7 +534,7 @@ void main() {
     await waitFor("B listed as A's guest", () async => deviceA.service.groups.lists('device-b'));
   });
 
-  test(
+  peerTest(
     "a member's device carries the shared operation with its own log open, until the sharing ends and LoFi holds its contacts (peer-network.md §5)",
     () async {
       // Carried only while open, contacts logged on the shared operation would
@@ -575,7 +583,7 @@ void main() {
     },
   );
 
-  test("a shared operation's join code goes on the air from the owner's device, and a new code follows it", () async {
+  peerTest("a shared operation's join code goes on the air from the owner's device, and a new code follows it", () async {
     // A stranger's device nearby reads it to ask to join (shared-operations.md
     // §5.2): on the LAN beacon, and in the session's messages, which is all a
     // BLE-only peer hears.
@@ -602,7 +610,7 @@ void main() {
     await waitFor('and on the beacon', () => deviceB.service.peers['device-a']?.beacon.share?.title == 'Summit');
   });
 
-  test('a join goes to the device nearby with the code on the air, dialled even by the higher id, with no pairing asked', () async {
+  peerTest('a join goes to the device nearby with the code on the air, dialled even by the higher id, with no pairing asked', () async {
     // §5.3: no internet needed. B is the higher id and A hears no
     // announcements, so nothing would link them but the join itself.
     final op = await sharedOperation();
@@ -636,7 +644,7 @@ void main() {
   // The higher id dialled only for the join: kept up after a refusal, the
   // link waits to pair, and asks the operator to link a device they meant
   // only to join through.
-  test('a join refused leaves no link behind to ask about', () async {
+  peerTest('a join refused leaves no link behind to ask about', () async {
     final op = await sharedOperation();
     deviceA.accountTag = 'owner-account';
     deviceA.db.recordMaker = () => (deviceTag: 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0', accountTag: 'owner-account');
@@ -657,7 +665,7 @@ void main() {
     expect(deviceA.service.pendingPairing, isNull);
   });
 
-  test('declining leaves the peer out of every group and stops asking', () async {
+  peerTest('declining leaves the peer out of every group and stops asking', () async {
     strangers();
     final op = await sharedOperation();
     await deviceA.qsos.add(op, {
@@ -695,7 +703,7 @@ void main() {
       return op;
     }
 
-    test('dials from the higher id, which the lower one cannot hear', () async {
+    peerTest('dials from the higher id, which the lower one cannot hear', () async {
       strangers();
       await bHearsAOnly();
 
@@ -710,7 +718,7 @@ void main() {
       expect(deviceB.service.peers['device-a']!.linkRequested, isFalse, reason: 'the dial rule takes back over once linked');
     });
 
-    test('is this side\'s answer: its operator is not asked as well', () async {
+    peerTest('is this side\'s answer: its operator is not asked as well', () async {
       strangers();
       await bHearsAOnly();
       var askedB = false;
@@ -734,7 +742,7 @@ void main() {
       await waitFor('B to count A as linked', () => deviceB.service.linkedDeviceIds.contains('device-a'));
     });
 
-    test('keeps dialling until it reaches the peer', () async {
+    peerTest('keeps dialling until it reaches the peer', () async {
       strangers();
       await bHearsAOnly();
       deviceB.host.dialFailure = const SocketException('Connection refused');
@@ -748,7 +756,7 @@ void main() {
       await waitFor('A to be asked', () => deviceA.service.pendingPairing != null, timeout: const Duration(seconds: 10));
     });
 
-    test('answers a question already waiting, without a prompt of its own', () async {
+    peerTest('answers a question already waiting, without a prompt of its own', () async {
       strangers();
       final op = await sharedOperation();
       await deviceA.service.setOpenOperation(op);
@@ -766,7 +774,7 @@ void main() {
       expect(askedAfter, isFalse);
     });
 
-    test('accepts only the device the row names', () async {
+    peerTest('accepts only the device the row names', () async {
       strangers();
       // A beacon naming device-x at A's address: B dials it, and A answers.
       // The session is filed under both rows, and device-x's shows A's
@@ -791,7 +799,7 @@ void main() {
       expect(await deviceB.service.groups.lists('device-a'), isFalse);
     });
 
-    test('turned down, leaves nobody listed', () async {
+    peerTest('turned down, leaves nobody listed', () async {
       strangers();
       await bHearsAOnly();
 
@@ -807,7 +815,7 @@ void main() {
       expect(deviceB.service.linkedDeviceIds, isNot(contains('device-a')));
     });
 
-    test('on a row whose address another device answers, does not trust that one', () async {
+    peerTest('on a row whose address another device answers, does not trust that one', () async {
       strangers();
       // A beacon naming device-0, below B, at A's address: B dials it only on
       // Link, and A answers. The tap answers for device-0, not for A.
@@ -832,9 +840,7 @@ void main() {
       expect(await deviceB.service.groups.lists('device-a'), isFalse);
     });
 
-    test('a pair it joined reconnects after a drop, from the side that hears', () async {
-      await deviceB.dispose();
-      deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 500));
+    peerTest('a pair it joined reconnects after a drop, from the side that hears', () async {
       strangers();
       await bHearsAOnly();
       deviceB.service.requestLink('device-a');
@@ -852,9 +858,9 @@ void main() {
         () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live,
         timeout: const Duration(seconds: 20),
       );
-    });
+    }, phoneDialFallback: const Duration(milliseconds: 500));
 
-    test('adds a device this side declined', () async {
+    peerTest('adds a device this side declined', () async {
       strangers();
       final op = await sharedOperation();
       await deviceA.service.setOpenOperation(op);
@@ -873,12 +879,10 @@ void main() {
     });
   });
 
-  test('the higher id\'s fallback dials only a device it trusts', () async {
+  peerTest('the higher id\'s fallback dials only a device it trusts', () async {
     // Untrusted, A gets no dial from B however long B hears it: the fallback
     // is how a linked pair finds each other again, not a way to put a
     // pairing prompt on every device on the segment.
-    await deviceB.dispose();
-    deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 200));
     final op = await sharedOperation();
     deviceA.host.deaf = true;
     await deviceA.service.setOpenOperation(op);
@@ -889,9 +893,9 @@ void main() {
 
     expect(lan.linksDialled, 0);
     expect(deviceA.service.pendingPairing, isNull);
-  });
+  }, phoneDialFallback: const Duration(milliseconds: 200));
 
-  test('removing a guest drops the live session instead of syncing until it happens to drop', () async {
+  peerTest('removing a guest drops the live session instead of syncing until it happens to drop', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -904,7 +908,7 @@ void main() {
     expect(deviceB.service.peers['device-a']?.session, isNull);
   });
 
-  test('forgetting the device this side dials does not dial it again', () async {
+  peerTest('forgetting the device this side dials does not dial it again', () async {
     // The close at the end of a forget is a plain close, which schedules a
     // redial like any other; cancelled before it, the redial still comes,
     // and reaches a device the operator just forgot.
@@ -921,7 +925,7 @@ void main() {
     expect(runtime!.retryTimer?.isActive ?? false, isFalse);
   });
 
-  test('forgetting a device closes a session that claims it but never finished its handshake', () async {
+  peerTest('forgetting a device closes a session that claims it but never finished its handshake', () async {
     // Something on the segment dials B claiming A's id and holds back its
     // `trusted`. B trusts the id, so the session holds B's trust, but it
     // never establishes and so is never filed under A: it is in no peer
@@ -950,7 +954,7 @@ void main() {
     expect(deviceB.service.peers, isNot(contains('device-a')));
   });
 
-  test('a peer arriving and then going away announces both edges', () async {
+  peerTest('a peer arriving and then going away announces both edges', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -975,7 +979,7 @@ void main() {
     expect(events[1], 'lost:device-a:Laptop');
   });
 
-  test('a peer that leaves says so, and is neither reported lost nor redialled', () async {
+  peerTest('a peer that leaves says so, and is neither reported lost nor redialled', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -1032,7 +1036,7 @@ void main() {
   });
 
   group('discovery beyond the broadcast (peer-network.md §4)', () {
-    test('a device that cannot hear broadcasts finds a peer by the answer to its own beacon', () async {
+    peerTest('a device that cannot hear broadcasts finds a peer by the answer to its own beacon', () async {
       strangers();
       // A is the lower id, the side that dials, and hears no broadcast: an
       // access point filtering it, or a phone in power-save. Without B's
@@ -1047,7 +1051,7 @@ void main() {
       await waitFor('the two to meet', met);
     });
 
-    test('a sender is answered once per beacon interval, and an answer is never answered', () async {
+    peerTest('a sender is answered once per beacon interval, and an answer is never answered', () async {
       List<int> beacon(String id, {bool reply = false}) =>
           utf8.encode(jsonEncode(PeerBeacon(deviceId: id, deviceName: 'Tablet', port: 9, reply: reply).toJson()));
       await deviceA.service.setEnabled(true);
@@ -1072,7 +1076,7 @@ void main() {
       expect(answers().where((u) => u.to == '10.0.0.201'), isEmpty);
     });
 
-    test('an answer to a sender off this network leaves the join code and device tag off', () async {
+    peerTest('an answer to a sender off this network leaves the join code and device tag off', () async {
       // Any host that can reach the beacon port gets an answer. A LAN beacon
       // puts the code on the air to the whole segment already; an address
       // from anywhere else is told it only when the operator typed it.
@@ -1096,7 +1100,7 @@ void main() {
       expect(answerTo('203.0.113.9')?.containsKey('dev'), isFalse);
     });
 
-    test('a typed address that answers its beacons is not dialled at the link port, however often it is sent one', () async {
+    peerTest('a typed address that answers its beacons is not dialled at the link port, however often it is sent one', () async {
       // A answers each sender once per interval, so beacons sent more often
       // than that go unanswered. Counted per beacon rather than per
       // interval, a few applies in a row (each sends a round) read as two
@@ -1105,7 +1109,6 @@ void main() {
       // and only the dials themselves show.
       deviceA.host.dialFailure = const SocketException('firewalled');
       final gate = Completer<void>();
-      addTearDown(() => gate.isCompleted ? null : gate.complete());
       deviceB.host.dialGate = gate.future;
       final op = await sharedOperation();
       await deviceA.service.setOpenOperation(op);
@@ -1119,9 +1122,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 500));
 
       expect(deviceB.host.dialsWaiting, 1);
+      gate.complete();
     });
 
-    test('a typed address that leads back to this device is dialled once, and never listed as a peer', () async {
+    peerTest('a typed address that leads back to this device is dialled once, and never listed as a peer', () async {
       // The device's own beacons are dropped, so its own address goes
       // unanswered and is dialled; the hello that comes back is its own.
       deviceA.host.deaf = true;
@@ -1136,7 +1140,7 @@ void main() {
       expect(deviceA.service.peerAtAddress(deviceA.host.address), isNull);
     });
 
-    test('a typed address is dialled at once, by the higher id too', () async {
+    peerTest('a typed address is dialled at once, by the higher id too', () async {
       strangers();
       // A hears nothing, so it never dials. B hears A, but B is the higher
       // id and does not trust A, so without the typed address B waits
@@ -1151,7 +1155,7 @@ void main() {
       await waitFor('the two to meet', () => deviceA.service.peers['device-b']?.session?.peer != null, timeout: const Duration(seconds: 10));
     });
 
-    test('a typed address that answers no beacon is dialled at the fixed link port', () async {
+    peerTest('a typed address that answers no beacon is dialled at the fixed link port', () async {
       strangers();
       // No datagram crosses either way: a network that passes TCP and not
       // UDP. Only the direct dial reaches A.
@@ -1166,7 +1170,7 @@ void main() {
       await waitFor('the two to meet', () => deviceA.service.peers['device-b']?.session?.peer != null, timeout: const Duration(seconds: 15));
     });
 
-    test('a peer known only by the link it opened can be dialled back, at the port its hello says', () async {
+    peerTest('a peer known only by the link it opened can be dialled back, at the port its hello says', () async {
       strangers();
       // B hears nothing: it knows A only from A's link, which says nothing
       // of where A listens. Without the port in A's hello, B could never
@@ -1182,13 +1186,11 @@ void main() {
       expect(known.port, deviceA.service.linkServerPort);
     });
 
-    test('a peer known only by its link is still there when a slow redial to it completes', () async {
+    peerTest('a peer known only by its link is still there when a slow redial to it completes', () async {
       // B hears nothing, and knows A only by A's link and the port its hello
       // said. A cannot dial back, so only B's redial reconnects; held past
       // two sweeps (every 15 s, the first too soon to find A stale), it
       // finds A forgotten unless the pending redial keeps A listed.
-      await deviceB.dispose();
-      deviceB = _Device('device-b', 'Phone', lan.host(), dialFallback: const Duration(milliseconds: 200));
       await deviceA.service.groups.groupWith('device-b', name: 'Phone');
       await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
       await deviceB.service.refreshLinkedDevices();
@@ -1208,9 +1210,9 @@ void main() {
 
       gate.complete();
       await waitFor('the link to come back', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
-    }, timeout: const Timeout(Duration(seconds: 90)));
+    }, phoneDialFallback: const Duration(milliseconds: 200));
 
-    test('a pair that both dial keeps the link the lower id opened, at both ends', () async {
+    peerTest('a pair that both dial keeps the link the lower id opened, at both ends', () async {
       // B types A's address, so both dial as each hears the other, and both
       // dials are held so they connect together. Each end keeping the link
       // it filed first would close both links, since each files its own
@@ -1244,8 +1246,14 @@ void main() {
   group('the address book (peer-network.md §4.5)', () {
     late _Device deviceC;
 
-    setUp(() => deviceC = _Device('device-c', 'Tablet', lan.host()));
-    tearDown(() => deviceC.dispose());
+    void threeDeviceTest(String description, Future<void> Function() body) => peerTest(description, () async {
+      deviceC = _Device('device-c', 'Tablet', lan.host());
+      try {
+        await body();
+      } finally {
+        await deviceC.dispose();
+      }
+    });
 
     Future<void> enableAll() async {
       for (final device in [deviceA, deviceB, deviceC]) {
@@ -1253,7 +1261,7 @@ void main() {
       }
     }
 
-    test('two devices that cannot hear each other link through what a third tells them, from either side', () async {
+    threeDeviceTest('two devices that cannot hear each other link through what a third tells them, from either side', () async {
       // A and C hear no broadcast, so neither finds the other; both find B,
       // which answers them. B's book is the only way they meet. A, the
       // lower id, cannot reach C at all: a lead is often reachable one way
@@ -1267,7 +1275,7 @@ void main() {
       expect(linkOpenedBy(deviceA.service.peers['device-c']!.session!.link), deviceC.host.address);
     });
 
-    test('a fellow member of a shared operation is told every address, a stranger only the LAN ones', () async {
+    threeDeviceTest('a fellow member of a shared operation is told every address, a stranger only the LAN ones', () async {
       // A VPN address works from anywhere, so it goes only where its device
       // would be dialled anyway. A LAN address is on the air in every
       // beacon already.
@@ -1308,7 +1316,7 @@ void main() {
       expect(toldOfB(deviceC)!.operations, isEmpty);
     });
 
-    test("a device on this one's account is told every address, a stranger only the LAN ones", () async {
+    threeDeviceTest("a device on this one's account is told every address, a stranger only the LAN ones", () async {
       // The account is a group (§5.2): how one operator's devices find each
       // other across a VPN, which carries no beacon (§6).
       deviceB.accountTag = 'stranger-account';
@@ -1325,12 +1333,11 @@ void main() {
       expect(toldOfA(deviceB)!.accountTag, isNull);
     });
 
-    test('a stranger reaching this device from off its network is told nothing of the devices on it', () async {
+    threeDeviceTest('a stranger reaching this device from off its network is told nothing of the devices on it', () async {
       // The LAN's device list, names and private addresses, is what a
       // beacon puts on the air to the segment; a host anywhere else that can
       // reach the link port has no claim to it.
       final outsider = _Device('device-x', 'Outsider', lan.host(address: '203.0.113.5'))..accountTag = 'stranger-account';
-      addTearDown(outsider.dispose);
       await enableAll();
       await outsider.service.setEnabled(true);
 
@@ -1341,9 +1348,10 @@ void main() {
       for (final listing in outsider.service.listings.values) {
         expect(listing, isEmpty);
       }
+      await outsider.dispose();
     });
 
-    test('a stranger told only the LAN addresses is told the rest once it joins', () async {
+    threeDeviceTest('a stranger told only the LAN addresses is told the rest once it joins', () async {
       // B's book went to A cut to a stranger's, and changes no more once A
       // joins: resent whole when the link establishes, or A never learns
       // the VPN address that finds B away from this LAN.
@@ -1364,7 +1372,7 @@ void main() {
       await waitFor('A to be told the VPN address', vpn);
     });
 
-    test('a lead lasts only while the device that listed it is linked', () async {
+    threeDeviceTest('a lead lasts only while the device that listed it is linked', () async {
       // Hearsay with nobody left to vouch for it would be dialled forever,
       // and listed on the Peers panel as a device nearby.
       deviceA.host.hearsBroadcast = false;
@@ -1379,7 +1387,7 @@ void main() {
     });
   });
 
-  test('a device known only by its beacons is dropped by its leaving one', () async {
+  peerTest('a device known only by its beacons is dropped by its leaving one', () async {
     // Nothing answers at that port, so B holds it with no session that
     // could carry a `bye` — only a dial to retry, for as long as it is
     // listed.
@@ -1393,7 +1401,7 @@ void main() {
     await waitFor('B to forget it', () => !deviceB.service.peers.containsKey('device-z'));
   });
 
-  test('a paused device says it left, and comes back on resume — a phone detached is not always gone', () async {
+  peerTest('a paused device says it left, and comes back on resume — a phone detached is not always gone', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -1418,7 +1426,7 @@ void main() {
     expect(events, ['connected', 'left', 'connected']);
   });
 
-  test('switched off while paused, it stays off on resume', () async {
+  peerTest('switched off while paused, it stays off on resume', () async {
     await deviceA.service.pause();
     // The operator's switch, landing while the app was detached: the resume
     // must not undo it.
@@ -1427,13 +1435,13 @@ void main() {
     expect(deviceA.service.running, isFalse);
   });
 
-  test('a peer that has left cannot be started again on the way out', () async {
+  peerTest('a peer that has left cannot be started again on the way out', () async {
     await deviceA.service.leave();
     await deviceA.service.setEnabled(true);
     expect(deviceA.service.running, isFalse, reason: 'an operation closing as the window goes would otherwise rebind the sockets the quit just closed');
   });
 
-  test('a disconnection the operator asked for says nothing', () async {
+  peerTest('a disconnection the operator asked for says nothing', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -1457,7 +1465,7 @@ void main() {
     expect(events, ['connected'], reason: 'neither the revoke nor the switch may report a loss');
   });
 
-  test('the master switch alone stops and restarts sharing, with the operation still open', () async {
+  peerTest('the master switch alone stops and restarts sharing, with the operation still open', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -1473,7 +1481,7 @@ void main() {
     await waitFor('sharing to resume without reopening the operation', () => deviceA.service.peers.isNotEmpty);
   });
 
-  test('the master switch releases every socket, so it can be turned back on', () async {
+  peerTest('the master switch releases every socket, so it can be turned back on', () async {
     final op = await sharedOperation();
     await deviceA.service.groups.groupWith('device-b', name: 'Phone');
     await deviceB.service.groups.groupWith('device-a', name: 'Laptop');
@@ -1499,7 +1507,7 @@ void main() {
     expect(deviceA.service.error, isNull);
   });
 
-  test('closing the operation keeps the pair connected', () async {
+  peerTest('closing the operation keeps the pair connected', () async {
     // What setOpenOperation(null) means now: the durable sync idles, the
     // session — and everything ephemeral riding it — survives. The operator
     // backing out to the home screen must not drop their phone's GPS.
