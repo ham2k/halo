@@ -114,6 +114,7 @@ extension _EditorAnnotations on StationPanel {
         'fieldType': 'select',
         'key': antennaRotatorConfigKey,
         'label': st.antennaRotator,
+        'arrowsOpen': true,
         'description': st.antennaRotatorDescription,
         'visibleWhen': visible,
         'options': [
@@ -390,6 +391,7 @@ extension _EditorAnnotations on StationPanel {
               'fieldType': 'select',
               'key': switchAntennaNodeConfigKey(port.key),
               'label': st.switchPortAntenna,
+              'arrowsOpen': true,
               'flex': 3,
               'options': _feedOptions(st, feeds, switchAntennaNodeConfigKey(port.key), wired: wired),
             },
@@ -411,6 +413,7 @@ extension _EditorAnnotations on StationPanel {
           'fieldType': 'select',
           'key': switchPortFeedsConfigKey(port.key),
           'label': st.switchRadioPortLabel(port: port.label),
+          'arrowsOpen': true,
           'options': [
             {'value': '', 'label': st.switchPortFeedsNone},
             for (final jack in _withWired(_cat.radioJacks, wired[switchPortFeedsConfigKey(port.key)])) {'value': jack.value, 'label': jack.label},
@@ -465,6 +468,7 @@ extension _EditorAnnotations on StationPanel {
           'fieldType': 'select',
           'key': switchAntennaNodeConfigKey(jack),
           'label': jack,
+          'arrowsOpen': true,
           'options': _feedOptions(st, feeds, switchAntennaNodeConfigKey(jack), wired: wired),
         },
     ];

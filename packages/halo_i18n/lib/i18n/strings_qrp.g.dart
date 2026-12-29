@@ -4200,6 +4200,10 @@ class _Translations$settings$station$qrp extends Translations$settings$station$e
 	@override String get addNewEquipment => 'add new…';
 	@override String get newEquipmentFailed => 'the equipment could not be added.';
 	@override String get switchPortAntenna => 'connected to';
+	@override String wiringMoveTitle({required Object name}) => 'move ${name}?';
+	@override String wiringMoveMessage({required Object name, required Object place}) => '${name} is already connected to ${place}. moving it here disconnects it there.';
+	@override String rotatorMoveMessage({required Object name, required Object rotator}) => '${name} is already turned by ${rotator}. moving it here takes it off that rotator.';
+	@override String get wiringMove => 'move';
 	@override String get switchPortInhibitedHint => 'transmit inhibited';
 	@override String switchPortReading({required Object port, required Object antenna}) => '${port}: ${antenna}';
 	@override String get rotatorAxes => 'axes';
@@ -9850,6 +9854,10 @@ extension on TranslationsQrp {
 			'settings.station.addNewEquipment' => 'add new…',
 			'settings.station.newEquipmentFailed' => 'the equipment could not be added.',
 			'settings.station.switchPortAntenna' => 'connected to',
+			'settings.station.wiringMoveTitle' => ({required Object name}) => 'move ${name}?',
+			'settings.station.wiringMoveMessage' => ({required Object name, required Object place}) => '${name} is already connected to ${place}. moving it here disconnects it there.',
+			'settings.station.rotatorMoveMessage' => ({required Object name, required Object rotator}) => '${name} is already turned by ${rotator}. moving it here takes it off that rotator.',
+			'settings.station.wiringMove' => 'move',
 			'settings.station.switchPortInhibitedHint' => 'transmit inhibited',
 			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
 			'settings.station.rotatorAxes' => 'axes',
@@ -9976,12 +9984,12 @@ extension on TranslationsQrp {
 			'settings.station.configUnreadable' => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.',
 			'settings.station.serialUnavailableHere' => 'serial ports aren\'t available on iphone or ipad. connect this radio over bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'this radio\'s connection isn\'t available on this device.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.autoConnectHeld' => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.',
 			'settings.offlineData.title' => 'offline data',
 			'settings.offlineData.noFiles' => 'no data files',
 			'settings.offlineData.noFilesDescription' => 'enable activity or lookup extensions to download their offline data here.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.refresh' => 'refresh',
 			'settings.offlineData.refreshing' => 'refreshing…',
 			'settings.offlineData.updateAll' => 'update all',
@@ -10490,12 +10498,12 @@ extension on TranslationsQrp {
 			'extensionService.testFailed' => ({required Object error}) => 'test failed: ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => 'connected as ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'invalid field configuration',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.invalidValue' => 'invalid value',
 			'extensionService.validationError' => ({required Object error}) => 'validation error: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'action failed: ${error}',
 			'extensionService.commandFailed' => 'the command failed to run',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install',
@@ -11004,6 +11012,8 @@ extension on TranslationsQrp {
 			'wrapped.support.become' => ({required Object year}) => 'become a ${year} supporter',
 			'wrapped.support.contributeMore' => 'contribute more',
 			'wrapped.notice.title' => 'it\'s time to reflect',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
 			'wrapped.notice.go' => 'let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} wrapped',

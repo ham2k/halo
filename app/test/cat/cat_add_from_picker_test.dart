@@ -181,7 +181,8 @@ void main() {
     await showPanel(tester);
     if (find.text(node.name).evaluate().isEmpty) {
       await openStationInventory(tester);
-      await tester.tap(find.text(t.settings.station.sectionStationControl(count: 1)));
+      final rotators = services.cat.nodes.where((n) => services.cat.typeFor(n)?.category == kCategoryRotator);
+      await tester.tap(find.text(t.settings.station.sectionStationControl(count: rotators.length)));
       await settle(tester);
     }
     await tester.tap(find.text(node.name));
@@ -210,6 +211,33 @@ void main() {
     await tester.tap(find.text(t.common.done).last);
     await settle(tester);
     expect(services.cat.antennasTurnedBy(rotator.uuid), [antenna.uuid]);
+  });
+
+  // The trap: a list left on the antenna refused, which the next one switched on stores with it.
+  testWidgets("an antenna another rotator turns, refused, is switched off again in the open list", (tester) async {
+    final st = t.settings.station;
+    final beam = await services.cat.addNode(typeKey: 'antenna-none', name: 'Beam');
+    final mast = await services.cat.addNode(typeKey: 'rotctld-tcp', name: 'Mast', config: const {'host': '10.0.0.5', 'port': 4533});
+    await services.cat.updateNode(
+      mast.copyWith(
+        config: {
+          ...mast.config,
+          rotatorAntennasConfigKey: [beam.uuid],
+        },
+      ),
+    );
+    final rotator = await editRotator(tester);
+    await tester.tap(find.text(st.rotatorAntennas).last);
+    await settle(tester);
+    Finder row() => find.ancestor(of: find.text('Beam').last, matching: find.byType(SwitchListTile));
+    await tester.tap(row());
+    await settle(tester);
+    expect(find.text(st.rotatorMoveMessage(name: 'Beam', rotator: 'Mast')), findsOneWidget);
+    await tester.tap(find.text(t.common.cancel).last);
+    await settle(tester);
+    expect(tester.widget<SwitchListTile>(row()).value, isFalse);
+    expect(services.cat.antennasTurnedBy(rotator.uuid), isEmpty);
+    expect(services.cat.antennasTurnedBy(mast.uuid), [beam.uuid]);
   });
 
   testWidgets("dismissing the antenna's editor from a rotator's Add New removes the antenna and leaves the rotator's antennas alone", (tester) async {

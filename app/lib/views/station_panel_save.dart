@@ -19,6 +19,9 @@ extension _EditorSaves on StationPanel {
   /// one the next connect tries. Done checks them all and says which one fails. The entry's tags
   /// are the stored ones, never the form's copy (station-model.md § 8.2).
   ///
+  /// [picked] are the wiring fields picked since the last save that stored: a pick is written even
+  /// where the form reads as it did, since it moves what it names ([CatService.updateNode]).
+  ///
   /// The link changed when the pairing did, or a field of its transport differs from [previous]:
   /// the form against itself, never against the node, whose secrets live in the keychain and
   /// whose unstored keys read as the form's seeds. A rename is never a reconnect.
@@ -29,6 +32,7 @@ extension _EditorSaves on StationPanel {
     Map<String, dynamic> state,
     Map<String, dynamic> previous,
     List<String> fieldKeys,
+    Set<String> picked,
   ) async {
     const refused = (stored: false, relink: false);
     final before = _cat.nodeFor(uuid);
@@ -49,7 +53,7 @@ extension _EditorSaves on StationPanel {
       config: {...config, equipmentTagsConfigKey: ?before.config[equipmentTagsConfigKey]},
     );
     final unchanged = edited.typeKey == before.typeKey && edited.name == before.name && equal.equals(edited.config, before.config);
-    if (!unchanged && !{...previous.keys, ...state.keys}.every(same)) await _cat.updateNode(edited);
+    if (picked.isNotEmpty || (!unchanged && !{...previous.keys, ...state.keys}.every(same))) await _cat.updateNode(edited, picked: picked);
     return (stored: true, relink: relink);
   }
 

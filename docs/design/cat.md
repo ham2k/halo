@@ -3933,6 +3933,22 @@ Antenna…") is wired, never picked, unlike one from the Add dialog: picked,
 routing would throw the switch onto an antenna the operator was only
 describing.
 
+**A pick that is connected elsewhere is a move, asked about first.** One cable
+goes to one place, so picking an antenna, a switch's or an amplifier's radio
+port, or a radio's jack that is on something else already asks, naming both
+(`edgesTakenBy`, `station_panel_wiring.dart`). Move takes it off the other end
+in the same save; Cancel puts the picker back. What the field itself held is
+replaced without asking, since the picker showed it. An antenna stored on two
+ports, by a splitter set up before this, stays on both until one of them is
+edited: a save moves only what changed or was picked, though it writes every
+field. A pick is told to the save (`updateNode`'s `picked`), since picking what a
+port already has moves it off the other one and leaves the form as it was. A
+device added from inside another's editor can take that editor's wiring too, a
+pick there not saved yet included, so the fields it took are emptied there, or
+the next save would take them back. Arrow keys on these pickers open the menu
+rather than step through it, so an antenna that asks is not in the way of the
+ones past it.
+
 **An amplifier is read through, never set.** An amplifier with antenna ports of
 its own (an SPE Expert) is in the wiring as `<amp>/switch:amp`: its antenna
 ports are inputs, fed by antennas or a switch's radio port, and its radio
@@ -3959,7 +3975,8 @@ since the guide gives no count for it; two inputs on each.
 **A rotator turns antennas.** A rotator's editor lists the antennas it turns,
 under Wiring, kept in the station blob's `rotations` (antenna to rotator) and
 taken out of the rotator's config on save, as the Wiring fields are. One mast
-turns once: an antenna listed on a second rotator leaves the first. The same
+turns once: an antenna listed on a second rotator leaves the first, asked about
+first as a wiring move is. The same
 pair is edited from the antenna's end too: a dipole's or a beam's editor has a
 Rotator field under Wiring (the types that point somewhere; a vertical's has
 none), which writes the same `rotations` entry. A set's

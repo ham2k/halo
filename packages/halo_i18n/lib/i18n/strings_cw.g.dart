@@ -4200,6 +4200,10 @@ class _Translations$settings$station$cw extends Translations$settings$station$en
 	@override String get addNewEquipment => '·— —·· —·· / —· · ·—— …';
 	@override String get newEquipmentFailed => '— ···· · / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—';
 	@override String get switchPortAntenna => '—·—· ——— —· —· · —·—· — · —·· / — ———';
+	@override String wiringMoveTitle({required Object name}) => '—— ——— ···— · / ${name} ··——··';
+	@override String wiringMoveMessage({required Object name, required Object place}) => '${name} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / —·—· ——— —· —· · —·—· — · —·· / — ——— / ${place} ·—·—·— / —— ——— ···— ·· —· ——· / ·· — / ···· · ·—· · / —·· ·· ··· —·—· ——— —· —· · —·—· — ··· / ·· — / — ···· · ·—· · ·—·—·—';
+	@override String rotatorMoveMessage({required Object name, required Object rotator}) => '${name} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / — ··— ·—· —· · —·· / —··· —·—— / ${rotator} ·—·—·— / —— ——— ···— ·· —· ——· / ·· — / ···· · ·—· · / — ·— —·— · ··· / ·· — / ——— ··—· ··—· / — ···· ·— — / ·—· ——— — ·— — ——— ·—· ·—·—·—';
+	@override String get wiringMove => '—— ——— ···— ·';
 	@override String get switchPortInhibitedHint => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··';
 	@override String switchPortReading({required Object port, required Object antenna}) => '${port} ———··· / ${antenna}';
 	@override String get rotatorAxes => '·— —··— · ···';
@@ -9850,6 +9854,10 @@ extension on TranslationsCw {
 			'settings.station.addNewEquipment' => '·— —·· —·· / —· · ·—— …',
 			'settings.station.newEquipmentFailed' => '— ···· · / · ——·— ··— ·· ·——· —— · —· — / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·— —·· —·· · —·· ·—·—·—',
 			'settings.station.switchPortAntenna' => '—·—· ——— —· —· · —·—· — · —·· / — ———',
+			'settings.station.wiringMoveTitle' => ({required Object name}) => '—— ——— ···— · / ${name} ··——··',
+			'settings.station.wiringMoveMessage' => ({required Object name, required Object place}) => '${name} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / —·—· ——— —· —· · —·—· — · —·· / — ——— / ${place} ·—·—·— / —— ——— ···— ·· —· ——· / ·· — / ···· · ·—· · / —·· ·· ··· —·—· ——— —· —· · —·—· — ··· / ·· — / — ···· · ·—· · ·—·—·—',
+			'settings.station.rotatorMoveMessage' => ({required Object name, required Object rotator}) => '${name} / ·· ··· / ·— ·—·· ·—· · ·— —·· —·—— / — ··— ·—· —· · —·· / —··· —·—— / ${rotator} ·—·—·— / —— ——— ···— ·· —· ——· / ·· — / ···· · ·—· · / — ·— —·— · ··· / ·· — / ——— ··—· ··—· / — ···· ·— — / ·—· ——— — ·— — ——— ·—· ·—·—·—',
+			'settings.station.wiringMove' => '—— ——— ···— ·',
 			'settings.station.switchPortInhibitedHint' => '— ·—· ·— —· ··· —— ·· — / ·· —· ···· ·· —··· ·· — · —··',
 			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port} ———··· / ${antenna}',
 			'settings.station.rotatorAxes' => '·— —··— · ···',
@@ -9976,12 +9984,12 @@ extension on TranslationsCw {
 			'settings.station.configUnreadable' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / ··· ·— ···— · —·· / ··· · — — ·· —· ——· ··· / —·—· ——— ··— ·—·· —·· / —· ——— — / —··· · / ·—· · ·— —·· ·—·—·— / ——— ·——· · —· / ·· — ··· / ··· · — — ·· —· ——· ··· / ·— —· —·· / · —· — · ·—· / — ···· · —— / ·— ——· ·— ·· —· ——··—— / ——— ·—· / ·—· · —— ——— ···— · / ·· — / ·— —· —·· / ·— —·· —·· / ·· — / —··· ·— —·—· —·— ·—·—·—',
 			'settings.station.serialUnavailableHere' => '··· · ·—· ·· ·— ·—·· / ·——· ——— ·—· — ··· / ·— ·—· · —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / ·· ·——· ···· ——— —· · / ——— ·—· / ·· ·——· ·— —·· ·—·—·— / —·—· ——— —· —· · —·—· — / — ···· ·· ··· / ·—· ·— —·· ·· ——— / ——— ···— · ·—· / —··· ·—·· ··— · — ——— ——— — ···· / ——— ·—· / — ···· · / —· · — ·—— ——— ·—· —·— ·—·—·—',
 			'settings.station.transportUnavailableHere' => '— ···· ·· ··· / ·—· ·— —·· ·· ——— ·————· ··· / —·—· ——— —· —· · —·—· — ·· ——— —· / ·· ··· —· ·————· — / ·— ···— ·— ·· ·—·· ·— —··· ·—·· · / ——— —· / — ···· ·· ··· / —·· · ···— ·· —·—· · ·—·—·—',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.autoConnectHeld' => '— ···· ·· ··· / ·— ·——· ·——· / ··· — ——— ·——· ·——· · —·· / ·—· · ··· ·——· ——— —· —·· ·· —· ——· / — ···· · / ·—·· ·— ··· — / — ·· —— · / ·· — / —·—· ——— —· —· · —·—· — · —·· / — ——— / — ···· ·· ··· / ·—· ·— —·· ·· ——— ——··—— / ··· ——— / ·· — / —·· ·· —·· / —· ——— — / —·—· ——— —· —· · —·—· — / ——— —· / ·· — ··· / ——— ·—— —· / — ···· ·· ··· / — ·· —— · ·—·—·— / ·——· ·—· · ··· ··· / —·—· ——— —· —· · —·—· — / — ——— / — ·—· —·—— / ·— ——· ·— ·· —· ·—·—·—',
 			'settings.offlineData.title' => '——— ··—· ··—· ·—·· ·· —· · / —·· ·— — ·—',
 			'settings.offlineData.noFiles' => '—· ——— / —·· ·— — ·— / ··—· ·· ·—·· · ···',
 			'settings.offlineData.noFilesDescription' => '· —· ·— —··· ·—·· · / ·— —·—· — ·· ···— ·· — —·—— / ——— ·—· / ·—·· ——— ——— —·— ··— ·——· / · —··— — · —· ··· ·· ——— —· ··· / — ——— / —·· ——— ·—— —· ·—·· ——— ·— —·· / — ···· · ·· ·—· / ——— ··—· ··—· ·—·· ·· —· · / —·· ·— — ·— / ···· · ·—· · ·—·—·—',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.refresh' => '·—· · ··—· ·—· · ··· ····',
 			'settings.offlineData.refreshing' => '·—· · ··—· ·—· · ··· ···· ·· —· ——· …',
 			'settings.offlineData.updateAll' => '··— ·——· —·· ·— — · / ·— ·—·· ·—··',
@@ -10490,12 +10498,12 @@ extension on TranslationsCw {
 			'extensionService.testFailed' => ({required Object error}) => '— · ··· — / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => '—·—· ——— —· —· · —·—· — · —·· / ·— ··· / ${identity}',
 			'extensionService.invalidFieldConfiguration' => '·· —· ···— ·— ·—·· ·· —·· / ··—· ·· · ·—·· —·· / —·—· ——— —· ··—· ·· ——· ··— ·—· ·— — ·· ——— —·',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.invalidValue' => '·· —· ···— ·— ·—·· ·· —·· / ···— ·— ·—·· ··— ·',
 			'extensionService.validationError' => ({required Object error}) => '···— ·— ·—·· ·· —·· ·— — ·· ——— —· / · ·—· ·—· ——— ·—· ———··· / ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => '·— —·—· — ·· ——— —· / ··—· ·— ·· ·—·· · —·· ———··· / ${error}',
 			'extensionService.commandFailed' => '— ···· · / —·—· ——— —— —— ·— —· —·· / ··—· ·— ·· ·—·· · —·· / — ——— / ·—· ··— —·',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ···· ·— —· ——· · / ··· · — — ·· —· ——· ··· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ——— —· — ·—· ——— ·—·· / — ···· · / ·—· ·— —·· ·· ——— ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} / —·—· ·— —· ’ — / —·—· ···· ·— —· ——· · / — ···· · / —·—· ——— —· — ·— —·—· — / —·—— ——— ··— / ·— ·—· · / ·—·· ——— ——· ——· ·· —· ——· ———··· / ·· — / —·· ·· —·· —· ’ — / ·— ··· —·— / — ——— / ·— — / ·· —· ··· — ·— ·—·· ·—··',
@@ -11004,6 +11012,8 @@ extension on TranslationsCw {
 			'wrapped.support.become' => ({required Object year}) => '—··· · —·—· ——— —— · / ·— / ${year} / ··· ··— ·——· ·——· ——— ·—· — · ·—·',
 			'wrapped.support.contributeMore' => '—·—· ——— —· — ·—· ·· —··· ··— — · / —— ——— ·—· ·',
 			'wrapped.notice.title' => '·· — ·————· ··· / — ·· —— · / — ——— / ·—· · ··—· ·—·· · —·—· —',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.text' => ({required Object year}) => '——— —· / —·—— ——— ··— ·—· / ${year}',
 			'wrapped.notice.go' => '·—·· · — ·————· ··· / ——· ——— —·—·——',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} / ·—— ·—· ·— ·——· ·——· · —··',

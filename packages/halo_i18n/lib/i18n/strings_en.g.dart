@@ -9585,6 +9585,18 @@ class Translations$settings$station$en {
 	/// en: 'Connected to'
 	String get switchPortAntenna => 'Connected to';
 
+	/// en: 'Move $name?'
+	String wiringMoveTitle({required Object name}) => 'Move ${name}?';
+
+	/// en: '$name is already connected to $place. Moving it here disconnects it there.'
+	String wiringMoveMessage({required Object name, required Object place}) => '${name} is already connected to ${place}. Moving it here disconnects it there.';
+
+	/// en: '$name is already turned by $rotator. Moving it here takes it off that rotator.'
+	String rotatorMoveMessage({required Object name, required Object rotator}) => '${name} is already turned by ${rotator}. Moving it here takes it off that rotator.';
+
+	/// en: 'Move'
+	String get wiringMove => 'Move';
+
 	/// en: 'transmit inhibited'
 	String get switchPortInhibitedHint => 'transmit inhibited';
 
@@ -18089,6 +18101,10 @@ extension on Translations {
 			'settings.station.addNewEquipment' => 'Add New…',
 			'settings.station.newEquipmentFailed' => 'The equipment could not be added.',
 			'settings.station.switchPortAntenna' => 'Connected to',
+			'settings.station.wiringMoveTitle' => ({required Object name}) => 'Move ${name}?',
+			'settings.station.wiringMoveMessage' => ({required Object name, required Object place}) => '${name} is already connected to ${place}. Moving it here disconnects it there.',
+			'settings.station.rotatorMoveMessage' => ({required Object name, required Object rotator}) => '${name} is already turned by ${rotator}. Moving it here takes it off that rotator.',
+			'settings.station.wiringMove' => 'Move',
 			'settings.station.switchPortInhibitedHint' => 'transmit inhibited',
 			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
 			'settings.station.rotatorAxes' => 'Axes',
@@ -18215,12 +18231,12 @@ extension on Translations {
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
 			'settings.station.serialUnavailableHere' => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.',
 			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.autoConnectHeld' => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
 			'settings.offlineData.title' => 'Offline Data',
 			'settings.offlineData.noFiles' => 'No data files',
 			'settings.offlineData.noFilesDescription' => 'Enable activity or lookup extensions to download their offline data here.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.refresh' => 'Refresh',
 			'settings.offlineData.refreshing' => 'Refreshing…',
 			'settings.offlineData.updateAll' => 'Update All',
@@ -18729,12 +18745,12 @@ extension on Translations {
 			'extensionService.testFailed' => ({required Object error}) => 'Test failed: ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => 'Connected as ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'Invalid field configuration',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.invalidValue' => 'Invalid value',
 			'extensionService.validationError' => ({required Object error}) => 'Validation error: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'Action failed: ${error}',
 			'extensionService.commandFailed' => 'The command failed to run',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} can’t change settings: it didn’t ask to at install',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} can’t control the radio: it didn’t ask to at install',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} can’t change the contact you are logging: it didn’t ask to at install',
@@ -19243,6 +19259,8 @@ extension on Translations {
 			'wrapped.support.become' => ({required Object year}) => 'Become a ${year} Supporter',
 			'wrapped.support.contributeMore' => 'Contribute more',
 			'wrapped.notice.title' => 'It\'s time to reflect',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
 			'wrapped.notice.go' => 'Let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} Wrapped',

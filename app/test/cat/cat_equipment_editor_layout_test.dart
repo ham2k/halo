@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 import 'package:ham2k_logger/main.dart';
-import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show switchAntennaNodeConfigKey, switchPortNameConfigKey;
+import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show AntennaGeniusDriver, switchAntennaNodeConfigKey, switchPortNameConfigKey;
+import 'package:ham2k_logger/services/cat/antenna_graph.dart' show WiringEdge;
 import 'package:ham2k_logger/services/cat/capability.dart';
 import 'package:ham2k_logger/services/cat/cat_service.dart' show CatAntennas;
 import 'package:ham2k_logger/services/cat/drivers/everyware_server.dart';
@@ -120,10 +121,11 @@ void main() {
     final node = await services.cat.addNode(typeKey: typeKey, name: name, config: config);
     await showPanel(tester);
     if (find.text(name).evaluate().isEmpty) {
-      // A switch, or a server and any device it already made: every node here is station control,
+      // A switch, or a server and any device it already made: every node here but an antenna is station control,
       // listed in the inventory's pane.
       await openStationInventory(tester);
-      await tester.tap(find.text(t.settings.station.sectionStationControl(count: services.cat.nodes.length)));
+      final control = services.cat.nodes.where((node) => services.cat.typeFor(node)?.category != kCategoryAntenna);
+      await tester.tap(find.text(t.settings.station.sectionStationControl(count: control.length)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }
@@ -229,6 +231,179 @@ void main() {
       expect(services.cat.wiringFormValues(switcher), {switchAntennaNodeConfigKey('1'): added});
     });
   }
+
+  group('an antenna already on another port', () {
+    final st = t.settings.station;
+
+    /// A switch with the Yagi on port 1, its editor open, and the Yagi just picked for port 2.
+    Future<(EquipmentNode, String)> pickedTwice(WidgetTester tester) async {
+      final yagi = (await services.cat.addNode(typeKey: 'antenna-none', name: 'Yagi')).uuid;
+      final node = await editSaved(tester, 'sierra-coax-serial', 'Coax relay', {switchAntennaNodeConfigKey('1'): yagi});
+      await tester.tap(find.text(st.switchPortAntenna).at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yagi').last);
+      await tester.pumpAndSettle();
+      expect(find.text(st.wiringMoveTitle(name: 'Yagi')), findsOneWidget);
+      expect(
+        find.text(
+          st.wiringMoveMessage(
+            name: 'Yagi',
+            place: 'Coax relay · ${st.switchPortNumber(port: '1')}',
+          ),
+        ),
+        findsOneWidget,
+      );
+      return (node, yagi);
+    }
+
+    List<Object?> ports(WidgetTester tester) => [
+      for (final picker in tester.widgetList<DropdownButton<dynamic>>(find.byType(DropdownButton<dynamic>)))
+        if (picker.items!.any((item) => '${item.value}'.startsWith('addNew:${switchAntennaNodeConfigKey('')}'))) picker.value,
+    ];
+    Map<String, String> wired(EquipmentNode node) => services.cat.wiringFormValues(services.cat.nodeFor(node.uuid)!);
+
+    testWidgets('moves once the operator says so, and its old port reads None', (tester) async {
+      final (node, yagi) = await pickedTwice(tester);
+      expect(wired(node), {switchAntennaNodeConfigKey('1'): yagi}, reason: 'nothing stored while it asks');
+      await tester.tap(find.text(st.wiringMove));
+      await tester.pumpAndSettle();
+      expect(ports(tester).take(2), ['', yagi]);
+      expect(wired(node), {switchAntennaNodeConfigKey('2'): yagi});
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+      expect(wired(node), {switchAntennaNodeConfigKey('2'): yagi}, reason: 'Done saves the whole form again');
+    });
+
+    // The trap: a picker left on the refused antenna, which Done then stores.
+    testWidgets('stays where it was on Cancel', (tester) async {
+      final (node, yagi) = await pickedTwice(tester);
+      await tester.tap(find.text(t.common.cancel).last);
+      await tester.pumpAndSettle();
+      expect(ports(tester).take(2), [yagi, anyOf(isNull, '')], reason: 'the picker goes back');
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+      expect(wired(node), {switchAntennaNodeConfigKey('1'): yagi});
+    });
+
+    // The trap: the form reads as it did, so nothing is written, and the answer to the question
+    // changes nothing.
+    testWidgets('leaves the other device when the port that has it is picked again', (tester) async {
+      final yagi = (await services.cat.addNode(typeKey: 'antenna-none', name: 'Yagi')).uuid;
+      final other = await services.cat.addNode(typeKey: 'sierra-coax-serial', name: 'Attic relay', config: {switchAntennaNodeConfigKey('2'): yagi});
+      final node = await editSaved(tester, 'sierra-coax-serial', 'Coax relay', const {});
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+      // On both, as wiring stored before anything asked can be: put in as a removal puts wiring back.
+      final edges = services.cat.wiringNow.edges;
+      final shared = WiringEdge(port: CapabilityAddress.input(node.uuid, kCapabilitySwitch, edges.single.port.key!, '1'), fedBy: edges.single.fedBy);
+      final spare = await services.cat.addNode(typeKey: 'antenna-none', name: 'Spare');
+      await services.cat.removeAdded(spare.uuid, (edges: [...edges, shared], rotations: const {}));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Coax relay').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.switchPortAntenna).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yagi').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.wiringMove));
+      await tester.pumpAndSettle();
+      expect(wired(node), {switchAntennaNodeConfigKey('1'): yagi});
+      expect(wired(other), isEmpty);
+    });
+
+    // The trap: the editor behind still shows the antenna, and its next save takes it back.
+    testWidgets('moved by the editor of a switch added from this one, leaves this one too', (tester) async {
+      final yagi = (await services.cat.addNode(typeKey: 'antenna-none', name: 'Yagi')).uuid;
+      final node = await editSaved(tester, 'sierra-coax-serial', 'Coax relay', {switchAntennaNodeConfigKey('1'): yagi});
+      await tester.tap(find.text(st.switchPortAntenna).at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.addNewEquipment).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'CX-1');
+      await tester.pump();
+      await tester.tap(find.text(st.models.sierraCoax).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.switchPortAntenna).hitTestable().first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yagi').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(st.wiringMove));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.common.save).last);
+      await tester.pumpAndSettle();
+      final second = services.cat.nodes.singleWhere((n) => n.typeKey == 'sierra-coax-serial' && n.uuid != node.uuid);
+      expect(ports(tester).first, '');
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+      expect(wired(second), containsPair(switchAntennaNodeConfigKey('1'), yagi));
+      expect(wired(node), isNot(contains(switchAntennaNodeConfigKey('1'))));
+      expect(wired(node)[switchAntennaNodeConfigKey('2')], startsWith(second.uuid));
+    });
+  });
+
+  group("wiring done in the editor of a device added from another's", () {
+    final st = t.settings.station;
+
+    /// The port picker labelled [label], [index] of those in the editor on top.
+    Future<void> choose(WidgetTester tester, String label, String option, {int index = 0}) async {
+      await tester.tap(find.text(label).hitTestable().at(index));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> addFrom(WidgetTester tester, String label, String query, String model, {int index = 0}) async {
+      await choose(tester, label, st.addNewEquipment, index: index);
+      await tester.enterText(find.byType(TextField).last, query);
+      await tester.pump();
+      await tester.tap(find.text(model).last);
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, String> wired(String uuid) => services.cat.wiringFormValues(services.cat.nodeFor(uuid)!);
+
+    // The trap: the first port, which the list only guesses, over the one the operator connected.
+    testWidgets('is kept where it connected the port it was added for', (tester) async {
+      final a = await services.cat.addNode(typeKey: 'rigctld-tcp', name: 'Radio A', config: const {'host': '10.0.0.7', 'port': 4532});
+      final b = await editSaved(tester, 'rigctld-tcp', 'Radio B', const {'host': '10.0.0.8', 'port': 4532});
+      // No radio in use, or the switch wired to it is connected.
+      await services.cat.setRadio1(null);
+      await addFrom(tester, radioSingleJack, 'Genius', st.models.antennaGenius);
+      final genius = services.cat.nodes.singleWhere((n) => n.typeKey == 'antenna-genius-tcp');
+      await tester.enterText(find.widgetWithText(TextField, st.host).last, '10.0.0.9');
+      final outputs = const AntennaGeniusDriver().devicePorts(genius.config);
+      await choose(tester, st.switchRadioPortLabel(port: outputs[0].label), 'Radio A · $radioSingleJack');
+      await choose(tester, st.switchRadioPortLabel(port: outputs[1].label), 'Radio B · $radioSingleJack');
+      await tester.tap(find.text(t.common.save).last);
+      await tester.pumpAndSettle();
+      expect(find.text(st.wiringMove), findsNothing, reason: 'nothing left to ask');
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+      expect(CapabilityAddress.parse(wired(a.uuid).values.single)?.port, outputs[0].key);
+      expect(CapabilityAddress.parse(wired(b.uuid).values.single)?.port, outputs[1].key);
+    });
+
+    // The trap: a pick the outer editor could not save yet, which only its form knows of, taking
+    // the antenna back once it can.
+    testWidgets('stands over an earlier pick not saved yet', (tester) async {
+      final yagi = (await services.cat.addNode(typeKey: 'antenna-none', name: 'Yagi')).uuid;
+      final outer = await editSaved(tester, 'antenna-genius-tcp', 'Genius', const {'host': '10.0.0.9'});
+      await tester.enterText(find.widgetWithText(TextField, st.port).last, '');
+      await choose(tester, st.switchPortAntenna, 'Yagi');
+      expect(wired(outer.uuid), isEmpty, reason: 'sanity: no port, so nothing is saved');
+      await addFrom(tester, st.switchPortAntenna, 'CX-1', st.models.sierraCoax, index: 1);
+      await choose(tester, st.switchPortAntenna, 'Yagi');
+      await tester.tap(find.text(t.common.save).last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, st.port).last, '9007');
+      await tester.tap(find.text(t.common.done));
+      await tester.pumpAndSettle();
+      final relay = services.cat.nodes.singleWhere((n) => n.typeKey == 'sierra-coax-serial');
+      expect(wired(relay.uuid), containsPair(switchAntennaNodeConfigKey('1'), yagi));
+      expect(wired(outer.uuid).keys, [switchAntennaNodeConfigKey('2')]);
+    });
+  });
 
   // A port is fed by a port: the new switch's own id there reads as wired to nothing a route can
   // throw, and the next save clears it. The port's field sits in a row, among its members.

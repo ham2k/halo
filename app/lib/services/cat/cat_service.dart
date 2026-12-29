@@ -978,13 +978,13 @@ class CatService extends ChangeNotifier
       addNode(typeKey: found.typeKey, name: found.name, config: found.config, via: 'discovery', designate: designate);
 
   @override
-  Future<void> updateNode(EquipmentNode edited) async {
+  Future<void> updateNode(EquipmentNode edited, {Set<String> picked = const {}}) async {
     if (!_nodes.containsKey(edited.uuid)) return;
     // The edges an edit makes are live only once the edit is saved: one the keychain refuses
     // leaves the wiring as it was, as it leaves the node.
     final wiring = _wiringSnapshot();
     try {
-      await _updateNode(_takeWiring(edited));
+      await _updateNode(_takeWiring(edited, picked: picked));
     } catch (_) {
       _restoreWiring(wiring);
       rethrow;

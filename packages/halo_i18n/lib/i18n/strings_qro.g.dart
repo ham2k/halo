@@ -4200,6 +4200,10 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get addNewEquipment => 'ADD NEW…';
 	@override String get newEquipmentFailed => 'THE EQUIPMENT COULD NOT BE ADDED.';
 	@override String get switchPortAntenna => 'CONNECTED TO';
+	@override String wiringMoveTitle({required Object name}) => 'MOVE ${name}?';
+	@override String wiringMoveMessage({required Object name, required Object place}) => '${name} IS ALREADY CONNECTED TO ${place}. MOVING IT HERE DISCONNECTS IT THERE.';
+	@override String rotatorMoveMessage({required Object name, required Object rotator}) => '${name} IS ALREADY TURNED BY ${rotator}. MOVING IT HERE TAKES IT OFF THAT ROTATOR.';
+	@override String get wiringMove => 'MOVE';
 	@override String get switchPortInhibitedHint => 'TRANSMIT INHIBITED';
 	@override String switchPortReading({required Object port, required Object antenna}) => '${port}: ${antenna}';
 	@override String get rotatorAxes => 'AXES';
@@ -9850,6 +9854,10 @@ extension on TranslationsQro {
 			'settings.station.addNewEquipment' => 'ADD NEW…',
 			'settings.station.newEquipmentFailed' => 'THE EQUIPMENT COULD NOT BE ADDED.',
 			'settings.station.switchPortAntenna' => 'CONNECTED TO',
+			'settings.station.wiringMoveTitle' => ({required Object name}) => 'MOVE ${name}?',
+			'settings.station.wiringMoveMessage' => ({required Object name, required Object place}) => '${name} IS ALREADY CONNECTED TO ${place}. MOVING IT HERE DISCONNECTS IT THERE.',
+			'settings.station.rotatorMoveMessage' => ({required Object name, required Object rotator}) => '${name} IS ALREADY TURNED BY ${rotator}. MOVING IT HERE TAKES IT OFF THAT ROTATOR.',
+			'settings.station.wiringMove' => 'MOVE',
 			'settings.station.switchPortInhibitedHint' => 'TRANSMIT INHIBITED',
 			'settings.station.switchPortReading' => ({required Object port, required Object antenna}) => '${port}: ${antenna}',
 			'settings.station.rotatorAxes' => 'AXES',
@@ -9976,12 +9984,12 @@ extension on TranslationsQro {
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
 			'settings.station.serialUnavailableHere' => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.',
 			'settings.station.transportUnavailableHere' => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.autoConnectHeld' => 'THIS APP STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.',
 			'settings.offlineData.title' => 'OFFLINE DATA',
 			'settings.offlineData.noFiles' => 'NO DATA FILES',
 			'settings.offlineData.noFilesDescription' => 'ENABLE ACTIVITY OR LOOKUP EXTENSIONS TO DOWNLOAD THEIR OFFLINE DATA HERE.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.offlineData.refresh' => 'REFRESH',
 			'settings.offlineData.refreshing' => 'REFRESHING…',
 			'settings.offlineData.updateAll' => 'UPDATE ALL',
@@ -10490,12 +10498,12 @@ extension on TranslationsQro {
 			'extensionService.testFailed' => ({required Object error}) => 'TEST FAILED: ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => 'CONNECTED AS ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'INVALID FIELD CONFIGURATION',
+			_ => null,
+		} ?? switch (path) {
 			'extensionService.invalidValue' => 'INVALID VALUE',
 			'extensionService.validationError' => ({required Object error}) => 'VALIDATION ERROR: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'ACTION FAILED: ${error}',
 			'extensionService.commandFailed' => 'THE COMMAND FAILED TO RUN',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.commandMayNotChangeSettings' => ({required Object name}) => '${name} CAN’T CHANGE SETTINGS: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandMayNotControlRadio' => ({required Object name}) => '${name} CAN’T CONTROL THE RADIO: IT DIDN’T ASK TO AT INSTALL',
 			'extensionService.commandMayNotChangeDraft' => ({required Object name}) => '${name} CAN’T CHANGE THE CONTACT YOU ARE LOGGING: IT DIDN’T ASK TO AT INSTALL',
@@ -11004,6 +11012,8 @@ extension on TranslationsQro {
 			'wrapped.support.become' => ({required Object year}) => 'BECOME A ${year} SUPPORTER',
 			'wrapped.support.contributeMore' => 'CONTRIBUTE MORE',
 			'wrapped.notice.title' => 'IT\'S TIME TO REFLECT',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.notice.text' => ({required Object year}) => 'ON YOUR ${year}',
 			'wrapped.notice.go' => 'LET\'S GO!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} WRAPPED',

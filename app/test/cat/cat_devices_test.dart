@@ -1028,6 +1028,7 @@ void main() {
     // it is picked as, is what keeps its id when it is retyped.
     expect(cat.nodes.map((node) => node.uuid), ['server', 'server/rotator:Tower 1', 'server/switch:Stack%2FDir']);
     expect((await saved())['forwarded'], isNull, reason: 'nothing saved yet');
+    expect(cat.wiringFeedLabel('server/rotator:Tower 1'), 'Tower 1', reason: "its own name, not its server's");
   });
 }
 

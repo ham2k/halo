@@ -742,6 +742,58 @@ void main() {
       expect(changedTo, {'value': 'general'});
     });
 
+    // The trap: a step that commits, where the commit asks something: its Cancel puts the field
+    // back, and the options past that one are never reached.
+    testWidgets('arrow keys open the menu of an arrowsOpen select, which commits only the option picked', (tester) async {
+      final commits = <dynamic>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FormRenderer(
+              formDefinition: const {
+                'elements': [
+                  {
+                    'type': 'field',
+                    'fieldType': 'select',
+                    'key': 'port',
+                    'label': 'Port',
+                    'arrowsOpen': true,
+                    'options': [
+                      {'value': '', 'label': 'None'},
+                      {'value': 'yagi', 'label': 'Yagi'},
+                      {'value': 'loop', 'label': 'Loop'},
+                    ],
+                  },
+                ],
+              },
+              initialState: const {'port': ''},
+              onChange: (key, value, state) async {
+                commits.add(value);
+                return null;
+              },
+              onSubmit: (_) {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      );
+      find
+          .descendant(of: find.byType(DropdownButtonFormField<dynamic>), matching: find.byType(Focus))
+          .evaluate()
+          .map((e) => (e.widget as Focus).focusNode)
+          .firstWhere((node) => node != null)!
+          .requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(commits, isEmpty);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(commits, ['loop']);
+    });
+
     testWidgets('link elements hand their URL to onOpenLink', (tester) async {
       String? openedUrl;
       await tester.pumpWidget(

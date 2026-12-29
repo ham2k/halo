@@ -102,7 +102,7 @@ extension CatAntennas on CatService {
     // Wiring fields stored as a switch's own config are edges, read in here and gone from it.
     for (final node in [..._nodes.values]) {
       if (_inputsOf(node) == null || !node.config.keys.any(_isWiringFormKey)) continue;
-      _nodes[node.uuid] = _takeWiring(node);
+      _nodes[node.uuid] = _takeWiring(node, moves: false);
     }
   }
 
@@ -771,7 +771,16 @@ extension CatAntennas on CatService {
 
   /// [node] with its Wiring fields taken out of its config and into the edges: an edge is no
   /// setting of either end. A field left empty removes its edge.
-  EquipmentNode _takeWiring(EquipmentNode node) => _takeEdges(_takeRotations(node));
+  ///
+  /// With [moves], a field that changed takes what it names from wherever else it is connected, as
+  /// the editor asked first ([edgesTakenBy]); one left as it is takes nothing, so an antenna stored
+  /// on two ports stays on both until one is edited. Without, for settings read in at load, which
+  /// nobody was asked about, both ends are kept.
+  ///
+  /// [picked] are the fields the operator picked: picking what a field already holds is a move too,
+  /// off whatever else it is stored on, which the stored wiring alone reads as nothing changed.
+  EquipmentNode _takeWiring(EquipmentNode node, {bool moves = true, Set<String> picked = const {}}) =>
+      _takeEdges(_takeRotations(node), moves: moves, picked: picked);
 
   /// [node] with a rotator's list of the antennas it turns, or an antenna's rotator, taken out of
   /// its config and into the rotations: each listed antenna is this rotator's from now on, whichever
@@ -796,27 +805,88 @@ extension CatAntennas on CatService {
     return node.copyWith(config: {...node.config}..remove(rotatorAntennasConfigKey));
   }
 
-  EquipmentNode _takeEdges(EquipmentNode node) {
+  /// The edge the Wiring field [key] of the equipment whose ports are at [address] makes holding
+  /// [value]; null for a field left empty, or one that names no port.
+  WiringEdge? _edgeOf(CapabilityAddress address, String key, Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    if (switchAntennaNodePort(key) case final port?) {
+      final fedBy = CapabilityAddress.parse(value) ?? CapabilityAddress.device(value);
+      if (!fedBy.isDevice && fedBy.portIsInput != false) return null;
+      return WiringEdge(port: CapabilityAddress.input(address.device, kCapabilitySwitch, address.key!, port), fedBy: fedBy);
+    }
+    if (switchPortFeedsPort(key) case final port?) {
+      final jack = CapabilityAddress.parse(value);
+      if (jack == null || jack.portIsInput != true || jack.key != radioSwitchKey) return null;
+      return WiringEdge(port: jack, fedBy: CapabilityAddress.output(address.device, kCapabilitySwitch, address.key!, port));
+    }
+    return null;
+  }
+
+  static bool _sharesAnEnd(WiringEdge a, WiringEdge b) => a.port == b.port || a.fedBy == b.fedBy;
+
+  /// The edges that go when the Wiring field [key] of [node] is set to [value]: what else the
+  /// antenna or switch port it names is connected to. What the field itself held is not among
+  /// them. [form] is the editor's values, which stand for [node]'s stored edges: its other fields
+  /// may not be saved yet.
+  List<WiringEdge> edgesTakenBy(EquipmentNode node, String key, Object? value, Map<String, dynamic> form) {
+    final address = _inputsOf(node);
+    final edge = address == null ? null : _edgeOf(address, key, value);
+    if (edge == null) return const [];
+    final stored = wiringFormValues(node);
+    final own = {for (final MapEntry(:key, :value) in stored.entries) ?_edgeOf(address!, key, value)};
+    final fields = {
+      ...stored,
+      for (final entry in form.entries)
+        if (_isWiringFormKey(entry.key)) entry.key: entry.value,
+    }..remove(key);
+    return [
+      for (final other in {..._wiring.where((edge) => !own.contains(edge)), for (final entry in fields.entries) ?_edgeOf(address!, entry.key, entry.value)})
+        if (other != edge && _sharesAnEnd(other, edge)) other,
+    ];
+  }
+
+  /// [node]'s Wiring fields in [form] that make one of [edges].
+  List<String> wiringFieldsOf(EquipmentNode node, List<WiringEdge> edges, Map<String, dynamic> form) {
+    final address = _inputsOf(node);
+    if (address == null) return const [];
+    return [
+      for (final MapEntry(:key, :value) in {...wiringFormValues(node), ...form}.entries)
+        if (_isWiringFormKey(key) && edges.contains(_edgeOf(address, key, value))) key,
+    ];
+  }
+
+  /// The rotators that lose an antenna when [node]'s field [key], a rotator's list of the antennas
+  /// it turns or an antenna's rotator, is set to [value]: each by the antenna it turns now.
+  Map<String, String> rotationsTakenBy(EquipmentNode node, String key, Object? value) => switch (value) {
+    final String rotator when key == antennaRotatorConfigKey && rotator.isNotEmpty => {
+      if (rotatorTurning(node.uuid) case final now? when now != rotator) node.uuid: now,
+    },
+    final List<dynamic> antennas when key == rotatorAntennasConfigKey => {
+      for (final antenna in antennas)
+        if (rotatorTurning('$antenna') case final now? when now != node.uuid) '$antenna': now,
+    },
+    _ => const {},
+  };
+
+  EquipmentNode _takeEdges(EquipmentNode node, {required bool moves, required Set<String> picked}) {
     final address = _inputsOf(node);
     if (address == null || !node.config.keys.any(_isWiringFormKey)) return node;
     for (final MapEntry(:key, :value) in node.config.entries) {
-      final text = value is String ? value : '';
+      if (!_isWiringFormKey(key)) continue;
+      final edge = _edgeOf(address, key, value);
+      if (edge != null && _wiring.contains(edge) && !picked.contains(key)) continue;
       if (switchAntennaNodePort(key) case final port?) {
         final input = CapabilityAddress.input(address.device, kCapabilitySwitch, address.key!, port);
         _wiring.removeWhere((edge) => edge.port == input);
-        final fedBy = text.isEmpty ? null : (CapabilityAddress.parse(text) ?? CapabilityAddress.device(text));
-        if (fedBy != null && (fedBy.isDevice || fedBy.portIsInput == false)) _wiring.add(WiringEdge(port: input, fedBy: fedBy));
       } else if (switchPortFeedsPort(key) case final port?) {
         final output = CapabilityAddress.output(address.device, kCapabilitySwitch, address.key!, port);
         // Only the radio jack it goes to: a switch it feeds is that switch's edge, edited there.
         _wiring.removeWhere((edge) => edge.fedBy == output && edge.port.key == radioSwitchKey);
-        final jack = CapabilityAddress.parse(text);
-        if (jack != null && jack.portIsInput == true && jack.key == radioSwitchKey) {
-          _wiring
-            ..removeWhere((edge) => edge.port == jack)
-            ..add(WiringEdge(port: jack, fedBy: output));
-        }
       }
+      if (edge == null) continue;
+      _wiring
+        ..removeWhere((other) => moves ? _sharesAnEnd(other, edge) : other.port == edge.port)
+        ..add(edge);
     }
     return node.copyWith(config: {...node.config}..removeWhere((key, _) => _isWiringFormKey(key)));
   }
@@ -864,11 +934,23 @@ extension CatAntennas on CatService {
   /// reporting, a jack the radio renamed): its device's name and the port, so the field still
   /// shows what is wired rather than a blank the operator might take for nothing.
   String wiringFeedLabel(String value) {
+    // An Everyware rotator's id reads as an address on its server, whose name is not the rotator's.
+    if (_nodes[value] case final node?) return displayNameFor(node);
     final address = CapabilityAddress.parse(value);
-    final device = _nodes[address?.device ?? value];
-    final name = device == null ? (address?.device ?? value) : displayNameFor(device);
-    return address?.port == null ? name : '$name · ${address!.port}';
+    if (address?.port == null) return wiringDeviceName(address ?? CapabilityAddress.device(value));
+    final node = address!.portIsInput == false ? _nodeWithPorts(address.capability) : null;
+    final outputs = node == null ? const <({String key, String label})>[] : _switchOutputs(node);
+    final port = outputs.firstWhereOrNull((port) => port.key == address.port)?.label ?? address.port;
+    return '${wiringDeviceName(address)} · $port';
   }
+
+  /// The name of the device [address] is on: an Everyware switch's own, not its server's.
+  String wiringDeviceName(CapabilityAddress address) {
+    final node = (address.isDevice ? null : _nodeWithPorts(address.capability)) ?? _nodes[address.device];
+    return node == null ? address.device : displayNameFor(node);
+  }
+
+  EquipmentNode? _nodeWithPorts(CapabilityAddress address) => _nodes.values.firstWhereOrNull((node) => _portsAddressOf(node) == address);
 
   /// A switch's radio ports, as it reports them or as its driver has them while it has not.
   List<({String key, String label})> _switchOutputs(EquipmentNode node) {

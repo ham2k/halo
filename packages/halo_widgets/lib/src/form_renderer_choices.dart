@@ -311,6 +311,9 @@ mixin _ChoiceFields on State<FormRenderer> {
             });
             setDialogState(() {});
             await _handleFieldBlurOrInteraction(key, newValue);
+            // The presenter's `onChange` may have put the value back: a list left on what was
+            // refused would commit it again with the next toggle.
+            if (dialogContext.mounted) setDialogState(() {});
           }
 
           Future<void> toggle(dynamic value, bool on) {

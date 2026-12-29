@@ -652,6 +652,9 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
   /// wrapping at either end — `DropdownButtonFormField`'s own arrow-key
   /// handling only kicks in once its popup menu is open, so a field that is
   /// merely focused otherwise ignores the keys entirely.
+  ///
+  /// A field with `arrowsOpen` opens its menu instead: each step commits, and where a commit can
+  /// ask the operator something, an option that asks would stand between them and the ones past it.
   KeyEventResult _handleSelectKeyEvent(String key, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
     final logicalKey = event.logicalKey;
@@ -666,6 +669,11 @@ class FormRendererState extends State<FormRenderer> with _ListFields, _Elements,
     // event cannot arrive — that is asserted in form_renderer_test.dart, and
     // it is exactly the kind of thing a Flutter upgrade changes quietly.
     if (field['disabled'] == true) return KeyEventResult.ignored;
+    if (field['arrowsOpen'] == true) {
+      final context = _focusNodes[key]?.context;
+      if (context != null && event is KeyDownEvent) Actions.maybeInvoke(context, const ActivateIntent());
+      return KeyEventResult.handled;
+    }
     // Actionable options are not values, so they are not part of the cycle:
     // arrowing onto the web serial transport's "Add a USB device…" would
     // write the ACTION's key into the field and commit it below, which is

@@ -1105,6 +1105,119 @@ void main() {
 
   // One mast turns once: an antenna listed on a second rotator is that rotator's, or two rotators
   // would each claim to aim it. The list is the station's, never the rotator's own setting.
+  group('an antenna or port connected elsewhere already', () {
+    Map<String, String> wired(String uuid) => cat.wiringFormValues(cat.nodeFor(uuid)!);
+    Future<void> set(String uuid, String key, String value) {
+      final node = cat.nodeFor(uuid)!;
+      return cat.updateNode(node.copyWith(config: {...node.config, ...wired(uuid), key: value}));
+    }
+
+    List<String> taken(String uuid, String key, String value, [Map<String, dynamic> form = const {}]) => [
+      for (final edge in cat.edgesTakenBy(cat.nodeFor(uuid)!, key, value, {...wired(uuid), ...form})) '$edge',
+    ];
+
+    test('is named before it moves, and what the field itself held is not', () async {
+      final s = await shack();
+      final jacks = '${s.radio}/switch:ant', port = '${s.switcher}/switch:main';
+      expect(taken(s.switcher, 'antennaNode_3', s.loop), isEmpty, reason: 'on nothing yet');
+      expect(taken(s.switcher, 'antennaNode_1', s.yagi), isEmpty, reason: 'where it already is');
+      expect(taken(s.switcher, 'antennaNode_1', s.loop), isEmpty, reason: 'the field shows what it replaces');
+      expect(taken(s.switcher, 'antennaNode_3', s.vertical), ['$jacks/in:ANT2 ← ${s.vertical}'], reason: "on the radio's own jack");
+      expect(taken(s.switcher, 'antennaNode_3', s.yagi), ['$port/in:1 ← ${s.yagi}'], reason: 'on another port of the same switch');
+      expect(taken(s.radio, 'antennaNode_ANT2', '$port/out:1'), ['$jacks/in:ANT1 ← $port/out:1'], reason: "the switch's radio port is on the other jack");
+      expect(taken(s.switcher, 'portFeeds_1', '$jacks/in:ANT2'), ['$jacks/in:ANT2 ← ${s.vertical}'], reason: 'the jack has an antenna on it');
+    });
+
+    // The trap: an edit not saved yet (another field fails its check) read from the stored wiring.
+    test("is read from the editor's own fields before the stored ones", () async {
+      final s = await shack();
+      expect(taken(s.switcher, 'antennaNode_3', s.yagi, {'antennaNode_1': ''}), isEmpty);
+      expect(taken(s.switcher, 'antennaNode_3', s.loop, {'antennaNode_4': s.loop}), hasLength(1));
+    });
+
+    test('leaves where it was when it is saved here', () async {
+      final s = await shack();
+      await set(s.switcher, 'antennaNode_3', s.vertical);
+      expect(wired(s.radio), isNot(contains('antennaNode_ANT2')));
+      expect(wired(s.switcher), containsPair('antennaNode_3', s.vertical));
+      await set(s.radio, 'antennaNode_ANT2', '${s.switcher}/switch:main/out:1');
+      expect(wired(s.radio), {'antennaNode_ANT2': '${s.switcher}/switch:main/out:1'}, reason: 'the switch feeds the one jack');
+    });
+
+    // The trap: every save writes all the editor's fields, so a rename would take a shared antenna
+    // (a splitter, set up before anything asked) off its other port.
+    test('stays on both ports it was stored on until one is edited', () async {
+      final s = await shack();
+      final blob = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+      (blob['wiring'] as List).add({'port': '${s.switcher}/switch:main/in:3', 'fedBy': s.vertical});
+      await load(blob);
+      final node = cat.nodeFor(s.switcher)!;
+      await cat.updateNode(node.copyWith(name: 'Tower', config: {...node.config, ...wired(s.switcher)}));
+      expect(wired(s.switcher), containsPair('antennaNode_3', s.vertical));
+      expect(wired(s.radio), containsPair('antennaNode_ANT2', s.vertical));
+    });
+
+    // The trap: what changed read from the stored wiring, where the pick reads as nothing changed.
+    test('picked again where a field already has it, leaves the other port it was stored on', () async {
+      final s = await shack();
+      final port = '${s.switcher}/switch:main', jacks = '${s.radio}/switch:ant';
+      final blob = jsonDecode((await SharedPreferences.getInstance()).getString('stationEquipment')!) as Map<String, dynamic>;
+      (blob['wiring'] as List)
+        ..clear()
+        ..addAll([
+          {'port': '$port/in:3', 'fedBy': s.yagi},
+          {'port': '$port/in:4', 'fedBy': s.yagi},
+          {'port': '$jacks/in:ANT1', 'fedBy': '$port/out:1'},
+          {'port': '$jacks/in:ANT2', 'fedBy': '$port/out:1'},
+        ]);
+      // As the editor saves it: the fields of its own that the move empties, empty.
+      Future<void> pick(String key, String value, [Map<String, String> emptied = const {}]) {
+        final node = cat.nodeFor(s.switcher)!;
+        return cat.updateNode(node.copyWith(config: {...node.config, ...wired(s.switcher), key: value, ...emptied}), picked: {key});
+      }
+
+      await load(blob);
+      expect(taken(s.switcher, 'antennaNode_3', s.yagi), ['$port/in:4 ← ${s.yagi}']);
+      await pick('antennaNode_3', s.yagi, {'antennaNode_4': ''});
+      expect(wired(s.switcher), {'antennaNode_3': s.yagi, 'portFeeds_1': '$jacks/in:ANT2'});
+      await pick('portFeeds_1', '$jacks/in:ANT1');
+      expect(wired(s.radio), {'antennaNode_ANT1': '$port/out:1'}, reason: 'off the jack the field showed');
+    });
+
+    // The trap: settings older than the wiring list, read in at load, moved as an edit is.
+    test("stays on both ports when a switch's older settings have it on two", () async {
+      await load({
+        'version': 4,
+        'nodes': {
+          'yagi': {'typeKey': 'wired-antenna-type', 'name': 'Yagi', 'config': <String, dynamic>{}},
+          'sw': {
+            'typeKey': 'wired-switch-type',
+            'name': 'Switch',
+            'config': {'host': 'switch.local', 'antennaNode_1': 'yagi', 'antennaNode_3': 'yagi'},
+          },
+        },
+      });
+      expect(wired('sw'), {'antennaNode_1': 'yagi', 'antennaNode_3': 'yagi'});
+    });
+
+    test('names the rotator that loses an antenna, from either end', () async {
+      final s = await shack();
+      final first = await cat.addNode(typeKey: 'wired-rotator-type'), second = await cat.addNode(typeKey: 'wired-rotator-type');
+      await cat.updateNode(
+        first.copyWith(
+          config: {
+            ...first.config,
+            rotatorAntennasConfigKey: [s.yagi],
+          },
+        ),
+      );
+      expect(cat.rotationsTakenBy(cat.nodeFor(second.uuid)!, rotatorAntennasConfigKey, [s.yagi, s.dipole]), {s.yagi: first.uuid});
+      expect(cat.rotationsTakenBy(cat.nodeFor(first.uuid)!, rotatorAntennasConfigKey, [s.yagi]), isEmpty);
+      expect(cat.rotationsTakenBy(cat.nodeFor(s.yagi)!, antennaRotatorConfigKey, second.uuid), {s.yagi: first.uuid});
+      expect(cat.rotationsTakenBy(cat.nodeFor(s.yagi)!, antennaRotatorConfigKey, ''), isEmpty, reason: 'taken off, not moved');
+    });
+  });
+
   test("an antenna listed on another rotator moves to it, kept as the station's, and goes with what is removed", () async {
     final at = await rotatedShack();
     final mast = await cat.addNode(typeKey: 'wired-rotator-type', name: 'Mast', config: {'host': 'mast.local'});

@@ -27,6 +27,7 @@ import 'amplifier_hookup.dart';
 import 'midi_controller_pane.dart';
 import 'package:halo_audio/halo_audio.dart' show AudioChannel, AudioDevice;
 
+import '../services/cat/antenna_graph.dart' show WiringEdge;
 import '../services/cat/capability.dart';
 import '../services/cat/cat_amplifier.dart';
 import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession, KeyerPttSession;
@@ -73,6 +74,7 @@ part 'station_panel_devices.dart';
 part 'station_panel_annotations.dart';
 part 'station_panel_sets.dart';
 part 'station_panel_setup.dart';
+part 'station_panel_wiring.dart';
 part 'station_panel_everyware.dart';
 part 'station_panel_save.dart';
 part 'station_panel_receivers.dart';
@@ -666,22 +668,40 @@ class StationPanel extends StatelessWidget {
       });
     }
 
-    void save(Map<String, dynamic> state) => saving = saving
-        .then((_) async {
-          if (discarded) return;
-          final saved = await _saveEdited(
-            node.uuid,
-            typeForState(state),
-            valuesFrom(state),
-            state,
-            stored,
-            _fieldKeys(shown, developerMode: services.settings.developerMode).toList(),
-          );
-          if (!saved.stored) return;
-          stored = state;
-          if (saved.relink) relink();
-        })
-        .catchError(_editorSaveFailed);
+    // What each Wiring field was last on with the operator's word: what a refused move goes back to.
+    final settled = {...initialState};
+    // The Wiring fields picked and not stored yet: a save that a failing field refuses keeps them.
+    final picks = <String>{};
+    // Null when the operator keeps things as they are, else this form's own fields the move empties.
+    Future<Map<String, dynamic>?> settle(String key, dynamic value, Map<String, dynamic> values) async {
+      final emptied = await _confirmMove(context, node, key, value, {...values});
+      if (emptied == null) return null;
+      settled.addAll({key: value, ...emptied});
+      picks.add(key);
+      return emptied;
+    }
+
+    void save(Map<String, dynamic> state) {
+      final picked = {...picks};
+      saving = saving
+          .then((_) async {
+            if (discarded) return;
+            final saved = await _saveEdited(
+              node.uuid,
+              typeForState(state),
+              valuesFrom(state),
+              state,
+              stored,
+              _fieldKeys(shown, developerMode: services.settings.developerMode).toList(),
+              picked,
+            );
+            if (!saved.stored) return;
+            stored = state;
+            picks.removeAll(picked);
+            if (saved.relink) relink();
+          })
+          .catchError(_editorSaveFailed);
+    }
 
     // Completes once a Remove's confirmation is answered: the pane is gone before it is asked.
     Future<bool>? removing;
@@ -726,7 +746,13 @@ class StationPanel extends StatelessWidget {
           return null;
         }
 
-        final updates = await changed();
+        final Map<String, dynamic>? updates;
+        if (_movesWiring(key)) {
+          updates = await settle(key, value, values);
+          if (updates == null) return {key: settled[key]};
+        } else {
+          updates = await changed();
+        }
         if (!isSwitchPortRoutingFormKey(key) && !isEditorCommandFormKey(key)) save({...values, key: value, ...?updates});
         return updates;
       },
@@ -740,9 +766,26 @@ class StationPanel extends StatelessWidget {
         if (await _receiverActionPicked(context, node, actionKey, buildElements) case final picked?) return picked;
         if (!context.mounted) return null;
         if (_runRotatorAction(context, node, actionKey, state) case final rotated?) return rotated;
+        final wiredBefore = _wiringFieldsNow(node);
+        final edgesBefore = _cat.wiringNow.edges;
         if (await _runAddNewAction(context, actionKey, state, buildElements) case final added?) {
-          if (added.fieldUpdates case final updates?) save({...state, ...updates});
-          return added;
+          // The new device's editor may have moved this one's wiring onto it: a field left showing
+          // what it lost would take it back at the next save.
+          final moved = {..._picksTaken(node, state, edgesBefore), ..._wiringFieldsMoved(wiredBefore, _wiringFieldsNow(node))};
+          settled.addAll(moved);
+          final updates = {...?added.fieldUpdates, ...moved};
+          // Where the new device's editor connected this field itself, that is the pick: which of
+          // its ports to use was chosen there, and the action only guesses the first.
+          if (added.fieldUpdates?.entries.firstOrNull case MapEntry(
+            :final key,
+            :final value,
+          ) when _movesWiring(key) && !(moved[key] is String && moved[key] != '')) {
+            updates[key] = value;
+            final emptied = context.mounted ? await settle(key, value, {...state, ...updates}) : null;
+            updates.addAll(emptied ?? {key: settled[key]});
+          }
+          if (updates.isNotEmpty) save({...state, ...updates});
+          return FormActionResult(message: added.message, fieldUpdates: updates, elements: added.elements);
         }
         final actionResult = await typeForState(state).runAction(actionKey, method, state);
         if (actionResult == null) return null;
