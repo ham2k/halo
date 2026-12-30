@@ -33,6 +33,7 @@ import '../services/cat/cat_amplifier.dart';
 import '../services/cat/driver.dart' show AmplifierKey, FullDuplexSession, KeyerPttSession;
 import '../services/cat/equipment.dart';
 import '../services/cat/telemetry_poller.dart';
+import '../services/cat/transports/echocat_transport.dart';
 import '../services/cat/transports/everyware_transport.dart' show EverywareDeviceTransport;
 import '../services/cat/transports/none_transport.dart' show NoneTransport;
 import '../services/cat/transports/placeholder_transport.dart' show PlaceholderTransport;
@@ -651,15 +652,19 @@ class StationPanel extends StatelessWidget {
     // ask for one more, not one each.
     Future<void>? relinking;
     var relinkAgain = false;
+    var connectAfterPairing = false;
     // Set by Cancel on a device just added: what is still on its way to the node goes nowhere.
     var discarded = false;
-    void relink() {
+    void relink({bool paired = false}) {
       if (discarded) return;
+      connectAfterPairing = connectAfterPairing || paired;
       if (relinking != null) {
         relinkAgain = true;
         return;
       }
-      relinking = _relinkEdited(node.uuid).catchError(_editorSaveFailed).whenComplete(() {
+      final connectIfDisconnected = connectAfterPairing;
+      connectAfterPairing = false;
+      relinking = _relinkEdited(node.uuid, connectIfDisconnected: connectIfDisconnected).catchError(_editorSaveFailed).whenComplete(() {
         relinking = null;
         if (relinkAgain && !discarded) {
           relinkAgain = false;
@@ -682,29 +687,40 @@ class StationPanel extends StatelessWidget {
     }
 
     void save(Map<String, dynamic> state) {
+      // Autosaves carry the text typed into the form. Only submission redeems the link.
+      final pairingValue = state[echocatPairingKey];
+      final credentials = pairingValue is EchocatCredentials ? pairingValue : null;
+      final next = state.containsKey(echocatPairingKey) ? ({...state}..remove(echocatPairingKey)) : state;
+      if (credentials != null) {
+        next[echocatPairingKey] = credentials.encode();
+        next[echocatAddressKey] = credentials.address;
+      }
       final picked = {...picks};
       saving = saving
           .then((_) async {
             if (discarded) return;
             final saved = await _saveEdited(
               node.uuid,
-              typeForState(state),
-              valuesFrom(state),
-              state,
+              typeForState(next),
+              valuesFrom(next),
+              next,
               stored,
               _fieldKeys(shown, developerMode: services.settings.developerMode).toList(),
               picked,
             );
             if (!saved.stored) return;
-            stored = state;
+            stored = next;
             picks.removeAll(picked);
-            if (saved.relink) relink();
+            if (credentials != null || saved.relink) relink(paired: credentials != null);
           })
           .catchError(_editorSaveFailed);
     }
 
     // Completes once a Remove's confirmation is answered: the pane is gone before it is asked.
     Future<bool>? removing;
+    // Keep a successful redemption if another field needs correcting before Done.
+    String? redeemedLink;
+    EchocatCredentials? pairing;
     final done = await showFormPane(
       context,
       // The radio, not the pairing: how it is connected is a field inside the
@@ -724,9 +740,27 @@ class StationPanel extends StatelessWidget {
       // so on the address field rather than failing later at connect time.
       // Asks the pairing the form is currently on: a field belonging to a
       // transport the operator switched away from is not theirs to get right.
-      validator: (key, value, values) async => isSwitchPortRoutingFormKey(key) || isEditorCommandFormKey(key)
-          ? null
-          : _cat.validateEquipmentEditorField(typeForState(values), node, key, value, values),
+      validator: (key, value, values) async {
+        final selected = typeForState(values);
+        if (key == echocatPairingKey && selected.transport is EchocatTransportConfig) {
+          final link = (value as String? ?? '').trim();
+          if (link.isEmpty) return storedSecrets.contains(echocatPairingKey) ? null : st.echocatPairingRequired;
+          return parseEchocatPairingLink(link) == null ? st.echocatInvalidLink : null;
+        }
+        return isSwitchPortRoutingFormKey(key) || isEditorCommandFormKey(key) ? null : _cat.validateEquipmentEditorField(selected, node, key, value, values);
+      },
+      transformer: (key, value, values) async {
+        if (key != echocatPairingKey) return value;
+        final transport = typeForState(values).transport;
+        if (transport is! EchocatTransportConfig) return value;
+        final link = (value as String? ?? '').trim();
+        if (link.isEmpty) return '';
+        if (link != redeemedLink) {
+          pairing = await transport.pair(link);
+          redeemedLink = link;
+        }
+        return pairing;
+      },
       // A pairing's own field gets the companions its transport sets beside
       // it (a Bluetooth LE device's name). Routing a port is the one field
       // kind that acts as it is touched rather than on save: it is a command

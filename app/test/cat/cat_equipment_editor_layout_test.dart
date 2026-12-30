@@ -12,7 +12,7 @@ import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/cat/drivers/antenna_genius_driver.dart' show AntennaGeniusDriver, switchAntennaNodeConfigKey, switchPortNameConfigKey;
 import 'package:ham2k_logger/services/cat/antenna_graph.dart' show WiringEdge;
 import 'package:ham2k_logger/services/cat/capability.dart';
-import 'package:ham2k_logger/services/cat/cat_service.dart' show CatAntennas;
+import 'package:ham2k_logger/services/cat/cat_service.dart' show CatAntennas, CatStoredSecrets;
 import 'package:ham2k_logger/services/cat/drivers/everyware_server.dart';
 import 'package:ham2k_logger/services/cat/equipment.dart';
 import 'package:ham2k_logger/services/cat/equipment_models_green_heron.dart';
@@ -101,6 +101,23 @@ void main() {
     expect(port.top, host.top, reason: 'one line');
     expect(port.left, greaterThan(host.right));
     expect(host.width / port.width, closeTo(2, 0.1));
+  });
+
+  testWidgets('POTACAT keeps the typed pairing link out of autosaves and validates it on Done', (tester) async {
+    final st = t.settings.station;
+    await pick(tester, 'POTACAT', st.models.potacat);
+    final radio = services.cat.nodes.singleWhere((node) => node.typeKey == 'potacat-echocat');
+
+    await tester.enterText(find.widgetWithText(TextField, st.echocatPairingLink), 'invalid pairing link');
+    // Leaving a secret field commits its text to the form and invokes the live editor save.
+    await tester.tap(find.widgetWithText(TextField, st.name).last);
+    await tester.pumpAndSettle();
+    expect(await services.cat.storedSecretFields(radio.uuid), isEmpty);
+
+    await tester.tap(find.text(t.common.done));
+    await tester.pumpAndSettle();
+    expect(find.text(st.echocatInvalidLink), findsOneWidget);
+    expect(await services.cat.storedSecretFields(radio.uuid), isEmpty);
   });
 
   testWidgets("a radio's login is one line, half each", (tester) async {

@@ -3890,6 +3890,18 @@ class _Translations$settings$station$qro extends Translations$settings$station$e
 	@override String get icomPortsDiffer => 'THE CONTROL AND SERIAL PORTS MUST DIFFER';
 	@override String get radioUser => 'RADIO USERNAME';
 	@override String get radioPass => 'RADIO PASSWORD';
+	@override String get echocatPairingLink => 'ECHOCAT PAIRING LINK';
+	@override String get echocatPairingHelp => 'ON THE SHACK COMPUTER, OPEN POTACAT SETTINGS → ECHOCAT → PAIR MY DEVICE AND COPY THE LINK. PASTE IT HERE WHILE THE SHACK IS REACHABLE OVER YOUR NETWORK OR TAILSCALE.';
+	@override String get echocatPairingRequired => 'PASTE A PAIRING LINK FROM POTACAT';
+	@override String get echocatInvalidLink => 'USE A POTACAT PAIRING LINK FOR A LOCAL OR TAILSCALE CONNECTION';
+	@override String get echocatUnreachable => 'CANNOT REACH POTACAT. CHECK THAT ECHOCAT IS RUNNING AND THE SHACK IS REACHABLE OVER YOUR NETWORK OR TAILSCALE.';
+	@override String get echocatPairingRefused => 'POTACAT REFUSED THE PAIRING LINK. COPY A NEW LINK FROM THE SHACK.';
+	@override String get echocatAuthorizationRefused => 'POTACAT REFUSED THIS DEVICE. EDIT THE RADIO AND PASTE A NEW PAIRING LINK.';
+	@override String get echocatCertificateMismatch => 'THE SHACK\'S CERTIFICATE COULD NOT BE VERIFIED. CHECK THE ADDRESS AND COPY A NEW PAIRING LINK.';
+	@override String get echocatDisplaced => 'ANOTHER DEVICE TOOK OVER THE POTACAT RADIO';
+	@override String get echocatRadioDisconnected => 'POTACAT IS CONNECTED, BUT ITS RADIO IS UNAVAILABLE';
+	@override String get echocatScopeUnavailable => 'POTACAT HAS NO SCOPE AVAILABLE FOR THIS RADIO';
+	@override String get echocatScopeAxisUnknown => 'POTACAT DOES NOT KNOW THE SCOPE\'S FREQUENCY RANGE. TRY CENTER MODE ON THE RADIO.';
 	@override String get radioLoginDescription => 'THE RADIO\'S NETWORK → REMOTE LOGIN, NOT YOUR WIFI PASSWORD.';
 	@override String get radioUserRequired => 'THE RADIO\'S REMOTE-CONTROL USERNAME IS REQUIRED';
 	@override String get connectFailedBridgeClosed => 'THE BRIDGE HUNG UP AT ONCE. ANOTHER PROGRAM AT THE STATION MAY HAVE THE RADIO\'S PORT: A LOGGER, WSJT-X OR RIGCTLD.';
@@ -6568,6 +6580,8 @@ class _Translations$settings$station$models$qro extends Translations$settings$st
 	@override String get rigctldNodeName => 'MY RADIO (VIA RIGCTLD)';
 	@override String get flrig => 'RADIO CONTROLLED VIA FLRIG';
 	@override String get flrigNodeName => 'MY RADIO (VIA FLRIG)';
+	@override String get potacat => 'POTACAT (ECHOCAT)';
+	@override String get potacatNodeName => 'MY RADIO (VIA POTACAT)';
 	@override String get hrd => 'RADIO CONTROLLED VIA HAM RADIO DELUXE®';
 	@override String get hrdNodeName => 'MY RADIO (VIA HRD)';
 	@override String get n3fjp => 'RADIO CONTROLLED VIA N3FJP';
@@ -9368,6 +9382,18 @@ extension on TranslationsQro {
 			'settings.station.icomPortsDiffer' => 'THE CONTROL AND SERIAL PORTS MUST DIFFER',
 			'settings.station.radioUser' => 'RADIO USERNAME',
 			'settings.station.radioPass' => 'RADIO PASSWORD',
+			'settings.station.echocatPairingLink' => 'ECHOCAT PAIRING LINK',
+			'settings.station.echocatPairingHelp' => 'ON THE SHACK COMPUTER, OPEN POTACAT SETTINGS → ECHOCAT → PAIR MY DEVICE AND COPY THE LINK. PASTE IT HERE WHILE THE SHACK IS REACHABLE OVER YOUR NETWORK OR TAILSCALE.',
+			'settings.station.echocatPairingRequired' => 'PASTE A PAIRING LINK FROM POTACAT',
+			'settings.station.echocatInvalidLink' => 'USE A POTACAT PAIRING LINK FOR A LOCAL OR TAILSCALE CONNECTION',
+			'settings.station.echocatUnreachable' => 'CANNOT REACH POTACAT. CHECK THAT ECHOCAT IS RUNNING AND THE SHACK IS REACHABLE OVER YOUR NETWORK OR TAILSCALE.',
+			'settings.station.echocatPairingRefused' => 'POTACAT REFUSED THE PAIRING LINK. COPY A NEW LINK FROM THE SHACK.',
+			'settings.station.echocatAuthorizationRefused' => 'POTACAT REFUSED THIS DEVICE. EDIT THE RADIO AND PASTE A NEW PAIRING LINK.',
+			'settings.station.echocatCertificateMismatch' => 'THE SHACK\'S CERTIFICATE COULD NOT BE VERIFIED. CHECK THE ADDRESS AND COPY A NEW PAIRING LINK.',
+			'settings.station.echocatDisplaced' => 'ANOTHER DEVICE TOOK OVER THE POTACAT RADIO',
+			'settings.station.echocatRadioDisconnected' => 'POTACAT IS CONNECTED, BUT ITS RADIO IS UNAVAILABLE',
+			'settings.station.echocatScopeUnavailable' => 'POTACAT HAS NO SCOPE AVAILABLE FOR THIS RADIO',
+			'settings.station.echocatScopeAxisUnknown' => 'POTACAT DOES NOT KNOW THE SCOPE\'S FREQUENCY RANGE. TRY CENTER MODE ON THE RADIO.',
 			'settings.station.radioLoginDescription' => 'THE RADIO\'S NETWORK → REMOTE LOGIN, NOT YOUR WIFI PASSWORD.',
 			'settings.station.radioUserRequired' => 'THE RADIO\'S REMOTE-CONTROL USERNAME IS REQUIRED',
 			'settings.station.connectFailedBridgeClosed' => 'THE BRIDGE HUNG UP AT ONCE. ANOTHER PROGRAM AT THE STATION MAY HAVE THE RADIO\'S PORT: A LOGGER, WSJT-X OR RIGCTLD.',
@@ -9449,6 +9475,8 @@ extension on TranslationsQro {
 			'settings.station.models.rigctldNodeName' => 'MY RADIO (VIA RIGCTLD)',
 			'settings.station.models.flrig' => 'RADIO CONTROLLED VIA FLRIG',
 			'settings.station.models.flrigNodeName' => 'MY RADIO (VIA FLRIG)',
+			'settings.station.models.potacat' => 'POTACAT (ECHOCAT)',
+			'settings.station.models.potacatNodeName' => 'MY RADIO (VIA POTACAT)',
 			'settings.station.models.hrd' => 'RADIO CONTROLLED VIA HAM RADIO DELUXE®',
 			'settings.station.models.hrdNodeName' => 'MY RADIO (VIA HRD)',
 			'settings.station.models.n3fjp' => 'RADIO CONTROLLED VIA N3FJP',
@@ -9456,6 +9484,8 @@ extension on TranslationsQro {
 			'settings.station.models.commander' => 'RADIO CONTROLLED VIA DXLAB COMMANDER',
 			'settings.station.models.commanderNodeName' => 'MY RADIO (VIA COMMANDER)',
 			'settings.station.models.antenna' => 'ANTENNA',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.models.key' => 'CW KEY',
 			'settings.station.models.midiController' => 'MIDI CONTROLLER',
 			'settings.station.models.winkeyer' => 'WINKEYER',
@@ -9470,8 +9500,6 @@ extension on TranslationsQro {
 			'settings.station.models.sierraCoax' => 'SIERRA RADIO CX-1 COAX SWITCH',
 			'settings.station.models.gs232a' => 'YAESU GS-232A ROTATOR INTERFACE',
 			'settings.station.models.pstRotator' => 'PSTROTATOR (UDP CONTROL)',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.models.buddihex' => 'BUDDIHEX MAST ROTATOR (MASTWERKS)',
 			'settings.station.models.rotctld' => 'HAMLIB ROTCTLD',
 			'settings.station.models.everywareServer' => 'GREEN HERON EVERYWARE SERVER',
@@ -9970,6 +9998,8 @@ extension on TranslationsQro {
 			'settings.station.amplifierWarnings.overheating' => 'OVERHEATING',
 			'settings.station.amplifierWarnings.tunerUnavailable' => 'TUNER NOT AVAILABLE',
 			'settings.station.amplifierWarnings.tuningWithoutPower' => 'TUNING WITH NO POWER',
+			_ => null,
+		} ?? switch (path) {
 			'settings.station.amplifierWarnings.tunerBypassed' => 'TUNER BYPASSED',
 			'settings.station.amplifierWarnings.heldByRemote' => 'HELD ON REMOTELY',
 			'settings.station.amplifierWarnings.combinerOverheating' => 'COMBINER OVERHEATING',
@@ -9984,8 +10014,6 @@ extension on TranslationsQro {
 			'settings.station.configUnreadable' => 'THIS RADIO\'S SAVED SETTINGS COULD NOT BE READ. OPEN ITS SETTINGS AND ENTER THEM AGAIN, OR REMOVE IT AND ADD IT BACK.',
 			'settings.station.serialUnavailableHere' => 'SERIAL PORTS AREN\'T AVAILABLE ON IPHONE OR IPAD. CONNECT THIS RADIO OVER BLUETOOTH OR THE NETWORK.',
 			'settings.station.transportUnavailableHere' => 'THIS RADIO\'S CONNECTION ISN\'T AVAILABLE ON THIS DEVICE.',
-			_ => null,
-		} ?? switch (path) {
 			'settings.station.autoConnectHeld' => 'THIS APP STOPPED RESPONDING THE LAST TIME IT CONNECTED TO THIS RADIO, SO IT DID NOT CONNECT ON ITS OWN THIS TIME. PRESS CONNECT TO TRY AGAIN.',
 			'settings.offlineData.title' => 'OFFLINE DATA',
 			'settings.offlineData.noFiles' => 'NO DATA FILES',
@@ -10484,6 +10512,8 @@ extension on TranslationsQro {
 			'updates.ok' => 'OK',
 			'updates.updateReady' => 'UPDATE READY',
 			'updates.restartToApply' => 'AN UPDATE HAS BEEN DOWNLOADED. RESTART TO APPLY IT.',
+			_ => null,
+		} ?? switch (path) {
 			'updates.appliesNextLaunch' => 'AN UPDATE HAS BEEN DOWNLOADED. IT WILL APPLY THE NEXT TIME YOU OPEN THE APP.',
 			'updates.restartNow' => 'RESTART NOW',
 			'updates.reloadToUpdate' => 'A NEWER VERSION OF THIS PAGE IS AVAILABLE. RELOAD TO GET IT.',
@@ -10498,8 +10528,6 @@ extension on TranslationsQro {
 			'extensionService.testFailed' => ({required Object error}) => 'TEST FAILED: ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => 'CONNECTED AS ${identity}',
 			'extensionService.invalidFieldConfiguration' => 'INVALID FIELD CONFIGURATION',
-			_ => null,
-		} ?? switch (path) {
 			'extensionService.invalidValue' => 'INVALID VALUE',
 			'extensionService.validationError' => ({required Object error}) => 'VALIDATION ERROR: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'ACTION FAILED: ${error}',
@@ -10998,6 +11026,8 @@ extension on TranslationsQro {
 			'wrapped.endings.missing' => ({required Object letters}) => 'STILL MISSING: ${letters}',
 			'wrapped.endings.missingCount' => ({required Object fmtCount}) => '${fmtCount} LETTERS STILL TO FIND',
 			'wrapped.endings.nextYear' => 'SOMETHING TO CHASE NEXT YEAR',
+			_ => null,
+		} ?? switch (path) {
 			'wrapped.support.weWantTo' => 'WE WANT TO',
 			'wrapped.support.thankYou' => 'THANK YOU',
 			'wrapped.support.trusting' => 'FOR TRUSTING HAM2K WITH ALL THOSE QSOS!',
@@ -11012,8 +11042,6 @@ extension on TranslationsQro {
 			'wrapped.support.become' => ({required Object year}) => 'BECOME A ${year} SUPPORTER',
 			'wrapped.support.contributeMore' => 'CONTRIBUTE MORE',
 			'wrapped.notice.title' => 'IT\'S TIME TO REFLECT',
-			_ => null,
-		} ?? switch (path) {
 			'wrapped.notice.text' => ({required Object year}) => 'ON YOUR ${year}',
 			'wrapped.notice.go' => 'LET\'S GO!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} WRAPPED',

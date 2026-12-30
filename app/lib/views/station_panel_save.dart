@@ -60,7 +60,7 @@ extension _EditorSaves on StationPanel {
   /// Connects [uuid] again on what was just stored, if its connection is up, coming up, or failed,
   /// so the device answers to what the editor shows. Not an SDR: [CatService.updateNode] already
   /// brings one back for whatever display wants it, and a connect here would pin it.
-  Future<void> _relinkEdited(String uuid) async {
+  Future<void> _relinkEdited(String uuid, {bool connectIfDisconnected = false}) async {
     final node = _cat.nodeFor(uuid);
     if (node == null || _cat.typeFor(node)?.category == kCategorySdr) return;
     switch (_cat.stateFor(uuid).status) {
@@ -68,7 +68,7 @@ extension _EditorSaves on StationPanel {
         await _cat.disconnect(uuid, byUser: false);
         await _cat.connect(uuid);
       case EquipmentStatus.disconnected || EquipmentStatus.disconnecting:
-        return;
+        if (connectIfDisconnected) await _cat.connect(uuid);
     }
   }
 
