@@ -25,7 +25,17 @@ const kGrantApiLevels = <String, int>{
 /// The hook categories with a first level. The kernel holds what a bundle
 /// REGISTERS to the same table (extensions/sdk/src/hookLevels.ts), since a
 /// manifest need not list every hook its bundle registers.
-const kHookApiLevels = <String, int>{'chasing': 9, 'cluster': 10, 'assistant': 21, 'integration': 29, 'import': 31, 'themes': 34};
+const kHookApiLevels = <String, int>{
+  'chasing': 9,
+  'cluster': 10,
+  'assistant': 21,
+  'integration': 29,
+  'import': 31,
+  'themes': 34,
+  'operationLocation': kOperationLocationApiLevel,
+};
+
+const kOperationLocationApiLevel = 36;
 
 /// `webSockets`, the `local` entry under `domains`, `protocols`, and the
 /// protocols that arrived after `protocols` itself did.
