@@ -229,11 +229,10 @@ const mapGlOverlaysScript = '''
     // Boundaries: the basemap's own country and state lines, redrawn bold
     // in one colour in place of its faint ones, plus the regions bundles'
     // county lines and state and county names.
-    // [text] as the attribution control's credit for the source [id]. The
-    // control reads a source's attribution only when the source is made, or
-    // when told its metadata changed — and takes HTML, so the text is escaped.
-    // A source no visible layer draws is left out of the control by
-    // MapLibre itself.
+    // [text] as the credit for the source [id]. The credits line reads a
+    // source's attribution only when the source is made, or when told its
+    // metadata changed — and takes HTML, so the text is escaped. A source no
+    // visible layer draws is left out of it.
     function setCredit(id, text) {
       const source = map.getSource(id);
       if (!source) return;

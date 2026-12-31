@@ -713,6 +713,14 @@ void main() {
     expect(page.takeCalls(), ['resize', 'redraw']);
   });
 
+  test("MapLibre's own attribution control is never on", () {
+    // It writes a tile server's credits into innerHTML, which on the web is
+    // the app's own page: turned on beside the script's credits, it would run
+    // what those hold (map_credits_web_test.dart) while the map looks right.
+    page = GlPage(framed: false);
+    expect(page.run('String(fakeMap.options.attributionControl)'), 'false');
+  });
+
   test('injecting the script again replaces the copy already on the page', () {
     page = GlPage(framed: false);
     page.run('window.poloMapGl = { create: function () { return {}; } };');

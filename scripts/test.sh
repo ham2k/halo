@@ -491,8 +491,8 @@ run_browser_tests() { # <app | packages> [extra flutter test flags…]
     || command -v chromium-browser >/dev/null 2>&1 \
     || [[ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ]]; then
     if [[ "$where" == app ]]; then
-      step "app: browser-platform tests (web number semantics, platform-view shields, extension store, spots board, account keys)"
-      (cd "$ROOT_DIR/app" && flutter test "$@" --platform chrome test/settings/settings_fuzzy_test.dart test/web/platform_view_shield_web_test.dart test/web/bundle_storage_web_test.dart test/web/spots_board_store_web_test.dart test/web/account_keys_web_test.dart)
+      step "app: browser-platform tests (web number semantics, platform-view shields, extension store, spots board, account keys, map credits)"
+      (cd "$ROOT_DIR/app" && flutter test "$@" --platform chrome test/settings/settings_fuzzy_test.dart test/web/platform_view_shield_web_test.dart test/web/bundle_storage_web_test.dart test/web/spots_board_store_web_test.dart test/web/account_keys_web_test.dart test/web/map_credits_web_test.dart)
     else
       step "packages: browser-platform tests (extension worker, import hashing)"
       (cd "$ROOT_DIR/packages/halo_extension_host" && flutter test "$@" --platform chrome test/engine_runtime_web_test.dart)
