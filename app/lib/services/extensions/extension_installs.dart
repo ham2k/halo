@@ -50,15 +50,17 @@ List<ExtensionInfo> mergeDevExtensions(List<ExtensionInfo> fromAssets, List<Exte
 /// came from: its stored logins, its settings, and for `ham2k-lofi` the sync
 /// device key. In a release build the dev server is whatever address the
 /// operator typed, so it may serve only a key nothing else answers to: none
-/// in [taken] (the extensions the app ships and the ones installed), and none
-/// of the names reserved for Ham2K's own extensions. A debug build waives
-/// this, which is what lets the in-repo loop iterate on `pota` itself
+/// in [taken] (the extensions the app ships and the ones installed), none of
+/// the names reserved for Ham2K's own extensions, and none the app calls its
+/// own hooks by ([kAppHookKeys]). A debug build waives this, which is what
+/// lets the in-repo loop iterate on `pota` itself
 /// (docs/extensions/in-repo.md#the-dev-server).
 @visibleForTesting
 String? devKeyRefusal(String key, {required Set<String> taken}) {
   if (key.startsWith(kReservedKeyPrefix) || key == kReservedBareKey) {
     return '"$key" is a name reserved for Ham2K\'s own extensions';
   }
+  if (kAppHookKeys.contains(key)) return '"$key" is a name this app keeps for itself';
   if (taken.contains(key)) {
     return '"$key" is already an extension in this app; uninstall it to serve it from a dev server';
   }
@@ -219,7 +221,11 @@ mixin _ExtensionInstalls {
     // nothing is written while one may be left: the operator refused it
     // them, and only the old copy can say what they are where the keychain
     // will not list.
-    if (!bundle.keepsSecrets && await replacedSource(bundle) != null) {
+    final replaced = bundle.keepsSecrets ? null : await replacedSource(bundle, replacing: replacing);
+    // What is under this key is not this install's to remove: the extension
+    // it falls under stays, and may be running with it.
+    if (replaced != null && replaced.startsWith(kPartOfSource)) throw SecretsNotRemoved(bundle.name);
+    if (replaced != null) {
       final declared = await _declaredSecretNames(bundle.key);
       // Refused before anything is removed when nothing can say what there is.
       if (declared == null && !await keychainLists(_secureStorage)) throw SecretsNotRemoved(bundle.name);
@@ -515,16 +521,40 @@ mixin _ExtensionInstalls {
   /// A copy the store has lost but the operator still has installed
   /// ([missingExtensions]) counts: its records and its secrets are all
   /// still there.
-  Future<String?> replacedSource(InspectedBundle bundle) async {
+  ///
+  /// A bundle that replaces no copy, but whose key falls under another
+  /// extension the operator has ([_extensionOver]), is answered with that
+  /// one's name, after [kPartOfSource], wherever the two came from: it
+  /// installs only with the operator's leave. Not under the one it is
+  /// [replacing], whose stored things move to it anyway.
+  Future<String?> replacedSource(InspectedBundle bundle, {String? replacing}) async {
     final currentSettings = settings;
     final store = _installed;
     if (currentSettings == null || store == null) return null;
-    if (!currentSettings.extensionsInstalled.containsKey(bundle.key) && !await store.isInstalled(bundle.key)) return null;
+    if (!currentSettings.extensionsInstalled.containsKey(bundle.key) && !await store.isInstalled(bundle.key)) {
+      final over = await _extensionOver(bundle.key);
+      if (over == null || over == replacing) return null;
+      return '$kPartOfSource${extensionInfo(over)?.name ?? currentSettings.extensionsInstalled[over] ?? over}';
+    }
     final installed = installSource(
       provenance: BundleProvenance.fromJson(currentSettings.extensionInstalledFrom[bundle.key]),
       linkPublisher: currentSettings.extensionLinkPublishers[bundle.key],
     );
     return installed == bundle.source ? null : installed;
+  }
+
+  /// The extension the operator has that [key], no extension's here, falls
+  /// under (`w7abc-notes` for `w7abc-notes-sync`), or null. That one may
+  /// define a part by the key, whose logins and settings are kept under it,
+  /// and a bundle by that key owns them from the next start. Whether it does
+  /// is not asked: one switched off declares nothing, an update that dropped
+  /// a part leaves its login behind, and a keychain need not list what it
+  /// holds. One the store has lost counts ([missingExtensions]). Null for a
+  /// `ham2k-` key: only Ham2K's bundles get one, the one it falls under too.
+  Future<String?> _extensionOver(String key) async {
+    await loadAvailableExtensions();
+    final held = {...knownExtensionKeys, ...?settings?.extensionsInstalled.keys};
+    return held.contains(key) || key.startsWith(kReservedKeyPrefix) ? null : CapabilityGrant(bundles: held).ownerOf(key);
   }
 
   /// The keychain items [key]'s running copy declares: its settings panels'
@@ -758,8 +788,8 @@ mixin _ExtensionInstalls {
   bool isDevExtension(String key) => _devBundles.containsKey(key);
 
   /// Whether a dev server may replace an extension the app already has
-  /// ([devKeyRefusal]): in a debug build only.
-  @visibleForTesting
+  /// ([devKeyRefusal]), and is believed when it calls one the app's own: in a
+  /// debug build only. Set by tests alone.
   bool devServerMayReplace = kDebugMode;
 
   /// Why dev server [server] may not serve [key] in this build, or null when

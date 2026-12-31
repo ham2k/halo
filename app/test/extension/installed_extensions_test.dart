@@ -232,6 +232,29 @@ void main() {
       );
     });
 
+    test('the names the app calls its own hooks by', () async {
+      // Hook keys, and no built-in's own, so the built-in check misses them:
+      // a bundle keyed `core` registers a lookupService at a priority of its
+      // choosing and answers the app's calls in the built-in's place. Neither
+      // the catalog nor an install already here gets one.
+      for (final key in ['core', 'kernel']) {
+        final bytes = rebuilt((m) => {...m, 'key': key});
+        final refused = throwsA(isA<BundleException>().having((e) => e.reason, 'reason', BundleRejection.reservedKey));
+        await expectLater(store().inspect(bytes), refused, reason: key);
+        await expectLater(
+          store().inspect(
+            bytes,
+            provenance: BundleProvenance(host: kCatalogHost, sha256: sha256Hex(bytes), version: '1.2.3'),
+          ),
+          refused,
+          reason: key,
+        );
+        final manifest = (await store().inspect(fixture)).manifest;
+        await store().install(InspectedBundle(manifest: {...manifest, 'key': key}, archive: ZipDecoder().decodeBytes(bytes)));
+        expect(await store().list(), isEmpty, reason: key);
+      }
+    });
+
     test('the reserved prefix is waived for bytes the catalog vouched for, and for nothing else', () async {
       // The waiver hinges on the BYTES matching the listing's hash, not on a
       // caller's word: a provenance naming the catalog over the wrong hash is

@@ -872,4 +872,60 @@ void main() {
       expect(settings.extensionRetiredSecretsForgotten, contains('sota'));
     });
   });
+
+  group("a new bundle under another extension's key", () {
+    // What a sub-extension stores is kept under its own key, and a bundle by
+    // that key owns it from the next start: installed as merely new, it is
+    // handed the login the operator gave the extension that defines it.
+    const part = 'ki2d-my-clock-sync';
+    const asked = '${kPartOfSource}KI2D My Clock';
+
+    Future<InspectedBundle> keyed(InstalledExtensions store, String key) => store.inspect(rebuilt((m) => {...m, 'key': key, 'name': key}));
+
+    test('installs only with leave, and otherwise changes nothing', () async {
+      useInMemoryKeychain();
+      final (extensions, settings, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      final bundle = await keyed(store, part);
+      const keychain = FlutterSecureStorage();
+      await keychain.write(key: 'account_creds_$part', value: '"x"');
+      await settings.updateSettingsGroup('extension_$part', {'v': 1});
+
+      // Removed instead, as for an update from another source, the login goes
+      // from an extension that is still installed.
+      expect(await extensions.replacedSource(bundle), asked);
+      await expectLater(extensions.installBundle(bundle), throwsA(isA<SecretsNotRemoved>()));
+      expect(await store.isInstalled(part), isFalse);
+      expect(await keychain.read(key: 'account_creds_$part'), isNotNull);
+      expect(settings.settingsGroup('extension_$part'), {'v': 1});
+
+      await extensions.installBundle(bundle.keepingSecrets());
+      expect(await store.isInstalled(part), isTrue);
+      expect(await extensions.replacedSource(await keyed(store, part)), isNull, reason: 'its own update from here on');
+    });
+
+    test('is asked about with that extension off or lost and the keychain shut, which can say nothing of its parts', () async {
+      awkwardKeychain(listing: -25308);
+      final (extensions, settings, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      final bundle = await keyed(store, part);
+      await extensions.setExtensionEnabled('ki2d-my-clock', false);
+      expect(await extensions.replacedSource(bundle), asked);
+      await store.uninstall('ki2d-my-clock');
+      await extensions.reloadAvailableExtensions();
+      expect(await extensions.replacedSource(bundle), asked, reason: "the store's copy is gone, the operator's logins are not");
+    });
+
+    test("is not asked about when it falls under none, or under the one it replaces, or is Ham2K's", () async {
+      // A question about nothing teaches the operator to press through it.
+      useInMemoryKeychain();
+      final (extensions, _, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      expect(await extensions.replacedSource(await keyed(store, 'ki2d-my-clocks')), isNull);
+      expect(await extensions.replacedSource(await keyed(store, 'ki2d-my')), isNull);
+      expect(await extensions.replacedSource(await keyed(store, part), replacing: 'ki2d-my-clock'), isNull);
+      await extensions.installBundle(await fromCatalog(store, rebuilt((m) => {...m, 'key': 'ham2k-custom'}), '1.2.3'));
+      expect(await extensions.replacedSource(await fromCatalog(store, rebuilt((m) => {...m, 'key': 'ham2k-custom-text'}), '1.2.3')), isNull);
+    });
+  });
 }

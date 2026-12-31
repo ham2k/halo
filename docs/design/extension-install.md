@@ -231,9 +231,25 @@ account pair and the secrets the record names: settings-panel secrets saved
 before the record existed are left behind on macOS, a limit accepted rather
 than worked around. A copy the store has lost but the operator still has installed is
 compared by its record. A fresh install is compared with nothing: what a
-removal kept for the key is the operator's to have back. An install from
-before the link host was recorded reads as a file, so its next update from
-a link asks once.
+removal kept for the key is the operator's to have back, unless the key falls
+under another extension (below). An install from before the link host was
+recorded reads as a file, so its next update from a link asks once.
+
+**A new bundle whose key falls under another extension asks too.** A
+sub-extension's logins and settings are kept under its own key, and a
+separate bundle by that key owns them from the next start. So a first
+install whose key extends one the operator has (`w7abc-notes-sync` beside
+`w7abc-notes`), switched off or lost by the store included, is asked about,
+wherever the two came from, naming that extension: whether the new bundle may
+have what is saved there. Refused, it is not installed, since the other
+extension may still use it. It is asked whether or not anything is stored:
+a switched-off extension cannot say what it defines, an update can stop
+defining a part and leave its login behind, and not every keychain lists
+what it holds. So a bundle that only shares the name is asked about as well,
+once. Not asked: a `ham2k-` key, which only Ham2K gets, and a bundle the
+catalog says replaces the extension it falls under. What an extension that
+was uninstalled left under a part's key has nobody to ask about, and is not
+covered.
 
 Screenshots are loaded only from the catalog's own host; a listing naming
 any other is shown without them.
