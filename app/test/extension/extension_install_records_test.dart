@@ -17,10 +17,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'package:ham2k_logger/services/edition_keychain.dart' show MacKeychainMove;
 import 'package:ham2k_logger/services/extensions/extension_force_disable.dart' show ExtensionForceDisable;
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
+import 'package:ham2k_logger/services/extensions/account_keys.dart' show AccountKeyStore;
+import 'package:ham2k_logger/services/extensions/bundle_storage.dart' show BundleStorage;
 import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
 import 'package:ham2k_logger/services/extensions/extension_keychain.dart' show debugResetKeychainEnumeration;
 import 'package:ham2k_logger/services/extensions/installed_extensions.dart';
@@ -28,6 +31,136 @@ import 'package:ham2k_logger/services/extensions/preloaded_extensions.dart' show
 import 'package:ham2k_logger/services/settings_service.dart';
 
 import '../support/halo_test_support.dart';
+import '../support/memory_bundle_storage.dart';
+
+/// Runs [onStart] where a restart boots the next runtime: what is stored then
+/// is what the code it loads can read.
+class _WatchedRestarts extends ExtensionServiceWithFakeHost {
+  _WatchedRestarts(super.host);
+
+  Future<void> Function()? onStart;
+
+  @override
+  Future<void> start() async => onStart?.call();
+}
+
+/// The app's preferences, bundles and keychain, and an app that closes at
+/// write number [closeAt]: neither that one nor any later one happens. A
+/// bundle's write counts twice, as one that can also stop half-way.
+class _ClosingApp {
+  _ClosingApp() {
+    SharedPreferencesStorePlatform.instance = _ClosingPrefs(this);
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments as Map;
+      switch (call.method) {
+        case 'readAll':
+          return Map<String, String>.of(keychain);
+        case 'read':
+          return keychain[args['key']];
+        case 'write':
+          if (args['key'] == refused) throw PlatformException(code: 'keychain', details: -25308);
+          write();
+          keychain[args['key'] as String] = args['value'] as String;
+          return null;
+        case 'delete':
+          write();
+          keychain.remove(args['key']);
+          return null;
+        default:
+          throw UnsupportedError('test keychain: ${call.method}');
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+
+  final keychain = <String, String>{};
+  late final BundleStorage bundles = _ClosingBundles(this);
+
+  /// The keychain item that cannot be written, on an app that stays open.
+  String? refused;
+
+  /// The bundle whose files cannot be written, those there left as they are.
+  String? refusedBundle;
+
+  int? closeAt;
+  int _writes = 0;
+  bool closed = false;
+
+  void write() {
+    if (!closed && ++_writes == closeAt) closed = true;
+    if (closed) throw StateError('the app is closed');
+  }
+
+  /// The next launch, over what the last one got to write.
+  Future<(ExtensionService, SettingsService, InstalledExtensions)> open({int? closeAt}) async {
+    this.closeAt = closeAt;
+    _writes = 0;
+    closed = false;
+    SharedPreferences.resetStatic();
+    final settings = SettingsService(await SharedPreferences.getInstance());
+    final store = InstalledExtensions(
+      builtInKeys: () => const {},
+      hostSharedModules: const {'i18next': '23.11.5'},
+      storage: bundles,
+      reservedPrefixAllowed: (key) => BundleProvenance.fromJson(settings.extensionInstalledFrom[key])?.isReservedPrefixAllowed ?? false,
+    );
+    final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost(const {}))
+      ..settings = settings
+      ..debugInstalledStore = store;
+    await extensions.loadAvailableExtensions();
+    return (extensions, settings, store);
+  }
+}
+
+/// The web's certificate keys, in a browser that will not copy them.
+class _KeysThatWillNotCopy extends Fake implements AccountKeyStore {
+  @override
+  Future<void> copyExtension({required String from, required String to}) => throw StateError('the key store failed');
+
+  @override
+  Future<void> forgetExtension(String key) async {}
+}
+
+class _ClosingPrefs extends InMemorySharedPreferencesStore {
+  _ClosingPrefs(this.app) : super.empty();
+
+  final _ClosingApp app;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    app.write();
+    return super.setValue(valueType, key, value);
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    app.write();
+    return super.remove(key);
+  }
+}
+
+class _ClosingBundles extends MemoryBundleStorage {
+  _ClosingBundles(this.app);
+
+  final _ClosingApp app;
+
+  @override
+  Future<void> write(String key, Map<String, List<int>> files) async {
+    if (key == app.refusedBundle) throw StateError('the store is full');
+    app.write();
+    await super.write(key, {'manifest.json': files['manifest.json']!});
+    app.write();
+    await super.write(key, files);
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    app.write();
+    await super.remove(key);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -105,7 +238,7 @@ void main() {
       storage: FileBundleStorage(root: root),
       reservedPrefixAllowed: (key) => BundleProvenance.fromJson(settings.extensionInstalledFrom[key])?.isReservedPrefixAllowed ?? false,
     );
-    final extensions = ExtensionServiceWithFakeHost(FakeExtensionHost(stubs))
+    final extensions = _WatchedRestarts(FakeExtensionHost(stubs))
       ..settings = settings
       ..debugInstalledStore = store
       ..debugSetAvailableExtensions(const []);
@@ -457,6 +590,250 @@ void main() {
         'panels': ['ext:ki2d-new-clock:clock'],
       });
     });
+  });
+
+  group("a replaced extension's logins", () {
+    // The trap: they follow a key, and anybody's bundle can claim that key.
+    // Only the catalog said the one replaces the other, so only the catalog's
+    // copy may have them. Each test puts other code where it could read them
+    // and looks at what is stored under the new key while it can.
+    const keychain = FlutterSecureStorage();
+    const login = 'account_creds_ki2d-my-clock';
+    const moved = 'account_creds_ki2d-new-clock';
+    List<int> newClock({String version = '1.2.3'}) => rebuilt((m) => {...m, 'key': 'ki2d-new-clock', 'name': 'KI2D New Clock', 'version': version});
+
+    /// The extension being replaced, installed from the catalog and logged in.
+    Future<(_WatchedRestarts, SettingsService, InstalledExtensions)> loggedIn() async {
+      final (extensions, settings, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      await keychain.write(key: login, value: jsonEncode({'username': 'n0dev'}));
+      return (extensions as _WatchedRestarts, settings, store);
+    }
+
+    /// Whether the logins are there as each runtime stops and as each starts:
+    /// what the code of the one could still read, and what the other's finds.
+    List<bool> watchRestarts(_WatchedRestarts extensions) {
+      final there = <bool>[];
+      Future<void> look() async => there.add(await keychain.read(key: moved) != null);
+      extensions
+        ..debugHost = (FakeExtensionHost()..onDispose = look)
+        ..onStart = look;
+      return there;
+    }
+
+    /// [bytes] with a file entry where another entry needs a folder: its
+    /// write fails after the manifest and the script are down.
+    List<int> stoppingHalfWay(List<int> bytes) {
+      final archive = ZipDecoder().decodeBytes(bytes);
+      for (final name in ['assets/x', 'assets/x/y']) {
+        archive.addFile(ArchiveFile(name, 1, [0]));
+      }
+      return ZipEncoder().encode(archive);
+    }
+
+    Future<void> serve(ExtensionService extensions) => extensions.setDevBundles({
+      'ki2d-new-clock': (
+        source: '',
+        info: const ExtensionInfo(key: 'ki2d-new-clock', file: 'new.js', core: false, name: 'KI2D New Clock', source: ExtensionSource.dev),
+      ),
+    });
+
+    test('never move onto an installed copy from a file', () async {
+      final (extensions, _, store) = await loggedIn();
+      await extensions.installBundle(await store.inspect(newClock()));
+      await expectLater(extensions.replaceInstalledExtension(from: 'ki2d-my-clock', to: 'ki2d-new-clock'), throwsA(isA<SecretsNotCarried>()));
+      expect(await keychain.read(key: moved), isNull);
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+    });
+
+    test("never move onto a file's code that took the place of the catalog's copy, however its install ended", () async {
+      // Cleared only once the write succeeds, the record still calls the
+      // script a failed one left behind the catalog's.
+      final (extensions, settings, store) = await loggedIn();
+      await extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'));
+      await expectLater(extensions.installBundle(await store.inspect(stoppingHalfWay(newClock(version: '9.0.0')))), throwsA(isA<FileSystemException>()));
+      expect((await store.installedBundle('ki2d-new-clock'))?.version, '9.0.0', reason: "the file's code is what the next restart loads");
+      expect(settings.extensionInstalledFrom.keys, ['ki2d-my-clock']);
+      await expectLater(extensions.replaceInstalledExtension(from: 'ki2d-my-clock', to: 'ki2d-new-clock'), throwsA(isA<SecretsNotCarried>()));
+      expect(await keychain.read(key: moved), isNull);
+    });
+
+    test('a link let use the saved logins is still who has them when its install stops half-way', () async {
+      // Off the catalog's record and not yet on the link's, the copy reads as
+      // a file's, and the next file gets the logins without a question.
+      final (extensions, _, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      final linked = await store.inspect(stoppingHalfWay(rebuilt((m) => {...m, 'version': '9.0.0'})), linkPublisher: 'example.org/ki2d');
+      await expectLater(extensions.installBundle(linked.keepingSecrets()), throwsA(isA<FileSystemException>()));
+      expect(await extensions.replacedSource(await store.inspect(fixture)), 'link:example.org/ki2d');
+    });
+
+    test("the catalog's copy keeps its question when a file's install over it is refused whole", () async {
+      // As the web's store refuses one: the old copy runs on, untouched. Its
+      // record gone, the next file takes its logins without a question.
+      final app = _ClosingApp();
+      final (extensions, settings, store) = await app.open();
+      await extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'));
+      final file = await store.inspect(newClock(version: '9.0.0'));
+      app.refusedBundle = 'ki2d-new-clock';
+      await expectLater(extensions.installBundle(file.keepingSecrets()), throwsStateError);
+      expect((await store.installedBundle('ki2d-new-clock'))?.version, '1.2.3');
+      expect(settings.extensionInstalledFrom.keys, ['ki2d-new-clock']);
+      expect(await extensions.replacedSource(file), 'ham2k');
+    });
+
+    // Carried while it runs, they are there for it to read: an earlier copy
+    // of the new key, or a bundle whose own key begins it. Carried after the
+    // next one starts, an account hook finds no login on its first run and
+    // asks the operator for one they already gave.
+    for (final (what, before) in [('nothing', null), ('a copy from a file', false), ("the catalog's copy", true)]) {
+      test('are never there for the runtime that stops, and always for the one that starts, with $what installed', () async {
+        final (extensions, settings, store) = await loggedIn();
+        if (before != null) await extensions.installBundle(before ? await fromCatalog(store, newClock(), '1.2.3') : await store.inspect(newClock()));
+        final there = watchRestarts(extensions);
+        if (before ?? false) {
+          await extensions.replaceInstalledExtension(from: 'ki2d-my-clock', to: 'ki2d-new-clock');
+        } else {
+          // Let keep what the file's copy stored: removing it asks a runtime
+          // that was started.
+          await extensions.installBundle((await fromCatalog(store, newClock(), '1.2.3')).keepingSecrets(), replacing: 'ki2d-my-clock');
+        }
+        expect(there, [false, true]);
+        expect(settings.extensionInstalledFrom.keys, ['ki2d-new-clock']);
+        expect(await store.isInstalled('ki2d-my-clock'), isFalse);
+        expect(await keychain.read(key: login), isNull);
+      });
+    }
+
+    // Installed behind it, the catalog's copy would hold the logins for
+    // whatever address the operator once typed to read.
+    test('never move while a release build has a dev server serving the new key', () async {
+      final (extensions, _, store) = await loggedIn();
+      extensions.devServerMayReplace = false;
+      await serve(extensions);
+      await expectLater(extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'), replacing: 'ki2d-my-clock'), throwsA(isA<SecretsNotCarried>()));
+      expect(await keychain.read(key: moved), isNull);
+      expect(await store.isInstalled('ki2d-new-clock'), isFalse);
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+    });
+
+    test('that did not all copy leave a replacement that was there before installed, and the old one to try again', () async {
+      final app = _ClosingApp();
+      final (extensions, _, store) = await app.open();
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      await extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'));
+      // In front of the installed copy, which is why Replace installs again.
+      await serve(extensions);
+      app.keychain[login] = 'n0dev';
+      app.refused = moved;
+      Future<void> replace() async => extensions.installBundle(await fromCatalog(store, newClock(version: '1.3.0'), '1.3.0'), replacing: 'ki2d-my-clock');
+      // [SecretsNotCarried] tells the operator it was not installed.
+      await expectLater(replace(), throwsStateError);
+      expect(await store.isInstalled('ki2d-new-clock'), isTrue);
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+      expect(app.keychain[login], 'n0dev');
+      app.refused = null;
+      await replace();
+      expect(app.keychain[moved], 'n0dev');
+      expect(await store.isInstalled('ki2d-my-clock'), isFalse);
+    });
+
+    test('that did not all copy are not left for the next bundle to claim the key', () async {
+      // With nothing installed under the new key, a file's bundle takes what
+      // is stored there unasked.
+      final app = _ClosingApp();
+      final (extensions, settings, store) = await app.open();
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      app.keychain[login] = 'n0dev';
+      app.keychain['account_keys_ki2d-my-clock'] = 'certificate';
+      app.refused = 'account_keys_ki2d-new-clock';
+      await expectLater(extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'), replacing: 'ki2d-my-clock'), throwsA(isA<SecretsNotCarried>()));
+      expect(await store.isInstalled('ki2d-new-clock'), isFalse);
+      expect(app.keychain, {login: 'n0dev', 'account_keys_ki2d-my-clock': 'certificate'});
+      expect(settings.extensionsInstalled.keys, ['ki2d-my-clock'], reason: 'nor offered as missing: it was never installed');
+    });
+
+    test('keep the old one in place when the key store fails outright', () async {
+      // It throws where the keychain answers that not everything is there.
+      final (extensions, _, store) = await loggedIn();
+      extensions.accountKeys = _KeysThatWillNotCopy();
+      await expectLater(extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'), replacing: 'ki2d-my-clock'), throwsStateError);
+      expect(await store.isInstalled('ki2d-new-clock'), isFalse);
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+      expect(await keychain.read(key: login), isNotNull);
+      expect(await keychain.read(key: moved), isNull);
+    });
+
+    // Closed at each write in turn, for every order of events a Replace can
+    // stop in: what matters is what the next launch finds.
+    for (final fromFile in [false, true]) {
+      group('with the app closed part way through a Replace${fromFile ? ' of a copy from a file' : ''}', () {
+        /// Replaces the old clock in an app that closes at write [closeAt],
+        /// and opens it again. Null once the Replace got to its end.
+        Future<(_ClosingApp, ExtensionService, SettingsService, InstalledExtensions)?> closedAt(int closeAt) async {
+          final app = _ClosingApp();
+          final (before, settings, store) = await app.open();
+          await before.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+          if (fromFile) await before.installBundle(await store.inspect(newClock()));
+          app.keychain[login] = 'n0dev';
+          app.keychain['account_keys_ki2d-my-clock'] = 'certificate';
+          await settings.setLayoutData('home.dock.spec', {
+            'panels': ['ext:ki2d-my-clock:clock'],
+          });
+          final (extensions, _, reopened) = await app.open(closeAt: closeAt);
+          try {
+            await extensions.installBundle(await fromCatalog(reopened, newClock(), '1.2.3'), replacing: 'ki2d-my-clock');
+          } catch (_) {
+            // The app is closed: whatever it threw reaches nobody.
+          }
+          if (!app.closed) return null;
+          final (next, after, nextStore) = await app.open();
+          return (app, next, after, nextStore);
+        }
+
+        test("another publisher's bundle never gets them", () async {
+          var closeAt = 1;
+          for (; ; closeAt++) {
+            final launched = await closedAt(closeAt);
+            if (launched == null) break;
+            final (app, extensions, _, store) = launched;
+            final stranger = await store.inspect(newClock(version: '9.0.0'));
+            if (app.keychain.keys.any((name) => name.endsWith('_ki2d-new-clock'))) {
+              expect(await extensions.replacedSource(stranger), 'ham2k', reason: 'closed at write $closeAt: the operator is asked');
+            }
+            await extensions.installBundle(stranger);
+            expect(app.keychain.keys.where((name) => name.endsWith('_ki2d-new-clock')), isEmpty, reason: 'closed at write $closeAt');
+          }
+          expect(closeAt, greaterThan(10), reason: 'the Replace was closed at every one of its writes');
+        });
+
+        test('pressing it again finishes it, with none of them lost', () async {
+          for (var closeAt = 1; ; closeAt++) {
+            final launched = await closedAt(closeAt);
+            if (launched == null) break;
+            final (app, extensions, settings, store) = launched;
+            // As the row does, while there is one: gone with the old
+            // extension, by when everything is across.
+            if (await store.isInstalled('ki2d-my-clock')) {
+              if (extensions.isCatalogCopy('ki2d-new-clock')) {
+                await extensions.replaceInstalledExtension(from: 'ki2d-my-clock', to: 'ki2d-new-clock');
+              } else {
+                await extensions.installBundle(await fromCatalog(store, newClock(), '1.2.3'), replacing: 'ki2d-my-clock');
+              }
+            }
+            final why = 'closed at write $closeAt';
+            expect(app.keychain[moved], 'n0dev', reason: why);
+            expect(app.keychain['account_keys_ki2d-new-clock'], 'certificate', reason: why);
+            expect(await store.sourceFor('ki2d-new-clock'), isNotEmpty, reason: why);
+            expect(extensions.isCatalogCopy('ki2d-new-clock'), isTrue, reason: why);
+            expect(await store.isInstalled('ki2d-my-clock'), isFalse, reason: why);
+            expect(settings.layoutData('home.dock.spec'), {
+              'panels': ['ext:ki2d-new-clock:clock'],
+            }, reason: why);
+          }
+        });
+      });
+    }
   });
 
   test('an uninstall forgets its docked panels\' values and secrets', () async {

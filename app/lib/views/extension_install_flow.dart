@@ -223,7 +223,7 @@ Future<String?> installExtensionFromBytes(
     if (context.mounted) await showInstallRefusal(context, context.t.extensionsPanel.secretsNotRemoved(name: bundle.name));
     return null;
   } on SecretsNotCarried catch (e, stack) {
-    // Refused before the write, like the case above.
+    // Nothing is installed, like the case above.
     ErrorReportingService.report(e, stack, context: 'extension-install:carry', told: true);
     if (context.mounted) await showInstallRefusal(context, context.t.extensionsPanel.secretsNotCarried(name: bundle.name));
     return null;

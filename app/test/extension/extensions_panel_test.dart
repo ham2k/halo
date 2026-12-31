@@ -2234,7 +2234,14 @@ void main() {
       return ZipEncoder().encode(out);
     }
 
-    testWidgets('sits under Pending Updates, outside Update all, and Replace moves the operator onto it through the consent screen', (tester) async {
+    /// The panel with the old extension installed from the catalog and its
+    /// replacement offered. [installedFromCatalog] says where a copy of the
+    /// replacement already installed came from, the catalog or a file; null
+    /// is no copy.
+    Future<({HaLoServices services, SettingsService settings, MemoryBundleStorage storage, Finder row})> pumpReplacement(
+      WidgetTester tester, {
+      bool? installedFromCatalog,
+    }) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -2251,27 +2258,19 @@ void main() {
         ..settings = settings
         ..debugInstalledStore = store;
       await tester.runAsync(() async {
+        BundleProvenance fromCatalog(List<int> bytes) => BundleProvenance(host: kCatalogHost, sha256: sha256Hex(bytes), version: '1.2.3');
         // From the catalog: a replacement is offered only for a copy it
         // delivered.
         final old = asOldClock();
-        await extensions.installBundle(
-          await store.inspect(
-            old,
-            provenance: BundleProvenance(host: kCatalogHost, sha256: sha256Hex(old), version: '1.2.3'),
-          ),
-        );
+        await extensions.installBundle(await store.inspect(old, provenance: fromCatalog(old)));
         await settings.setSettingValue('extension_ki2d-old-clock', 'format', '24h');
+        if (installedFromCatalog != null) {
+          await extensions.installBundle(await store.inspect(fixture, provenance: installedFromCatalog ? fromCatalog(fixture) : null));
+        }
       });
-      extensions.debugSetAvailableExtensions(const [
-        ExtensionInfo(
-          key: 'ki2d-old-clock',
-          file: 'index.js',
-          core: false,
-          name: 'KI2D Old Clock',
-          category: 'activity',
-          source: ExtensionSource.installed,
-          version: '1.2.3',
-        ),
+      extensions.debugSetAvailableExtensions([
+        for (final (key, name) in [('ki2d-old-clock', 'KI2D Old Clock'), if (installedFromCatalog != null) ('ki2d-my-clock', 'KI2D My Clock')])
+          ExtensionInfo(key: key, file: 'index.js', core: false, name: name, category: 'activity', source: ExtensionSource.installed, version: '1.2.3'),
       ]);
       final sha = sha256Hex(fixture);
       final catalog = CatalogService(
@@ -2312,7 +2311,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final row = find.byKey(const ValueKey('redirect-ki2d-old-clock'));
+      return (services: services, settings: settings, storage: storage, row: find.byKey(const ValueKey('redirect-ki2d-old-clock')));
+    }
+
+    testWidgets('sits under Pending Updates, outside Update all, and Replace moves the operator onto it through the consent screen', (tester) async {
+      final (:services, :settings, :storage, :row) = await pumpReplacement(tester);
       expect(find.descendant(of: row, matching: find.text('Replaced by KI2D My Clock · Same clock, new home.')), findsOneWidget);
       // Each replacement is a new extension asking consent of its own: Update
       // all with nothing else pending has nothing to take.
@@ -2340,6 +2343,30 @@ void main() {
       expect(settings.settingsGroup('extension_ki2d-my-clock'), {'format': '24h'});
       expect(services.catalogUpdateCheck.pendingRedirects, isEmpty);
       await tester.pump(StatusBarService.completedDismissDelay);
+    });
+
+    testWidgets("only takes the old one out when the catalog's copy of it is already here", (tester) async {
+      final (services: _, settings: _, storage: _, :row) = await pumpReplacement(tester, installedFromCatalog: true);
+      expect(find.descendant(of: row, matching: find.text('Replaced by KI2D My Clock, which you already have · Same clock, new home.')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.widgetWithText(FilledButton, 'Remove')), findsOneWidget);
+    });
+
+    testWidgets('is installed from the catalog over a copy of it from a file', (tester) async {
+      // That copy is another publisher's under the same key. Told they already
+      // have the replacement, the operator hands it the old one's logins by
+      // agreeing to a removal.
+      final (services: _, settings: _, storage: _, :row) = await pumpReplacement(tester, installedFromCatalog: false);
+      expect(find.descendant(of: row, matching: find.text('Replaced by KI2D My Clock · Same clock, new home.')), findsOneWidget);
+      await tester.tap(find.descendant(of: row, matching: find.widgetWithText(FilledButton, 'Replace')));
+      final consent = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_ConsentDialog');
+      for (var i = 0; i < 500 && consent.evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(consent, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
     });
   });
 

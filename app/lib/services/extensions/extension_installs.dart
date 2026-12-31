@@ -83,6 +83,7 @@ mixin _ExtensionInstalls {
   set _commandCatalog(List<Map<String, dynamic>>? value);
   Future<void>? get _restartFuture;
   Future<void> restartRuntime({bool fresh});
+  Future<void> _restartAround(Future<void> Function() work);
   void invalidateHookContext();
   FlutterSecureStorage get _secureStorage;
   Future<({MacOsOptions mOptions, IOSOptions iOptions})> _accountItemOptions(String name);
@@ -208,9 +209,10 @@ mixin _ExtensionInstalls {
   /// [replacing] is an installed key the catalog says this one replaces
   /// (catalog SPEC §8.3 `redirects`): its settings, credentials, docked panels
   /// and on/off choice move onto this one, and it is uninstalled in the same
-  /// restart. Carried BEFORE the write, so the first activation already sees
-  /// them — an account hook that finds no credentials reports itself
-  /// disconnected, and the operator is asked to log in again.
+  /// restart ([_moveToReplacement]). Only AFTER this one is in the store and on
+  /// record as the catalog's: carried sooner, an install that stops half-way
+  /// leaves the logins under a key nothing holds, for whichever bundle next
+  /// claims it ([replacedSource]).
   Future<void> installBundle(InspectedBundle bundle, {String? replacing}) async {
     final store = _requireInstalledStore();
     // Asked BEFORE the write: afterwards the key is always there.
@@ -227,13 +229,12 @@ mixin _ExtensionInstalls {
     }
     // Only on a FRESH install of catalog bytes: an update has its own state
     // already, and a file install of a `ham2k-` key never reaches here.
-    // A replacement carries whether or not it is fresh: the old extension is
-    // uninstalled below either way, and a replacement installed meanwhile —
-    // from a link, while the consent screen was up — must not cost the
-    // operator its settings. The copy never overwrites what is there.
-    final carried = replacing != null
-        ? await _carryReplaced(from: replacing, to: bundle.key)
-        : fresh && bundle.provenance != null && await carryPredecessorRecords(key: bundle.key, settings: settings, copySecrets: copyExtensionSecrets);
+    // A replacement carries from what it replaces instead, below.
+    final carried =
+        fresh &&
+        replacing == null &&
+        bundle.provenance != null &&
+        await carryPredecessorRecords(key: bundle.key, settings: settings, copySecrets: copyExtensionSecrets);
     // The extension for a program the app listened for itself, installed
     // from the catalog by any route: it takes the port and group the operator
     // set, and answers the adoption, which would otherwise fetch it again
@@ -243,11 +244,19 @@ mixin _ExtensionInstalls {
       await carryRetiredListener(bundle.key, listenedFor, writePanelConfig: writePanelConfig);
       await listenedFor.setExtensionAdopted({...listenedFor.extensionAdopted, bundle.key: bundle.provenance!.version});
     }
-    // Before the write, so the replaced extension still runs as it was.
-    if (replacing != null && !await _secretsCopied(from: replacing, to: bundle.key)) throw SecretsNotCarried(bundle.name);
-    await store.install(bundle);
-    // `fresh` drops a stale on/off choice; one just carried is not stale.
-    await _recordInstall(bundle, fresh: fresh && !carried);
+    // Before the write, not only with the rest of the record: a write that
+    // stops half-way leaves this bundle's code under the key, and the record
+    // would go on calling it the catalog's ([isCatalogCopy]).
+    final undoSource = bundle.provenance == null ? await _recordSourceAhead(bundle, store) : null;
+    try {
+      await store.install(bundle);
+    } catch (_) {
+      await undoSource?.call();
+      rethrow;
+    }
+    // `fresh` drops a stale on/off choice; one just carried is not stale, and
+    // one a replacement finds under its key wins over the one it carries.
+    await _recordInstall(bundle, fresh: fresh && replacing == null && !carried);
     // But the operator just chose to install it from the catalog, which is
     // choosing to run it: a switch carried from a built-in they had off, or
     // kept from a removal that left their settings in place, would land it
@@ -258,16 +267,15 @@ mixin _ExtensionInstalls {
       await currentSettings.setExtensionOverrides({...currentSettings.extensionOverrides, bundle.key: true});
     }
     if (replacing != null) {
-      await store.uninstall(replacing);
-      await currentSettings?.forgetExtensionInstalls({replacing});
-      await currentSettings?.moveExtensionPanels(from: replacing, to: bundle.key);
+      if (await _moveToReplacement(from: replacing, to: bundle.key, fresh: fresh)) return;
+      // [SecretsNotCarried] says that nothing was installed.
+      throw fresh ? SecretsNotCarried(bundle.name) : StateError('the saved logins of $replacing did not all reach ${bundle.key}, which stays installed');
     }
     // Re-read, not merely dropped: an empty list for the length of the
     // restart is every panel reading it losing all its rows until the new
     // generation is up, and the restart's own sweep deciding which
     // extensions return against nothing at all.
     await _reloadBeforeRestart();
-    if (replacing != null) await _forgetUninstalled(replacing);
     // [fresh]: a restart already in flight (a toggle's, another install's)
     // began before this bundle was written, and would load without it.
     await restartRuntime(fresh: true);
@@ -275,27 +283,84 @@ mixin _ExtensionInstalls {
 
   /// Copies [from]'s settings and credentials onto [to], and its on/off
   /// choice — the one it RUNS by, which for an extension never toggled is its
-  /// manifest default, and would otherwise give way to [to]'s. Answers whether
-  /// there were settings to copy them with. Copied rather than moved, like a
-  /// predecessor's: an install that fails after the carry leaves [from]
-  /// installed and still configured.
-  Future<bool> _carryReplaced({required String from, required String to}) async {
+  /// manifest default, and would otherwise give way to [to]'s. Copied rather
+  /// than moved, like a predecessor's, and never over what [to] has: a carry
+  /// that stops half-way leaves [from] installed and still configured, and
+  /// the next one finishes it.
+  Future<void> _carryReplaced({required String from, required String to}) async {
     final currentSettings = settings;
-    if (!await carryPredecessorRecords(key: to, from: from, settings: currentSettings, copySecrets: copyExtensionSecrets)) return false;
+    if (!await carryPredecessorRecords(key: to, from: from, settings: currentSettings, copySecrets: copyExtensionSecrets)) return;
     final old = extensionInfo(from);
     final overrides = currentSettings!.extensionOverrides;
     if (old != null && !overrides.containsKey(to)) await currentSettings.setExtensionOverrides({...overrides, to: isExtensionSwitchedOn(old)});
-    return true;
   }
+
+  /// Whether what answers to [key] is the catalog's own copy, or a pre-load
+  /// of it: installed, on record as the catalog's, and with no dev server's
+  /// bundle in front. The only copy a replaced extension's logins may move
+  /// onto: any other is another publisher's, whatever its key.
+  bool isCatalogCopy(String key) => (extensionInfo(key)?.isInstalled ?? false) && _isRecordedFromCatalog(key);
+
+  bool _isRecordedFromCatalog(String key) =>
+      BundleProvenance.fromJson(settings?.extensionInstalledFrom[key])?.isTrackOf(catalog?.host ?? kCatalogHost) ?? false;
 
   /// [from] retired in favour of [to], which is already installed — the
   /// replacement a catalog redirect offers, without the install: what [from]
   /// stored and its place on screen move to [to], and [from] is uninstalled.
+  /// Refused, with nothing carried, unless [to] is the catalog's own copy
+  /// ([isCatalogCopy]).
   Future<void> replaceInstalledExtension({required String from, required String to}) async {
-    await _carryReplaced(from: from, to: to);
-    if (!await _secretsCopied(from: from, to: to)) throw SecretsNotCarried(extensionInfo(to)?.name ?? to);
-    await settings?.moveExtensionPanels(from: from, to: to);
-    await uninstallExtension(from);
+    if (!isCatalogCopy(to) || !await _moveToReplacement(from: from, to: to, fresh: false)) throw SecretsNotCarried(extensionInfo(to)?.name ?? to);
+  }
+
+  /// Moves what [from] stored and its place on screen to [to], installed and
+  /// on record as the catalog's, uninstalls [from], and restarts the runtime.
+  /// Answers false, with [from] left as it was, when its logins did not all
+  /// copy: [to] is then taken out again if it was installed for this ([fresh]).
+  ///
+  /// All of it while no runtime is up. The one before may run other code that
+  /// is given whatever is stored under [to]: an earlier copy from a link or a
+  /// file, a dev server's bundle, or one whose own key begins [to]'s, which
+  /// defines extensions under it until a runtime starts that has [to]
+  /// installed (`reservedKeys`). And the one after finds the logins at its
+  /// first activation: an account hook that finds none reports itself
+  /// disconnected, and the operator is asked to log in again.
+  Future<bool> _moveToReplacement({required String from, required String to, required bool fresh}) async {
+    final store = _requireInstalledStore();
+    var copied = false;
+    await _restartAround(() async {
+      try {
+        try {
+          // Asked again here: another copy can be installed over [to] while
+          // the runtime goes down. And a release build's dev server may not
+          // stand in front of an installed extension ([devKeyRefusal]): it
+          // would run with the logins.
+          if (_isRecordedFromCatalog(to) && (devServerMayReplace || !isDevExtension(to))) {
+            await _carryReplaced(from: from, to: to);
+            copied = await _secretsCopied(from: from, to: to);
+          }
+        } finally {
+          // As if it was never installed. The copies go first: with nothing
+          // installed under [to], the next bundle there gets them unasked
+          // ([replacedSource]).
+          if (!copied && fresh) {
+            await _forgetSettings(to);
+            await _forgetKeychainItems(to);
+            await store.uninstall(to);
+            await settings?.forgetExtensionInstalls({to});
+          }
+        }
+        if (copied) {
+          await settings?.moveExtensionPanels(from: from, to: to);
+          await store.uninstall(from);
+          await settings?.forgetExtensionInstalls({from});
+        }
+      } finally {
+        await _reloadBeforeRestart();
+      }
+      if (copied) await _forgetUninstalled(from);
+    });
+    return copied;
   }
 
   /// [reloadAvailableExtensions] ahead of a restart that must happen whatever
@@ -312,19 +377,13 @@ mixin _ExtensionInstalls {
     }
   }
 
-  /// The settings an install touches. The provenance record is written for
+  /// Records where [bundle] came from. The provenance record is written for
   /// catalog bytes and cleared for any other: a file install of a key the
   /// catalog once served must not inherit the `ham2k-` waiver. Written on the
   /// track the key already follows, or the release's own when that is
   /// rougher — never narrower, which is what keeps an unstable install taking
-  /// unstable releases after a stable one updates it. A revocation
-  /// of another version is over. And a catalog install of a key the store
-  /// did not have — the built-in that moved to the catalog, switched off by
-  /// the operator while it was built in — drops the operator's override so it
-  /// runs; an UPDATE keeps it, because a switch the operator turned off is
-  /// not a newer version's to turn on. Any install clears the gone-since
-  /// stamp: installed, the extension is here.
-  Future<void> _recordInstall(InspectedBundle bundle, {required bool fresh}) async {
+  /// unstable releases after a stable one updates it.
+  Future<void> _recordSource(InspectedBundle bundle) async {
     final currentSettings = settings;
     if (currentSettings == null) return;
     final records = {...currentSettings.extensionInstalledFrom};
@@ -341,6 +400,43 @@ mixin _ExtensionInstalls {
       if (linkPublisher != null) linkPublishers[bundle.key] = linkPublisher;
       await currentSettings.setExtensionLinkPublishers(linkPublishers);
     }
+  }
+
+  /// [_recordSource] ahead of the write, and what puts the records back when
+  /// that write fails with the installed copy still whole, as a refused one
+  /// does on the web: called a file's from then on, the catalog's copy would
+  /// have the next file take its logins unasked ([replacedSource]).
+  Future<Future<void> Function()?> _recordSourceAhead(InspectedBundle bundle, InstalledExtensions store) async {
+    final currentSettings = settings;
+    final key = bundle.key;
+    final from = currentSettings?.extensionInstalledFrom[key];
+    final linkPublisher = currentSettings?.extensionLinkPublishers[key];
+    if (currentSettings == null || (from == null && linkPublisher == null)) {
+      await _recordSource(bundle);
+      return null;
+    }
+    Future<(String?, String?)> code() async => (await store.storage.readText(key, kManifestEntry), await store.storage.readText(key, kBundleEntry));
+    final whole = await code();
+    await _recordSource(bundle);
+    return () async {
+      if (await code() != whole) return;
+      if (from != null) await currentSettings.setExtensionInstalledFrom({...currentSettings.extensionInstalledFrom, key: from});
+      final linkPublishers = {...currentSettings.extensionLinkPublishers}..remove(key);
+      await currentSettings.setExtensionLinkPublishers({...linkPublishers, key: ?linkPublisher});
+    };
+  }
+
+  /// The settings an install touches: where it came from ([_recordSource]). A
+  /// revocation of another version is over. And a catalog install of a key the
+  /// store did not have — the built-in that moved to the catalog, switched off
+  /// by the operator while it was built in — drops the operator's override so
+  /// it runs; an UPDATE keeps it, because a switch the operator turned off is
+  /// not a newer version's to turn on. Any install clears the gone-since
+  /// stamp: installed, the extension is here.
+  Future<void> _recordInstall(InspectedBundle bundle, {required bool fresh}) async {
+    final currentSettings = settings;
+    if (currentSettings == null) return;
+    await _recordSource(bundle);
     await liftInstallRecordsForNewVersion(currentSettings, bundle.key, bundle.version);
     final intended = currentSettings.extensionsInstalled;
     if (intended[bundle.key] != bundle.name) await currentSettings.setExtensionsInstalled({...intended, bundle.key: bundle.name});
@@ -348,7 +444,7 @@ mixin _ExtensionInstalls {
     // next launch.
     final goneSince = currentSettings.extensionGoneSince;
     if (goneSince.remove(bundle.key) != null) await currentSettings.setExtensionGoneSince(goneSince);
-    if (provenance == null || !fresh) return;
+    if (bundle.provenance == null || !fresh) return;
     final overrides = currentSettings.extensionOverrides;
     if (overrides.remove(bundle.key) != null) await currentSettings.setExtensionOverrides(overrides);
   }

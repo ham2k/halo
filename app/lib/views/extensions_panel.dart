@@ -337,12 +337,12 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
 
   /// Moves [info] onto the extension the catalog replaced it with: the
   /// replacement through the consent screen like any install, on the track
-  /// [info] follows and carrying its settings — or, when the replacement is
-  /// already installed, the same carry without the install, behind the
-  /// uninstall's own confirmation.
+  /// [info] follows and carrying its settings — or, when the catalog's copy
+  /// of the replacement is already installed, the same carry without the
+  /// install, behind the uninstall's own confirmation.
   Future<void> _replace(ExtensionInfo info, CatalogRedirect redirect) async {
     final services = widget.services;
-    if (services.extensions.extensionInfo(redirect.to)?.isInstalled ?? false) {
+    if (services.extensions.isCatalogCopy(redirect.to)) {
       return _uninstall(
         info,
         body: t.extensionsPanel.replaceInstalledBody(replacement: redirect.entry.nameFor(LocaleSettings.currentLocale.languageCode)),
@@ -815,7 +815,7 @@ class ExtensionsPanelState extends State<ExtensionsPanel> {
           }
           for (final redirect in redirects) {
             final info = visibleByKey[redirect.from]!;
-            final replacementInstalled = extensionService.extensionInfo(redirect.to)?.isInstalled ?? false;
+            final replacementInstalled = extensionService.isCatalogCopy(redirect.to);
             final busy = installer.isActive(redirect.to) || installer.isActive(redirect.from);
             final replacement = redirect.entry.nameFor(locale);
             rows.add(
