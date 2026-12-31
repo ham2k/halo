@@ -213,22 +213,29 @@ Which platform enforces what (checked against the pinned 6.2.0-beta.3 family):
 | --- | --- | --- | --- |
 | iOS / macOS | yes | yes — `contentBlockers` | yes |
 | Android | yes | yes — `blockNetworkLoads` | yes |
-| Windows | yes | **no** | yes |
+| Windows | yes | yes — an environment that resolves no host | yes |
 | Web | yes | **no** | **no** |
 
 Two things follow, and it is worth keeping them apart.
 
-**The network gap is not web-specific.** Windows has no implementation of
-`blockNetworkLoads`, `blockNetworkImage` or `contentBlockers` either, and still
-renders panels. That is the case `docs/extensions/hooks.md` already describes:
-no-network is a rule a panel author must follow, not one they are held to
-everywhere. Do not cite it as the reason the web is refused — it would argue
-just as well for refusing Windows.
+**The Windows block is below the document, not in the settings.** Windows has
+no implementation of `blockNetworkLoads`, `blockNetworkImage` or
+`contentBlockers`, so an HTML panel there is built from a WebView2 environment
+of its own (`WindowsWebView.offlineEnvironment`), whose browser process runs
+with `--host-resolver-rules="MAP * ~NOTFOUND"`. Built from the environment the
+map and the Web Site pane share, the same document renders too, and fetches
+whatever it names. A policy on the document is no substitute: tried in
+Chromium 159 with scripts off, under `Content-Security-Policy: default-src
+'none'` a `preconnect` link still connects, a `dns-prefetch` link still
+resolves and a `prerender` link still sends its whole request. Under the
+resolver rule none of them does, nor any image, stylesheet, font, media or
+frame, by name or by IP address, directly or through a proxy, while `data:`
+URIs load as before. Not yet seen on a Windows machine.
 
-**The navigation gap is.** The web package honours `javaScriptEnabled: false`
-by removing `allow-scripts`, but the sandbox attribute it then writes is every
-OTHER token — `allow-top-navigation`, `allow-popups`, `allow-same-origin`
-included. An extension's document can therefore navigate the whole app away or
+**The navigation gap is why the web is refused.** The web package honours
+`javaScriptEnabled: false` by removing `allow-scripts`, but the sandbox
+attribute it then writes is every OTHER token — `allow-top-navigation`,
+`allow-popups`, `allow-same-origin` included. An extension's document can therefore navigate the whole app away or
 open windows, and `shouldOverrideUrlLoading` is not a reliable veto over an
 iframe's own top-level navigation the way it is over a native web view's. That
 is a hijack rather than a leak, it is strictly worse than any platform we do
