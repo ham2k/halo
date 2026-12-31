@@ -454,7 +454,8 @@ what, so a change they did not make never comes from nowhere. Answers
 value, which writes nothing and says nothing. Refusals carry a `reason`:
 `invalid` for a key with no setting behind it, a value the setting does not
 take, a setting edited in a form of its own (a list, a choice of several,
-an account, a secret), one that restarts the extensions when it changes, or
+an account, a secret, the server and port of a DX cluster node the operator
+adds), one that restarts the extensions when it changes, or
 another extension's assistant or its settings, which only the operator
 turns on;
 `rejected` when the setting refused the value or could not store it, with a

@@ -77,6 +77,10 @@ class SettingsCatalogEntry {
   /// `restartOnChange`, docs/extensions/settings.md).
   final bool restartsExtensions;
 
+  /// Whether only a settings form may write it (the `formOnly` attribute,
+  /// settings_registry.dart).
+  final bool formOnly;
+
   const SettingsCatalogEntry({
     required this.key,
     required this.bareKey,
@@ -88,11 +92,12 @@ class SettingsCatalogEntry {
     this.aliases = const [],
     this.options = const [],
     this.restartsExtensions = false,
+    this.formOnly = false,
   });
 
   /// Whether a value typed on the command line can set this. False sends the
   /// command to the settings dialog instead.
-  bool get isSimple => _simpleFieldTypes.contains(fieldType);
+  bool get isSimple => !formOnly && _simpleFieldTypes.contains(fieldType);
 
   /// Whether SHOW/HIDE should consider this setting at all: a checkbox whose
   /// KEY or an alias says it controls visibility.
@@ -181,6 +186,7 @@ SettingsCatalogEntry? catalogEntryOf(ScannedSetting scanned, {required bool deve
     // An extension field's element is its declaration with the key renamed,
     // so this is the field's own attribute either way.
     restartsExtensions: el['restartOnChange'] == true,
+    formOnly: el['formOnly'] == true,
   );
 }
 

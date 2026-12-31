@@ -37,6 +37,13 @@
 // SET/SHOW still find it. For settings a dialog of their own edits (the CW
 // and phone keyers), which as rows would bury the group they sit in; the
 // row that opens that dialog carries the aliases the search needs.
+//
+// A fifth, core groups only: `formOnly: true` marks a field only a settings
+// form writes. SET finds it and opens the form, dropping the value, and no
+// command action or `host.updateSetting` stores one. For a value that
+// decides what the app connects to: a command's text is no proof that the
+// operator typed it, even when the app's own hook answers, since an
+// extension can fill the call field and list a command palette row.
 
 import 'package:flutter/widgets.dart';
 import 'package:halo_widgets/halo_widgets.dart';

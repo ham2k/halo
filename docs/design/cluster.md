@@ -255,6 +255,12 @@ a check left of the one in use; picking
 Other adds a server and port row to the same dialog. Other with no server typed
 keeps the previous choice.
 
+That server and port are the operator's to type in a settings form, since the
+app connects to whatever they name, the local network included. `SET` finds
+them and opens the form without the value typed after them, and neither a
+command's `updateSetting` nor `host.updateSetting` writes them (`formOnly`,
+[`settings_registry.dart`](../../app/lib/settings/settings_registry.dart)).
+
 **Sort by**, at the right of the dialog's title, orders the rows by name,
 distance or ping time. The rows move only when that choice is made, or when
 the answer it waits for arrives, so none moves from under a click.

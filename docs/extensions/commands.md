@@ -123,7 +123,9 @@ as `valueLabel`, and the coerced new value as `newValue` with its
 `newValueLabel`, all localized; a secret's value is never included. Several
 matches come back `ambiguous` with `candidates`, and a setting that wants
 its own form comes back `simple: false`; both are for `openSettings` rather
-than `updateSetting`. [The host API](host.md#hostsearchsettings-args-kind-)
+than `updateSetting`. The server and port of a DX cluster node the operator
+adds are such settings, and an `updateSetting` that names one writes nothing
+and shows an error. [The host API](host.md#hostsearchsettings-args-kind-)
 has every field.
 
 ### In kiosk mode

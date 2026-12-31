@@ -300,6 +300,12 @@ Future<String?> applySettingCommand(HaLoServices services, {required String key,
     debugPrint('[settings-commands] no setting named "$key" to write');
     return t.commands.settingVanished(label: key);
   }
+  // Whoever's hook answered: SET opens the form for one of these, so an
+  // action that carries a value for it is not something the operator asked for.
+  if (target.element['formOnly'] == true) {
+    debugPrint('[settings-commands] "$key" is written only by a settings form');
+    return t.commands.settingNotStored(label: target.element['label'] as String? ?? key);
+  }
   return _commitScanned(services, target, key: key, value: value);
 }
 

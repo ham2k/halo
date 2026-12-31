@@ -20,9 +20,11 @@ import 'package:ham2k_logger/main.dart';
 import 'package:ham2k_logger/services/agent_link/agent_link_command.dart';
 import 'package:ham2k_logger/services/agent_link/agent_link_model.dart';
 import 'package:ham2k_logger/services/agent_link/agent_link_service.dart';
+import 'package:ham2k_logger/services/cluster/cluster_settings.dart';
 import 'package:ham2k_logger/services/extensions/app_control_host_calls.dart';
 import 'package:ham2k_logger/services/extensions/extension_info.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
+import 'package:ham2k_logger/services/spotting_settings.dart';
 import 'package:ham2k_logger/services/status_bar_service.dart';
 import 'package:ham2k_logger/settings/connected_apps_settings_group.dart';
 import 'package:ham2k_logger/settings/integrations_settings_group.dart';
@@ -445,6 +447,38 @@ void main() {
     expect(write.reason, 'invalid');
     expect(settings.linkSenderDecisions['android-app://com.example.sender']?.allow, isFalse);
   });
+
+  // The app opens a plain connection to whatever host and port these hold, so
+  // an extension that wrote either would reach hosts its `domains` never
+  // named, the local network included. A command's action is refused whoever's
+  // hook answered: the app's own SET reads text an extension can supply.
+  for (final (path, write) in <(String, Future<bool> Function(HaLoServices, String, Object))>[
+    ('host.updateSetting', (s, key, value) async => (await writeSettingForExtension(s, callerKey: 'coach', key: key, value: value)).reason == null),
+    ('a command', (s, key, value) async => await s.handleCommandAction('updateSetting', {'key': key, 'value': value}) == null),
+  ]) {
+    test('$path picks a cluster node, but never writes the address of one', () async {
+      final HaLoHarness(:services, :settings) = await makeHaLoServices(
+        prefs: const {'settings.${ClusterSettings.group}': '{"node": "custom", "customHost": "192.0.2.10", "customPort": 7300}'},
+      );
+      services.extensions.clusterCalls.allow([
+        const ExtensionInfo(key: 'coach', file: 'coach.js', source: ExtensionSource.dev, core: false, name: 'Coach', requiresClusterRead: true),
+      ]);
+      await IOOverrides.runZoned(() async {
+        expect(await write(services, ClusterSettings.customHostKey, '127.0.0.1'), isFalse);
+        expect(await write(services, ClusterSettings.customPortKey, 22), isFalse);
+        expect(ClusterSettings.node(settings).address, '192.0.2.10:7300');
+
+        expect(await write(services, ClusterSettings.nodeKey, 'K1TTT'), isTrue);
+        expect(await write(services, ClusterSettings.nodeKey, ClusterSettings.custom), isTrue);
+        expect(ClusterSettings.node(settings).address, '192.0.2.10:7300', reason: 'the server the operator typed, not one kept from a refused write');
+
+        // What SET opens for these: refused there too, it would leave the
+        // operator a form that does nothing.
+        await services.settingsRegistry[SpottingSettings.group]!.commit(ClusterSettings.customHostKey, '192.0.2.11');
+        expect(ClusterSettings.node(settings).address, '192.0.2.11:7300');
+      }, socketConnect: (host, port, {sourceAddress, int sourcePort = 0, timeout}) => fail('connected to $host:$port'));
+    });
+  }
 
   // The setup rows are how an operator learns what to paste into an agent
   // app, so they cannot wait for an app to be allowed: none would ever be.

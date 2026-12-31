@@ -80,7 +80,9 @@ class ClusterNodeLabel extends StatelessWidget {
 }
 
 /// The server settings as declared fields, so SET and SHOW reach them; the
-/// section lists none of them (the dialog edits them).
+/// section lists none of them (the dialog edits them). The address is
+/// `formOnly` (settings_registry.dart): the app connects to whatever it
+/// names, the local network included, so only the operator gives it one.
 List<Map<String, dynamic>> clusterServerElements(SettingsService settings) {
   final s = t.settings.cluster;
   return [
@@ -95,8 +97,8 @@ List<Map<String, dynamic>> clusterServerElements(SettingsService settings) {
         {'label': s.serverOther, 'value': ClusterSettings.custom},
       ],
     },
-    {'type': 'field', 'fieldType': 'text', 'key': ClusterSettings.customHostKey, 'label': s.customHost, 'value': _storedHost(settings)},
-    {'type': 'field', 'fieldType': 'number', 'key': ClusterSettings.customPortKey, 'label': s.customPort, 'value': _storedPort(settings)},
+    {'type': 'field', 'fieldType': 'text', 'key': ClusterSettings.customHostKey, 'label': s.customHost, 'value': _storedHost(settings), 'formOnly': true},
+    {'type': 'field', 'fieldType': 'number', 'key': ClusterSettings.customPortKey, 'label': s.customPort, 'value': _storedPort(settings), 'formOnly': true},
   ];
 }
 
