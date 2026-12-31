@@ -1,4 +1,4 @@
-# Vendored `flutter_inappwebview_windows` 0.7.0-beta.3, eleven files changed
+# Vendored `flutter_inappwebview_windows` 0.7.0-beta.3, twelve files changed
 
 This is a copy of upstream's package. Every file it carries is byte-identical
 to the published one except
@@ -16,9 +16,11 @@ guards in `windows/types/channel_delegate.cpp`'s
 `UnregisterMethodCallHandler` and
 `windows/print_job/print_job_channel_delegate.cpp`'s `onComplete` (plus the
 include each needs), two build-settings lines added to
-`windows/CMakeLists.txt`, and two early returns and one catch in
+`windows/CMakeLists.txt`, two early returns and one catch in
 `windows/in_app_webview/in_app_webview.cpp` (see "Page-supplied web
-messages" below).
+messages" below), and the `alive_` member in
+`windows/in_app_webview/in_app_webview.h` with the checks of it in
+`in_app_webview.cpp` (see "A reply outlives its web view" below).
 
 ```diff
    CustomPlatformView::~CustomPlatformView()
@@ -439,6 +441,53 @@ the request paused for good.
 The app also gives the one pane that shows outside pages, the Web Site pane,
 no bridge at all (`javaScriptBridgeEnabled: false`).
 
+## A reply outlives its web view
+
+`InAppWebView` asks Dart what to do about a navigation, a new window, a
+resource request or a page's handler call with `InvokeMethod` and a callback
+for the reply. Upstream's callbacks capture a raw `this`, and nothing cancels
+them when the view is destroyed: `UnregisterMethodCallHandler()` only stops
+calls coming in. A pane that closes with such a call in flight destroys the
+view first, and the reply then calls through its freed `webView`. A page
+decides how often that lines up, by navigating frames or calling
+`window.open` in a loop.
+
+The view holds a `std::shared_ptr<bool> alive_`, and each reply callback that
+reads a member holds a `weak_ptr` to it and checks that before the first read:
+
+```diff
+-              auto allowRequest = [this, requestId, url, isForMainFrame]()
++              auto allowRequest = [this, alive = std::weak_ptr<bool>(alive_), requestId, url, isForMainFrame]()
+                 {
++                  if (alive.expired()) {
++                    return;
++                  }
+```
+
+The same check is in `cancelRequest`, `onCreateWindow`'s default behaviour,
+and `onCallJsHandler`'s default behaviour and error. The three resource
+callbacks skip only the part that needs the view and still complete the
+request's deferral, which they hold themselves. A reply callback without
+a check reads nothing through `this`. The check needs no lock: replies and
+the destructor both run on the platform thread.
+
+```diff
+     debugLog("dealloc InAppWebView");
++    alive_.reset();
+     userContentController = nullptr;
+```
+
+The reset comes first because the destructor destroys a window and closes the
+controller, and a reply that ran during either would find a view half taken
+apart.
+
+An `onCreateWindow` reply that finds the view gone leaves its entry in
+`windowWebViews` until the manager is destroyed, since the way to the manager
+is through the view. The handlers WebView2 itself calls when one of its own
+operations completes (`GetFavicon`, `Runtime.evaluate`) also hold a raw
+`this` and are left as upstream wrote them; `~InAppWebView` closes the
+controller they belong to.
+
 ## Verifying this copy
 
 Everything except the hunks above must match the published package. Diff
@@ -493,7 +542,9 @@ keeps the `isMessengerAvailable()` guard, `ChannelDelegate`'s included,
 since upstream's own `~InAppWebView` reaches it, or the quit crash comes
 back with the engine teardown order unchanged. Re-apply the never-deleted
 `GraphicsContext` too, unless upstream no longer keeps it in a static with
-a destructor. Update the version above and
+a destructor, and the `alive_` checks, unless upstream's reply callbacks no
+longer capture a raw `this`: a reply callback new in that version needs one
+too if it reads a member. Update the version above and
 in the archive URL, and re-run the diff. Do not hand-merge — this directory
 is a copy, not a maintained fork.
 

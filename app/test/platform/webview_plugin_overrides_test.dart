@@ -546,6 +546,50 @@ void main() {
     expect(RegExp(r'try\s*\{\s*auto consoleMessageJson').hasMatch(source), isTrue, reason: 'the console receiver reads what the page logged inside a catch');
   });
 
+  // A reply from Dart can arrive after the pane it was for has closed, and its
+  // callback holds the web view as a raw pointer: with a page that keeps
+  // navigating or opening windows while the pane closes, an unchecked reply
+  // reads freed memory. Every reply callback is scanned, not only the patched
+  // ones, so one that starts to read a member without asking first fails too.
+  test('the vendored Windows copy still ignores a reply that outlives its web view', () {
+    final source = File('../packages/flutter_inappwebview_windows_patched/windows/in_app_webview/in_app_webview.cpp').readAsStringSync();
+    // The callbacks themselves, and the lambdas they reach by name.
+    final lambda = RegExp(
+      r'(?:callback->|auto (?=(?:defaultBehaviour|allowRequest|cancelRequest|onLoadResourceWithCustomSchemeCallback) ))(\w+) = \[[^\]]*\]\([^)]*\)\s*\{',
+    );
+    final member = RegExp(r'\b(?:webView\w*|channelDelegate|plugin|settings|\w+_)\b|\b(?:loadUrl|evaluateJavascript|getUrl)\(|\bthis->');
+    final check = RegExp(r'if \((?:alive\.expired\(\)\) \{\s*return;|!alive\.expired\(\))');
+    final readers = <String>[];
+    for (final start in lambda.allMatches(source)) {
+      var end = start.end;
+      for (var depth = 1; depth > 0; end++) {
+        if (source[end] == '{') depth++;
+        if (source[end] == '}') depth--;
+      }
+      final body = source.substring(start.end, end);
+      final read = member.firstMatch(body);
+      if (read == null) continue;
+      final name = start[1]!;
+      readers.add(name);
+      final line = '\n'.allMatches(source.substring(0, start.start)).length + 1;
+      final checked = check.firstMatch(body);
+      expect(checked, isNotNull, reason: '$name (line $line) reads `${read[0]}` without checking `alive` (PATCH.md)');
+      expect(checked!.start, lessThan(read.start), reason: '$name (line $line) reads `${read[0]}` before checking `alive`');
+    }
+    expect(
+      readers,
+      containsAll(['allowRequest', 'cancelRequest', 'defaultBehaviour', 'nonNullSuccess', 'error']),
+      reason: 'the scan no longer finds the callbacks it exists to check',
+    );
+
+    // Reset any later, and a reply that runs during the teardown still passes
+    // the check while the members it reads are being released.
+    final destructor = source.substring(source.indexOf('InAppWebView::~InAppWebView()'));
+    final reset = destructor.indexOf('alive_.reset();');
+    expect(reset, isNot(-1), reason: '~InAppWebView resets `alive_` itself');
+    expect(reset, lessThan(destructor.indexOf('userContentController = nullptr;')), reason: '~InAppWebView resets `alive_` before it releases anything');
+  });
+
   test('the vendored Windows copy still emits a Release PDB for its own code', () {
     // Same "resolving to the vendored directory is not the same as the patch
     // being in it" caveat as the other Windows-patch tests, for the
