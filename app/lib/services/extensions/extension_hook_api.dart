@@ -1450,6 +1450,8 @@ mixin _ExtensionHookApi {
   /// that has no runtime to answer in — costs its own ref the answer and no
   /// other. A budget per ref would make a caller looping over N refs wait up to
   /// N budgets, one after another.
+  ///
+  /// A decorated ref is still the ref asked about ([refAsDecorated]).
   Future<List<RefHookAnswer>> refHookAnswers(List<Map<String, dynamic>> refs, RefMethod method, {Map<String, dynamic> extraArgs = const {}}) async {
     // Checked per ref, not cast: a malformed ref costs its own answer, never
     // the rest of the list's.
@@ -1471,7 +1473,13 @@ mixin _ExtensionHookApi {
       for (final (j, i) in asked.indexed) {
         final entry = entries[j];
         if (entry['ok'] == true) {
-          answers[i] = (asked: true, ok: true, noHandler: false, value: entry['value']);
+          final value = entry['value'];
+          answers[i] = (
+            asked: true,
+            ok: true,
+            noHandler: false,
+            value: method == RefMethod.decorateRef ? refAsDecorated(refs[i], value, availableExtensions) : value,
+          );
         } else if (entry['noHandler'] == true) {
           answers[i] = (asked: true, ok: false, noHandler: true, value: null);
         } else {

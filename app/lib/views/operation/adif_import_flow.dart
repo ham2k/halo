@@ -27,7 +27,7 @@ import '../../services/adif_import_records.dart';
 import '../../services/adif_import_service.dart';
 import '../../services/error_reporting_service.dart';
 import '../../services/file_pick.dart';
-import '../../services/extensions/extension_service.dart' show ExtensionInfo;
+import '../../services/extensions/extension_service.dart' show ExtensionInfo, activityScopeWord;
 import '../../services/hook_payloads.dart';
 import '../../services/status_bar_service.dart';
 import '../../tools/operation_title.dart';
@@ -799,7 +799,9 @@ class _SummaryContentState extends State<_SummaryContent> {
             // Named, not silently dropped. Stripping an activation off every
             // contact and putting it nowhere would leave the operator with a
             // log that is no longer an activation and nothing that said so.
-            stat(t.activationFound(refs: plan.hoistedOperationRefs.map((r) => r['ref']).join(', '))),
+            // With its program: whichever hook read the record chose the type,
+            // and on the operation that is an activity taken part in.
+            stat(t.activationFound(refs: plan.hoistedOperationRefs.map((r) => '${activityScopeWord('${r['type']}').toUpperCase()} ${r['ref']}').join(', '))),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,

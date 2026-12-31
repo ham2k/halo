@@ -97,18 +97,22 @@ void main() {
   tearDown(ErrorReportingService.resetFailureStreaks);
 
   test('a stalled processQsoBeforeSave hook loses only its own patch', () async {
-    final extensions = ExtensionServiceWithFakeHost(
-      _NaqpStuckHost([
-        {
-          'key': 'ham2k-cqww',
-          'ok': true,
-          'value': {
-            'their': {'exchange': '5'},
-          },
-          'refTypes': ['cqww'],
-        },
-      ]),
-    );
+    final extensions =
+        ExtensionServiceWithFakeHost(
+          _NaqpStuckHost([
+            {
+              'key': 'ham2k-cqww',
+              'extensionKey': 'ham2k-cqww',
+              'ok': true,
+              'value': {
+                'their': {'exchange': '5'},
+              },
+              'refTypes': ['cqww'],
+            },
+          ]),
+        )..debugSetAvailableExtensions(const [
+          ExtensionInfo(key: 'ham2k-cqww', file: 'ham2k-cqww.js', core: false, name: 'CQ WW', hooks: ['activity', 'ref:cqww']),
+        ]);
 
     final qso = await extensions.decorateQsoBeforeSave(
       {

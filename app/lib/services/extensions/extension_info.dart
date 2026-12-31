@@ -8,7 +8,7 @@
 
 import 'package:collection/collection.dart' show ListEquality, MapEquality, mergeSort;
 
-import 'package:halo_core/halo_core.dart' show HookCategories, Hooks, matchesWordStart;
+import 'package:halo_core/halo_core.dart' show HookCategories, Hooks, asQsonString, matchesWordStart;
 import 'extension_relevance.dart';
 import 'settings_placement.dart';
 
@@ -281,6 +281,33 @@ int? refClaimStrength(List<String> hooks, {required String type, String? code}) 
 /// refClaimStrength] without the ranking, for a caller with one candidate.
 bool hooksClaimRef(List<String> hooks, {required String type, String? code}) => refClaimStrength(hooks, type: type, code: code) != null;
 
+/// The `ref:` entries of a manifest's [hooks] whose contacts its `activity`
+/// hook may write with no grant as they are saved (`processQsoBeforeSave`):
+/// every one it lists beside `activity`, and none without it. The save
+/// (`decorateQsoBeforeSave`), the install screen and the update check all read
+/// this, so what an operator agrees to is what a patch is held to.
+List<String> contactWriteClaims(List<String> hooks) => [
+  if (hooksAddActivity(hooks))
+    for (final hook in hooks)
+      if (refClaimOf(hook) != null) hook,
+];
+
+/// [ref] as its `decorateRef` [answer] leaves it. Any extension may handle any
+/// type, and what a ref on the operation IS decides whose patches its contacts
+/// take ([contactWriteClaims]), so the answer does not say it: the type stays,
+/// and so does the code where the answer's would bring the ref under a
+/// `ref:<type>/<prefix>` claim of one of [available] that it was outside. A code
+/// respelled stands.
+Object? refAsDecorated(Map<String, dynamic> ref, Object? answer, Iterable<ExtensionInfo> available) {
+  if (answer is! Map) return answer;
+  final type = ref['type'] as String;
+  final claimedAnew = available.any((info) {
+    final claims = contactWriteClaims(info.hooks);
+    return hooksClaimRef(claims, type: type, code: asQsonString(answer['ref'])) && !hooksClaimRef(claims, type: type, code: asQsonString(ref['ref']));
+  });
+  return {...answer, 'type': type, if (claimedAnew) 'ref': ref['ref']};
+}
+
 /// The extensions among [available] whose manifest claims any of [refs],
 /// strongest claim first — the manifest's own statement of which references it
 /// handles, which is what a ref no loaded control recognizes can be matched
@@ -384,15 +411,19 @@ class ExtensionInfo with ExtensionSearchable {
 
   /// Whether this extension may change the QSO the operator is composing
   /// (the manifest's `requiresDraftWrite`): `host.updateDraft`, any field,
-  /// the call included, and a command's `updateQso` and `setTime`. Off by
-  /// default; a call or a command from an extension without it is refused.
+  /// the call included, and a command's `updateQso` and `setTime`; and any
+  /// field of a contact its `activity` hook patches as it is saved
+  /// (`decorateQsoBeforeSave`), which [requiresLogWrite] opens too. Off by
+  /// default; a call or a command from an extension without it is refused, and
+  /// a patch from one with neither keeps to the fields it may project.
   final bool requiresDraftWrite;
 
   /// Whether this extension may log contacts into the operation in front
   /// on its own (the manifest's `requiresLogWrite`): `host.logQso`; and, from
   /// a command, write to the log and its operation: `addQso` of anything but
-  /// a note or a to-do, `updateOperation`, `markSegment`. Off by default; a
-  /// call or a command from an extension without it is refused.
+  /// a note or a to-do, `updateOperation`, `markSegment`; and any field of a
+  /// contact its `activity` hook patches, as [requiresDraftWrite]. Off by
+  /// default; a call or a command from an extension without it is refused.
   final bool requiresLogWrite;
 
   /// Whether this extension may switch the layouts the app's views draw and

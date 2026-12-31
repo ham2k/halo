@@ -1104,7 +1104,9 @@ export interface RefLink {
 export interface RefHandlerHook {
   /// Cheap synchronous-ish validation/normalization of user input.
   validateRef?(args: { ref: Ref }, ctx: HookContext): Promise<{ valid: boolean; normalized?: string }>
-  /// Enriches a ref with names/locations, possibly via the network.
+  /// Enriches a ref with names/locations, possibly via the network. The app
+  /// keeps the `type` it asked about whatever comes back, and the `ref` where
+  /// another would come under a `ref:<type>/<prefix>` claim this one did not.
   decorateRef?(args: { ref: Ref }, ctx: HookContext): Promise<Ref>
   /// Suggests a title/subtitle fragment for the operation this ref is on.
   suggestOperationTitle?(args: { ref: Ref; operation: Record<string, JSONValue> }, ctx: HookContext): Promise<TitleSuggestion | null>
@@ -1586,11 +1588,23 @@ export interface ActivityHook {
   /// and never hold app state. The patch merges shallowly, except `our` and
   /// `their`, which merge one level deep — so `{their: {exchange: 'ZN14'}}`
   /// sets that one field and leaves `their.call` alone, and a blank value
-  /// there (`''`) clears that one field. Any other top-level key sets its
-  /// field, but a blank value (`null`, `''`, `[]`, `{}`) leaves it as it was:
-  /// at the top level a patch can fill or replace a field, never empty one.
-  /// Return null to do nothing, which is what an operation not running your
-  /// activity should do.
+  /// there (`''`) clears that one field. Return null to do nothing, which is
+  /// what an operation not running your activity should do.
+  ///
+  /// A patch counts only when your manifest's `hooks` lists `activity`. With
+  /// the manifest's `requiresDraftWrite` or `requiresLogWrite` it may set any
+  /// field: a top-level key sets its field, but a blank value (`null`, `''`,
+  /// `[]`, `{}`) leaves it as it was — at the top level a patch can fill or
+  /// replace a field, never empty one.
+  ///
+  /// With neither it sets `their.exchange`, `their.grid`, `their.lat`,
+  /// `their.lon`, `their.state`, `their.county`, `their.arrlSection`,
+  /// `our.exchange` and your own refs, and the rest of it is ignored; and it
+  /// counts only where a `ref:` claim in `hooks` answers for a reference the
+  /// operation or the contact carries. Where only the contact carries it, the
+  /// patch fills in blank fields, your refs' included, and replaces nothing;
+  /// `grid`, `lat` and `lon` are one location, filled in only where all three
+  /// are blank.
   ///
   /// `refs` in the patch merge field-wise into the QSO's ref of each type your
   /// extension owns — appended if the QSO has none yet — which is how a
@@ -1601,8 +1615,8 @@ export interface ActivityHook {
   /// and a qualified `ref:<type>/<code>` claim owns nothing. Refs are never
   /// removed.
   ///
-  /// Only called when the operation carries a ref of a type you contribute
-  /// controls for, so ordinary non-contest logging costs no bridge crossing.
+  /// Only called when the operation carries a ref, so ordinary non-contest
+  /// logging costs no bridge crossing.
   ///
   /// NOT visible here: a serial the CORE allocates at commit
   /// (docs/design/contests.md §5.8). In the normal single-QSO path the number
@@ -1714,7 +1728,8 @@ export interface ImportInterpretArgs {
 /// What it returns is part of a QSON record, merged into what the app made:
 /// `qsl.<medium>` merges per medium and never loses `received`, `refs`
 /// accumulate, and any other field fills a gap only, so the app's own
-/// mapping and a higher-priority interpreter win.
+/// mapping and a higher-priority interpreter win. `history` and `event` are
+/// never taken.
 export interface ImportHook {
   /// Lowercased ADIF field names; a trailing `*` matches every field that
   /// starts with what comes before it (`"lotw_*"`).
@@ -3665,8 +3680,9 @@ export interface ExtensionManifest {
   /// The hook categories this extension registers (`ref:<type>` for ref
   /// handlers). The kernel still learns the actual hooks from registerHook at
   /// activation; a declared `ref:<type>` is what lets a `processQsoBeforeSave`
-  /// patch write refs of that type (see `ActivityHook.processQsoBeforeSave`),
-  /// so the manifest has to be spread into the definition.
+  /// patch write refs of that type, and with no grant the contacts carrying
+  /// it (see `ActivityHook.processQsoBeforeSave`), so the manifest has to be
+  /// spread into the definition.
   hooks?: string[]
   /// `"always"`: the full ADIF export asks this extension's `adifFields` about
   /// EVERY contact. Left out, it is asked only about contacts carrying a
@@ -3735,14 +3751,16 @@ export interface ExtensionManifest {
   requiresSettingsWrite?: boolean
   /// Declares this extension may change the QSO the operator is composing
   /// with `host.updateDraft`: any field, the call included, while the
-  /// operator types; and with the `updateQso` and `setTime` actions of its
-  /// `command` hooks. Shown to the operator at install. Extension API 22.
+  /// operator types; with the `updateQso` and `setTime` actions of its
+  /// `command` hooks; and any field in a `processQsoBeforeSave` patch. Shown
+  /// to the operator at install. Extension API 22.
   requiresDraftWrite?: boolean
   /// Declares this extension may log contacts into the operation in front
   /// with `host.logQso`, on its own, as the operator's Log button does; and
   /// write to the log and its operation with the `addQso`, `updateOperation`
   /// and `markSegment` actions of its `command` hooks; an `addQso` that adds a
-  /// note or a to-do needs no grant. Shown to the operator at install.
+  /// note or a to-do needs no grant; and any field in a
+  /// `processQsoBeforeSave` patch. Shown to the operator at install.
   /// Extension API 35.
   requiresLogWrite?: boolean
   /// Declares this extension may switch the layouts the app's views draw,

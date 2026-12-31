@@ -153,7 +153,11 @@ Four entries in `hooks` do more than describe:
 - **`activity`** must be listed by an extension that registers one. The
   operation sheet offers to switch on, or install from the catalog, only an
   extension that lists it, and the build fails a bundle that registers one
-  its manifest does not declare.
+  its manifest does not declare. The app ignores a
+  [`processQsoBeforeSave`](activities.md#processqsobeforesave) patch from an
+  extension that does not list it. Beside a `ref:` entry it lets that patch
+  write the contacts carrying that reference with no grant; the consent screen
+  names each such program, and *Update all* asks again when an update adds one.
 - **`settingsPanel`** must be listed by an extension that registers one. The
   catalog decides what to review by it, and the app does not show a panel
   its manifest leaves out.
@@ -245,8 +249,8 @@ refused at the call where it is missing. Declare the least you need.
 | `requiresClusterSpot` | `host.clusterPostSpot()`: spots in the operator's name; a `command` hook's `sendSpots` and `autoRespot` actions, which post to the operator's other spot sources too | cluster read | 10 |
 | `requiresClusterCommand` | `host.clusterSend()`: any command in the operator's name | cluster spot | 10 |
 | `requiresSettingsWrite` | A `command` hook's `updateSetting`, `updateSettings`, `toggleExperiment`, `setEnterSends`, `setOpStyle`, `setKeyerSpeed`, `showKeyer` and `setAudioMuted` actions; `host.updateSetting()` (API 23): any setting Settings shows, unasked | | |
-| `requiresDraftWrite` | `host.updateDraft()`: any field of the QSO the operator is composing, the call included; `freq`, `band` and `mode` also need `requiresRadioWrite`. `host.draftSuggestions` (API 25): contacts offered for the operator to pick; a `command` hook's `updateQso` and `setTime` actions | | 22 |
-| `requiresLogWrite` | `host.logQso()`: a contact logged in the operation in front, on the extension's own, with no operator at the Log button; a `command` hook's `addQso` (except a `note` or `todo` event row), `updateOperation` and `markSegment` actions | | 35 |
+| `requiresDraftWrite` | `host.updateDraft()`: any field of the QSO the operator is composing, the call included; `freq`, `band` and `mode` also need `requiresRadioWrite`. `host.draftSuggestions` (API 25): contacts offered for the operator to pick; a `command` hook's `updateQso` and `setTime` actions; any field in a [`processQsoBeforeSave`](activities.md#processqsobeforesave) patch, which with neither this nor `requiresLogWrite` sets only the exchange, where the other station is and your own references | | 22 |
+| `requiresLogWrite` | `host.logQso()`: a contact logged in the operation in front, on the extension's own, with no operator at the Log button; a `command` hook's `addQso` (except a `note` or `todo` event row), `updateOperation` and `markSegment` actions; any field in a `processQsoBeforeSave` patch | | 35 |
 | `requiresLayoutControl` | `host.layouts`: switching the layout a view draws, bringing a panel to the front; reading layouts and writing the extension's own | | 23 |
 | `requiresThemeControl` | `host.themes`: colors laid over the operator's theme in a view, a layout or a pane, while the extension runs; a `themeOverride` kept in a layout `host.layouts.apply` writes | | 34 |
 | `requiresCapture` | `host.captures`: a [listener integration](integrations.md#listeners) handing the contacts another program logs to the captured QSOs, and saying whether it hears the program | | 32 |

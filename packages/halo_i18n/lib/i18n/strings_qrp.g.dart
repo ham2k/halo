@@ -231,6 +231,7 @@ class _Translations$extensionsPanel$qrp extends Translations$extensionsPanel$en 
 	@override String get canControlTheme => 'the app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs';
 	@override String get canDownloadAnyUrl => 'data files from any web address, such as one you give it';
 	@override String get canChangeDraft => 'the contact you are logging, to change any of its fields, the call included, as you type';
+	@override String canFillContacts({required Object programs}) => 'the contacts you log or edit for ${programs}, to set the exchanges, the other station\'s location, and those references';
 	@override String get canLogQsos => 'your log, to add contacts to the operation you are in, on its own, and to change that operation';
 	@override String get canCapture => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do';
 	@override String get noCapabilities => 'it asks for nothing outside the app.';
@@ -7001,6 +7002,7 @@ extension on TranslationsQrp {
 			'extensionsPanel.canControlTheme' => 'the app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'the contact you are logging, to change any of its fields, the call included, as you type',
+			'extensionsPanel.canFillContacts' => ({required Object programs}) => 'the contacts you log or edit for ${programs}, to set the exchanges, the other station\'s location, and those references',
 			'extensionsPanel.canLogQsos' => 'your log, to add contacts to the operation you are in, on its own, and to change that operation',
 			'extensionsPanel.canCapture' => 'your captured qsos, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'it asks for nothing outside the app.',
@@ -7413,9 +7415,9 @@ extension on TranslationsQrp {
 			'operation.lifecycle.finishedWith' => ({required Object name, required Object qsos, required Object time}) => '${name}, with ${qsos} in ${time}',
 			'operation.lifecycle.lastExportAgo' => ({required Object time}) => 'last export\n${time}',
 			'operation.lifecycle.lastExportOn' => ({required Object date}) => 'last export on\n${date}',
-			'operation.lifecycle.justNow' => 'just now',
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.justNow' => 'just now',
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('qrp'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
@@ -7927,9 +7929,9 @@ extension on TranslationsQrp {
 			'map.outlineIssue.copied' => 'report copied',
 			'map.outlineIssue.notCopied' => 'couldn\'t copy the report',
 			'map.outlinesDisclaimer' => 'outlines are for reference only. do your own research!',
-			'map.outlinesCredit' => ({required Object sources}) => 'outlines: ${sources}',
 			_ => null,
 		} ?? switch (path) {
+			'map.outlinesCredit' => ({required Object sources}) => 'outlines: ${sources}',
 			'map.boundariesCredit' => ({required Object sources}) => 'boundaries: ${sources}',
 			'map.facilitiesCredit' => ({required Object sources}) => 'facilities: ${sources}',
 			'map.fullCredits' => 'full dataset credits',
@@ -8441,9 +8443,9 @@ extension on TranslationsQrp {
 			'settings.logging.autoAdvanceFields.description' => 'advance automatically when full value is entered, some fields only (marked with *)',
 			'settings.logging.defaultReport.title' => 'default report — phone',
 			'settings.logging.defaultReport.description' => 'used when sent or rcvd is left empty on ssb, fm or am',
-			'settings.logging.defaultReportCW.title' => 'default report — cw and data',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.defaultReportCW.title' => 'default report — cw and data',
 			'settings.logging.defaultReportCW.description' => 'used when sent or rcvd is left empty on cw, rtty and other data modes',
 			'settings.logging.invalidReport' => ({required Object example}) => 'not a full report: give one in digits, like ${example}',
 			'settings.logging.defaultReportFT8.title' => 'default report — ft8 and weak-signal modes',
@@ -8955,9 +8957,9 @@ extension on TranslationsQrp {
 			'settings.developerMode' => 'developer mode',
 			'settings.supporter.isSupporter' => ({required Object call}) => '${call} is a supporter of ham2k',
 			'settings.supporter.couldBeSupporter' => ({required Object call}) => '${call} could be a supporter of ham2k',
-			'settings.supporter.contribute' => 'contribute',
 			_ => null,
 		} ?? switch (path) {
+			'settings.supporter.contribute' => 'contribute',
 			'settings.supporter.badge' => ({required Object year}) => '${year} supporter badge',
 			'settings.syncPanel.subscription' => 'subscription',
 			'settings.syncPanel.subscribe' => 'subscribe',
@@ -9469,9 +9471,9 @@ extension on TranslationsQrp {
 			'settings.station.models.antennaGenius' => '4o3a antenna genius',
 			'settings.station.models.sierraCoax' => 'sierra radio cx-1 coax switch',
 			'settings.station.models.gs232a' => 'yaesu gs-232a rotator interface',
-			'settings.station.models.pstRotator' => 'pstrotator (udp control)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.models.pstRotator' => 'pstrotator (udp control)',
 			'settings.station.models.buddihex' => 'buddihex mast rotator (mastwerks)',
 			'settings.station.models.rotctld' => 'hamlib rotctld',
 			'settings.station.models.everywareServer' => 'green heron everyware server',
@@ -9983,9 +9985,9 @@ extension on TranslationsQrp {
 			'settings.station.amplifierAlarms.generic' => 'tripped',
 			'settings.station.configUnreadable' => 'this radio\'s saved settings could not be read. open its settings and enter them again, or remove it and add it back.',
 			'settings.station.serialUnavailableHere' => 'serial ports aren\'t available on iphone or ipad. connect this radio over bluetooth or the network.',
-			'settings.station.transportUnavailableHere' => 'this radio\'s connection isn\'t available on this device.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transportUnavailableHere' => 'this radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'this app stopped responding the last time it connected to this radio, so it did not connect on its own this time. press connect to try again.',
 			'settings.offlineData.title' => 'offline data',
 			'settings.offlineData.noFiles' => 'no data files',
@@ -10497,9 +10499,9 @@ extension on TranslationsQrp {
 			'extensionService.runtimeNotReady' => 'extension runtime not ready.',
 			'extensionService.testFailed' => ({required Object error}) => 'test failed: ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => 'connected as ${identity}',
-			'extensionService.invalidFieldConfiguration' => 'invalid field configuration',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.invalidFieldConfiguration' => 'invalid field configuration',
 			'extensionService.invalidValue' => 'invalid value',
 			'extensionService.validationError' => ({required Object error}) => 'validation error: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'action failed: ${error}',
@@ -11011,9 +11013,9 @@ extension on TranslationsQrp {
 			'wrapped.support.sharingHelps' => 'not today? sharing your wrapped helps too.',
 			'wrapped.support.become' => ({required Object year}) => 'become a ${year} supporter',
 			'wrapped.support.contributeMore' => 'contribute more',
-			'wrapped.notice.title' => 'it\'s time to reflect',
 			_ => null,
 		} ?? switch (path) {
+			'wrapped.notice.title' => 'it\'s time to reflect',
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
 			'wrapped.notice.go' => 'let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} wrapped',

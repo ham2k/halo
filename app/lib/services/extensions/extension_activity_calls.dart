@@ -47,6 +47,7 @@ mixin _ExtensionActivityCalls {
   SettingsService? get settings;
   StatusBarService? get statusBar;
   List<ExtensionInfo> get availableExtensions;
+  ExtensionInfo? owningExtensionOf(String? extensionKey);
   Future<T> whenSettled<T>(Future<T> Function() ask);
 
   /// The exchange fields the logging row of the operation in front —
@@ -164,6 +165,17 @@ mixin _ExtensionActivityCalls {
   /// common case and must not pay a bridge crossing per QSO for a hook only
   /// contests implement.
   ///
+  /// A patch counts only from an extension whose manifest lists `activity`.
+  /// `requiresDraftWrite` or `requiresLogWrite` opens every field to it. With
+  /// neither, it counts only where the manifest claims a ref the operation or
+  /// the contact carries ([contactWriteClaims]): every activity's hook is
+  /// asked, and one the contact has nothing to do with would write over the
+  /// exchange the operator typed. Where only the contact carries it, the patch
+  /// fills blanks and replaces nothing: any `lookup` hook can put a ref on the
+  /// contact being logged (`applyGuessRefs`), so one there does not say the
+  /// operator brought the activity here. One on the operation does, because no
+  /// answer about it changes what it is ([refAsDecorated]).
+  ///
   /// [operationUuid] reaches the hook as `operation.uuid`, which the
   /// operation's data does not carry — folded in as `ctx.getOperation` does.
   Future<Map<String, dynamic>> decorateQsoBeforeSave(Map<String, dynamic> qsoData, Map<String, dynamic> operationData, {String? operationUuid}) async {
@@ -171,6 +183,11 @@ mixin _ExtensionActivityCalls {
     if (host == null) return qsoData;
     final refs = operationData['refs'];
     if (refs is! List || refs.isEmpty) return qsoData;
+    bool carriesClaimed(Map<String, dynamic> data, List<String> claims) => [
+      if (data['refs'] case final List<dynamic> carried)
+        for (final ref in carried)
+          if (ref case {'type': final String type}) hooksClaimRef(claims, type: type, code: asQsonString(ref['ref'])),
+    ].contains(true);
 
     try {
       final entries = await host.invokeAll(
@@ -189,14 +206,36 @@ mixin _ExtensionActivityCalls {
       var merged = qsoData;
       for (final entry in entries) {
         if (entry['ok'] != true || entry['value'] is! Map) continue;
+        // Whose patch it is comes from the kernel's record of who answered,
+        // and what it claims from the manifest the operator consented to:
+        // the hook's key and the bundle's own definition are its to choose.
+        final owner = owningExtensionOf(entry['extensionKey'] as String?);
+        if (owner == null || !hooksAddActivity(owner.hooks)) {
+          debugPrint('[extensions] processQsoBeforeSave: patch from "${entry['extensionKey']}" ignored, its manifest lists no activity');
+          continue;
+        }
+        final claims = contactWriteClaims(owner.hooks);
+        final anyField = owner.requiresDraftWrite || owner.requiresLogWrite;
+        final onOperation = carriesClaimed(operationData, claims);
+        // `qsoData`, not `merged`: a ref one patch appends must not let the
+        // next extension in.
+        if (!anyField && !onOperation && !carriesClaimed(qsoData, claims)) {
+          debugPrint('[extensions] processQsoBeforeSave: patch from "${entry['extensionKey']}" ignored, its manifest claims no ref here');
+          continue;
+        }
         // The ref types the hook's extension owns, as the kernel reports them,
         // are what let a patch touch that extension's refs and no other (see
         // `mergeQsoPatch`) — not the hook's key: a catalog contest's key
         // (`ham2k-cqww`) is not the ref type its logs carry (`cqww`). An entry
         // without them can still project into `their`/`our`, but writes no ref.
         final refTypes = entry['refTypes'];
-        final owners = {if (refTypes is List) ...refTypes.whereType<String>()};
-        merged = mergeQsoPatch(merged, (entry['value'] as Map).cast<String, dynamic>(), owners: owners);
+        final owners = {
+          if (refTypes is List)
+            for (final type in refTypes.whereType<String>())
+              if (claims.any((claim) => Hooks.refTypeOf(claim) == type)) type,
+        };
+        final patch = (entry['value'] as Map).cast<String, dynamic>();
+        merged = mergeQsoPatch(merged, patch, owners: owners, anyField: anyField, blanksOnly: !anyField && !onOperation);
       }
       return merged;
     } on ExtensionHostException catch (e) {

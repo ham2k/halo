@@ -9,9 +9,26 @@
 
 import 'package:halo_core/halo_core.dart' show qsoHistoryKey;
 
+/// What a patch may set in `their` and `our` with no grant: the exchange, and
+/// where the other station is — what a contest projects from its own ref. The
+/// consent screen words these, so a field added here is one no operator was
+/// told about.
+const _projectedFields = {
+  'their': {'exchange', 'grid', 'lat', 'lon', 'state', 'county', 'arrlSection'},
+  'our': {'exchange'},
+};
+
 /// [qso] with [patch] merged in, on behalf of an extension that owns the ref
 /// types [owners], as the kernel reports them beside its answer: the types it
 /// alone answers for with a declared, bare `ref:<type>` hook.
+///
+/// Unless [anyField], which is the operator's consent to `requiresDraftWrite`
+/// or `requiresLogWrite`, only [_projectedFields] and `refs` are read from the
+/// patch: the call, the band, the time or an `event` would otherwise falsify
+/// every contact saved, from an extension the operator was told only reads the
+/// log. With [blanksOnly] those fields, and the ones on the extension's own
+/// ref, are filled where the contact holds nothing ([_holds]) and never
+/// replaced.
 ///
 /// Shallow at the top level, EXCEPT for `our`, `their`, `refs` and the two
 /// unpatchable keys below. A blank top-level value (null, an empty or
@@ -42,20 +59,37 @@ import 'package:halo_core/halo_core.dart' show qsoHistoryKey;
 /// Neither input is mutated: the caller's QSO may be the one a call-list batch
 /// is still iterating over, so writing through would leak one call's exchange
 /// onto the next.
-Map<String, dynamic> mergeQsoPatch(Map<String, dynamic> qso, Map<String, dynamic> patch, {required Set<String> owners}) {
+Map<String, dynamic> mergeQsoPatch(
+  Map<String, dynamic> qso,
+  Map<String, dynamic> patch, {
+  required Set<String> owners,
+  bool anyField = false,
+  bool blanksOnly = false,
+}) {
   if (patch.isEmpty) return qso;
 
   final merged = Map<String, dynamic>.from(qso);
   for (final entry in patch.entries) {
     final key = entry.key;
-    final value = entry.value;
+    var value = entry.value;
 
     if (key == 'uuid' || key == qsoHistoryKey) continue;
 
     if (key == 'refs') {
-      final refs = _mergeOwnRefs(merged['refs'], value, owners);
+      final refs = _mergeOwnRefs(merged['refs'], value, owners, blanksOnly: blanksOnly);
       if (refs != null) merged['refs'] = refs;
       continue;
+    }
+
+    if (!anyField) {
+      final fields = _projectedFields[key];
+      if (fields == null || value is! Map) continue;
+      final held = merged[key];
+      value = {
+        for (final field in value.entries)
+          if (fields.contains(field.key) && !(blanksOnly && _holds(held, field.key))) field.key: field.value,
+      };
+      if (value.isEmpty) continue;
     }
 
     if ((key == 'our' || key == 'their') && value is Map) {
@@ -74,10 +108,18 @@ Map<String, dynamic> mergeQsoPatch(Map<String, dynamic> qso, Map<String, dynamic
 bool _isBlank(Object? value) =>
     value == null || (value is String && value.trim().isEmpty) || (value is Iterable && value.isEmpty) || (value is Map && value.isEmpty);
 
+/// One location in three fields: `lat`/`lon` outrank a `grid`
+/// (docs/design/locations.md), so a pair filled in beside a grid replaces it.
+const _location = {'grid', 'lat', 'lon'};
+
+/// Whether [held] — a contact's `their` or `our`, or a ref — has a value for
+/// [field] that a patch filling blanks would replace.
+bool _holds(Object? held, Object? field) => held is Map && (_location.contains(field) ? _location : {field}).any((name) => !_isBlank(held[name]));
+
 /// [existing] refs with the extension's own refs merged from [patchRefs] — or
 /// null when the patch carried nothing this extension is allowed to write, so
 /// the caller leaves `refs` exactly as it found it.
-List<Map<String, dynamic>>? _mergeOwnRefs(Object? existing, Object? patchRefs, Set<String> owners) {
+List<Map<String, dynamic>>? _mergeOwnRefs(Object? existing, Object? patchRefs, Set<String> owners, {required bool blanksOnly}) {
   if (patchRefs is! List || owners.isEmpty) return null;
 
   final result = <Map<String, dynamic>>[
@@ -96,7 +138,12 @@ List<Map<String, dynamic>>? _mergeOwnRefs(Object? existing, Object? patchRefs, S
 
     final index = result.indexWhere((r) => r['type'] == type);
     if (index >= 0) {
-      result[index] = {...result[index], ...entry.cast<String, dynamic>()};
+      final held = result[index];
+      result[index] = {
+        ...held,
+        for (final field in entry.cast<String, dynamic>().entries)
+          if (!(blanksOnly && _holds(held, field.key))) field.key: field.value,
+      };
     } else {
       result.add({...entry.cast<String, dynamic>()});
     }

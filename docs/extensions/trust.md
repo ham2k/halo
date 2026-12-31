@@ -58,6 +58,15 @@ the hosts it may reach, and each grant
 ([Capabilities and consent](concepts.md#capabilities-and-consent)). A call
 the manifest does not cover is refused where it is made.
 
+One entry there is a claim and not a grant. An extension whose `hooks` lists
+`activity` and a `ref:` entry may
+[write a contact as it is saved](activities.md#processqsobeforesave), on an
+operation or a contact carrying such a reference: the exchange, where the
+other station is, and its own references. Where the contact carries it and the
+operation does not, it fills in blanks and replaces nothing. The screen names
+the programs it claims. Any other field needs `requiresDraftWrite` or
+`requiresLogWrite`.
+
 ## Who a call is from
 
 The kernel records your extension's key when your bundle defines it, and at

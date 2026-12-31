@@ -65,14 +65,14 @@ void main() {
     final history = [
       {'atMillis': 1, 'source': 'n1mm'},
     ];
-    final merged = mergeQsoPatch({..._qso(), qsoHistoryKey: history}, {qsoHistoryKey: <Object>[], 'notes': 'ok'}, owners: {'cqww'});
+    final merged = mergeQsoPatch({..._qso(), qsoHistoryKey: history}, {qsoHistoryKey: <Object>[], 'notes': 'ok'}, owners: {'cqww'}, anyField: true);
     expect(merged[qsoHistoryKey], history);
     expect(merged['notes'], 'ok');
   });
 
   test('a patch cannot rewrite the uuid', () {
     final qso = {..._qso(), 'uuid': 'real'};
-    final merged = mergeQsoPatch(qso, {'uuid': 'hijacked', 'notes': 'ok'}, owners: {'cqww'});
+    final merged = mergeQsoPatch(qso, {'uuid': 'hijacked', 'notes': 'ok'}, owners: {'cqww'}, anyField: true);
     expect(merged['uuid'], 'real');
     expect(merged['notes'], 'ok');
   });
@@ -126,7 +126,7 @@ void main() {
 
   test('a non-map value where a map is expected replaces rather than throwing', () {
     // Extensions are third-party code; a malformed patch must not crash a save.
-    final merged = mergeQsoPatch(_qso(), {'their': 'nonsense'}, owners: {'cqww'});
+    final merged = mergeQsoPatch(_qso(), {'their': 'nonsense'}, owners: {'cqww'}, anyField: true);
     expect(merged['their'], 'nonsense');
   });
 
@@ -138,7 +138,7 @@ void main() {
       'notes': 'Worked on the beach',
       'tags': ['dx'],
     };
-    final merged = mergeQsoPatch(qso, {'notes': '', 'comment': '  ', 'tags': [], 'mode': null, 'credits': {}}, owners: {'cqww'});
+    final merged = mergeQsoPatch(qso, {'notes': '', 'comment': '  ', 'tags': [], 'mode': null, 'credits': {}}, owners: {'cqww'}, anyField: true);
     expect(merged['notes'], 'Worked on the beach');
     expect(merged['tags'], ['dx']);
     expect(merged['mode'], 'CW');
@@ -162,9 +162,130 @@ void main() {
   });
 
   test('a top-level value still fills or replaces a field', () {
-    final merged = mergeQsoPatch({..._qso(), 'notes': 'old'}, {'notes': 'new', 'comment': 'QRP'}, owners: {'cqww'});
+    final merged = mergeQsoPatch({..._qso(), 'notes': 'old'}, {'notes': 'new', 'comment': 'QRP'}, owners: {'cqww'}, anyField: true);
     expect(merged['notes'], 'new');
     expect(merged['comment'], 'QRP');
+  });
+
+  group('with no grant', () {
+    test('a patch sets the exchange and where the other station is, and nothing else', () {
+      // The install screen names these fields and no others. A denylist here
+      // lets the call, the band or the time of every contact be falsified, and
+      // an `event` turn a contact into a timeline marker that opens a segment.
+      final merged = mergeQsoPatch(
+        _qso(),
+        {
+          'their': {
+            'call': 'N0CALL',
+            'sent': '111',
+            'guess': {'name': 'Mallory'},
+            'exchange': 'ZN5',
+            'grid': 'FN31',
+            'lat': 41.5,
+            'lon': -73.0,
+            'state': 'CT',
+            'county': 'CT,Hartford',
+            'arrlSection': 'CT',
+          },
+          'our': {'call': 'X1X', 'exchange': '001', 'grid': 'AA00'},
+          'band': 'event',
+          'mode': 'FT8',
+          'freq': 7074,
+          'startAtMillis': 1,
+          'event': {'event': 'break'},
+          'notes': 'hi',
+          'refs': [
+            {'type': 'cqww', 'theirZone': '14'},
+          ],
+        },
+        owners: {'cqww'},
+      );
+
+      expect(merged, {
+        'band': '20m',
+        'mode': 'CW',
+        'their': {
+          'call': 'W1AW',
+          'sent': '599',
+          'guess': {'name': 'Hiram'},
+          'exchange': 'ZN5',
+          'grid': 'FN31',
+          'lat': 41.5,
+          'lon': -73.0,
+          'state': 'CT',
+          'county': 'CT,Hartford',
+          'arrlSection': 'CT',
+        },
+        'our': {'call': 'N0DEV', 'sent': '599', 'exchange': '001'},
+        'refs': [
+          {'type': 'cqww', 'theirZone': '14'},
+        ],
+      });
+    });
+
+    test('a `their` that is no map is ignored rather than replacing the whole', () {
+      // Replaced, the contact loses its call: a way around the field list.
+      expect(mergeQsoPatch(_qso(), {'their': 'nonsense', 'our': <Object>[]}, owners: {'cqww'}), _qso());
+    });
+  });
+
+  group('filling blanks only', () {
+    Map<String, dynamic> fill(Map<String, dynamic> qso, Map<String, dynamic> patch) => mergeQsoPatch(qso, patch, owners: {'lake'}, blanksOnly: true);
+
+    test('a field the contact holds is neither replaced nor cleared; a blank one is filled', () {
+      final merged = fill(
+        {
+          'band': '20m',
+          'their': {'call': 'W1AW', 'exchange': '5', 'state': 'CT', 'county': ' '},
+          'our': {'exchange': '001'},
+        },
+        {
+          'band': '40m',
+          'their': {'call': 'N0CALL', 'exchange': '', 'state': 'ZZ', 'county': 'CT,Hartford', 'arrlSection': 'CT'},
+          'our': {'exchange': '999'},
+        },
+      );
+      expect(merged, {
+        'band': '20m',
+        'their': {'call': 'W1AW', 'exchange': '5', 'state': 'CT', 'county': 'CT,Hartford', 'arrlSection': 'CT'},
+        'our': {'exchange': '001'},
+      });
+    });
+
+    test('a location is filled whole or not at all', () {
+      // The trap: `lat`/`lon` outrank a grid, so a pair filled in beside the
+      // square the operator typed moves the station without touching the grid.
+      const place = {
+        'their': {'grid': 'AA11', 'lat': -88.5, 'lon': -177.0},
+      };
+      Map<String, dynamic> of(Map<String, dynamic> their) => {'their': their};
+
+      expect(fill(of({'grid': 'FN31'}), place), of({'grid': 'FN31'}));
+      expect(fill(of({'lat': 41.7, 'lon': -72.7}), place), of({'lat': 41.7, 'lon': -72.7}));
+      expect(fill(of({'state': 'CT'}), place), of({'state': 'CT', 'grid': 'AA11', 'lat': -88.5, 'lon': -177.0}));
+    });
+
+    test('its own ref is held to the same, and one the contact lacks is added', () {
+      Map<String, dynamic> refs(List<Map<String, dynamic>> refs) => {'refs': refs};
+      const patch = {
+        'refs': [
+          {'type': 'lake', 'ref': '2', 'name': 'Second'},
+        ],
+      };
+
+      expect(
+        fill(
+          refs([
+            {'type': 'lake', 'ref': '1'},
+          ]),
+          patch,
+        ),
+        refs([
+          {'type': 'lake', 'ref': '1', 'name': 'Second'},
+        ]),
+      );
+      expect(fill({}, patch), patch);
+    });
   });
 
   group('ref writes', () {

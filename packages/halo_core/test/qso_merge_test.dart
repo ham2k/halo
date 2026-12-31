@@ -818,6 +818,28 @@ void main() {
       expect(merged, {'notes': 'x', 'name': 'John'});
     });
 
+    test('an interpreter cannot make a contact a segment', () {
+      // A record with no band leaves both keys to fill, and a start row's
+      // refs hold for every contact after it.
+      final merged = withImportInterpretation(
+        {
+          'their': {'call': 'W1AW'},
+        },
+        {
+          'band': 'event',
+          'event': {
+            'event': 'start',
+            'operation': {
+              'refs': [
+                {'type': 'w7abcLake', 'ref': '1'},
+              ],
+            },
+          },
+        },
+      );
+      expect(qsoOpensSegment(Qso(uuid: 'q', operationUuid: 'op', data: merged)), isFalse);
+    });
+
     test('a reference the import already holds is not added again, whatever else the interpreter says about it', () {
       // Two copies of one park are scored and exported twice.
       final merged = withImportInterpretation(
