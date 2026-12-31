@@ -427,8 +427,11 @@ ends and the value begins is decided by the app, since only its settings
 catalog can tell `AVOID ZERO BEAT N` from `THEME DARK`. `kind` is `set`,
 `show` or `hide`; the last two reach only visibility toggles and derive the
 value from the verb. Matching is by subsequence over each setting's key,
-aliases and label, across every setting the Settings screen would show
-right now and only those. Never rejects: an unmatched query answers
+aliases and label, across the app's settings and your bundle's own, and only
+those the Settings screen would show right now. Another extension's settings
+never match: not its panels' fields, its accounts, its assistants or its
+integrations, and not the Cloud Sync switch, which shows the sync account.
+Never rejects: an unmatched query answers
 `{ found: false }`. A match carries `key`, `label`, `section`, `fieldType`,
 the current value as `valueLabel` (and as `value` for a boolean only), the
 coerced new value as `newValue` with its `newValueLabel`, `unchanged` when

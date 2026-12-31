@@ -148,8 +148,17 @@ String normalizeSettingTerm(String text) => normalizeFuzzyQuery(text);
 /// [developerMode] gates `devMode: true` elements exactly as FormRenderer
 /// does — passed in rather than read here so a test can build both views of
 /// the catalog without mutating app state.
-Future<List<SettingsCatalogEntry>> buildSettingsCatalog(HaLoServices services, {required bool developerMode}) async => [
-  for (final scanned in await scanSettings(services)) ?catalogEntryOf(scanned, developerMode: developerMode),
+///
+/// [where] leaves out what whoever is asking may not read. Before anything is
+/// ranked: a setting left out afterwards would still show in which match won
+/// and whether it was ambiguous.
+Future<List<SettingsCatalogEntry>> buildSettingsCatalog(
+  HaLoServices services, {
+  required bool developerMode,
+  bool Function(ScannedSetting scanned)? where,
+}) async => [
+  for (final scanned in await scanSettings(services))
+    if (where == null || where(scanned)) ?catalogEntryOf(scanned, developerMode: developerMode),
 ];
 
 /// [scanned] as the catalog lists it, or null when the catalog leaves it out:

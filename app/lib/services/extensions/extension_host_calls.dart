@@ -349,7 +349,7 @@ class _ExtensionHostCalls {
     // while the outer one waits.
     final search = _service.onSearchSettings;
     if (search == null) return {'found': false};
-    return search(params['args'] as String? ?? '', params['kind'] as String?);
+    return search(params['args'] as String? ?? '', params['kind'] as String?, params['extensionKey'] as String?);
   }
 
   Future<dynamic> _translate(Map<String, dynamic> params) async {

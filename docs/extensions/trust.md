@@ -91,7 +91,8 @@ These hold between any two extensions, whatever their sources:
 - **Storage.** Key-value entries, settings groups, keychain values, account
   credentials and the secrets of a settings panel are kept under the key of
   the extension that wrote them, and no other extension reads or writes
-  them. `host.getSettings` shows an extension its own groups only.
+  them. `host.getSettings` shows an extension its own groups only, and
+  `host.searchSettings` finds the app's settings and its own.
 - **Grants.** A grant is the bundle's that declared it. A sub-extension
   shares its bundle's grants, and a separately installed bundle whose key
   extends yours (`w7abc-notes-extra` beside `w7abc-notes`) shares nothing.

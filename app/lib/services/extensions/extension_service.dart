@@ -342,6 +342,30 @@ class ExtensionService
   /// once at load time in [_start].
   CapabilityGrant _location = const CapabilityGrant();
 
+  /// Which of the loaded extensions are the app's own, resolved in [_start]
+  /// before any of them activates.
+  ///
+  /// Never asked among [knownExtensionKeys]: a bundle being uninstalled is
+  /// off that list while it still runs, and a `lookups-plus` would pass for a
+  /// part of the app's `lookups`. And the bundles of earlier runtimes stay
+  /// in: an assistant of one taken out is listed until the next runtime has
+  /// said what it offers, and is not a shorter key's meanwhile.
+  CapabilityGrant _core = const CapabilityGrant();
+
+  /// Whose settings `host.searchSettings` finds for [callerKey], the caller as
+  /// the kernel stamped it. Asked with the hook that declared a setting, or
+  /// null for one of the app's own.
+  ///
+  /// The app's own settings are everyone's, and an extension's are its own
+  /// bundle's ([CapabilityGrant.ownerOf]). The app's own extensions find every
+  /// one: SET and SHOW are theirs. A caller no bundle owns, as through the
+  /// kernel's public entry, finds the app's alone.
+  bool Function(String? hookKey) settingsSearchableBy(String? callerKey) {
+    final core = _core;
+    final caller = core.ownerOf(callerKey);
+    return (hookKey) => hookKey == null || (caller != null && (core.granted.contains(caller) || core.ownerOf(hookKey) == caller));
+  }
+
   bool get ready => _host != null;
   @override
   ExtensionHost? get host => _host;
@@ -621,6 +645,11 @@ class ExtensionService
       // `requiresRadio*`; see extensions/build-config.mjs).
       final loadedInfos = available.where((info) => loaded.contains(info.key)).toList();
       _location = CapabilityGrant.among(loadedInfos, (info) => info.requiresLocation);
+      // On a dev server's extension `core` is the server's own claim, made by
+      // leaving it out too ([ExtensionInfo.fromJson]). It opens every
+      // extension's settings only for a copy of one the app ships as core.
+      final core = CapabilityGrant.among(loadedInfos, (info) => info.core && (info.source == ExtensionSource.asset || _coreKeys.contains(info.key)));
+      _core = CapabilityGrant(bundles: {..._core.bundles, ...core.bundles}, granted: core.granted);
       radioCalls.allow(loadedInfos);
       clusterCalls.allow(loadedInfos);
       protocolCalls.allow(loadedInfos);
@@ -1113,11 +1142,12 @@ class ExtensionService
 
   /// Set by the app shell: backs the `searchSettings` host call, resolving a
   /// SET/SHOW/HIDE query against the settings catalog
-  /// (settings_command.dart). Lives here as a callback rather than a service
+  /// (settings_command.dart) for `callerKey`, the extension asking as the
+  /// kernel stamped it. Lives here as a callback rather than a service
   /// reference because answering it needs the whole [HaLoServices] graph —
   /// the settings registry, the system lists, and this service itself.
   /// Unset in harnesses, which then report no match rather than failing.
-  Future<Map<String, dynamic>> Function(String args, String? kind)? onSearchSettings;
+  Future<Map<String, dynamic>> Function(String args, String? kind, String? callerKey)? onSearchSettings;
 
   /// Set by the app shell: backs the `getSpots` host call
   /// (spots_for_extensions.dart), a callback for the same reason as

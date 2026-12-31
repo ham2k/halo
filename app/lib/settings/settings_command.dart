@@ -51,12 +51,18 @@ SettingCommandKind _kindFrom(String? raw) => switch (raw) {
 /// SHOW/HIDE never split: their value comes from the verb, inverted for a
 /// setting that reads "hidden = on" rather than "shown = on".
 ///
+/// Searches the settings [callerKey] — the extension asking, as the kernel
+/// stamped it — may read ([ExtensionService.settingsSearchableBy]): what the
+/// operator set for one extension is not every other extension's to find.
+/// With no caller, the app's own settings alone.
+///
 /// Always answers; never throws. A query matching nothing reports
 /// `found: false` rather than an error, because this runs on every keystroke
 /// of a half-typed command and "no match yet" is the normal state.
-Future<Map<String, dynamic>> searchSettingsForCommand(HaLoServices services, {required String args, String? kind}) async {
+Future<Map<String, dynamic>> searchSettingsForCommand(HaLoServices services, {required String args, String? kind, String? callerKey}) async {
   final commandKind = _kindFrom(kind);
-  final catalog = await buildSettingsCatalog(services, developerMode: services.settings.developerMode);
+  final searchable = services.extensions.settingsSearchableBy(callerKey);
+  final catalog = await buildSettingsCatalog(services, developerMode: services.settings.developerMode, where: (scanned) => searchable(scanned.hookKey));
 
   final split = _splitArgs(args, catalog, commandKind);
   if (split == null) return {'found': false, 'query': args.trim()};
