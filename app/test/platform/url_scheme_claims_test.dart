@@ -98,8 +98,8 @@ void main() {
     // The whole sibling-app offer (HALO-526) rests on this. Onboarding asks
     // the OS whether PoLo is installed; an app that claims com.ham2k.polo
     // answers its own question, so the offer appears on a device that has
-    // never had PoLo — and then opens itself. Reinstating the claim looks
-    // harmless and breaks the feature silently, on devices only.
+    // never had PoLo. Reinstating the claim looks harmless and breaks the
+    // feature silently, on devices only.
     test('iOS', () {
       expect(_plistClaimedSchemes(ios).where((s) => s.startsWith('com.ham2k.polo')), isEmpty);
     });

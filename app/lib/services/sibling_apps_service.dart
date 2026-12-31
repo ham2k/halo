@@ -3,9 +3,9 @@
 //
 // The other Ham2K loggers installed on this device: PoLo, or a
 // HaLo edition other than the running one. Onboarding and Settings › Switch
-// Accounts use the answer to offer linking straight across — the same
-// orphaned-permission deep link the QR flow paints, handed to the sibling
-// app instead of to a camera.
+// Accounts use the answer to offer linking straight across — on Android, the
+// same orphaned-permission deep link the QR flow paints, handed to the
+// sibling app instead of to a camera.
 //
 // Only mobile has siblings: PoLo runs nowhere else, and two desktop editions
 // share nothing a deep link could reach. Everywhere else (web, desktop, the
@@ -22,8 +22,11 @@
 //    and the ALIAS family `com.ham2k.halo.<edition>` — never
 //    `com.ham2k.logger.<edition>`, which every build older than HALO-526
 //    claims for all three editions at once (deep_link_service.dart's header
-//    is the spec). The link then goes out ON the probe scheme, since on iOS
-//    the scheme is the only targeting there is.
+//    is the spec). iOS reserves a scheme for nobody, so a hit is a hint, never
+//    proof of whose app it is. It may word an offer; it must never carry the
+//    link, whose token lets whoever reads it put this device on an account of
+//    their choosing ([SiblingAppsService.linkOpener]). The offer leads to the
+//    email step instead, whose code the operator types into the sibling.
 //
 // The running edition claims its own scheme and its own package always
 // resolves, so it is dropped HERE, by [filterSiblings], on both platforms:
@@ -38,8 +41,8 @@ import 'error_reporting_service.dart';
 
 /// One other Ham2K logger this build knows how to look for.
 class SiblingApp {
-  /// What the native side probes and opens: an Android package id, or an
-  /// iOS URL scheme.
+  /// What the native side probes: an Android package id, which it also opens,
+  /// or an iOS URL scheme.
   final String id;
 
   /// The name the offer shows. Brand names, deliberately untranslated.
@@ -105,15 +108,6 @@ List<SiblingApp> siblingCandidates({TargetPlatform? platform, Edition? running})
   return filterSiblings(catalog, running: running ?? kEdition);
 }
 
-/// The link handed to [SiblingAppsService.open], on the wire the sibling
-/// will actually answer: on iOS the probe scheme replaces `com.ham2k`, since
-/// the scheme is the targeting; on Android the explicit package is, and the
-/// public scheme stays.
-String siblingLinkUrl(SiblingApp app, String url, {TargetPlatform? platform}) {
-  if ((platform ?? defaultTargetPlatform) != TargetPlatform.iOS) return url;
-  return Uri.parse(url).replace(scheme: app.id).toString();
-}
-
 class SiblingAppsService {
   static const _channel = MethodChannel('ham2k/sibling_apps');
 
@@ -143,7 +137,13 @@ class SiblingAppsService {
     }
   }
 
-  /// Hands [url] to [app]. False when the platform could not open it —
+  /// [open] where the platform delivers a link to the app named and to no
+  /// other; null where it cannot promise that, and a link must not go out.
+  /// Android's explicit package does; an iOS scheme does not (see the header).
+  Future<bool> Function(SiblingApp app, String url)? get linkOpener => defaultTargetPlatform == TargetPlatform.android ? open : null;
+
+  /// Hands [url] to [app]; callers go through [linkOpener], and the iOS half
+  /// does not implement it. False when the platform could not open it —
   /// the app was uninstalled since [list], or refused the link. A
   /// [PlatformException] is a native defect (a throw the Kotlin side did
   /// not expect, a malformed call) and PROPAGATES: false is the expected
@@ -151,7 +151,7 @@ class SiblingAppsService {
   /// reported rather than painted as "could not open".
   Future<bool> open(SiblingApp app, String url) async {
     try {
-      final ok = await _channel.invokeMethod<bool>('open', {'id': app.id, 'url': siblingLinkUrl(app, url)});
+      final ok = await _channel.invokeMethod<bool>('open', {'id': app.id, 'url': url});
       return ok ?? false;
     } on MissingPluginException {
       return false;

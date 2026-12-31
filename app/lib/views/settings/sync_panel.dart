@@ -291,7 +291,7 @@ class _SyncPanelState extends State<SyncPanel> {
       linkClient: widget.services.extensions.syncLinkClient,
       linkClientWithEmail: widget.services.extensions.syncLinkClientWithEmail,
       siblings: siblings,
-      openSibling: widget.services.siblingApps.open,
+      openSibling: widget.services.siblingApps.linkOpener,
     );
     if (linked == true) {
       // The server-side account just changed: run a round now so the

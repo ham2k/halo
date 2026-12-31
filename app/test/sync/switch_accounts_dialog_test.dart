@@ -641,6 +641,41 @@ void main() {
     expect(find.text('Link with a QR code'), findsOneWidget);
   });
 
+  testWidgets('sibling flow: with no opener, starting on a sibling asks for the account\'s email and shows the code to type there', (tester) async {
+    // On iOS the app found is only an app claiming the sibling's scheme. A
+    // blank permission raised for it would join this device to the account of
+    // whoever got hold of it; one raised by email belongs to that account
+    // already, so the only request that may go out is the email one.
+    final requested = <String?>[];
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Scaffold(
+            body: SwitchAccountsPane(
+              fetchAccountData: () async => accountData(),
+              linkClient: (email) async {
+                requested.add(email);
+                return pendingPermission();
+              },
+              linkClientWithEmail: (email) async => {},
+              siblings: const [polo],
+              initialSibling: polo,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the email address of the account you want this device to use.'), findsOneWidget);
+    expect(requested, isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'friend@example.com');
+    await tester.tap(find.text('Link account'));
+    await tester.pumpAndSettle();
+    expect(requested, ['friend@example.com']);
+    expect(find.text('FFEE99'), findsOneWidget);
+  });
+
   // Through the PRODUCTION helper, not pumpDialog: the barrier flag is
   // showSwitchAccountsDialog's own argument, so a harness that passes its own
   // copy pins nothing about what ships. Everything else here goes through

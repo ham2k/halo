@@ -1005,6 +1005,45 @@ void main() {
     await drainTimers(tester);
   });
 
+  testWidgets('on iOS a sibling is offered by email code, and is handed no link', (tester) async {
+    // Any iOS app may claim the scheme that says "PoLo is here". Wired to
+    // open, this step gives whichever app that is a token that joins this
+    // device, with everything it logs, to an account of that app's choosing.
+    final siblings = FakeSiblingApps(const [_polo]);
+    final mockExtensions = MockExtensionService();
+    mockExtensions.mockAccountData = {
+      'current_account': {'uuid': 'acct-1'},
+      'accounts': [],
+    };
+    var requests = 0;
+    mockExtensions.onLinkClient = (_) {
+      requests++;
+      return {
+        'permission': {'status': 'pending', 'client': 'client-123', 'challenge_token': 'token-456', 'challenge_expires_at': '2026-12-31T23:59:59Z'},
+      };
+    };
+    final services = await makeServices(extensions: mockExtensions, siblingApps: siblings);
+    await pumpApp(tester, services);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link with account in older version'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter the email address of the account you want this device to use.'), findsOneWidget);
+    expect(siblings.opened, isEmpty);
+    expect(requests, 0);
+
+    // The link step has no chrome of its own: Back must reach the menu, and
+    // from there the offer.
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link with a QR code'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link an existing account?'), findsOneWidget);
+    await drainTimers(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a link on a device with sync off still asks Cloud Sync, and leaves it off unless turned on', (tester) async {
     // A dev data sandbox seeds sync off because it shares the developer's
     // real sync device key: a link that turned sync on by itself would run a
