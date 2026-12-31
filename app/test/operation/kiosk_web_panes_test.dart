@@ -14,6 +14,7 @@ import 'package:ham2k_logger/services/panel_service.dart';
 import 'package:ham2k_logger/views/map/map_gl_script.dart' show mapDefaultStyleUrl, mapDefaultStyleUrlDark;
 import 'package:ham2k_logger/views/map/map_marker_data.dart' show MapProjection;
 import 'package:ham2k_logger/views/map/mapbox_webview_map_view.dart';
+import 'package:ham2k_logger/views/operation/panel_content_view.dart';
 import 'package:ham2k_logger/views/operation/website/website_panel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -72,6 +73,34 @@ void main() {
   Future<void> leave(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
+  }
+
+  // On Windows WebView2 offers a link to another program to the operating
+  // system itself, asking none of the app's rules about links. Any answer but
+  // a cancel launches it past the scheme allowlist, and out of the kiosk.
+  const mail = 'mailto:n0dev@192.0.2.1';
+
+  /// The rule every pane shares, with one showing. Leaves the kiosk on.
+  Future<void> expectOnlyMailOpens(WidgetTester tester) async {
+    for (final link in ['ms-settings:display', 'search-ms:query=log', 'microsoft-edge:https://192.0.2.1/', 'zoommtg://192.0.2.1/join']) {
+      for (final byHand in [true, false]) {
+        expect((await web.launch(link, byHand: byHand))!.cancel, isTrue, reason: '$link, by hand: $byHand');
+      }
+    }
+    await tester.pump();
+    expect(browser.opened, isEmpty);
+
+    expect((await web.launch(mail, byHand: true))!.cancel, isTrue, reason: 'the app opens it, not WebView2 as well');
+    await tester.pump();
+    expect(browser.opened, [mail]);
+
+    await lock();
+    for (final byHand in [true, false]) {
+      browser.opened.clear();
+      expect((await web.launch(mail, byHand: byHand))!.cancel, isTrue, reason: 'in a kiosk, by hand: $byHand');
+      await tester.pump();
+      expect(browser.opened, isEmpty);
+    }
   }
 
   group('a Website pane', () {
@@ -155,6 +184,38 @@ void main() {
       expect(await web.navigate('https://results.example/live'), allow);
       await leave(tester);
     });
+
+    testWidgets('opens a mail link on Windows, and no other program', (tester) async {
+      await open(tester);
+      // Not reported as a press, it may still be one, on a link to a new
+      // window. Cancelled, that link does nothing; opened by the app, a page
+      // starts the mail program unasked. WebView2 asks the operator.
+      expect((await web.launch(mail, byHand: false))!.cancel, isFalse);
+      await tester.pump();
+      expect(browser.opened, isEmpty);
+
+      await expectOnlyMailOpens(tester);
+      expect(refused(), isTrue);
+      await leave(tester);
+    });
+  });
+
+  // The document is an extension's: what it asks for by itself, as a refresh
+  // does with no script, is cancelled and not left for WebView2 to ask about.
+  testWidgets('an HTML panel opens a pressed mail link on Windows, and no other program', (tester) async {
+    await show(
+      tester,
+      const PanelContentView(
+        content: PanelContent(kind: 'html', content: '<a href="$mail">Mail</a>'),
+      ),
+    );
+    expect((await web.launch(mail, byHand: false))!.cancel, isTrue);
+    await tester.pump();
+    expect(browser.opened, isEmpty);
+
+    await expectOnlyMailOpens(tester);
+    expect(refused(), isTrue);
+    await leave(tester);
   });
 
   group("a link in a map's credits", () {
@@ -187,6 +248,13 @@ void main() {
         await leave(tester);
       });
     }
+
+    testWidgets('opens in the mail program on Windows, and no other program does', (tester) async {
+      await open(tester);
+      await expectOnlyMailOpens(tester);
+      expect(refused(), isTrue);
+      await leave(tester);
+    });
 
     // Refused its own page, the pane is blank.
     testWidgets('is told from the map itself', (tester) async {

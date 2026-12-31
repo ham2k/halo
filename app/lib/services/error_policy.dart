@@ -436,9 +436,10 @@ class ErrorPolicy {
     ErrorRule(
       id: 'windows-webview-unavailable',
       reason:
-          "Windows refused this app a webview (WebView2 missing, or its user data folder "
-          'unwritable where the app was installed); the Map tab falls back to OpenStreetMap and the '
-          'account login says it cannot sign in here, so there is nothing left for the operator to do',
+          "Windows refused this app a webview (WebView2 missing, too old for an extension's HTML "
+          'panel, or its user data folder unwritable where the app was installed); the Map tab falls '
+          'back to OpenStreetMap, the panel says it cannot be shown, and the account login says it '
+          'cannot sign in here, so there is nothing left for the operator to do',
       disposition: ErrorDisposition.report,
       matches: _isWindowsWebViewUnavailable,
     ),

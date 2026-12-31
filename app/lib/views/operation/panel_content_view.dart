@@ -556,6 +556,19 @@ class _SandboxedHtmlViewState extends State<_SandboxedHtmlView> {
         }
         return NavigationActionPolicy.CANCEL;
       },
+      // On Windows a link to any other program (`mailto:`, or a scheme an
+      // installed one registered) never reaches the veto above: WebView2
+      // offers it to the operating system, unless this cancels it. The rule
+      // is the same.
+      onLaunchingExternalUriScheme: (controller, request) async {
+        final url = request.uri.toString();
+        if (request.isUserInitiated == true) {
+          openExternalUrl(url);
+        } else {
+          debugPrint('[panels] blocked an unrequested navigation to $url');
+        }
+        return LaunchingExternalUriSchemeResponse(cancel: true);
+      },
     );
   }
 }

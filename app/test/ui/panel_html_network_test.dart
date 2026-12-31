@@ -75,4 +75,14 @@ void main() {
     expect(find.byType(InAppWebView), findsNothing);
     expect(find.text(t.operation.layout.htmlPanelUnsupported), findsOneWidget);
   });
+
+  testWidgets('is not built on a runtime that never asks the app about a link to another program', (tester) async {
+    // Both environments come up on this machine, and the panel would look
+    // right: only its links would start programs past the app's allowlist.
+    web.runtime = '113.0.1774.57';
+    await showOnWindows(tester);
+
+    expect(find.byType(InAppWebView), findsNothing);
+    expect(find.text(t.operation.layout.htmlPanelUnsupported), findsOneWidget);
+  });
 }

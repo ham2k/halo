@@ -16,9 +16,10 @@ guards in `windows/types/channel_delegate.cpp`'s
 `UnregisterMethodCallHandler` and
 `windows/print_job/print_job_channel_delegate.cpp`'s `onComplete` (plus the
 include each needs), two build-settings lines added to
-`windows/CMakeLists.txt`, and two early returns and one catch in
+`windows/CMakeLists.txt`, and two early returns, one catch and the three
+answers to an external launch in
 `windows/in_app_webview/in_app_webview.cpp` (see "Page-supplied web
-messages" below).
+messages" and "External launches nobody answers" below).
 
 ```diff
    CustomPlatformView::~CustomPlatformView()
@@ -439,6 +440,31 @@ the request paused for good.
 The app also gives the one pane that shows outside pages, the Web Site pane,
 no bridge at all (`javaScriptBridgeEnabled: false`).
 
+## External launches nobody answers
+
+WebView2 raises `LaunchingExternalUriScheme` when a page navigates to a
+scheme another program registered (`mailto:` and the like), and launches it
+unless the event is cancelled. The plugin defers the event and asks Dart.
+Upstream answers `put_Cancel(FALSE)` where the view has no channel, where Dart
+answers nothing, and where its handler throws. The app gives every web view a
+handler (`app/test/guards/webview_external_launch_test.dart`), but a document
+starts loading before the Dart side of its view is listening, and the engine
+keeps one message for a channel nobody listens to and answers the rest with
+nothing: a refresh in the document can launch past the handler. So no answer
+cancels:
+
+```diff
++            // Here and below, no answer from the app cancels the launch.
+             if (!channelDelegate) {
+-              failedLog(args->put_Cancel(FALSE));
++              failedLog(args->put_Cancel(TRUE));
+```
+
+with the same `TRUE` in `defaultBehaviour` and for a null `response` in
+`nonNullSuccess`. A WebView2 runtime too old for `ICoreWebView2_18` has no such
+event, and asks the operator itself. The app shows no extension's HTML on one
+(`_refuseOldRuntime` in `app/lib/services/windows_webview.dart`).
+
 ## Verifying this copy
 
 Everything except the hunks above must match the published package. Diff
@@ -493,7 +519,8 @@ keeps the `isMessengerAvailable()` guard, `ChannelDelegate`'s included,
 since upstream's own `~InAppWebView` reaches it, or the quit crash comes
 back with the engine teardown order unchanged. Re-apply the never-deleted
 `GraphicsContext` too, unless upstream no longer keeps it in a static with
-a destructor. Update the version above and
+a destructor, and the three `put_Cancel` answers of the external launch event
+unless upstream cancels on no answer. Update the version above and
 in the archive URL, and re-run the diff. Do not hand-merge — this directory
 is a copy, not a maintained fork.
 

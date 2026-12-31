@@ -523,7 +523,10 @@ An embedded web view is for a **pane that shows a site** (the Web Site pane,
 HTML extension panels, the MapLibre map backend), never for handing the
 operator off to somebody else's page. The Web Site pane follows its own page's
 links in place, https only, with a strip above the page naming the site it
-reached and the way back; nothing a page does there opens the OS browser.
+reached and the way back; nothing a page does there opens the OS browser. On
+Windows, where WebView2 would hand a page's `mailto:` link to the system
+itself, every web view routes a press on one here instead
+([quirks.md](../quirks.md#windows-webview2-hands-a-link-to-another-program-to-the-system)).
 
 ### Markdown
 

@@ -1545,8 +1545,9 @@ namespace flutter_inappwebview_plugin
             wil::com_ptr<ICoreWebView2Deferral> deferral;
             failedLog(args->GetDeferral(&deferral));
 
+            // Here and below, no answer from the app cancels the launch.
             if (!channelDelegate) {
-              failedLog(args->put_Cancel(FALSE));
+              failedLog(args->put_Cancel(TRUE));
               if (deferral) {
                 failedLog(deferral->Complete());
               }
@@ -1571,14 +1572,14 @@ namespace flutter_inappwebview_plugin
             auto callback = std::make_unique<WebViewChannelDelegate::LaunchingExternalUriSchemeCallback>();
             auto defaultBehaviour = [deferral, args](const std::optional<std::shared_ptr<LaunchingExternalUriSchemeResponse>> response)
               {
-                failedLog(args->put_Cancel(FALSE));
+                failedLog(args->put_Cancel(TRUE));
                 if (deferral) {
                   failedLog(deferral->Complete());
                 }
               };
             callback->nonNullSuccess = [deferral, args](const std::shared_ptr<LaunchingExternalUriSchemeResponse> response)
               {
-                failedLog(args->put_Cancel(response ? response->cancel : FALSE));
+                failedLog(args->put_Cancel(response ? response->cancel : TRUE));
                 if (deferral) {
                   failedLog(deferral->Complete());
                 }

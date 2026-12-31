@@ -284,6 +284,48 @@ The gate itself is one `kIsWeb` check and is verified by reading; the risk it
 carries is that a future edit removes it silently. That is what this entry is
 for.
 
+## Windows: WebView2 hands a link to another program to the system
+
+**Breaks:** nothing visibly. A link to a scheme another program registered
+(`mailto:`, `ms-settings:`) never reaches a web view's
+`shouldOverrideUrlLoading` on Windows, the veto that holds it everywhere else.
+WebView2 raises `LaunchingExternalUriScheme`, and unless that is cancelled asks
+the operator whether to open the program: past the scheme allowlist in
+`link_opener.dart`, out of a kiosk, and for an extension's HTML panel also for
+a `<meta http-equiv="refresh">` nobody pressed.
+
+**What we do:** every web view has an `onLaunchingExternalUriScheme`, and a
+press goes through `openExternalUrl`. Of these schemes only `mailto:` opens, and
+in a kiosk nothing does.
+
+| | a press on `mailto:` | `mailto:` with no press reported |
+| --- | --- | --- |
+| HTML extension panel | opens | cancelled |
+| Web Site pane | opens | WebView2 asks the operator; cancelled in a kiosk |
+| Map (its credits) | opens | opens, as on every platform |
+
+A link to a new window (`target="_blank"`) is one the plugin follows itself, by
+`NewWindowRequested`, so WebView2 may report no press for it. That is why the
+Web Site pane leaves the second column to WebView2. In an HTML panel such a
+`mailto:` link may do nothing: there it cannot be told from a refresh.
+
+**A runtime older than 114 never asks.** The event is `ICoreWebView2_18`'s,
+which Microsoft lists as [stable from Runtime
+114](https://learn.microsoft.com/microsoft-edge/webview2/release-notes/sdk/1-0-1823-32)
+(June 2023). On an older one no handler or plugin default is reached: WebView2
+asks the operator, and Open starts the program. So
+`WindowsWebView.isOfflineAvailable` says no on such a runtime, or on one whose
+version it cannot read, and an HTML panel shows its `htmlPanelUnsupported`
+message. The map and the Web Site pane show no extension's document and still
+come up there. The table above does not hold for them: every link to another
+program is WebView2's to ask about, in a kiosk too.
+
+No answer has to be a cancel too, which is the vendored plugin's part
+(`packages/flutter_inappwebview_windows_patched/PATCH.md`, "External launches
+nobody answers"). `app/test/guards/webview_external_launch_test.dart` fails
+for a web view with no handler. Read from the plugin's source and not yet seen
+on a Windows machine.
+
 ## Windows: a map click blurs the page mid-press, and MapLibre drops the drag
 
 **Breaks:** dragging the map on Windows — on and off, sometimes every other

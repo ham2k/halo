@@ -33,6 +33,7 @@
 import 'dart:io' show Directory, Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:path/path.dart' as p;
 
@@ -47,9 +48,13 @@ const kWebView2DataDirName = 'WebView2';
 /// never inside it: a folder belongs to one browser process.
 const kWebView2OfflineDataDirName = 'WebView2-offline';
 
+/// The oldest WebView2 runtime that asks the app before it opens a link to
+/// another program (`ICoreWebView2_18`, docs/quirks.md).
+const _oldestAskingRuntime = '114.0.1823.32';
+
 /// Windows cannot give this app a webview. [cause] is the platform's account
-/// of why: a PlatformException carrying the HRESULT, a FileSystemException
-/// from the user data folder, or the TimeoutException standing in for a
+/// of why: a PlatformException carrying the HRESULT or naming a runtime that
+/// is too old, a FileSystemException from the user data folder, or the TimeoutException standing in for a
 /// browser process that never came up.
 ///
 /// The wrapper exists so ErrorPolicy can classify exactly this failure and
@@ -89,7 +94,8 @@ class WindowsWebView {
 
   /// The environment for a document that must reach no host: an extension's
   /// `html` panel. Null off Windows and where creating it failed, as
-  /// [environment] is. On Windows a view built with a null one has the
+  /// [environment] is, and where the runtime is too old for one
+  /// ([_refuseOldRuntime]). On Windows a view built with a null one has the
   /// network, so a caller builds none until [isOfflineAvailable] says yes.
   ///
   /// The plugin implements none of `blockNetworkLoads`, `blockNetworkImage`
@@ -130,6 +136,7 @@ class WindowsWebView {
     final create = debugCreateEnvironment;
     if (create == null && (kIsWeb || !Platform.isWindows)) return creation.resolved = true;
     try {
+      if (creation.offline) await _refuseOldRuntime().timeout(_deadline);
       creation.environment = await (create ?? () => _createEnvironment(offline: creation.offline))().timeout(_deadline);
       return creation.resolved = true;
     } catch (e, st) {
@@ -141,6 +148,24 @@ class WindowsWebView {
       ErrorReportingService.report(WindowsWebViewUnavailable(e), st, context: 'windows-webview:create');
       return creation.resolved = false;
     }
+  }
+
+  /// Throws where the runtime is older than [_oldestAskingRuntime], or has no
+  /// version to read. Such a runtime offers a document's link to another
+  /// program to the operating system and never asks the app, so an
+  /// extension's document gets no view there. The map and the Web Site pane
+  /// show the app's own page and one the operator chose, and keep theirs.
+  ///
+  /// Asked before the environment is made: a runtime updated in between is
+  /// then newer than the one checked, never older.
+  static Future<void> _refuseOldRuntime() async {
+    final version = await WebViewEnvironment.getAvailableVersion();
+    final age = version == null ? null : await WebViewEnvironment.compareBrowserVersions(version1: version, version2: _oldestAskingRuntime);
+    if (age != null && age >= 0) return;
+    throw PlatformException(
+      code: 'old-runtime',
+      message: 'HTML panels need WebView2 $_oldestAskingRuntime or later, and this machine has ${version ?? 'none'}',
+    );
   }
 
   /// `additionalBrowserArguments` disables WebView2's Chromium compositor:

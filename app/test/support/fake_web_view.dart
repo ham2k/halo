@@ -16,6 +16,13 @@ class FakeWebViews extends InAppWebViewPlatform {
 
   final InAppWebViewController controller = _Controller();
 
+  /// The WebView2 runtime this machine has, as Windows names it. Null where it
+  /// names none.
+  String? runtime = '143.0.3650.58';
+
+  @override
+  PlatformWebViewEnvironment createPlatformWebViewEnvironmentStatic() => _Runtime(runtime);
+
   @override
   PlatformInAppWebViewWidget createPlatformInAppWebViewWidget(PlatformInAppWebViewWidgetCreationParams params) {
     _created ??= params;
@@ -32,6 +39,34 @@ class FakeWebViews extends InAppWebViewPlatform {
           navigationType: navigationType,
         ),
       );
+
+  /// The answer to WebView2 offering [url] to the operating system, which it
+  /// does on Windows in place of asking [navigate].
+  Future<LaunchingExternalUriSchemeResponse?> launch(String url, {required bool byHand}) async =>
+      await created.onLaunchingExternalUriScheme!(controller, LaunchingExternalUriSchemeRequest(uri: WebUri(url), isUserInitiated: byHand));
+}
+
+class _Runtime extends PlatformWebViewEnvironment {
+  final String? version;
+
+  _Runtime(this.version) : super.implementation(const PlatformWebViewEnvironmentCreationParams());
+
+  @override
+  Future<String?> getAvailableVersion({String? browserExecutableFolder}) async => version;
+
+  /// As WebView2 documents it: by number, ignoring a channel's name, and null
+  /// for a version it cannot parse.
+  @override
+  Future<int?> compareBrowserVersions({required String version1, required String version2}) async {
+    final [a, b] = [
+      for (final version in [version1, version2]) [for (final part in version.split(' ').first.split('.')) int.tryParse(part)],
+    ];
+    if ([...a, ...b].contains(null) || a.length != 4 || b.length != 4) return null;
+    for (var i = 0; i < 4; i++) {
+      if (a[i] != b[i]) return a[i]!.compareTo(b[i]!);
+    }
+    return 0;
+  }
 }
 
 class _Controller extends Fake implements InAppWebViewController {

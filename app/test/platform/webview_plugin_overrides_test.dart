@@ -546,6 +546,22 @@ void main() {
     expect(RegExp(r'try\s*\{\s*auto consoleMessageJson').hasMatch(source), isTrue, reason: 'the console receiver reads what the page logged inside a catch');
   });
 
+  // Upstream launches when nobody answers, and the app cannot always answer: a
+  // document can ask before the Dart side of its view is listening, and the
+  // engine then replies for it with nothing. Upstream's default hands that
+  // link to the operating system past the handler every web view has.
+  test('the vendored Windows copy still cancels an external launch nobody answers', () {
+    final source = File('../packages/flutter_inappwebview_windows_patched/windows/in_app_webview/in_app_webview.cpp').readAsStringSync();
+    final start = source.indexOf('->add_LaunchingExternalUriScheme(');
+    expect(start, isNot(-1), reason: 'no external launch event to check');
+    final event = source.substring(start, source.indexOf('.Get(), nullptr);', start));
+    expect(RegExp(r'put_Cancel\(([^;]*)\)\);').allMatches(event).map((answer) => answer[1]), [
+      'TRUE',
+      'TRUE',
+      'response ? response->cancel : TRUE',
+    ], reason: 'with no channel, with no answer, and with one (PATCH.md)');
+  });
+
   test('the vendored Windows copy still emits a Release PDB for its own code', () {
     // Same "resolving to the vendored directory is not the same as the patch
     // being in it" caveat as the other Windows-patch tests, for the

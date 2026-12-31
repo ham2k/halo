@@ -267,9 +267,9 @@ void main() {
             'the pane has to ask, not just read the cached answer: no other pane asks '
             'for the offline environment, so a capable Windows machine would sit here for good',
       );
-      // The probe said no, so now — and only now — the refusal is earned. A
-      // real Windows outcome rather than a harness artefact: an environment
-      // that cannot be created is the case WindowsWebView exists to detect.
+      // The probe said no, so now — and only now — the refusal is earned.
+      // With no plugin registered here it gets no further than the runtime's
+      // version; what else it says no to is windows_webview_test.dart's.
       expect(find.text(t.operation.layout.htmlPanelUnsupported), findsOneWidget);
     });
   });

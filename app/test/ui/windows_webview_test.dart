@@ -19,10 +19,13 @@ import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ham2k_logger/services/app_storage.dart' show windowsDataFolderName;
+import 'package:ham2k_logger/services/error_policy.dart';
 import 'package:ham2k_logger/services/windows_webview.dart';
 import 'package:path/path.dart' as p;
 
+import '../support/error_reporting_fakes.dart';
 import '../support/fake_clock.dart';
+import '../support/fake_web_view.dart';
 
 /// Stands in for a created WebView2 environment. The plugin's real one needs
 /// a Windows method channel; nothing here calls into it, so an unimplemented
@@ -133,6 +136,9 @@ void main() {
   });
 
   group('the offline environment', () {
+    late FakeWebViews web;
+    setUp(() => InAppWebViewPlatform.instance = web = FakeWebViews());
+
     // On Windows this argument is all that keeps an extension's HTML panel
     // off the network, and nothing on screen changes when it stops working.
     // Unquoted, it splits at its spaces and Chromium drops the rule.
@@ -165,6 +171,43 @@ void main() {
 
       expect(await WindowsWebView.isAvailable(), isTrue);
       expect(WindowsWebView.environment, isNot(same(WindowsWebView.offlineEnvironment)));
+    });
+
+    // Before 114, WebView2 offers a document's link to another program to the
+    // operating system without asking the app. Everything the app says about
+    // such a link is then never heard, and nothing else here fails.
+    for (final runtime in ['113.0.1774.57', '99.0.1150.55', '114.0.1788.0 dev', 'unreadable', null]) {
+      test('is refused on runtime $runtime, and the shared one is not', () async {
+        web.runtime = runtime;
+        var creations = 0;
+        WindowsWebView.debugCreateEnvironment = () async {
+          creations++;
+          return _fakeEnvironment();
+        };
+        final backend = FakeErrorReportingBackend(feedsNotice: true);
+        await withErrorHooks(backend: backend, () async => expect(await WindowsWebView.isOfflineAvailable(), isFalse));
+
+        expect(WindowsWebView.offlineResolved, isFalse);
+        expect(WindowsWebView.offlineEnvironment, isNull);
+        expect(creations, 0);
+        // The machine's shortfall and not a fault of the app's: the pane has
+        // said so, and a notice would call it something that went wrong.
+        expect(backend.exceptions.map((e) => ErrorPolicy.decide(e.error).disposition), [ErrorDisposition.report]);
+
+        // The operator keeps the map and the Web Site pane, neither of which
+        // shows an extension's document.
+        expect(await WindowsWebView.isAvailable(), isTrue);
+        expect(WindowsWebView.environment, isNotNull);
+      });
+    }
+
+    test('is made on the oldest runtime that asks the app, and on any later one', () async {
+      for (final runtime in ['114.0.1823.32', '114.0.1823.82', '115.0.1901.0 beta', '143.0.3650.58']) {
+        WindowsWebView.debugReset();
+        web.runtime = runtime;
+        WindowsWebView.debugCreateEnvironment = () async => _fakeEnvironment();
+        expect(await WindowsWebView.isOfflineAvailable(), isTrue, reason: runtime);
+      }
     });
   });
 
