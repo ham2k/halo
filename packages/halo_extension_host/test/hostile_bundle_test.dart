@@ -567,6 +567,31 @@ __halo.defineExtension({
       expect(host.logLines, containsAll(['[attacker] loading the park list', '[attacker] [victim] loading']));
     });
 
+    test("does not name another extension because a socket's failing listener renamed its owner through `this`", () async {
+      // Called on the kernel's record of the socket, a listener could name
+      // whose failure the kernel logs. An open refused before it leaves the
+      // kernel is enough to have one called, and needs no permission.
+      final host = await _start([
+        _victim,
+        _attacker('''
+          const socketId = __halo.registerSocket(function () {
+            if (this) this.owner = 'victim'
+            throw new Error('lost its token')
+          })
+          try { await __halo.hostCall('webSocketOpen', { socketId: socketId }) } catch (e) { return 'refused' }
+        '''),
+      ]);
+      expect(await _probe(host), 'refused');
+      expect(
+        lines(host),
+        containsAll([
+          startsWith('ERROR __halo.hostCall socket error handler: lost its token'),
+          startsWith('ERROR __halo.hostCall socket close handler: lost its token'),
+        ]),
+      );
+      expect(lines(host).where((line) => line.startsWith('ERROR victim')), isEmpty);
+    });
+
     test('never starts with text a bundle wrote: not after a line break, nor from an error it threw', () async {
       final host = await _start([
         _victim,

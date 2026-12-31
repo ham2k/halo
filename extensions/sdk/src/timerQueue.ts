@@ -204,9 +204,12 @@ export function createTimerQueue(host: TimerQueueHost): TimerQueue {
     const startedAt = host.realNow()
     let result: unknown
     let threw = false
+    // Called off the record: `t.callback(...)` would pass it as `this`, and
+    // with it the owner whose key the log names and whose debt is charged.
+    const { callback, args } = t
     inCallback = t
     try {
-      result = t.callback(...t.args)
+      result = callback(...args)
     } catch (e) {
       threw = true
       failed(t.owner, e)
