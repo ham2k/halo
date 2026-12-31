@@ -110,11 +110,13 @@ Who applies it:
   `ExtensionClient`
   ([`extension_requests.dart`](../../app/lib/services/extensions/extension_requests.dart)),
   with the grant of the extension that named the URL
-  (`ExtensionService.networkGrantFor`). The address judged is the one the
-  extension named, not the form the app rewrote it to (a share link's
-  download form, the proxy on web). A data file under the manifest's
-  `requiresAnyDataFileUrl` may name any public https host, for a file the
-  operator points it at. A redirect is the server's choice, not the
+  (`ExtensionService.networkGrantFor`). The address held to `domains` is the
+  one the extension named, not the form the app rewrote it to (a share link's
+  download form, the proxy on web); that form is held to what a redirect is.
+  A share link is one whose own host is the share host: the same name in
+  another address's path or query rewrites nothing. A data file under the
+  manifest's `requiresAnyDataFileUrl` may name any public https host, for a
+  file the operator points it at. A redirect is the server's choice, not the
   extension's: it is followed to any public https host, never the local
   network or plain http. An `n1mm-history:` address is the app's own, and
   stands for N1MM's site: the pages there may lead a download only to that

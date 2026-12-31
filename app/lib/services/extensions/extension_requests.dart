@@ -86,7 +86,7 @@ http.Client dataFileClient(ExtensionNetworkGrant? grant, {Uri? named, required E
 
 /// An [http.Client] that sends only what [grant] admits, following redirects
 /// itself so each hop is judged: the first by
-/// [ExtensionNetworkGrant.refusal], the rest by
+/// [ExtensionNetworkGrant.refusal], and every one, as it is sent, by
 /// [ExtensionNetworkGrant.redirectRefusal]. A browser follows redirects out
 /// of the app's sight, so on web only the first is judged, by spelling.
 ///
@@ -97,10 +97,11 @@ class ExtensionClient extends http.BaseClient {
 
   final ExtensionNetworkGrant grant;
 
-  /// The address the extension named, judged in place of the first hop's
-  /// when the app rewrote it on the way: a share link turned into its
-  /// download form, a host sent through the Ham2K proxy. What the extension
-  /// chose is what its grant covers; the rewrite is the app's.
+  /// The address the extension named, held to its `domains` in place of the
+  /// first hop's when the app rewrote it on the way: a share link turned into
+  /// its download form, a host sent through the Ham2K proxy. What the
+  /// extension chose is what its grant covers; the rewrite is the app's, and
+  /// is held to https and kept off the local network as a redirect is.
   final Uri? named;
 
   /// Whether this sends a data file, which [ExtensionNetworkGrant.anyDataFileHost]
@@ -127,8 +128,16 @@ class ExtensionClient extends http.BaseClient {
     var current = request;
     for (var hop = 0; ; hop++) {
       final url = current.url;
-      final refusal = hop == 0 ? grant.refusal(named ?? url, dataFile: dataFile) : grant.redirectRefusal(url);
-      if (refusal != null) throw ExtensionUrlRefused(grant.extensionKey, hop == 0 ? named ?? url : url, refusal);
+      if (hop == 0) {
+        final address = named ?? url;
+        final refusal = grant.refusal(address, dataFile: dataFile);
+        if (refusal != null) throw ExtensionUrlRefused(grant.extensionKey, address, refusal);
+      }
+      // The first hop too: [named] can spell a local address so that it reads
+      // as a public one (`https://192.168.1.20 `, with its space), and on web
+      // no guarded transport is there to catch it.
+      final refusal = grant.redirectRefusal(url);
+      if (refusal != null) throw ExtensionUrlRefused(grant.extensionKey, url, refusal);
       final client = clients(guarded: !onWeb && grant.guarded(url));
       _open.add(client);
       // Sent where the refusal judged it: a plain-http host the Ham2K proxy

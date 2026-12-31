@@ -119,6 +119,15 @@ void main() {
     );
   });
 
+  test('the form the app rewrote an address to is still kept to https and off the local network', () async {
+    // Judged on the named address alone, a rewrite that changes the host is
+    // the one hop nothing looks at.
+    final named = Uri.parse('https://llota.app/lakes.csv');
+    await expectLater(get(llota, 'https://192.168.1.20/lakes.csv', named: named), refused(ExtensionUrlRefusal.localNetwork));
+    await expectLater(get(llota, 'http://llota.app/lakes.csv', named: named), refused(ExtensionUrlRefusal.notHttps));
+    expect(sent, isEmpty);
+  });
+
   group('a redirect', () {
     test('to another public https host is followed: the server chose it, not the extension', () async {
       answers['https://llota.app/lakes.csv'] = http.Response('', 302, headers: {'location': 'https://cdn.example/lakes.csv'});
