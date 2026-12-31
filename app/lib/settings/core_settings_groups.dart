@@ -1350,13 +1350,19 @@ class SyncSettingsGroup extends SettingsGroup {
     // command it names.
     final travelLabel = AppClock.instance.travelLabel;
     return [
-      _toggle(
-        key: 'enabled',
-        label: t.settings.sync.enable,
-        icon: 'cloud-sync',
-        description: travelLabel != null ? 'Time travelling ($travelLabel) — only test data is written' : (account.isEmpty ? null : account),
-        value: settings.syncEnabled,
-      ),
+      {
+        ..._toggle(
+          key: 'enabled',
+          label: t.settings.sync.enable,
+          icon: 'cloud-sync',
+          description: travelLabel != null ? 'Time travelling ($travelLabel) — only test data is written' : (account.isEmpty ? null : account),
+          value: settings.syncEnabled,
+        ),
+        // The account it names is that extension's (`ScannedSetting.hookKey`).
+        // A search matches descriptions too, so any other could guess at the
+        // operator's email a letter at a time.
+        'hookKey': 'ham2k-lofi',
+      },
       {'type': 'link', 'key': 'moreSyncSettings', 'label': t.settings.sync.moreSettings, 'icon': 'cloud-cog', 'panel': 'sync'},
     ];
   }

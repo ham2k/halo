@@ -73,7 +73,7 @@ void wireExtensions(HaLoServices services) {
   extensions.spots = services.spots;
   extensions.catalog = services.catalog;
   extensions.onOpenAccount = (key, {subkey}) => unawaited(showAccountDialogByKey(services, key, subkey: subkey));
-  extensions.onSearchSettings = (args, kind) => searchSettingsForCommand(services, args: args, kind: kind);
+  extensions.onSearchSettings = (args, kind, callerKey) => searchSettingsForCommand(services, args: args, kind: kind, callerKey: callerKey);
   extensions.appCalls
     ..settings = ((key, value, callerKey) => writeSettingForExtension(services, key: key, value: value, callerKey: callerKey))
     ..layouts = DockLayoutControl(services)

@@ -76,6 +76,7 @@ class AssistantsSettingsGroup extends SettingsGroup {
           'type': 'field',
           'fieldType': 'checkbox',
           'key': assistant.id,
+          'hookKey': assistant.hookKey,
           'label': assistant.title,
           'icon': assistant.icon ?? 'eye-outline',
           'description': assistant.description ?? (enabled ? t.settings.assistants.on : t.settings.assistants.off),

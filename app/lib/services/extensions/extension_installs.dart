@@ -624,6 +624,10 @@ mixin _ExtensionInstalls {
     final parsed = index ?? jsonDecode(await rootBundle.loadString('assets/extensions/index.json')) as Map<String, dynamic>;
     final fromAssets = [for (final entry in (parsed['extensions'] as List).cast<Map<String, dynamic>>()) ExtensionInfo.fromJson(entry)];
     _hostSharedModules = ((parsed['sharedModules'] as Map?) ?? const {}).cast<String, String>();
+    _coreKeys = {
+      for (final info in fromAssets)
+        if (info.core) info.key,
+    };
     // Built from the asset index, because what an installed bundle may NOT
     // call itself is exactly what the app already ships.
     final store = _installed ??= InstalledExtensions(
@@ -761,6 +765,11 @@ mixin _ExtensionInstalls {
   /// ([devKeyRefusal]): in a debug build only.
   @visibleForTesting
   bool devServerMayReplace = kDebugMode;
+
+  /// The extensions the app ships as core. Not read off
+  /// [availableExtensions], where a dev server's copy stands in for the
+  /// shipped one and says what its own manifest last said.
+  Set<String> _coreKeys = const {};
 
   /// Why dev server [server] may not serve [key] in this build, or null when
   /// it may: another dev server holds it, or [devKeyRefusal] says no.

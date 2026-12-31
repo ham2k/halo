@@ -117,13 +117,14 @@ return { describe: `Set ${found.label} to ${found.newValueLabel}`, commands: [{ 
 
 `args` is everything typed after the command word; the app decides where the
 name ends and the value begins, matching by subsequence over each setting's
-key, aliases and label across the settings the Settings screen shows right
-now. The result carries the setting's label and section, the current value
-as `valueLabel`, and the coerced new value as `newValue` with its
-`newValueLabel`, all localized; a secret's value is never included. Several
-matches come back `ambiguous` with `candidates`, and a setting that wants
-its own form comes back `simple: false`; both are for `openSettings` rather
-than `updateSetting`. [The host API](host.md#hostsearchsettings-args-kind-)
+key, aliases and label across the app's settings and your bundle's own, as
+the Settings screen shows them right now. The result carries the setting's
+label and section, the current value as `valueLabel`, and the coerced new
+value as `newValue` with its `newValueLabel`, all localized; a secret's
+value is never included. Several matches come back `ambiguous` with
+`candidates`, and a setting that wants its own form comes back
+`simple: false`; both are for `openSettings` rather than `updateSetting`.
+[The host API](host.md#hostsearchsettings-args-kind-)
 has every field.
 
 ### In kiosk mode

@@ -71,6 +71,22 @@ class ScannedSetting {
     this.actionRoute,
   });
 
+  /// The hook of the extension this setting is one of: its settings panel's,
+  /// or its assistant's or integration's, whose rows name it in the app's own
+  /// groups (watcher_settings_rows.dart), as the row that shows the sync
+  /// account does. Null for a setting of the app's own.
+  ///
+  /// Read off an element without a cast: a header in an assistant's form comes
+  /// through as its extension wrote it, and one that threw here would fail
+  /// every settings search.
+  String? get hookKey =>
+      fieldRoute?.hookKey ??
+      actionRoute?.hookKey ??
+      switch (element['hookKey']) {
+        final String key => key,
+        _ => null,
+      };
+
   bool get isField => element['type'] == 'field';
 
   String? get fieldType => element['fieldType'] as String?;

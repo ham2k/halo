@@ -956,9 +956,10 @@ export function createHost(
     /// Resolves what a SET/SHOW/HIDE command names against the app's settings.
     ///
     /// The catalog it searches is built from the app's declarative settings
-    /// registry, so it reaches every setting the settings screen would show and
-    /// respects the same `devMode`, `environment` and `visibleWhen` visibility
-    /// rules. None of that data — option lists, current values, commit routing
+    /// registry, so it reaches the app's settings and the calling extension's
+    /// own, never another extension's, and respects the same `devMode`,
+    /// `environment` and `visibleWhen` visibility rules as the settings
+    /// screen. None of that data — option lists, current values, commit routing
     /// — exists on this side of the bridge, which is why the settings commands
     /// ask rather than carrying their own list.
     ///

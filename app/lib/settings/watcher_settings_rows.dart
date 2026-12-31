@@ -77,10 +77,11 @@ Object? _ownCondition(WatcherDefinition watcher, Object? when) => switch (when) 
   _ => when,
 };
 
-/// [watcher]'s form, as rows holding the values it has — none when they
-/// cannot be read (a secret behind a locked keychain, a field with no usable
-/// key). Thrown, one extension's form would fail its whole section, and with
-/// it every settings search and SET.
+/// [watcher]'s form, as rows holding the values it has, each field naming its
+/// hook (`ScannedSetting.hookKey`) — none when they cannot be read (a secret
+/// behind a locked keychain, a field with no usable key). Thrown, one
+/// extension's form would fail its whole section, and with it every settings
+/// search and SET.
 Future<List<Map<String, dynamic>>> watcherFormRows(WatcherDefinition watcher, ExtensionService extensions) async {
   if (watcher.formFields.isEmpty) return const [];
   final Map<String, dynamic> config;
@@ -99,6 +100,7 @@ Future<List<Map<String, dynamic>>> watcherFormRows(WatcherDefinition watcher, Ex
         {
           ...field,
           'key': watcherFieldRowKey(watcher, fieldKey),
+          'hookKey': watcher.hookKey,
           if (field['visibleWhen'] != null) 'visibleWhen': _ownCondition(watcher, field['visibleWhen']),
           if (config.containsKey(fieldKey)) 'value': config[fieldKey],
         }
