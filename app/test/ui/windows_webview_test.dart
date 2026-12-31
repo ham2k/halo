@@ -132,6 +132,42 @@ void main() {
     expect(settings.additionalBrowserArguments, '--disable-gpu-compositing');
   });
 
+  group('the offline environment', () {
+    // On Windows this argument is all that keeps an extension's HTML panel
+    // off the network, and nothing on screen changes when it stops working.
+    // Unquoted, it splits at its spaces and Chromium drops the rule.
+    test('resolves no host', () {
+      final settings = WindowsWebView.debugEnvironmentSettings(r'C:\Users\n0dev\AppData\Local\Ham2K\WebView2-offline', offline: true);
+
+      expect(settings.additionalBrowserArguments, '--disable-gpu-compositing --host-resolver-rules="MAP * ~NOTFOUND"');
+    });
+
+    test('has a folder of its own, beside the shared one', () async {
+      // WebView2 refuses a second set of options on one folder: sharing it,
+      // whichever of the two comes up second fails, and the operator loses
+      // the map to a panel or every HTML panel to the map.
+      const environment = {'LOCALAPPDATA': r'C:\Users\n0dev\AppData\Local'};
+      final shared = await WindowsWebView.userDataFolderPath(environment: environment);
+      final offline = await WindowsWebView.userDataFolderPath(environment: environment, offline: true);
+
+      expect(offline, isNot(shared));
+      expect(p.dirname(offline), p.dirname(shared));
+    });
+
+    test('is made apart from the shared one, and answers apart from it', () async {
+      WindowsWebView.debugCreateEnvironment = () async => _fakeEnvironment();
+      expect(await WindowsWebView.isOfflineAvailable(), isTrue);
+      expect(WindowsWebView.offlineEnvironment, isNotNull);
+      // A panel that settled the question for the map would hand the map its
+      // own environment, with no network, or none at all.
+      expect(WindowsWebView.resolved, isNull);
+      expect(WindowsWebView.environment, isNull);
+
+      expect(await WindowsWebView.isAvailable(), isTrue);
+      expect(WindowsWebView.environment, isNot(same(WindowsWebView.offlineEnvironment)));
+    });
+  });
+
   test('a failure is remembered, so a blank map never becomes a retry loop', () async {
     var creations = 0;
     WindowsWebView.debugCreateEnvironment = () async {

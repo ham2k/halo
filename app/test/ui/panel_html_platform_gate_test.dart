@@ -254,17 +254,18 @@ void main() {
       expect(find.text(t.operation.layout.htmlPanelUnsupported), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // ASKED, not merely read. `WindowsWebView.resolved` stays null until
-      // something calls `isAvailable()`, so a pane that only reads it never
-      // leaves the frame above. The transition IS the proof: a pane that
-      // never asks has nothing to transition on and sits on the spinner.
+      // ASKED, not merely read. `WindowsWebView.offlineResolved` stays null
+      // until something calls `isOfflineAvailable()`, so a pane that only
+      // reads it never leaves the frame above. The transition IS the proof: a
+      // pane that never asks has nothing to transition on and sits on the
+      // spinner.
       await tester.pump();
       expect(
-        WindowsWebView.resolved,
+        WindowsWebView.offlineResolved,
         isNotNull,
         reason:
-            'the pane has to ask, not just read the cached answer, or a capable '
-            'Windows machine sits here until some other pane happens to probe first',
+            'the pane has to ask, not just read the cached answer: no other pane asks '
+            'for the offline environment, so a capable Windows machine would sit here for good',
       );
       // The probe said no, so now — and only now — the refusal is earned. A
       // real Windows outcome rather than a harness artefact: an environment
