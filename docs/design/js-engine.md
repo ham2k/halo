@@ -347,6 +347,10 @@ patch, `console`), is `freezeRealm` (`extensions/sdk/src/freezeRealm.ts`):
   iterator and iterator-helper prototypes, `%TypedArray%`) is frozen through,
   with the engine's own globals (`queueMicrotask`, `performance`, `atob`…) and
   the kernel's `console`, and none of their names can be rebound;
+- the name `globalThis` cannot be rebound either: every bundle's SDK finds the
+  kernel as `globalThis.__halo`, so a bundle that replaced it would be the
+  kernel for every other one, and be handed their host calls. The global
+  object itself is not frozen;
 - quickjs-ng defines `Error.prepareStackTrace` and `Error.stackTraceLimit` as
   accessors, which freezing alone leaves settable: the stack hook takes
   nothing, and the limit only a number, since an object there has its
