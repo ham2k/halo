@@ -82,13 +82,15 @@ on at a loopback address, though the bind would succeed: macOS lets a
 wildcard bind share a port with another process's `127.0.0.1` one, and the
 app would reach the other process.
 Anything missing or malformed is answered
-`{"ok": false, "reason": "protocol"}`.
+`{"ok": false, "reason": "protocol"}`. An ask may also carry `token`, the
+one an earlier `ok` from this app gave it
+([The operator's allow](#the-operators-allow)).
 
 The app answers, a line each:
 
 - `{"asking": true}` while the operator is being asked. The question stays
   until answered or until the tool hangs up, which withdraws it.
-- `{"ok": true}` or `{"ok": false, "reason": "denied"}`.
+- `{"ok": true, "token": "…"}` or `{"ok": false, "reason": "denied"}`.
 - After an `ok`, the dev client's state whenever it changes:
   `{"state": "connected", "keys": [...], "refused": {"key": "why"}, "notLoaded": {"key": "why"}}`
   or `{"state": "failed", "message": "..."}`. `notLoaded` names a save that
@@ -118,10 +120,26 @@ word, and says the extension runs with everything an installed extension
 may do until the app quits.
 
 An allow covers that folder serving those keys, for this app session, and
-is kept in memory only: a tool restarted on the same project gets back in
-without a second question, and nothing outlives the app. Disconnecting the
-tool in Developer settings, or turning Developer Mode off, forgets it. A
-different set of keys from the same folder asks again.
+the app keeps it in memory only: a tool restarted on the same project gets
+back in without a second question, and nothing outlives the app.
+Disconnecting the tool in Developer settings, or turning Developer Mode off,
+forgets it. A different set of keys from the same folder asks again.
+
+The folder and keys are what an allow covers, never what proves it: any
+process on the machine can name them. The proof is the allow's token, 32
+random bytes, base64url, handed to the tool with its `ok` and sent back in
+its next ask. An ask without it, or with another, is put to the operator,
+whatever is already allowed or connected; so a tool that keeps no token is
+asked about each time it connects.
+
+The tool keeps the token for its next run in a file only its user can read,
+in the user's own config folder:
+`~/Library/Application Support/Ham2K/dev-link` on macOS,
+`%APPDATA%\Ham2K\dev-link` on Windows, `$XDG_CONFIG_HOME/ham2k/dev-link`
+(`~/.config` by default) on Linux. It keeps one per project and port, and
+sends it to that port only. The app mints it, not the tool: whatever holds
+the port while the app is not running is asked too, and a token of the
+tool's own would be the same one the app then allows.
 
 A deny is said to the tool, which stops asking; its next run asks again.
 
@@ -143,6 +161,7 @@ one, and no dev-served extension reads a build secret
 ## What it is not
 
 It keeps other machines out, and puts every tool in front of the operator
-before its code runs. It does not stop software already running as the
-same user, which could as well write to the app's own data; the dialog
-says what allowing does, not that the tool is what it claims.
+before its code runs, another user's on this machine included. It does not
+stop software already running as the same user, which can read the tool's
+tokens and could as well write to the app's own data; the dialog says what
+allowing does, not that the tool is what it claims.

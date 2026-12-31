@@ -7,15 +7,17 @@
 // loopback while Developer Mode is on, asks the operator about each tool,
 // and runs one dev client per tool allowed.
 //
-// The operator's allow lasts for this app session and is never stored:
-// what it lets in is code, and an allow that outlived the session would let
-// any later process naming the same folder in without anyone being asked.
+// The operator's allow lasts for this app session and is never stored here:
+// what it lets in is code. It is known by a token only the tool allowed was
+// handed, never by the folder and keys an ask names: any process on this
+// machine, another user's included, can name those.
 
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../agent_link/agent_link_model.dart' show mintAgentLinkToken;
 import '../../agent_link/agent_link_peer.dart';
 import '../../agent_link/agent_link_socket.dart';
 import '../../error_reporting_service.dart';
@@ -49,11 +51,14 @@ class ExtensionDevLinkAsk {
   /// The tool's dev server, always on this machine.
   final Uri server;
 
-  const ExtensionDevLinkAsk({required this.tool, required this.toolVersion, required this.dir, required this.keys, required this.server});
+  /// The token an earlier allow handed the tool, null when it has none.
+  final String? token;
+
+  const ExtensionDevLinkAsk({required this.tool, required this.toolVersion, required this.dir, required this.keys, required this.server, this.token});
 
   /// What the operator's allow covers: the same folder serving the same
-  /// keys. A tool restarted on it gets back in without asking; one serving
-  /// another extension from it asks again.
+  /// keys. A tool restarted on it gets back in without asking, by the
+  /// allow's [token]; one serving another extension from it asks again.
   String get allowId => [
     dir,
     ...([...keys]..sort()),
@@ -81,6 +86,7 @@ ExtensionDevLinkAsk? parseExtensionDevLinkAsk(Map<String, dynamic> hello) {
     dir: dir,
     keys: keys.cast<String>(),
     server: uri,
+    token: hello['token'] is String ? hello['token'] as String : null,
   );
 }
 
@@ -155,7 +161,8 @@ class ExtensionDevLink extends ChangeNotifier {
   bool _disposed = false;
   int _nextServer = 0;
 
-  final _allowed = <String>{};
+  /// Each allow's token, by what it covers ([ExtensionDevLinkAsk.allowId]).
+  final _allowed = <String, String>{};
   final _requests = <ExtensionDevLinkRequest>[];
   final _connections = <ExtensionDevLinkConnection>[];
 
@@ -184,7 +191,7 @@ class ExtensionDevLink extends ChangeNotifier {
   /// or until the operator disconnects the tool.
   void answer(ExtensionDevLinkRequest request, {required bool allow}) {
     if (!_requests.remove(request)) return;
-    if (allow) _allowed.add(request.ask.allowId);
+    if (allow) _allowed.putIfAbsent(request.ask.allowId, mintAgentLinkToken);
     if (!request._answer.isCompleted) request._answer.complete(allow);
     if (!_disposed) notifyListeners();
   }
@@ -325,7 +332,8 @@ class ExtensionDevLink extends ChangeNotifier {
         return;
       }
       _asked.add(peer);
-      if (!_allowed.contains(ask.allowId)) {
+      final token = _allowed[ask.allowId];
+      if (token == null || ask.token != token) {
         final request = ExtensionDevLinkRequest(ask);
         _requests.add(request);
         notifyListeners();
@@ -345,7 +353,7 @@ class ExtensionDevLink extends ChangeNotifier {
           return;
         }
       }
-      _send(peer, {'ok': true});
+      _send(peer, {'ok': true, 'token': ?_allowed[ask.allowId]});
       await _run(ask, peer, lines);
     } catch (e, st) {
       ErrorReportingService.report(e, st, context: 'ExtensionDevLink:serve');

@@ -12,11 +12,17 @@
 // extensions: the app connects to the dev server's own HTTP address as it
 // would to one typed into its settings, and reports back on this line.
 //
-// The operator's answer lasts one app session and is never stored, so a
-// restarted app asks again; the tool keeps looking for the app while it is
-// gone, and asks the new one.
+// The operator's answer lasts one app session, so a restarted app asks again;
+// the tool keeps looking for the app while it is gone, and asks the new one.
+// Within the session the allow is known by a token the app hands over with it,
+// kept for the tool's next run in a file only this user can read
+// ([allowTokens]).
 
+import { createHash } from "node:crypto"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createConnection } from "node:net"
+import { homedir } from "node:os"
+import { join } from "node:path"
 import { createInterface } from "node:readline"
 
 /// The link's version, sent as `extDevLink` on every line either way.
@@ -79,6 +85,46 @@ export function loopbackServerUrl(bound) {
 /// The edition whose app listens on [port], if any.
 function editionOfPort(port) {
   return Object.keys(EDITION_PORTS).find((edition) => EDITION_PORTS[edition].includes(port))
+}
+
+/// The user's own config folder for the link, where `halo-mcp` keeps its
+/// tokens too. A relative `XDG_CONFIG_HOME` is ignored, as its spec says.
+function configDir() {
+  if (process.platform === "win32") return join(process.env.APPDATA ?? homedir(), "Ham2K", "dev-link")
+  if (process.platform === "darwin") return join(homedir(), "Library", "Application Support", "Ham2K", "dev-link")
+  const xdg = process.env.XDG_CONFIG_HOME
+  return join(xdg?.startsWith("/") ? xdg : join(homedir(), ".config"), "ham2k", "dev-link")
+}
+
+/// The tokens apps handed out, a file each in [dir], for the app on [port]
+/// and what [hello] asks it to run.
+///
+/// By port because a token is a secret from whatever else answers: the app
+/// that gave it holds its port for as long as the token is good, so anything
+/// new on that port gets a dead one, and anything on another port gets none.
+export function allowTokens(dir = configDir()) {
+  const fileFor = (port, hello) =>
+    join(
+      dir,
+      createHash("sha256")
+        .update(JSON.stringify([port, hello.dir, [...hello.keys].sort()]))
+        .digest("hex"),
+    )
+  return {
+    /// Null when there is none to read: the app asks its operator, which is
+    /// the worst a lost token costs.
+    read(port, hello) {
+      try {
+        return readFileSync(fileFor(port, hello), "utf8")
+      } catch {
+        return null
+      }
+    },
+    write(port, hello, token) {
+      mkdirSync(dir, { recursive: true, mode: 0o700 })
+      writeFileSync(fileFor(port, hello), token, { mode: 0o600 })
+    },
+  }
 }
 
 /// Reads [socket] as lines of JSON, handing each object to [onMessage]. A
@@ -172,8 +218,9 @@ export async function chooseOnTerminal(apps, { input = process.stdin, output = p
 ///
 /// [hello] is the ask's body: `tool` ({name, version}), `dir`, `keys` and
 /// `server`. [choice] narrows the apps asked ([parseAppChoice]); [choose]
-/// picks one of several, or returns null to ask none. [log] and [warn]
-/// receive every line this prints.
+/// picks one of several, or returns null to ask none. [tokens] keeps what an
+/// app's allow is known by ([allowTokens]). [log] and [warn] receive every
+/// line this prints.
 ///
 /// Resolves to `{ close() }` at once; the looking and asking run behind it.
 export function startDevLink({
@@ -184,6 +231,7 @@ export function startDevLink({
   host = "127.0.0.1",
   probeTimeoutMs = 1500,
   rediscoverMs = REDISCOVER_MS,
+  tokens = allowTokens(),
   log = console.log,
   warn = console.error,
 }) {
@@ -274,8 +322,9 @@ export function startDevLink({
     const name = describeApp(target)
     let answered = false
     let ended = false
+    const token = tokens.read(target.port, hello)
     socket = createConnection({ host, port: target.port })
-    socket.on("connect", () => socket.write(`${JSON.stringify({ extDevLink: LINK_VERSION, ...hello })}\n`))
+    socket.on("connect", () => socket.write(`${JSON.stringify({ extDevLink: LINK_VERSION, ...hello, ...(token ? { token } : {}) })}\n`))
     socket.on("error", () => {})
     socket.on("close", () => {
       socket = null
@@ -299,6 +348,13 @@ export function startDevLink({
         picked = target.port
         lastFailure = null
         log(`${name} allowed it for this session.`)
+        if (typeof message.token === "string" && message.token !== token) {
+          try {
+            tokens.write(target.port, hello, message.token)
+          } catch (e) {
+            warn(`Could not keep the app's allow, so it will ask again when this restarts: ${e.message}`)
+          }
+        }
         return
       }
       if (message.ok === false) {
