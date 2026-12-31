@@ -303,6 +303,34 @@ const MAX_UNCLAIMED_SOCKETS = 64
 let currentBundleKey: string | null = null
 let bundlesStarted = false
 
+// Any bundle's finalizer can come up while another's window is open: garbage
+// collection queues it, whoever's code set the collection off. Called there,
+// it would define an extension as that window's bundle, so it waits in
+// `finalizersHeld` until the window closes.
+//
+// The engine's own FinalizationRegistry stays unreachable: its prototype's
+// `constructor` names the replacement, as the global does.
+let finalizersHeld: (() => void)[] = []
+
+function holdFinalizersInWindows(): void {
+  const global = globalThis as Record<string, unknown>
+  const EngineRegistry = global.FinalizationRegistry as (new (cleanup: (held: unknown) => void) => object) | undefined
+  if (!EngineRegistry) return
+  const Registry = function FinalizationRegistry(cleanup: unknown) {
+    if (!new.target) throw new TypeError("FinalizationRegistry requires 'new'")
+    if (typeof cleanup !== "function") throw new TypeError("a FinalizationRegistry's cleanup callback must be a function")
+    const run = (held: unknown): void => {
+      if (currentBundleKey === null) cleanup(held)
+      else finalizersHeld.push(() => cleanup(held))
+    }
+    return Reflect.construct(EngineRegistry, [run], new.target)
+  }
+  Registry.prototype = EngineRegistry.prototype
+  Object.defineProperty(EngineRegistry.prototype, "constructor", { value: Registry, writable: true, enumerable: false, configurable: true })
+  Object.defineProperty(global, "FinalizationRegistry", { value: Registry, writable: true, enumerable: false, configurable: true })
+}
+holdFinalizersInWindows()
+
 // Every key the host is loading a bundle under, and every name it keeps for
 // nobody (a retired built-in's, whose stored credentials outlive it), set by
 // `declareBundles` before any bundle evaluates. A key belongs to the most
@@ -1673,6 +1701,11 @@ const kernelEntries = {
 
   endBundle() {
     currentBundleKey = null
+    // As jobs of their own, which is how the engine runs them: one that
+    // throws or never returns fails alone.
+    const held = finalizersHeld
+    finalizersHeld = []
+    for (const run of held) queueMicrotask(run)
   },
 
   /// Called by the host once all bundles are evaluated. Deliberately NOT

@@ -387,6 +387,35 @@ its own evaluation. A hook that never returns is still only caught by the
 Dart-side timeout. Both are accepted, against the memory and per-call cost of
 a context per bundle.
 
+### Bundle windows
+
+The host brackets each bundle's evaluation with `beginBundle(key)` and
+`endBundle()`, and the kernel takes whatever defines an extension in between
+for that bundle's own: it is handed host calls bound to that key, with the
+credentials and grants the app holds for it. Every bundle's promise jobs wait
+in the runtime's one queue, so no job of another bundle's may run in there:
+
+- the native runtime drains the queue before it opens a window, and pumps
+  inside the window only when that left it empty: the jobs run then are the
+  bundle's own. One of them may define the extension, which is what esbuild
+  makes of an `import()` it compiles into the bundle;
+- a queue still not empty at the pump's bound holds another bundle's job, one
+  that keeps queueing itself, say. Nothing is pumped until the window has
+  closed, and a bundle that defines itself from a job is then refused, with a
+  line in the log;
+- a finalizer is queued when the garbage collector frees its target, whoever's
+  code set that off, so one can turn up in a queue that was empty. The kernel
+  replaces `FinalizationRegistry` with one whose callbacks wait for the window
+  to close;
+- a window closes whatever became of its source. One that ran out of memory
+  leaves too little to evaluate `endBundle` in, so that runs with the heap
+  ceiling lifted, and an engine it fails in all the same is disposed of. The
+  source's own error is the one reported: the app reads from it which bundle
+  to leave out of the next start.
+
+On web a window opens and closes within one task, and no job runs inside it:
+a bundle that defines itself from a job is always refused there.
+
 ### The web sandbox
 
 On web the bundles run in the browser's engine, in a Worker

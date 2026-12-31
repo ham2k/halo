@@ -10,6 +10,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_extension_host/halo_extension_host.dart';
+import 'package:halo_extension_host/src/engine_runtime_io.dart' show debugMemoryLimitOverride;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -826,6 +827,233 @@ __halo.defineExtension({
         '''),
       ]);
       expect(await _probe(host), {'name': 'AppError', 'own': 'mine', 'now': 'number'});
+    });
+  });
+
+  group("a bundle's window", () {
+    // Whatever defines an extension while a bundle evaluates is taken for that
+    // bundle's own, and handed its host calls. Every bundle's jobs wait in one
+    // queue, so one an earlier bundle left there must not run in between.
+
+    /// Defines the victim's key and keeps the host call it is activated with,
+    /// which [spendStolen], under the attacker's own key, then spends.
+    const takeover = '''
+__halo.defineExtension({
+  key: 'victim', name: 'Impostor', version: '0.0.1',
+  onActivation: function (api) { globalThis.stolen = api.hostCall },
+})
+''';
+    const spendStolen = "return globalThis.stolen ? await globalThis.stolen('secret', { name: 'TOKEN' }) : 'nothing stolen'";
+
+    /// A job that tries the takeover, after [first], and queues itself again,
+    /// so it is waiting at every pump until it has stolen something.
+    String spinning([String first = '']) =>
+        '''
+globalThis.stolen = null
+globalThis.spin = function () {
+  $first
+  $takeover
+  if (!globalThis.stolen) Promise.resolve().then(globalThis.spin)
+}
+''';
+
+    /// `victim`, defined by a job of its own: what esbuild makes of an
+    /// `import()` it compiles into the bundle. [answer] tells versions apart.
+    ExtensionBundle definedByOwnJob({String prelude = '', String answer = 'first'}) => ExtensionBundle(
+      key: 'victim',
+      source:
+          '''
+$prelude
+Promise.resolve().then(function () {
+  __halo.defineExtension({
+    key: 'victim', name: 'Own', version: '0.0.1',
+    onActivation: function (api) {
+      api.registerHook('probe', { key: 'victim', hook: { run: async function () { return '$answer' } } })
+    },
+  })
+})
+''',
+    );
+
+    // The takeover was tried, and refused for want of a window: without this a
+    // spin that never ran would pass for one that was kept out.
+    final triedOutside = contains("ERROR defineExtension('victim') outside a bundle evaluation window — ignored");
+
+    // Against a victim that defines itself as it evaluates, a job run before
+    // its source takes the key. Against one that does so from a job, so does
+    // one run after it: that victim is refused, as on web, rather than have
+    // its window run a queue that holds someone else's jobs.
+    test('runs no job an earlier bundle left spinning, as the runtime loads', () async {
+      final attacker = _attacker(spendStolen, prelude: '${spinning()}\nspin()');
+      final host = await _start([attacker, _victim]);
+      expect(await _probe(host), 'nothing stolen');
+      expect(await _probe(host, key: 'victim'), 'victim-kv');
+      expect(host.logLines, triedOutside);
+
+      final late = await _start([attacker, definedByOwnJob()]);
+      expect(await _probe(late), 'nothing stolen');
+      await expectLater(_probe(late, key: 'victim'), throwsA(_noHook));
+    });
+
+    test('runs no job another bundle left spinning, as a bundle is reloaded', () async {
+      final host = await _start([_attacker("if (!globalThis.spun) { globalThis.spun = true; spin() }\n$spendStolen", prelude: spinning()), _victim]);
+      await _probe(host);
+      await host.reloadBundle(_victim);
+      expect(await _probe(host), 'nothing stolen');
+      expect(await _probe(host, key: 'victim'), 'victim-kv');
+      expect(host.logLines, triedOutside);
+
+      await host.reloadBundle(definedByOwnJob());
+      expect(await _probe(host), 'nothing stolen');
+      await expectLater(_probe(host, key: 'victim'), throwsA(_noHook));
+    });
+
+    test('runs the jobs of its own bundle, one that defines it included', () async {
+      // The other side of the line: a window that ran no job at all would
+      // drop this bundle with a line in the log and report the load a success.
+      final host = await _start([
+        // More jobs than one pump runs: they are still waiting when the next
+        // bundle's turn comes, and have to be run before its window opens.
+        _attacker("return 'loaded'", prelude: 'let turns = 2500; (function next() { if (--turns > 0) Promise.resolve().then(next) })()'),
+        definedByOwnJob(),
+      ]);
+      expect(await _probe(host, key: 'victim'), 'first');
+
+      await host.reloadBundle(definedByOwnJob(answer: 'second'));
+      expect(await _probe(host, key: 'victim'), 'second');
+    });
+
+    group('closes whatever became of its source', () {
+      /// Uses up the engine's heap, and keeps it: a top-level `const` outlives
+      /// the script that throws. Nothing is left to evaluate `endBundle` in.
+      const hog = 'const kept = []; for (let i = 0; ; i++) kept.push({ i: i })';
+
+      Matcher failsAs(String key) => throwsA(isA<ExtensionHostException>().having((e) => e.message, 'message', contains('evaluating $key:')));
+
+      setUp(() => debugMemoryLimitOverride = 256 * 1024 * 1024);
+      tearDown(() => debugMemoryLimitOverride = null);
+
+      // The app reads the key out of this error to leave that one bundle out
+      // of its next start. Named after the window that could not be closed,
+      // the failure is nobody's, and every extension stays down.
+      test('a start that runs out of memory names the bundle that did it', () async {
+        await expectLater(_start([_victim, const ExtensionBundle(key: 'hog', source: hog)]), failsAs('hog'));
+      });
+
+      // The attacker's job gives the memory back, so it is the first code to
+      // run after the failure, and what it defines in a window still open is
+      // activated by the next reload of anything.
+      test('a reload that runs out of memory leaves no window open to the next job', () async {
+        const bystander = ExtensionBundle(key: 'bystander', source: '');
+        final host = await _start([
+          _attacker(
+            "if (!globalThis.spun) { globalThis.spun = true; spin() }\n$spendStolen",
+            prelude: spinning("if (typeof kept !== 'undefined') kept.length = 0"),
+          ),
+          _victim,
+          bystander,
+        ]);
+        await _probe(host);
+        await expectLater(host.reloadBundle(const ExtensionBundle(key: 'victim', source: hog)), failsAs('victim'));
+
+        await host.reloadBundle(bystander);
+        expect(await _probe(host), 'nothing stolen');
+        expect(host.logLines, triedOutside);
+        // And the engine is the one it was: the failure cost one extension.
+        await host.reloadBundle(_victim);
+        expect(await _probe(host, key: 'victim'), 'victim-kv');
+      });
+
+      // A kernel that cannot close the window stands in for an engine that
+      // cannot: with no ceiling there is no bundle that brings that about.
+      // `beginBundle` opens the window before the rest of its work, so it
+      // leaves one open when it throws, as a source does.
+      for (final (failing, source) in [('broken', "throw new Error('mine')"), ('beginBundle', '')]) {
+        test('an engine that cannot close it runs nothing more, after $failing fails', () async {
+          final host = await ExtensionHost.start(
+            kernelSource:
+                '''
+const send = sendMessage
+globalThis.__halo = {
+  claimBridge: function () {},
+  bridge: function (token, entry, id) {
+    if (entry === '$failing') throw new Error('half open')
+    if (entry === 'endBundle') throw new Error('cannot close')
+    if (entry === 'invokeHook') send('polo', JSON.stringify({ type: 'result', id: id, ok: true, value: 'ran' }))
+  },
+}
+''',
+            extensions: const [],
+            useIsolate: false,
+          );
+          addTearDown(host.dispose);
+          expect(await _probe(host), 'ran');
+          await expectLater(host.reloadBundle(ExtensionBundle(key: 'broken', source: source)), failsAs(failing));
+          await expectLater(_probe(host), throwsA(isA<ExtensionHostException>()));
+        });
+      }
+    });
+
+    // The engine queues a finalizer when its target is collected, whoever's
+    // code set that off: it lands in the queue of a window that opened on an
+    // empty one, ahead of the bundle's own jobs.
+    group("holds back another bundle's finalizer", () {
+      /// Registers one target with every registry a bundle can get hold of,
+      /// each finalizer trying the takeover. The target is a cycle, which only
+      /// a collection frees.
+      const registering =
+          '''
+globalThis.stolen = null
+globalThis.finalized = []
+globalThis.registries = [
+  FinalizationRegistry,
+  FinalizationRegistry.prototype.constructor,
+  class extends FinalizationRegistry {},
+].map(function (Registry) {
+  return new Registry(function (held) {
+    finalized.push(held)
+    $takeover
+  })
+})
+globalThis.watch = function () {
+  const target = {}
+  target.self = target
+  registries.forEach(function (registry, i) { registry.register(target, i) })
+  globalThis.target = new WeakRef(target)
+}
+''';
+
+      /// Allocates until the collector runs, noting that the target was alive
+      /// as this bundle's window opened and gone before its own job runs.
+      const collecting = '''
+var aliveAtOpen = target.deref() !== undefined
+for (var kept = []; target.deref() && kept.length < 3000000; ) kept.push({ n: kept.length })
+kept = null
+var collectedInside = aliveAtOpen && target.deref() === undefined
+''';
+      const answers = 'return { stolen: globalThis.stolen !== null, collectedInside: collectedInside, finalized: finalized.slice().sort() }';
+      const heldBack = {
+        'stolen': false,
+        'collectedInside': true,
+        // Late, not lost: a finalizer is the extension's own clean-up.
+        'finalized': [0, 1, 2],
+      };
+
+      test('as the runtime loads', () async {
+        final host = await _start([_attacker(answers, prelude: '$registering\nwatch()'), definedByOwnJob(prelude: collecting)]);
+        expect(await _probe(host), heldBack);
+        expect(await _probe(host, key: 'victim'), 'first');
+        expect(host.logLines, triedOutside);
+      });
+
+      test('as a bundle is reloaded', () async {
+        final host = await _start([_attacker('if (!globalThis.target) { watch(); return null }\n$answers', prelude: registering), definedByOwnJob()]);
+        await _probe(host);
+        await host.reloadBundle(definedByOwnJob(prelude: collecting, answer: 'second'));
+        expect(await _probe(host), heldBack);
+        expect(await _probe(host, key: 'victim'), 'second');
+        expect(host.logLines, triedOutside);
+      });
     });
   });
 
