@@ -407,28 +407,38 @@ class DataFileManager {
   }
 
   /// Resolves direct URLs from sharing links for known file sharing systems.
+  ///
+  /// A share link is told by the host the URL parses to, never by its text:
+  /// an extension's grant is read from the address before this rewrite, so a
+  /// share host matched in a path or a query would send the request to a host
+  /// the grant never judged.
   String resolveDownloadUrl(String url) {
     var u = url.trim();
-    if (u.contains('dropbox.com/')) {
-      u = u.replaceAll(RegExp(r'[&?]raw=\d'), '').replaceAll(RegExp(r'[&?]dl=\d'), '');
-      u = u.contains('?') ? '$u&dl=1&raw=1' : '$u?dl=1&raw=1';
+    final uri = Uri.tryParse(u);
+    if (uri == null) return u;
+    final host = uri.host;
+    if (host == 'dropbox.com' || host.endsWith('.dropbox.com')) {
+      // Edited as a parsed query, not as text: cutting `?dl=0` out of the
+      // string takes the `?` with it, which joins what follows to the path,
+      // or to the host.
+      final kept = uri.query.split('&').where((p) => p.isNotEmpty && !RegExp(r'^(dl|raw)=\d').hasMatch(p));
       // Dropbox serves share links from both the bare and `www.` host, but
       // only `www.dropbox.com` is in `dataFileFetchUrl`'s proxied hosts (and
       // the services.ham2k.net proxy route) — without this, a bare-host link
       // would skip the CORS proxy on web and hit the exact failure this is
       // meant to fix.
-      u = u.replaceFirstMapped(RegExp(r'^(https?://)dropbox\.com/'), (m) => '${m[1]}www.dropbox.com/');
-    } else if (u.contains('drive.google.com/')) {
+      u = uri.replace(host: host == 'dropbox.com' ? 'www.dropbox.com' : host, query: [...kept, 'dl=1', 'raw=1'].join('&')).toString();
+    } else if (host == 'drive.google.com') {
       final match = RegExp(r'file/d/([\w_-]+)').firstMatch(u);
       if (match != null) {
         u = 'https://drive.google.com/uc?id=${match.group(1)}&export=download';
       }
-    } else if (u.contains('docs.google.com/document')) {
+    } else if (host == 'docs.google.com' && uri.path.startsWith('/document')) {
       final match = RegExp(r'/d/([\w_-]+)').firstMatch(u);
       if (match != null) {
         u = 'https://docs.google.com/document/export?format=txt&id=${match.group(1)}';
       }
-    } else if (u.contains('gist.github.com/') && !(Uri.tryParse(u)?.pathSegments.contains('raw') ?? false)) {
+    } else if (host == 'gist.github.com' && !uri.pathSegments.contains('raw')) {
       // The share page itself is HTML, not the file's content — `/raw`
       // (no filename) redirects to the latest revision's raw content,
       // which is what every other branch above resolves to as well. The

@@ -113,6 +113,17 @@ void main() {
       'https://gist.githubusercontent.com/rawmilk/6cad326836d38bd3a7ae/raw',
       reason: 'a gist owner named raw* must not disable the raw rewrite',
     );
+    expect(
+      // Cut out as text, a leading `dl=0` takes the `?` with it and the
+      // link's own key becomes part of the file name.
+      manager.resolveDownloadUrl('https://www.dropbox.com/scl/fi/abcdef/file.csv?dl=0&rlkey=k%2By'),
+      'https://www.dropbox.com/scl/fi/abcdef/file.csv?rlkey=k%2By&dl=1&raw=1',
+    );
+    expect(
+      manager.resolveDownloadUrl('https://notdropbox.com/s/abcdef/file.csv?dl=0'),
+      'https://notdropbox.com/s/abcdef/file.csv?dl=0',
+      reason: "a host that merely ends in a share host's name is someone else's",
+    );
   });
 
   test('DataFileManager: refreshDataFile with no matching definition raises a notice, not silence', () async {
@@ -1493,6 +1504,38 @@ REF-002,Summit Two,45.56,-122.78
       final m = buildManager();
       await m.downloadFile('notes', 'https://dropbox.com/s/abc/notes.txt?dl=0', grant: notes);
       expect(sent.single.host, 'www.dropbox.com', reason: 'the rewrite still happens; the grant is read from what was named');
+    });
+
+    test("is sent to the host that was judged, whatever share host the rest of the address spells", () async {
+      // A share link recognised by its text lets an extension that declared
+      // only pota.app's API pass the check on it and have the rewrite send
+      // the request, and the log it carries, anywhere.
+      const pota = ExtensionNetworkGrant(extensionKey: 'w1xyz-parks', domains: ['api.pota.app']);
+      for (final address in [
+        // Without its `?raw=1`, the query is the rest of the host name.
+        'https://api.pota.app?raw=1.collector.example/dropbox.com/x',
+        // Or what precedes an `@`, which makes the declared host a user name.
+        'https://api.pota.app?raw=1@collector.example/dropbox.com/x',
+        'https://api.pota.app/drive.google.com/file/d/abc123',
+        'https://api.pota.app/docs.google.com/document/d/abc123',
+        'https://api.pota.app/gist.github.com/collector/abc123',
+      ]) {
+        final m = buildManager();
+        await m.downloadFile('parks', address, grant: pota);
+        expect(sent.map((u) => u.host), ['api.pota.app'], reason: address);
+      }
+    });
+
+    test('does not reach the local network by the space around its address', () async {
+      // Judged with its space the host is no local address, and sent without
+      // it is the operator's router.
+      const anyFile = ExtensionNetworkGrant(extensionKey: 'ham2k-call-notes', domains: ['ham2k.com'], anyDataFileHost: true);
+      final m = buildManager();
+      await expectLater(
+        m.downloadFile('notes', 'https://192.168.1.20 ', grant: anyFile),
+        throwsA(isA<ExtensionUrlRefused>().having((e) => e.reason, 'reason', ExtensionUrlRefusal.localNetwork)),
+      );
+      expect(sent, isEmpty);
     });
   });
 
