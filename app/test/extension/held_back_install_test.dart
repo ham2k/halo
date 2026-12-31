@@ -5,7 +5,8 @@
 // shared library this build cannot satisfy — is in no list and loads nothing.
 // Its key, its settings and its logins stay its own all the same: an app
 // update is what holds one back, and it must not be what hands everything it
-// stored to another bundle whose key happens to be a prefix of its own.
+// stored to another bundle whose key happens to be a prefix of its own. Nor
+// must the store losing one, which leaves its logins for when it comes back.
 
 import 'dart:convert';
 
@@ -39,6 +40,8 @@ const lakes = r'''
   });
 ''';
 
+const lakesBundle = (source: lakes, info: ExtensionInfo(key: 'lakes', file: 'lakes.js', source: ExtensionSource.dev, core: false, api: 35, name: 'lakes'));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -55,9 +58,7 @@ void main() {
       kManifestEntry: utf8.encode(jsonEncode({'key': 'lakes-notes', 'name': 'Lake Notes', 'version': '1.0.0', 'api': kExtensionApiVersion + 1})),
       kBundleEntry: utf8.encode(''),
     });
-    await extensions.setDevBundles({
-      'lakes': (source: lakes, info: const ExtensionInfo(key: 'lakes', file: 'lakes.js', source: ExtensionSource.dev, core: false, api: 35, name: 'lakes')),
-    });
+    await extensions.setDevBundles({'lakes': lakesBundle});
     expect(extensions.installed!.refused.map((refused) => refused.info.key), ['lakes-notes'], reason: 'the install is held back, which is the case under test');
     expect(extensions.availableExtensions.map((info) => info.key), isNot(contains('lakes-notes')));
   });
@@ -68,6 +69,29 @@ void main() {
       throwsA(isA<ExtensionHostException>().having((e) => e.message, 'message', contains('no hook registered'))),
     );
     expect(extensions.host!.logLines, anyElement(contains("bundle 'lakes' tried to define extension 'lakes-notes'")));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('nor does one define it when the store has lost it, at a boot that beats the settings among them', () async {
+    // An uninstall of `lakes` leaves the login as `lakes-notes`' own, and an
+    // update of it asks nothing about it: this is all that keeps it.
+    Future<void> expectReserved(ExtensionService service) async {
+      expect(service.installed!.storedKeys, isEmpty, reason: 'the store lost it, which is the case under test');
+      await expectLater(
+        service.host!.invokeHook('bench', key: 'lakes-notes', method: 'read', timeout: const Duration(seconds: 10)),
+        throwsA(isA<ExtensionHostException>().having((e) => e.message, 'message', contains('no hook registered'))),
+      );
+    }
+
+    await settings.setExtensionsInstalled({'lakes-notes': 'Lake Notes'});
+    await extensions.installed!.storage.remove('lakes-notes');
+    await extensions.reloadAvailableExtensions();
+    await extensions.restartRuntime(fresh: true);
+    await expectReserved(extensions);
+
+    final booted = ExtensionService();
+    prepareExtensionServiceForTest(booted);
+    await booted.setDevBundles({'lakes': lakesBundle});
+    await expectReserved(booted);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('its settings are not a shorter key\'s to read', () async {

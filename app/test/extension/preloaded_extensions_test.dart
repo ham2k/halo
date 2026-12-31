@@ -627,6 +627,7 @@ void main() {
       await forgetExtensionKeychainItems(
         const FlutterSecureStorage(),
         'ham2k-sota',
+        owns: (extensionKey) => extensionKey == 'ham2k-sota',
         deleteOne: (name) async {
           deleted.add(name);
           return true;

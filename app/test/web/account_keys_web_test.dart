@@ -50,7 +50,7 @@ void main() {
     await expectLater(keys.sign('n0dev-lotw', 'certificate', data, 'SHA-1'), throwsA(isA<AccountKeyMissing>()));
   });
 
-  test("an uninstall forgets every account of the extension, and no other's", () async {
+  test("an uninstall forgets every account the extension owns, and no other's", () async {
     // The keychain sweep never reaches this database: without its own
     // removal, a private key outlives the extension whose certificate it was.
     final pkcs8 = openPkcs12(base64Decode(_p12), 'ferry-fixture').privateKeyPkcs8;
@@ -58,7 +58,7 @@ void main() {
     for (final kvKey in ['n0dev-lotw', 'n0dev-lotw_second', 'n0dev-lotwx']) {
       await keys.update(kvKey, {'certificate': pkcs8}, keep: const {});
     }
-    await keys.forgetExtension('n0dev-lotw');
+    await keys.forgetExtension((kvKey) => kvKey.split('_').first == 'n0dev-lotw');
     for (final gone in ['n0dev-lotw', 'n0dev-lotw_second']) {
       await expectLater(keys.sign(gone, 'certificate', data, 'SHA-1'), throwsA(isA<AccountKeyMissing>()), reason: gone);
     }

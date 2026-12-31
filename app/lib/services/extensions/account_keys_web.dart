@@ -111,11 +111,8 @@ class WebCryptoAccountKeyStore extends AccountKeyStore {
   /// The keychain sweep never reaches this database, so an uninstall
   /// removes the extension's accounts here itself.
   @override
-  Future<void> forgetExtension(String key) async {
-    final owned = [
-      for (final name in await _names())
-        if (name == key || name.startsWith('${key}_')) name,
-    ];
+  Future<void> forgetExtension(bool Function(String kvKey) owns) async {
+    final owned = (await _names()).where(owns).toList();
     if (owned.isEmpty) return;
     await _transaction('readwrite', (store) {
       for (final name in owned) {

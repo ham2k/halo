@@ -10,12 +10,13 @@
 // are the same ones `registerHook` enforces for every key an extension may
 // claim, which is what makes enumeration sound.
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../edition_keychain.dart' show iosKeychainService, macKeychainNames;
 import '../error_reporting_service.dart';
-import 'extension_store_settings.dart' show isExtensionPanelIdOf, renamedExtensionPanelId;
+import 'extension_store_settings.dart' show extensionKeyOfForm, renamedExtensionPanelId;
 
 /// Every shape a key `<extension>` may own, as a prefix that ends in `_`.
 List<String> _prefixesFor(String key) => [
@@ -48,8 +49,6 @@ List<String> _exactFor(String key) => ['account_creds_$key', 'account_session_$k
 /// the panel id names the extension (`renamedExtensionPanelId`).
 const _docked = 'settingsPanel_secret_';
 
-bool _isDockedSecretOf(String storedKey, String key) => storedKey.startsWith(_docked) && isExtensionPanelIdOf(storedKey.substring(_docked.length), key);
-
 /// Whether [storedKey] is an account credential, session or signing key,
 /// which carry options of their own and so may not be read or written with
 /// the instance defaults.
@@ -77,11 +76,11 @@ Future<void> copyExtensionKeychainItems(
   required String to,
   required Future<void> Function(String from, String to) copyOne,
 }) async {
-  final stored = await _readAllOrNull(storage, context: 'extensions:copy-secrets');
+  final stored = await storedItemNames(storage, context: 'extensions:copy-secrets');
   if (stored != null) {
-    for (final entry in stored.entries) {
-      final moved = _renamed(entry.key, from: from, to: to);
-      if (moved == null || stored.containsKey(moved)) continue;
+    for (final name in stored) {
+      final moved = _renamed(name, from: from, to: to);
+      if (moved == null || stored.contains(moved)) continue;
       try {
         // An ACCOUNT item goes through the caller, which reads and writes it
         // under that account's own options — `synchronizable` among them. A
@@ -89,10 +88,10 @@ Future<void> copyExtensionKeychainItems(
         // enumeration works the credential lands under options its owner does
         // not read back with, and the extension starts logged out. The
         // settings-panel secrets have no per-item options and are copied here.
-        if (_isAccountItem(entry.key)) {
-          await copyOne(entry.key, moved);
-        } else {
-          await storage.write(key: moved, value: entry.value);
+        if (_isAccountItem(name)) {
+          await copyOne(name, moved);
+        } else if (await storage.read(key: name) case final value?) {
+          await storage.write(key: moved, value: value);
         }
       } catch (e, stack) {
         ErrorReportingService.report(e, stack, context: 'extensions:copy-secrets');
@@ -100,10 +99,10 @@ Future<void> copyExtensionKeychainItems(
     }
     return;
   }
-  // No enumeration on this platform. The account pair is the half that
-  // matters — it is the operator's login, and the one whose absence they
-  // notice immediately — and its names are fixed by convention rather than
-  // by anything the extension chose.
+  // No listing to go by. The account pair is the half that matters — it is
+  // the operator's login, and the one whose absence they notice immediately —
+  // and its names are fixed by convention rather than by anything the
+  // extension chose.
   final fromNames = _exactFor(from);
   final toNames = _exactFor(to);
   for (var i = 0; i < fromNames.length; i += 1) {
@@ -115,17 +114,43 @@ Future<void> copyExtensionKeychainItems(
   }
 }
 
-/// Everything the keychain holds, or null when it will not say.
+/// The name of every item the keychain lists, or null when it will not say:
+/// the answer that lets a caller fall back to names it can construct, and
+/// that no caller may read as "nothing there".
 ///
 /// `readAll` is not available everywhere this app runs. On macOS it answers
-/// errSecParam (-50) against the FILE keychain this build has to use, so a
-/// caller that treats enumeration as reliable does nothing at all and reports
-/// a platform exception instead of the work it skipped. Null is the answer
-/// that lets a caller fall back to names it can construct.
-Future<Map<String, String>?> _readAllOrNull(FlutterSecureStorage storage, {required String context}) async {
+/// errSecParam (-50) against the FILE keychain this build has to use, and
+/// the names come from the runner instead ([macKeychainNames]). On iOS the
+/// logins iCloud Keychain synchronizes are left out ([synchronizedItemNames]).
+Future<Set<String>?> storedItemNames(FlutterSecureStorage storage, {required String context}) async {
+  final stored = await _readAllOrNull(storage, context: context);
+  if (stored != null) return stored.keys.toSet();
+  if (!_enumerationRefused) return null;
+  try {
+    return await macKeychainNames();
+  } catch (e, stack) {
+    ErrorReportingService.report(e, stack, context: context);
+    return null;
+  }
+}
+
+/// The names of the logins iCloud Keychain synchronizes, which iOS lists only
+/// when asked for them; none on any other platform, and null when it will not
+/// say. One can be here with nothing on this device ever having stored it.
+Future<Set<String>?> synchronizedItemNames(FlutterSecureStorage storage, {required String context}) async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return const {};
+  final stored = await _readAllOrNull(
+    storage,
+    context: context,
+    iOptions: const IOSOptions(accountName: iosKeychainService, synchronizable: true),
+  );
+  return stored?.keys.toSet();
+}
+
+Future<Map<String, String>?> _readAllOrNull(FlutterSecureStorage storage, {required String context, IOSOptions? iOptions}) async {
   if (_enumerationRefused) return null;
   try {
-    return await storage.readAll();
+    return await storage.readAll(iOptions: iOptions);
   } catch (e, stack) {
     // Latched only for errSecParam, which is the platform saying it cannot do
     // this AT ALL — the macOS file keychain, which does not become listable
@@ -167,7 +192,9 @@ bool _enumerationRefused = false;
 void debugResetKeychainEnumeration() => _enumerationRefused = false;
 
 /// What [storedKey] would be called under [to], or null when it is not
-/// [from]'s to rename.
+/// [from]'s to rename. Narrower than what [from] owns
+/// ([isExtensionKeychainItemOf]): the secrets of an integration or an
+/// assistant, and of an extension defined under [from], are never carried.
 String? _renamed(String storedKey, {required String from, required String to}) {
   for (final prefix in _prefixesFor(from)) {
     if (storedKey.startsWith(prefix)) {
@@ -182,13 +209,27 @@ String? _renamed(String storedKey, {required String from, required String to}) {
   return index < 0 ? null : _exactFor(to)[index];
 }
 
-/// Whether the keychain item [storedKey] is one extension [key] owns.
-bool isExtensionKeychainItemOf(String storedKey, String key) =>
-    _prefixesFor(key).any(storedKey.startsWith) || _exactFor(key).contains(storedKey) || _isDockedSecretOf(storedKey, key);
+/// The extension key the item [storedKey] is stored under, or null for an
+/// item no extension keeps. It can be the key of an extension a bundle
+/// defines under its own ([extensionKeyOfForm]).
+String? _extensionKeyOf(String storedKey) {
+  if (storedKey.startsWith(_docked)) return extensionKeyOfForm(storedKey.substring(_docked.length));
+  // `account_<item>_<key>`, or that and `_…`.
+  if (_isAccountItem(storedKey)) return storedKey.split('_')[2];
+  return extensionOfKeychainValue(storedKey);
+}
 
-/// Removes every keychain item [key] owned — its settings-panel secrets, its
-/// docked panels' secrets and its account credentials — and answers whether
-/// every one is known to be gone.
+/// Whether the keychain item [storedKey] is stored under a key [owns] claims.
+bool isExtensionKeychainItemOf(String storedKey, bool Function(String extensionKey) owns) => switch (_extensionKeyOf(storedKey)) {
+  null => false,
+  final extensionKey => owns(extensionKey),
+};
+
+/// Removes every keychain item [key] owned — the secrets of its settings
+/// panels, docked panels, integrations and assistants, and its account
+/// credentials — and answers whether every one is known to be gone. [owns]
+/// says which extension keys are [key]'s: its own, and those of the
+/// extensions it defined under it.
 ///
 /// A reinstall inheriting these is the resurrection `forgetPanelConfig`
 /// exists to prevent, and the uninstall dialog says they are removed.
@@ -198,28 +239,25 @@ bool isExtensionKeychainItemOf(String storedKey, String key) =>
 /// named outright as well as listed, since a listing need not include items
 /// stored under other options.
 ///
-/// [named] adds names known some other way — what the extension declares,
-/// what the app recorded writing — for a keychain that will not list; only
-/// those [key] owns are removed.
+/// [named] adds names known some other way — what the app recorded writing,
+/// a login iCloud synchronizes — which the listing may lack; only those
+/// [owns] claims are removed.
 ///
-/// False when the keychain would not list for a reason that may pass (a
-/// locked keychain), or when a delete failed: the caller tries again rather
-/// than recording it done. Where the platform cannot list at all (the macOS
-/// file keychain), only [named] and the account pair are removed: true once
-/// those are gone when [namedIsEverything], and false otherwise, since
-/// nothing then says what else is there.
+/// False when the keychain would not list, since nothing then says what else
+/// is there, or when a delete failed: the caller tries again, or refuses,
+/// rather than taking it as done.
 Future<bool> forgetExtensionKeychainItems(
   FlutterSecureStorage storage,
   String key, {
+  required bool Function(String extensionKey) owns,
   required Future<bool> Function(String name) deleteOne,
   Iterable<String> named = const [],
-  bool namedIsEverything = true,
 }) async {
-  final stored = await _readAllOrNull(storage, context: 'extension-uninstall:secrets');
-  var complete = stored != null || (_enumerationRefused && namedIsEverything);
+  final stored = await storedItemNames(storage, context: 'extension-uninstall:secrets');
+  var complete = stored != null;
   final names = {
     ..._exactFor(key),
-    ...[...?stored?.keys, ...named].where((k) => isExtensionKeychainItemOf(k, key)),
+    ...[...?stored, ...named].where((k) => isExtensionKeychainItemOf(k, owns)),
   };
   for (final name in names) {
     try {
@@ -239,10 +277,6 @@ Future<bool> forgetExtensionKeychainItems(
   return complete;
 }
 
-/// Whether the keychain will list what it holds — without which only names
-/// known some other way can be removed.
-Future<bool> keychainLists(FlutterSecureStorage storage) async => await _readAllOrNull(storage, context: 'extension-install:secrets') != null;
-
 /// Whether every keychain item [from] owns has its copy under [to]
 /// ([copyExtensionKeychainItems]) — what makes [from]'s safe to remove. A
 /// copy that failed, or a login the operator has since removed from [to],
@@ -254,17 +288,15 @@ Future<bool> keychainItemsCopied(
   required String to,
   required Future<String?> Function(String name) readOne,
 }) async {
-  final stored = await _readAllOrNull(storage, context: 'extensions:retired-secrets');
-  if (stored == null && !_enumerationRefused) return false;
-  final names = {..._exactFor(from), ...?stored?.keys.where((k) => isExtensionKeychainItemOf(k, from))};
+  final stored = await storedItemNames(storage, context: 'extensions:retired-secrets');
+  if (stored == null) return false;
+  Future<bool> holds(String name) async => _isAccountItem(name) ? await readOne(name) != null : stored.contains(name);
+  final names = {..._exactFor(from), ...stored};
   for (final name in names) {
     final copy = _renamed(name, from: from, to: to);
     if (copy == null) continue;
     try {
-      final held = _isAccountItem(name) ? await readOne(name) != null : stored!.containsKey(name);
-      if (!held) continue;
-      final copied = _isAccountItem(copy) ? await readOne(copy) != null : stored!.containsKey(copy);
-      if (!copied) return false;
+      if (await holds(name) && !await holds(copy)) return false;
     } catch (e, stack) {
       ErrorReportingService.report(e, stack, context: 'extensions:retired-secrets');
       return false;

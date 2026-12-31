@@ -274,6 +274,20 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
     notifyListeners();
   }
 
+  /// The extension key the settings-panel value [prefsKey] is stored under
+  /// ([extensionKeyOfForm]), or null for any other preference.
+  static String? _extensionKeyOfPanelValue(String prefsKey) {
+    const prefix = 'settingsPanel.';
+    return prefsKey.startsWith(prefix) ? extensionKeyOfForm(prefsKey.substring(prefix.length)) : null;
+  }
+
+  /// Every extension key a settings group or a settings-panel value is
+  /// stored under, the ones a bundle defined under its own among them.
+  Set<String> storedExtensionKeys() => {
+    for (final group in extensionSettingsGroups().keys) group.substring('extension_'.length),
+    for (final prefsKey in _prefs.getKeys()) ?_extensionKeyOfPanelValue(prefsKey),
+  };
+
   /// Removes everything an extension stored: its settings group, and the
   /// enable/disable override the operator set for it.
   ///
@@ -287,13 +301,10 @@ class SettingsService extends ChangeNotifier with ExtensionStoreSettings, Engine
     // handle left once the extension is gone and cannot be asked what panels
     // it had. Secrets live in the keychain and are ExtensionService's to
     // remove — this half is the plain values.
-    // A docked panel's values hang off its panel id instead.
+    // A docked panel's, an integration's and an assistant's values hang off
+    // an id that names it instead.
     for (final prefsKey in _prefs.getKeys().toList()) {
-      if (prefsKey.startsWith('settingsPanel.$key.') ||
-          prefsKey.startsWith('settingsPanel.${key}_') ||
-          (prefsKey.startsWith('settingsPanel.ext:') && isExtensionPanelIdOf(prefsKey.substring('settingsPanel.'.length), key))) {
-        await _prefs.remove(prefsKey);
-      }
+      if (_extensionKeyOfPanelValue(prefsKey) == key) await _prefs.remove(prefsKey);
     }
     await forgetExtensionRecords(key);
     notifyListeners();

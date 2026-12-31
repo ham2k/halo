@@ -103,7 +103,7 @@ class _FakeKeys extends AccountKeyStore {
   Future<bool> holds(String kvKey, String field) async => held[kvKey]?.containsKey(field) ?? false;
 
   @override
-  Future<void> forgetExtension(String key) async => held.removeWhere((kvKey, _) => kvKey == key || kvKey.startsWith('${key}_'));
+  Future<void> forgetExtension(bool Function(String kvKey) owns) async => held.removeWhere((kvKey, _) => owns(kvKey));
 
   @override
   Future<void> copyExtension({required String from, required String to}) async {}
