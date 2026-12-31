@@ -123,16 +123,14 @@ extension PeerGroups on PeerService {
 
   /// This side's offer or ask, on the session filed under [runtime], for an
   /// Add or a Join tap. An Add from a device that may approve nobody (a
-  /// guest of an account's group) offers nothing, and the tap is let go.
+  /// guest of an account's group) offers nothing, nor does a Join ask
+  /// another guest of the same group, and the tap is let go.
   Future<void> _answerForLink(PeerRuntime runtime) async {
     runtime.promptDismissed = false;
     final session = runtime.session;
     if (session == null) return;
-    if (runtime.linkJoins) {
-      await session.ask();
-    } else if (!await session.offer()) {
-      runtime.linkRequested = false;
-    }
+    final open = runtime.linkJoins ? await session.ask() : await session.offer();
+    if (!open) runtime.linkRequested = false;
     if (!_disposed) _changed();
   }
 

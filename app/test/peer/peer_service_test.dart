@@ -877,6 +877,40 @@ void main() {
       await deviceA.service.acceptPairing('device-b');
       await waitFor('the link to go live', () => deviceB.service.peers['device-a']?.session?.state == PeerSessionState.live);
     });
+
+    peerTest("between two guests of an account ends at once, and links them when the account's device is back", () async {
+      // The later guest knows the earlier one and trusts it; the earlier has
+      // only its word. A Join left waiting on it waits forever, and the
+      // refusal that ends it must not outlast the lists that link them.
+      strangers();
+      final deviceC = _Device('device-c', 'Tablet', lan.host())..accountTag = null;
+      try {
+        await deviceA.service.groups.approve('account-1', deviceId: 'device-b', name: 'Phone', localName: 'Laptop');
+        Future<void> tell(_Device guest) async {
+          for (final row in await deviceA.service.groups.all()) {
+            await guest.db.into(guest.db.peerGuests).insertOnConflictUpdate(row);
+          }
+          await guest.service.refreshLinkedDevices();
+        }
+
+        await tell(deviceB);
+        await deviceA.service.groups.approve('account-1', deviceId: 'device-c', name: 'Tablet', localName: 'Laptop');
+        await tell(deviceC);
+        await deviceB.service.setEnabled(true);
+        await deviceC.service.setEnabled(true);
+        await waitFor('the guests to meet', () => deviceB.service.peers['device-c']?.session?.state == PeerSessionState.needsPairing);
+
+        deviceB.service.requestLink('device-c', join: true);
+        await waitFor('the tap to end', () => deviceB.service.peers['device-c']?.linkRequested == false);
+        await waitFor('the refusal to land', () => deviceB.service.peers['device-c']?.session == null);
+        expect(deviceB.service.hasSession('device-c'), isFalse);
+
+        await deviceA.service.setEnabled(true);
+        await waitFor('the guests to link', () => deviceB.service.hasSession('device-c') && deviceC.service.hasSession('device-b'));
+      } finally {
+        await deviceC.dispose();
+      }
+    }, phoneDialFallback: const Duration(seconds: 1));
   });
 
   peerTest('the higher id\'s fallback dials only a device it trusts', () async {

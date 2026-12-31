@@ -486,21 +486,26 @@ once:
   new one. The Peers panel lists the account's devices with the linked ones,
   gone or not, with no Forget. The tag is in every `hello`, before any
   trust, so a modified app that replays it gets all an account's devices
-  share, radios and unshared logs included: out of scope, as a crafted
-  client is (shared-operations.md §8). An account data copy that is not
-  the sync account's claims no account at all, so a device whose sync
-  moved trusts by neither.
+  share, radios and unshared logs included, and may name guests as they
+  do: out of scope, as a crafted client is (shared-operations.md §8). So
+  is one that says the id of a device in the group, which may approve as
+  that device could. Closing either takes approvals signed with a key each
+  device proves it holds. An account data copy that is not the sync
+  account's claims no account at all, so a device whose sync moved trusts
+  by neither.
 - **Guests.** Any other device, signed in to another account or to none,
   joins an account's group when one of the account's own devices approves
   it and its own operator agrees to join. Either side may start: the
   account's device offers it a place, or the new device asks; the other
   side's operator confirms. Every other device in the group then trusts it
-  with no prompt of its own. A guest never approves another: it would pass
+  with no prompt of its own, once the list has reached it through a device
+  it already trusts. A guest never approves another: it would pass
   the account's radios to a device the account never saw.
 - **Devices signed in to no account** form a group the same way, where any
-  device in it approves. The first approval makes a group of the two, under an id the approving device
-  mints. A device with no account is a guest in at most one group; joining
-  another leaves the first.
+  device in it approves, one signed in since included. The first approval
+  makes a group of the two, under an id the approving device mints. A
+  device with no account is a guest in at most one group; joining another
+  leaves the first.
 - **The guest list** (each guest's device id, name, who approved it and
   when, and `removed`) travels over peer links between the group's devices,
   merged like member rows (shared-operations.md §4.3): a stamp per field,
@@ -510,11 +515,15 @@ once:
   with a later write. Any device in the group removes a guest. A device
   removed while away is out of the group wherever its removal has reached,
   whatever its own copy says, and a guest it approved after its removal is
-  not taken there. The list also goes to the guests themselves; a device
-  out of a group is sent only its own entry, so a removed guest learns it
-  is out and nothing of who joined after. A guest that leaves, or joins
-  another group, writes its own entry `left`, which reaches the group it
-  left the same way. It never goes through LoFi.
+  not taken there. **A list is taken only from a device this one already
+  holds in the group**, by its own lists or by the account in the hello,
+  and never for what it says of the sender or of this device joining:
+  anyone who can open a link can send one. The list also goes to the
+  guests themselves; a device out of a group is sent only its own entry,
+  so a removed guest learns it is out and nothing of who joined after. A
+  guest that leaves, or joins another group, writes its own entry `left`,
+  which reaches the group it left the same way. It never goes through
+  LoFi.
 - **A shared operation's members are a group for that operation only**
   (shared-operations.md §6.6). The join request is the device's consent, and
   the owner's or a manager's approval the group's. Its members trust each
@@ -541,6 +550,24 @@ a yes lists the guest and sends the list. An ask answering an offer is
 approved with no second prompt. When both sides offer at once, the lower
 device id's offer stands. A device that may approve nobody answers an ask
 with a refusal, so the asking side hears no one there can say yes.
+
+**Approved while the other was away.** A guest may meet a device of its
+group that has not had the list yet. The guest trusts that device, which has
+only the guest's word, so the two are not linked until one of these:
+
+- A device both trust passes the list on. Nobody is asked.
+- The operator of the device that has not heard taps **Add**. Where it may
+  approve into the group the guest names, that is the approval, with no
+  answer to wait for. **Join** there asks its operator to add the guest
+  instead: a yes to joining another's devices is not one to letting it in.
+- Between two guests of one account neither may approve the other. An
+  **Add** (from a guest with an account of its own) or a **Join** (to one)
+  is put to the other operator as a stranger's is, and joins the two in that
+  account's group. A **Join** to a guest with no account is refused at once.
+  Neither guest keeps or passes on the other's word.
+
+A list that names a device in a group it is not in, its approval cut off
+with the link, is an offer of the place: its operator is asked to join.
 
 Pairings from before groups (`PeerTrust`) are dropped on upgrade, not
 carried into a group: each was one device's own decision, and a group would

@@ -126,7 +126,8 @@ abstract final class PeerMessageType {
 
   /// Guest list rows (`PeerGuests`) of the groups the receiver is in or on
   /// the list of. Crosses before any trust: it is how a guest learns it was
-  /// approved, or removed.
+  /// approved, or removed. So it proves nothing by itself: what it says is
+  /// taken as `PeerGroupStore.merge` allows, or put to the operator.
   static const guests = 'guests';
 
   /// Terminal: this side will not proceed, with a machine-readable reason.

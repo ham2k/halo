@@ -53,13 +53,15 @@
 //      group wait in `needsPairing` until one offers the other a place
 //      (`groupOffer`) or asks for one (`groupAsk`) and the other's operator
 //      agrees: the approving device lists the new one, the list crosses,
-//      and both find the two in a group. A peer with a part in a shared
+//      and both find the two in a group. A list that puts them in one with
+//      neither operator asked is the peer's word alone, and waits for this
+//      one's Add or Join ([_settleClaim]). A peer with a part in a shared
 //      operation this device holds is not asked about: its logs flow as
 //      [PeerAdmission] allows, with or without a group.
 //   3. Each side that finds them in a group sends `trusted`.
 //   4. Nothing flows until BOTH have — see [_maybeEstablish]. Each side
-//      reads its own copy of the lists, which agree once each has the
-//      other's.
+//      reads its own copy of the lists, which may not agree yet: the peer
+//      may have been approved while this device was away.
 //   5. Established. For each operation the peer names as carried, this side
 //      asks for that operation's outbox after its own durable cursor,
 //      applies what comes back, and acks; the acked side sends the next
@@ -97,6 +99,7 @@ import 'peer_protocol.dart';
 import 'peer_guests.dart';
 import 'peer_outbox.dart';
 
+part 'peer_session_claims.dart';
 part 'peer_session_serving.dart';
 
 enum PeerSessionState {
@@ -414,7 +417,8 @@ class PeerSession {
   ///
   /// Not the same question as [state] leaving [PeerSessionState.needsPairing]:
   /// that needs BOTH sides, so a session sits in `needsPairing` after this
-  /// side has, while the far one has not yet had the list that says so.
+  /// side has, while the far one has not yet had the list that says so, or
+  /// has it only from this device.
   bool get localTrusts => _localTrusts;
 
   /// The peer is signed in to this device's account, so the two trust each
@@ -424,7 +428,16 @@ class PeerSession {
   /// The two may still be put in a group: the peer said hello and they are
   /// in none together, whether it waits in `needsPairing` or carries logs
   /// by membership.
-  bool get pairable => !_closed && _peer != null && !_localTrusts && !_established && (_state == PeerSessionState.needsPairing || _admitted);
+  bool get pairable => !_closed && _peer != null && (!_localTrusts || _reopened) && !_established && (_state == PeerSessionState.needsPairing || _admitted);
+
+  /// The peer offered or asked though this side trusts it already: it has
+  /// not heard of the approval this device goes by, so its operator's Add or
+  /// Join is answered as a stranger's is. Ignored, it would wait forever.
+  bool _reopened = false;
+
+  /// The peer's last guest list, while this side does not trust it: what it
+  /// says of the two waits here for this operator's Add or Join.
+  List<PeerGuestRow>? _claim;
 
   /// The group the peer offered this device a place in, its operator's
   /// question being whether to join it; null when none is open.
@@ -450,11 +463,13 @@ class PeerSession {
   /// Offers the peer a place in this device's group (Add). False when this
   /// device may approve nobody (a guest of an account's group), or when the
   /// peer's own offer stands, which this operator is asked about instead. A
-  /// peer that already asked is approved at once. Offering again while an
-  /// offer is out sends nothing.
+  /// peer that already asked, or says it is in a group this device approves
+  /// into, is approved at once. Offering again while an offer is out sends
+  /// nothing.
   Future<bool> offer() async {
     if (!pairable || _peerOffer != null) return false;
     if (_offeredGroup != null) return true;
+    if (await _claimSettled(add: true)) return true;
     final groupId = await groups.approvingGroup(localAccountTag);
     if (groupId == null || !pairable) return false;
     if (_peerAsks) {
@@ -468,12 +483,20 @@ class PeerSession {
   }
 
   /// Asks the peer for a place in its group (Join). The peer's own offer,
-  /// if it made one, is taken instead.
-  Future<void> ask() async {
-    if (!pairable || _asked) return;
+  /// if it made one, is taken instead, and a list it sent already that names
+  /// this device is its answer. False when there is nothing to wait for: the
+  /// peer says it is in this device's group instead, and this operator is
+  /// asked to add it, or both are guests of one account's group, where
+  /// neither may say yes.
+  Future<bool> ask() async {
+    if (!pairable) return false;
+    if (_asked) return true;
     _asked = true;
+    if (await _claimSettled(add: false)) return true;
+    if (!pairable || !_asked) return false;
     _send(PeerMessage.groupAsk(groupId: _peerOffer));
     onChanged?.call(this);
+    return true;
   }
 
   /// The operator said yes to [asksToPair]: adds the peer that asked, or
@@ -481,7 +504,7 @@ class PeerSession {
   Future<void> acceptPairing() async {
     if (_peer == null || _closed) return;
     if (_peerAsks) {
-      await _enqueue(() => _approve(null));
+      if (!await _claimSettled(add: true)) await _enqueue(() => _approve(null));
     } else if (_peerOffer != null) {
       await ask();
     }
@@ -515,6 +538,7 @@ class PeerSession {
       onChanged?.call(this);
       return;
     }
+    _reopened = false;
     await _groupsChanged();
     onGroupsChanged?.call(this);
   }
@@ -566,7 +590,7 @@ class PeerSession {
   Future<void> _onGroupOffer(PeerMessage message) async {
     final groupId = message.groupId;
     final peer = _peer;
-    if (groupId == null || peer == null || !pairable) return;
+    if (groupId == null || peer == null || !await _opens(groupId, localDeviceId, localAccountTag)) return;
     // Both offered at once: the lower id's offer stands, and the higher id's
     // operator is asked about it.
     if (_offeredGroup != null && localDeviceId.compareTo(peer.deviceId) < 0) return;
@@ -580,8 +604,10 @@ class PeerSession {
   }
 
   Future<void> _onGroupAsk(PeerMessage message) async {
-    if (_peer == null || !pairable) return;
+    final peer = _peer;
+    if (peer == null) return;
     final asked = message.groupId;
+    if (!await _opens(asked ?? await groups.approvingGroup(localAccountTag), peer.deviceId, peer.accountTag)) return;
     final offered = _offeredGroup;
     if (offered != null && (asked == null || asked == offered)) return _approve(offered);
     final groupId = asked ?? await groups.approvingGroup(localAccountTag);
@@ -608,10 +634,11 @@ class PeerSession {
       }
     }
     if (rows.isEmpty) return;
-    final changed = await groups.merge(rows, senderId: peer.deviceId, senderAccount: peer.accountTag, localAccount: localAccountTag);
-    if (!changed) return;
-    await _groupsChanged();
-    onGroupsChanged?.call(this);
+    if (await groups.merge(rows, senderId: peer.deviceId, senderAccount: peer.accountTag, localAccount: localAccountTag)) {
+      await _groupsChanged();
+      onGroupsChanged?.call(this);
+    }
+    await _onClaim(peer, rows);
   }
 
   /// This side's open operation changed — to another one, or to none — or
