@@ -268,6 +268,11 @@ namespace flutter_inappwebview_plugin
     std::map<std::string, std::shared_ptr<WebNotificationController>> webNotificationControllers_;
     std::map<std::string, std::shared_ptr<PrintJobController>> printJobControllers_;
 
+    // HaLo patch (PATCH.md): a Dart reply can arrive after this view is
+    // destroyed. A reply callback that reads any member holds a weak_ptr to
+    // this and checks it first; ~InAppWebView resets it before anything else.
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+
     void registerEventHandlers();
     void registerSurfaceEventHandlers();
     HRESULT onCallJsHandler(const bool& isMainFrame, ICoreWebView2WebMessageReceivedEventArgs* args);
