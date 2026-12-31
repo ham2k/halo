@@ -193,9 +193,11 @@ way is recorded (`extensionInstalledFrom`: host, sha256, version), and that
 record is what lets it carry a `ham2k-` key: the rule refusing the prefix to
 a file stands, waived on every read only for a key whose record names
 `catalog.ham2k.net`, and cleared by an uninstall or a file install of the
-same key. A key the app ships stays refused whatever the catalog says. The
-catalog's own bundle links take this verified path when they arrive as a
-deep link; every other host takes the plain one.
+same key (before the file's bytes are written, since a write that stops
+half-way leaves them under it, and put back when the write leaves the old copy
+whole). A key the app ships stays refused whatever
+the catalog says. The catalog's own bundle links take this verified path when
+they arrive as a deep link; every other host takes the plain one.
 
 **Every install asks**, including an update that wants nothing new. Comparing
 capabilities and staying quiet when they had not grown would let a version
@@ -340,17 +342,41 @@ under Pending Updates whose **Replace** installs the new key through the
 consent screen like any install. *Update all* never takes one, since each is
 a new extension that asks consent of its own; until the operator replaces
 it, the old one keeps running. Replacing carries everything the old
-extension stored onto the new one before the install, so its first
+extension stored onto the new one as the runtime restarts, so its first
 activation finds it (its settings group, settings-panel values, docked
 panels' values and secrets, account credentials, and the on/off choice,
 which a replacement keeps rather than switching on), renames dock
 arrangements (a panel id is `ext:<hook key>:<panel key>`, and only a hook
 key that is the old key or the old key and `_…` is renamed, since a `-…` one
 could as well be another extension's), then uninstalls the old one in the
-same restart. When the new key is already installed, the row offers to
-remove the old one instead, carrying the same things across without the
-install. An uninstall forgets the docked panels' values and secrets along
-with everything else the extension stored.
+same restart. When the catalog's copy of the new key (or a pre-load of it)
+is already installed, the row offers to remove the old one instead, carrying
+the same things across without the install.
+
+What is carried includes saved logins, and only the catalog's copy may have
+them (`isCatalogCopy`). A copy of the new key from a link or a file does not
+count as having it: the row offers Replace, which installs the catalog's
+release over that copy. Two rules follow for when the carry happens:
+
+- **Not before the new extension is in the store and on record as the
+  catalog's.** Carried sooner, a Replace that stops half-way leaves the
+  logins under a key nothing holds, and the next bundle to claim it, from
+  anywhere, gets them unasked.
+- **Not while a runtime is up.** The one about to stop can run other code
+  that is given whatever is stored under the new key: a copy from a link or
+  a file, or a bundle whose own key begins the new one, which may define
+  extensions under it until a runtime starts with the new one installed.
+
+Closed at any point, the app starts again with the old extension still there
+and the row still offering, or with everything carried. When the logins will
+not all copy, the old extension stays. A new one that this Replace installed
+is taken out again, with the copies already made; one that was there before
+stays, and the row offers to remove the old one. A release build carries
+nothing either while a dev server serves the new key, since the served bundle
+would run in front of the catalog's.
+
+An uninstall forgets the docked panels' values and secrets along with
+everything else the extension stored.
 
 ## What is checked at install
 

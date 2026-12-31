@@ -947,6 +947,34 @@ class ExtensionService
     await _replaceRuntime(onlyIfDead: false);
   }
 
+  /// [restartRuntime] with [work] done while no runtime is up: after the old
+  /// one is gone and before the next reads what it loads. The next one starts
+  /// whatever becomes of [work], whose error is thrown once it has.
+  @override
+  Future<void> _restartAround(Future<void> Function() work) async {
+    // Never a replacement already in flight, which would not run [work].
+    while (_restartFuture != null) {
+      await _restartFuture!.catchError((_) {});
+    }
+    _restartTimer?.cancel();
+    _restartTimer = null;
+    (Object, StackTrace)? failure;
+    await _replaceRuntime(
+      onlyIfDead: false,
+      whileDown: () async {
+        // Pending only on a service never started. [work] reads the keychain,
+        // which would wait here for the boot that waits for [work].
+        if (!_accountSyncReady.isCompleted) _accountSyncReady.complete();
+        try {
+          await work();
+        } catch (e, stack) {
+          failure = (e, stack);
+        }
+      },
+    );
+    if (failure case (final e, final stack)) Error.throwWithStackTrace(e, stack);
+  }
+
   /// The one runtime-replacement path: dispose + fresh [start] + re-seed of
   /// the in-memory sync KV. Serialized behind [_restartFuture] — a second
   /// call while one is already in flight returns the SAME future rather than
@@ -954,15 +982,15 @@ class ExtensionService
   /// [commitSettingsFieldValue], which awaits [_restartFuture] directly to
   /// avoid reading [host] while it's momentarily null) observes one
   /// consistent completion.
-  Future<void> _replaceRuntime({required bool onlyIfDead}) {
+  Future<void> _replaceRuntime({required bool onlyIfDead, Future<void> Function()? whileDown}) {
     final inFlight = _restartFuture;
     if (inFlight != null) return inFlight;
-    final future = _doReplaceRuntime(onlyIfDead: onlyIfDead);
+    final future = _doReplaceRuntime(onlyIfDead: onlyIfDead, whileDown: whileDown);
     _restartFuture = future;
     return future;
   }
 
-  Future<void> _doReplaceRuntime({required bool onlyIfDead}) async {
+  Future<void> _doReplaceRuntime({required bool onlyIfDead, Future<void> Function()? whileDown}) async {
     try {
       // A boot may already be in flight (e.g. setSyncCredentials calls
       // start()); replacing the host under it would leak a live runtime.
@@ -999,6 +1027,7 @@ class ExtensionService
           // as its install failing while the next runtime loads it.
           ErrorReportingService.report(e, stack, context: 'extensions:dispose');
         }
+        await whileDown?.call();
         // AFTER the dispose, not before: the old host is alive across that
         // await, and a fetch finishing inside that window posts its progress
         // through a host call that would land after the sweep, re-creating the
