@@ -62,6 +62,21 @@ void main() {
       expect(safeExportFilename('..adi'), 'adi');
     });
 
+    test('no space of any kind shields a leading dot, which trimming it would uncover', () {
+      // Every space `trim` takes. One the leading-dot rule does not know is
+      // still there when it runs and gone afterwards, leaving `.bash_aliases`.
+      final spaces = [0x20, 0xA0, 0x1680, for (var c = 0x2000; c <= 0x200A; c++) c, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF];
+      for (final code in spaces) {
+        final space = String.fromCharCode(code);
+        for (final offered in ['$space.bash_aliases', '.$space.bash_aliases', ' $space. $space.bash_aliases', 'dir/$space.bash_aliases']) {
+          expect(safeExportFilename(offered), 'bash_aliases', reason: 'U+${code.toRadixString(16)} in "$offered"');
+        }
+        expect(safeExportFilename('$space.$space'), 'export.txt', reason: 'U+${code.toRadixString(16)}');
+      }
+      // Between other characters a space uncovers nothing, and stays.
+      expect(safeExportFilename('\u00A0N0CALL\u00A0log.adi'), 'N0CALL\u00A0log.adi');
+    });
+
     test('drops format characters, which would show one extension and save another', () {
       expect(safeExportFilename('report\u202Eida.exe'), 'reportida.exe');
       expect(safeExportFilename('a\u200Bb.adi'), 'ab.adi');
@@ -103,6 +118,14 @@ void main() {
       expect(wide.codeUnits.length <= 255, isTrue);
       expect(wide.substring(0, wide.length - 4).replaceAll('ñ', ''), isEmpty);
       expect(wide.substring(0, wide.length - 4).length * 2 + 4 <= 255, isTrue, reason: 'ñ is two bytes');
+    });
+
+    test('a cut that leaves only the extension is export.txt, not a hidden file', () {
+      // The extension is kept whole, so one this long costs the name every
+      // character before its dot.
+      expect(safeExportFilename('a.${'x' * 254}'), 'export.txt');
+      expect(safeExportFilename('a.${'x' * 300}'), 'export.txt');
+      expect(safeExportFilename('ab.${'x' * 253}'), 'a.${'x' * 253}', reason: 'one character of the name still fits');
     });
   });
 

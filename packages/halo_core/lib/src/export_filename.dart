@@ -15,7 +15,8 @@ import 'package:path/path.dart' as p;
 /// never a hidden file (`.bashrc`, `.zshrc` in the home directory); a Windows device name (`NUL.adi`
 /// writes to the device and nothing lands) or a name with nothing left is
 /// `export.txt`; and a name longer than a filesystem holds is cut to fit,
-/// extension kept. Every writer joins this onto the directory the operator
+/// extension kept, or is `export.txt` when the extension leaves no room for
+/// anything before it. Every writer joins this onto the directory the operator
 /// chose or the share cache, so an extension's filename can name a file
 /// there and nowhere else.
 String safeExportFilename(String? offered) {
@@ -24,13 +25,20 @@ String safeExportFilename(String? offered) {
   if (name.contains('/') || name.contains('\\')) return 'export.txt';
   name = name.replaceAll(_invisibleOrRefused, '').replaceAll(_leadingDotsAndSpaces, '').trim().replaceAll(_trailingDotsAndSpaces, '');
   if (name.isEmpty || _windowsDeviceName.hasMatch(name)) return 'export.txt';
-  return _fitting(name);
+  // An extension that fills the name by itself leaves no stem, only a
+  // leading dot.
+  final fitted = _fitting(name);
+  return fitted.startsWith('.') ? 'export.txt' : fitted;
 }
 
 /// Control characters (C0, C1 and DEL), format characters, the line and
 /// paragraph separators, and the characters Windows refuses in a name.
 final _invisibleOrRefused = RegExp(r'[\p{Cc}\p{Cf}\u2028\u2029<>:"|?*]', unicode: true);
-final _leadingDotsAndSpaces = RegExp(r'^[. ]+');
+
+/// Every space `trim` takes, not only the ASCII one: a no-break space left
+/// in front of `.bashrc` hides the dot from this rule, and `trim` then
+/// uncovers it.
+final _leadingDotsAndSpaces = RegExp(r'^[.\s]+');
 final _trailingDotsAndSpaces = RegExp(r'[. ]+$');
 
 /// The names Windows keeps for devices, with or without an extension:
