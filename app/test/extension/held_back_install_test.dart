@@ -76,4 +76,13 @@ void main() {
     final read = await extensions.host!.invokeHook('bench', key: 'lakes', method: 'read', timeout: const Duration(seconds: 10)) as Map;
     expect(read.keys, ['extension_lakes']);
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('a release build\'s dev server is refused its key and any under it', () async {
+    // Held back from its first read, it is in no list and in no record of
+    // installs either: only the store still names it.
+    extensions.devServerMayReplace = false;
+    expect(settings.extensionsInstalled, isNot(contains('lakes-notes')));
+    expect(await extensions.devServerRefusal('lakes-notes'), contains('already an extension'));
+    expect(await extensions.devServerRefusal('lakes-notes-spots'), contains('overlaps "lakes-notes"'));
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }

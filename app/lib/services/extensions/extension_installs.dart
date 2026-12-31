@@ -50,20 +50,36 @@ List<ExtensionInfo> mergeDevExtensions(List<ExtensionInfo> fromAssets, List<Exte
 /// came from: its stored logins, its settings, and for `ham2k-lofi` the sync
 /// device key. In a release build the dev server is whatever address the
 /// operator typed, so it may serve only a key nothing else answers to: none
-/// in [taken] (the extensions the app ships and the ones installed), and none
-/// of the names reserved for Ham2K's own extensions. A debug build waives
-/// this, which is what lets the in-repo loop iterate on `pota` itself
-/// (docs/extensions/in-repo.md#the-dev-server).
+/// in [taken] (the extensions the app ships and the ones installed), none
+/// under one of those or over it, and none of the names reserved for Ham2K's
+/// own extensions. An extension stores logins and settings under keys that
+/// continue its own (`w7abc-lakes_spots`, `w7abc-lakes-spots`), and a bundle
+/// loaded as one of those is handed them; a bundle over a key may define an
+/// extension under it. The key's shape is the one an install is held to. A
+/// debug build waives all of this, which is what lets the in-repo loop
+/// iterate on `pota` itself (docs/extensions/in-repo.md#the-dev-server).
 @visibleForTesting
 String? devKeyRefusal(String key, {required Set<String> taken}) {
+  if (!kSafeKeyPattern.hasMatch(key)) {
+    return '"$key" is not a usable extension key, which has only lowercase letters, digits and hyphens';
+  }
   if (key.startsWith(kReservedKeyPrefix) || key == kReservedBareKey) {
     return '"$key" is a name reserved for Ham2K\'s own extensions';
   }
   if (taken.contains(key)) {
     return '"$key" is already an extension in this app; uninstall it to serve it from a dev server';
   }
+  for (final other in taken) {
+    if (_keysOverlap(key, other)) {
+      return '"$key" overlaps "$other", already an extension in this app; uninstall that one to serve this from a dev server';
+    }
+  }
   return null;
 }
+
+/// Whether [a] and [b] are one key or one continues the other, by the grants'
+/// rule ([CapabilityGrant.ownerOf]).
+bool _keysOverlap(String a, String b) => CapabilityGrant(bundles: {a}).ownerOf(b) != null || CapabilityGrant(bundles: {b}).ownerOf(a) != null;
 
 mixin _ExtensionInstalls {
   // Owned by the class or by another part of this library.
@@ -775,6 +791,7 @@ mixin _ExtensionInstalls {
         for (final info in available)
           if (info.source != ExtensionSource.dev) info.key,
         ...?settings?.extensionsInstalled.keys,
+        ...?_installed?.storedKeys,
       },
     );
   }
