@@ -27,6 +27,9 @@ class _IoEngineRuntime implements EngineRuntime {
   bool _kernelLoaded = false;
   final String _bridgeToken = newBridgeToken();
 
+  /// The engine's heap limit, off only while [_closeWindow] runs.
+  final int _memoryCeiling = debugMemoryLimitOverride ?? memoryCeilingBytes(mobile: Platform.isAndroid || Platform.isIOS);
+
   /// Wall-clock ceiling for one pump() call. Well under the host's 10s hook
   /// timeout so the isolate stays able to answer while jobs are still running.
   static const int _maxDrainMs = 500;
@@ -88,7 +91,7 @@ class _IoEngineRuntime implements EngineRuntime {
     // 256 MB on mobile, where the app's own footprint is tightest, holds the
     // largest data-file import (~181k SOTA summits, mapped a chunk at a time)
     // on Android today; desktop gets 512 MB.
-    js.memoryLimit = debugMemoryLimitOverride ?? memoryCeilingBytes(mobile: Platform.isAndroid || Platform.isIOS);
+    js.memoryLimit = _memoryCeiling;
 
     // Without an interrupt handler a runaway hook wedges the extension-host
     // isolate permanently: the host's own 10s timeout reports the failed
@@ -135,12 +138,7 @@ class _IoEngineRuntime implements EngineRuntime {
     if (!clock.isReal) setClockTravel(clock.anchorRealMillis, clock.anchorVirtualMillis, clock.speed);
     _evaluate(_bridge('declareBundles', [declaredBundleKeys(bundles, reservedKeys)]), name: 'declareBundles');
     for (final bundle in bundles) {
-      // The begin/end bracket is what makes extension identity
-      // host-declared: the kernel only accepts defineExtension keys matching
-      // the manifest key this bundle was loaded under.
-      _evaluate(beginBundleCall(_bridgeToken, bundle), name: 'beginBundle');
-      _evaluate(bundle.source, name: bundle.key);
-      _evaluate(_bridge('endBundle'), name: 'endBundle');
+      _evaluateBundle(bundle);
     }
     // Activation is deferred until every bundle is evaluated, so extensions
     // never depend on declaration order within their own bundle.
@@ -150,16 +148,59 @@ class _IoEngineRuntime implements EngineRuntime {
   @override
   void reloadBundle(ExtensionBundle bundle, int token) {
     _evaluate(_bridge('unloadBundle', [bundle.key]), name: 'unloadBundle');
-    _evaluate(beginBundleCall(_bridgeToken, bundle), name: 'beginBundle');
-    try {
-      _evaluate(bundle.source, name: bundle.key);
-    } finally {
-      // The window must close even when the source throws part-way through,
-      // or every later definition — the next reload's included — is refused
-      // as belonging to a bundle that never ended.
-      _evaluate(_bridge('endBundle'), name: 'endBundle');
-    }
+    _evaluateBundle(bundle);
     _evaluate(_bridge('activateReloaded', [bundle.key, token]), name: 'activateReloaded');
+  }
+
+  /// Evaluates [bundle] inside its window. The begin/end bracket is what makes
+  /// extension identity host-declared: the kernel only accepts defineExtension
+  /// keys matching the manifest key this bundle was loaded under.
+  ///
+  /// The kernel takes whatever defines an extension while the window is open
+  /// for the bundle's own code, and every bundle's jobs wait in one queue: a
+  /// job another bundle left there, run inside the window, defines an
+  /// extension under this bundle's key and is handed its host calls. So jobs
+  /// run inside the window only when it opened on an empty queue, which leaves
+  /// none but this bundle's own, one that defines it included
+  /// (docs/design/js-engine.md, "Bundle windows").
+  void _evaluateBundle(ExtensionBundle bundle) {
+    pump();
+    // pump() also stops at its bound: only a turn that finds nothing to run
+    // says the queue is empty.
+    final queueEmpty = _js?.pump() == 0;
+    try {
+      _evaluate(beginBundleCall(_bridgeToken, bundle), name: 'beginBundle', drain: false);
+      _evaluate(bundle.source, name: bundle.key, drain: queueEmpty);
+    } catch (_) {
+      // The window must close even when the source throws part-way through, or
+      // what any bundle defines next is taken for this one's own.
+      try {
+        _closeWindow();
+      } catch (_) {
+        // The source's error is the one to report: the bundle it names is the
+        // one the app leaves out of its next start.
+      }
+      rethrow;
+    }
+    _closeWindow();
+  }
+
+  /// Closes the window [_evaluateBundle] opened, then runs the jobs that had
+  /// to wait for it.
+  void _closeWindow() {
+    final js = _js!;
+    // No ceiling: a source that used up the heap leaves too little of it to
+    // evaluate even this, and the window would stay open.
+    js.memoryLimit = 0;
+    try {
+      _evaluate(_bridge('endBundle'), name: 'endBundle', drain: false);
+    } catch (_) {
+      // Whatever this engine ran next would run inside the window.
+      dispose();
+      rethrow;
+    }
+    js.memoryLimit = _memoryCeiling;
+    pump();
   }
 
   @override
@@ -214,7 +255,9 @@ class _IoEngineRuntime implements EngineRuntime {
 
   String _bridge(String entry, [List<Object?> args = const []]) => bridgeCall(_bridgeToken, entry, args);
 
-  void _evaluate(String code, {required String name}) {
+  /// [drain] false leaves the jobs [code] queued for the next evaluation's
+  /// pump, or the host's.
+  void _evaluate(String code, {required String name, bool drain = true}) {
     final js = _js;
     if (js == null) throw ExtensionHostException('evaluating $name: engine not loaded');
     _stampTimerClock(js);
@@ -222,7 +265,7 @@ class _IoEngineRuntime implements EngineRuntime {
     if (!result.ok) {
       throw ExtensionHostException('evaluating $name: ${result.text}');
     }
-    pump();
+    if (drain) pump();
   }
 
   /// Drains the queue rather than running a single job.
