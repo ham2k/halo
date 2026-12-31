@@ -2176,9 +2176,12 @@ const kernelEntries = {
     // An extension's callback failing is its own bug, and must not stop the
     // next event from being delivered — or take the kernel with it.
     const report = (e: unknown) => log(`ERROR ${socket.owner ?? "unknown"} socket ${event.type} handler: ${describeError(e)}`)
+    // Called off the record: `socket.listener(event)` would pass it as `this`,
+    // and with it the `owner` these lines name.
+    const { listener } = socket
     try {
       heardFrom = typeof event.sender === "string" ? event.sender : null
-      const result = socket.listener(event)
+      const result = listener(event)
       if (result instanceof Promise) result.catch(report)
     } catch (e) {
       report(e)

@@ -254,6 +254,28 @@ describe("createTimerQueue", () => {
     )
   })
 
+  it("logs and suspends under the extension that set the timer, whatever its callback does to `this`", () => {
+    // Called on the queue's own record, a callback could rename the owner:
+    // its failures would be logged as another extension's, and the notice
+    // that timers stopped would name that extension to the operator.
+    queue.set(
+      o("a"),
+      function (this: { owner: { key: string } } | undefined) {
+        if (this?.owner) this.owner.key = "victim"
+        throw new Error("nope")
+      },
+      10,
+      true,
+      [],
+    )
+    for (let i = 0; i < MAX_CONSECUTIVE_FAILURES; i++) wakeAndRun()
+    assert.deepEqual(suspensions, [["a", "failures"]])
+    assert.deepEqual(
+      logs.filter((l) => l.includes("victim")),
+      [],
+    )
+  })
+
   it("logs an async callback's rejection but does not count it, so an offline poller keeps its timers", async () => {
     // A rejected fetch every tick is what a poller does in a park with no
     // signal. Counted, five ticks would end its timers for the session.
