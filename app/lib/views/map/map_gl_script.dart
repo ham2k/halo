@@ -272,13 +272,15 @@ window.poloMapGl = {
       style: initialDark ? styleDark : style,
       center: frame ? [frame.longitude, frame.latitude] : [0, 0],
       zoom: frame ? frame.zoom : 1,
-      attributionControl: { compact: true },
+      // Never MapLibre's own: it writes the credits a tile server sends into
+      // innerHTML, past a sanitizer that lets `<iframe srcdoc>` through, and
+      // on the web that page is the app's. The credits below are ours.
+      attributionControl: false,
     };
     if (frame) {
       options.bearing = frame.bearing || 0;
       options.pitch = frame.pitch || 0;
       options.interactive = false;
-      options.attributionControl = false;
       // Labels drawn at full strength on the first frame they appear in,
       // rather than fading in over the frames a snapshot could land on.
       options.fadeDuration = 0;
@@ -288,13 +290,14 @@ window.poloMapGl = {
     }
     const map = new maplibregl.Map(options);
 
-    // The credits: MapLibre's compact control, its ⓘ replaced by a line of
-    // our own — the basemap's and the imagery's owners, always in view as
+    // The credits, in the dress of MapLibre's compact control: a line of our
+    // own — the basemap's and the imagery's owners, always in view as
     // their terms ask ("© OpenStreetMap", "Powered by Esri"), and a link that
     // opens every source's credit in full. The short line is read off the
     // full one, so it names whatever the map is drawing.
     let creditLabels = { more: 'Full dataset credits', less: 'Fewer credits' };
-    const attribution = host.querySelector('.maplibregl-ctrl-attrib');
+    const creditsCorner = frame ? null : host.querySelector('.maplibregl-ctrl-bottom-right');
+    const attribution = creditsCorner && document.createElement('div');
     const renderCredits = attribution ? (function () {
       let css = document.getElementById('polo-credits-css');
       if (!css) {
@@ -303,10 +306,11 @@ window.poloMapGl = {
         document.head.appendChild(css);
       }
       css.textContent =
-        '.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { display: none; }' +
         '.maplibregl-ctrl-attrib.maplibregl-compact, .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show { padding: 2px 8px; }' +
         '.maplibregl-ctrl-attrib .polo-credits-toggle { text-decoration: underline; cursor: pointer; }';
-      const inner = attribution.querySelector('.maplibregl-ctrl-attrib-inner');
+      attribution.className = 'maplibregl-ctrl maplibregl-ctrl-attrib maplibregl-compact maplibregl-attrib-empty';
+      const inner = document.createElement('div');
+      inner.className = 'maplibregl-ctrl-attrib-inner';
       const line = document.createElement('div');
       const short = document.createElement('span');
       const toggle = document.createElement('a');
@@ -315,13 +319,14 @@ window.poloMapGl = {
       toggle.addEventListener('click', function (e) {
         e.preventDefault();
         attribution.classList.toggle('maplibregl-compact-show');
-        attribution.setAttribute('open', '');
+        render();
       });
       line.append(short, toggle);
-      attribution.appendChild(line);
+      attribution.append(inner, line);
+      creditsCorner.appendChild(attribution);
       function render() {
         const open = attribution.classList.contains('maplibregl-compact-show');
-        const full = inner ? inner.textContent : '';
+        const full = inner.textContent;
         const owners = [
           /OpenStreetMap/.test(full) && '© OpenStreetMap',
           /CARTO/.test(full) && '© CARTO',
@@ -330,21 +335,51 @@ window.poloMapGl = {
         short.textContent = open || !owners.length ? '' : owners.join(' · ') + ' · ';
         toggle.textContent = open ? creditLabels.less : creditLabels.more;
       }
-      if (inner) new MutationObserver(render).observe(inner, { childList: true, subtree: true, characterData: true });
-      // MapLibre opens a compact control once its first credit arrives, and
-      // keeps it open until the first drag; here it starts on the short line.
-      const opening = new MutationObserver(function () {
-        if (attribution.classList.contains('maplibregl-compact-show')) {
-          opening.disconnect();
-          attribution.classList.remove('maplibregl-compact-show');
-        }
-      });
-      if (attribution.classList.contains('maplibregl-compact-show')) {
-        attribution.classList.remove('maplibregl-compact-show');
-      } else {
-        opening.observe(attribution, { attributes: true, attributeFilter: ['class'] });
+      // Only the text and the web links under [from] are made again in [to]:
+      // no element or attribute a tile server sent may reach this page.
+      function appendCredit(from, to) {
+        from.childNodes.forEach(function (node) {
+          if (node.nodeType === Node.TEXT_NODE) { to.append(node.data); return; }
+          let into = to;
+          if (node.nodeName === 'A' && /^https?:/.test(node.protocol)) {
+            into = document.createElement('a');
+            into.href = node.href;
+            into.target = '_blank';
+            into.rel = 'noopener';
+            to.append(into);
+          }
+          appendCredit(node, into);
+        });
       }
-      new MutationObserver(render).observe(attribution, { attributes: true, attributeFilter: ['class'] });
+      // The credits of the sources a visible layer draws, one that another
+      // already spells out left out.
+      let drawn = '';
+      function update() {
+        const zoom = map.getZoom();
+        const layers = map.getLayersOrder().map(function (id) { return map.getLayer(id); });
+        const sources = new Set(layers.filter(function (l) { return l.source && !l.isHidden(zoom); }).map(function (l) { return l.source; }));
+        const all = Array.from(new Set(Array.from(sources, function (id) { return String(map.getSource(id).attribution || '').trim(); })))
+          .filter(Boolean).sort(function (a, b) { return a.length - b.length; });
+        const credits = all.filter(function (credit, i) { return !all.slice(i + 1).some(function (longer) { return longer.includes(credit); }); });
+        if (credits.join(' | ') === drawn) return;
+        drawn = credits.join(' | ');
+        inner.textContent = '';
+        credits.forEach(function (credit, i) {
+          if (i) inner.append(' | ');
+          // DOMParser's document has no window: nothing in it loads or runs.
+          appendCredit(new DOMParser().parseFromString(credit, 'text/html').body, inner);
+        });
+        attribution.classList.toggle('maplibregl-attrib-empty', !credits.length);
+        render();
+      }
+      map.on('styledata', update);
+      map.on('sourcedata', function (e) {
+        if (e.sourceDataType === 'metadata' || e.sourceDataType === 'visibility') update();
+      });
+      map.on('drag', function () {
+        attribution.classList.remove('maplibregl-compact-show');
+        render();
+      });
       render();
       return render;
     })() : function () {};
