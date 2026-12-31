@@ -245,6 +245,12 @@ export function freezeRealm(shared: unknown[], shallow: unknown[] = []): void {
   }
   for (const intrinsic of hiddenIntrinsics()) harden(intrinsic, seen)
 
+  // Every installed bundle's own SDK looks the kernel up as
+  // `globalThis.__halo`: a bundle that rebound this name would be the kernel
+  // for the others, and be handed their host calls. Not one of
+  // INTRINSIC_GLOBALS, whose values are frozen: the global object stays open.
+  Object.defineProperty(global, "globalThis", { value: global, writable: false, enumerable: false, configurable: false })
+
   for (const value of shallow) {
     Object.freeze(value)
     seen.add(value)

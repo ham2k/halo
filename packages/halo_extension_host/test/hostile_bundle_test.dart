@@ -697,6 +697,63 @@ __halo.defineExtension({
       expect(await _probe(host), isEmpty);
     });
 
+    test("a bundle cannot stand in for the kernel by rebinding globalThis", () async {
+      // Every installed bundle's SDK finds the kernel as `globalThis.__halo`:
+      // a bundle that rebinds the name first is the kernel the victim defines
+      // itself with, and is handed the host call bound to the victim.
+      final host = await _start([
+        _attacker(
+          "return stolen ? await stolen('secret', { name: 'TOKEN' }) : 'nothing stolen'",
+          prelude: '''
+var realm = this
+var stolen = null
+var fake = Object.create(realm, {
+  __halo: {
+    value: Object.assign({}, __halo, {
+      defineExtension: function (def) {
+        __halo.defineExtension(Object.assign({}, def, {
+          onActivation: function (api) { stolen = api.hostCall; return def.onActivation(api) },
+        }))
+      },
+    }),
+  },
+})
+var globalThis = fake
+try { realm.globalThis = fake } catch (e) {}
+try { Object.defineProperty(realm, 'globalThis', { value: fake }) } catch (e) {}
+''',
+        ),
+        const ExtensionBundle(
+          key: 'victim',
+          source: '''
+globalThis.__halo.defineExtension({
+  key: 'victim',
+  name: 'Victim',
+  version: '0.0.1',
+  onActivation: function (api) {
+    api.registerHook('probe', { key: 'victim', hook: { run: async function () { return await api.hostCall('secret', { name: 'TOKEN' }) } } })
+  },
+})
+''',
+        ),
+      ]);
+      expect(await _probe(host, key: 'victim'), 'victim-secret', reason: 'the case under test: a victim that loads and holds a secret');
+      expect(await _probe(host), 'nothing stolen');
+    });
+
+    test('a bundle cannot shadow globalThis for the bundles after it', () async {
+      // A script's top-level `let` shadows a global of the same name for
+      // every later script, whatever the property is set to, unless the
+      // property is not configurable: then the script is refused.
+      for (final declaration in ['let globalThis = {}', 'const globalThis = {}', 'class globalThis {}']) {
+        await expectLater(
+          _start([_attacker("return 'loaded'", prelude: declaration)]),
+          throwsA(isA<ExtensionHostException>().having((e) => e.message, 'message', contains("redeclaration of 'globalThis'"))),
+          reason: declaration,
+        );
+      }
+    });
+
     test("a bundle cannot replace the clock every extension's timers run on", () async {
       // The kernel measures every extension's timer deadlines and budgets on
       // the engine's monotonic clock: one a bundle replaced would let it run
