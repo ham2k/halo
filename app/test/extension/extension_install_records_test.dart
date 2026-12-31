@@ -59,10 +59,11 @@ void main() {
 
   /// A keychain that holds and deletes items but answers a listing with
   /// [listing] — errSecParam (-50) is the macOS file keychain, which never
-  /// lists; errSecInteractionNotAllowed (-25308) a locked one, which lists
+  /// lists, and whose names the runner lists instead unless [runnerLists] is
+  /// false; errSecInteractionNotAllowed (-25308) a locked one, which lists
   /// once [unlocked]. Set before [setup], whose own keychain then stands
   /// aside.
-  ({Map<String, String> items, void Function() unlock}) awkwardKeychain({int listing = -50}) {
+  ({Map<String, String> items, void Function() unlock}) awkwardKeychain({int listing = -50, bool runnerLists = true}) {
     final items = <String, String>{};
     var locked = true;
     const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
@@ -86,11 +87,54 @@ void main() {
           throw UnsupportedError('test keychain: ${call.method}');
       }
     });
+    const runner = MethodChannel('ham2k/keychain');
+    messenger.setMockMethodCallHandler(runner, (call) async {
+      if (!runnerLists || call.method != 'listKeys') throw PlatformException(code: 'keychain', details: -25293);
+      return items.keys.toList();
+    });
     addTearDown(() {
       messenger.setMockMethodCallHandler(channel, null);
+      messenger.setMockMethodCallHandler(runner, null);
       debugResetKeychainEnumeration();
     });
     return (items: items, unlock: () => locked = false);
+  }
+
+  /// The iOS keychain, where an item iCloud [synced] and a [local] one of the
+  /// same name are two: each is listed, read and written only when asked for
+  /// as what it is, and a delete takes both. The synced ones will not list
+  /// unless [listsSynced]. Set before [setup].
+  ({Map<String, String> local, Map<String, String> synced}) iosKeychain({bool listsSynced = true}) {
+    final local = <String, String>{};
+    final synced = <String, String>{};
+    const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments as Map;
+      final items = (args['options'] as Map)['synchronizable'] == 'true' ? synced : local;
+      switch (call.method) {
+        case 'readAll':
+          if (items == synced && !listsSynced) throw PlatformException(code: 'keychain', details: -25308);
+          return Map<String, String>.of(items);
+        case 'read':
+          return items[args['key']];
+        case 'write':
+          items[args['key'] as String] = args['value'] as String;
+          return null;
+        case 'delete':
+          local.remove(args['key']);
+          synced.remove(args['key']);
+          return null;
+        default:
+          throw UnsupportedError('test keychain: ${call.method}');
+      }
+    });
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+    return (local: local, synced: synced);
   }
 
   Future<(ExtensionService, SettingsService, InstalledExtensions)> setup(Map<String, Object> prefs, {Map<String, Object?> stubs = const {}}) async {
@@ -436,6 +480,21 @@ void main() {
       expect(items['account_keys_ki2d-my-clock'], isNotNull);
     });
 
+    test('leaves nothing of the old one for the next bundle under its key, carried or not', () async {
+      // What a form or a `<key>-…` extension of the old one kept is carried
+      // nowhere. Left under the old key, a stranger's bundle claiming it is
+      // handed them.
+      useInMemoryKeychain();
+      final (extensions, _, store) = await setup({});
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      const keychain = FlutterSecureStorage();
+      for (final name in ['account_creds_ki2d-my-clock', 'settingsPanel_secret_integration:ki2d-my-clock:upload_apiKey', 'account_creds_ki2d-my-clock-sync']) {
+        await keychain.write(key: name, value: 'x');
+      }
+      await extensions.installBundle(await fromCatalog(store, replacement(), '1.2.3'), replacing: 'ki2d-my-clock');
+      expect((await keychain.readAll()).keys, ['account_creds_ki2d-new-clock']);
+    });
+
     test('onto one already installed, moves the docked panels and settings without an install', () async {
       // The "which you already have" row. A plain uninstall leaves the dock
       // naming panels nothing provides, and every one becomes a placeholder.
@@ -464,7 +523,9 @@ void main() {
     // reinstall docking the same panel brings the old credential back — the
     // resurrection the uninstall dialog promises does not happen.
     useInMemoryKeychain();
-    final (extensions, settings, store) = await setup({});
+    final (extensions, settings, store) = await setup({
+      'extensionsInstalled': {'ki2d-my-clock-other': 'Other'},
+    });
     await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
     await settings.prefs.setString('settingsPanel.ext:ki2d-my-clock:clock.color', jsonEncode('red'));
     await settings.prefs.setString('settingsPanel.ext:ki2d-my-clock-other:clock.color', jsonEncode('blue'));
@@ -626,6 +687,41 @@ void main() {
       expect(await secretsKept(), isTrue, reason: 'the operator let it use them');
     });
 
+    /// Items of every shape `ki2d-my-clock` can have stored, its forms' and
+    /// those of an extension its bundle defines under its key.
+    const defined = [
+      'settingsPanel_secret_ki2d-my-clock_password',
+      'settingsPanel_secret_ext:ki2d-my-clock:clock_password',
+      'settingsPanel_secret_integration:ki2d-my-clock:upload_apiKey',
+      'settingsPanel_secret_assistant:ki2d-my-clock_two:chat_token',
+      'settingsPanel_secret_ki2d-my-clock-sync_password',
+      'settingsPanel_secret_integration:ki2d-my-clock-sync:upload_apiKey',
+      'account_creds_ki2d-my-clock_club',
+      'account_session_ki2d-my-clock-sync',
+      'account_keys_ki2d-my-clock-sync_second',
+      'extensionKeychain_ki2d-my-clock-sync_token',
+    ];
+
+    /// Items of extensions whose keys only start the same: one the store
+    /// lost, one the app pre-loaded and the operator took out, and a longer
+    /// word.
+    const others = [
+      'account_creds_ki2d-my-clock-tools',
+      'settingsPanel_secret_integration:ki2d-my-clock-tools:upload_apiKey',
+      'account_creds_ki2d-my-clock-shipped_x',
+      'account_creds_ki2d-my-clocks',
+    ];
+    const known = <String, Object>{
+      'extensionsInstalled': {'ki2d-my-clock-tools': 'Tools'},
+      'extensionPreloaded': {'ki2d-my-clock-shipped': '1.0.0'},
+    };
+
+    Future<void> keep(Iterable<String> names) async {
+      for (final name in names) {
+        await keychain.write(key: name, value: '"x"');
+      }
+    }
+
     test('of a fresh install are not compared with anything', () async {
       // Settings and credentials a removal kept are the operator's to have
       // back (removeKeepingSettings), whatever the install that returns it.
@@ -638,80 +734,193 @@ void main() {
       expect(await secretsKept(), isTrue);
     });
 
-    group('on a keychain that will not list', () {
-      // The macOS file keychain: only names known some other way can be
-      // removed, and an update the operator refused them is not installed
-      // while one may be left for it to read.
-      const apiKey = 'settingsPanel_secret_ki2d-my-clock_apiKey';
-      const login = 'account_creds_ki2d-my-clock_hamqth';
-      final declares = <String, Object?>{
-        'settingsPanel:*:getPanels': [
-          {
-            'key': 'ki2d-my-clock',
-            'ok': true,
-            'value': {'panelKey': 'ki2d-my-clock', 'hookKey': 'ki2d-my-clock'},
-          },
-        ],
-        'settingsPanel:ki2d-my-clock:getDefinition': {
-          'elements': [
-            {'type': 'field', 'fieldType': 'secret', 'key': 'apiKey'},
-            {'type': 'field', 'fieldType': 'text', 'key': 'endpoint'},
-          ],
-        },
-        'account:*:getDefinition': [
-          {
-            'key': 'ki2d-my-clock',
-            'ok': true,
-            'value': {'kvKey': 'ki2d-my-clock_hamqth'},
-          },
+    test('that cannot be listed do not stop an extension from being installed again', () async {
+      // A machine with no keyring: a sweep that could not be seen to finish
+      // must not cost the operator the extension.
+      awkwardKeychain(listing: -25308);
+      final (extensions, _, store) = await setup({});
+      await extensions.installBundle(await store.inspect(fixture));
+      await extensions.uninstallExtension('ki2d-my-clock');
+      await extensions.installBundle(await store.inspect(fixture));
+      expect(await store.isInstalled('ki2d-my-clock'), isTrue);
+    });
+
+    test('go whatever form or account they were saved for, and only that extension\'s', () async {
+      // An item missed here is handed to the next bundle claiming the key:
+      // an integration's API key arrives in its `config` unasked. One taken
+      // from another extension logs the operator out of it.
+      useInMemoryKeychain();
+      final (extensions, settings, store) = await setup(known);
+      await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+      await keep([...defined, ...others]);
+      await extensions.installBundle(await store.inspect(fixture, linkPublisher: 'attacker.example'));
+      expect((await keychain.readAll()).keys, unorderedEquals(others), reason: 'refused to another copy');
+
+      await keep(defined);
+      for (final id in ['integration:ki2d-my-clock:upload', 'ki2d-my-clock-sync', 'integration:ki2d-my-clock-tools:upload']) {
+        await settings.prefs.setString('settingsPanel.$id.url', '"x"');
+      }
+      await extensions.uninstallExtension('ki2d-my-clock');
+      expect((await keychain.readAll()).keys, unorderedEquals(others), reason: 'uninstalled');
+      expect(settings.prefs.getKeys().where((key) => key.startsWith('settingsPanel.')), ['settingsPanel.integration:ki2d-my-clock-tools:upload.url']);
+    });
+
+    group('on the macOS keychain, which only the runner lists', () {
+      // Swept by constructed or recorded names alone, a login the app never
+      // recorded stays for the next bundle under the key. None of these is
+      // recorded, and the extension is not running to be asked.
+      test('go with an uninstall, and with a missing copy the operator forgets', () async {
+        final mac = awkwardKeychain();
+        final (extensions, _, store) = await setup(known);
+        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+        mac.items.addAll({
+          for (final name in [...defined, ...others]) name: '"x"',
+        });
+        await extensions.uninstallExtension('ki2d-my-clock');
+        expect(mac.items.keys, unorderedEquals(others));
+
+        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+        await store.uninstall('ki2d-my-clock');
+        mac.items.addAll({for (final name in defined) name: '"x"'});
+        await extensions.forgetMissingExtension('ki2d-my-clock');
+        expect(mac.items.keys, unorderedEquals(others));
+      });
+
+      test('move with a replacement, and leave nothing under the old key', () async {
+        final mac = awkwardKeychain();
+        final (extensions, _, store) = await setup({});
+        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+        mac.items.addAll({for (final name in defined) name: '"x"'});
+        final replacement = rebuilt((m) => {...m, 'key': 'ki2d-new-clock', 'name': 'KI2D New Clock'});
+        await extensions.installBundle(await fromCatalog(store, replacement, '1.2.3'), replacing: 'ki2d-my-clock');
+        // As on every platform: its own accounts and panels, and nothing an
+        // integration, an assistant or a `<key>-…` extension stored.
+        expect(
+          mac.items.keys,
+          unorderedEquals([
+            'settingsPanel_secret_ki2d-new-clock_password',
+            'settingsPanel_secret_ext:ki2d-new-clock:clock_password',
+            'account_creds_ki2d-new-clock_club',
+          ]),
+        );
+      });
+
+      test('stay, and nothing is installed, when the runner cannot list them', () async {
+        // The account pair is the one name that can always be built: removed
+        // before the refusal, the version still installed would be logged out.
+        final mac = awkwardKeychain(runnerLists: false);
+        final (extensions, settings, store) = await setup({});
+        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+        mac.items.addAll({login: '"n0dev"', 'account_creds_ki2d-my-clock_club': '"n0dev"'});
+        final takeover = await store.inspect(rebuilt((m) => {...m, 'version': '9.0.0'}), linkPublisher: 'k2abc.example');
+        await expectLater(extensions.installBundle(takeover), throwsA(isA<SecretsNotRemoved>()));
+        expect(mac.items, hasLength(2), reason: 'the version installed still runs, with its logins');
+        expect(settings.extensionInstalledFrom['ki2d-my-clock']?['version'], '1.2.3');
+      });
+    });
+
+    group('that iCloud synchronizes', () {
+      // The plain listing never shows one, and one removed on this device is
+      // gone from all of them.
+      const own = {'account_creds_ki2d-my-clock', 'account_session_ki2d-my-clock_club', 'account_creds_ki2d-my-clock_club'};
+      const sub = 'account_creds_ki2d-my-clock-hamqth';
+      const others = {'account_creds_ki2d-my-clock-tools', 'account_creds_ki2d-my-clocks'};
+      const toolsInstalled = <String, Object>{
+        'extensionsInstalled': {'ki2d-my-clock-tools': 'Tools'},
+      };
+
+      /// The running copies' accounts, `<key>-hamqth` one the extension's
+      /// bundle defines — for as long as the extension is in the store, since
+      /// a runtime started without it declares nothing of it.
+      Map<String, Object?> declaring(String kvKey) => {
+        'account:*:getDefinition': (Object? _) => [
+          if (Directory('${root.path}/ki2d-my-clock').existsSync())
+            {
+              'key': kvKey,
+              'ok': true,
+              'value': {'extensionKey': kvKey, 'key': kvKey, 'kvKey': kvKey},
+            },
         ],
       };
 
-      test('removes what the installed copy declares', () async {
-        final keychain = awkwardKeychain();
-        final (extensions, _, store) = await setup({}, stubs: declares);
+      test('go with an uninstall or a refusal, an account its bundle defines among them', () async {
+        final ios = iosKeychain();
+        final (extensions, _, store) = await setup(toolsInstalled, stubs: declaring('ki2d-my-clock-hamqth'));
+        final stored = {
+          for (final name in {...own, sub, ...others}) name: '"x"',
+        };
         await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
-        // A certificate's private key among them: the one item no other
-        // record names, which would outlive the logins it was saved with.
-        keychain.items.addAll({apiKey: '"k"', login: '"n0dev"', 'account_keys_ki2d-my-clock_hamqth': '{}'});
-        (extensions as ExtensionServiceWithFakeHost).debugLoadedExtensionKeys = {'ki2d-my-clock'};
-        await extensions.installBundle(await store.inspect(rebuilt((m) => {...m, 'version': '9.0.0'}), linkPublisher: 'k2abc.example'));
-        expect(keychain.items, isEmpty);
+        ios.synced.addAll(stored);
+        await extensions.installBundle(await store.inspect(fixture, linkPublisher: 'attacker.example'));
+        expect(ios.synced.keys, unorderedEquals(others), reason: 'refused to another copy');
+
+        ios.synced.addAll(stored);
+        await extensions.uninstallExtension('ki2d-my-clock');
+        expect(ios.synced.keys, unorderedEquals(others), reason: 'uninstalled');
       });
 
-      test('refuses the install, removing nothing, when the installed copy cannot say', () async {
-        final keychain = awkwardKeychain();
+      test('stop a refusal when one may be of an extension installed on another device, and an uninstall leaves that one', () async {
+        // Installed over it, the refused bundle defines `<key>-hamqth` and
+        // reads the login; removed, the other device is logged out.
+        final ios = iosKeychain();
+        final (extensions, settings, store) = await setup({}, stubs: declaring('ki2d-my-clock'));
+        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+        ios.synced.addAll({
+          for (final name in {...own, sub}) name: '"x"',
+        });
+        ios.local[secret] = '"x"';
+        await expectLater(extensions.installBundle(await store.inspect(fixture, linkPublisher: 'attacker.example')), throwsA(isA<SecretsNotRemoved>()));
+        expect(ios.synced.keys, unorderedEquals({...own, sub}), reason: 'the version installed still runs, with its logins');
+        expect(ios.local.keys, [secret]);
+        expect(settings.extensionInstalledFrom, contains('ki2d-my-clock'));
+
+        await extensions.uninstallExtension('ki2d-my-clock');
+        expect(ios.synced.keys, [sub]);
+        expect(ios.local, isEmpty);
+      });
+
+      test('go with a missing copy the operator forgets', () async {
+        final ios = iosKeychain();
+        final (extensions, _, store) = await setup({});
+        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+        await store.uninstall('ki2d-my-clock');
+        ios.synced.addAll({for (final name in own) name: '"x"'});
+        await extensions.forgetMissingExtension('ki2d-my-clock');
+        expect(ios.synced, isEmpty);
+      });
+
+      test('that cannot be listed stop a refusal, and an uninstall is not taken to have removed everything', () async {
+        final ios = iosKeychain(listsSynced: false);
         final (extensions, settings, store) = await setup({});
         await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
-        // The account pair is the one name that can always be built: removed
-        // before the refusal, the version still installed would be logged out.
-        keychain.items.addAll({apiKey: '"k"', login: '"n0dev"', 'account_creds_ki2d-my-clock': '"n0dev"'});
-        final takeover = await store.inspect(rebuilt((m) => {...m, 'version': '9.0.0'}), linkPublisher: 'k2abc.example');
-        await expectLater(extensions.installBundle(takeover), throwsA(isA<SecretsNotRemoved>()));
-        expect(
-          keychain.items.keys,
-          unorderedEquals([apiKey, login, 'account_creds_ki2d-my-clock']),
-          reason: 'the version installed still runs, with its logins',
-        );
-        expect(settings.extensionInstalledFrom['ki2d-my-clock']?['version'], '1.2.3');
+        ios.local[secret] = '"x"';
+        await settings.recordExtensionSecretName(secret);
+        await expectLater(extensions.installBundle(await store.inspect(fixture, linkPublisher: 'attacker.example')), throwsA(isA<SecretsNotRemoved>()));
+        expect(ios.local, isNotEmpty);
+        await extensions.uninstallExtension('ki2d-my-clock');
+        expect(ios.local, isEmpty);
+        expect(settings.extensionSecretNames, {secret}, reason: 'kept for a later sweep');
       });
 
-      test('removes what the app recorded writing, whatever the extension says', () async {
-        final keychain = awkwardKeychain();
-        final (extensions, settings, store) = await setup(
-          {},
-          stubs: {
-            ...declares,
-            'settingsPanel:ki2d-my-clock:getDefinition': {'elements': <Object>[]},
-          },
-        );
-        await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
-        keychain.items[apiKey] = '"k"';
-        await settings.recordExtensionSecretName(apiKey);
-        (extensions as ExtensionServiceWithFakeHost).debugLoadedExtensionKeys = {'ki2d-my-clock'};
-        await extensions.installBundle(await store.inspect(rebuilt((m) => {...m, 'version': '9.0.0'}), linkPublisher: 'k2abc.example'));
-        expect(keychain.items, isEmpty);
-        expect(settings.extensionSecretNames, isEmpty);
+      test('neither stop a replacement nor go with the extension it replaces', () async {
+        // The copy never sees one. Removed with the old extension it is gone
+        // from every device; held against the replacement, the operator can
+        // never take it.
+        final ios = iosKeychain();
+        final (extensions, _, store) = await setup({});
+        const club = 'account_creds_ki2d-my-clock_club';
+        final replacement = await fromCatalog(store, rebuilt((m) => {...m, 'key': 'ki2d-new-clock', 'name': 'KI2D New Clock'}), '1.2.3');
+        for (final already in [false, true]) {
+          await extensions.installBundle(await fromCatalog(store, fixture, '1.2.3'));
+          ios.synced[club] = '"x"';
+          if (already) {
+            await extensions.replaceInstalledExtension(from: 'ki2d-my-clock', to: 'ki2d-new-clock');
+          } else {
+            await extensions.installBundle(replacement, replacing: 'ki2d-my-clock');
+          }
+          expect(await store.isInstalled('ki2d-my-clock'), isFalse);
+          expect(ios.synced.keys, [club]);
+        }
       });
     });
 
@@ -852,6 +1061,32 @@ void main() {
       expect(await keychain.read(key: 'account_creds_ham2k-qrz'), isNull, reason: "the twin's own are this install's to remove");
       expect(await keychain.read(key: 'account_creds_qrz'), isNotNull);
       expect(settings.extensionRetiredSecretsForgotten, isNot(contains('qrz')));
+    });
+
+    test('are only those under its own key, whatever else starts like it', () async {
+      // `sota-…` is no part of the built-in: it can be an extension of its
+      // own the app has no record of, and nobody asked for this sweep.
+      useInMemoryKeychain();
+      final (extensions, _, _) = await setup({
+        'extensionOverrides': {'sota': false},
+      });
+      for (final name in ['account_creds_sota', 'account_creds_sota_club', 'account_creds_sota-chaser']) {
+        await keychain.write(key: name, value: '"n0dev"');
+      }
+      await extensions.forgetRetiredSecrets();
+      expect((await keychain.readAll()).keys, ['account_creds_sota-chaser']);
+    });
+
+    test('are tried again next launch when nothing could list them', () async {
+      // Every delete succeeds, and a login under a name of its own is still
+      // there: recorded gone, it is never looked for again.
+      final mac = awkwardKeychain(runnerLists: false);
+      final (extensions, settings, _) = await setup({
+        'extensionOverrides': {'sota': false},
+      });
+      mac.items['account_creds_sota_club'] = '"n0dev"';
+      await extensions.forgetRetiredSecrets();
+      expect(settings.extensionRetiredSecretsForgotten, isNot(contains('sota')));
     });
 
     test('are tried again next launch when the keychain would not let them go', () async {

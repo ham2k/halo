@@ -153,7 +153,8 @@ key is recorded once its items are known to be gone
 (`extensionRetiredSecretsForgotten`), and tried again next launch
 otherwise; nothing writes a retired key again. An uninstall of a twin
 removes its built-in's too, whatever the record says, so a later install of
-it carries nothing back. Their plain settings stay. On macOS, neither the
+it carries nothing back. Neither takes a `<built-in>-…` name, which can be an
+extension's of its own. Their plain settings stay. On macOS, neither the
 catch-up nor an uninstall removes a built-in's items while the keychain
 move is pending (`MacKeychainMove`):
 the items are then under the name every edition shares, where a built-in's
@@ -218,22 +219,29 @@ folder is its tag, a new one every version, so there it is the repository;
 a link on the catalog's own host is Ham2K. When they differ, the consent screen is
 shown even for *Update all*, and after it the operator is asked, naming both
 sources, whether the update may use the installed copy's keychain items
-(account credentials and settings-panel secrets). Allowed, they stay;
+(account credentials and its forms' secrets). Allowed, they stay;
 otherwise they are removed before the new code is written; dismissed, the
-install stops. Plain settings and the switch stay either way. Where the
-keychain cannot be listed (the macOS file keychain), the names come from
-the installed copy, which is still running and is asked what its settings
-panels and accounts declare, and from the record of every settings-panel
-secret the app has written (`extensionSecretNames`); when the copy cannot
-be asked, or a removal fails, nothing is installed and the operator is told
-so. An uninstall there has no running copy to ask, and removes only the
-account pair and the secrets the record names: settings-panel secrets saved
-before the record existed are left behind on macOS, a limit accepted rather
-than worked around. A copy the store has lost but the operator still has installed is
-compared by its record. A fresh install is compared with nothing: what a
-removal kept for the key is the operator's to have back. An install from
-before the link host was recorded reads as a file, so its next update from
-a link asks once.
+install stops. Plain settings and the switch stay either way. When the
+keychain will not list what it holds, or a removal fails, nothing is
+installed and the operator is told so. The macOS file keychain refuses the
+plugin a listing, and there the runner lists the items' names
+(`macKeychainNames`). A copy the store has lost but the operator still has
+installed is compared by its record. A fresh install is compared with
+nothing: what a removal kept for the key is the operator's to have back.
+That covers what this device cannot tell from it, so a login left by a
+keychain that was locked, by an extension uninstalled on another device, or
+because it may be another extension's (below) is there for whichever bundle
+is next installed under the key. An install from before the link host was
+recorded reads as a file, so its next update from a link asks once.
+
+**A login iCloud synchronizes** (an account declaring `synchronizable`) is
+in no plain listing on iOS, so those are listed on their own, and one
+removed is gone from every device. An extension key holds no `_`, so one
+stored under `<key>` or `<key>_…` can only be that extension's: an uninstall
+removes it, and so does a refusal. One under a `<key>-…` goes with them when
+the running copy declares that account. Otherwise it may be the login of an
+extension installed on another device alone: an uninstall leaves it, and an
+update refused the saved logins is not installed while it is there.
 
 Screenshots are loaded only from the catalog's own host; a listing naming
 any other is shown without them.
@@ -349,8 +357,22 @@ key that is the old key or the old key and `_…` is renamed, since a `-…` one
 could as well be another extension's), then uninstalls the old one in the
 same restart. When the new key is already installed, the row offers to
 remove the old one instead, carrying the same things across without the
-install. An uninstall forgets the docked panels' values and secrets along
-with everything else the extension stored.
+install. What an integration's or an assistant's form holds, and what the
+old extension's own `<key>-…` extensions stored, is carried nowhere and goes
+with it. One of its own logins that is not under the new key stops the
+replacement instead; one iCloud synchronizes under `<old>_…` is not looked
+for and stays where it is.
+
+An uninstall forgets everything the extension stored, its forms' values and
+secrets (settings panels, docked panels, integrations, assistants) and its
+accounts among it, and the same for every extension its bundle defined
+under its key. What is stored under `<key>-…` is the bundle's by the rule
+its grants follow (`CapabilityGrant.ownerOf`): the longest key the app knows
+that it continues. The keys known here include the extensions that are not
+in the store with their state kept (`keptExtensionKeys`): a missing one, a
+pre-loaded one taken out switched off, a retired built-in and its twin. No
+loaded bundle may define an extension under any of these keys, so what an
+uninstall leaves as another extension's is handed to nobody else.
 
 ## What is checked at install
 

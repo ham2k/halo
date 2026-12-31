@@ -503,9 +503,9 @@ class ErrorPolicy {
       reason:
           'the keychain refused to list its items (errSecParam, -50). macOS answers that for '
           'a readAll against the FILE keychain this app has to use, so it is a property of the '
-          'platform rather than a fault: the two callers that ask — copying an extension\'s '
-          'secrets to its new key, and removing them on uninstall — fall back to the account '
-          'names they can construct without a listing, and carry on. Logged rather than uploaded '
+          'platform rather than a fault: the callers that ask — copying an extension\'s '
+          'secrets to its new key, and removing them on uninstall — take the names from the '
+          'runner instead (macKeychainNames), and carry on. Logged rather than uploaded '
           'because it fires once per extension per migration and says the same thing every time, '
           'and the thing it says is already known',
       disposition: ErrorDisposition.logOnly,

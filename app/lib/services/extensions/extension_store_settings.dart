@@ -33,6 +33,23 @@ String? renamedExtensionPanelId(String id, {required String from, required Strin
 /// Whether [id] is a panel id of [key]'s, by the same rule.
 bool isExtensionPanelIdOf(String id, String key) => id.startsWith('ext:$key:') || id.startsWith('ext:${key}_');
 
+/// The extension key the form [id] is stored under: a settings panel's id is
+/// that key or the key and `_…`; a docked panel's, an integration's and an
+/// assistant's name it after their kind (PanelService.extensionPanelId,
+/// WatcherDefinition.id). An extension key holds no `_`, `:` or `.`, so the
+/// first of them ends it. The key a bundle gives an extension it defines is
+/// held to less, and a `:` in a settings panel's id is part of one.
+///
+/// It can be the key of an extension a bundle defines under its own
+/// (`pota-all-parks`). Whose it is takes the installed keys to say
+/// (`CapabilityGrant.ownerOf`): `pota-tools` may be a bundle of its own.
+String? extensionKeyOfForm(String id) {
+  final match = _formId.firstMatch(id);
+  return match?.group(1) ?? match?.group(2);
+}
+
+final _formId = RegExp(r'^(?:(?:ext|integration|assistant):([^_:.]+)|([^_.]+))');
+
 mixin ExtensionStoreSettings on ChangeNotifier {
   SharedPreferences get prefs;
 
@@ -219,9 +236,9 @@ mixin ExtensionStoreSettings on ChangeNotifier {
   };
 
   /// The name of every settings-panel secret the app has written to the
-  /// keychain. A keychain that cannot be listed (the macOS file keychain)
-  /// says nothing of what is in it, and this is how removing an extension's
-  /// secrets finds the ones its panels hold (`forgetExtensionKeychainItems`).
+  /// keychain. One that will not list says nothing of what is in it, and this
+  /// is how removing an extension's secrets still finds the ones its panels
+  /// hold (`forgetExtensionKeychainItems`).
   static const _extensionSecretNamesKey = 'extensionSecretNames';
 
   Set<String> get extensionSecretNames => {...?prefs.getStringList(_extensionSecretNamesKey)};
@@ -273,6 +290,20 @@ mixin ExtensionStoreSettings on ChangeNotifier {
   /// [extensionInstalledFrom]'s answer; a key with no record there came from
   /// a file.
   static const _extensionsInstalledKey = 'extensionsInstalled';
+
+  /// The keys of [extensionsInstalled] for a runtime start that beats the
+  /// settings, read as `forceDisabledBeforeStart` reads its list. Never
+  /// throws: a start that cannot read them still starts, on what it could.
+  static Future<Set<String>> installedKeysBeforeSettings() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_extensionsInstalledKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      return decoded is Map<String, dynamic> ? decoded.keys.toSet() : const {};
+    } catch (e) {
+      debugPrint('[extensions] what the operator installed is unreadable: $e');
+      return const {};
+    }
+  }
 
   Map<String, String> get extensionsInstalled => {
     for (final e in jsonMapPref(_extensionsInstalledKey).entries)

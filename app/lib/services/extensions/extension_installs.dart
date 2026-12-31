@@ -74,7 +74,7 @@ mixin _ExtensionInstalls {
   FyiService? get fyi;
   DraftSuggestionsService get draftSuggestions;
   ExtensionThemeLayers get themeLayers;
-  bool Function(String ns) _ownedBy(String bundle);
+  bool Function(String ns) _ownedBy(String bundle, {Iterable<String> among});
   void _dropHeldFor(Iterable<String> keys);
   CatalogService? get catalog;
   ValueNotifier<int> get runtimeGeneration;
@@ -89,6 +89,7 @@ mixin _ExtensionInstalls {
   AccountKeyStore get accountKeys;
   Future<bool> _deleteAccountItem(String key, ({MacOsOptions mOptions, IOSOptions iOptions}) o);
   Future<void> copyExtensionSecrets({required String from, required String to});
+  Future<List<Map<String, dynamic>>?> getAccounts();
 
   /// One extension's JS, from wherever that extension came from.
   Future<String> _sourceFor(ExtensionInfo info) async {
@@ -175,7 +176,7 @@ mixin _ExtensionInstalls {
   Future<void> forgetMissingExtension(String key) async {
     await _forgetSettings(key);
     await _leaveShippedSwitchedOff(key);
-    await _forgetSecrets(key);
+    await _forgetSecrets(key, synchronized: (await _synchronizedItemsOf(key))?.own);
   }
 
   /// Installs the `.h2kext` bundles the app ships, and answers whether
@@ -217,13 +218,14 @@ mixin _ExtensionInstalls {
     final fresh = !await store.isInstalled(bundle.key);
     // Gone before the new code is written, so it never runs with them — and
     // nothing is written while one may be left: the operator refused it
-    // them, and only the old copy can say what they are where the keychain
-    // will not list.
+    // them.
     if (!bundle.keepsSecrets && await replacedSource(bundle) != null) {
-      final declared = await _declaredSecretNames(bundle.key);
-      // Refused before anything is removed when nothing can say what there is.
-      if (declared == null && !await keychainLists(_secureStorage)) throw SecretsNotRemoved(bundle.name);
-      if (!await _forgetKeychainItems(bundle.key, declared: declared, declaredIsEverything: declared != null)) throw SecretsNotRemoved(bundle.name);
+      // Refused before anything is removed when nothing can say what there
+      // is, or when a login is there that is not known to be the old copy's.
+      final synchronized = await _synchronizedItemsOf(bundle.key);
+      final listed = await storedItemNames(_secureStorage, context: 'extension-install:secrets') != null;
+      if (synchronized == null || synchronized.unplaced.isNotEmpty || !listed) throw SecretsNotRemoved(bundle.name);
+      if (!await _forgetKeychainItems(bundle.key, synchronized: synchronized.own)) throw SecretsNotRemoved(bundle.name);
     }
     // Only on a FRESH install of catalog bytes: an update has its own state
     // already, and a file install of a `ham2k-` key never reaches here.
@@ -245,6 +247,7 @@ mixin _ExtensionInstalls {
     }
     // Before the write, so the replaced extension still runs as it was.
     if (replacing != null && !await _secretsCopied(from: replacing, to: bundle.key)) throw SecretsNotCarried(bundle.name);
+    final replacedLogins = replacing == null ? null : await _synchronizedItemsOf(replacing, replaced: true);
     await store.install(bundle);
     // `fresh` drops a stale on/off choice; one just carried is not stale.
     await _recordInstall(bundle, fresh: fresh && !carried);
@@ -267,7 +270,7 @@ mixin _ExtensionInstalls {
     // generation is up, and the restart's own sweep deciding which
     // extensions return against nothing at all.
     await _reloadBeforeRestart();
-    if (replacing != null) await _forgetUninstalled(replacing);
+    if (replacing != null) await _forgetUninstalled(replacing, synchronized: replacedLogins?.own);
     // [fresh]: a restart already in flight (a toggle's, another install's)
     // began before this bundle was written, and would load without it.
     await restartRuntime(fresh: true);
@@ -295,7 +298,7 @@ mixin _ExtensionInstalls {
     await _carryReplaced(from: from, to: to);
     if (!await _secretsCopied(from: from, to: to)) throw SecretsNotCarried(extensionInfo(to)?.name ?? to);
     await settings?.moveExtensionPanels(from: from, to: to);
-    await uninstallExtension(from);
+    await _uninstall(from, replaced: true);
   }
 
   /// [reloadAvailableExtensions] ahead of a restart that must happen whatever
@@ -364,8 +367,13 @@ mixin _ExtensionInstalls {
   /// Except a bundle the app ships, whose switch is left off
   /// ([_leaveShippedSwitchedOff]). A catalog reinstall still lands on
   /// ([installBundle]).
-  Future<void> uninstallExtension(String key) async {
-    await _requireInstalledStore().uninstall(key);
+  Future<void> uninstallExtension(String key) => _uninstall(key);
+
+  Future<void> _uninstall(String key, {bool replaced = false}) async {
+    final store = _requireInstalledStore();
+    // While the copy still runs, which is what says which are its own.
+    final synchronized = await _synchronizedItemsOf(key, replaced: replaced);
+    await store.uninstall(key);
     final currentSettings = settings;
     // At once: recorded as installed and gone from the store, it is missing,
     // and a catch-up a restart starts meanwhile puts it back.
@@ -375,30 +383,44 @@ mixin _ExtensionInstalls {
     // with no override reads as on — its switch flipping on for as long as
     // the keychain takes to clear.
     await _reloadBeforeRestart();
-    await _forgetUninstalled(key);
+    await _forgetUninstalled(key, synchronized: synchronized?.own);
     await restartRuntime(fresh: true);
   }
 
+  /// Whether an extension key something is stored under is [key]'s to remove
+  /// ([_ownedBy]): its own, or one its bundle defined under it. Asked among
+  /// the extensions that are not here with their state kept too
+  /// ([keptExtensionKeys]): without them, removing `w7abc-log` takes the
+  /// logins of a `w7abc-log-tools` the store lost. No loaded bundle may define
+  /// under one of those either (`reservedKeys`), or it is handed what this
+  /// leaves.
+  bool Function(String extensionKey) _ownsStored(String key) {
+    final settings = this.settings;
+    return _ownedBy(
+      key,
+      among: settings == null ? const {} : keptExtensionKeys(settings: settings, available: availableExtensions),
+    );
+  }
+
   /// [SettingsService.forgetExtension] for [key], and for every extension its
-  /// bundle defined under it: each kept a settings group of its own, and the
+  /// bundle defined under it: each kept settings of its own, and the
   /// bundle's key is the only handle left on them once it is gone.
   Future<void> _forgetSettings(String key) async {
     final settings = this.settings;
     if (settings == null) return;
-    final owns = _ownedBy(key);
-    const prefix = 'extension_';
-    for (final group in settings.extensionSettingsGroups().keys.toList()) {
-      final defined = group.substring(prefix.length);
+    final owns = _ownsStored(key);
+    for (final defined in settings.storedExtensionKeys()) {
       if (defined != key && owns(defined)) await settings.forgetExtension(defined);
     }
     await settings.forgetExtension(key);
   }
 
   /// Everything an uninstalled [key] stored, once the list no longer has it.
-  Future<void> _forgetUninstalled(String key) async {
+  /// [synchronized] as [_forgetKeychainItems] takes it.
+  Future<void> _forgetUninstalled(String key, {required Set<String>? synchronized}) async {
     await _forgetSettings(key);
     await _leaveShippedSwitchedOff(key);
-    await _forgetSecrets(key);
+    await _forgetSecrets(key, synchronized: synchronized);
     statusBar?.clearNamespace(key, owns: _ownedBy(key));
     fyi?.clearExtension(key, owns: _ownedBy(key));
     draftSuggestions.clearExtension(key, owns: _ownedBy(key));
@@ -413,35 +435,73 @@ mixin _ExtensionInstalls {
   /// to its sweep after the move, on its conditions: a twin still to be
   /// fetched keeps them, and the adoption that fetches it carries them back,
   /// as a reinstall does before the move.
-  Future<void> _forgetSecrets(String key) async {
-    await _forgetKeychainItems(key);
+  Future<void> _forgetSecrets(String key, {required Set<String>? synchronized}) async {
+    await _forgetKeychainItems(key, synchronized: synchronized);
     if (MacKeychainMove.pending) return;
     if (predecessorBuiltInKey(key) case final builtIn?) {
-      if (await _forgetKeychainItems(builtIn)) await _recordRetiredSecretsForgotten({builtIn});
+      if (await _forgetRetiredItems(builtIn)) await _recordRetiredSecretsForgotten({builtIn});
     }
   }
 
+  /// [_forgetKeychainItems] for a retired built-in, under its own key alone:
+  /// nobody asks for this sweep, and a `<builtIn>-…` name can as well be that
+  /// of an extension of its own.
+  Future<bool> _forgetRetiredItems(String builtIn) => _forgetKeychainItems(builtIn, synchronized: const {}, owns: (extensionKey) => extensionKey == builtIn);
+
   /// [forgetExtensionKeychainItems] for [key], with the secret names the app
-  /// recorded writing and any [declared] by the extension itself; answers
-  /// whether every item is known to be gone.
-  Future<bool> _forgetKeychainItems(String key, {Set<String>? declared, bool declaredIsEverything = true}) async {
+  /// recorded writing and the [synchronized] logins the caller found to be
+  /// [key]'s, null when the keychain would not list them; answers whether
+  /// every item is known to be gone.
+  Future<bool> _forgetKeychainItems(String key, {required Set<String>? synchronized, bool Function(String extensionKey)? owns}) async {
+    final claims = owns ?? _ownsStored(key);
     final complete = await forgetExtensionKeychainItems(
       _secureStorage,
       key,
+      owns: claims,
       deleteOne: (name) async => _deleteAccountItem(name, await _accountItemOptions(name)),
-      named: {...?declared, ...?settings?.extensionSecretNames},
-      namedIsEverything: declaredIsEverything,
+      named: {...?synchronized, ...?settings?.extensionSecretNames},
     );
     try {
-      await accountKeys.forgetExtension(key);
+      await accountKeys.forgetExtension((kvKey) => claims(kvKey.split('_').first));
     } catch (e, stack) {
       // A private key outliving the extension that owned it is the thing
       // this exists to prevent, so a failure here is one worth knowing about.
       ErrorReportingService.report(e, stack, context: 'extension-uninstall:keys');
       return false;
     }
-    if (complete) await settings?.forgetExtensionSecretNames((name) => isExtensionKeychainItemOf(name, key));
-    return complete;
+    if (!complete || synchronized == null) return false;
+    await settings?.forgetExtensionSecretNames((name) => isExtensionKeychainItemOf(name, claims));
+    return true;
+  }
+
+  /// The logins iCloud synchronizes under [key], which no plain listing
+  /// includes: the ones that are its [own] to remove, and the [unplaced] ones,
+  /// which may not be. Null when the keychain will not list them.
+  ///
+  /// Removed here, one is gone from every device. An extension key holds no
+  /// `_`, so one under `<key>` or `<key>_…` can only be [key]'s. One under a
+  /// `<key>-…` is when the running copy declares that account: otherwise it
+  /// can be the login of an extension installed on another device alone,
+  /// whose key continues this one's.
+  ///
+  /// [replaced] leaves the ones under [key] itself where they are: the copy
+  /// under the new key never sees them ([copyExtensionKeychainItems]), so
+  /// they would be lost to an operator who only took a new name for the same
+  /// extension.
+  Future<({Set<String> own, Set<String> unplaced})?> _synchronizedItemsOf(String key, {bool replaced = false}) async {
+    final names = await synchronizedItemNames(_secureStorage, context: 'extension-uninstall:secrets');
+    if (names == null) return null;
+    final owns = _ownsStored(key);
+    final claimed = names.where((name) => isExtensionKeychainItemOf(name, owns)).toSet();
+    final own = claimed.where((name) => isExtensionKeychainItemOf(name, (extensionKey) => extensionKey == key)).toSet();
+    if (own.length < claimed.length) {
+      for (final account in await getAccounts() ?? const <Map<String, dynamic>>[]) {
+        own.addAll(claimed.intersection({'account_creds_${account['kvKey']}', 'account_session_${account['kvKey']}'}));
+      }
+    }
+    final unplaced = claimed.difference(own);
+    if (replaced) own.removeWhere((name) => isExtensionKeychainItemOf(name, (extensionKey) => extensionKey == key));
+    return (own: own, unplaced: unplaced);
   }
 
   Future<String?> _readAccountItem(String name) async {
@@ -485,7 +545,7 @@ mixin _ExtensionInstalls {
       final twin = twinOf(builtIn);
       if (forgotten.contains(builtIn) || wanted.contains(twin)) continue;
       if (installed.contains(twin) && !await _secretsCopied(from: builtIn, to: twin)) continue;
-      if (await _forgetKeychainItems(builtIn)) done.add(builtIn);
+      if (await _forgetRetiredItems(builtIn)) done.add(builtIn);
     }
     if (done.isNotEmpty) await _recordRetiredSecretsForgotten(done);
   }
@@ -525,49 +585,6 @@ mixin _ExtensionInstalls {
       linkPublisher: currentSettings.extensionLinkPublishers[bundle.key],
     );
     return installed == bundle.source ? null : installed;
-  }
-
-  /// The keychain items [key]'s running copy declares: its settings panels'
-  /// secret fields and its accounts. Null when it cannot be asked — not
-  /// loaded, or a call failed — which on a keychain that cannot be listed
-  /// leaves nothing to say what it holds.
-  Future<Set<String>?> _declaredSecretNames(String key) async {
-    final host = this.host;
-    if (host == null || !_loadedExtensionKeys.contains(key)) return null;
-    bool owns(Object? hookKey) => hookKey is String && (hookKey == key || hookKey.startsWith('${key}_'));
-    try {
-      final names = <String>{};
-      for (final entry in await host.invokeAll(Hooks.settingsPanelGetPanels, timeout: const Duration(seconds: 2))) {
-        if (!owns(entry['key'])) continue;
-        if (entry['ok'] != true) return null;
-        final panels = entry['value'] is List ? entry['value'] as List : [entry['value']];
-        for (final panel in panels.whereType<Map<Object?, Object?>>()) {
-          final panelKey = panel['panelKey'];
-          if (panelKey is! String) continue;
-          final definition = await host.invoke(
-            Hooks.settingsPanelGetDefinition,
-            key: entry['key'] as String,
-            args: {'panelKey': panelKey},
-            timeout: const Duration(seconds: 5),
-          );
-          if (definition is! Map) return null;
-          for (final element in (definition['elements'] as List? ?? const []).whereType<Map<Object?, Object?>>()) {
-            if (element['type'] == 'field' && element['fieldType'] == 'secret' && element['key'] is String) {
-              names.add('settingsPanel_secret_${panelKey}_${element['key']}');
-            }
-          }
-        }
-      }
-      for (final entry in await host.invokeAll(Hooks.accountGetDefinition, timeout: const Duration(seconds: 2))) {
-        if (!owns(entry['key'])) continue;
-        if (entry['ok'] != true) return null;
-        if (entry['value'] case {'kvKey': final String kvKey}) names.addAll(['account_creds_$kvKey', 'account_session_$kvKey', 'account_keys_$kvKey']);
-      }
-      return names;
-    } catch (e, stack) {
-      ErrorReportingService.report(e, stack, context: 'extension-install:declared-secrets');
-      return null;
-    }
   }
 
   /// Records [key] switched off when it is a bundle the app pre-loads or a

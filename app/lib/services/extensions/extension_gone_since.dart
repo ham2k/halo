@@ -36,6 +36,17 @@ Set<String> presentExtensionKeys({required SettingsService settings, required Li
   ...settings.extensionsInstalled.keys,
 };
 
+/// The extensions whose settings and logins the app may be keeping as their
+/// own: the ones that are here, and the ones that leave the store with their
+/// state kept — a bundle the app has pre-loaded, a retired built-in and its
+/// twin.
+Set<String> keptExtensionKeys({required SettingsService settings, required List<ExtensionInfo> available}) => {
+  ...presentExtensionKeys(settings: settings, available: available),
+  ...kRetiredBuiltIns.keys,
+  for (final builtIn in kRetiredBuiltIns.keys) twinOf(builtIn),
+  ...settings.extensionPreloaded.keys,
+};
+
 /// Stamps each extension in [owners] (the extensions data files were
 /// downloaded for) that is not present, keeping an earlier stamp; clears the
 /// stamp of one that is present again; and drops stamps that name nothing
@@ -97,12 +108,7 @@ Future<Map<String, int>> updateExtensionGoneSince({
 /// finishes (e.g. ONBOARD_AS picks written while the index is loading).
 Future<void> pruneForgottenExtensionChoices({required SettingsService settings, required List<ExtensionInfo> available}) async {
   if (available.isEmpty) return;
-  final known = {
-    ...presentExtensionKeys(settings: settings, available: available),
-    ...kRetiredBuiltIns.keys,
-    for (final builtIn in kRetiredBuiltIns.keys) twinOf(builtIn),
-    ...settings.extensionPreloaded.keys,
-  };
+  final known = keptExtensionKeys(settings: settings, available: available);
   final overrides = settings.extensionOverrides;
   final pruned = {
     for (final entry in overrides.entries)

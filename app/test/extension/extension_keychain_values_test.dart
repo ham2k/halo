@@ -186,8 +186,9 @@ void main() {
       await store().write('keeper', 'token', 'a');
       await store().write('keeper-two', 'token', 'b');
       expect(await store().read('keeper'), {'token': 'a'});
-      expect(isExtensionKeychainItemOf('extensionKeychain_keeper-two_token', 'keeper'), isFalse);
-      expect(isExtensionKeychainItemOf('extensionKeychain_keeper_token', 'keeper'), isTrue, reason: 'an uninstall finds it');
+      bool ofKeeper(String name) => isExtensionKeychainItemOf(name, (extensionKey) => extensionKey == 'keeper');
+      expect(ofKeeper('extensionKeychain_keeper-two_token'), isFalse);
+      expect(ofKeeper('extensionKeychain_keeper_token'), isTrue, reason: 'an uninstall finds it');
     });
 
     test('removing a value forgets its name, so a later run does not ask the keychain for it', () async {

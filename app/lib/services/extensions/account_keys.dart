@@ -72,8 +72,9 @@ abstract class AccountKeyStore {
   /// view in synchronized credentials reaches devices its key never does.
   Future<bool> holds(String kvKey, String field);
 
-  /// Every key of every account extension [key] owns, gone: its uninstall.
-  Future<void> forgetExtension(String key);
+  /// Every key of every account [owns] claims by its `kvKey`, gone: an
+  /// extension's uninstall.
+  Future<void> forgetExtension(bool Function(String kvKey) owns);
 
   /// [from]'s accounts' keys copied onto [to]'s, as the keychain items are
   /// when an extension changes its key; an account [to] already holds keys

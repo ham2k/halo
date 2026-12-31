@@ -66,6 +66,11 @@ MacOsOptions _macOptions(String service, {bool allowDialog = true}) =>
 /// approval fails (errSecInteractionNotAllowed) instead of showing a dialog.
 const _authenticationUIFail = 'u_AuthUIF';
 
+/// The name of every item under [macKeychainService], which the plugin cannot
+/// list on the file keychain. Names alone: no value is read, so macOS never
+/// asks for the keychain password over it.
+Future<Set<String>> macKeychainNames() => MacKeychainMove._listKeys(macKeychainService);
+
 bool get _onMacOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
 
 /// [FlutterSecureStorage] under this edition's keychain service: on macOS

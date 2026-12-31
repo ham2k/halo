@@ -80,8 +80,8 @@ class KeychainAccountKeyStore extends AccountKeyStore {
   /// (extension_keychain.dart), which is what reaches every account of it;
   /// only the read keys held in memory are this store's.
   @override
-  Future<void> forgetExtension(String key) async {
-    for (final kvKey in _cache.keys.where((kvKey) => kvKey == key || kvKey.startsWith('${key}_')).toList()) {
+  Future<void> forgetExtension(bool Function(String kvKey) owns) async {
+    for (final kvKey in _cache.keys.where(owns).toList()) {
       _changed(kvKey);
     }
   }

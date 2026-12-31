@@ -41,6 +41,7 @@ import 'extension_ref_results.dart';
 import 'extension_catalog_migration.dart';
 import 'extension_gone_since.dart';
 import 'extension_secrets.dart';
+import 'extension_store_settings.dart' show ExtensionStoreSettings;
 import 'extension_chasing.dart';
 import 'extension_scoring.dart';
 import 'installed_extensions.dart';
@@ -617,6 +618,10 @@ class ExtensionService
       if (settingsForPrune != null) {
         await pruneForgottenExtensionChoices(settings: settingsForPrune, available: availableExtensions);
       }
+      // The boot's start can beat the settings.
+      final kept = settingsForPrune == null
+          ? await ExtensionStoreSettings.installedKeysBeforeSettings()
+          : keptExtensionKeys(settings: settingsForPrune, available: availableExtensions);
       // The manifest's declared host-call capabilities (`requiresLocation`,
       // `requiresRadio*`; see extensions/build-config.mjs).
       final loadedInfos = available.where((info) => loaded.contains(info.key)).toList();
@@ -651,9 +656,9 @@ class ExtensionService
         // networkGrantFor), and a switched-off one keeps its stored
         // credentials, so no loaded bundle may define under one of them. Nor
         // under an install the store holds back, which is in no list and
-        // keeps its credentials the same way.
+        // keeps its credentials the same way, or one the store has lost.
         reservedKeys: [
-          for (final key in knownExtensionKeys)
+          for (final key in {...knownExtensionKeys, ...kept})
             if (!loaded.contains(key)) key,
         ],
         // Handed to the boot itself, not pushed after it returns: `start`
