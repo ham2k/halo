@@ -332,9 +332,7 @@ award and the map read ([guidelines](guidelines.md#contests)).
 Return a **patch**, not a mutated QSO: it merges shallowly except `our` and
 `their`, which merge one level deep, so `{ their: { exchange: "ZN5" } }` sets
 that field and leaves the callsign alone, and `{ their: { exchange: "" } }`
-clears that one field. Any other top-level key sets its field, but a blank
-value (`null`, `""`, `[]`, `{}`) leaves it as it was: at the top level a patch
-can fill or replace a field, never empty one. `refs` in a patch merge field-wise
+clears that one field. `refs` in a patch merge field-wise
 into the QSO's ref of each type **you own**, appended when the QSO has none
 yet. A type is yours when you alone register a bare `ref:<type>` for it and
 your manifest declares that hook; it is matched by the ref **type**, which
@@ -343,6 +341,29 @@ extensions answer for belongs to neither, and a qualified claim owns nothing.
 Entries of other types are ignored, no ref is ever removed, and neither
 `uuid` nor `history`, the app's record of where the contact came from, is
 patchable. Return `null` to do nothing.
+
+A patch counts only when your manifest's `hooks` lists `activity`. What it
+may set depends on your [grants](manifest.md#capabilities):
+
+- **With `requiresDraftWrite` or `requiresLogWrite`**, any field. A top-level
+  key sets its field, but a blank value (`null`, `""`, `[]`, `{}`) leaves it as
+  it was: at the top level a patch can fill or replace a field, never empty
+  one.
+- **With neither**, `their.exchange`, `their.grid`, `their.lat`, `their.lon`,
+  `their.state`, `their.county`, `their.arrlSection`, `our.exchange` and the
+  references you own; everything else in it is ignored. And only where a
+  `ref:<type>` or `ref:<type>/<prefix>` in your `hooks` claims a reference the
+  operation or the contact carries. The install screen names the programs you
+  claim there as the ones whose contacts you may write.
+
+With neither grant, and the claimed reference on the contact but not on the
+operation, a patch fills in blank fields, on the contact and on the references
+you own, and never replaces or clears what is there. `grid`, `lat` and `lon`
+are one location: they are filled in only where all three are blank. A
+[`lookup` hook](lookups.md) can put a reference on a contact, so one there does
+not say the operator is taking part in your activity.
+
+A patch that does not count is ignored whole, and the console says so.
 
 Called on every save path (one QSO, a call list, a call stack, an edit),
 skipped entirely when the operation has no refs, so ordinary logging pays
@@ -388,7 +409,10 @@ was; a `decorateRef` that goes to the network should answer well within
 that.
 
 - **`decorateRef`** fills in the name, location and labels. Results update
-  the reference's chip asynchronously.
+  the reference's chip asynchronously. It cannot change which reference this
+  is: the app keeps the `type` it asked about, and keeps the `ref` too where
+  yours would come under a `ref:<type>/<prefix>` claim the asked one did not.
+  Respelling a code (`us-1234` as `US-1234`) is fine.
 - **`linkForRef`** says where the reference can be read about: the program's
   own page for it, or for a contest the rules it runs under. The Operation
   Setup sheet asks for one link per reference whenever the operation's

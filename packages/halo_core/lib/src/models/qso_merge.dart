@@ -131,8 +131,15 @@ Map<String, dynamic> mergeQsos(Map<String, dynamic> older, Map<String, dynamic> 
 ///
 /// The result shares no mutable structure with [partial].
 Map<String, dynamic> withImportInterpretation(Map<String, dynamic> qso, Map<String, dynamic> partial) {
-  // No extension writes history (data-model.md § A contact's history).
-  final merged = _mergeMaps({...partial}..remove(qsoHistoryKey), qso);
+  // No extension writes history (data-model.md § A contact's history), and a
+  // record is a contact: an `event` on one with no band would open a segment
+  // whose refs and station call nobody chose.
+  final merged = _mergeMaps(
+    {...partial}
+      ..remove(qsoHistoryKey)
+      ..remove('event'),
+    qso,
+  );
 
   final refs = <Map<String, dynamic>>[];
   final seen = <String>{};

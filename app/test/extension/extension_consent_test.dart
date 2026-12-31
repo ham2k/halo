@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halo_i18n/halo_i18n.dart';
 import 'package:ham2k_logger/services/extensions/bundle_storage_io.dart';
 import 'package:ham2k_logger/services/extensions/catalog_service.dart' show CatalogScreenshot;
+import 'package:ham2k_logger/services/extensions/extension_info.dart' show ExtensionInfo;
 import 'package:ham2k_logger/services/extensions/installed_extensions.dart';
 import 'package:ham2k_logger/services/extensions/manifest_levels.dart' show kLocalDomainsApiLevel;
 import 'package:ham2k_logger/views/extension_install_flow.dart';
@@ -225,6 +226,66 @@ void main() {
 
     expect(find.text(t.extensionsPanel.noCapabilities), findsNothing);
     expect(find.text(t.extensionsPanel.canChangeDraft), findsOneWidget);
+  });
+
+  // An activity's hook writes its programs' contacts as they are saved, with
+  // no grant: without this line the screen says such an extension only reads
+  // the log.
+  testWidgets('the programs whose contacts it may write are named, each once', (tester) async {
+    await show(
+      tester,
+      await inspect(
+        withManifest(
+          (m) => {
+            ...m,
+            'domains': <String>[],
+            'hooks': ['activity', 'ref:pota', 'ref:potaActivation', 'ref:qp/ny'],
+          },
+        ),
+      ),
+    );
+
+    expect(find.text(t.extensionsPanel.noCapabilities), findsNothing);
+    expect(find.text(t.extensionsPanel.canFillContacts(programs: 'POTA, QP NY')), findsOneWidget);
+  });
+
+  // "What did I let this write" has to be answerable after the install too.
+  testWidgets('the details of an installed one name them as well', (tester) async {
+    const info = ExtensionInfo(key: 'w7abc-parks', file: 'w7abc-parks.js', core: false, name: 'Parks', hooks: ['activity', 'ref:pota']);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => showExtensionDetails(context, info: info, locale: 'en'),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(t.extensionsPanel.noCapabilities), findsNothing);
+    expect(find.text(t.extensionsPanel.canFillContacts(programs: 'POTA')), findsOneWidget);
+  });
+
+  // A `ref:` claim without an `activity` hook writes nothing, and neither does
+  // an `activity` hook that claims no reference: the line over either would
+  // teach the operator to read past it.
+  testWidgets('one that can write no contact is not said to', (tester) async {
+    for (final hooks in [
+      ['ref:pota'],
+      ['activity'],
+    ]) {
+      await show(tester, await inspect(withManifest((m) => {...m, 'domains': <String>[], 'hooks': hooks})));
+      expect(find.text(t.extensionsPanel.noCapabilities), findsOneWidget, reason: '$hooks');
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+    }
   });
 
   // A layout switched under the operator is named on the status bar as it

@@ -111,6 +111,25 @@ void main() {
     );
   });
 
+  test('a decoration never says which reference it is', () async {
+    // Any extension may register a handler for any type, and the one asked is
+    // the one with the highest priority. Another type, or a code under a claim
+    // the reference was outside, makes the reference its own on an operation
+    // whose operator never chose it, and opens its contacts to its patches.
+    Future<Map<String, dynamic>> decorated(Map<String, dynamic> ref, Map<String, dynamic> answer) =>
+        (ExtensionServiceWithFakeHost(FakeExtensionHost({'ref:${ref['type']}:null:decorateRef': answer}))..debugSetAvailableExtensions(const [
+              ExtensionInfo(key: 'w7abc-lakes', file: 'w7abc-lakes.js', core: false, name: 'Lakes', hooks: ['activity', 'ref:w7abcLake', 'ref:cqww/zz']),
+            ]))
+            .decorateRef(ref);
+
+    expect(await decorated({'type': 'cqww'}, {'type': 'w7abcLake', 'name': 'Zone 5'}), {'type': 'cqww', 'name': 'Zone 5'});
+    expect((await decorated({'type': 'cqww'}, {'name': 'Zone 5'}))['type'], 'cqww');
+    expect((await decorated({'type': 'cqww', 'ref': 'CW'}, {'type': 'cqww', 'ref': 'ZZ'}))['ref'], 'CW');
+    expect((await decorated({'type': 'cqww'}, {'type': 'cqww', 'ref': 'ZZ'}))['ref'], isNull);
+    // What a handler does say: the code as its program writes it.
+    expect((await decorated({'type': 'pota', 'ref': 'us-1'}, {'type': 'pota', 'ref': 'US-1'}))['ref'], 'US-1');
+  });
+
   test('the single-reference decoration takes the same path', () async {
     final host = _host();
     final extensions = ExtensionServiceWithFakeHost(host);

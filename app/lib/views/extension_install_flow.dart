@@ -641,6 +641,7 @@ class _ConsentDialog extends StatelessWidget {
             if (bundle.allowUserAgentOverride) _Capability(icon: MdiIcons.cardAccountDetailsOutline, label: t.canSetUserAgent),
             if (bundle.requiresSettingsWrite) _Capability(icon: MdiIcons.cogOutline, label: t.canChangeSettings),
             if (bundle.requiresDraftWrite) _Capability(icon: MdiIcons.pencilOutline, label: t.canChangeDraft),
+            if (bundle.contactClaims.isNotEmpty) _Capability(icon: MdiIcons.noteEditOutline, label: _contactClaimsLabel(bundle.contactClaims)),
             if (bundle.requiresLogWrite) _Capability(icon: MdiIcons.bookPlusOutline, label: t.canLogQsos),
             if (bundle.requiresLayoutControl) _Capability(icon: MdiIcons.viewDashboardOutline, label: t.canControlLayouts),
             if (bundle.requiresThemeControl) _Capability(icon: MdiIcons.paletteOutline, label: t.canControlTheme),
@@ -701,6 +702,16 @@ String _protocolGrantLabel(String protocol, List<String> directions) {
       ? t.extensionsPanel.canSendProgram(program: program)
       : t.extensionsPanel.canHearProgram(program: program);
 }
+
+/// The programs whose contacts [claims] lets an extension write as they are
+/// saved, each once: a program's activation and hunting types are one to the
+/// operator. A qualified claim is named too, since it is written for as well.
+String _contactClaimsLabel(List<String> claims) => t.extensionsPanel.canFillContacts(
+  programs: {
+    for (final claim in claims)
+      if (refClaimOf(claim) case (:final type, :final code)?) _programName([activityScopeWord(type), ?code].join('-')),
+  }.join(', '),
+);
 
 /// One line for the cluster, the strongest level declared: each includes
 /// the ones below it.
@@ -888,6 +899,7 @@ class _DetailsDialog extends StatelessWidget {
     // not a version anybody can act on — the row says so instead of a number,
     // and so does this.
     final version = info.isInstalled ? info.version : null;
+    final contactClaims = contactWriteClaims(info.hooks);
     // The same things `InspectedBundle.claimsCapabilities` asks of a bundle
     // at install, asked of the extension afterwards.
     final claimsCapabilities =
@@ -903,6 +915,7 @@ class _DetailsDialog extends StatelessWidget {
         info.requiresClusterCommand ||
         info.requiresSettingsWrite ||
         info.requiresDraftWrite ||
+        contactClaims.isNotEmpty ||
         info.requiresLogWrite ||
         info.requiresLayoutControl ||
         info.requiresThemeControl ||
@@ -973,6 +986,7 @@ class _DetailsDialog extends StatelessWidget {
             if (info.allowUserAgentOverride) _Capability(icon: MdiIcons.cardAccountDetailsOutline, label: t.canSetUserAgent),
             if (info.requiresSettingsWrite) _Capability(icon: MdiIcons.cogOutline, label: t.canChangeSettings),
             if (info.requiresDraftWrite) _Capability(icon: MdiIcons.pencilOutline, label: t.canChangeDraft),
+            if (contactClaims.isNotEmpty) _Capability(icon: MdiIcons.noteEditOutline, label: _contactClaimsLabel(contactClaims)),
             if (info.requiresLogWrite) _Capability(icon: MdiIcons.bookPlusOutline, label: t.canLogQsos),
             if (info.requiresLayoutControl) _Capability(icon: MdiIcons.viewDashboardOutline, label: t.canControlLayouts),
             if (info.requiresThemeControl) _Capability(icon: MdiIcons.paletteOutline, label: t.canControlTheme),

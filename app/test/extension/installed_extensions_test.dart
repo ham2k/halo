@@ -677,11 +677,41 @@ void main() {
           'hooks': ['assistant'],
         },
         {'requiresDraftWrite': true},
+        // Its patches would start landing on POTA contacts unannounced.
+        {
+          'hooks': ['activity', 'ref:pota'],
+        },
         {'requiresLogWrite': true},
         {'requiresLayoutControl': true},
       ]) {
         expect(bundle({'requiresRadioWrite': true, ...more}).asksMoreThan(installed), isTrue, reason: '$more');
       }
+    });
+
+    // The consent screen names the programs one by one, so agreeing to one is
+    // not agreeing to another; without an `activity` hook a claim writes none.
+    test('is another program whose contacts it may write', () {
+      final installed = bundle({
+        'hooks': ['activity', 'ref:cqww'],
+      });
+      expect(
+        bundle({
+          'hooks': ['activity', 'ref:cqww', 'scoring'],
+        }).asksMoreThan(installed),
+        isFalse,
+      );
+      expect(
+        bundle({
+          'hooks': ['activity', 'ref:cqww', 'ref:pota'],
+        }).asksMoreThan(installed),
+        isTrue,
+      );
+      expect(
+        bundle({
+          'hooks': ['ref:cqww', 'ref:pota'],
+        }).asksMoreThan(installed),
+        isFalse,
+      );
     });
 
     // Listening to N1MM is not consent to broadcasting as it, nor hearing one

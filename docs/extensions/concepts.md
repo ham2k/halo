@@ -212,7 +212,9 @@ capability grants (`requiresLocation`, `requiresRadioRead`,
 An undeclared call is refused where it is made, not at build time, so an
 extension that reaches for something it did not ask for fails in front of
 the operator. Declare the least you need: the consent screen names every
-item. [The manifest](manifest.md) lists them all.
+item, and the programs whose contacts an
+[`activity` hook](manifest.md#hooks-and-claims) may write as they are saved.
+[The manifest](manifest.md) lists them all.
 
 The same screen lists what every extension can do with no grant at all:
 read the operator's logs, read their callsign, name, email and settings, and

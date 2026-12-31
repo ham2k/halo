@@ -389,6 +389,10 @@ class InspectedBundle {
   /// screen warns about apart from any grant.
   bool get registersAssistant => ((manifest['hooks'] as List?) ?? const []).contains(HookCategories.assistant);
 
+  /// The references whose contacts it may write as they are saved
+  /// ([contactWriteClaims]), which the consent screen names.
+  List<String> get contactClaims => contactWriteClaims(((manifest['hooks'] as List?) ?? const []).whereType<String>().toList());
+
   /// Whether it asks for anything at all beyond running. A bundle claiming
   /// nothing should not be dressed up as though it did.
   bool get claimsCapabilities =>
@@ -401,6 +405,7 @@ class InspectedBundle {
       allowUserAgentOverride ||
       requiresSettingsWrite ||
       requiresDraftWrite ||
+      contactClaims.isNotEmpty ||
       requiresLogWrite ||
       requiresLayoutControl ||
       requiresThemeControl ||
@@ -408,12 +413,14 @@ class InspectedBundle {
       requiresAnyDataFileUrl;
 
   /// Whether this asks for anything [installed] — the version it would
-  /// replace — was not granted: a host, a stronger grant, or an assistant.
+  /// replace — was not granted: a host, a stronger grant, an assistant, or
+  /// another activity's contacts to write.
   bool asksMoreThan(InspectedBundle installed) =>
       (registersAssistant && !installed.registersAssistant) ||
       (requiresSettingsWrite &&
           (!installed.requiresSettingsWrite || (_api >= AppControlHostCalls.unaskedSettingsApi && installed._api < AppControlHostCalls.unaskedSettingsApi))) ||
       (requiresDraftWrite && !installed.requiresDraftWrite) ||
+      !installed.contactClaims.toSet().containsAll(contactClaims) ||
       (requiresLogWrite && !installed.requiresLogWrite) ||
       (requiresLayoutControl && !installed.requiresLayoutControl) ||
       (requiresThemeControl && !installed.requiresThemeControl) ||

@@ -429,6 +429,9 @@ class Translations$extensionsPanel$en {
 	/// en: 'The contact you are logging, to change any of its fields, the call included, as you type'
 	String get canChangeDraft => 'The contact you are logging, to change any of its fields, the call included, as you type';
 
+	/// en: 'The contacts you log or edit for ${programs}, to set the exchanges, the other station's location, and those references'
+	String canFillContacts({required Object programs}) => 'The contacts you log or edit for ${programs}, to set the exchanges, the other station\'s location, and those references';
+
 	/// en: 'Your log, to add contacts to the operation you are in, on its own, and to change that operation'
 	String get canLogQsos => 'Your log, to add contacts to the operation you are in, on its own, and to change that operation';
 
@@ -15248,6 +15251,7 @@ extension on Translations {
 			'extensionsPanel.canControlTheme' => 'The app\'s colors, to change them over yours in a view, a layout or a panel, for as long as it runs',
 			'extensionsPanel.canDownloadAnyUrl' => 'Data files from any web address, such as one you give it',
 			'extensionsPanel.canChangeDraft' => 'The contact you are logging, to change any of its fields, the call included, as you type',
+			'extensionsPanel.canFillContacts' => ({required Object programs}) => 'The contacts you log or edit for ${programs}, to set the exchanges, the other station\'s location, and those references',
 			'extensionsPanel.canLogQsos' => 'Your log, to add contacts to the operation you are in, on its own, and to change that operation',
 			'extensionsPanel.canCapture' => 'Your captured QSOs, to add contacts other programs log, which join the operation receiving them, and change or delete them as those programs do',
 			'extensionsPanel.noCapabilities' => 'It asks for nothing outside the app.',
@@ -15660,9 +15664,9 @@ extension on Translations {
 			'operation.lifecycle.finishedWith' => ({required Object name, required Object qsos, required Object time}) => '${name}, with ${qsos} in ${time}',
 			'operation.lifecycle.lastExportAgo' => ({required Object time}) => 'Last export\n${time}',
 			'operation.lifecycle.lastExportOn' => ({required Object date}) => 'Last export on\n${date}',
-			'operation.lifecycle.justNow' => 'just now',
 			_ => null,
 		} ?? switch (path) {
+			'operation.lifecycle.justNow' => 'just now',
 			'operation.lifecycle.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} minute ago', other: '${count} minutes ago', ), 
 			'operation.lifecycle.hoursAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(count, one: '${count} hour ago', other: '${count} hours ago', ), 
 			'operation.titleFor' => ({required Object value}) => 'for ${value}',
@@ -16174,9 +16178,9 @@ extension on Translations {
 			'map.outlineIssue.copied' => 'Report copied',
 			'map.outlineIssue.notCopied' => 'Couldn\'t copy the report',
 			'map.outlinesDisclaimer' => 'Outlines are for reference only. Do your own research!',
-			'map.outlinesCredit' => ({required Object sources}) => 'Outlines: ${sources}',
 			_ => null,
 		} ?? switch (path) {
+			'map.outlinesCredit' => ({required Object sources}) => 'Outlines: ${sources}',
 			'map.boundariesCredit' => ({required Object sources}) => 'Boundaries: ${sources}',
 			'map.facilitiesCredit' => ({required Object sources}) => 'Facilities: ${sources}',
 			'map.fullCredits' => 'Full dataset credits',
@@ -16688,9 +16692,9 @@ extension on Translations {
 			'settings.logging.autoAdvanceFields.description' => 'Advance automatically when full value is entered, some fields only (marked with *)',
 			'settings.logging.defaultReport.title' => 'Default report — Phone',
 			'settings.logging.defaultReport.description' => 'Used when Sent or Rcvd is left empty on SSB, FM or AM',
-			'settings.logging.defaultReportCW.title' => 'Default report — CW and data',
 			_ => null,
 		} ?? switch (path) {
+			'settings.logging.defaultReportCW.title' => 'Default report — CW and data',
 			'settings.logging.defaultReportCW.description' => 'Used when Sent or Rcvd is left empty on CW, RTTY and other data modes',
 			'settings.logging.invalidReport' => ({required Object example}) => 'Not a full report: give one in digits, like ${example}',
 			'settings.logging.defaultReportFT8.title' => 'Default report — FT8 and weak-signal modes',
@@ -17202,9 +17206,9 @@ extension on Translations {
 			'settings.developerMode' => 'Developer Mode',
 			'settings.supporter.isSupporter' => ({required Object call}) => '${call} is a Supporter of Ham2K',
 			'settings.supporter.couldBeSupporter' => ({required Object call}) => '${call} could be a Supporter of Ham2K',
-			'settings.supporter.contribute' => 'Contribute',
 			_ => null,
 		} ?? switch (path) {
+			'settings.supporter.contribute' => 'Contribute',
 			'settings.supporter.badge' => ({required Object year}) => '${year} Supporter badge',
 			'settings.syncPanel.subscription' => 'Subscription',
 			'settings.syncPanel.subscribe' => 'Subscribe',
@@ -17716,9 +17720,9 @@ extension on Translations {
 			'settings.station.models.antennaGenius' => '4O3A Antenna Genius',
 			'settings.station.models.sierraCoax' => 'Sierra Radio CX-1 Coax Switch',
 			'settings.station.models.gs232a' => 'Yaesu GS-232A Rotator Interface',
-			'settings.station.models.pstRotator' => 'PstRotator (UDP Control)',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.models.pstRotator' => 'PstRotator (UDP Control)',
 			'settings.station.models.buddihex' => 'BuddiHex Mast Rotator (MastWerks)',
 			'settings.station.models.rotctld' => 'Hamlib rotctld',
 			'settings.station.models.everywareServer' => 'Green Heron Everyware server',
@@ -18230,9 +18234,9 @@ extension on Translations {
 			'settings.station.amplifierAlarms.generic' => 'Tripped',
 			'settings.station.configUnreadable' => 'This radio\'s saved settings could not be read. Open its settings and enter them again, or remove it and add it back.',
 			'settings.station.serialUnavailableHere' => 'Serial ports aren\'t available on iPhone or iPad. Connect this radio over Bluetooth or the network.',
-			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
 			_ => null,
 		} ?? switch (path) {
+			'settings.station.transportUnavailableHere' => 'This radio\'s connection isn\'t available on this device.',
 			'settings.station.autoConnectHeld' => 'This app stopped responding the last time it connected to this radio, so it did not connect on its own this time. Press Connect to try again.',
 			'settings.offlineData.title' => 'Offline Data',
 			'settings.offlineData.noFiles' => 'No data files',
@@ -18744,9 +18748,9 @@ extension on Translations {
 			'extensionService.runtimeNotReady' => 'Extension runtime not ready.',
 			'extensionService.testFailed' => ({required Object error}) => 'Test failed: ${error}',
 			'extensionService.connectedAs' => ({required Object identity}) => 'Connected as ${identity}',
-			'extensionService.invalidFieldConfiguration' => 'Invalid field configuration',
 			_ => null,
 		} ?? switch (path) {
+			'extensionService.invalidFieldConfiguration' => 'Invalid field configuration',
 			'extensionService.invalidValue' => 'Invalid value',
 			'extensionService.validationError' => ({required Object error}) => 'Validation error: ${error}',
 			'extensionService.actionFailed' => ({required Object error}) => 'Action failed: ${error}',
@@ -19258,9 +19262,9 @@ extension on Translations {
 			'wrapped.support.sharingHelps' => 'Not today? Sharing your Wrapped helps too.',
 			'wrapped.support.become' => ({required Object year}) => 'Become a ${year} Supporter',
 			'wrapped.support.contributeMore' => 'Contribute more',
-			'wrapped.notice.title' => 'It\'s time to reflect',
 			_ => null,
 		} ?? switch (path) {
+			'wrapped.notice.title' => 'It\'s time to reflect',
 			'wrapped.notice.text' => ({required Object year}) => 'on your ${year}',
 			'wrapped.notice.go' => 'Let\'s go!',
 			'wrapped.settingsRow.title' => ({required Object year}) => '${year} Wrapped',
