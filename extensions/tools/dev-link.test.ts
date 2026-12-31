@@ -8,7 +8,8 @@
 
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises"
+import { mkdtempSync } from "node:fs"
+import { mkdir, mkdtemp, readdir, stat, writeFile } from "node:fs/promises"
 import { createServer as createHttpServer } from "node:http"
 import { createServer, type Server, type Socket } from "node:net"
 import { tmpdir } from "node:os"
@@ -16,7 +17,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 
 // @ts-ignore — deliberately plain JS, like the tools it sits beside.
-import { appsMatching, discoverApps, LINK_VERSION, loopbackServerUrl, parseAppChoice, probeApp, startDevLink } from "./dev-link.mjs"
+import { allowTokens, appsMatching, discoverApps, LINK_VERSION, loopbackServerUrl, parseAppChoice, probeApp, startDevLink } from "./dev-link.mjs"
 // @ts-ignore
 import { loadEsbuild, listenWithFallback, parseArgs, USAGE } from "./h2kext-dev.mjs"
 
@@ -92,6 +93,8 @@ async function until(condition: () => boolean, what: string, timeoutMs = 5000) {
 
 const HELLO = { tool: { name: "h2kext-dev", version: "1.29.0" }, dir: "/tmp/w7abc-notes", keys: ["w7abc-notes"], server: "http://127.0.0.1:8787/" }
 
+const tokensDir = () => mkdtempSync(join(tmpdir(), "h2kext-tokens-"))
+
 function link(ports: number[], extra: Record<string, unknown> = {}) {
   const lines: string[] = []
   const handle = startDevLink({
@@ -99,6 +102,8 @@ function link(ports: number[], extra: Record<string, unknown> = {}) {
     ports,
     rediscoverMs: 50,
     probeTimeoutMs: 500,
+    // Never the default: that is the developer's own config folder.
+    tokens: allowTokens(tokensDir()),
     log: (l: string) => lines.push(l),
     warn: (l: string) => lines.push(l),
     ...extra,
@@ -209,6 +214,67 @@ test("an app that goes away without a word is looked for and asked again", async
     await until(() => app.asks.length === 2, "a second ask")
     assert.ok(saw("went away; asking again"))
     assert.equal(handle.stopped, false)
+  } finally {
+    handle.close()
+    await app.close()
+  }
+})
+
+test("a restarted tool shows the app the token its allow came with, and shows it to no other app", async () => {
+  const dir = join(tokensDir(), "dev-link")
+  const app = await fakeApp({ onAsk: (socket) => socket.write(line({ ok: true, token: "made-up-token" })) })
+  const other = await fakeApp({ onAsk: (socket) => socket.write(line({ ok: true })) })
+  /// One run of the tool on [port], until the app there has allowed it.
+  const run = async (port: number, hello = HELLO) => {
+    const { handle, saw } = link([port], { hello, tokens: allowTokens(dir) })
+    try {
+      await until(() => saw("allowed it for this session"), "the allow")
+    } finally {
+      handle.close()
+    }
+  }
+  try {
+    await run(app.port)
+    assert.equal(app.asks[0].token, undefined)
+    // Without it the operator is asked on every restart of the dev server.
+    await run(app.port)
+    assert.equal(app.asks[1].token, "made-up-token")
+    // Whatever answers on another port could show it to the app that gave it,
+    // and be let in as this tool.
+    await run(other.port)
+    assert.equal(other.asks[0].token, undefined)
+    await run(app.port, { ...HELLO, dir: "/tmp/w7abc-keyer" })
+    assert.equal(app.asks[2].token, undefined, "the allow was for the other project")
+  } finally {
+    await app.close()
+    await other.close()
+  }
+})
+
+test("a kept token is readable by this user alone", { skip: process.platform === "win32" && "Windows keeps it private by the folder it is in" }, async () => {
+  const dir = join(tokensDir(), "dev-link")
+  allowTokens(dir).write(47390, HELLO, "made-up-token")
+  // Another user of the machine who can read it is let in as this tool.
+  assert.equal((await stat(dir)).mode & 0o077, 0)
+  const files = await readdir(dir)
+  assert.equal(files.length, 1)
+  assert.equal((await stat(join(dir, files[0]))).mode & 0o077, 0)
+})
+
+test("a token that cannot be kept is said, and the extension runs all the same", async () => {
+  const notADir = join(tokensDir(), "file")
+  await writeFile(notADir, "")
+  const app = await fakeApp({
+    onAsk: (socket) => {
+      socket.write(line({ ok: true, token: "made-up-token" }))
+      socket.write(line({ state: "connected", keys: ["w7abc-notes"] }))
+    },
+  })
+  const { handle, saw } = link([app.port], { tokens: allowTokens(notADir) })
+  try {
+    // Thrown out of the socket's handler, it would take the dev server down.
+    await until(() => saw("is running w7abc-notes"), "the connected state")
+    assert.ok(saw("it will ask again when this restarts"))
   } finally {
     handle.close()
     await app.close()

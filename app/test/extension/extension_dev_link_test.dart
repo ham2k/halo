@@ -149,6 +149,9 @@ void main() {
     'server': 'http://127.0.0.1:8787/',
   };
 
+  /// The token the app handed [peer] with its `ok`.
+  String tokenOf(_Peer peer) => peer.sent.firstWhere((m) => m['ok'] == true)['token'] as String;
+
   setUp(() {
     developerMode = ValueNotifier(true);
     listeners = [];
@@ -242,19 +245,20 @@ void main() {
     expect(clients, isEmpty);
   });
 
-  test('the allow lasts the session: the same folder and keys get back in without asking', () async {
+  test('the allow lasts the session: the tool gets back in with its token, for the same folder and keys, without asking', () async {
     final link = makeLink();
     await pumpEventQueue();
     final first = connect()..say(ask);
     await pumpEventQueue();
     link.answer(link.pendingRequest!, allow: true);
     await pumpEventQueue();
+    final token = tokenOf(first);
     await first.hangUp();
     await pumpEventQueue();
     expect(clients.single.disconnects, 1, reason: 'a tool that stops takes its extensions with it');
     expect(link.connections, isEmpty);
 
-    final again = connect()..say(ask);
+    final again = connect()..say({...ask, 'token': token});
     await pumpEventQueue();
     expect(again.sent.first, containsPair('ok', true), reason: 'restarting h2kext-dev must not ask the operator every time');
 
@@ -262,9 +266,39 @@ void main() {
       ..say({
         ...ask,
         'keys': ['w7abc-keyer'],
+        'token': token,
       });
     await pumpEventQueue();
     expect(other.sent.single, containsPair('asking', true), reason: 'the allow was for the extension the operator was shown');
+  });
+
+  // The folder and keys are only what an ask says. An allow known by them
+  // alone runs any local process's code, another user's included, as the
+  // tool the operator was shown.
+  test('another process naming an allowed folder and keys is put to the operator, not let in on that allow', () async {
+    final link = makeLink();
+    await pumpEventQueue();
+    final tool = connect()..say(ask);
+    await pumpEventQueue();
+    link.answer(link.pendingRequest!, allow: true);
+    await pumpEventQueue();
+
+    final theirs = {...ask, 'server': 'http://127.0.0.1:9000/'};
+    Future<void> expectAsked(Map<String, Object?> message, String reason) async {
+      final peer = connect()..say(message);
+      await pumpEventQueue();
+      expect(peer.sent.single, {'extDevLink': 1, 'asking': true}, reason: reason);
+      expect(clients, hasLength(1), reason: 'nothing is fetched from it before the operator says yes');
+      await peer.hangUp();
+      await pumpEventQueue();
+    }
+
+    await expectAsked(theirs, 'beside the tool, it would take the key the moment the tool stops');
+    await tool.hangUp();
+    await pumpEventQueue();
+    await expectAsked(theirs, 'the tool stopping leaves its allow behind');
+    await expectAsked({...theirs, 'token': 'not-the-one-handed-out'}, 'any token at all is not the token');
+    await expectAsked({...theirs, 'token': null}, 'no token is not a match for anything');
   });
 
   test('a tool that hangs up while the operator is being asked withdraws the question', () async {
@@ -287,12 +321,15 @@ void main() {
     link.answer(link.pendingRequest!, allow: true);
     await pumpEventQueue();
 
+    final token = tokenOf(peer);
     await link.disconnect(link.connections.single);
     await pumpEventQueue();
     expect(peer.sent.last, containsPair('closed', 'disconnected'), reason: 'otherwise the tool reconnects at once and the disconnect undoes itself');
     expect(clients.single.disconnects, 1);
 
-    final again = connect()..say(ask);
+    // With the token it had: an ask without one is always put to the
+    // operator, and would pass with the allow still standing.
+    final again = connect()..say({...ask, 'token': token});
     await pumpEventQueue();
     expect(again.sent.single, containsPair('asking', true));
   });
@@ -304,6 +341,7 @@ void main() {
     await pumpEventQueue();
     link.answer(link.pendingRequest!, allow: true);
     await pumpEventQueue();
+    final token = tokenOf(peer);
     await peer.hangUp();
 
     developerMode.value = false;
@@ -311,9 +349,13 @@ void main() {
     developerMode.value = true;
     await pumpEventQueue();
 
-    final again = connect()..say(ask);
+    final again = connect()..say({...ask, 'token': token});
     await pumpEventQueue();
     expect(again.sent.single, containsPair('asking', true));
+
+    link.answer(link.pendingRequest!, allow: true);
+    await pumpEventQueue();
+    expect(tokenOf(again), isNot(token), reason: 'a token that came round again would let in whoever kept the forgotten one');
   });
 
   test('a tool whose connect fails is tried again until its extension loads, without asking anyone', () async {
