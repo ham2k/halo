@@ -193,6 +193,35 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
     return _describedBy(describe, info, name);
   }
 
+  /// The bundle whose hooks are asked about the text of a command-dialog row
+  /// that [extensionKey] offered, or null for the app's own rows, which any
+  /// hook may answer as it may what is typed. The bundle and not the
+  /// extension, because the grants an answer runs under are the bundle's. A
+  /// missing key is an owner no hook has, never the app.
+  String? _rowOwner(String? extensionKey) {
+    final (info, _) = _commandSource(extensionKey);
+    return (info?.core ?? false) ? null : info?.key ?? extensionKey ?? '';
+  }
+
+  /// [row] of the command dialog with [_rowOwner] as its `offeredBy`, and with
+  /// none when it is the app's own. [extensionKey] is the kernel's record of
+  /// whose hook listed it; the row's own word goes, as one that could leave
+  /// this out would have its text run as the app's.
+  @override
+  Map<String, dynamic> _signed(Map<String, dynamic> row, String? extensionKey) => {
+    for (final MapEntry(:key, :value) in row.entries)
+      if (key != 'offeredBy') key: value,
+    'offeredBy': ?_rowOwner(extensionKey),
+  };
+
+  /// [interpretCommand] for text that a row of [offeredBy]'s ([_signed]) put
+  /// in the command dialog's field: asked of that bundle's own hooks and of no
+  /// other's. An answer runs under the grants of whoever gave it, so a word of
+  /// the app's in such a row would otherwise be the row's extension acting
+  /// with the app's.
+  Future<Map<String, dynamic>?> interpretOfferedCommand(String offeredBy, String input, {Map<String, dynamic>? operation, bool execute = false}) =>
+      _interpret(input, operation, null, execute, offeredBy);
+
   /// The loaded extension behind [extensionKey] — the bundle, for a
   /// sub-extension it defines — and the name to show for it.
   (ExtensionInfo?, String) _commandSource(String? extensionKey) {
@@ -230,9 +259,11 @@ mixin _ExtensionCommandGate on _ExtensionHookApi {
   /// Whether the extension behind [extensionKey] may read [input] as a
   /// command of its own. A hook chooses what it matches, and Enter runs a
   /// command in place of logging, so a callsign is only ever a contact or a
-  /// command of the app's own.
+  /// command of the app's own. Text that a row of [offeredBy]'s typed is only
+  /// ever a command of that bundle's.
   @override
-  bool _mayInterpret(String input, String? extensionKey) => !_isForTheLog(input) || (_commandSource(extensionKey).$1?.core ?? false);
+  bool _mayInterpret(String input, String? extensionKey, String? offeredBy) =>
+      (offeredBy == null || _rowOwner(extensionKey) == offeredBy) && (!_isForTheLog(input) || (_commandSource(extensionKey).$1?.core ?? false));
 
   /// [ExtensionHost.interpretationUpdates], less those for a callsign. The
   /// runtime does not say whose an update is, and none of the app's own

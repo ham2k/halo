@@ -470,11 +470,21 @@ function hooksForRef(category: HookCategoryName, key: string | null, args: unkno
 /// hook, to tell a command that is refused there from text that is none, but
 /// one that has not opted in is only ever asked what it would do: `execute` is
 /// where a hook does its work, before the host has seen whose answer it is.
+/// `offeredBy` ([mayAnswerCommand]) is the host's own too.
 function commandArgs(record: HookRecord, args: unknown): unknown {
-  const { kiosk, ...rest } = (args ?? {}) as { kiosk?: unknown; execute?: unknown }
+  const { kiosk, offeredBy, ...rest } = (args ?? {}) as { kiosk?: unknown; offeredBy?: unknown; execute?: unknown }
   if (kiosk !== true || record.kiosk) return rest
   delete rest.execute
   return rest
+}
+
+/// Whether [record] is asked about the command in [args]. Text that a row of
+/// an extension's typed in the command dialog names its bundle, and only that
+/// bundle's hooks are asked: another's would do its `execute` work on words
+/// this one wrote.
+function mayAnswerCommand(record: HookRecord, args: unknown): boolean {
+  const offeredBy = (args as { offeredBy?: unknown } | null)?.offeredBy
+  return offeredBy === undefined || offeredBy === (definingBundle[record.extensionKey] ?? record.extensionKey)
 }
 
 /// Every record claiming the reference in [args] for a `ref:<type>` [category],
@@ -1971,7 +1981,9 @@ const kernelEntries = {
           return
         }
         const online = typeof args?.online === "boolean" ? args.online : true
-        const records = hooksFor(category, null).filter((r) => typeof r.hook[method] === "function" || r.hook[method] !== undefined)
+        const records = hooksFor(category, null).filter(
+          (r) => (typeof r.hook[method] === "function" || r.hook[method] !== undefined) && (category !== "command" || mayAnswerCommand(r, args)),
+        )
 
         // Narration, for a host that means to salvage it: the roster of hooks
         // about to run, then each entry as it settles, then the final result

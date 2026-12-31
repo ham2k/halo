@@ -24,6 +24,7 @@ import 'package:halo_i18n/halo_i18n.dart';
 import 'package:halo_widgets/halo_widgets.dart';
 
 import '../services/halo_services.dart';
+import 'offered_text.dart';
 
 /// What the two command fields do to each keystroke.
 ///
@@ -305,6 +306,24 @@ class CommandEngine extends ChangeNotifier {
   /// interpret-and-lookup cycle for text that had not changed at all.
   String _lastText = '';
 
+  /// What was selected in [_lastText], and so what an edit of it replaces.
+  String _lastSelected = '';
+
+  /// The extension whose row of the ⌘K dialog put the field's text there
+  /// ([type]), or null when the text is the operator's or the app's own row's.
+  ///
+  /// While it is set only that extension's hooks are asked about the text
+  /// ([OfferedText]), in the preview and by [submit] alike: every outcome that
+  /// leaves the text in the field — an error, a command that wants parameters
+  /// — leaves the next Enter to run it.
+  String? get offeredBy => _offered?.by;
+  OfferedText? _offered;
+
+  /// Every [_offered] so far, by what the field held. Undo puts any of them
+  /// back, after the field was emptied or typed over too, and it is no more
+  /// the operator's then than it was before.
+  final _onceOffered = <String, OfferedText>{};
+
   /// The message to show right now, or null for none.
   String? get message => _message;
 
@@ -468,14 +487,49 @@ class CommandEngine extends ChangeNotifier {
 
   void _onTextChanged() {
     final raw = _text;
+    final replaced = _lastSelected;
+    _lastSelected = switch (_controller?.selection) {
+      final selection? when selection.isValid => selection.textInside(raw),
+      _ => '',
+    };
 
     // Selection-only notification — a cursor move, not an edit. Bail before
     // cancelling any timers: restarting the debounces here would make the
     // results re-resolve, and visibly re-render, every time the caret moves.
     if (raw == _lastText) return;
 
+    // One more character is the operator typing, who may well type a row's
+    // command themselves. Nothing else tells that from an undo.
+    final typed = raw.length == _lastText.length + 1;
     _lastText = raw;
+    _offered = _offered?.after(raw, replaced: replaced) ?? (typed ? null : _onceOffered[raw]);
+    if (_offered case final offered?) _onceOffered[raw] = offered;
+    _readText();
+  }
 
+  /// Puts [text] in the field: the operator's, or a row's that [offeredBy]
+  /// listed in the ⌘K dialog. Read afresh even when the field holds the very
+  /// same characters, which until now were someone else's.
+  void type(String text, {String? offeredBy}) {
+    _offered = offeredBy == null ? null : OfferedText(text, by: offeredBy);
+    if (_offered case final offered?) _onceOffered[text] = offered;
+    _lastText = text;
+    _controller?.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _readText();
+  }
+
+  /// What [text] means to whoever may say: [offeredBy]'s hooks, or everyone's
+  /// for text that is no extension's row's.
+  Future<Map<String, dynamic>?> _interpretFor(String? offeredBy, String text, Map<String, dynamic>? operation, {bool execute = false}) => offeredBy == null
+      ? services.extensions.interpretCommand(text, operation, null, execute)
+      : services.extensions.interpretOfferedCommand(offeredBy, text, operation: operation, execute: execute);
+
+  /// Starts everything the field's text calls for: its interpretation, and
+  /// the lookup when it reads as a callsign.
+  void _readText() {
     final text = trimmedText;
 
     _lookupDebounce?.cancel();
@@ -500,6 +554,7 @@ class CommandEngine extends ChangeNotifier {
     _interpreting = services.extensions.ready;
     if (!_interpreting) _setMessage(null, CommandMessageKind.describe);
     final generation = ++_interpretGeneration;
+    final offeredBy = this.offeredBy;
     notifyListeners();
 
     if (services.extensions.ready) {
@@ -511,7 +566,7 @@ class CommandEngine extends ChangeNotifier {
         // needs is that [_interpreting] not stay true if one escapes — and
         // only when this call is still the current one, since a newer
         // keystroke has already claimed the flag.
-        final result = await services.extensions.interpretCommand(text, operationContext()).whenComplete(() {
+        final result = await _interpretFor(offeredBy, text, operationContext()).whenComplete(() {
           if (generation != _interpretGeneration) return;
           _interpreting = false;
           // Notified here as well as below, because an exception on the way
@@ -711,10 +766,11 @@ class CommandEngine extends ChangeNotifier {
 
   Future<bool> _submit(String text) async {
     final operation = operationContext();
+    final offeredBy = this.offeredBy;
 
     var interpretation = _currentInterpretation;
     if (interpretation == null) {
-      interpretation = await services.extensions.interpretCommand(text, operation);
+      interpretation = await _interpretFor(offeredBy, text, operation);
       if (_disposed) return false; // the surface is gone; nothing ran yet either
       if (trimmedText != text) return false; // stale — the field changed while awaiting
     }
@@ -737,7 +793,7 @@ class CommandEngine extends ChangeNotifier {
       // (see CommandHook.interpret's `execute` doc) — re-interpret with
       // execute:true now that we're actually about to run it, so those
       // hooks generate the real commands instead of a stale preview's.
-      final executable = await services.extensions.interpretCommand(text, operation, null, true);
+      final executable = await _interpretFor(offeredBy, text, operation, execute: true);
       if (executable == null) return false;
       if (_disposed) return false; // the surface is gone; everything below is field state
       final confirmValue = executable['confirm'];

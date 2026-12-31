@@ -303,9 +303,10 @@ mixin _ExtensionHookApi {
 
   SettingsService? get settings;
   List<ExtensionInfo> get availableExtensions;
-  bool _mayInterpret(String input, String? extensionKey);
+  bool _mayInterpret(String input, String? extensionKey, String? offeredBy);
   Map<String, dynamic> _attributedCommand(Map<String, dynamic> interpretation, String? extensionKey);
   String _describedByOwner(String describe, String? extensionKey);
+  Map<String, dynamic> _signed(Map<String, dynamic> row, String? extensionKey);
   bool get activationIncomplete;
   Set<String> get _loadedExtensionKeys;
   SpotsService? get spots;
@@ -1161,17 +1162,22 @@ mixin _ExtensionHookApi {
   /// In kiosk mode only a hook registered for it answers ([_runsInKiosk]):
   /// what the others recognize comes back refused, rather than as text that is
   /// no command and so a callsign.
-  Future<Map<String, dynamic>?> interpretCommand(String input, [Map<String, dynamic>? operation, Map<String, dynamic>? qso, bool execute = false]) async {
+  Future<Map<String, dynamic>?> interpretCommand(String input, [Map<String, dynamic>? operation, Map<String, dynamic>? qso, bool execute = false]) =>
+      _interpret(input, operation, qso, execute, null);
+
+  /// [interpretCommand], of [offeredBy]'s hooks alone when it is not null.
+  Future<Map<String, dynamic>?> _interpret(String input, Map<String, dynamic>? operation, Map<String, dynamic>? qso, bool execute, String? offeredBy) async {
     final host = this.host;
     if (host == null || input.isEmpty) return null;
     final kiosk = inKioskMode;
+    final about = {'operation': ?operation, 'qso': ?qso, 'offeredBy': ?offeredBy};
     try {
       final entries = await host.invokeAll(
         Hooks.commandInterpret,
         // Never `execute` in a viewing kiosk: a hook that opted in does its
         // work there, before its answer is turned away, and the ones a viewer
         // may run do none.
-        args: {'input': input, 'operation': ?operation, 'qso': ?qso, if (execute && !inViewingKiosk) 'execute': true, if (kiosk) 'kiosk': true},
+        args: {'input': input, ...about, if (execute && !inViewingKiosk) 'execute': true, if (kiosk) 'kiosk': true},
         // The describe preview must stay snappy (it reruns on every
         // keystroke pause), but the one execute call is where hooks do
         // real work — SEED's log read + lookups, SOLAR/WEATHER's network
@@ -1181,7 +1187,7 @@ mixin _ExtensionHookApi {
       var refused = false;
       for (final entry in entries) {
         final extensionKey = entry['extensionKey'] as String?;
-        if (entry['ok'] == true && entry['value'] is Map && _mayInterpret(input, extensionKey)) {
+        if (entry['ok'] == true && entry['value'] is Map && _mayInterpret(input, extensionKey, offeredBy)) {
           if (kiosk && !_runsInKiosk(entry)) {
             refused = true;
             continue;
@@ -1243,7 +1249,7 @@ mixin _ExtensionHookApi {
   /// Every command advertised by a `command` hook's optional `catalog()`, for
   /// the command dialog's browsable list — `{command, describe, params?,
   /// category?, needsOperation?, expectsParams?, suggest?}` per entry (see
-  /// `CommandCatalogEntry`, extensions/sdk/src/types.ts).
+  /// `CommandCatalogEntry`, extensions/sdk/src/types.ts), and `offeredBy` ([_signed]).
   ///
   /// Cached, deliberately: unlike [interpretCommand] this is NOT per
   /// keystroke — the palette matches the typed text against these entries
@@ -1317,7 +1323,7 @@ mixin _ExtensionHookApi {
           } else {
             map.remove('keywords');
           }
-          catalog.add(map);
+          catalog.add(_signed(map, entry['extensionKey'] as String?));
         }
       }
       final answer = List<Map<String, dynamic>>.unmodifiable(catalog);

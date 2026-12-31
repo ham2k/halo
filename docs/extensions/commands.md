@@ -154,9 +154,14 @@ commands exist". `catalog` returns one entry per command:
 ```
 
 - `command` is what the palette matches against and what it types into the
-  field when chosen, so it must be something `interpret` recognizes.
+  field when chosen, so it must be something your own `interpret` recognizes.
   `params` is display only. `describe` is one ellipsized line of inline
   markdown.
+- **Your row runs your command.** The app asks only your extension's hooks
+  about the text a row of yours typed, with whatever the operator types around
+  it or deletes from it. Text they type over it is their own, and goes to every
+  extension. A row naming a command of the app's, or of another extension's,
+  runs nothing: the palette answers that nothing matches.
 - **Called once and cached**, dropped when the runtime restarts or the locale
   changes.
 - **Matching is the app's**, case-insensitive, at the start of a word in

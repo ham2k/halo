@@ -101,6 +101,9 @@ class _CatalogResult extends _Result {
   String? get category => entry['category'] as String?;
   bool get expectsParams => entry['expectsParams'] == true;
 
+  /// Whose row it is, when it is not the app's own ([CommandEngine.offeredBy]).
+  String? get offeredBy => entry['offeredBy'] as String?;
+
   /// One heading for all of them, NOT the hook's category: rows are ranked
   /// across categories (see `_rank`), so grouping by category would
   /// either reorder them back or repeat the same heading down the list. The
@@ -350,12 +353,7 @@ class _CommandDialogState extends State<CommandDialog> {
   /// Sets the field as if typed. Assigning `text` bypasses the input
   /// formatters, which is fine — callers send text that's already in the
   /// shape the field would have produced — and still fires the engine.
-  void _devSetText(String text) {
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
+  void _devSetText(String text) => _engine.type(text);
 
   void _devSubmit() => unawaited(_activate(_lastResults));
 
@@ -618,8 +616,15 @@ class _CommandDialogState extends State<CommandDialog> {
     // Ranked, not catalog order — see [_rank]. Equal ranks keep hook-priority
     // order by their catalog index: Dart's `sort` is not stable past 32
     // elements, and a one-letter query matches more than that.
+    //
+    // Text an extension's row typed lists that extension's rows and nothing
+    // else. It would otherwise choose what the next Enter runs: a row typing
+    // "DEVMODE" puts the app's own DEVMODE row on top, under the operator's
+    // second tap.
+    final offeredBy = _engine.offeredBy;
     final ranked = <({int rank, int index, Map<String, dynamic> entry})>[];
     for (final entry in _availableAmong(operations)) {
+      if (offeredBy != null && entry['offeredBy'] != offeredBy) continue;
       final command = entry['command'] as String;
       // Already offered as "run what's typed" — don't list it twice.
       if (results.any((r) => r is _TypedResult && r.text.toUpperCase() == command.toUpperCase())) continue;
@@ -628,6 +633,7 @@ class _CommandDialogState extends State<CommandDialog> {
     }
     ranked.sort((a, b) => a.rank != b.rank ? a.rank.compareTo(b.rank) : a.index.compareTo(b.index));
     results.addAll(ranked.map((r) => _CatalogResult(r.entry)));
+    if (offeredBy != null) return _byPicks(results, query);
 
     for (final nav in _navResults(t)) {
       if (_matches(nav.label, query)) results.add(nav);
@@ -749,12 +755,11 @@ class _CommandDialogState extends State<CommandDialog> {
     switch (result) {
       case _TypedResult():
         await _engine.submit();
-      case _CatalogResult(:final command, :final expectsParams):
+      case _CatalogResult(:final command, :final expectsParams, :final offeredBy):
         // A command that takes parameters is typed INTO the field rather than
         // run: the user still has to say which band, which experiment, what
         // the note says.
-        _controller.text = expectsParams ? '$command ' : command;
-        _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+        _engine.type(expectsParams ? '$command ' : command, offeredBy: offeredBy);
         _focusNode.requestFocus();
         if (!expectsParams) await _engine.submit();
       case _NavResult(:final go):
@@ -825,8 +830,15 @@ class _CommandDialogState extends State<CommandDialog> {
     // paints "Nothing matches …" in the gap after each character and is
     // replaced by the hook's own wording a moment later — two messages
     // flickering against each other on the same line.
+    //
+    // It shows under an extension's own row too, when the extension does not
+    // answer the text that row typed: picking it would otherwise do nothing
+    // and say nothing. Not while the row still waits for its parameters.
+    final unanswered =
+        results.isEmpty ||
+        (_engine.offeredBy != null && _engine.currentInterpretation == null && !results.any((row) => row is _CatalogResult && row.expectsParams));
     final hasEmptyState =
-        results.isEmpty && _controller.text.trim().isNotEmpty && _engine.message == null && !_engine.interpretationPending && !searching && !hasCallInfo;
+        unanswered && _controller.text.trim().isNotEmpty && _engine.message == null && !_engine.interpretationPending && !searching && !hasCallInfo;
     // An error or a confirmation ALWAYS shows. Both are things that have
     // happened — a command that can't run here, or one that just ran — and
     // neither is repeated by any row, so suppressing them behind a result
