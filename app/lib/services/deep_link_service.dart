@@ -46,9 +46,9 @@ typedef LinkSender = ({String id, String label});
 /// reads as absent while sitting right there on the device. A false negative
 /// costs an offer that never appears; the false positive the `logger` family
 /// would give instead — offering to link against an edition that is not
-/// installed — ends in an app switch to nothing. Scheme probing is an iOS
-/// concern only: Android asks `PackageManager` about a package id, which the
-/// sibling's own age cannot change.
+/// installed — sends the operator looking for an app that is not there. Scheme
+/// probing is an iOS concern only: Android asks `PackageManager` about a
+/// package id, which the sibling's own age cannot change.
 ///
 /// `com.ham2k.polo*` is PoLo's, and no Ham2K logger but PoLo claims it — an
 /// app that claimed it could not then ask whether PoLo is installed, since it

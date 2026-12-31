@@ -16,7 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ham2k_logger/config/version.dart';
 import 'package:ham2k_logger/services/sibling_apps_service.dart';
-import 'package:ham2k_logger/views/switch_accounts_dialog.dart';
 
 import '../support/error_reporting_fakes.dart';
 
@@ -67,14 +66,18 @@ void main() {
     expect(androidSiblingCatalog.map((a) => a.id).toSet(), packages);
   });
 
-  test('the link is the QR link — the scheme retargeted on iOS, untouched on Android', () {
-    // Both paths build from linkClientQrUrl, so a change to that format
-    // reaches the sibling flow too; what differs is only the targeting.
-    final url = linkClientQrUrl(clientUuid: 'c-1', challengeToken: 't-1');
-    const polo = SiblingApp(id: 'com.ham2k.polo', name: 'PoLo');
-    expect(siblingLinkUrl(polo, url, platform: TargetPlatform.iOS), 'com.ham2k.polo:///link_client?id=c-1&token=t-1');
-    const poloPackage = SiblingApp(id: 'com.ham2k.polo.prod', name: 'PoLo');
-    expect(siblingLinkUrl(poloPackage, url, platform: TargetPlatform.android), url);
+  test('only Android hands a link across, and the iOS half has no way to', () {
+    // The link's token puts this device on whichever account its reader
+    // picks, and on iOS any app may claim com.ham2k.polo: an opener there
+    // gives an impostor the operator's whole log as it syncs.
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final platform in TargetPlatform.values) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(SiblingAppsService().linkOpener, platform == TargetPlatform.android ? isNotNull : isNull, reason: platform.name);
+    }
+    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    final handler = RegExp(r'siblingAppsChannel\?\.setMethodCallHandler \{.*?\n    \}\n', dotAll: true).firstMatch(swift)?.group(0);
+    expect(handler, allOf(contains('canOpenURL('), isNot(contains('shared.open('))));
   });
 
   group('SiblingAppsService over the channel', () {
@@ -132,7 +135,7 @@ void main() {
       expect(() => SiblingAppsService().open(app, 'com.ham2k:///link_client'), throwsA(isA<PlatformException>()));
     });
 
-    test('open hands the native side the id and the retargeted url', () async {
+    test('open hands the native side the id and the url as it is', () async {
       const app = SiblingApp(id: 'com.ham2k.polo.prod', name: 'PoLo');
       expect(await SiblingAppsService().open(app, 'com.ham2k:///link_client?id=1&token=2'), isTrue);
       expect(calls.single.arguments, {'id': 'com.ham2k.polo.prod', 'url': 'com.ham2k:///link_client?id=1&token=2'});

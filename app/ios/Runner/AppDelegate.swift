@@ -30,6 +30,8 @@ import UIKit
   // LSApplicationQueriesSchemes lists — anything else answers false whether
   // installed or not. Which schemes are meaningful probes is decided in Dart
   // (the `halo` alias family, never `logger`; see deep_link_service.dart).
+  // It answers `list` and never opens one: any app may claim any scheme, so a
+  // link sent on it, token and all, goes to whichever app iOS picks.
   private var siblingAppsChannel: FlutterMethodChannel?
 
   // An image on the clipboard (image_clipboard_io.dart), which Flutter's own
@@ -251,14 +253,6 @@ import UIKit
           guard let url = URL(string: "\(id)://") else { return false }
           return UIApplication.shared.canOpenURL(url)
         })
-      case "open":
-        // Dart has already put the target's scheme on the URL: on iOS that
-        // IS the targeting, so the `id` Android needs goes unread here.
-        guard let raw = args?["url"] as? String, let url = URL(string: raw) else {
-          result(FlutterError(code: "bad-args", message: "open needs a url", details: nil))
-          return
-        }
-        UIApplication.shared.open(url, options: [:]) { ok in result(ok) }
       default:
         result(FlutterMethodNotImplemented)
       }

@@ -20,7 +20,9 @@
 //    for an already-linked phone to scan and approve.
 //  - A sibling app: the same orphaned permission, but the link is
 //    handed to another Ham2K logger on THIS device (SiblingAppsService)
-//    instead of painted; the operator approves there and comes back.
+//    instead of painted; the operator approves there and comes back. Only
+//    where the OS delivers it to that app alone: whoever reads the link
+//    decides which account this device joins.
 //
 // While a request is pending, the dialog polls `getAccountData` (app-polo
 // uses the same 5s cadence) and treats a changed `current_account.uuid` as
@@ -92,7 +94,9 @@ class SwitchAccountsPane extends StatefulWidget {
   final Future<bool> Function(SiblingApp app, String url)? openSibling;
 
   /// Start straight in the sibling flow with this app rather than on the
-  /// menu — onboarding's "we found X" step has already asked.
+  /// menu — onboarding's "we found X" step has already asked. Without
+  /// [openSibling] it starts on the email step, whose code the operator types
+  /// into that app: nothing is handed to whatever answers to its name.
   final SiblingApp? initialSibling;
 
   /// An extra way out shown once the operator came back from the sibling
@@ -231,7 +235,8 @@ class _SwitchAccountsPaneState extends State<SwitchAccountsPane> with WidgetsBin
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final sibling = widget.initialSibling;
-    if (sibling == null) {
+    if (sibling == null || widget.openSibling == null) {
+      if (sibling != null) _mode = _Mode.email;
       _loadAccountData();
     } else {
       unawaited(_startWithSibling(sibling));

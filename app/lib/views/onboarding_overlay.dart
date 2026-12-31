@@ -794,7 +794,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
             linkClient: widget.services.extensions.syncLinkClient,
             linkClientWithEmail: widget.services.extensions.syncLinkClientWithEmail,
             siblings: _siblings,
-            openSibling: widget.services.siblingApps.open,
+            openSibling: widget.services.siblingApps.linkOpener,
             initialSibling: _linkSibling,
             fallbackLabel: s.setUpFresh,
             onFallback: () => _goTo(_OnboardingStep.callsign),
