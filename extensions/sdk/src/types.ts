@@ -5774,7 +5774,7 @@ export interface PanelRenderArgs {
 /// view. Prefer markdown — it inherits the app's theme, font scale and
 /// density for free, costs no web view, and is the only kind that renders
 /// everywhere: `html` needs a web view that can actually hold it to the
-/// sandbox, which rules out Linux, Windows without the WebView2 runtime, and
+/// sandbox, which rules out Linux, Windows without WebView2 114 or later, and
 /// the web build (see `panel` in docs/extensions/hooks.md).
 /// `title` overrides the tab label for this rendering. Optional, and only
 /// worth setting on a `multiple` panel — otherwise the descriptor's title

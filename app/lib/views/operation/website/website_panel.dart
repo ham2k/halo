@@ -19,6 +19,9 @@
 //     on macOS the app never sees the real one. Away from its page, the pane
 //     names the site it is on, since it has no address bar, and offers the
 //     way back;
+//   - on Windows alone, a `mailto:` link opens the operator's mail program,
+//     by the app's own rule for links (link_opener.dart). A page's link to
+//     any other program is refused there, as every one is elsewhere;
 //   - permission requests are denied outright, so a page cannot raise a
 //     location prompt wearing HaLo's name.
 //
@@ -469,6 +472,20 @@ class _WebsitePanelState extends State<WebsitePanel> with WidgetsBindingObserver
                         _reportLoadFailure('redirected to ${target?.scheme ?? 'nowhere'}:');
                       }
                       return NavigationActionPolicy.CANCEL;
+                    },
+                    // On Windows a link to another program never reaches the veto
+                    // above: WebView2 offers it to the operating system unless this
+                    // cancels it. A press opens it as the app opens any link. The
+                    // plugin follows a link to a new window itself, so its press may
+                    // not be reported as one: what the app would open is then left to
+                    // WebView2, which asks the operator first.
+                    onLaunchingExternalUriScheme: (controller, request) async {
+                      final url = request.uri.toString();
+                      if (request.isUserInitiated != true) {
+                        return LaunchingExternalUriSchemeResponse(cancel: !canOpenExternalUrl(url) || refusedInKiosk());
+                      }
+                      openExternalUrl(url);
+                      return LaunchingExternalUriSchemeResponse(cancel: true);
                     },
                     // One or the other by platform: Windows has no page commit to
                     // report, and the rest have no content loading.

@@ -213,22 +213,29 @@ Which platform enforces what (checked against the pinned 6.2.0-beta.3 family):
 | --- | --- | --- | --- |
 | iOS / macOS | yes | yes — `contentBlockers` | yes |
 | Android | yes | yes — `blockNetworkLoads` | yes |
-| Windows | yes | **no** | yes |
+| Windows | yes | yes — an environment that resolves no host | yes |
 | Web | yes | **no** | **no** |
 
 Two things follow, and it is worth keeping them apart.
 
-**The network gap is not web-specific.** Windows has no implementation of
-`blockNetworkLoads`, `blockNetworkImage` or `contentBlockers` either, and still
-renders panels. That is the case `docs/extensions/hooks.md` already describes:
-no-network is a rule a panel author must follow, not one they are held to
-everywhere. Do not cite it as the reason the web is refused — it would argue
-just as well for refusing Windows.
+**The Windows block is below the document, not in the settings.** Windows has
+no implementation of `blockNetworkLoads`, `blockNetworkImage` or
+`contentBlockers`, so an HTML panel there is built from a WebView2 environment
+of its own (`WindowsWebView.offlineEnvironment`), whose browser process runs
+with `--host-resolver-rules="MAP * ~NOTFOUND"`. Built from the environment the
+map and the Web Site pane share, the same document renders too, and fetches
+whatever it names. A policy on the document is no substitute: tried in
+Chromium 159 with scripts off, under `Content-Security-Policy: default-src
+'none'` a `preconnect` link still connects, a `dns-prefetch` link still
+resolves and a `prerender` link still sends its whole request. Under the
+resolver rule none of them does, nor any image, stylesheet, font, media or
+frame, by name or by IP address, directly or through a proxy, while `data:`
+URIs load as before. Not yet seen on a Windows machine.
 
-**The navigation gap is.** The web package honours `javaScriptEnabled: false`
-by removing `allow-scripts`, but the sandbox attribute it then writes is every
-OTHER token — `allow-top-navigation`, `allow-popups`, `allow-same-origin`
-included. An extension's document can therefore navigate the whole app away or
+**The navigation gap is why the web is refused.** The web package honours
+`javaScriptEnabled: false` by removing `allow-scripts`, but the sandbox
+attribute it then writes is every OTHER token — `allow-top-navigation`,
+`allow-popups`, `allow-same-origin` included. An extension's document can therefore navigate the whole app away or
 open windows, and `shouldOverrideUrlLoading` is not a reliable veto over an
 iframe's own top-level navigation the way it is over a native web view's. That
 is a hijack rather than a leak, it is strictly worse than any platform we do
@@ -276,6 +283,48 @@ hanging test there blocks every merge rather than failing one.
 The gate itself is one `kIsWeb` check and is verified by reading; the risk it
 carries is that a future edit removes it silently. That is what this entry is
 for.
+
+## Windows: WebView2 hands a link to another program to the system
+
+**Breaks:** nothing visibly. A link to a scheme another program registered
+(`mailto:`, `ms-settings:`) never reaches a web view's
+`shouldOverrideUrlLoading` on Windows, the veto that holds it everywhere else.
+WebView2 raises `LaunchingExternalUriScheme`, and unless that is cancelled asks
+the operator whether to open the program: past the scheme allowlist in
+`link_opener.dart`, out of a kiosk, and for an extension's HTML panel also for
+a `<meta http-equiv="refresh">` nobody pressed.
+
+**What we do:** every web view has an `onLaunchingExternalUriScheme`, and a
+press goes through `openExternalUrl`. Of these schemes only `mailto:` opens, and
+in a kiosk nothing does.
+
+| | a press on `mailto:` | `mailto:` with no press reported |
+| --- | --- | --- |
+| HTML extension panel | opens | cancelled |
+| Web Site pane | opens | WebView2 asks the operator; cancelled in a kiosk |
+| Map (its credits) | opens | opens, as on every platform |
+
+A link to a new window (`target="_blank"`) is one the plugin follows itself, by
+`NewWindowRequested`, so WebView2 may report no press for it. That is why the
+Web Site pane leaves the second column to WebView2. In an HTML panel such a
+`mailto:` link may do nothing: there it cannot be told from a refresh.
+
+**A runtime older than 114 never asks.** The event is `ICoreWebView2_18`'s,
+which Microsoft lists as [stable from Runtime
+114](https://learn.microsoft.com/microsoft-edge/webview2/release-notes/sdk/1-0-1823-32)
+(June 2023). On an older one no handler or plugin default is reached: WebView2
+asks the operator, and Open starts the program. So
+`WindowsWebView.isOfflineAvailable` says no on such a runtime, or on one whose
+version it cannot read, and an HTML panel shows its `htmlPanelUnsupported`
+message. The map and the Web Site pane show no extension's document and still
+come up there. The table above does not hold for them: every link to another
+program is WebView2's to ask about, in a kiosk too.
+
+No answer has to be a cancel too, which is the vendored plugin's part
+(`packages/flutter_inappwebview_windows_patched/PATCH.md`, "External launches
+nobody answers"). `app/test/guards/webview_external_launch_test.dart` fails
+for a web view with no handler. Read from the plugin's source and not yet seen
+on a Windows machine.
 
 ## Windows: a map click blurs the page mid-press, and MapLibre drops the drag
 

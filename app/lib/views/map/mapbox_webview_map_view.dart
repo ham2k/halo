@@ -674,6 +674,12 @@ class _MapboxWebviewMapViewState extends State<MapboxWebviewMapView> with Widget
       ),
       initialSettings: InAppWebViewSettings(transparentBackground: true, useShouldOverrideUrlLoading: true),
       shouldOverrideUrlLoading: (controller, action) async => mapPageNavigation(action.request.url),
+      // On Windows a `mailto:` in the credits comes here instead, and unless
+      // cancelled WebView2 hands it to the operating system itself.
+      onLaunchingExternalUriScheme: (controller, request) async {
+        mapPageNavigation(request.uri);
+        return LaunchingExternalUriSchemeResponse(cancel: true);
+      },
       onConsoleMessage: (controller, message) => debugPrint('[map-webview] ${message.message}'),
       onWebViewCreated: (controller) {
         ErrorReportingService.breadcrumb('map webview created', category: 'webview');

@@ -305,14 +305,9 @@ class PanelContentView extends StatelessWidget {
         // The web has a web view — an iframe — and that is precisely why it
         // is refused here rather than routed to [_HtmlPanelView].
         //
-        // NOT for the missing network block on its own: Windows lacks that
-        // too (`blockNetworkLoads`/`blockNetworkImage`/`contentBlockers` have
-        // no Windows implementation either) and still renders panels, which
-        // is the case the sandbox comment below calls a rule your panel must
-        // follow rather than one it is held to.
-        //
-        // What is web-only is the NAVIGATION half, and it is the half
-        // [_SandboxedHtmlView] relies on most. `flutter_inappwebview_web`
+        // Nothing blocks an iframe's network, but what decides it is the
+        // NAVIGATION half, the one [_SandboxedHtmlView] relies on most:
+        // the web is the only platform that lacks it. `flutter_inappwebview_web`
         // honours `javaScriptEnabled: false` by dropping `allow-scripts`, but
         // the sandbox it then applies is every OTHER token — including
         // `allow-top-navigation`, `allow-popups` and `allow-same-origin`. So
@@ -370,9 +365,9 @@ Widget _message(BuildContext context, String text, {bool isError = false, VoidCa
 /// Stateful for Windows alone: [WindowsWebView] resolves once per session and
 /// the first answer costs a cold browser-process spawn, so it lands after this
 /// pane is on screen and has to reach `setState`. Reading
-/// `WindowsWebView.resolved` without ever asking [WindowsWebView.isAvailable]
-/// leaves a panel claiming "unsupported" on a machine WebView2 runs fine on,
-/// for as long as no map pane and no login happen to ask first.
+/// `WindowsWebView.offlineResolved` without ever asking
+/// [WindowsWebView.isOfflineAvailable] leaves a panel claiming "unsupported"
+/// on a machine WebView2 runs fine on: no other pane asks for that one.
 ///
 /// `defaultTargetPlatform`, not `dart:io`'s Platform: this file is compiled
 /// into the web build too, and the platform check that works on every target
@@ -404,7 +399,7 @@ class _HtmlPanelViewState extends State<_HtmlPanelView> {
     super.initState();
     _support = probeWebviewSupport((ok) {
       if (mounted) setState(() => _support = ok ? WebviewSupport.yes : WebviewSupport.no);
-    });
+    }, offline: true);
   }
 
   @override
@@ -475,8 +470,8 @@ final _doctype = RegExp(r'\uFEFF?(?:\s|<!--(?:(?!-->)[\s\S])*?-->|<\?xml[^>]*>)*
 ///   blocked, so a panel cannot beacon the operator's IP or pull content
 ///   past the allowlist. Anything it wants to show travels inside the
 ///   document as a `data:` URI. Enforced by content blockers on Apple
-///   platforms and by `blockNetworkLoads` on Android; a platform whose web
-///   view honours neither still gets no scripts and no navigation.
+///   platforms, by `blockNetworkLoads` on Android, and on Windows, whose web
+///   view honours neither, by [WindowsWebView.offlineEnvironment].
 /// - **No navigation.** Every load attempt but the panel's own documents is
 ///   cancelled. An `http`/`https`/`mailto` link opens in the OS browser
 ///   instead — the same scheme list a status-bar notice's link action
@@ -523,11 +518,11 @@ class _SandboxedHtmlViewState extends State<_SandboxedHtmlView> {
   @override
   Widget build(BuildContext context) {
     return InAppWebView(
-      // Null off Windows; on Windows the app's own environment, without
-      // which the plugin builds one next to the exe — which fails where that
-      // isn't writable, and where it succeeds gives WebView2 a second
-      // environment whose options don't match ours (see WindowsWebView).
-      webViewEnvironment: WindowsWebView.environment,
+      // Null off Windows; on Windows the one that reaches no host. The
+      // shared `WindowsWebView.environment` renders the document too, and
+      // fetches whatever it names: `blockNetworkLoads`, `blockNetworkImage`
+      // and `contentBlockers` below do nothing there.
+      webViewEnvironment: WindowsWebView.offlineEnvironment,
       // No baseUrl: the document loads from an opaque origin, so even a
       // relative URL has nothing to resolve against.
       initialData: InAppWebViewInitialData(data: _loaded),
@@ -560,6 +555,19 @@ class _SandboxedHtmlViewState extends State<_SandboxedHtmlView> {
           debugPrint('[panels] blocked an unrequested navigation to $url');
         }
         return NavigationActionPolicy.CANCEL;
+      },
+      // On Windows a link to any other program (`mailto:`, or a scheme an
+      // installed one registered) never reaches the veto above: WebView2
+      // offers it to the operating system, unless this cancels it. The rule
+      // is the same.
+      onLaunchingExternalUriScheme: (controller, request) async {
+        final url = request.uri.toString();
+        if (request.isUserInitiated == true) {
+          openExternalUrl(url);
+        } else {
+          debugPrint('[panels] blocked an unrequested navigation to $url');
+        }
+        return LaunchingExternalUriSchemeResponse(cancel: true);
       },
     );
   }

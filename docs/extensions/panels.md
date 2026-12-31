@@ -73,13 +73,15 @@ UI toolkit, by design.
 - **`html`** is the escape hatch, and runs sandboxed: **no JavaScript, no
   network for subresources** (inline what you need as `data:` URIs), **no
   navigation**. A link the operator taps opens in the OS browser; one the
-  document triggers itself is blocked. The no-network rule is enforced by
-  content blockers on Apple platforms and a block on Android; where a web
-  view honors neither it still gets no scripts and no navigation, so treat
-  "no network" as a rule your document follows rather than one it is held
-  to everywhere. HTML panels do not render where there is no web view
-  (Linux, and Windows without the WebView2 runtime), nor on the web build,
-  where the sandbox cannot keep the no-navigation rule; the pane says so.
+  document triggers itself is blocked. The no-network rule is enforced
+  wherever HTML panels render: an image, stylesheet or font the document
+  names on a host is never fetched. HTML panels do not render where there is
+  no web view (Linux, and Windows without the WebView2 runtime), on Windows
+  with a WebView2 runtime older than version 114, nor on the web build: the
+  last two cannot keep the no-navigation rule. The pane says so.
+  Only `http`, `https` and `mailto` links open. A link to any other scheme
+  is blocked. Give a `mailto` link no `target`: with `target="_blank"` it may do
+  nothing on Windows.
   The theme's colors reach the document as CSS custom properties (API 34):
   every name of the render environment's
   [`colors`](scenes.md#the-render-environment) as `--h2k-<name>`, its dots as
