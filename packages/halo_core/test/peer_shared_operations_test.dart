@@ -1506,6 +1506,27 @@ void main() {
       expect(session.awaitingAnswer, isTrue);
       expect(session.established, isFalse, reason: 'the far operator has not answered');
     });
+
+    test('a Join between two guests of one account ends here, and keeps the log flowing', () async {
+      // Neither may add the other. Its refusal would take the link the
+      // membership carries, and the far side, a member too, answers nothing.
+      const host = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+      await owner.groups.approve(host, deviceId: owner.deviceId, name: 'Owner', localName: 'Host');
+      final (session, links) = await handDriven(owner, deviceTag: _memberDevice, accountTag: null);
+      expect(session.admitted, isTrue, reason: 'precondition: admitted by the member list');
+      links.b.send(
+        PeerMessage.guests([
+          for (final row in await owner.groups.all()) ...[row.toJson(), row.copyWith(deviceId: 'peer', name: 'Peer').toJson()],
+        ]).encode(),
+      );
+      await settle();
+
+      expect(await session.ask(), isFalse);
+      await settle();
+      expect(session.awaitingAnswer, isFalse);
+      expect(links.a.sent.where((m) => m.type == PeerMessageType.groupAsk || m.type == PeerMessageType.refuse), isEmpty);
+      expect((session.admitted, session.refusedReason), (true, null));
+    });
   });
 
   group('every change held to its maker', () {

@@ -43,9 +43,11 @@ class PeerGroupStore {
   Stream<List<PeerGuestRow>> watchAll() => (db.select(db.peerGuests)..orderBy([(g) => OrderingTerm(expression: g.name)])).watch();
 
   /// The groups [deviceId] is in by this device's list: its account's, and
-  /// each it is an active guest of.
+  /// each it is an active guest of. An [accountTag] that names an account-less
+  /// group is no account: a hello says its own, and would put any device that
+  /// knows the id in the group.
   static Set<String> groupsOf(Iterable<PeerGuestRow> rows, String deviceId, String? accountTag) => {
-    if (accountTag != null && accountTag.isNotEmpty) accountTag,
+    if (accountTag != null && accountTag.isNotEmpty && !isAccountlessGroup(accountTag)) accountTag,
     for (final row in rows)
       if (row.deviceId == deviceId && row.status == PeerGuestStatus.active) row.groupId,
   };
@@ -69,17 +71,19 @@ class PeerGroupStore {
     return own.isEmpty ? null : own.first;
   }
 
-  /// Whether this device may approve a guest into [groupId] now: the one
-  /// [approvingGroup] names, or, while it is in no group, a new account-less
-  /// one it offered. Not one this device left or was removed from: an offer
-  /// made before that would otherwise list it again, with a stamp that beats
-  /// the removal on every device.
+  /// Whether this device may approve a guest into [groupId] now: its
+  /// account's, an account-less one it is in (signed in since or not), or,
+  /// with no account and in no group, a new account-less one it offered. Not
+  /// one this device left or was removed from: an offer made before that
+  /// would otherwise list it again, with a stamp that beats the removal on
+  /// every device.
   Future<bool> mayApprove(String groupId, String? localAccount) async {
-    if (localAccount != null && localAccount.isNotEmpty) return groupId == localAccount;
+    final signedIn = localAccount != null && localAccount.isNotEmpty;
+    if (signedIn && groupId == localAccount) return true;
     if (!isAccountlessGroup(groupId)) return false;
     final rows = await all();
     final mine = groupsOf(rows, localDeviceId, null);
-    if (mine.isNotEmpty) return mine.contains(groupId);
+    if (signedIn || mine.isNotEmpty) return mine.contains(groupId);
     return !rows.any((r) => r.groupId == groupId);
   }
 
@@ -153,33 +157,74 @@ class PeerGroupStore {
     ];
   }
 
+  /// What a list [senderId] (signed in to [senderAccount]) sent says beyond
+  /// what this device's own lists do. It is the sender's word alone, so it
+  /// puts nobody in a group: it is what this device's operator may say yes
+  /// to.
+  ///
+  /// - `admits`: the groups the sender says it is in, that this device is in
+  ///   and may approve it into itself.
+  /// - `offers`: those it says both are in, that this device is not in.
+  /// - `fellowGuest`: it is a guest, as this device is, of an account's
+  ///   group, and has no account of its own: neither may approve the other.
+  Future<({Set<String> admits, Set<String> offers, bool fellowGuest})> claims(
+    List<PeerGuestRow> incoming, {
+    required String senderId,
+    String? senderAccount,
+    String? localAccount,
+  }) async {
+    final local = await all();
+    final mine = groupsOf(local, localDeviceId, localAccount);
+    final said = groupsOf(incoming, senderId, senderAccount).difference(mine.intersection(groupsOf(local, senderId, senderAccount)));
+    final admits = <String>{};
+    for (final groupId in said.intersection(mine)) {
+      if (await mayApprove(groupId, localAccount)) admits.add(groupId);
+    }
+    bool names(String groupId) {
+      final row = incoming.where((r) => r.groupId == groupId && r.deviceId == localDeviceId).firstOrNull;
+      if (row == null) return false;
+      // Merged, so a list older than this device's leaving offers nothing.
+      final held = local.where((r) => r.groupId == groupId && r.deviceId == localDeviceId).firstOrNull;
+      return (_mergeRow(held, row) ?? held)?.status == PeerGuestStatus.active;
+    }
+
+    return (
+      admits: admits,
+      offers: said.difference(mine).where(names).toSet(),
+      fellowGuest: senderAccount == null && said.intersection(mine).difference(admits).isNotEmpty,
+    );
+  }
+
   /// Merges a list [senderId] (signed in to [senderAccount]) sent, a field
-  /// at a time, last write wins. Taken only for a group this device has to
-  /// do with, and only where the sender is in it: by its account, or active
-  /// by its own row once merged with this device's, so a device removed
-  /// while away is out here whatever its stale copy says. A sender out of
-  /// it may still write its own `left`. An approval made by a device this
-  /// one holds out of the group since before it is dropped: the approver
-  /// had not yet heard it was removed. True when anything changed.
+  /// at a time, last write wins. Taken only for a group both devices are in
+  /// by what this device already holds, never by what the list says of
+  /// either: anyone who can open a link can send one, and a device removed
+  /// while away still lists itself. A sender out of the group may still
+  /// write its own `left`. In a group taken so, the list makes neither
+  /// device active: this one joins only when its operator asked to, and the
+  /// sender is not vouched for by its own word. An approval made by a device
+  /// this one holds out of the group since before it is dropped: the
+  /// approver had not yet heard it was removed. True when anything changed.
+  ///
+  /// [joining] names the groups this device's operator agreed to join on the
+  /// sender's word ([claims]), whose lists are taken as the sender has them.
   ///
   /// Beyond that, who approved a guest is not checked: a stock app that may
   /// not approve offers no place, and a modified app is out of scope
   /// (shared-operations.md §8).
-  Future<bool> merge(List<PeerGuestRow> incoming, {required String senderId, String? senderAccount, String? localAccount}) {
+  Future<bool> merge(List<PeerGuestRow> incoming, {required String senderId, String? senderAccount, String? localAccount, Set<String> joining = const {}}) {
     return db.transaction(() async {
       final local = await all();
       final byKey = {for (final row in local) (row.groupId, row.deviceId): row};
+      final shared = groupsOf(local, localDeviceId, localAccount).intersection(groupsOf(local, senderId, senderAccount));
       var changed = false;
       String? joined;
       for (final groupId in {for (final row in incoming) row.groupId}) {
         final rows = incoming.where((r) => r.groupId == groupId).toList();
-        bool lists(Iterable<PeerGuestRow> list, String id) => list.any((r) => r.groupId == groupId && r.deviceId == id);
-        final ours = groupId == localAccount || lists(local, localDeviceId) || lists(rows, localDeviceId) || lists(local, senderId);
-        if (!ours) continue;
-        final senderLocal = byKey[(groupId, senderId)];
-        final senderRow = rows.where((r) => r.deviceId == senderId).firstOrNull;
-        final senderNow = senderRow == null ? senderLocal : (senderLocal == null ? senderRow : _mergeRow(senderLocal, senderRow) ?? senderLocal);
-        final senderIn = groupId == senderAccount || senderNow?.status == PeerGuestStatus.active;
+        bool lists(String id) => local.any((r) => r.groupId == groupId && r.deviceId == id);
+        final joins = joining.contains(groupId);
+        if (!joins && groupId != localAccount && !lists(localDeviceId) && !lists(senderId)) continue;
+        final senderIn = joins || shared.contains(groupId);
         for (final row in rows) {
           if (!senderIn && !(row.deviceId == senderId && row.status == PeerGuestStatus.left)) continue;
           final approver = byKey[(groupId, row.approvedBy)];
@@ -187,6 +232,12 @@ class PeerGroupStore {
             continue;
           }
           final before = byKey[(row.groupId, row.deviceId)];
+          if (!joins &&
+              (row.deviceId == localDeviceId || row.deviceId == senderId) &&
+              row.status == PeerGuestStatus.active &&
+              before?.status != PeerGuestStatus.active) {
+            continue;
+          }
           final merged = _mergeRow(before, row);
           if (merged == null) continue;
           await _put(merged);

@@ -110,6 +110,7 @@ class _Device {
     List<String> capabilities = const [],
     void Function(PeerSession, PeerMessage)? onEphemeral,
     void Function(PeerSession)? onEstablished,
+    void Function(PeerSession)? onChanged,
   }) => PeerSession(
     link: link,
     localDeviceId: deviceId,
@@ -124,11 +125,13 @@ class _Device {
     qsos: qsos,
     onEphemeral: onEphemeral,
     onEstablished: onEstablished,
+    onChanged: onChanged,
   );
 
   /// Puts this device and [peerId] in one group of devices with no account,
-  /// as an approval made before this session would have: the lists cross at
-  /// hello, so one side holding it is enough.
+  /// as an approval made before this session would have, on this device's
+  /// lists only: the peer takes nobody's place from its own word, so a pair
+  /// that trusts each other needs it on both.
   Future<void> groupWith(String peerId, {required String peerName}) =>
       groups.approve('${peerGroupPrefix}test', deviceId: peerId, name: peerName, localName: name);
 
@@ -694,6 +697,7 @@ void main() {
         },
         {'device-a', 'device-b', 'device-c'},
       );
+      await meet(deviceB, deviceA); // B passes on the approval A missed
       final (sa, sc) = await meet(deviceA, deviceC);
       expect(sa.established, isTrue);
       expect(sc.established, isTrue);
@@ -851,6 +855,339 @@ void main() {
       await approve(deviceA, deviceC);
       expect({for (final r in await deviceA.groups.listFor('device-b', null)) r.deviceId}, {'device-b'});
       expect({for (final r in await deviceA.groups.listFor('device-c', null)) r.deviceId}, {'device-a', 'device-b', 'device-c'});
+    });
+
+    /// A guest list row saying [deviceId] is active in [groupId], or at
+    /// [status], as anyone who can open a link may write one.
+    Map<String, dynamic> row(String groupId, String deviceId, {String approvedBy = 'device-z', int? stamp, String status = PeerGuestStatus.active}) => {
+      'groupId': groupId,
+      'deviceId': deviceId,
+      'name': deviceId,
+      'nameStamp': stamp ?? 1,
+      'status': status,
+      'approvedBy': approvedBy,
+      'approvedByName': approvedBy,
+      'approvedAtMillis': 1,
+      'statusStamp': stamp ?? 1,
+    };
+
+    /// A session of [device]'s with a peer that is only a link: it says
+    /// hello as [as], signed in to [account], declares trust and sends
+    /// [rows], and nobody taps anything.
+    Future<(PeerSession, _MemoryLink)> crafted(_Device device, List<Map<String, dynamic>> rows, {String as = 'device-x', String? account}) async {
+      final links = _LinkPair();
+      final session = device.session(links.a, null);
+      await session.start();
+      for (final message in [PeerMessage.hello(deviceId: as, deviceName: 'Stranger', accountTag: account), PeerMessage.trusted(), PeerMessage.guests(rows)]) {
+        links.b.send(message.encode());
+      }
+      await settle();
+      return (session, links.b);
+    }
+
+    /// The groups [device] holds itself in, by its lists.
+    Future<Set<String>> groupsOf(_Device device) async => PeerGroupStore.groupsOf(await device.groups.all(), device.deviceId, null);
+
+    test('a list nobody asked for puts nobody in a group: its operator is asked first', () async {
+      // Merged as it came, two rows and a `trusted` from anyone who can open
+      // a link are an approval, radios included, and take the device out of
+      // its own group.
+      const forged = '${peerGroupPrefix}forged';
+      for (final account in ['account-1', null]) {
+        final device = _Device('device-v', 'Victim')..accountTag = account;
+        addTearDown(device.dispose);
+        if (account == null) await device.groupWith('device-b', peerName: 'Phone');
+        final before = await device.groups.all();
+
+        final (session, _) = await crafted(device, [
+          row(forged, 'device-v'),
+          row(forged, 'device-x'),
+          row('${peerGroupPrefix}other', 'device-x', status: PeerGuestStatus.left),
+        ]);
+        expect(session.localTrusts, isFalse, reason: 'signed in to $account');
+        expect(session.established, isFalse);
+        expect(await device.groups.all(), before);
+        expect(session.peerOffer, forged, reason: 'it is an offer, which this operator may still take');
+
+        await session.acceptPairing();
+        await settle();
+        expect(session.established, isTrue);
+        expect(await groupsOf(device), {forged});
+      }
+    });
+
+    test('a list claiming a place in this device’s own group changes nothing there, a removed guest’s included', () async {
+      // The sender's own row is no evidence of the sender: judged by it, a
+      // removed guest is back with one later stamp, for every device there,
+      // and any stranger may add others or remove those in it.
+      deviceA.accountTag = null;
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      final group = (await groupsOf(deviceA)).single;
+      await deviceA.groups.approve(group, deviceId: 'device-x', name: 'Gone', localName: 'Laptop');
+      await deviceA.groups.remove(group, 'device-x');
+      // Not the names, which follow each hello.
+      Future<Map<String, String>> places() async => {for (final held in await deviceA.groups.all()) held.deviceId: held.status};
+      final before = await places();
+      final later = realNowMillis() + const Duration(hours: 1).inMilliseconds;
+
+      for (final as in ['device-x', 'device-y']) {
+        final (session, _) = await crafted(deviceA, [
+          row(group, as, approvedBy: 'device-b', stamp: later),
+          row(group, 'device-a', stamp: later),
+          row(group, 'device-w', approvedBy: 'device-b', stamp: later),
+          row(group, 'device-b', stamp: later, status: PeerGuestStatus.removed),
+        ], as: as);
+        expect(session.localTrusts, isFalse, reason: as);
+        expect(session.asksToPair, isFalse, reason: 'meeting is no question');
+        expect(await places(), before);
+      }
+    });
+
+    test('a list from before this device left a group offers it no way back', () async {
+      // Read as it stands, every device yet to hear of the leaving would
+      // have the operator asked to undo it.
+      deviceA.accountTag = null;
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      final group = (await groupsOf(deviceA)).single;
+      final stale = [for (final held in await deviceA.groups.all()) held.toJson()];
+      await deviceA.groups.remove(group, 'device-a');
+      final (session, _) = await crafted(deviceA, stale, as: 'device-b');
+      expect(session.pairable, isTrue, reason: 'precondition: a stranger again');
+      expect(session.peerOffer, isNull);
+    });
+
+    test('an account tag that names an account-less group is no account', () async {
+      // A hello says its own account. Read as one, the group's id, which a
+      // removed guest or an offer declined still knows, is a way in.
+      deviceA.accountTag = null;
+      await deviceA.groupWith('device-b', peerName: 'Phone');
+      final group = (await groupsOf(deviceA)).single;
+      final (session, _) = await crafted(deviceA, [row(group, 'device-x')], account: group);
+      expect(session.localTrusts, isFalse);
+      expect(await deviceA.lists('device-x'), isFalse);
+      expect(await deviceA.groups.listFor('device-x', group), isEmpty, reason: 'nor is it told who is in the group');
+    });
+
+    test('a device trusted by the account it says does not list itself as a guest', () async {
+      // Its hello is trusted for as long as it says that account. A row of
+      // its own would leave it trusted after it stops.
+      deviceB.accountTag = null;
+      await approve(deviceA, deviceB);
+      for (final device in [deviceA, deviceB]) {
+        final (session, _) = await crafted(device, [row('account-1', 'device-x')], account: 'account-1');
+        expect(session.localTrusts, isTrue, reason: 'precondition: the account is what it is trusted by');
+        expect(await device.lists('device-x'), isFalse, reason: device.name);
+      }
+    });
+
+    test('one yes joins one list: a later one moves this device nowhere', () async {
+      deviceA.accountTag = null;
+      final (session, link) = await crafted(deviceA, [row('${peerGroupPrefix}one', 'device-a'), row('${peerGroupPrefix}one', 'device-x')]);
+      await session.acceptPairing();
+      await settle();
+      link.send(PeerMessage.guests([row('${peerGroupPrefix}two', 'device-a', stamp: 9), row('${peerGroupPrefix}two', 'device-x', stamp: 9)]).encode());
+      await settle();
+      expect(await groupsOf(deviceA), {'${peerGroupPrefix}one'});
+    });
+
+    test('a Join does not let the peer into this device’s group: that is asked as an Add', () async {
+      // The yes was to this device joining the peer's devices. Taken as an
+      // approval, a peer that also claims this device's own group enters it.
+      final (session, link) = await crafted(deviceA, [row('account-1', 'device-x')]);
+      expect(await session.ask(), isFalse, reason: 'nothing to wait on');
+      expect(session.awaitingAnswer, isFalse);
+      expect(session.peerAsks, isTrue);
+      expect(session.established, isFalse);
+      expect(await deviceA.lists('device-x'), isFalse);
+
+      // The same when the peer's offer brought the Join about.
+      final (offered, link2) = await crafted(deviceB, const []);
+      link2.send(PeerMessage.groupOffer('account-1').encode());
+      await settle();
+      await offered.acceptPairing();
+      link2.send(PeerMessage.guests([row('account-1', 'device-x')]).encode());
+      await settle();
+      expect(await deviceB.lists('device-x'), isFalse);
+      expect((offered.peerOffer, offered.peerAsks), (null, true), reason: 'the row asks Add, not Join again');
+      expect(link._isClosed, isFalse);
+    });
+
+    group('approved while the other was away', () {
+      // The approved device trusts the other by its list. The other has only
+      // its word, and nothing the approved device still has to say yes to:
+      // an Add or a Join that waits for it waits forever.
+
+      test('is added by one tap of a device that may approve, and asked about on its Join', () async {
+        deviceC.accountTag = null;
+        await approve(deviceA, deviceC); // B, on the same account, is away
+        final (sb, sc) = await meet(deviceB, deviceC);
+        expect(sc.localTrusts, isTrue, reason: 'precondition: C goes by its list');
+        expect(sb.localTrusts, isFalse, reason: 'its word alone');
+        expect(await sb.offer(), isTrue);
+        await settle();
+        expect((sb.established, sc.established), (true, true));
+        expect((await deviceB.groups.all()).single.approvedBy, 'device-b', reason: 'an approval of its own, not the one it was told of');
+
+        final deviceD = _Device('device-d', 'Desktop');
+        addTearDown(deviceD.dispose);
+        final (sd, sc2) = await meet(deviceD, deviceC);
+        expect(await sd.ask(), isFalse);
+        expect((sd.awaitingAnswer, sd.peerAsks), (false, true), reason: 'its operator is asked to add C');
+        await sd.acceptPairing();
+        await settle();
+        expect((sd.established, sc2.established), (true, true));
+      });
+
+      test('is let in as soon as a device both know passes the approval on, over the link already up', () async {
+        deviceC.accountTag = null;
+        await approve(deviceA, deviceC);
+        final (sb, sc) = await meet(deviceB, deviceC);
+        expect(sb.established, isFalse);
+        await meet(deviceA, deviceB);
+        expect(await sb.groupsChanged(), isTrue);
+        await settle();
+        expect((sb.established, sc.established), (true, true));
+      });
+
+      test('two guests of one account: neither may add the other, and a Join says so instead of waiting', () async {
+        // Taken on its yes, the row would go on to the account's devices: a
+        // guest approving another into the account.
+        deviceB.accountTag = null;
+        deviceC.accountTag = null;
+        await approve(deviceA, deviceB);
+        await approve(deviceA, deviceC); // B is away, and then A is
+        final (sb, sc) = await meet(deviceB, deviceC);
+        expect(await sb.offer(), isFalse);
+        expect(await sb.ask(), isFalse);
+        await settle();
+        expect(sb.awaitingAnswer, isFalse);
+        expect((sb.state, sc.state), (PeerSessionState.refused, PeerSessionState.refused), reason: 'as an ask to any guest ends');
+        expect(await deviceB.lists('device-c'), isFalse);
+
+        // The account's device passes it on, and no tap is needed.
+        await meet(deviceA, deviceB);
+        final (sb2, sc2) = await meet(deviceB, deviceC);
+        expect((sb2.established, sc2.established), (true, true));
+      });
+
+      test('two guests of one account, one signed in to another: its Add asks the other operator, as with a stranger', () async {
+        deviceB.accountTag = 'account-2';
+        deviceC.accountTag = null;
+        await approve(deviceA, deviceB);
+        await approve(deviceA, deviceC);
+        final (sb, sc) = await meet(deviceB, deviceC);
+        expect(await sb.offer(), isTrue);
+        await settle();
+        expect(sc.peerOffer, 'account-2', reason: 'C trusts B already, and must still answer');
+        await sc.acceptPairing();
+        await settle();
+        expect((sb.established, sc.established), (true, true));
+        expect(await groupsOf(deviceC), {'account-2'});
+      });
+
+      test('two guests of one account, the other signed in: a Join asks its operator, as with a stranger', () async {
+        deviceB.accountTag = null;
+        deviceC.accountTag = 'account-3';
+        await approve(deviceA, deviceB);
+        await approve(deviceA, deviceC);
+        final (sb, sc) = await meet(deviceB, deviceC);
+        expect(await sb.ask(), isTrue);
+        await settle();
+        expect(sc.peerAsks, isTrue, reason: 'C trusts B already, and must still answer');
+        await sc.acceptPairing();
+        await settle();
+        expect((sb.established, sc.established), (true, true));
+        expect(await groupsOf(deviceB), {'account-3'});
+      });
+
+      test('a device signed in since still adds into the group with no account it is in', () async {
+        // It offers its account's group, and C, which trusts it by the other
+        // one, would be made to leave that to answer.
+        for (final device in [deviceA, deviceB, deviceC]) {
+          device.accountTag = null;
+        }
+        await approve(deviceA, deviceB);
+        await approve(deviceA, deviceC); // B is away
+        final group = await groupsOf(deviceC);
+        deviceB.accountTag = 'account-2';
+        final (sb, sc) = await meet(deviceB, deviceC);
+        expect(await sb.offer(), isTrue);
+        await settle();
+        expect((sb.established, sc.established), (true, true));
+        expect(await groupsOf(deviceC), group);
+      });
+
+      test('an Add or a Join made before the list came is settled by it', () async {
+        // A tap that dials acts on the hello, ahead of the list behind it.
+        Future<PeerSession> tapped(_Device device, _Device guest, {required bool join}) async {
+          final links = _LinkPair();
+          var tapped = false;
+          final session = device.session(
+            links.a,
+            null,
+            onChanged: (s) {
+              if (tapped || !s.pairable) return;
+              tapped = true;
+              unawaited(join ? s.ask() : s.offer());
+            },
+          );
+          await session.start();
+          await guest.session(links.b, null).start();
+          await settle();
+          expect(tapped, isTrue, reason: 'precondition');
+          return session;
+        }
+
+        deviceC.accountTag = null;
+        await approve(deviceA, deviceC);
+        final joins = await tapped(deviceB, deviceC, join: true);
+        expect((joins.awaitingAnswer, joins.peerAsks), (false, true));
+        await joins.close();
+        final adds = await tapped(deviceB, deviceC, join: false);
+        expect(adds.established, isTrue);
+
+        final earlier = _Device('device-g', 'Watch')..accountTag = null;
+        final later = _Device('device-h', 'Desktop')..accountTag = null;
+        addTearDown(earlier.dispose);
+        addTearDown(later.dispose);
+        await approve(deviceA, earlier);
+        await approve(deviceA, later);
+        final guests = await tapped(earlier, later, join: true);
+        expect(guests.state, PeerSessionState.refused, reason: 'neither guest may say yes');
+      });
+
+      test('a question reopened on a trusted peer is not asked again once answered', () async {
+        // The answer is on its way while this side still waits for the
+        // peer's trust: open until then, the prompt comes back over it.
+        deviceB.accountTag = null;
+        deviceC.accountTag = 'account-3';
+        await approve(deviceA, deviceB);
+        await approve(deviceA, deviceC);
+        final links = _LinkPair();
+        final session = deviceC.session(links.a, null);
+        await session.start();
+        links.b.send(PeerMessage.hello(deviceId: 'device-b', deviceName: 'Phone').encode());
+        links.b.send(PeerMessage.groupAsk().encode());
+        await settle();
+        expect(session.asksToPair, isTrue, reason: 'precondition');
+        await session.acceptPairing();
+        await settle();
+        expect(session.established, isFalse, reason: 'precondition: the peer has not answered');
+        expect(session.asksToPair, isFalse);
+      });
+
+      test('a list cut off before it reached this device is an offer when the two meet again', () async {
+        // Its operator agreed on a link that died: the approver trusts this
+        // device, and would answer neither an Add nor a Join of its own.
+        deviceC.accountTag = null;
+        await deviceA.groups.approve('account-1', deviceId: 'device-c', name: 'Tablet', localName: 'Laptop');
+        final (sa, sc) = await meet(deviceA, deviceC);
+        expect(sc.peerOffer, 'account-1');
+        expect(await sc.offer(), isFalse, reason: 'the offer stands, as any does');
+        await sc.acceptPairing();
+        await settle();
+        expect((sa.established, sc.established), (true, true));
+      });
     });
   });
 

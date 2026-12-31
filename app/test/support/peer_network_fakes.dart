@@ -51,8 +51,8 @@ import 'package:ham2k_logger/services/peer/peer_network.dart';
 const fakeBeaconPort = peerBeaconPort;
 
 /// Puts devices in a group as an approval made before the test would have
-/// (peer-network.md §5.2). The lists cross at hello, so one side holding
-/// them is enough for both to trust each other.
+/// (peer-network.md §5.2). A device takes nobody's place from its own word,
+/// so both sides need it to trust each other.
 extension PeerGroupsForTest on PeerGroupStore {
   /// This device and [peerId], in [groupId]: one of devices with no account
   /// unless an account's is named.
