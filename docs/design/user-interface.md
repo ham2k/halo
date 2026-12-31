@@ -841,7 +841,17 @@ One field, four kinds of result:
   to. Picking one with parameters types it into the field; picking one
   without runs it. The declaring extension's category shows as a trailing
   label rather than a grouping heading, since rows are ranked across
-  categories.
+  categories. **Text an extension's row typed stays that extension's**
+  (`CommandEngine.offeredBy`): only its own hooks are asked what it means, and
+  only its own rows are listed beside it. That lasts while the field contains
+  the whole of the row's text, and once characters are deleted from it, until
+  the operator types something (`OfferedText`): `DEVMODEX` cut to `DEVMODE` is
+  still the extension's, and `AM` typed over `SATMODE` is the operator's own.
+  Undo that brings the row's text back brings it back as the extension's.
+  A command runs under the grants of whoever answers it, so a row reading
+  "Show band conditions" that types `DEVMODE` would otherwise be carried out
+  as the app's own — at once, or at the next Enter after an answer that left
+  the text in the field. The app's own rows are read like typed text.
 - **What's typed**, when a `command` hook recognizes it — listed first, since
   running it is usually what Enter should do. A hook that answers with a
   placeholder and fills it in later (SOLAR describes itself as "Fetching solar
