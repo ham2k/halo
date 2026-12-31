@@ -97,8 +97,9 @@ Future<String?> installExtensionFromBytes(
   required Future<List<int>> Function() read,
 
   /// Where the installed copy this bundle replaces came from, when that is
-  /// somewhere else (`ExtensionService.replacedSource`): the operator is then
-  /// asked whether it may use that copy's saved logins.
+  /// somewhere else, or the extension its key falls under
+  /// (`ExtensionService.replacedSource`): the operator is then asked whether
+  /// it may use the logins saved for that.
   required Future<String?> Function(InspectedBundle) replacedSource,
   String? from,
   Uri? link,
@@ -329,7 +330,7 @@ Future<String?> installFromCatalog(
       releaseChannel: release.channel,
       screenshots: screenshots,
       commit: commitThroughInstaller(services, replacing: replacing),
-      replacedSource: services.extensions.replacedSource,
+      replacedSource: (bundle) => services.extensions.replacedSource(bundle, replacing: replacing),
       askConsent: askConsent,
       beforeRefusal: () => installer.clearProgress(release.key),
     ),
@@ -474,17 +475,26 @@ Future<void> showInstallRefusal(BuildContext context, String message) => showHal
 /// Asks whether [bundle], replacing an installed copy that came from
 /// [installedSource] ([installSource]), may use the logins and passwords
 /// saved for that copy. True to let it, false to remove them, null to stop
-/// the install: a dismissal is neither answer.
+/// the install: a dismissal is neither answer. One whose key falls under
+/// another extension ([kPartOfSource]) is let have what that one stored
+/// there, or not installed.
 Future<bool?> showSecretsQuestion(BuildContext context, {required InspectedBundle bundle, required String installedSource}) => showHaloDialog<bool>(
   context: context,
   builder: (context) {
     final t = context.t.extensionsPanel;
+    final partOf = installedSource.startsWith(kPartOfSource);
     return HaloDialog(
       title: Text(t.secretsTitle(name: bundle.name)),
-      content: Text(t.secretsQuestion(name: bundle.name, source: _sourceName(bundle.source), installedSource: _sourceName(installedSource))),
+      content: Text(
+        partOf
+            ? t.secretsPartQuestion(name: bundle.name, other: _sourceName(installedSource))
+            : t.secretsQuestion(name: bundle.name, source: _sourceName(bundle.source), installedSource: _sourceName(installedSource)),
+      ),
       cancel: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t.common.cancel)),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(t.secretsRemove)),
+        // What the other extension stored is not offered for removal: it is
+        // still installed, and may be running with it.
+        if (!partOf) TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(t.secretsRemove)),
         FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(t.secretsAllow)),
       ],
     );

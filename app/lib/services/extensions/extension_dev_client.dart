@@ -162,9 +162,7 @@ class ExtensionDevClient extends ChangeNotifier {
       }
 
       final index = await _getJson(base.resolve('index.json'));
-      final offered = [
-        for (final entry in ((index['extensions'] as List?) ?? const []).cast<Map<String, dynamic>>()) ExtensionInfo.fromJson({...entry, 'source': 'dev'}),
-      ];
+      final offered = [for (final entry in ((index['extensions'] as List?) ?? const []).cast<Map<String, dynamic>>()) _infoOf(entry)];
       if (offered.isEmpty) throw const FormatException('the dev server is serving no extensions');
       final infos = <ExtensionInfo>[];
       for (final info in offered) {
@@ -309,6 +307,12 @@ class ExtensionDevClient extends ChangeNotifier {
     }
   }
 
+  /// What the server says of an extension. Whether it is `core`, one of the
+  /// app's own, a release build does not take from the server: a core
+  /// extension is held to no API level, may register under another's key, and
+  /// answers for the log's own commands.
+  ExtensionInfo _infoOf(Map<String, dynamic> entry) => ExtensionInfo.fromJson({...entry, 'source': 'dev', if (!extensions.devServerMayReplace) 'core': false});
+
   Future<void> _applyReload(Map<String, dynamic> event) async {
     final key = event['key'] as String?;
     final base = _baseUri;
@@ -316,7 +320,7 @@ class ExtensionDevClient extends ChangeNotifier {
     try {
       // The event carries the extension's whole manifest entry, so a `domains`
       // edited between two saves applies with the code that expects it.
-      final info = ExtensionInfo.fromJson({...event, 'source': 'dev'});
+      final info = _infoOf(event);
       final refusal = _notAllowed(key) ?? await extensions.devServerRefusal(key, server: server);
       if (refusal != null) {
         _refused[key] = refusal;

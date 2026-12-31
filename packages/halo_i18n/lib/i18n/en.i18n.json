@@ -136,6 +136,7 @@
     "installedFrom": "Downloaded from ${source}",
     "secretsTitle": "Saved logins for ${name}",
     "secretsQuestion": "You're installing ${name} from ${source}, but the version you have came from ${installedSource}. Do you want to give it access to the logins and passwords you saved for that version?",
+    "secretsPartQuestion": "${name} uses a name that falls under ${other}, an extension you have. If ${other} saved any logins, passwords or settings under that name, ${name} gets them. Allow it only if both come from the same author. Otherwise cancel, and it is not installed.",
     "secretsAllow": "Allow",
     "secretsRemove": "Remove them",
     "sourceHam2k": "the Ham2K catalog",

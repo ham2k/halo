@@ -606,6 +606,25 @@ void main() {
         expect(committed.single.keepsSecrets, isFalse);
       });
 
+      testWidgets("under another extension's key, installs with leave or not at all", (tester) async {
+        // Worded as an update, the question names a copy the operator does
+        // not have, and not the extension whose logins are at stake. Offered
+        // "Remove them", it takes away what that one still uses.
+        final p = t.extensionsPanel;
+        for (final (answer, installs) in [(t.common.cancel, 0), (p.secretsAllow, 1)]) {
+          await update(tester, fixture, installedSource: '${kPartOfSource}W7ABC Notes');
+          await tester.tap(find.widgetWithText(FilledButton, p.installAction));
+          await tester.pumpAndSettle();
+          expect(find.text(p.secretsPartQuestion(name: 'KI2D My Clock', other: 'W7ABC Notes')), findsOneWidget);
+          expect(find.text(p.secretsRemove), findsNothing);
+          expect(commits, 0);
+          await tester.tap(find.text(answer));
+          await tester.pumpAndSettle();
+          expect(commits, installs);
+        }
+        expect(committed.single.keepsSecrets, isTrue);
+      });
+
       testWidgets('cancelled, installs nothing', (tester) async {
         // A dismissal is neither answer: read as either, it decides for the
         // operator what they declined to decide.

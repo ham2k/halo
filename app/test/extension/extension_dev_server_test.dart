@@ -436,6 +436,8 @@ void main() {
     test('devKeyRefusal: reserved names and taken keys, nothing else', () {
       expect(devKeyRefusal('ham2k-lofi', taken: const {}), contains('reserved'));
       expect(devKeyRefusal('ham2k', taken: const {}), contains('reserved'));
+      expect(devKeyRefusal('core', taken: const {}), contains('keeps for itself'), reason: 'the app calls its own hooks by it');
+      expect(devKeyRefusal('kernel', taken: const {}), contains('keeps for itself'));
       expect(devKeyRefusal('pota', taken: const {'pota'}), contains('already an extension'));
       expect(devKeyRefusal('k2hrc-dev-loop', taken: const {'pota'}), isNull);
     });
@@ -461,6 +463,27 @@ void main() {
       expect(client.servedKeys, ['k2hrc-dev-loop']);
       expect(client.refused.keys, unorderedEquals(['pota', 'hota-official', 'ham2k-lofi']));
       expect(stub.requested.map((u) => u.path), isNot(contains('/pota.js')), reason: 'a refused bundle is not even fetched');
+    });
+
+    test("an extension is not the app's own on the server's word", () async {
+      // Taken as `core`, or with the flag left out, the runtime holds it to
+      // no API level and lets it register under the app's own hook keys.
+      for (final said in [
+        {'core': true},
+        <String, Object?>{},
+      ]) {
+        final service = releaseService();
+        final stub = devServer(
+          extensions: [
+            {'key': 'k2hrc-dev-loop', 'file': 'k2hrc-dev-loop.js', 'name': 'x', ...said},
+          ],
+        );
+        final client = ExtensionDevClient(extensions: service, httpClient: stub.client);
+        addTearDown(client.dispose);
+        await client.connect('http://192.168.1.20:8787');
+        final info = service.devBundleSets.single['k2hrc-dev-loop']!.info;
+        expect((info.core, info.runtimeApi), (false, 0));
+      }
     });
 
     test('a server offering only keys the app has fails to connect, saying why', () async {

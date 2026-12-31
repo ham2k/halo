@@ -42,7 +42,7 @@ A manifest that uses most of what there is:
 
 | Field | | |
 | --- | --- | --- |
-| `key` | required | `<yourcallsign>-<name>`: lowercase letters, digits and hyphens, the callsign first. The namespace for everything the extension stores and the name the app shows when it says where something came from. `ham2k` and `ham2k-` are reserved, and so are the bare keys of the app's own extensions, `pota` and `qrz` among them. |
+| `key` | required | `<yourcallsign>-<name>`: lowercase letters, digits and hyphens, the callsign first. The namespace for everything the extension stores and the name the app shows when it says where something came from. `ham2k` and `ham2k-` are reserved, and so are `core`, `kernel` and the bare keys of the app's own extensions, `pota` and `qrz` among them. |
 | `name` | required | What the Extensions panel and the catalog show. |
 | `shortName` | | The name where there is little room: a control's label, a locked switch naming the rules it follows, the status line counting the contacts a listener holds. |
 | `version` | required | Semantic version. The catalog freezes a version's bytes the first time a reviewer approves it, so a fix is a new version. |
@@ -361,8 +361,8 @@ a `ref:` type nor `adifFieldsScope`; and every malformed `relevance` or
 `settings` listed above. It reports all of them at once.
 
 **The app**, at install, checks what the packer cannot know: that the key is
-not one the app ships and does not begin `ham2k-` (waived for a bundle the
-catalog served under that prefix); that `api` is one this build speaks; that
+not one the app ships, is not `core` or `kernel`, and does not begin
+`ham2k-` (waived for a bundle the catalog served under that prefix); that `api` is one this build speaks; that
 every `sharedDependencies` range is satisfied by what this build carries;
 that `relevance` passes the same rules again; and that no entry name in the
 zip escapes its directory. Each has its own message.

@@ -21,7 +21,8 @@ What differs between them:
 
 - **The key.** `ham2k-` is refused to a file, a link and the dev server. A
   catalog install holds it only while the app's record says the bundle came
-  from the catalog. A key the app builds in is refused to every other source.
+  from the catalog. A key the app builds in is refused to every other source,
+  and so are `core` and `kernel`, the names the app calls its own hooks by.
 - **The bytes.** A catalog install must hash to the catalog's listing, and a
   mismatch is refused before the bundle is opened. Nothing checks a file's
   or a link's bytes against anything.
@@ -31,6 +32,10 @@ What differs between them:
 - **Updates from somewhere else.** An update whose source differs from the
   installed copy's is asked about on its own, naming both, before it may use
   the logins the installed copy saved.
+- **A key under another extension's.** A new bundle whose key extends that of
+  an extension the operator has (`w7abc-notes-sync` beside `w7abc-notes`)
+  takes over whatever that one saved under it. The operator is asked first,
+  whatever the source, and refusing stops the install.
 - **What the app keeps for itself.** `host.secret` answers only a built-in
   extension. A built-in extension's dialogs, messages and notices are the
   app's own; every other extension's are marked with its name

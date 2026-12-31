@@ -51,6 +51,12 @@ const kReservedKeyPrefix = 'ham2k-';
 /// `ham2k-…` sub-extensions, and would take any of Ham2K's own names.
 const kReservedBareKey = 'ham2k';
 
+/// The names the app calls its own hooks by that are no built-in's key: the
+/// lookup service's `core` and the kernel's `kernel`. A bundle keyed as one
+/// may register under it, and a call goes to the highest-priority hook that
+/// holds the key: it would answer in the app's place.
+const kAppHookKeys = {'core', 'kernel'};
+
 /// The extension catalog's host — one of the two sources whose bundles may
 /// claim a `ham2k-` key. Baked into every install, exactly like the updates
 /// host: nothing typed or discovered at runtime can name it.
@@ -254,8 +260,9 @@ class RefusedInstall {
 }
 
 /// An install refused because the keychain items the operator chose to
-/// remove could not all be removed: installed anyway, the new code would run
-/// with the logins it was refused.
+/// remove could not all be removed, or may be another extension's
+/// ([kPartOfSource]): installed anyway, the new code would run with the
+/// logins it was refused.
 class SecretsNotRemoved implements Exception {
   const SecretsNotRemoved(this.name);
 
@@ -290,6 +297,10 @@ String installSource({BundleProvenance? provenance, String? linkPublisher}) => s
   _ => 'file',
 };
 
+/// What `ExtensionService.replacedSource` answers, before a name, for a new
+/// bundle whose key falls under the extension of that name.
+const kPartOfSource = 'part:';
+
 /// Who a bundle fetched from [url] stands for: the folder it sits in, as
 /// host, port and path, so two publishers sharing a host are two sources. A
 /// GitHub release's folder is its tag, a new one for every version, so there
@@ -321,14 +332,13 @@ class InspectedBundle {
   final String? linkPublisher;
 
   /// Whether the operator let this bundle use the keychain items of the
-  /// installed copy it replaces from another source
-  /// (`ExtensionService.replacedSource`).
+  /// installed copy it replaces from another source, or what the extension
+  /// its key falls under stored there (`ExtensionService.replacedSource`).
   final bool keepsSecrets;
 
   InspectedBundle({required this.manifest, required this.archive, this.provenance, this.linkPublisher, this.keepsSecrets = false});
 
-  /// This bundle, with the operator's leave to use the installed copy's
-  /// keychain items.
+  /// This bundle, with the operator's leave ([keepsSecrets]).
   InspectedBundle keepingSecrets() =>
       InspectedBundle(manifest: manifest, archive: archive, provenance: provenance, linkPublisher: linkPublisher, keepsSecrets: true);
 
@@ -726,6 +736,9 @@ class InstalledExtensions {
         BundleRejection.reservedKey,
         'That bundle claims the name "$key". Names beginning "ham2k-" are reserved for Ham2K\'s own extensions.',
       );
+    }
+    if (kAppHookKeys.contains(key)) {
+      throw BundleException(BundleRejection.reservedKey, 'That bundle claims the name "$key", which this app keeps for itself.');
     }
     if (builtInKeys().contains(key)) {
       throw BundleException(BundleRejection.collidesWithBuiltIn, 'That bundle calls itself "$key", which is already an extension built into this app.');
