@@ -2895,7 +2895,8 @@ export interface SettingsSearchResult {
   /// purpose. Read `valueLabel` for anything that is not a toggle.
   value?: boolean
   /// Whether a value can be typed on one line at all. False for multiselect,
-  /// account and secret settings, which have to be edited in the dialog.
+  /// account and secret settings, and for the server and port of a DX cluster
+  /// node the operator adds, which have to be edited in the dialog.
   simple?: boolean
   /// True when another setting matched just as well, so the query doesn't
   /// actually name one thing. Preview the best match by all means, but running
@@ -5593,9 +5594,9 @@ export interface UpdateSettingResult {
   unchanged?: boolean
   /**
    * `invalid`: no setting by that key shows in Settings now; or it is edited in a form of its own
-   * (a list, a choice of several, an account, a secret); or it restarts the extensions when it
-   * changes; or it is another extension's assistant, or its settings; or the value is not one it
-   * takes.
+   * (a list, a choice of several, an account, a secret, the server and port of a DX cluster node the
+   * operator adds); or it restarts the extensions when it changes; or it is another extension's
+   * assistant, or its settings; or the value is not one it takes.
    * `rejected`: the setting refused the value or could not store it; `message` says so.
    */
   reason?: "invalid" | "rejected"

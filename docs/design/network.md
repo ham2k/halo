@@ -131,6 +131,12 @@ Who applies it:
   account pane names the issuer's host and the extension before the
   operator signs in.
 
+The DX cluster's connection is plain TCP to a server and port, which the
+rule cannot judge, so no extension names one: only a settings form writes
+them ([cluster.md](cluster.md) § Choosing a node). An extension that may
+change settings picks among the known nodes and the server the operator
+typed.
+
 ## Not covered here
 
 Tile-layer identifiers such as `flutter_map`'s `userAgentPackageName`

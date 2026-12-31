@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ham2k_logger/config/experiments.dart';
 import 'package:ham2k_logger/main.dart';
+import 'package:ham2k_logger/services/cluster/cluster_settings.dart';
 import 'package:ham2k_logger/services/extensions/extension_service.dart';
 import 'package:ham2k_logger/services/settings_service.dart';
 
@@ -172,6 +173,25 @@ void main() {
       await settings.setAvoidZeroBeat(true);
       final result = await interpret('SET AVOID ZERO BEAT N');
       expect(actionOf(result, 'updateSetting'), {'key': 'avoidZeroBeat', 'value': false});
+    });
+
+    // This hook answers whatever text reaches the command bar, and an
+    // extension can put text there: the call of a contact it logs, a ⌘K row
+    // it lists. An updateSetting here would aim the cluster connection at an
+    // address the operator never typed.
+    test('a cluster server or port opens its form, whatever value follows it', () async {
+      services.extensions.clusterCalls.allow([
+        const ExtensionInfo(key: 'reader', file: 'reader.js', source: ExtensionSource.dev, core: true, name: 'reader', requiresClusterRead: true),
+      ]);
+      for (final (typed, key) in [
+        ('SET customHost 127.0.0.1', ClusterSettings.customHostKey),
+        ('SET SERVER 127.0.0.1', ClusterSettings.customHostKey),
+        ('SET customPort 7300', ClusterSettings.customPortKey),
+      ]) {
+        final result = await interpret(typed);
+        expect(actionOf(result, 'updateSetting'), isNull, reason: typed);
+        expect(actionOf(result, 'openSettings')?['keys'], contains(key), reason: typed);
+      }
     });
 
     test('unrelated input does not match', () async {
