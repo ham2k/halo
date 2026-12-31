@@ -136,8 +136,8 @@ is refused with a reason the Developer settings row shows. The address in
 Developer settings is one more server among them.
 
 What a dev extension may do does not change with how it arrived: a release
-build still takes no key it already has an extension for, nor a `ham2k-`
-one, and no dev-served extension reads a build secret
+build still takes no key it already has an extension for, none that
+continues such a key or that it continues, nor a `ham2k-` one, and no dev-served extension reads a build secret
 ([in-repo.md](../extensions/in-repo.md#the-dev-server)).
 
 ## What it is not

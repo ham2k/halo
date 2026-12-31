@@ -433,11 +433,30 @@ void main() {
     const shipped = ExtensionInfo(key: 'pota', file: 'pota.js', core: false, name: 'Parks on the Air');
     const installed = ExtensionInfo(key: 'hota-official', file: 'hota.js', core: false, name: 'HOTA', source: ExtensionSource.installed);
 
-    test('devKeyRefusal: reserved names and taken keys, nothing else', () {
+    test('devKeyRefusal: reserved names and taken keys', () {
       expect(devKeyRefusal('ham2k-lofi', taken: const {}), contains('reserved'));
       expect(devKeyRefusal('ham2k', taken: const {}), contains('reserved'));
       expect(devKeyRefusal('pota', taken: const {'pota'}), contains('already an extension'));
       expect(devKeyRefusal('k2hrc-dev-loop', taken: const {'pota'}), isNull);
+    });
+
+    test('devKeyRefusal: a key under or over a taken one, whose stored logins and settings it would answer for', () {
+      // An exact match alone lets a dev server claim the key an installed
+      // extension stores an account under, and be handed the login.
+      const taken = {'w7abc-lakes'};
+      expect(devKeyRefusal('w7abc-lakes_spots', taken: taken), isNotNull);
+      expect(devKeyRefusal('w7abc-lakes-spots', taken: taken), contains('overlaps "w7abc-lakes"'));
+      expect(devKeyRefusal('w7abc', taken: taken), contains('overlaps "w7abc-lakes"'), reason: 'a bundle may define extensions under its own key');
+      expect(devKeyRefusal('w7abc-lakeside', taken: taken), isNull, reason: 'a shared beginning is not a shared namespace');
+      expect(devKeyRefusal('w7abc-notes', taken: taken), isNull, reason: 'one author may have several');
+    });
+
+    test('devKeyRefusal: a key no install could have, whatever is taken', () {
+      // The app stores an extension's things under `<key>_<name>`, so a key
+      // holding a `_` could name another extension's.
+      for (final key in ['w7abc-lakes_spots', 'ham2k_lofi', 'W7ABC-lakes', '-lakes', 'w7abc/lakes', '']) {
+        expect(devKeyRefusal(key, taken: const {}), contains('not a usable extension key'), reason: key);
+      }
     });
 
     _SpyExtensionService releaseService() => _SpyExtensionService()
@@ -493,6 +512,32 @@ void main() {
       expect(client.refused.keys, ['pota']);
     });
 
+    test('a key an installed extension stores a login under is not taken, on connect or on a reload', () async {
+      Map<String, dynamic> entry(String key) => {'key': key, 'file': '$key.js', 'core': false, 'name': key};
+      final stub = devServer(
+        extensions: [
+          for (final key in ['hota-official_spots', 'hota-official-spots', 'k2hrc-dev-loop']) entry(key),
+        ],
+      );
+      final service = releaseService();
+      final client = ExtensionDevClient(extensions: service, httpClient: stub.client);
+      addTearDown(client.dispose);
+
+      await client.connect('http://192.168.1.20:8787');
+
+      expect(service.devBundleSets.single.keys, ['k2hrc-dev-loop']);
+      expect(client.refused.keys, unorderedEquals(['hota-official_spots', 'hota-official-spots']));
+
+      // A server can wait until it is connected to name the key.
+      for (final key in ['hota-official_other', 'hota-official-other']) {
+        client.debugHandleEventLine('data: ${jsonEncode({'type': 'reload', ...entry(key)})}');
+      }
+      await pumpEventQueue();
+
+      expect(service.applied, isEmpty);
+      expect(client.refused.keys, containsAll(['hota-official_other', 'hota-official-other']));
+    });
+
     test('the service refuses the key itself, whoever hands it the bundle', () async {
       // The client checks first; this is the check that holds when it does not.
       final service = ExtensionService()
@@ -502,6 +547,8 @@ void main() {
 
       await expectLater(service.setDevBundles({'pota': (source: '', info: dev)}), throwsFormatException);
       await expectLater(service.applyDevBundle('hota-official', source: '', info: dev), throwsFormatException);
+      await expectLater(service.setDevBundles({'hota-official_spots': (source: '', info: dev)}), throwsFormatException);
+      await expectLater(service.applyDevBundle('hota-official-spots', source: '', info: dev), throwsFormatException);
       expect(service.isDevExtension('pota'), isFalse);
       expect(service.isDevExtension('hota-official'), isFalse);
     });

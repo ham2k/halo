@@ -83,8 +83,9 @@ a linked folder has no `assets/` at runtime, as a bundle served by
 image to see one while you work.
 
 Outside a development build, a linked folder cannot use the key of an
-extension the app already has, installed or built in. Uninstall that one
-first, or pick another key.
+extension the app already has, installed or built in, nor a key that
+continues it (`w7abc-lakes-spots` with `w7abc-lakes` installed) or that it
+continues. Uninstall that one first, or pick another key.
 
 ## What you can import
 

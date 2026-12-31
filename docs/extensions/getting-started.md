@@ -220,7 +220,9 @@ Pass the same values, or the build you watch is not the build you ship.
   the app holds for a key, its logins and settings included, belongs to the
   extension it already has. An installed copy of your own extension blocks
   its key too, so uninstall it while you iterate; the dev server screen
-  lists the keys it did not take.
+  lists the keys it did not take. A key that continues another one counts as
+  that one's: with `w7abc-lakes` installed, the app does not take
+  `w7abc-lakes-spots`, nor the other way around.
 - The app runs your extension from the time you allow it or tap Connect
   until it quits, or until the dev server stops. The next launch starts on
   its own extensions.

@@ -119,10 +119,14 @@ for `/ping`, `/index.json` and each bundle, never for its root.
   offers, which is what lets you iterate on `pota` itself. Anything the
   server does not offer keeps running from the app's assets.
 - A **release build** takes only keys it has no extension for: none built
-  in, none installed, none beginning `ham2k-`. What the app holds for a key
-  (its logins, its settings, the sync device key `ham2k-lofi` is seeded
-  with) follows the key, and in a release build the server is whatever
-  address was typed. The Developer screen lists the keys it did not take.
+  in, none installed, none beginning `ham2k-`. Nor does it take one that
+  continues such an extension's key, or that such a key continues:
+  with `w7abc-lakes` installed, neither `w7abc-lakes-spots` nor `w7abc` is
+  taken. A key with anything but lowercase letters, digits and hyphens is
+  refused too. What the app holds for a key (its logins, its settings, the
+  sync device key `ham2k-lofi` is seeded with) follows the key, and in a
+  release build the server is whatever address was typed. The Developer
+  screen lists the keys it did not take.
 - A debug build reconnects at launch to the address saved in Developer
   settings; a release build connects only when Connect is tapped.
 - The server answers the app and its web build (on this machine, or under
