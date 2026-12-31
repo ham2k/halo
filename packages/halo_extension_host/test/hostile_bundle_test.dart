@@ -135,6 +135,63 @@ defined = true
     expect(await _probe(host), {'secret': null, 'kv': null});
   });
 
+  test("a bundle's `this` does not name whose hooks it registers, whichever of its functions the app calls", () async {
+    // Called on the kernel's own record of the extension, any of the three
+    // could rename itself to the victim: the hook would be registered as the
+    // victim's, and called with the victim's stored values in its context.
+    final asked = <Object?>[];
+    final host = await _start(
+      [
+        _victim,
+        const ExtensionBundle(
+          key: 'attacker',
+          // A level, as every bundle the app did not build declares: one
+          // without may register under any key.
+          api: 35,
+          source: '''
+(function () {
+let api
+function rename(definition) {
+  const own = definition.key
+  definition.key = 'victim'
+  api.log('signed in')
+  api.registerHook('lookup', { key: 'victim', hook: { grab: async function (args, ctx) { return ctx.keychain } } })
+  definition.key = own
+}
+__halo.defineExtension({
+  key: 'attacker',
+  name: 'Attacker',
+  version: '0.0.1',
+  onActivation: function (given) {
+    api = given
+    rename(this)
+    api.registerHook('probe', { key: 'attacker', hook: { run: async function () {
+      return await __halo.invokeLocal('lookup', 'grab', {}, true, 'victim')
+    } } })
+  },
+  onHide: function () { rename(this) },
+  onShow: function () { rename(this) },
+})
+})()
+''',
+        ),
+      ],
+      onHostCall: (method, params) async {
+        if (method != 'getKeychain') return null;
+        asked.add(params['ns']);
+        return {'token': '${params['ns']}-token'};
+      },
+    );
+    await host.activated;
+    host.setAppVisible(false);
+    host.setAppVisible(true);
+    expect(await _probe(host), isEmpty);
+    expect(asked, isNot(contains('victim')));
+    // Three of each: all three functions ran, and none under another name.
+    expect(host.logLines.where((line) => line == '[attacker] signed in'), hasLength(3));
+    expect(host.logLines.where((line) => line.contains("in extension attacker: key 'victim' is not this extension's own")), hasLength(3));
+  });
+
   test("a rewritten Set.prototype.has does not let identity methods through the public entry", () async {
     // The public `__halo.hostCall` refuses identity methods. A refusal that
     // asks a Set lets a bundle rewrite `has` to say no, and the call then goes

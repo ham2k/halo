@@ -209,7 +209,7 @@ function tellVisibility(key: string, visible: boolean) {
   // One extension's handler failing must not keep the others from hearing.
   const report = (e: unknown) => log(`ERROR ${key} ${method}: ${describeError(e)}`)
   try {
-    const result = handler.call(def)
+    const result = handler.call(definitionObjects.get(def))
     if (result instanceof Promise) result.catch(report)
   } catch (e) {
     report(e)
@@ -232,6 +232,12 @@ interface PendingHostCall {
 }
 
 const extensions: Record<string, ExtensionDefinition> = {}
+// The object the bundle passed to `defineExtension`, by the kernel's record
+// of it in `extensions`: what `onActivation`, `onShow` and `onHide` are called
+// on (docs/extensions/concepts.md). Never the record itself: as `this` it
+// would hand the bundle the key that every check at activation and every hook
+// it registers go by.
+const definitionObjects = new WeakMap<ExtensionDefinition, ExtensionDefinition>()
 const activated = new Set<string>()
 const hooks: HookRecord[] = []
 // Which BUNDLE defined each extension key — the provenance `unloadBundle`
@@ -1415,7 +1421,7 @@ async function activateExtension(def: ExtensionDefinition): Promise<string | nul
   const timerOwner = timerQueue.owner(def.key)
   const bound = boundHostCallFor(def.key)
   try {
-    await def.onActivation({
+    await def.onActivation.call(definitionObjects.get(def)!, {
       // Activation is the identity hand-off: this function closes over the
       // extension's kernel-recorded key, and the SDK copy inside the bundle
       // captures it in module scope — unreachable from other bundles.
@@ -1641,7 +1647,9 @@ const kernelEntries = {
       log(`ERROR duplicate extension key '${key}' — ignored`)
       return
     }
-    extensions[key] = { ...def, key }
+    const record = Object.freeze({ ...def, key })
+    extensions[key] = record
+    definitionObjects.set(record, def)
     definingBundle[key] = currentBundleKey
     refOwnersChanged()
   },

@@ -269,6 +269,41 @@ void main() {
     expect(await call(host, 'a', 'shown'), ['hide', 'show']);
   });
 
+  onFakeClock('onHide and onShow find what onActivation kept on `this`', (_) async {
+    // The contract in docs/extensions/concepts.md: all three are called on the
+    // bundle's own definition object. On the kernel's record, which is frozen,
+    // nothing can be kept: an interval put there at activation is not found on
+    // hide, and runs on.
+    final host = await start([
+      const ExtensionBundle(
+        key: 'keeper',
+        source: '''
+(function () {
+var seen = []
+var definition = {
+  key: 'keeper',
+  name: 'Keeper',
+  version: '0.0.1',
+  onActivation: function (api) {
+    this.kept = 'set at activation'
+    api.registerHook('bench', { key: 'keeper', hook: { seen: async function () { return seen } } })
+  },
+  onHide: function () { seen.push([this.kept, this === definition]) },
+  onShow: function () { seen.push([this.kept, this === definition]) },
+}
+__halo.defineExtension(definition)
+})()
+''',
+      ),
+    ]);
+    host.setAppVisible(false);
+    host.setAppVisible(true);
+    expect(await call(host, 'keeper', 'seen'), [
+      ['set at activation', true],
+      ['set at activation', true],
+    ]);
+  });
+
   onFakeClock("callbacks the engine has to interrupt cost only their own extensions' timers, even two in one run", (_) async {
     // The interrupt unwinds through every catch and finally in the kernel,
     // so the run it cut short never asks for its next wake. Without the host
